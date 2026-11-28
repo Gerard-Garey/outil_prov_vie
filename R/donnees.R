@@ -12590,7 +12590,7 @@ table_refusee_vue <- function(vue, table) {
         cause <- if (length(refus)) .cause_retenue(refus, dico, ordre) else .CAUSE_VISIBILITE
       } else {
         avec <- if (is.null(e)) logical(0) else e$connu %in% TRUE & !is.na(e$valeur)
-        montant <- if (is.null(e)) 0 else sum(sort(e$valeur[avec], method = "radix"))
+        montant <- if (is.null(e)) 0 else somme_montants(e$valeur[avec])
         nombre_valeurs <- sum(avec)
         cause <- NA_character_
       }

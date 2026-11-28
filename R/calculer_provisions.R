@@ -350,7 +350,7 @@ print.resultat_provie <- function(x, ...) {
     #       que celui du poste (élément absent toléré) ;
     #   (iii) aucune unité en double (dossier ; contrat et champ) : chaque unité valorisée est
     #       restituée une fois par segmentation ;
-    #   (ii) identité du montant : la somme commune des montants des unités (.somme_montants())
+    #   (ii) identité du montant : la somme commune des montants des unités (somme_montants())
     #       est identique, sans tolérance, au montant de la cellule `ensemble` rendue par la
     #       famille ; résultat exact par construction sous l'hypothèse que le total d'un poste
     #       est la somme commune de ses unités (ADR 0010, invariant 7 (a)).
@@ -370,7 +370,7 @@ print.resultat_provie <- function(x, ...) {
         stop("erreur interne de provie : unit\u00e9 en double dans la sortie du poste ", postes_plan$poste[i],
              call. = FALSE)
       }
-      if (!identical(.somme_montants(u$montant), ens[[j]]$montant)) {
+      if (!identical(somme_montants(u$montant), ens[[j]]$montant)) {
         stop("erreur interne de provie : somme des unit\u00e9s diff\u00e9rente du montant de la cellule ensemble (poste ",
              postes_plan$poste[i], ")", call. = FALSE)
       }
@@ -414,7 +414,7 @@ print.resultat_provie <- function(x, ...) {
             }, "")
             statut_methode <- if (all(st == "recommandee")) "recommandee" else "alternative"
           }
-          ajouter(segment_cellule(cel, nom, s, .somme_montants(us$montant), sum(!is.na(us$id_dossier)), methode, statut_methode,
+          ajouter(segment_cellule(cel, nom, s, somme_montants(us$montant), sum(!is.na(us$id_dossier)), methode, statut_methode,
                                   statut_le_plus_faible(us$statut_resultat)))
         }
       }
@@ -433,7 +433,7 @@ print.resultat_provie <- function(x, ...) {
         ajouter(data.frame(
           garantie = g, referentiel = r, poste = POSTE_TOTAL, famille = NA_character_, provision = NA_character_,
           segmentation = nom, segment = s, niveau = "agregat",
-          montant = if (arrete) NA_real_ else .somme_montants(c1$montant),
+          montant = if (arrete) NA_real_ else somme_montants(c1$montant),
           nombre_dossiers = if (arrete) NA_integer_ else as.integer(sum(c1$nombre_dossiers)),
           methode = NA_character_, statut_methode = NA_character_,
           statut_resultat = if (arrete) NA_character_ else statut_le_plus_faible(c1$statut_resultat),
@@ -470,14 +470,6 @@ print.resultat_provie <- function(x, ...) {
     refus_tables$postes_arretes[j] <- paste(sort(unique(c(deja, ajout[[j]])), method = "radix"), collapse = ";")
   }
   refus_tables
-}
-
-# Somme des montants d'un poste calculé ou de ses cellules (sum(sort()), ordre fixé) : un
-# montant NA y est une erreur de programmation (un poste calculé n'a que des montants finis ;
-# sort() écarterait le NA en silence).
-.somme_montants <- function(x) {
-  if (anyNA(x)) stop("erreur interne de provie : montant NA dans un poste calcul\u00e9", call. = FALSE)
-  sum(sort(x))
 }
 
 # Enjeu par poste (spécification `donnees`, § 4.5, point 3 ; spécification de B2, § 6.4, point 7,

@@ -1927,11 +1927,6 @@ verifier_egal("#83, A = extraction : aucun parente_posterieure ; conserver : P1 
               list(c(conserver = 0L, exclure = 0L), c(104551.07331506848, 339221.59765386011), c(0, 0), "declaration_manquante"),
               tolerance = EPS)
 
-section("somme des montants (.somme_montants(), garde interne)")
-verifier("(.somme_montants) un montant NA est une erreur interne ; sans NA, somme ordonnée (2 + 1 = 3)",
-         startsWith(motif_de(ns$.somme_montants(c(1, NA))), "autre : erreur interne de provie") &&
-           identical(ns$.somme_montants(c(2, 1)), 3))
-
 section("empreinte du code : constantes, fonctions, environnements exclus, en-tête (critères (4.2) et (4.3))")
 e0 <- ns$empreinte_code()
 modifier_ns <- function(nom, valeur) {
@@ -1944,14 +1939,14 @@ modifier_ns(".PLAFOND_A132_1_AUTRE", 0.99)
 e_const <- ns$empreinte_code()
 modifier_ns(".PLAFOND_A132_1_AUTRE", plafond)
 e_const_retablie <- ns$empreinte_code()
-f_orig <- get(".somme_montants", envir = ns)
+f_orig <- get("somme_montants", envir = ns)
 f_mod <- f_orig
 body(f_mod) <- quote(sum(x))
-modifier_ns(".somme_montants", f_mod)
+modifier_ns("somme_montants", f_mod)
 e_fct <- ns$empreinte_code()
-modifier_ns(".somme_montants", f_orig)
+modifier_ns("somme_montants", f_orig)
 e_fct_retablie <- ns$empreinte_code()
-verifier("(4.2) une constante modifiée (.PLAFOND_A132_1_AUTRE = 0,99) change l'empreinte, rétablie elle redonne l'initiale ; même critère pour le corps d'une fonction (.somme_montants)",
+verifier("(4.2) une constante modifiée (.PLAFOND_A132_1_AUTRE = 0,99) change l'empreinte, rétablie elle redonne l'initiale ; même critère pour le corps d'une fonction (somme_montants)",
          e_const != e0 && identical(e_const_retablie, e0) && e_fct != e0 && identical(e_fct_retablie, e0))
 verifier("(4.2) .__NAMESPACE__. et .__S3MethodsTable__. hors de la liste sérialisée (.HORS_EMPREINTE_CODE) ; seuls environnements de l'espace de noms",
          identical(ns$.HORS_EMPREINTE_CODE, c(".__NAMESPACE__.", ".__S3MethodsTable__.")) &&

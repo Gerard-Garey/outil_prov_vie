@@ -628,3 +628,13 @@ verifier_egal("date_atteinte_age : âge de AGE_MAXIMUM (200) admis",
               date_atteinte_age(dt("2000-01-01"), 200L, "revolu"), dt("2200-01-01"))
 verifier_egal("date_atteinte_age : âge au-delà de AGE_MAXIMUM refusé (erreur), jamais un NA silencieux",
               motif_de(date_atteinte_age(dt("2000-01-01"), 201L, "revolu")), "autre")
+
+section("outils : somme_montants (garde interne, ordre fixé ; #190)")
+somme_montants <- outils$somme_montants
+verifier("(somme_montants) un montant NA est une erreur interne ; sans NA, somme ordonnée (2 + 1 = 3)",
+         startsWith(tryCatch({ somme_montants(c(1, NA)); "aucun" }, error = function(e) conditionMessage(e)),
+                    "erreur interne de provie") &&
+           identical(somme_montants(c(2, 1)), 3))
+verifier("(somme_montants) somme indépendante de l'ordre des montants ; vecteur vide : 0",
+         identical(somme_montants(c(1e16, 1, -1e16, 3)), somme_montants(c(3, -1e16, 1, 1e16))) &&
+           identical(somme_montants(numeric(0)), 0))

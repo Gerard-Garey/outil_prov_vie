@@ -1471,7 +1471,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                                  stringsAsFactors = FALSE))
   }
   rownames(indicateurs) <- NULL
-  total <- if (nv) sum(sort(montant)) else 0
+  total <- if (nv) somme_montants(montant) else 0
   cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, total, nv + nc, methode,
                   statut_methode, statut_le_plus_faible(c(statut, rep("jugement_expert", nc))), NA_character_)
   if (length(expose)) attr(cel, "refus_ligne") <- expose

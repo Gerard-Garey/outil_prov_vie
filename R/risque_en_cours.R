@@ -994,7 +994,7 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
   statuts <- c(statut_ind, rep("jugement_expert", length(sortis)), statut_col)
   montants <- c(if (!is.null(ct)) ct$montant, col$montant)
   if (anyNA(montants)) stop("erreur interne de provie : montant NA dans le total de P3", call. = FALSE)
-  total <- sum(sort(montants))
+  total <- somme_montants(montants)
   indicateurs <- vide_ind
   echeanciers <- echeancier_vide
   if (!is.null(ct)) {

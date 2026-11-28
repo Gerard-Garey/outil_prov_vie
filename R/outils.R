@@ -1,6 +1,6 @@
 # Module `outils` : services sans contenu métier (ADR 0010, point 1) -- refus classés,
 # graine locale, empreinte, écriture canonique des valeurs, sérialisation d'une liste
-# nommée en texte aplati lu sans évaluation, plateforme, constantes.
+# nommée en texte aplati lu sans évaluation, plateforme, constantes, somme des montants.
 # N'appelle aucun autre module de provie. Le moteur ne parle pas (ADR 0010, point 12) :
 # ni avertissement, ni message, ni sortie console, ni date du système.
 # Code ASCII hors commentaires : les accents des chaines s'ecrivent en \uXXXX (une chaine
@@ -723,3 +723,17 @@ ajouter_mois <- function(d, k) {
 
 # Anniversaire d'ordre `age` d'une naissance (composantes) : en nombre de jours.
 .anniversaire <- function(nai, age) composer_date(nai$annee + age, nai$mois, nai$jour)
+
+# --- Somme des montants ------------------------------------------------------------
+
+# Somme de montants (sum(sort()) : ordre d'addition fixé, indépendant de l'ordre des lignes).
+# Seule écriture de sum(sort()) sur des montants du package (#190) : poste calculé et ses
+# cellules (`calculer_provisions`), montant d'enjeu (`donnees`), total de poste (`engagement`,
+# `risque_en_cours`). Un montant NA y est une erreur de programmation (sort() l'écarterait en
+# silence). Le contrôle de la somme non finie (#190, rang 3) viendra dans cette fonction. Sans
+# point : lue par `calculer_provisions`, `donnees`, `engagement`, `risque_en_cours` ; non
+# exportée.
+somme_montants <- function(x) {
+  if (anyNA(x)) stop("erreur interne de provie : montant NA dans une somme de montants", call. = FALSE)
+  sum(sort(x))
+}
