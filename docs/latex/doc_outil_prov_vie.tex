@@ -946,6 +946,7 @@ exportée.
 \code{longueur\_commune()} & \code{n1}, \code{n2}, \code{fonction} & Rend la longueur commune de deux entrées de même longueur, ou celle de l'autre si l'une est de longueur~1\fsp; erreur R ordinaire, nommant \code{fonction}, si les longueurs diffèrent sans que l'une vaille~1. Non exportée, lue par \code{donnees}. \\
 \code{decomposer\_date()} & \code{jours} & Rend l'année, le mois et le quantième (entiers) de dates données en nombre de jours depuis le 1970-01-01. Non exportée, lue par \code{donnees}. \\
 \code{composer\_date()} & \code{annee}, \code{mois}, \code{jour} & Fonction inverse de \code{decomposer\_date()}~: rend le nombre de jours depuis le 1970-01-01 de la date année-mois-jour\fsp; un quantième absent du mois est lu premier jour du mois suivant. Non exportée, lue par \code{donnees}. \\
+\code{somme\_montants()} & \code{x} & Rend la somme de montants triés (\code{sum(sort(x))}), dans un ordre d'addition indépendant de l'ordre des lignes\fsp; un montant \code{NA} est une erreur interne. Seule écriture de cette somme dans le package. Non exportée, lue par \code{calculer\_provisions}, \code{donnees}, \code{engagement} et \code{risque\_en\_cours}. \\
 \end{longtable}
 }
 
