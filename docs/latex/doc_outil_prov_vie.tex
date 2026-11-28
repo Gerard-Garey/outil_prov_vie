@@ -4461,7 +4461,8 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{ENTREES\_CONVENTIONS} & \code{age}, \code{instant\_date}, \code{repartition\_annee}, \code{fractionnement}, \code{decompte\_jours}, \code{limite\_age}~: entrées admises de \code{conventions}\fsp; seules \code{age} et \code{limite\_age} sont contrôlées et lues par \code{controler\_base()}, \code{valider\_plan()} contrôlant les valeurs de toutes (section~\ref{sec:plan-schema}). \\
 \code{REGLES\_LIMITE\_AGE} & \code{atteinte}, \code{depassement}~: règle de limite d'âge du défaut D07~(c). \\
 \code{CONVENTIONS\_LIMITE\_AGE} & \code{revolu}, \code{millesime}~: conventions d'âge admises pour le défaut D07~(c). \\
-\code{REGLES\_SEGMENTATION\_B2} & \code{contrat}, \code{nature\_contrat}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation admises dans l'état du code (section~\ref{sec:donnees-etats}). \\
+\code{LECTURES\_SEGMENTATION} & Tableau des lectures des clés de segmentation (règle, type d'unité, table, colonne, segment désigné), dix-huit lignes\fsp; lectures de la restitution, hors de \code{lectures.csv}~: elles n'arrêtent aucun poste (\#89). \\
+\code{REGLES\_SEGMENTATION} & \code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire}, \code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation du schéma de la première version, toutes admises, dérivées de \code{LECTURES\_SEGMENTATION}\fsp; seule liste, lue aussi par le module \code{plan}. \\
 \code{MOIS\_PERIODE\_COTISATION} & Mois de la période d'une cotisation par périodicité (défaut D03f), vecteur nommé~: 12 pour \code{annuelle}, 6 pour \code{semestrielle}, 3 pour \code{trimestrielle}, 1 pour \code{mensuelle}\fsp; seule table des mois par périodicité, lue aussi par \code{risque\_en\_cours}. \\
 \code{TYPES\_AUTOMATE} & \code{fixation\_capital}, \code{cloture\_dossier}, \code{reouverture\_dossier}~: types d'événement lus par l'automate du dossier (\code{etats\_a\_date()})\fsp; seule liste, lue aussi par \code{engagement} (état non déterminé, erratum~1.9.6, (i)). \\
 \code{COMPOSANTES\_ENJEU} & Tableau des composantes de l'enjeu (composante, unité, définition), dix lignes. \\
@@ -6808,7 +6809,6 @@ Les constantes du module sont citées d'après le code (\code{R/plan.R})~:
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \code{VERSION\_PLAN} & entier \code{1}~: version du format du plan. \\
 \code{SECTIONS\_PLAN} & \code{version\_plan}, \code{arrete}, \code{perimetre}, \code{tables}, \code{taux}, \code{frais}, \code{revalorisation}, \code{conventions}, \code{postes}, \code{donnees}, \code{restitution}, \code{liens}, \code{graine}~: sections du plan, dans l'ordre canonique. \\
-\code{REGLES\_SEGMENTATION} & \code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire}, \code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation du schéma de la première version, dont quatre seulement sont admises (\code{REGLES\_SEGMENTATION\_B2}, module \code{donnees}). \\
 \code{INSTANTS\_DATE} & \code{fin\_journee}~: seule convention d'instant de date. \\
 \code{REPARTITIONS\_ANNEE} & \code{uniforme}, \code{force\_constante}~: répartition du décès dans une année d'âge. \\
 \code{FRACTIONNEMENTS} & \code{echeances\_exactes}~: seule convention de fractionnement des primes. \\
