@@ -678,12 +678,35 @@ periode_cotisation_regle <- function(date_mouvement, periodicite) {
 
 # --- Segments ----------------------------------------------------------------------
 
-# Règles de segmentation admises en B2 (spécification de B2, § 2.2, erratum v1.0.12), parmi
-# celles du schéma de la v1 (REGLES_SEGMENTATION de `plan`) : les autres (adherent,
-# secteur_activite, college, gestionnaire) sont refusées par valider_plan() (plan_invalide),
-# reportées après B2. Tenue ici, où segments_vue() calcule la clé de segment de chacune ; lue
-# par `plan` (graphe de l'ADR 0010, point 1 : `plan` appelle `donnees`).
-REGLES_SEGMENTATION_B2 <- c("contrat", "nature_contrat", "annee_survenance", "ligne_activite")
+# Lectures des clés de segmentation (spécification de B2, § 2.2 et § 6.4, point 10, erratum
+# v1.0.26, #89 ; contrainte F2 du plan de Bdr-r, M842, M849) : une ligne par règle, type d'unité
+# (`dossiers`, `contrats`) et colonne lue pour la clé de segment. Ce sont des lectures de la
+# restitution, déclarées ici, hors de `lectures.csv` : elles n'arrêtent aucun poste. Une ligne
+# de `segment_non_determine` vrai désigne une règle dont la segmentation porte l'entrée
+# obligatoire `segment_non_determine` du plan (libellé du segment des unités de clé
+# indéterminée) ; segments_vue() ne lit, pour ces règles, que les colonnes déclarées ici. Les
+# quatre autres règles lisent des colonnes lues par chacun des postes de B2 (leurs lignes sont
+# déclaratives). Ordre des lignes : celui de REGLES_SEGMENTATION, qui en dérive.
+LECTURES_SEGMENTATION <- data.frame(
+  regle = c("contrat", "contrat", "adherent", "adherent", "college", "college", "gestionnaire", "gestionnaire",
+            "gestionnaire", "nature_contrat", "nature_contrat", "secteur_activite", "secteur_activite",
+            "secteur_activite", "secteur_activite", "annee_survenance", "ligne_activite", "ligne_activite"),
+  unite = c("dossiers", "contrats", "dossiers", "contrats", "dossiers", "contrats", "dossiers", "contrats", "contrats",
+            "dossiers", "contrats", "dossiers", "dossiers", "contrats", "contrats", "dossiers", "dossiers", "contrats"),
+  table = c("garanties_souscrites", "garanties_souscrites", "contrats", "contrats", "garanties_souscrites",
+            "garanties_souscrites", "sinistres", "contrats", "contrats", "contrats", "contrats", "contrats", "adherents",
+            "contrats", "adherents", "sinistres", "garanties_souscrites", "garanties_souscrites"),
+  colonne = c("id_contrat", "id_contrat", "id_adherent", "id_adherent", "college", "college", "gestionnaire",
+              "gestionnaire", "date_debut_gestion", "nature_contrat", "nature_contrat", "id_adherent",
+              "secteur_activite", "id_adherent", "secteur_activite", "date_survenance", "code_garantie",
+              "code_garantie"),
+  segment_non_determine = c(FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, TRUE,
+                            TRUE, FALSE, FALSE, FALSE),
+  stringsAsFactors = FALSE)
+# Règles de segmentation du schéma de la v1 (spécification de B2, § 2.2, erratum v1.0.26, #89 :
+# les huit sont admises) : seule liste des règles, dérivée de LECTURES_SEGMENTATION ; lue par
+# `plan` (valider_plan() ; graphe de l'ADR 0010, point 1 : `plan` appelle `donnees`).
+REGLES_SEGMENTATION <- unique(LECTURES_SEGMENTATION$regle)
 
 # Segments des unités de calcul de la vue `vue` (objet vue_a_date()) pour les segmentations
 # déclarées `segmentations` (plan$perimetre$segmentations canonique : nom -> list(regle,
@@ -701,21 +724,36 @@ REGLES_SEGMENTATION_B2 <- c("contrat", "nature_contrat", "annee_survenance", "li
 # catalogue est validé à la lecture). Clé : `contrat` : id_contrat ; `nature_contrat` : contrats.nature_contrat ;
 # `ligne_activite` : correspondance[code_garantie] (pour un contrat, une valeur par code
 # porté, réunies par « ; » triées) ; `annee_survenance` : année de sinistres.date_survenance du
-# sinistre du dossier, `hors_survenance` pour un contrat (erratum v1.0.12). Les règles sont
-# celles de REGLES_SEGMENTATION_B2, contrôlées par valider_plan() à l'étape `plan` de
-# calculer_provisions() : une autre règle ici est une erreur de programmation. Rend le
-# data.frame `segments` du bilan (id_dossier, id_sinistre, id_contrat, segmentation, segment),
-# trié par segmentation, id_contrat, id_dossier (sort radix, NA en tête) ; segment NA si la clé
-# est hors de la vue. Sans point : appelée par l'orchestration, non exportée.
+# sinistre du dossier, `hors_survenance` pour un contrat (erratum v1.0.12) ; segment NA si la
+# clé est hors de la vue (ces colonnes sont lues par chaque poste de B2). Règles à segment
+# désigné (`segment_non_determine` de LECTURES_SEGMENTATION ; § 6.4, point 10, erratum v1.0.26,
+# #89, M849), clés lues par .cle_segmentation() dans les seules colonnes déclarées :
+# `adherent` : contrats.id_adherent du contrat de l'unité ; `secteur_activite` :
+# adherents.secteur_activite de cet adhérent ; `college` : garanties_souscrites.college de la
+# garantie souscrite du dossier, et pour un contrat la réunion des collèges de ses garanties
+# souscrites de la population (celles des codes de garantie), triés radix, joints par « ; »
+# (indéterminée si l'un d'eux l'est) ; `gestionnaire` : sinistres.gestionnaire du sinistre du
+# dossier, et pour un contrat contrats.gestionnaire si contrats.date_debut_gestion <= arrêté
+# (indéterminée sinon). Une unité de clé indéterminée (manquante, chaîne vide, refusée, hors de
+# la vue, jointure sans ligne) est rangée sous le libellé `segment_non_determine` de la
+# segmentation : jamais d'arrêt, jamais d'exclusion. Une valeur de clé lue (pour un contrat
+# sous `college`, chaque collège) ou une valeur de segment déterminée (réunion des collèges
+# comprise) égale à ce libellé est un refus plan_invalide qui nomme la
+# segmentation et la valeur (né à la lecture, il dépend des données ; le remède est dans le
+# plan). Les règles sont celles de REGLES_SEGMENTATION, contrôlées par valider_plan() à
+# l'étape `plan` de calculer_provisions() : une autre règle ici est une erreur de
+# programmation. Rend le data.frame `segments` du bilan (id_dossier, id_sinistre, id_contrat,
+# segmentation, segment), trié par segmentation, id_contrat, id_dossier (sort radix, NA en
+# tête). Sans point : appelée par l'orchestration, non exportée.
 segments_vue <- function(vue, segmentations, unites) {
   if (!inherits(vue, "vue_provie")) stop("segments_vue() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   vide <- data.frame(id_dossier = character(0), id_sinistre = character(0), id_contrat = character(0),
                      segmentation = character(0), segment = character(0), stringsAsFactors = FALSE)
   if (length(segmentations) == 0L) return(vide)
   regles <- vapply(segmentations, function(s) s$regle, "")
-  if (!all(regles %in% REGLES_SEGMENTATION_B2)) {
-    stop("erreur interne de provie : r\u00e8gle de segmentation hors de REGLES_SEGMENTATION_B2 (",
-         paste(setdiff(regles, REGLES_SEGMENTATION_B2), collapse = ", "), ")", call. = FALSE)
+  if (!all(regles %in% REGLES_SEGMENTATION)) {
+    stop("erreur interne de provie : r\u00e8gle de segmentation hors de REGLES_SEGMENTATION (",
+         paste(setdiff(regles, REGLES_SEGMENTATION), collapse = ", "), ")", call. = FALSE)
   }
   if (!all(unites$unite %in% c("dossiers", "contrats"))) {
     stop("erreur interne de provie : type d'unit\u00e9 inconnu de segments_vue() (",
@@ -769,16 +807,73 @@ segments_vue <- function(vue, segmentations, unites) {
   u_annee <- c(as.character(as.POSIXlt(si_survenance[apparier_cles(u_sinistre[seq_along(k)],
                                                                     vv("sinistres", "id_sinistre"))])$year + 1900L),
                rep("hors_survenance", length(contrats_u)))
+  # clés des règles à segment désigné (#89) : colonnes de LECTURES_SEGMENTATION des règles
+  # déclarées, chacune lue une fois ; une colonne non déclarée est une erreur de programmation
+  decl <- LECTURES_SEGMENTATION[LECTURES_SEGMENTATION$segment_non_determine &
+                                  LECTURES_SEGMENTATION$regle %in% regles, , drop = FALSE]
+  decl <- unique(decl[c("table", "colonne")])
+  cles <- stats::setNames(lapply(seq_len(nrow(decl)), function(j) .cle_segmentation(vue, decl$table[j], decl$colonne[j])),
+                          paste(decl$table, decl$colonne, sep = "."))
+  lue <- function(t, c1) {
+    x <- cles[[paste(t, c1, sep = ".")]]
+    if (is.null(x)) {
+      stop("erreur interne de provie : cl\u00e9 de segmentation non d\u00e9clar\u00e9e (", t, ".", c1, ")", call. = FALSE)
+    }
+    x
+  }
+  n_d <- length(k)
+  i_ct <- apparier_cles(u_contrat, ct_id)
+  # valeurs de clé par unité (NA : indéterminée) et valeurs lues comparées au libellé
+  cle_regle <- function(regle) {
+    switch(regle,
+      adherent = {
+        v <- lue("contrats", "id_adherent")[i_ct]
+        list(valeur = v, lues = v)
+      },
+      secteur_activite = {
+        ad <- lue("contrats", "id_adherent")[i_ct]
+        v <- lue("adherents", "secteur_activite")[apparier_cles(ad, vv("adherents", "id_adherent"))]
+        list(valeur = v, lues = v)
+      },
+      college = {
+        col_gs <- lue("garanties_souscrites", "college")[r_gs]
+        par_contrat <- split(col_gs[retenue], factor(j_contrat[retenue], levels = seq_along(contrats_u)))
+        v_c <- vapply(par_contrat, function(x) {
+          if (length(x) == 0L || anyNA(x)) NA_character_ else paste(sort(unique(x), method = "radix"), collapse = ";")
+        }, "", USE.NAMES = FALSE)
+        list(valeur = c(col_gs[i_gs], v_c), lues = c(col_gs[i_gs], col_gs[retenue]))
+      },
+      gestionnaire = {
+        g_d <- lue("sinistres", "gestionnaire")[apparier_cles(u_sinistre[seq_len(n_d)], vv("sinistres", "id_sinistre"))]
+        debut <- as.numeric(lue("contrats", "date_debut_gestion"))[i_ct[n_d + seq_along(contrats_u)]]
+        g_c <- lue("contrats", "gestionnaire")[i_ct[n_d + seq_along(contrats_u)]]
+        g_c[is.na(debut) | debut > as.numeric(ctx$arrete)] <- NA_character_
+        list(valeur = c(g_d, g_c), lues = c(g_d, g_c))
+      })
+  }
   lignes <- lapply(names(segmentations), function(nom) {
     s <- segmentations[[nom]]
     segment <- switch(s$regle,
       contrat = u_contrat,
       annee_survenance = u_annee,
-      nature_contrat = ct_nature[apparier_cles(u_contrat, ct_id)],
+      nature_contrat = ct_nature[i_ct],
       ligne_activite = vapply(u_codes, function(x) {
         paste(sort(unique(vapply(strsplit(x, ";", fixed = TRUE)[[1L]], function(g) s$correspondance[[g]], "")),
                    method = "radix"), collapse = ";")
-      }, "", USE.NAMES = FALSE))
+      }, "", USE.NAMES = FALSE),
+      {
+        cle <- cle_regle(s$regle)
+        # collision : une valeur de clé lue (pour un contrat sous college, chaque collège) ou une
+        # valeur de segment déterminée égale au libellé ; toute valeur en cause lui est égale, il la nomme
+        if (any(c(cle$lues, cle$valeur) == s$segment_non_determine, na.rm = TRUE)) {
+          refuser(paste0("plan : perimetre$segmentations$", nom, "$segment_non_determine : libell\u00e9 \u00ab ",
+                         s$segment_non_determine, " \u00bb \u00e9gal \u00e0 une valeur de cl\u00e9 lue (r\u00e8gle ", s$regle,
+                         ", segmentation ", nom, ", valeur \u00ab ", s$segment_non_determine, " \u00bb)"),
+                  "plan_invalide", module = "donnees", attendu = "libell\u00e9 distinct de toute valeur de cl\u00e9 lue",
+                  recu = s$segment_non_determine)
+        }
+        ifelse(is.na(cle$valeur), s$segment_non_determine, cle$valeur)
+      })
     data.frame(id_dossier = u_dossier, id_sinistre = u_sinistre, id_contrat = u_contrat,
                segmentation = rep(nom, length(u_contrat)), segment = as.character(segment), stringsAsFactors = FALSE)
   })
@@ -786,6 +881,28 @@ segments_vue <- function(vue, segmentations, unites) {
   res <- res[order(res$segmentation, res$id_contrat, res$id_dossier, method = "radix", na.last = FALSE), , drop = FALSE]
   rownames(res) <- NULL
   res
+}
+
+# Valeurs d'une colonne de clé de segmentation (`table`, `colonne`, déclarée par
+# LECTURES_SEGMENTATION) dans la vue `vue`, NA pour une clé indéterminée (spécification de B2,
+# § 6.4, point 10, erratum v1.0.26, #89) : valeur hors de la vue (.valeurs_vue()), manquante
+# (colonne facultative absente comprise), chaîne vide ou blanche, ou refusée : table refusée en
+# portée table (toute la table est alors indéterminée, .refus_regle_b() : un refus de portée
+# table d'une de ses colonnes refuse la table) ou colonne illisible par sa forme (toutes les
+# lignes) ; ligne d'un refus de valeur de `table.colonne` (portée colonne ou ligne : ses
+# lignes), ou valeur inconnue du mécanisme des refus de valeur (.lignes_refusees()).
+# Lecture de la restitution : aucun constat, aucun arrêt. Une lecture par ligne de la base.
+.cle_segmentation <- function(vue, table, colonne) {
+  ctx <- vue$ctx
+  x <- .valeurs_vue(ctx, table, colonne)
+  if (length(x) == 0L) return(x)
+  if (!is.null(ctx$refus_pv$tables[[table]]) || !is.na(.cause(ctx, table, colonne, forme_seule = TRUE))) {
+    x[] <- NA
+    return(x)
+  }
+  x[.lignes_refusees(ctx, table, colonne)] <- NA
+  if (is.character(x)) x[.chaine_vide(x)] <- NA
+  x
 }
 
 # --- Refus d'appel -----------------------------------------------------------------

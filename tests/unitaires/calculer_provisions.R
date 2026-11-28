@@ -152,15 +152,20 @@ verifier_egal("plan invalide, table absente, empreinte discordante, données qui
               list("plan_invalide", "table_absente", "empreinte_discordante", "liste_invalide", "arrete_posterieur_extraction"))
 verifier_egal("declaration_manquante : plan sans les seuils D02c que le bilan demande (six declarations_requises, m8)",
               motif_de(calculer_provisions(base, within(p_c1, donnees <- list()), tid)), "declaration_manquante")
-verifier_egal("segmentation de règle retirée de B2 (adherent, erratum v1.0.12) : plan_invalide dès valider_plan() (étape plan), le même refus que calculer_provisions() ; ligne_activite, contrat et annee_survenance restituées",
+# #89 (erratum v1.0.26, M849 ; avant : plan_invalide, « règle de segmentation reportée après B2 ») :
+# adherent restituée avec son segment désigné ; sans segment_non_determine, plan_incomplet dès
+# valider_plan() (étape plan), le même refus que calculer_provisions()
+verifier_egal("segmentation de règle adherent (#89) : sans segment_non_determine, plan_incomplet dès valider_plan() (étape plan), le même refus que calculer_provisions() ; avec, restituée ; ligne_activite, contrat et annee_survenance restituées",
               list(motif_de(valider_plan(within(p_c1, perimetre$segmentations <- list(a = list(regle = "adherent"))))),
                    motif_de(calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(a = list(regle = "adherent"))), tid)),
                    tryCatch(calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(a = list(regle = "adherent"))), tid),
                             refus_provie = function(e) e$module),
                    motif_de(calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(
+                     a = list(regle = "adherent", segment_non_determine = "sans_adherent"))), tid)),
+                   motif_de(calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(
                      l = list(regle = "ligne_activite", correspondance = list(deces = "ldec")), c = list(regle = "contrat"),
                      s = list(regle = "annee_survenance"))), tid))),
-              list("plan_invalide", "plan_invalide", "plan", "aucun"))
+              list("plan_incomplet", "plan_incomplet", "plan", "aucun", "aucun"))
 verifier("declarations_requises vide et aucune action non_declaree dans le bilan du résultat (C1, J3, V1)",
          all(vapply(list(r_c1, j3$r, v1$r), function(r) {
            nrow(r$donnees$declarations_requises) == 0L && !any(r$donnees$enjeu$action %in% "non_declaree")
@@ -207,11 +212,242 @@ verifier_egal("segments_vue(), annee_survenance : année civile de sinistres.dat
               list(s_an$id_dossier, s_an$segment),
               list(c(NA, "DOR1", "DOR3", "DOR4", "DOR5A", "DOR5B", NA, NA),
                    c("hors_survenance", "2023", "2024", "2024", "2024", "2024", "hors_survenance", "hors_survenance")))
-verifier("segments_vue() : une règle hors de REGLES_SEGMENTATION_B2 (plan non validé) est une erreur interne, non un refus",
-         grepl("^autre : erreur interne de provie", motif_de(ns$segments_vue(b2_vue(base, A1, p_c1$donnees, p_c1$conventions),
-                                                                             list(a = list(regle = "adherent")), unites_c1))))
+# C89-8 : test reciblé sur une règle inconnue (avant #89 : adherent, hors de REGLES_SEGMENTATION_B2)
+verifier("C89-8 : segments_vue() : une règle hors de REGLES_SEGMENTATION (plan non validé) est une erreur interne, non un refus",
+         grepl("^autre : erreur interne de provie : r.{1,8}gle de segmentation hors de REGLES_SEGMENTATION \\(inconnue\\)",
+               motif_de(ns$segments_vue(b2_vue(base, A1, p_c1$donnees, p_c1$conventions),
+                                        list(a = list(regle = "inconnue")), unites_c1))))
 verifier("jeux sans segmentation : segments vides, cellules ensemble seules",
          nrow(v1$r$donnees$segments) == 0L && all(v1$r$provisions$segmentation == "ensemble"))
+
+section("#89 : règles adherent, secteur_activite, college et gestionnaire (spécification de B2, § 2.2 et § 6.4, point 10, erratum v1.0.26)")
+# Plans de test : copie du plan de C1 (segmentation nature_contrat gardée), une segmentation
+# ajoutée ; la base construite n'est pas modifiée dans son constructeur, les tests mutent des
+# copies (avis 0b-1, G6). Valeurs attendues : témoins de l'avis 0b-1 (G6, m16.R), obtenus par un
+# chemin indépendant (unités de r$dossiers et cellules de la segmentation contrat), remesurés.
+# Avant #89 (efd731d) : chaque plan est refusé plan_invalide, « règle de segmentation reportée
+# après B2 ».
+ensemble89 <- function(r) {
+  q <- r$provisions[r$provisions$segmentation == "ensemble", ]
+  rownames(q) <- NULL
+  q
+}
+seg89 <- function(regle, libelle = "nd") list(s = list(regle = regle, segment_non_determine = libelle))
+calc89 <- function(b, regle, libelle = "nd") {
+  calculer_provisions(b, within(p_c1, perimetre$segmentations <- c(perimetre$segmentations, seg89(regle, libelle))), tid)
+}
+P1_89 <- "sinistres_declares_non_regles"
+P2_89 <- "capitaux_non_reclames"
+P3_89 <- "provision_mathematique_temporaire_deces"
+cellules89 <- function(r, poste) {
+  q <- r$provisions[r$provisions$segmentation == "s" & r$provisions$poste == poste, , drop = FALSE]
+  list(segment = q$segment, montant = q$montant, nombre = q$nombre_dossiers, statut = unique(q$statut_calcul))
+}
+temoin89 <- function(nom, r, attendu) {
+  obtenu <- lapply(c(P1_89, P2_89, P3_89, "total"), function(po) cellules89(r, po))
+  verifier(nom, all(vapply(seq_along(attendu), function(h) {
+    a <- attendu[[h]]
+    o <- obtenu[[h]]
+    identical(o$segment, a$segment) && egal_mixte(o$montant, a$montant) && identical(o$nombre, a$nombre) &&
+      identical(o$statut, "calcule")
+  }, NA)))
+}
+b_ad <- base
+r_ad <- calc89(b_ad, "adherent")
+temoin89("C89-2, adherent, base telle quelle : ADC1 pour CTC1 et ses dossiers, contrats individuels (CTI1, CTI3) au libellé",
+         r_ad, list(list(segment = "ADC1", montant = 337225.95910136978, nombre = 4L),
+                    list(segment = "ADC1", montant = 103935.99999999999, nombre = 1L),
+                    list(segment = c("ADC1", "nd"), montant = c(565.31506849315065, 3710.6709819939083), nombre = c(0L, 0L)),
+                    list(segment = c("ADC1", "nd"), montant = c(441727.27416986291, 3710.6709819939083), nombre = c(5L, 0L))))
+b_se <- base
+b_se$adherents$secteur_activite[b_se$adherents$id_adherent == "ADC1"] <- "S1"
+r_se <- calc89(b_se, "secteur_activite")
+temoin89("C89-2, secteur_activite, ADC1 au secteur S1 : mêmes montants que adherent, S1 à la place d'ADC1",
+         r_se, list(list(segment = "S1", montant = 337225.95910136978, nombre = 4L),
+                    list(segment = "S1", montant = 103935.99999999999, nombre = 1L),
+                    list(segment = c("S1", "nd"), montant = c(565.31506849315065, 3710.6709819939083), nombre = c(0L, 0L)),
+                    list(segment = c("S1", "nd"), montant = c(441727.27416986291, 3710.6709819939083), nombre = c(5L, 0L))))
+r_se0 <- calc89(base, "secteur_activite")
+q_se0 <- r_se0$provisions
+verifier_egal("C89-2, secteur_activite, base telle quelle (secteur d'ADC1 manquant) : un seul segment, le libellé, de cellules égales aux cellules ensemble",
+              list(unique(q_se0$segment[q_se0$segmentation == "s"]),
+                   q_se0$montant[q_se0$segmentation == "s"], q_se0$nombre_dossiers[q_se0$segmentation == "s"]),
+              list("nd", q_se0$montant[q_se0$segmentation == "ensemble"], q_se0$nombre_dossiers[q_se0$segmentation == "ensemble"]))
+b_ge <- base
+b_ge$sinistres$gestionnaire[b_ge$sinistres$id_sinistre %in% c("SIR5A", "SIR5B")] <- "DEL1"
+b_ge$contrats$date_debut_gestion[b_ge$contrats$id_contrat == "CTI3"] <- D("2026-02-01")
+r_ge <- calc89(b_ge, "gestionnaire")
+temoin89("C89-2, gestionnaire, SIR5A et SIR5B au délégataire DEL1, début de gestion de CTI3 au 2026-02-01 (après l'arrêté) : dossiers par sinistres.gestionnaire, CTI3 au libellé",
+         r_ge, list(list(segment = c("DEL1", "interne"), montant = c(168485.45279999997, 168740.50630136984), nombre = c(2L, 2L)),
+                    list(segment = "interne", montant = 103935.99999999999, nombre = 1L),
+                    list(segment = c("interne", "nd"), montant = c(3611.747188048319, 664.23886243873983), nombre = c(0L, 0L)),
+                    list(segment = c("DEL1", "interne", "nd"), montant = c(168485.45279999997, 276288.25348941813, 664.23886243873983),
+                         nombre = c(2L, 3L, 0L))))
+# GSC2 : copie de GSC1 (CTC1), collège « cadres », sans dossier ni cotisation
+gsc2 <- function(college) {
+  b <- base
+  g <- b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GSC1", ]
+  g$id_garantie_souscrite <- "GSC2"
+  g$college <- college
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, g)
+  b
+}
+b_co <- gsc2("cadres")
+r_co <- calc89(b_co, "college")
+temoin89("C89-2, college, GSC2 (copie de GSC1, collège cadres) : dossiers au collège de leur garantie souscrite (ensemble), CTC1 à la réunion triée « cadres;ensemble », contrats individuels à ensemble",
+         r_co, list(list(segment = "ensemble", montant = 337225.95910136978, nombre = 4L),
+                    list(segment = "ensemble", montant = 103935.99999999999, nombre = 1L),
+                    list(segment = c("cadres;ensemble", "ensemble"), montant = c(565.31506849315065, 3710.6709819939083),
+                         nombre = c(0L, 0L)),
+                    list(segment = c("cadres;ensemble", "ensemble"), montant = c(565.31506849315065, 444872.63008336368),
+                         nombre = c(0L, 5L))))
+verifier_egal("C89-2, college, GSC2 : aucun refus, cellules ensemble identiques à C1",
+              list(nrow(r_co$donnees$refus_tables), ensemble89(r_co)),
+              list(0L, ensemble89(r_c1)))
+# C89-3 et C89-4 : pour chaque poste (et le total) et chaque règle, somme des segments égale à la
+# cellule ensemble ; cellules ensemble et segmentation nature_contrat identical() au plan sans
+# la segmentation (même base)
+paires89 <- list(list(r_ad, base), list(r_se, b_se), list(r_se0, base), list(r_ge, b_ge), list(r_co, b_co))
+verifier("C89-3 : pour chaque poste, le total et chacune des quatre règles, somme des cellules de segment égale à la cellule ensemble",
+         all(vapply(paires89, function(x) {
+           q <- x[[1L]]$provisions
+           all(vapply(unique(q$poste), function(po) {
+             egal_mixte(sum(sort(q$montant[q$poste == po & q$segmentation == "s"])), q$montant[q$poste == po & q$segmentation == "ensemble"]) &&
+               sum(q$nombre_dossiers[q$poste == po & q$segmentation == "s"]) == q$nombre_dossiers[q$poste == po & q$segmentation == "ensemble"]
+           }, NA))
+         }, NA)))
+verifier("C89-4 : cellules ensemble et nature_contrat (totaux compris) identical() entre le plan avec et le plan sans la segmentation",
+         all(vapply(paires89, function(x) {
+           q <- x[[1L]]$provisions
+           q0 <- calculer_provisions(x[[2L]], p_c1, tid)$provisions
+           avec <- q[q$segmentation != "s", ]
+           rownames(avec) <- NULL
+           identical(avec, q0)
+         }, NA)))
+# C89-5 : contre-témoin de F2 (constat 11 du plan, m10.R) : contrats.gestionnaire manquant sur
+# CTC1 (refus de portée ligne), plan sans segmentation par gestionnaire : aucun poste arrêté ;
+# avec la segmentation gestionnaire : CTC1 au libellé, aucun arrêt
+b_f2 <- base
+b_f2$contrats$gestionnaire[b_f2$contrats$id_contrat == "CTC1"] <- NA
+r_f2 <- calculer_provisions(b_f2, p_c1, tid)
+q_f2 <- r_f2$provisions[r_f2$provisions$segmentation == "ensemble", ]
+verifier("C89-5 : contrats.gestionnaire manquant sur CTC1, plan sans gestionnaire : total 445 437,94515185681 calculé, trois postes calculés, refus de portée ligne",
+         egal_mixte(q_f2$montant[q_f2$poste == "total"], 445437.94515185681) && all(q_f2$statut_calcul == "calcule") &&
+           identical(r_f2$donnees$refus_tables$motif, "manquant_obligatoire"))
+r_f2g <- calc89(b_f2, "gestionnaire")
+temoin89("C89-5 : même base, segmentation gestionnaire : CTC1 (P3) au libellé, dossiers à interne (sinistres.gestionnaire), aucun arrêt",
+         r_f2g, list(list(segment = "interne", montant = 337225.95910136978, nombre = 4L),
+                     list(segment = "interne", montant = 103935.99999999999, nombre = 1L),
+                     list(segment = c("interne", "nd"), montant = c(3710.6709819939083, 565.31506849315065), nombre = c(0L, 0L)),
+                     list(segment = c("interne", "nd"), montant = c(444872.63008336368, 565.31506849315065), nombre = c(5L, 0L))))
+# clé indéterminée d'un dossier : sinistres.gestionnaire blanc sur SIR1 (refus chaine_vide de
+# portée ligne, colonne lue par aucun poste) : DOR1 au libellé, P1 calculé ; DOR1 vaut
+# 104 975,359999999986 (avis 0b-1, G6)
+b_bl <- base
+b_bl$sinistres$gestionnaire[b_bl$sinistres$id_sinistre == "SIR1"] <- " "
+r_bl <- calc89(b_bl, "gestionnaire")
+s_bl <- r_bl$donnees$segments[r_bl$donnees$segments$segmentation == "s", ]
+c_bl <- cellules89(r_bl, P1_89)
+verifier("clé indéterminée, valeur refusée : sinistres.gestionnaire blanc sur SIR1 (chaine_vide) : DOR1 au libellé, P1 calculé ; segment nd de P1 égal au montant de DOR1",
+         identical(s_bl$segment[s_bl$id_dossier %in% "DOR1"], "nd") && identical(r_bl$donnees$refus_tables$motif, "chaine_vide") &&
+           identical(c_bl$segment, c("interne", "nd")) && identical(c_bl$statut, "calcule") &&
+           egal_mixte(c_bl$montant[2L], 104975.359999999986) && identical(c_bl$nombre, c(3L, 1L)))
+# C89-6 : collision : valeur de clé lue égale au libellé : refus plan_invalide (module donnees),
+# message qui nomme la segmentation et la valeur ; pour un contrat sous college, chaque collège
+# lu (CTC1 : « cadres;ensemble », collège cadres égal au libellé)
+refus89 <- function(expr) tryCatch({ expr; NULL }, refus_provie = function(e) e)
+e_ge <- refus89(calc89(base, "gestionnaire", "interne"))
+e_co <- refus89(calc89(b_co, "college", "cadres"))
+verifier("C89-6 : collision, libellé interne de la segmentation gestionnaire : plan_invalide (donnees), segmentation et valeur nommées",
+         !is.null(e_ge) && identical(e_ge$motif, "plan_invalide") && identical(e_ge$module, "donnees") &&
+           grepl("perimetre$segmentations$s$segment_non_determine", conditionMessage(e_ge), fixed = TRUE) &&
+           grepl("segmentation s, valeur ", conditionMessage(e_ge), fixed = TRUE) && identical(e_ge$recu, "interne"))
+verifier("C89-6 : collision, libellé cadres de la segmentation college : un collège de CTC1 (réunion cadres;ensemble) lui est égal : plan_invalide",
+         !is.null(e_co) && identical(e_co$motif, "plan_invalide") && identical(e_co$recu, "cadres"))
+# C89-6 (reprise, D1) : une valeur de segment déterminée égale au libellé est aussi une collision :
+# GSC2 au collège cadres, collège de CTI3 manquant (CTI3 au libellé), libellé « cadres;ensemble »,
+# réunion des collèges de CTC1 (avant la reprise : aucun refus, P3 « cadres;ensemble »
+# 1 229,5539309318906, CTC1 et CTI3 confondus)
+b_cv <- b_co
+b_cv$garanties_souscrites$college[b_cv$garanties_souscrites$id_contrat == "CTI3"] <- NA
+e_cv <- refus89(calc89(b_cv, "college", "cadres;ensemble"))
+verifier("C89-6 : collision sur la valeur restituée : libellé cadres;ensemble égal à la réunion des collèges de CTC1 (CTI3 de collège manquant) : plan_invalide (donnees), segmentation et valeur nommées",
+         !is.null(e_cv) && identical(e_cv$motif, "plan_invalide") && identical(e_cv$module, "donnees") &&
+           grepl("segmentation s, valeur ", conditionMessage(e_cv), fixed = TRUE) &&
+           grepl("cadres;ensemble", conditionMessage(e_cv), fixed = TRUE) && identical(e_cv$recu, "cadres;ensemble"))
+# D4 (i) : GSC2 (copie de GSC1) de collège manquant (refus manquant_obligatoire de portée ligne,
+# garantie souscrite sans dossier) : P1 et P2 calculés ; CTC1 au libellé (un collège
+# indéterminé : tout le contrat), contrats individuels à ensemble
+b_cna <- gsc2(NA_character_)
+r_cna <- calc89(b_cna, "college")
+temoin89("D4 (i) : GSC2 de collège manquant : CTC1 (P3) au libellé, dossiers à ensemble, aucun arrêt",
+         r_cna, list(list(segment = "ensemble", montant = 337225.95910136978, nombre = 4L),
+                     list(segment = "ensemble", montant = 103935.99999999999, nombre = 1L),
+                     list(segment = c("ensemble", "nd"), montant = c(3710.6709819939083, 565.31506849315065), nombre = c(0L, 0L)),
+                     list(segment = c("ensemble", "nd"), montant = c(444872.63008336368, 565.31506849315065), nombre = c(5L, 0L))))
+verifier_egal("D4 (i) : refus manquant_obligatoire de portée ligne sur garanties_souscrites.college",
+              as.list(r_cna$donnees$refus_tables[c("table", "colonne", "motif", "portee")]),
+              list(table = "garanties_souscrites", colonne = "college", motif = "manquant_obligatoire", portee = "ligne"))
+# D4 (ii) : contrats.date_debut_gestion manquante sur CTI1, segmentation gestionnaire : CTI1 au
+# libellé (gestionnaire inconnu à l'arrêté), aucun poste arrêté
+b_dna <- base
+b_dna$contrats$date_debut_gestion[b_dna$contrats$id_contrat == "CTI1"] <- NA
+r_dna <- calc89(b_dna, "gestionnaire")
+temoin89("D4 (ii) : date_debut_gestion manquante sur CTI1 : CTI1 (P3) au libellé, aucun arrêt",
+         r_dna, list(list(segment = "interne", montant = 337225.95910136978, nombre = 4L),
+                     list(segment = "interne", montant = 103935.99999999999, nombre = 1L),
+                     list(segment = c("interne", "nd"), montant = c(1229.5539309318906, 3046.4321195551684), nombre = c(0L, 0L)),
+                     list(segment = c("interne", "nd"), montant = c(442391.5130323016783, 3046.4321195551684), nombre = c(5L, 0L))))
+verifier_egal("D4 (ii) : refus manquant_obligatoire de portée ligne sur contrats.date_debut_gestion",
+              as.list(r_dna$donnees$refus_tables[c("table", "colonne", "motif", "portee")]),
+              list(table = "contrats", colonne = "date_debut_gestion", motif = "manquant_obligatoire", portee = "ligne"))
+# C89-7 : collège à espace insécable (G7, M830, #232, m19.R) : GSC2 de collège « cadres » U+00A0
+# « B » ; segment restitué tel quel, trié par octets
+b_nb <- gsc2("cadres\u00a0B")
+r_nb <- calc89(b_nb, "college")
+# segments dans l'ordre des cellules (P2 : ensemble ; P3 : CTC1, puis ensemble)
+s_nb <- unique(r_nb$provisions$segment[r_nb$provisions$segmentation == "s"])
+verifier_egal("C89-7 : collège à espace insécable : admis (0 refus), total ensemble 445 437,94515185681 inchangé, segment de CTC1 égal aux octets lus joints (63 61 64 72 65 73 c2 a0 42 ; « ; » ; ensemble)",
+              list(nrow(r_nb$donnees$refus_tables), lapply(s_nb, charToRaw),
+                   identical(ensemble89(r_nb), ensemble89(r_c1))),
+              list(0L, list(charToRaw("ensemble"), as.raw(c(0x63, 0x61, 0x64, 0x72, 0x65, 0x73, 0xc2, 0xa0, 0x42, 0x3b, 0x65, 0x6e,
+                                                             0x73, 0x65, 0x6d, 0x62, 0x6c, 0x65))), TRUE))
+# C89-8 : une seule liste de règles, dans `donnees` ; ses huit règles dérivées de la table des
+# lectures (F2), dont les colonnes sont des colonnes du dictionnaire et hors de lectures.csv pour
+# les règles à segment désigné (sauf garanties_souscrites.college, lue par P1 et P2)
+lect89 <- ns$LECTURES_SEGMENTATION
+dico89 <- dictionnaire()$colonnes
+lu89 <- utils::read.csv(system.file("extdata", "garanties", "lectures.csv", package = "provie"), stringsAsFactors = FALSE)
+verifier_egal("C89-8 : REGLES_SEGMENTATION tenue par donnees seule (plan ne la définit plus, REGLES_SEGMENTATION_B2 retirée), dérivée de LECTURES_SEGMENTATION",
+              list(any(grepl("^REGLES_SEGMENTATION", readLines(file.path(racine, "R", "plan.R"), warn = FALSE))),
+                   exists("REGLES_SEGMENTATION_B2", envir = ns, inherits = FALSE), ns$REGLES_SEGMENTATION,
+                   sort(unique(lect89$regle[lect89$segment_non_determine]), method = "radix")),
+              list(FALSE, FALSE, c("contrat", "adherent", "college", "gestionnaire", "nature_contrat", "secteur_activite",
+                                   "annee_survenance", "ligne_activite"),
+                   c("adherent", "college", "gestionnaire", "secteur_activite")))
+cles_lu89 <- paste(lu89$table, lu89$colonne, sep = ".")
+nd89 <- lect89[lect89$segment_non_determine, ]
+verifier_egal("C89-8 (F2) : chaque colonne de LECTURES_SEGMENTATION est une colonne du dictionnaire ; colonnes des règles à segment désigné lues par aucun poste (lectures.csv), sauf garanties_souscrites.college",
+              list(all(paste(lect89$table, lect89$colonne) %in% paste(dico89$table, dico89$colonne)),
+                   sort(unique(paste(nd89$table, nd89$colonne, sep = ".")[paste(nd89$table, nd89$colonne, sep = ".") %in% cles_lu89]),
+                        method = "radix")),
+              list(TRUE, "garanties_souscrites.college"))
+# D4 (v) : lignes déclaratives de LECTURES_SEGMENTATION (segment_non_determine faux) : la colonne
+# est lue (lectures.csv) par chaque poste du catalogue qui valorise ce type d'unité
+postes89 <- catalogue_garanties()$postes
+decl89 <- lect89[!lect89$segment_non_determine, ]
+manque89 <- unlist(lapply(seq_len(nrow(decl89)), function(i) {
+  pp <- postes89[postes89$unite == decl89$unite[i], c("code_garantie", "poste"), drop = FALSE]
+  cle <- paste(pp$code_garantie, pp$poste, decl89$table[i], decl89$colonne[i], sep = ".")
+  if (nrow(pp) == 0L) paste(decl89$regle[i], decl89$unite[i], "sans poste")
+  else cle[!(cle %in% paste(lu89$code_garantie, lu89$poste, lu89$table, lu89$colonne, sep = "."))]
+}))
+verifier_egal("D4 (v) : chaque ligne déclarative de LECTURES_SEGMENTATION (sept) est lue par chaque poste qui valorise son type d'unité",
+              list(nrow(decl89), as.character(manque89)), list(7L, character(0)))
+# C89-9 : forme de la restitution (§ 6.4) inchangée : colonnes des cellules et des segments
+verifier_egal("C89-9 : forme du § 6.4 inchangée : colonnes de provisions et des cinq colonnes de segments (F1)",
+              lapply(list(r_ad, r_se, r_ge, r_co), function(r) list(names(r$provisions), names(r$donnees$segments))),
+              rep(list(list(names(r_c1$provisions), c("id_dossier", "id_sinistre", "id_contrat", "segmentation", "segment"))), 4L))
 
 section("#85 : unité de calcul déclarée par le catalogue (spécification de B2, § 4.1 et § 6.4, point 1, erratum v1.0.26)")
 # Sorties des familles du plan de C1, assemblées comme dans calculer_provisions() ; le

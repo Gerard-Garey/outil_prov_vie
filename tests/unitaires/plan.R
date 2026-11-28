@@ -80,8 +80,21 @@ verifier("segmentations des quatre règles admises en B2 (contrat, nature_contra
          inherits(valider_plan(avec(plan_min(), c("perimetre", "segmentations"),
                                     list(lob = list(regle = "ligne_activite", correspondance = list(deces = "32")),
                                          par_contrat = list(regle = "contrat"), nc = list(regle = "nature_contrat"),
-                                         an = list(regle = "annee_survenance")))), "plan_calcul") &&
-           identical(ns$REGLES_SEGMENTATION_B2, c("contrat", "nature_contrat", "annee_survenance", "ligne_activite")))
+                                         an = list(regle = "annee_survenance")))), "plan_calcul"))
+# C89-1 (#89, erratum v1.0.26, M849 ; avant : plan_invalide, « règle de segmentation reportée
+# après B2 ») : les quatre règles admises avec leur entrée segment_non_determine, canonisée
+seg_nd <- list(ad = list(regle = "adherent", segment_non_determine = "sans_adherent"),
+               co = list(segment_non_determine = "sans_college", regle = "college"),
+               ge = list(regle = "gestionnaire", segment_non_determine = "nd"),
+               se = list(regle = "secteur_activite", segment_non_determine = "nd"))
+p_nd <- avec(plan_min(), c("perimetre", "segmentations"), seg_nd)
+v_nd <- tryCatch(valider_plan(p_nd), refus_provie = function(e) e)
+verifier("C89-1 : segmentations adherent, college, gestionnaire et secteur_activite avec segment_non_determine : admises, entrées canonisées (regle, segment_non_determine) ; aller-retour ecrire_plan() / lire_plan()",
+         inherits(v_nd, "plan_calcul") &&
+           identical(unname(lapply(canoniser_plan(v_nd)$perimetre$segmentations, names)), rep(list(c("regle", "segment_non_determine")), 4L)) &&
+           identical(v_nd$perimetre$segmentations$co$segment_non_determine, "sans_college") &&
+           identical(lire_plan(ecrire_plan(p_nd)), canoniser_plan(v_nd)))
+
 verifier("restitution des échéanciers par identifiants admise",
          inherits(valider_plan(avec(plan_min(), c("restitution", "echeanciers"), c("DO2", "DO1"))), "plan_calcul"))
 # Entrées connues du schéma mais non lues par le périmètre : admises et canonisées (§ 2.3).
@@ -184,6 +197,12 @@ incomplet("correspondance d'une segmentation ligne_activite",
           avec(plan_min(), c("perimetre", "segmentations"), list(lob = list(regle = "ligne_activite"))),
           "perimetre$segmentations$lob$correspondance")
 incomplet("restitution$triangles", sans(plan_min(), c("restitution", "triangles")), "restitution$triangles")
+# C89-1 : segment_non_determine manquant (un témoin par règle) : plan_incomplet qui nomme le chemin
+for (regle in c("adherent", "secteur_activite", "college", "gestionnaire")) {
+  incomplet(paste0("C89-1 : segment_non_determine d'une segmentation de règle ", regle),
+            avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = regle))),
+            "perimetre$segmentations$s1$segment_non_determine")
+}
 
 section("plan : plan_invalide (critère 1.4)")
 
@@ -191,16 +210,24 @@ invalide <- function(nom, p, chemin = NULL) {
   if (is.null(chemin)) verifier_refus(nom, valider_plan(p), "plan_invalide")
   else verifier_chemin(nom, valider_plan(p), "plan_invalide", chemin)
 }
-# Règles de segmentation retirées de B2 (§ 2.2, critère 1.4, erratum v1.0.12) : un témoin par règle ;
-# le message nomme la règle et le chemin.
+# C89-1 (#89, erratum v1.0.26 ; avant : un témoin par règle du refus « règle de segmentation
+# reportée après B2 », erratum v1.0.12) : segment_non_determine vide, blanc (classe fermée des
+# blancs), non chaîne, ou déclaré pour une règle sans segment désigné : plan_invalide qui nomme
+# le chemin
 for (regle in c("adherent", "secteur_activite", "college", "gestionnaire")) {
-  r <- refus_de(valider_plan(avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = regle)))))
-  verifier(paste0("segmentation de règle ", regle, " : plan_invalide dès valider_plan(), « règle de segmentation reportée après B2 », règle et chemin nommés"),
-           !is.null(r) && r$motif == "plan_invalide" &&
-             grepl("r\u00e8gle de segmentation report\u00e9e apr\u00e8s B2", conditionMessage(r), fixed = TRUE) &&
-             grepl(paste0("(", regle, " ;"), conditionMessage(r), fixed = TRUE) &&
-             identical(r$attendu, "perimetre$segmentations$s1$regle"))
+  for (lib in list("", " \t", NA_character_, 1L, c("a", "b"))) {
+    invalide(paste0("C89-1 : segment_non_determine ", deparse(lib), " d'une segmentation de règle ", regle),
+             avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = regle, segment_non_determine = lib))),
+             "perimetre$segmentations$s1$segment_non_determine")
+  }
 }
+for (regle in c("contrat", "nature_contrat", "annee_survenance")) {
+  invalide(paste0("C89-1 : segment_non_determine déclaré pour la règle ", regle, " (entrée inconnue)"),
+           avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = regle, segment_non_determine = "nd"))),
+           "perimetre$segmentations$s1$segment_non_determine")
+}
+invalide("règle de segmentation hors du schéma", avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = "inconnue"))),
+         "perimetre$segmentations$s1$regle")
 r <- refus_de(valider_plan(avec(plan_min(), c("perimetre", "referentiels"), c("comptes_sociaux", "solvabilite_2"))))
 verifier("solvabilite_2 au périmètre : plan_invalide, aucune méthode de meilleure estimation avant B6",
          !is.null(r) && r$motif == "plan_invalide" && grepl("avant B6", conditionMessage(r), fixed = TRUE))

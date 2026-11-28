@@ -289,9 +289,10 @@ print.resultat_provie <- function(x, ...) {
 
 # Segment de chaque unité pour la segmentation `nom` : dossier par id_dossier, contrat par
 # id_contrat (lignes de contrat des segments, id_dossier NA). Un segment indéterminé d'une
-# unité valorisée est une erreur de programmation (les postes de B2 lisent la clé : un refus
-# l'aurait arrêté ; la population des segments est la réunion sur les familles qui valorisent
-# le type d'unité, segments_vue()).
+# unité valorisée est une erreur de programmation : unité absente des segments (la population
+# des segments est la réunion sur les familles qui valorisent le type d'unité, segments_vue()),
+# ou clé NA d'une règle sans segment désigné (les postes de B2 lisent sa clé : un refus l'aurait
+# arrêté) ; une règle à segment désigné ne rend jamais NA (segment_non_determine, #89).
 .segment_unites <- function(unites, segments, nom) {
   s <- segments[segments$segmentation == nom, , drop = FALSE]
   sd <- s[!is.na(s$id_dossier), , drop = FALSE]
