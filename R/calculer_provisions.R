@@ -36,6 +36,12 @@ ETAPES <- data.frame(
 # Préfixe de motif_arret d'un total arrêté (spécification de B2, § 6.1) : « poste_arrete: »
 # suivi des postes arrêtés de la garantie, triés, joints par « ; ».
 PREFIXE_TOTAL_ARRETE <- "poste_arrete:"
+# Motif d'arrêt né de la somme commune (somme_montants() de `outils` ; spécification de B2, § 6.1,
+# § 6.2, § 6.4, erratum v1.0.26, #190, M847) : poste dont une cellule de segment n'est pas finie
+# (.arreter_segments_non_finis()) ; cellule `total` dont la somme des postes calculés n'est pas
+# finie, arrêtée seule (sans le préfixe « poste_arrete: »). Les familles le nomment en toutes
+# lettres pour la somme de leurs unités.
+.MOTIF_MONTANT_NON_FINI <- "montant_non_fini"
 # Poste des totaux par garantie et par référentiel (ADR 0010, point 7 (f)).
 POSTE_TOTAL <- "total"
 
@@ -68,6 +74,7 @@ POSTE_TOTAL <- "total"
 # requise ; postes arrêtés par le bilan (postes_arretes des lignes de refus_tables) ; postes de
 # la famille engagement, puis risque_en_cours (une ligne de portée ligne n'arrête que les postes
 # dont une unité la lit : postes_arretes complété par .postes_arretes_ligne(), #72) ; segments ;
+# poste dont une cellule de segment n'est pas finie arrêté entier (montant_non_fini, #190) ;
 # cellules par segment et totaux ; enjeu par poste ; fiche ; empreintes du résultat et du code. Refus d'appel (refus_provie) :
 # ceux du plan, des tables, de la vue et declaration_manquante ; un poste arrêté ne refuse rien
 # (cellule `arrete`, ADR 0010, point 11). Rend un objet resultat_provie (CHAMPS_RESULTAT de
@@ -98,7 +105,8 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   }
   # segments
   segments <- segments_vue(vue, cp$perimetre$segmentations, postes_plan[c("garantie", "famille", "unite")])
-  # agregats
+  # agregats : poste dont une cellule de segment n'est pas finie arrêté entier (#190), puis cellules
+  sorties <- .arreter_segments_non_finis(postes_plan, sorties, segments, names(cp$perimetre$segmentations))
   provisions <- .agreger(postes_plan, sorties, segments, names(cp$perimetre$segmentations), cp, catalogue)
   # postes exposés par leur famille à une ligne de portée ligne de refus_tables (attribut
   # `refus_ligne` de la cellule, arrêtée ou non, #72, #175 ; arret_refus_ligne()) : ajoutés à
@@ -297,6 +305,49 @@ print.resultat_provie <- function(x, ...) {
   as.character(res)
 }
 
+# Arrêt du poste entier par une cellule de segment non finie (spécification de B2, § 6.2 et § 6.4,
+# point 2, erratum v1.0.26, #190, M847, option (a)) : pour chaque poste calculé et chaque
+# segmentation déclarée, somme commune (somme_montants()) des unités de chaque segment ; une somme
+# non finie, le poste étant fini (un montant d'unité positif et un autre négatif : P3 collectif),
+# arrête le poste entier sous montant_non_fini, sans identifiant : la sortie de la famille est
+# remplacée par celle d'un poste arrêté, de même forme que l'arrêt par la famille (cellule
+# `arrete`, montant, nombre de dossiers et statut de résultat NA ; dossiers, échéanciers et
+# contrats vides : un poste arrêté n'a pas d'unités connues, § 6.4, point 2 ; indicateurs réduits
+# aux lignes du plan, de poste `ensemble`, que l'arrêt par la famille garde aussi
+# (methode_revalorisation_mixte d'`engagement`), celles qui dérivent des unités, de poste égal au
+# poste calculé (R132_3_1, depot_cdc_echu, tarif_vie, A132_1, hors_axes_derniere_valeur), étant
+# retirées) ; l'attribut `refus_ligne` est gardé. Les autres sorties sont rendues inchangées.
+.arreter_segments_non_finis <- function(postes_plan, sorties, segments, noms_segmentations) {
+  if (length(noms_segmentations) == 0L) return(sorties)
+  for (i in seq_len(nrow(postes_plan))) {
+    cel <- sorties[[i]]$cellules
+    if (cel$statut_calcul == "arrete") next
+    u <- .unites(sorties[[i]], postes_plan$unite[i], segments)
+    if (nrow(u) == 0L) next
+    non_fini <- FALSE
+    for (nom in noms_segmentations) {
+      seg <- .segment_unites(u, segments, nom)
+      for (s in unique(seg)) non_fini <- non_fini || somme_montants(u$montant[seg == s])$non_fini
+    }
+    if (!non_fini) next
+    cel$montant <- NA_real_
+    cel$nombre_dossiers <- NA_integer_
+    cel$statut_resultat <- NA_character_
+    cel$statut_calcul <- "arrete"
+    cel$motif_arret <- .MOTIF_MONTANT_NON_FINI
+    attr(cel, "identifiant_arret") <- NA_character_
+    sortie <- lapply(sorties[[i]], function(x) if (is.data.frame(x)) x[0L, , drop = FALSE] else x)
+    ind <- sorties[[i]]$indicateurs
+    if (!is.null(ind)) {
+      sortie$indicateurs <- ind[ind$poste == "ensemble", , drop = FALSE]
+      rownames(sortie$indicateurs) <- NULL
+    }
+    sortie$cellules <- cel
+    sorties[[i]] <- sortie
+  }
+  sorties
+}
+
 # Cellules restituées (ADR 0010, points 6 et 7 ; spécification de B2, § 6.1 et § 7.7) :
 #   - par poste du plan, la cellule `ensemble` de la famille (niveau `calcul`) ;
 #   - par segmentation déclarée et par segment où le poste a au moins une unité (du type de la
@@ -313,7 +364,12 @@ print.resultat_provie <- function(x, ...) {
 #     (sum(sort())), nombre de dossiers sommé, statut le plus faible ; arrêtée dès qu'un poste
 #     de la garantie et du référentiel est arrêté (montant et nombre NA, motif
 #     « poste_arrete: » et postes arrêtés triés joints par « ; »), jamais la somme des postes
-#     calculés (§ 6.1). Famille, provision, méthode et statut de méthode d'un total : NA.
+#     calculés (§ 6.1) ; sinon, arrêtée seule si la somme des postes calculés n'est pas finie
+#     (motif montant_non_fini, les postes restant calculés : § 6.1, erratum v1.0.26, #190).
+#     Famille, provision, méthode et statut de méthode d'un total : NA.
+# Une cellule de segment non finie d'un poste calculé est une erreur interne : le poste a été
+# arrêté entier en amont (.arreter_segments_non_finis()) ; invariant vérifié à la fin : aucune
+# cellule `calcule` de montant non fini, sinon erreur interne (M844).
 # Rend le data.frame `provisions` (COLONNES_CELLULES), trié par garantie, référentiel, poste,
 # segmentation, segment (sort radix).
 .agreger <- function(postes_plan, sorties, segments, noms_segmentations, cp, catalogue) {
@@ -370,7 +426,7 @@ print.resultat_provie <- function(x, ...) {
         stop("erreur interne de provie : unit\u00e9 en double dans la sortie du poste ", postes_plan$poste[i],
              call. = FALSE)
       }
-      if (!identical(somme_montants(u$montant), ens[[j]]$montant)) {
+      if (!identical(somme_montants(u$montant)$montant, ens[[j]]$montant)) {
         stop("erreur interne de provie : somme des unit\u00e9s diff\u00e9rente du montant de la cellule ensemble (poste ",
              postes_plan$poste[i], ")", call. = FALSE)
       }
@@ -414,7 +470,12 @@ print.resultat_provie <- function(x, ...) {
             }, "")
             statut_methode <- if (all(st == "recommandee")) "recommandee" else "alternative"
           }
-          ajouter(segment_cellule(cel, nom, s, somme_montants(us$montant), sum(!is.na(us$id_dossier)), methode, statut_methode,
+          somme <- somme_montants(us$montant)
+          if (somme$non_fini) {
+            stop("erreur interne de provie : cellule de segment non finie du poste calcul\u00e9 ", postes_plan$poste[i],
+                 " (.arreter_segments_non_finis())", call. = FALSE)
+          }
+          ajouter(segment_cellule(cel, nom, s, somme$montant, sum(!is.na(us$id_dossier)), methode, statut_methode,
                                   statut_le_plus_faible(us$statut_resultat)))
         }
       }
@@ -429,15 +490,19 @@ print.resultat_provie <- function(x, ...) {
       cs <- calc[calc$segmentation == nom, , drop = FALSE]
       for (s in sort(unique(cs$segment), method = "radix")) {
         c1 <- cs[cs$segment == s, , drop = FALSE]
-        arrete <- !is.na(motif_total)
+        # total arrêté seul, sans poste arrêté (§ 6.1, erratum v1.0.26, #190, M847) : somme non
+        # finie des postes calculés, chacun fini ; les autres cellules `total` restent calculées
+        somme <- if (is.na(motif_total)) somme_montants(c1$montant) else NULL
+        motif <- if (!is.null(somme) && somme$non_fini) .MOTIF_MONTANT_NON_FINI else motif_total
+        arrete <- !is.na(motif)
         ajouter(data.frame(
           garantie = g, referentiel = r, poste = POSTE_TOTAL, famille = NA_character_, provision = NA_character_,
           segmentation = nom, segment = s, niveau = "agregat",
-          montant = if (arrete) NA_real_ else somme_montants(c1$montant),
+          montant = if (arrete) NA_real_ else somme$montant,
           nombre_dossiers = if (arrete) NA_integer_ else as.integer(sum(c1$nombre_dossiers)),
           methode = NA_character_, statut_methode = NA_character_,
           statut_resultat = if (arrete) NA_character_ else statut_le_plus_faible(c1$statut_resultat),
-          statut_calcul = if (arrete) "arrete" else "calcule", motif_arret = motif_total,
+          statut_calcul = if (arrete) "arrete" else "calcule", motif_arret = motif,
           stringsAsFactors = FALSE)[COLONNES_CELLULES])
       }
     }
@@ -447,6 +512,13 @@ print.resultat_provie <- function(x, ...) {
   res <- res[order(res$garantie, res$referentiel, res$poste, res$segmentation, res$segment, method = "radix"), ,
              drop = FALSE]
   rownames(res) <- NULL
+  # invariant de l'objet (M844 ; spécification de B2, § 6.4, point 9, erratum v1.0.26) : aucune
+  # cellule `calcule` ne porte un montant non fini ; un écart est une erreur de programmation
+  if (any(res$statut_calcul == "calcule" & !is.finite(res$montant))) {
+    stop("erreur interne de provie : cellule calcul\u00e9e de montant non fini (",
+         paste(unique(res$poste[res$statut_calcul == "calcule" & !is.finite(res$montant)]), collapse = ", "), ")",
+         call. = FALSE)
+  }
   res
 }
 

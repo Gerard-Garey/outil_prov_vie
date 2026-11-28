@@ -2316,3 +2316,184 @@ verifier("#175 C175-6 : postes_arretes inclus dans les postes arrêtés, sur tou
          length(resultats_175) > 20L && all(inv_175) && any(autre_175))
 informer(paste0("#175 C175-6 : ", length(resultats_175), " résultats de calculer_provisions() parcourus, ", sum(autre_175),
                 " avec une ligne de portée ligne exposée à un poste arrêté par une autre cause"))
+
+section("#190 (2/2) : arrêt montant_non_fini du poste, du segment et du total (spécification de B2, § 6.1, § 6.2, § 6.4, erratum v1.0.26 ; M844, M847, M848)")
+
+# Bases adverses (« avant » mesuré à 50c170d, parent du commit ; scénarios de l'avis 0b-1, m14 et
+# m15, reconstruits d'après leur description, mêmes valeurs avant). Un calcul qui lève une
+# erreur rend son message, pour que le constat avant reste lisible.
+essai_190 <- function(b, pl) tryCatch(calculer_provisions(b, pl, tid), error = function(e) conditionMessage(e))
+P3_190 <- "provision_mathematique_temporaire_deces"
+cel_190 <- function(r, poste, seg = "ensemble") {
+  if (is.character(r)) return(r)
+  q <- r$provisions[r$provisions$poste == poste & r$provisions$segment == seg, , drop = FALSE]
+  list(q$montant, q$nombre_dossiers, q$statut_resultat, q$statut_calcul, q$motif_arret)
+}
+cellules_190 <- function(r) {
+  if (is.character(r)) return(r)
+  paste(r$provisions$poste, r$provisions$segmentation, r$provisions$segment, r$provisions$statut_calcul, r$provisions$motif_arret)
+}
+arrete_190 <- function(motif) list(NA_real_, NA_integer_, NA_character_, "arrete", motif)
+# C190-3 (m14) : base construite, salaires x 1,0659e303, COC1 = 1e306 : P1, P2 et P3 finis,
+# totaux `ensemble` et `collectif_obligatoire` non finis
+b_m14 <- base
+b_m14$affiliations$salaire_reference <- b_m14$affiliations$salaire_reference * 1.0659e303
+b_m14$cotisations$montant[b_m14$cotisations$id_cotisation == "COC1"] <- 1e306
+r_m14 <- essai_190(b_m14, p_c1)
+verifier_egal("C190-3 : postes finis, totaux ensemble et collectif_obligatoire non finis : ces deux cellules seules arrêtées montant_non_fini (total arrêté sans poste arrêté) ; P1 1,7958864413951997e308, P2 103 935,99999999999, P3 4,7109589041095883e305, calculés ; total individuel 3 710,6709819939083 (avant, 50c170d : les deux totaux Inf, calculés)",
+              list(cel_190(r_m14, "total"), cel_190(r_m14, "total", "collectif_obligatoire"), cel_190(r_m14, "total", "individuel"),
+                   cel_190(r_m14, "sinistres_declares_non_regles"), cel_190(r_m14, "capitaux_non_reclames"), cel_190(r_m14, P3_190)),
+              list(arrete_190("montant_non_fini"), arrete_190("montant_non_fini"),
+                   list(3710.6709819939083, 0L, "exact", "calcule", NA_character_),
+                   list(1.7958864413951997e308, 4L, "jugement_expert", "calcule", NA_character_),
+                   list(103935.99999999999, 1L, "exact", "calcule", NA_character_),
+                   list(4.7109589041095883e305, 0L, "approximation_numerique", "calcule", NA_character_)))
+# C190-4 et C190-5 (m15) : COC1 = 1,6e308 (part de P3 infinie) ; et une annulation de -1,6e308
+# sur la même période (parts opposées : rowsum() rend NaN)
+b_m15 <- base
+b_m15$cotisations$montant[b_m15$cotisations$id_cotisation == "COC1"] <- 1.6e308
+b_m15n <- b_m15
+co_190 <- b_m15n$cotisations[b_m15n$cotisations$id_cotisation == "COC1", , drop = FALSE]
+co_190$id_cotisation <- "COC3"
+co_190$nature_mouvement <- "annulation"
+co_190$montant <- -1.6e308
+b_m15n$cotisations <- rbind(b_m15n$cotisations, co_190)
+r_m15 <- essai_190(b_m15, p_c1)
+r_m15n <- essai_190(b_m15n, p_c1)
+cellules_m15 <- c(paste(P3_190, "ensemble ensemble arrete montant_non_fini"),
+                  paste(P3_190, "nature_contrat collectif_obligatoire arrete montant_non_fini"),
+                  paste("capitaux_non_reclames", c("ensemble ensemble", "nature_contrat collectif_obligatoire"), "calcule NA"),
+                  paste("sinistres_declares_non_regles", c("ensemble ensemble", "nature_contrat collectif_obligatoire"), "calcule NA"),
+                  paste("total", c("ensemble ensemble", "nature_contrat collectif_obligatoire"), "arrete", paste0("poste_arrete:", P3_190)))
+cellules_m15 <- cellules_m15[c(3L, 4L, 1L, 2L, 5L, 6L, 7L, 8L)]
+verifier_egal("C190-4 et C190-5 : COC1 = 1,6e308 (P3 Inf), puis avec une annulation de -1,6e308 (P3 NaN) : P3 arrêté montant_non_fini, sans identifiant publié, ses cellules de segment comprises ; totaux arrêtés poste_arrete ; P1 et P2 inchangés (avant, 50c170d : P3 et totaux Inf, calculés ; avec l'annulation : erreur interne « montant NA dans le total de P3 »)",
+              list(cellules_190(r_m15), cellules_190(r_m15n), cel_190(r_m15, P3_190), cel_190(r_m15n, P3_190),
+                   cel_190(r_m15n, "sinistres_declares_non_regles")[[1L]],
+                   if (is.character(r_m15n)) r_m15n else
+                     is.null(ns$lire_liste(charToRaw(with(r_m15n$fiche$parametres_retenus$postes, parametres[poste == P3_190])))$identifiant_arret)),
+              list(cellules_m15, cellules_m15, arrete_190("montant_non_fini"), arrete_190("montant_non_fini"),
+                   337225.95910136978, TRUE))
+# C190-6 : segment non fini d'un poste fini, de bout en bout. Base construite et trois contrats
+# collectifs de garantie deces (copies de CTC1, GSC1 et de ses paramètres), chacun d'une
+# cotisation d'un jour (2026-01-01, part = montant x (1 - 0,05)) : CTC2 et CTC3 obligatoires,
+# 1e308 chacun (parts 9,5e307) ; CTF1 facultatif, annulation de -1e308 (part -9,5e307, P3 collectif
+# n'a pas de plancher). P3 = 9,4999999999999993e307, fini ; segment collectif_obligatoire Inf.
+b_seg <- base
+ct_190 <- base$contrats[base$contrats$id_contrat == "CTC1", , drop = FALSE]
+gs_190 <- base$garanties_souscrites[base$garanties_souscrites$id_garantie_souscrite == "GSC1", , drop = FALSE]
+pa_190 <- base$parametres[base$parametres$id_garantie_souscrite == "GSC1", , drop = FALSE]
+co1_190 <- base$cotisations[base$cotisations$id_cotisation == "COC1", , drop = FALSE]
+for (k in 1:3) {
+  idc <- c("CTC2", "CTC3", "CTF1")[k]
+  idg <- c("GSC2", "GSC3", "GSF1")[k]
+  b_seg$contrats <- rbind(b_seg$contrats, transform(ct_190, id_contrat = idc,
+                                                    nature_contrat = c("collectif_obligatoire", "collectif_obligatoire", "collectif_facultatif")[k]))
+  b_seg$garanties_souscrites <- rbind(b_seg$garanties_souscrites, transform(gs_190, id_garantie_souscrite = idg, id_contrat = idc))
+  b_seg$parametres <- rbind(b_seg$parametres, transform(pa_190, id_garantie_souscrite = idg))
+  b_seg$cotisations <- rbind(b_seg$cotisations, transform(co1_190, id_cotisation = c("COC4", "COC5", "COF1")[k], id_garantie_souscrite = idg,
+                                                          debut_periode = D("2026-01-01"), fin_periode = D("2026-01-01"),
+                                                          date_mouvement = D("2025-12-15"), montant = c(1e308, 1e308, -1e308)[k],
+                                                          nature_mouvement = c("emission", "emission", "annulation")[k]))
+}
+r_seg_nc <- essai_190(b_seg, p_c1)
+r_seg_ct <- essai_190(b_seg, within(p_c1, perimetre$segmentations <- list(ct = list(regle = "contrat"))))
+verifier_egal("C190-6 : segment collectif_obligatoire de P3 non fini (9,5e307 + 9,5e307), P3 fini (9,4999999999999993e307) : P3 arrêté entier montant_non_fini (cellule ensemble et cellule de segment), sans identifiant publié, aucun indicateur de P3 ; totaux arrêtés poste_arrete ; témoin, segmentation contrat (segments d'une unité, finis) : P3 calculé, 9,4999999999999993e307 (avant, 50c170d : segment Inf, calculé ; P3 et total ensemble 9,4999999999999993e307, calculés)",
+              list(cel_190(r_seg_nc, P3_190), cel_190(r_seg_nc, P3_190, "collectif_obligatoire"),
+                   if (is.character(r_seg_nc)) r_seg_nc else
+                     list(sum(r_seg_nc$indicateurs$poste == P3_190),
+                          is.null(ns$lire_liste(charToRaw(with(r_seg_nc$fiche$parametres_retenus$postes, parametres[poste == P3_190])))$identifiant_arret)),
+                   cel_190(r_seg_nc, "total")[4:5], cel_190(r_seg_nc, "total", "collectif_obligatoire")[4:5],
+                   cel_190(r_seg_nc, P3_190, "collectif_facultatif"),
+                   cel_190(r_seg_ct, P3_190)),
+              list(arrete_190("montant_non_fini"), arrete_190("montant_non_fini"), list(0L, TRUE),
+                   list("arrete", paste0("poste_arrete:", P3_190)), list("arrete", paste0("poste_arrete:", P3_190)),
+                   list(numeric(0), integer(0), character(0), character(0), character(0)),
+                   list(9.4999999999999993e307, 0L, "approximation_numerique", "calcule", NA_character_)))
+# C190-6, forme de la sortie d'un poste arrêté par un segment (reprise d'audit m1, réserve R1
+# d'actuary) : appel direct de .arreter_segments_non_finis() sur une sortie synthétique de P1
+# (dossiers D1 et D2 de 1e308 au segment C1, D3 de -1,7e308 au segment C2 : segment C1 Inf,
+# poste fini) : cellule arrêtée montant_non_fini, identifiant NA, attribut refus_ligne gardé ;
+# dossiers et échéanciers vides ; indicateurs réduits à la ligne du plan de poste `ensemble`
+# (methode_revalorisation_mixte, comme l'arrêt par la famille), la ligne R132_3_1 du poste
+# retirée ; témoin : sans segmentation déclarée, sortie inchangée. « Avant » : fonction absente à
+# 50c170d ; à la première version du rang 3, indicateurs entièrement vidés
+P1_190 <- "sinistres_declares_non_regles"
+pp_190 <- data.frame(garantie = "deces", referentiel = "comptes_sociaux", poste = P1_190, famille = "engagement",
+                     unite = "dossiers", stringsAsFactors = FALSE)
+cel_s190 <- r_c1$provisions[r_c1$provisions$poste == P1_190 & r_c1$provisions$segmentation == "ensemble", ns$COLONNES_CELLULES]
+rownames(cel_s190) <- NULL
+cel_s190$montant <- 3e307
+cel_s190$nombre_dossiers <- 3L
+attr(cel_s190, "refus_ligne") <- 2L
+sortie_s190 <- list(cellules = cel_s190,
+                    dossiers = data.frame(id_dossier = c("D1", "D2", "D3"), montant = c(1e308, 1e308, -1.7e308),
+                                          statut_resultat = "exact", stringsAsFactors = FALSE),
+                    echeanciers = data.frame(cle = c("D1", "D2", "D3"), flux = c(1e308, 1e308, -1.7e308), stringsAsFactors = FALSE),
+                    indicateurs = data.frame(regle = c("methode_revalorisation_mixte", "R132_3_1"), poste = c("ensemble", P1_190),
+                                             garantie = "deces", valeur_regle = NA_real_, valeur_retenue = NA_real_,
+                                             depassement = c(TRUE, FALSE), detail = c("plan", "annee=2025"), stringsAsFactors = FALSE))
+seg_s190 <- data.frame(id_dossier = c("D1", "D2", "D3"), id_sinistre = NA_character_, id_contrat = c("C1", "C1", "C2"),
+                       segmentation = "ct", segment = c("C1", "C1", "C2"), stringsAsFactors = FALSE)
+a_s190 <- tryCatch(ns$.arreter_segments_non_finis(pp_190, list(sortie_s190), seg_s190, "ct")[[1L]], error = function(e) conditionMessage(e))
+verifier_egal("C190-6 (forme) : .arreter_segments_non_finis(), segment C1 non fini (1e308 + 1e308), poste fini : cellule arrete montant_non_fini, montant, nombre et statut NA, identifiant NA, refus_ligne gardé ; dossiers et échéanciers vides ; indicateurs : la seule ligne du plan methode_revalorisation_mixte (poste ensemble) ; sans segmentation : sortie inchangée (avant, 50c170d : fonction absente)",
+              if (is.character(a_s190)) a_s190 else
+                list(as.list(a_s190$cellules[c("montant", "nombre_dossiers", "statut_resultat", "statut_calcul", "motif_arret")]),
+                     attr(a_s190$cellules, "identifiant_arret"), attr(a_s190$cellules, "refus_ligne"),
+                     nrow(a_s190$dossiers), nrow(a_s190$echeanciers), a_s190$indicateurs,
+                     identical(ns$.arreter_segments_non_finis(pp_190, list(sortie_s190), seg_s190, character(0))[[1L]], sortie_s190)),
+              list(list(montant = NA_real_, nombre_dossiers = NA_integer_, statut_resultat = NA_character_, statut_calcul = "arrete",
+                        motif_arret = "montant_non_fini"),
+                   NA_character_, 2L, 0L, 0L, { x <- sortie_s190$indicateurs[1L, ]; rownames(x) <- NULL; x }, TRUE))
+# invariant M844 porté par .agreger() (réserve R2 d'actuary) : une cellule `calcule` de montant
+# non fini (sortie synthétique de P1, dossier D1 Inf, cellule ensemble Inf calculée) est une
+# erreur interne à chaque appel de calculer_provisions() ; le test échoue si l'assertion est
+# retirée (avant, 50c170d et première version du rang 3 : objet rendu, cellule Inf calculée)
+cel_i190 <- cel_s190
+attr(cel_i190, "refus_ligne") <- NULL
+cel_i190$montant <- Inf
+cel_i190$nombre_dossiers <- 1L
+sortie_i190 <- list(cellules = cel_i190, dossiers = data.frame(id_dossier = "D1", montant = Inf, statut_resultat = "exact",
+                                                                stringsAsFactors = FALSE))
+verifier_egal("M844 : .agreger() d'une cellule calcule de montant Inf : erreur interne « cellule calculée de montant non fini (sinistres_declares_non_regles) » (avant, 50c170d : objet rendu)",
+              { m <- tryCatch({ ns$.agreger(pp_190, list(sortie_i190), seg_s190[0L, ], character(0), canoniser_plan(p_c1),
+                                            catalogue_garanties())
+                                "aucune erreur" }, error = function(e) conditionMessage(e))
+                c(startsWith(m, "erreur interne de provie : cellule calcul"),
+                  endsWith(m, "e de montant non fini (sinistres_declares_non_regles)")) },
+              c(TRUE, TRUE))
+# priorité (reprise d'audit m2) : base de C190-3 avec P2 de 1,04e306 (EVR4 à 1e306), P1 + P2
+# non fini : totaux arrêtés seuls montant_non_fini ; avec en plus P3 arrêté
+# (parametre_non_determine : age_fin_garantie de GSI1 retiré), les totaux portent
+# poste_arrete:provision_mathematique_temporaire_deces, la règle du § 6.1 l'emportant sur
+# montant_non_fini (avant, 50c170d : totaux Inf calculés ; avec P3 arrêté : poste_arrete, inchangé)
+b_p190 <- b_m14
+b_p190$evenements$montant[b_p190$evenements$id_evenement == "EVR4"] <- 1e306
+b_p190a <- b_p190
+b_p190a$parametres <- b_p190a$parametres[!(b_p190a$parametres$id_garantie_souscrite == "GSI1" &
+                                             b_p190a$parametres$parametre == "age_fin_garantie"), ]
+r_p190 <- essai_190(b_p190, p_c1)
+r_p190a <- essai_190(b_p190a, p_c1)
+verifier_egal("C190 priorité : P1 + P2 non fini, postes finis : totaux ensemble et collectif_obligatoire arrêtés montant_non_fini ; P3 arrêté en plus (parametre_non_determine) : totaux poste_arrete:provision_mathematique_temporaire_deces, P1 et P2 calculés (avant, 50c170d : totaux Inf calculés ; avec P3 arrêté : poste_arrete)",
+              list(cel_190(r_p190, "total")[4:5], cel_190(r_p190, "total", "collectif_obligatoire")[4:5],
+                   cel_190(r_p190a, "total")[4:5], cel_190(r_p190a, "total", "collectif_obligatoire")[4:5],
+                   cel_190(r_p190a, P3_190)[4:5], cel_190(r_p190a, "capitaux_non_reclames")[[4L]],
+                   cel_190(r_p190a, "sinistres_declares_non_regles")[[4L]]),
+              list(list("arrete", "montant_non_fini"), list("arrete", "montant_non_fini"),
+                   list("arrete", paste0("poste_arrete:", P3_190)), list("arrete", paste0("poste_arrete:", P3_190)),
+                   list("arrete", "parametre_non_determine"), "calcule", "calcule"))
+# C190-7 (invariant, M844) : aucune cellule `calcule` ne porte un montant non fini, sur tous les
+# résultats de calculer_provisions() gardés par ce fichier (même parcours que C175-6 : objets
+# resultat_provie à toute profondeur des listes de l'environnement du fichier, dix couples de
+# référence compris), dont les bases adverses ci-dessus (avant, 50c170d : violé par C190-3, C190-4
+# et C190-6 ; C190-5, erreur interne)
+resultats_190 <- list()
+parcourir_190 <- function(x, prof) {
+  if (inherits(x, "resultat_provie")) resultats_190[[length(resultats_190) + 1L]] <<- x
+  else if (is.list(x) && is.null(oldClass(x)) && prof < 3L) for (y in x) parcourir_190(y, prof + 1L)
+}
+for (n in setdiff(ls(env_175), "resultats_190")) parcourir_190(get(n, envir = env_175), 0L)
+viole_190 <- vapply(resultats_190, function(r) any(r$provisions$statut_calcul == "calcule" & !is.finite(r$provisions$montant)), NA)
+verifier("C190-7 (M844) : aucune cellule calcule de montant non fini, sur tous les résultats gardés par ce fichier (dix couples et bases adverses de #190 compris) ; les quatre bases adverses rendent un résultat",
+         length(resultats_190) > length(resultats_175) && !any(viole_190) &&
+           !any(vapply(list(r_m14, r_m15, r_m15n, r_seg_nc, r_p190, r_p190a), is.character, NA)))
+informer(paste0("C190-7 : ", length(resultats_190), " résultats de calculer_provisions() parcourus"))

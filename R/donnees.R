@@ -12175,6 +12175,9 @@ table_refusee_vue <- function(vue, table) {
 # de visibilité non déterminée.
 .FAMILLE_COUPLE <- c(rep("dossier", 4L), "prestation", "cotisation", "cotisation", rep("evenement", 3L))
 .CAUSE_VISIBILITE <- "visibilite_non_determinee"
+# Cause d'une rangée de l'enjeu dont la somme des montants connus n'est pas finie (spécification,
+# § 4.5, erratum 1.9.7, E-19 ; #190) : ni code du dictionnaire ni cause de controles_non_executes.
+.CAUSE_MONTANT_NON_FINI <- "montant_non_fini"
 # Colonne de visibilité que les composantes 2 à 4 lisent aussi comme valeur : départage des
 # derniers événements par la date de saisie (spécification, § 4.2, point 3 ; .causes_enjeu() ;
 # paiements_cumules ne la lit pas).
@@ -12590,9 +12593,13 @@ table_refusee_vue <- function(vue, table) {
         cause <- if (length(refus)) .cause_retenue(refus, dico, ordre) else .CAUSE_VISIBILITE
       } else {
         avec <- if (is.null(e)) logical(0) else e$connu %in% TRUE & !is.na(e$valeur)
-        montant <- if (is.null(e)) 0 else somme_montants(e$valeur[avec])
-        nombre_valeurs <- sum(avec)
-        cause <- NA_character_
+        somme <- somme_montants(if (is.null(e)) numeric(0) else e$valeur[avec])
+        # somme de montants connus non finie (spécification, § 4.5, erratum 1.9.7, E-19 ; #190,
+        # M848) : composante non chiffrée, montant et nombre de valeurs NA, cause
+        # montant_non_fini, hors du départage de .cause_retenue()
+        montant <- if (somme$non_fini) NA_real_ else somme$montant
+        nombre_valeurs <- if (somme$non_fini) NA_integer_ else sum(avec)
+        cause <- if (somme$non_fini) .CAUSE_MONTANT_NON_FINI else NA_character_
       }
       lignes[[length(lignes) + 1L]] <- data.frame(garantie = g, composante = composante, unite = unite, montant = montant,
                                                   nombre_dossiers = nombre_dossiers, nombre_valeurs = nombre_valeurs,

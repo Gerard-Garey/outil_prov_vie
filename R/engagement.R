@@ -1104,8 +1104,10 @@ statut_methode_catalogue <- function(catalogue, garantie, poste, champ, methode)
 # population, arret_refus_ligne(), #72 : motif du refus, plus petit dossier en cause (tri
 # radix) ; motifs nés de la famille :
 # affiliation_non_determinee, parametre_non_determine, assiette_non_determinee,
-# famille_non_determinee) : cellule `arrete`, montant et nombre de dossiers NA, aucun dossier ni
-# échéancier ; le dossier en cause retenu est l'attribut `identifiant_arret` de la cellule. Toute
+# famille_non_determinee ; en dernier, après les refus de lecture R1 à R3, montant_non_fini :
+# somme non finie des dossiers, sans identifiant, #190) : cellule `arrete`, montant et nombre de
+# dossiers NA, aucun dossier ni échéancier ; le dossier en cause retenu est l'attribut
+# `identifiant_arret` de la cellule. Toute
 # cellule rendue, arrêtée ou non, porte l'attribut `refus_ligne` (s'il n'est pas vide) : lignes de
 # portée ligne de refus_tables auxquelles le poste est exposé (condition (2) de postes_arretes,
 # évaluée sans tenir compte des autres causes d'arrêt ; spécification `donnees` v1.9, § 9.2,
@@ -1427,6 +1429,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   montant <- vap$valeurs$valeur_actuelle[apparier_cles(cc$id_dossier, vap$valeurs$cle)]
   # montant restitué du dossier (frais compris) non fini sous D03c : même refus R3
   .refuser_debordement_d03c(cc$id_dossier, cc$d03c, montant, poste = poste)
+  # total du poste par la somme commune (#190) : somme non finie (débordement de la somme de
+  # dossiers finis, D03c compris, ou dossier déjà non fini hors D03c) : poste arrêté sous
+  # `montant_non_fini`, sans identifiant, évalué en dernier, après R1 à R3 (spécification de B2,
+  # § 6.2, erratum v1.0.26 ; M844, M847, M848)
+  somme <- somme_montants(if (nv) montant else numeric(0))
+  if (somme$non_fini) return(arreter("montant_non_fini", NA_character_))
   reglement <- .HORIZONS[[methode]] != "arrete"
   # jugement_expert : méthode « règlement », structure familiale du plan, facteur d'issue, ou
   # valeur des sources S1 (salaire déclaré sous D03c, § 5.9) et S2 (hypothèse de la vue, #87)
@@ -1471,8 +1479,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                                  stringsAsFactors = FALSE))
   }
   rownames(indicateurs) <- NULL
-  total <- if (nv) somme_montants(montant) else 0
-  cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, total, nv + nc, methode,
+  cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, somme$montant, nv + nc, methode,
                   statut_methode, statut_le_plus_faible(c(statut, rep("jugement_expert", nc))), NA_character_)
   if (length(expose)) attr(cel, "refus_ligne") <- expose
   list(cellules = cel, dossiers = dossiers, echeanciers = echeanciers, indicateurs = indicateurs)

@@ -4999,6 +4999,24 @@ x <- ns$.rangees_enjeu(rbind(el6(NA, "D01a"), el6(TRUE, NA)), rbind(do9(NA), do9
 x <- x[x$composante == "capital_fixe", ]
 verifier_egal("#44, .rangees_enjeu() : élément D01a de connu NA d'un dossier rattaché par un autre écart conservé (montant NA, cause D01a) ; seuls tombent les éléments de cause visibilite_non_determinee",
               paste(x$garantie, x$montant, x$nombre_dossiers, x$cause), c("deces NA 1 D01a", "ensemble NA 1 D01a"))
+# C190-10 (#190, M848 ; spécification, § 4.5, erratum 1.9.7, E-19) : deux dossiers rattachés de
+# paiements cumulés 1e308 chacun, valeurs finies dont la somme ne l'est pas : composante non
+# chiffrée, montant et nombre de valeurs NA, cause montant_non_fini (nombre de dossiers gardé) ;
+# témoin : 1e308 et 1 : chiffrée, 1e308, deux valeurs. « Avant » mesuré à 50c170d : montant Inf,
+# nombre de valeurs 2, cause NA
+el190 <- function(v) data.frame(porteur = "dossiers", indice = 1:2, garantie = "deces", connu = TRUE,
+                                composante = "paiements_cumules", unite = "euro", valeur = v, cause = NA_character_,
+                                cause_table = NA_character_, cause_colonne = NA_character_, stringsAsFactors = FALSE)
+do190 <- data.frame(dossier = 1:2, garantie = "deces", connu = TRUE, famille = "dossier", stringsAsFactors = FALSE)
+rg190 <- function(v) {
+  x <- ns$.rangees_enjeu(el190(v), do190, character(0), "dossier", d)
+  x <- x[x$composante == "paiements_cumules", ]
+  paste(x$garantie, x$montant, x$nombre_dossiers, x$nombre_valeurs, x$cause)
+}
+verifier_egal("C190-10 : .rangees_enjeu(), paiements cumulés 1e308 + 1e308 (somme non finie) : montant NA, nombre de valeurs NA, cause montant_non_fini, deux dossiers ; témoin 1e308 + 1 : 1e308, deux valeurs, cause NA (avant, 50c170d : Inf, deux valeurs, cause NA)",
+              list(rg190(c(1e308, 1e308)), rg190(c(1e308, 1))),
+              list(c("deces NA 2 NA montant_non_fini", "ensemble NA 2 NA montant_non_fini"),
+                   c("deces 1e+308 2 2 NA", "ensemble 1e+308 2 2 NA")))
 # E10 : batterie (d) du critère 6 du § 2.5 : vérification de cohérence à trois valeurs, non
 # preuve. Chaque statut non déterminé dont dépend le rattachement (dossier, ligne de l'écart
 # rattachée, version de famille) est forcé à vrai puis à faux, indépendamment des autres et

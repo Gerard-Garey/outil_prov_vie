@@ -729,11 +729,18 @@ ajouter_mois <- function(d, k) {
 # Somme de montants (sum(sort()) : ordre d'addition fixé, indépendant de l'ordre des lignes).
 # Seule écriture de sum(sort()) sur des montants du package (#190) : poste calculé et ses
 # cellules (`calculer_provisions`), montant d'enjeu (`donnees`), total de poste (`engagement`,
-# `risque_en_cours`). Un montant NA y est une erreur de programmation (sort() l'écarterait en
-# silence). Le contrôle de la somme non finie (#190, rang 3) viendra dans cette fonction. Sans
-# point : lue par `calculer_provisions`, `donnees`, `engagement`, `risque_en_cours` ; non
-# exportée.
+# `risque_en_cours`). Rend list(montant, non_fini) : `montant` la somme, `non_fini` le prédicat
+# !is.finite(montant) (±Inf ou NaN, débordement de la somme ou montant déjà non fini, M844,
+# M847), que chaque appelant traduit selon son niveau (poste, segment ou total arrêté sous
+# `montant_non_fini`, rangée d'enjeu de cause `montant_non_fini` ; spécification de B2, § 6.1,
+# § 6.2, § 6.4 ; spécification `donnees`, E-19) : aucun site d'appel ne teste lui-même la
+# finitude. Un vrai NA (NA, non NaN) est une erreur de programmation ; un NaN de `x` rend NaN
+# sans passer par sort(), qui l'écarterait en silence (sort(c(3, NaN, 1)) rend 1 3). Sans point :
+# lue par `calculer_provisions`, `donnees`, `engagement`, `risque_en_cours` ; non exportée.
 somme_montants <- function(x) {
-  if (anyNA(x)) stop("erreur interne de provie : montant NA dans une somme de montants", call. = FALSE)
-  sum(sort(x))
+  if (any(is.na(x) & !is.nan(x))) {
+    stop("erreur interne de provie : montant NA dans une somme de montants", call. = FALSE)
+  }
+  montant <- if (anyNA(x)) NaN else sum(sort(x))
+  list(montant = montant, non_fini = !is.finite(montant))
 }
