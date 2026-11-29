@@ -1707,7 +1707,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c) et D14) et les familles \code{engagement} et \code{risque\_en\_cours}. \\
 \code{apparier\_cles()} & \code{x}, \code{table} & Rend la position de chaque clé de \code{x} dans \code{table} (première occurrence, comme \code{match()}), \code{NA} pour une clé manquante ou vide de l'un ou l'autre côté~: une clé manquante ou vide ne s'apparie à rien (point «~Clé vide~» de la section~\ref{sec:donnees-bilan}, issue~154)\fsp; une appartenance s'écrit \code{!is.na(apparier\_cles())}. Seule implémentation de l'appariement sous la règle (issue~158)~: appelée par \code{garanties\_couverture\_exclue()}, \code{etats\_a\_date()}, \code{segments\_vue()}, les jointures, entrées existentielles, règles~V, visibilité et cascade d'exclusion du module, et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
 \code{periode\_cotisation\_regle()} & \code{date\_mouvement}, \code{periodicite} & Rend la période couverte d'une cotisation sous l'hypothèse par défaut de D03f (dictionnaire de la base, §~9)~: du premier jour du mois du mouvement à ce jour plus $p$~mois moins un jour, $p = 12$, 6, 3 ou 1 pour une périodicité annuelle, semestrielle, trimestrielle ou mensuelle\fsp; \code{NA} pour la périodicité \code{unique}, une valeur illisible ou un mouvement manquant\fsp; seule implémentation de la règle, appelée par la famille \code{risque\_en\_cours} (section~\ref{sec:risque-en-cours-p3}). Non exportée. \\
-\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{garanties} & Rend les segments des unités de calcul de la vue (dossiers et contrats des garanties demandées) pour les segmentations déclarées du plan\fsp; règles admises en B2, contrôlées par \code{valider\_plan()}~: \code{contrat}, \code{nature\_contrat}, \code{annee\_survenance}, \code{ligne\_activite}\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
+\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles admises en B2, contrôlées par \code{valider\_plan()}~: \code{contrat}, \code{nature\_contrat}, \code{annee\_survenance}, \code{ligne\_activite}\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
 \code{parties\_ligne()} & Aucun & Rend les parties de ligne (table, colonnes)\fsp; une colonne d'une partie vaut pour toute la partie. Non exportée, passée par les familles de calcul à \code{postes\_a\_arreter()}. \\
 \end{longtable}
 }
@@ -4607,12 +4607,27 @@ fixé quelle que soit la voie de l'exclusion. Chaque appariement du chemin
 de population chez les appelants suit la même règle (sections~\ref{sec:engagement-capital}
 et~\ref{sec:risque-en-cours-p3}).
 
-\textbf{Segments.} \code{segments\_vue(vue, segmentations, garanties)}
+\textbf{Segments.} \code{segments\_vue(vue, segmentations, unites)}
 rend le segment de chaque unité de calcul pour chaque segmentation déclarée
-par le plan. Les unités sont les dossiers retenus d'une garantie souscrite
-retenue des garanties demandées, hors couverture exclue pour la famille
-«~engagement~», et les contrats retenus qui portent une telle garantie, hors
-couverture exclue pour la famille «~risque en cours~». Une garantie
+par le plan. L'argument \code{unites} est la table (garantie, famille, type
+d'unité) des postes du plan, que l'orchestration lit dans la colonne
+\code{unite} du catalogue (section~\ref{sec:garanties-catalogue})~: le
+module \code{donnees} n'appelle pas \code{garanties}. Les unités de type
+\code{dossiers} sont les dossiers retenus dont la garantie souscrite
+retenue est de la population de ce type~; les unités de type
+\code{contrats} sont les contrats retenus qui portent une garantie
+souscrite retenue de la population de ce type, sans dossier ni sinistre.
+La population d'un type d'unité, pour une garantie, est la réunion, sur
+les familles des postes du plan qui valorisent ce type pour cette
+garantie, des garanties souscrites hors de la couverture exclue pour
+chacune de ces familles (\code{garanties\_couverture\_exclue()})~: le
+segment d'une unité ne dépend donc pas de la famille, et aucun nom de
+famille n'est écrit dans la fonction (spécification de la branche B2,
+§~6.4, point~1, erratum de la version~1.0.26\fsp; M846\fsp; issue~85).
+Option écartée~: une population par famille et par type, qui aurait
+ajouté une colonne \code{famille} aux segments. Un type d'unité autre
+que \code{dossiers} et \code{contrats} est une erreur interne, le
+catalogue étant validé à la lecture. Une garantie
 souscrite d'identifiant manquant ou vide ne porte aucune unité (issue~154).
 Les clés des unités (garantie souscrite du dossier, contrat des unités
 contrat, sinistre de l'année de survenance, nature du contrat) s'apparient
@@ -4889,14 +4904,36 @@ du code, il ne porte que la garantie \code{deces} et ses trois postes~:
 \begin{center}
 \small
 \rowcolors{2}{tablerow}{white}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
 \rowcolor{tableheader}
-\textcolor{financeblue}{\textbf{Poste}} & \textcolor{financeblue}{\textbf{Famille}} & \textcolor{financeblue}{\textbf{Méthodes (recommandée en tête) et témoins}} \\
-\code{sinistres\_declares\_non\_regles} & engagement & \code{capital\_dossier}, \code{capital\_dossier\_reglement} \\
-\code{capitaux\_non\_reclames} & engagement & \code{capital\_revalorise}, \code{capital\_revalorise\_reglement} \\
-\code{provision\_mathematique\_\allowbreak temporaire\_deces} & risque en cours & individuel~: \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}\fsp; collectif~: \code{prorata\_cotisation}\fsp; témoin individuel~: \code{retrospective} \\
+\textcolor{financeblue}{\textbf{Poste}} & \textcolor{financeblue}{\textbf{Famille}} & \textcolor{financeblue}{\textbf{Unité}} & \textcolor{financeblue}{\textbf{Méthodes (recommandée en tête) et témoins}} \\
+\code{sinistres\_declares\_non\_regles} & engagement & \code{dossiers} & \code{capital\_dossier}, \code{capital\_dossier\_reglement} \\
+\code{capitaux\_non\_reclames} & engagement & \code{dossiers} & \code{capital\_revalorise}, \code{capital\_revalorise\_reglement} \\
+\code{provision\_mathematique\_\allowbreak temporaire\_deces} & risque en cours & \code{contrats} & individuel~: \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}\fsp; collectif~: \code{prorata\_cotisation}\fsp; témoin individuel~: \code{retrospective} \\
 \end{tabular}
 \end{center}
+
+\textbf{Unité de calcul.} La colonne \code{unite} de \code{postes.csv},
+placée après \code{famille}, déclare le type des unités de calcul que le
+poste valorise une à une et que la restitution range par segment~:
+\code{dossiers} pour les sinistres déclarés non réglés et les capitaux non
+réclamés, \code{contrats} pour la provision mathématique de la temporaire
+décès (une unité par contrat et par champ). Ses valeurs forment une liste
+fermée du module (\code{.UNITES\_POSTE}, interne), qu'étend la branche qui
+valorise un type nouveau~; chaque type nomme l'élément de même nom de la
+sortie d'une famille. Une valeur manquante ou hors de la liste est refusée
+(\code{catalogue\_invalide}, colonne \code{unite}). L'unité est une
+propriété du poste, non de sa famille ni de ses lectures~: avec l'arrêt de
+travail, une même famille valorisera des dossiers et des contrats, et la
+table des lectures ne la donne pas, puisque les sinistres déclarés non
+réglés lisent \code{contrats} comme la provision mathématique lit
+\code{sinistres}. Options écartées pour ces raisons~: une table constante
+qui associe une unité à chaque famille, et la dérivation de
+\code{lectures.csv}\fsp; un fichier distinct des postes l'est aussi, parce
+qu'il séparerait deux propriétés d'un poste que tout lecteur joint
+(spécification de la branche B2, §~4.1, erratum de la version~1.0.26\fsp;
+M843\fsp; ADR~0005, point~2, et ADR~0010, point~16, annotations du
+28~novembre~2026\fsp; issue~85).
 
 \textbf{Lecture des méthodes.} Dans le champ \code{methodes} d'un poste, la
 première méthode de chaque champ est la méthode \textbf{recommandée}, les
@@ -7387,11 +7424,28 @@ connaissance de cause.
 \begin{itemize}[itemsep=2pt]
 \item \textbf{Restitution creuse.} Une cellule (garantie, référentiel,
   poste, segmentation, segment) n'est restituée que si le poste a au moins
-  une unité (dossier pour les sinistres déclarés non réglés et les capitaux
-  non réclamés, contrat pour la provision mathématique) dans le segment~:
-  une cellule de segment absente se lit «~aucune unité, montant nul~». La
+  une unité de calcul dans le segment, du type que la colonne \code{unite}
+  du catalogue déclare pour le poste (dossier pour les sinistres déclarés
+  non réglés et les capitaux non réclamés, contrat pour la provision
+  mathématique, section~\ref{sec:garanties-catalogue})~: une cellule de
+  segment absente se lit «~aucune unité, montant nul~». La
   cellule \code{ensemble} d'un poste calculé est toujours restituée, même
-  sans unité.
+  sans unité. L'orchestration lit les unités dans l'élément de la sortie de
+  la famille que nomme le type, sans aucun nom de famille écrit dans le
+  code (issue~85).
+\item \textbf{Unités contrôlées.} Pour chaque poste calculé, que des
+  segmentations soient déclarées ou non, l'agrégation vérifie une fois
+  que la sortie de la famille ne porte aucune ligne sous un autre
+  type d'unité du catalogue que celui du poste, qu'aucune unité
+  (dossier, ou contrat et champ) n'y figure deux fois, de sorte que chaque
+  unité valorisée est restituée une fois par segmentation, et que la
+  somme commune des montants des unités (\code{somme\_montants()}, module
+  \code{outils}) est identique, sans tolérance, au montant de la cellule
+  \code{ensemble} rendue par la famille. Tout écart est une erreur interne.
+  Cette identité est un résultat exact par construction, le total d'un
+  poste étant la somme commune de ses unités (ADR~0010, point~7, invariant~(a),
+  annotation du 28~novembre~2026\fsp; spécification de la branche B2,
+  §~6.4, point~1, erratum de la version~1.0.26).
 \item \textbf{Poste arrêté.} Un poste arrêté n'a pas d'unités connues~: il
   est restitué par une cellule \code{arrete} (montant manquant, motif
   d'arrêt) pour \code{ensemble} et pour chaque segment où un autre poste de
