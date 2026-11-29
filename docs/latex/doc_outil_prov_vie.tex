@@ -3635,7 +3635,7 @@ dossier est celle de \code{.ou\_kleene()}.
   souscrite} (spécification du module \code{donnees}, §~9.2,
   erratum~1.9.7, E-20, et son complément du 29~novembre~2026\fsp;
   M852 et M853\fsp; M863, décision de session sous délégation du
-  mainteneur, à revalider par lui\fsp; issue~84). Pour un écart de lignes de
+  mainteneur, revalidée par lui le 29~novembre~2026, M868\fsp; issue~84). Pour un écart de lignes de
   \code{contrats} ou de \code{garanties\_souscrites}, quelle que soit
   l'action (refus, exclusion, conservation), les garanties des rangées
   comprennent, en plus de celles des dossiers rattachés à l'arrêté, le
@@ -4674,7 +4674,7 @@ selon la règle de la clé manquante~: une clé manquante ou vide ne
 s'apparie à rien (section~\ref{sec:donnees-bilan}, point «~Clé
 vide~»). Les huit règles du schéma du plan (\code{REGLES\_SEGMENTATION})
 sont admises (spécification de la branche B2, §~2.2 et §~6.4, point~10,
-errata des versions~1.0.26 et~1.0.28\fsp; M849, qui lève le report de
+errata des versions~1.0.26, 1.0.28 et~1.0.31\fsp; M849, qui lève le report de
 M277\fsp; issue~89). La clé de chaque règle est~:
 
 \begin{itemize}[itemsep=2pt]
@@ -4699,8 +4699,8 @@ M277\fsp; issue~89). La clé de chaque règle est~:
   par contrat, et ranger le contrat sous les seuls collèges connus leur
   attribuerait une part qui relève d'un collège inconnu\fsp; alternative
   écartée~: la réunion des collèges connus\fsp; erratum de la
-  version~1.0.28\fsp; M862, décision de session à revalider par le
-  mainteneur)\fsp;
+  version~1.0.28\fsp; M862, décision de session revalidée par le
+  mainteneur le 29~novembre~2026, M868)\fsp;
 \item \code{gestionnaire}~: pour un dossier, le gestionnaire du sinistre
   (\code{sinistres.gestionnaire}, figé à la saisie)\fsp; pour un contrat,
   \code{contrats.gestionnaire} si \code{contrats.date\_debut\_gestion} est
@@ -4741,8 +4741,8 @@ pour la seule jointure (adhérent sous \code{secteur\_activite}) ni une
 ligne qui ne porte aucune unité. Motif du test de la valeur de segment~:
 sans lui, un libellé égal à une réunion «~a;b~» confondrait dans une même
 cellule des contrats de clé indéterminée et des contrats de clé
-déterminée (M862, D1, décision de session à revalider par le
-mainteneur). Ce refus naît à l'exécution et dépend des données~: un même
+déterminée (M862, D1, décision de session revalidée par le
+mainteneur le 29~novembre~2026, M868). Ce refus naît à l'exécution et dépend des données~: un même
 plan peut passer sur une base et être refusé sur une autre~; le remède est
 dans le plan (changer le libellé). Le segment \code{college} restitue la
 valeur telle quelle~: deux collèges qui ne diffèrent que par une espace
@@ -6689,8 +6689,9 @@ sans identifiant, après les refus de lecture
 \textbf{Enjeu d'un contrat exclu} (issue~84 du dépôt\fsp; spécification
 du module \code{donnees}, §~9.2, erratum~1.9.7, E-20, et son complément
 du 29~novembre~2026\fsp; spécification de la branche B2, §~5.5 et §~6.4,
-point~7, erratum de la version~1.0.27\fsp; M852 et M853\fsp; M863,
-à revalider par le mainteneur). Un
+point~7, errata des versions~1.0.27 et~1.0.31\fsp; M852 et M853\fsp; M863,
+décision de session revalidée par le mainteneur le 29~novembre~2026,
+M868). Un
 contrat, individuel ou collectif, dont la ligne de \code{contrats} ou de
 \code{garanties\_souscrites} est exclue pour la famille «~risque en
 cours~» (couverture exclue) sort de la provision, et l'exclusion reste
@@ -6955,8 +6956,8 @@ qui n'est pas une chaîne unique, ou chaîne vide ou faite de blancs,
 chemin \code{perimetre\$segmentations\$<nom>\$segment\_non\_determine}.
 Aucune valeur par défaut n'est proposée, et le libellé n'a pas d'autre
 contrainte de forme (réponse du mainteneur, M861\fsp; ADR~0007,
-annotation du 29~novembre~2026, rangée sous M867, décision de session à
-revalider par le mainteneur). Le refus d'un libellé égal à une valeur de clé lue
+annotation du 29~novembre~2026, rangée sous M867, décision de session
+revalidée par le mainteneur le 29~novembre~2026, M868). Le refus d'un libellé égal à une valeur de clé lue
 ou à une valeur de segment déterminée naît à l'exécution, dans le module \code{donnees}, et non dans
 \code{valider\_plan()}, parce qu'il dépend des données
 (section~\ref{sec:donnees-etats}). Aucune fiche antérieure ne devient
