@@ -6,7 +6,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 29/11/2026 (visa 0d-2, M890 à M898)**, option (a) aux neuf points Q-T10 à Q-T18 ; texte d'actuary-approfondi (consultation 0b-2, sur `7e661c8`), versé par la session avant le code de #247.*
 >
-> *Version `1.1.3` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; `1.1.3`, décision M912 ; voir l'historique).*
+> *Version `1.1.4` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; `1.1.3`, décision M912 ; `1.1.4`, doutes de `coder-approfondi` sur #247, décisions M915 à M925 ; voir l'historique).*
 
 ## A. Reconstitution du triangle des nombres (#246 ; M874, M875, M878 ; contraintes F1 à F6)
 
@@ -131,7 +131,7 @@ Les unités survenues avant la première période sont hors fenêtre : elles ne 
   - `hors_fenetre` ;
   - `unites` : `data.frame` (`id_dossier`, `id_sinistre`, `survenance`, `developpement`), trié par `id_dossier` en tri radix. Il rend la provenance de chaque cellule.
 - Un objet `non_determine` a `cumule`, `increments`, `unites` et `hors_fenetre` à `NULL` (*erratum 1.1.1* : `hors_fenetre` se tire des mêmes unités ; le compter quand une survenance peut être inconnue serait faux).
-- **Méthodes `print` et `format`** (ADR 0010, point 13 ; M911) : décomptes seulement (garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de survenances, nombre d'unités, `hors_fenetre$nombre`), aucune somme ; #247 y ajoute le décompte des statuts de `methodes`.
+- **Méthodes `print` et `format`** (ADR 0010, point 13 ; M911) : décomptes seulement (garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de survenances, nombre d'unités, `hors_fenetre$nombre`), aucune somme ; #247 y ajoute, par méthode exécutée, le décompte de ses grandeurs déterminées (*erratum 1.1.4*, lecture de M911, M924) : survenances à provision déterminée et à écart-type déterminé (sur n), provision totale et écart-type total (« déterminé » ou « non déterminé »), nombre de lignes de `motifs` ; les statuts épistémiques, fixés par § B.8 (F6), sont constants et ne sont pas décomptés.
 
 **Valeur rendue.** `list(triangles = <liste nommée, clé "<garantie>/<segmentation>/<segment>/<grandeur>", segments en tri radix>, motifs = <data.frame (motif, table, colonne, segment, nombre, identifiants)>)`. Un `segment` à `NA` dans `motifs` signifie que toute la maille est touchée ; `triangles` est alors vide.
 
@@ -405,6 +405,8 @@ Les fonctions sont pures, sans point, non exportées. Elles prennent un objet `t
 
 **Conventions** (celles de A.5). Les indices partent de 0. `n` est le nombre de périodes de survenance. `C[i, d]` est observée si i + d ≤ n − 1.
 
+**Domaine du cumulé** (*erratum 1.1.4*, M922) : matrice numérique, NA exactement au-delà de la diagonale, cellules observées finies et ≥ 0 (entières pour `nombres`, A.5 ; réelles admises pour la future grandeur `paiements`). Tout autre cumulé est une erreur interne dans #247, la reconstitution des nombres ne pouvant le produire. Pour `paiements` (B3b), un cumulé négatif (recours, annulations) est un état des données : B3b lui donne un traitement déclaré (motif nommé ou défaut de données), jamais une erreur interne ni une correction ; un incrément négatif à cumulé positif reste admis (RAA, B.7).
+
 Le facteur `f_d` relie le développement d à d + 1, pour d = 0 … n − 2. Il s'estime sur les lignes de base `B_d = {i : 0 ≤ i ≤ n − 2 − d}`. Ses libellés sont `"0-1"`, `"1-2"`, …
 
 **Sources relues dans la consultation 0b-2** (PDF lus page par page, obtenus sur `casact.org`) :
@@ -419,6 +421,7 @@ Le facteur `f_d` relie le développement d à d + 1, pour d = 0 … n − 2. Il 
 **Coquilles constatées dans les sources** (*mesuré*) :
 - Mack (1993), p. 221 : σ̂²₉/1000 est imprimé « 0.477 ». La formule de la p. 217 donne 0,446616550105353 (soit min(1,15²/0,447 ; 0,447)). La table 3 (80 % pour i = 2) n'est cohérente qu'avec 0,447 : on obtient 79,8 %, contre 82,5 % avec 0,477.
 - Mack (1999), table 2 : Ĉ₂,₉ et Ĉ₄,₉ sont imprimés 4219 et 7698. Le calcul donne 4209,117 et 7688,163 (en milliers). La ligne Ĉ_i,ult de la même table (4420 et 8073 = 1,05 × 4209 et 1,05 × 7688) confirme le calcul.
+- Mack (1999), p. 366 : ΣĈ_i,ult est imprimé « 48906 ». Le calcul donne 48 905,31 (arrondi 48905) ; la somme des arrondis de la ligne Ĉ_i,ult de la table 2 donne 48907. Le nombre imprimé est compatible avec 1,05 × Σ des Ĉ_i9 arrondis au millier, une fois corrigées les deux coquilles précédentes (1,05 × 46 577 = 48 905,85), ce que la source ne dit pas : écart d'arrondi de la source, non de la saisie (*erratum 1.1.4*, relu sur le PDF, M921).
 
 ### B.1 Estimateurs
 
@@ -485,8 +488,7 @@ T_{d+1} = T_d·f_d² + σ²_d·Σ_{A_d} Ĉ[i,d] + (σ²_d/S_d)·(Σ_{A_d} Ĉ[i,d
 T_ult   = T_{n−1}·f_ult² + σ²_ult·Σ_i Ĉ[i,n−1] + s²_ult·(Σ_i Ĉ[i,n−1])²
 ```
 
-- `ecart_type_total = √T_ult`.
-- Partie processus totale : √(Σ P_i). Partie estimation totale : √(T_ult − Σ P_i).
+- Parties totales par deux récursions séparées (*erratum 1.1.4*, M925) : TP_{d+1} = TP_d·f_d² + σ²_d·Σ_{A_d} Ĉ[i,d] ; TE_{d+1} = TE_d·f_d² + (σ²_d/S_d)·(Σ_{A_d} Ĉ[i,d])² ; TP_ult = TP_{n−1}·f_ult² + σ²_ult·Σ_i Ĉ[i,n−1] ; TE_ult = TE_{n−1}·f_ult² + s²_ult·(Σ_i Ĉ[i,n−1])². T = TP + TE et TP = Σ_i P_i sont des identités exactes ; `ecart_type_total = √(TP_ult + TE_ult)`, parts √TP_ult et √TE_ult. La différence T_ult − Σ P_i, qu'un arrondi peut rendre négative (NaN), n'est pas calculée. *Mesuré* sur RAA : 3,8e-16 et 7,2e-16 ; les parts diffèrent de √(Σ P_i) et √(T_ult − Σ P_i) au dernier chiffre (24 919,962231291793 contre …796).
 
 Identités *mesurées* :
 - Sans queue, la récursion égale le corollaire de Mack (1993, p. 220-221) : sur Taylor-Ashe, 2 447 094,86083466 contre 2 447 094,86083467, écart relatif 1,9e-16.
@@ -548,7 +550,7 @@ Si `arrete_fin_de_periode = FALSE`, la dernière diagonale est observée à un �
 
 Règle :
 - Chain Ladder, l'écart-type, les résidus et les deux tests rendent le motif **`diagonale_partielle`**, sans calcul.
-- `facteurs_individuels` est rendu ; les cellules dont le numérateur est sur la dernière diagonale (i + d + 1 = n − 1) portent la cause `diagonale_partielle`.
+- `facteurs_individuels` est rendu ; les cellules dont le numérateur est sur la dernière diagonale (i + d + 1 = n − 1) portent la cause `diagonale_partielle` ; leur valeur reste celle de la définition (C[i,d+1]/C[i,d], NA si C[i,d] = 0), seule la cause change : ce sont des observations exactes à un âge plus court, rendues sans correction (*erratum 1.1.4*, M919).
 - Le triangle reconstitué reste rendu (A.3, exact).
 
 Cas : C2, C4, et K à 2025-01-01.
@@ -556,6 +558,14 @@ Cas : C2, C4, et K à 2025-01-01.
 ### B.5 Liste fermée des cas dégénérés et motifs (Q-T11 (a), M891)
 
 Chaque grandeur non déterminée vaut `NA_real_` et porte **exactement un** motif. Jamais `NaN`, jamais `Inf`, jamais un facteur de 1 d'office (F4).
+
+**Priorité des motifs** (*erratum 1.1.4*, M916, M917). Un élément de grandeur (un facteur, un σ², une survenance, un total) porte un seul motif, le premier applicable :
+- f_d : 3 ;
+- σ²_d : 3 > 7 > 8 (d ≤ n − 3) ; 3 > 9 (d = n − 2). Le motif de σ²_d est porté même si aucune survenance ne le lit (grandeur `sigma2`, portée `colonne`) ; la condition « lu par une survenance avec Ĉ > 0 » des motifs 8 et 9 ne vaut que pour l'écart-type ;
+- ultime et provision de la survenance : 4 > 6 ;
+- écart-type de la survenance et ses parts : 7 > 4 > 8 > 9 > 6 (le motif 4 reste lisible sur les lignes `ultimes` et `provision`) ;
+- provision totale : 5 > 6 ;
+- écart-type total : 7 > 10 > 6. Les motifs 4, 8 et 9 ne touchent le total qu'à travers le motif 10 (survenances listées) : le total ne lit σ²_d que si une survenance de A_d a Ĉ[i,d] > 0.
 
 `motifs` est un `data.frame` (`motif`, `grandeur`, `portee` ∈ {`triangle`, `colonne`, `survenance`, `cellule`}, `elements` : libellés en tri radix). Les signalements sont à part et ne bloquent rien.
 
@@ -566,7 +576,7 @@ Chaque grandeur non déterminée vaut `NA_real_` et porte **exactement un** moti
 | 3 | `somme_colonne_nulle` | S_d = 0 | f_d, σ²_d |
 | 4 | `facteur_non_defini` | survenance à diagonale > 0 dont la projection lit un f_d non défini | ultime, provision, écart-type de la survenance |
 | 5 | `provision_non_determinee` | une survenance en 4 | provision totale |
-| 6 | `montant_non_fini` | `somme_montants()$non_fini` | provision totale |
+| 6 | `montant_non_fini` | valeur non finie en double précision : `somme_montants()$non_fini`, ou débordement dans la projection (Ĉ[i,d] non fini) ou dans l'erreur (P, E ou T non fini) (*erratum 1.1.4*, M923) | ultime, provision et écart-type de la survenance ; provision totale ; écart-type total |
 | 7 | `hypothese_mack_contredite` | une cellule (B.2) | tous les écarts-types et le total |
 | 8 | `variance_non_definie` | m_d ≤ 1 pour d ≤ n − 3, lu par une survenance avec Ĉ[i,d] > 0 | écart-type de la survenance, total |
 | 9 | `extrapolation_impossible` | σ²_{n−2} non extrapolable (n < 4, ou σ²_{n−3} ou σ²_{n−4} non estimé), lu par une survenance avec Ĉ > 0 | idem |
@@ -574,6 +584,10 @@ Chaque grandeur non déterminée vaut `NA_real_` et porte **exactement un** moti
 | 11 | `diagnostic_triangle_trop_court` | n < 4 (corrélation), n < 3 (calendaire) | test |
 | 12 | `aucune_paire_informative` | aucun T_d défini (B.6) | test de corrélation |
 | 13 | `aucune_diagonale_informative` | aucune diagonale avec L + S ≥ 2, ou variance totale nulle | test calendaire |
+
+Un débordement n'est jamais une erreur interne : un triangle de nombres valide l'atteint (*mesuré* : n = 60, cellules de 1 à 10⁵, Ĉ² non fini pour 20 survenances ; n = 120 : Ĉ non fini pour 32 ; décomptes faits hors package) (*erratum 1.1.4*, M923).
+
+Motifs 1 et 2 (*erratum 1.1.4*, M918) : dans `methodes$chain_ladder`, une ligne, grandeur `tout`, portée `triangle`, toutes les grandeurs à NA, base des facteurs (S_d, m_d, c_d) comprise (« sans calcul ») ; dans `diagnostics`, motif 1 : une ligne `tout` (valeurs et causes des facteurs individuels à `NULL`) ; motif 2 : une ligne par grandeur refusée (`residus`, `correlation`, `calendaire`), les facteurs individuels étant rendus (§ B.4).
 
 Signalements :
 - `diagonale_nulle` (B.1) ;
@@ -615,9 +629,11 @@ En trimestriel et en mensuel (V1, depuis le placement de A.12.2), *mesuré* :
 | Diagnostic | Définition | Loi de référence | Statut |
 |---|---|---|---|
 | **Facteurs individuels** | `F[i,d] = C[i,d+1]/C[i,d]` si C[i,d] > 0 ; causes par cellule : `observe`, `non_observe`, `base_nulle` (0 → 0), `base_nulle_puis_positive` (0 → > 0), `diagonale_partielle` | aucune | résultat exact |
-| **Résidus** | `r[i,d] = (C[i,d+1] − f_d·C[i,d]) / √C[i,d]` (Mack 1994, p. 125, « Plot 1 ») ; résidu standardisé r/σ_d si σ²_d est estimé et > 0. Causes : celles de F, plus `facteur_non_defini`, `variance_nulle`, `variance_non_definie` | aucune : diagnostic graphique, pas un test | résultat exact |
+| **Résidus** | `r[i,d] = (C[i,d+1] − f_d·C[i,d]) / √C[i,d]` (Mack 1994, p. 125, « Plot 1 ») ; résidu standardisé r/σ_d si σ²_d est estimé (origine `estime`) et > 0, jamais avec le σ²_{n−2} extrapolé : sa colonne n'a qu'une ligne de base, dont le résidu vaut 0 en arithmétique exacte (f_{n−2} = C[0,n−1]/C[0,n−2]) ; le quotient d'un bruit d'arrondi (jusqu'à 4,9e-13, *mesuré*) par un σ jugé (§ B.8) n'aurait ni sens ni le statut exact. Causes : celles de F, plus `facteur_non_defini`, `variance_extrapolee` (prioritaire sur `variance_nulle`), `variance_nulle`, `variance_non_definie` (*erratum 1.1.4*, M915) | aucune : diagnostic graphique, pas un test | résultat exact |
 | **Corrélation des facteurs successifs** (Mack 1994, annexe G, p. 155-161) | Pour d = 1 … n − 3 (k = d + 1 de la source) : paires i ≤ n − 2 − d où F[i,d−1] et F[i,d] sont définis (m paires), rangs moyens, T_d = corrélation de Pearson des rangs (égale à (G4) sans ex aequo). T_d est défini si m ≥ 2 et si aucun des deux vecteurs de rangs n'est constant. Poids m − 1. `T = Σ(m−1)T_d / Σ(m−1)`, `Var(T) = 1/Σ(m−1)` (égal à (G5) et (G6) sans ex aequo). Rendus : T, Var(T), u = T/√Var(T), bornes ±z₀,₇₅·√Var(T) au niveau nominal de 50 % de la source | sous H₀ (indépendance par permutation), E(T_d) = 0 et Var(T_d) = 1/(m − 1) exactement pour la corrélation de Pearson de deux vecteurs fixés dont l'un est permuté, avec ou sans ex aequo ; T supposé normal (p. 159) | **asymptotique**. La source parle de test « approximatif », d'indépendance plutôt que de non-corrélation, et de normalité de T_k pour I − k ≥ 10. Fausse alarme nominale 50 % (choix de Mack). Mack arrondit z₀,₇₅ à 0,67 ; l'outil prend le quantile exact. |
 | **Effet calendaire** (Mack 1994, annexe H, p. 162-168) | Colonnes d = 0 … n − 3 (la colonne n − 2, à un élément, est éliminée comme chez Mack) : facteurs définis, médiane ; L = strictement au-dessus, S = strictement au-dessous, égaux à la médiane éliminés (généralise l'élimination de l'élément médian d'un effectif impair). Diagonale t = i + d + 1 (j de la source) retenue si L_t + S_t ≥ 2. Z_t = min(L_t, S_t), Z = ΣZ_t, E et Var par sommation exacte de la loi binomiale (N_t, ½) (égales à (H1) et (H2)). Rendus : Z, E(Z), Var(Z), u = (Z − E)/√Var, bornes E ± z₀,₉₇₅·√Var | binomiale (½) par diagonale, normalité de Z (p. 165-166) | **asymptotique**. Approximation de la loi nulle : les étiquettes d'une colonne sont exactement moitié-moitié, d'où « (almost) uncorrelated » (p. 165). Cette approximation est dégradée par les ex aequo. Fausse alarme nominale 5 % ; Mack arrondit z₀,₉₇₅ à 2 ; l'outil prend le quantile exact. |
+
+**Tables rendues** (*erratum 1.1.4*, M920) : `correlation$paires` liste, dès que n ≥ 4, toutes les paires de colonnes d = 1 … n − 3 (m et T_d, NA si non défini) ; `calendaire$diagonales` liste les seules diagonales retenues (L_t + S_t ≥ 2 : L, S, N, Z, E, Var), une diagonale écartée apportant Z = E = Var = 0 ; elle vaut `NULL` sous le motif 13.
 
 L'outil rend les statistiques et leurs bornes. Il ne rend **aucun verdict** de suffisance.
 
@@ -728,7 +744,7 @@ Codes de `STATUTS_RESULTAT_B2`, étendus à la liste d'E2.25.
 **P3 — Mortgage**, sans queue (tables 5 et 6) puis avec queue (Mack 1999, table 2).
 - Sans queue : total 14 546 730,1444695 (14547) ; écart-type total 3 728 870,2412578 (26 %).
 - Avec queue (1,05 ; 0,02 ; 71) :
-  - ultimes 2 047 610,25 (2048) … 1 742 908,45530805 (1743), somme 48 905 312,55 (48906) ;
+  - ultimes 2 047 610,25 (2048) … 1 742 908,45530805 (1743), somme 48 905 312,55 (imprimé 48906 : écart d'arrondi de la source, B.0) ;
   - écarts-types 106 544,089978797 (107) ; 179 976,576653969 ; 249 707,56670618 ; 417 857,027862768 ; 670 156,028528584 ; 1 127 984,06052938 ; 1 377 496,23367859 ; 1 901 740,29102647 ; 2 293 436,80863921 (2293) ;
   - total 4 053 667,66802943 (4054).
 - Ligne 1 entièrement développée : ultime = 1 950 105 × 1,05.
@@ -780,3 +796,4 @@ Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. 
 | `1.1.1` | 29/11/2026 | Erratum de la partie A, avis d'`actuary-approfondi` sur les neuf questions de fond de `coder` (#246) et décisions M909 à M911 : § A.5 (`hors_fenetre` à `NULL` pour un objet `non_determine` ; `print` et `format`, M911) ; § A.7 (causes cumulées ; aucune cause tirée d'une valeur refusée, dont `developpement_negatif` ; portée de `visibilite_non_determinee` ; unité hors fenêtre, M910) ; § A.8, D02a (R9, non R10, masque les deux dates de SIK7) ; versé par la session. |
 | `1.1.2` | 29/11/2026 | Erratum de la partie A, questions C1 et C5 de l'audit de #246, avis d'`actuary-approfondi` : § A.5 (maille segmentée sans unité possible) ; § A.9 (segments présents parmi les unités possibles) ; aucun changement de comportement visé ; versé par la session. |
 | `1.1.3` | 29/11/2026 | Erratum de la partie A, doute de `coder` sur la reprise de #246, avis d'`actuary`, décision M912 : § A.7, ligne `garantie_non_determinee` (un dossier exclu pour la famille `triangle` ne compte pas : « dossier retenu » se lisait de deux façons) ; aucun effet sur un statut, une provision ni un verdict ; versé par la session. |
+| `1.1.4` | 29/11/2026 | Errata des parties A et B, avis d'`actuary-approfondi` sur les onze doutes de `coder-approfondi` (#247) et audit léger de #247, décisions M915 à M925 (visa a priori, M914) : § A.5 (décompte de `print`, M911) ; § B.0 (coquille de Mack 1999, p. 366 ; domaine du cumulé) ; § B.1 (parts totales) ; § B.4 (valeur des facteurs individuels) ; § B.5 (priorité des motifs ; motifs 1 et 2 ; motif 6 étendu au débordement) ; § B.6 (résidus standardisés ; tables) ; § B.10 (P3) ; aucun effet sur une provision totale ni un verdict ; versé par la session. |
