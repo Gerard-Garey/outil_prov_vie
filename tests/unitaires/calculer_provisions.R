@@ -967,9 +967,145 @@ verifier("(4.1) (f2) D02a sur date_debut_gestion de CTI1, exclu pour risque_en_c
                     c(1229.553930931891, 442391.513032301678, 4275.986050487058, 445437.9451518568)) &&
            nrow(cel_x(r_dg, P3, "CTI1")) == 0L &&
            identical(r_dg$donnees$exclusions$nombre_lignes[r_dg$donnees$exclusions$action == "exclure"], 1L))
-attendu_echec("(4.1) (f3) sous (f2), exclusion pour risque_en_cours : au moins une rangée d'enjeu de garantie deces copiée vers P3 (mesure de la provision retirée)",
-              "#84",
-              any(r_dg$donnees$enjeu$garantie == "deces" & r_dg$donnees$enjeu$poste == P3))
+# (f3) et critères de #84 (option 84-A, visa 0d-2, M852, M853 ; spécification de B2 1.0.27,
+# § 7.7, C84-1 à C84-6 ; spécification `donnees`, erratum 1.9.7, E-20) : un écart de contrats ou
+# de garanties_souscrites est rattaché, quelle que soit l'action, à la garantie de chaque
+# garantie souscrite couverte, même sans dossier ; composantes 1 à 4 sommées sur les dossiers
+# rattachés de la garantie (0 sans dossier) ; la provision retirée se mesure en comparant deux
+# plans. (f3) était codé en échec attendu (#84) jusqu'au commit parent 9faf54d : la marque est
+# retirée (C84-2). « Avant » de chaque test mesuré sur 9faf54d.
+enjeu_p3 <- function(r, tables = c("contrats", "garanties_souscrites")) {
+  e <- r$donnees$enjeu
+  e <- e[e$poste == P3 & e$table %in% tables, c("table", "colonne", "motif", "famille", "action", "garantie", "composante",
+                                                  "montant", "nombre_dossiers", "nombre_valeurs", "cause")]
+  rownames(e) <- NULL
+  e
+}
+copies_deces <- function(table, colonne, montant, nombre_dossiers, nombre_valeurs) {
+  data.frame(table = table, colonne = colonne, motif = "D02a", famille = "risque_en_cours", action = "exclure",
+             garantie = "deces", composante = c("paiements_cumules", "capital_fixe"), montant = montant,
+             nombre_dossiers = nombre_dossiers, nombre_valeurs = nombre_valeurs, cause = NA_character_,
+             stringsAsFactors = FALSE)
+}
+# C84-1 et C84-2 ; avant (9faf54d) : 32 rangées, aucune de garantie deces, aucune copie vers P3.
+verifier_egal("(4.1) (f3), C84-1, C84-2 (#84) : sous (f2), exclusion pour risque_en_cours : 50 rangées d'enjeu, dont 18 de garantie deces ; deux copies vers P3 de garantie deces, montants égaux à ceux des dossiers rattachés (CTI1 sans dossier : paiements_cumules 0 et capital_fixe 0, 0 dossier, 0 valeur, cause NA) ; provision retirée par la comparaison de deux plans",
+              list(nrow(r_dg$donnees$enjeu), sum(r_dg$donnees$enjeu$garantie == "deces"), enjeu_p3(r_dg)),
+              list(50L, 18L, copies_deces("contrats", "date_debut_gestion", c(0, 0), c(0L, 0L), c(0L, 0L))))
+# C84-3, contre-témoin : provisions inchangées sous (f2) (mesuré : identical() entre 9faf54d et
+# ce commit) ; toutes les cellules, valeurs en dur.
+verifier("C84-3 (#84) : sous (f2), exclusion pour risque_en_cours, les seize cellules des provisions sont inchangées (P1 337 225,95910136978, P2 103 935,99999999999, P3 1 229,5539309318906, total 442 391,51303230168 ; segments ct et nc)",
+         local({
+           p <- r_dg$provisions
+           att <- data.frame(
+             poste = rep(c(P2, P3, P1, "total"), c(3L, 5L, 3L, 5L)),
+             segment = c("CTC1", "ensemble", "collectif_obligatoire", "CTC1", "CTI3", "ensemble", "collectif_obligatoire",
+                         "individuel", "CTC1", "ensemble", "collectif_obligatoire", "CTC1", "CTI3", "ensemble",
+                         "collectif_obligatoire", "individuel"),
+             montant = c(rep(103935.99999999998545, 3L), 565.31506849315065, 664.23886243873983, 1229.55393093189059,
+                         565.31506849315065, 664.23886243873983, rep(337225.95910136977909, 3L), 441727.27416986291064,
+                         664.23886243873983, 442391.51303230167832, 441727.27416986291064, 664.23886243873983),
+             stringsAsFactors = FALSE)
+           identical(nrow(p), 16L) && identical(p$poste, att$poste) && identical(p$segment, att$segment) &&
+             egal_mixte(p$montant, att$montant) && all(p$statut_calcul == "calcule")
+         }))
+# C84-4, contre-témoin : CTC1 exclu pour risque_en_cours (scénario (b)) : copies vers P3 des
+# capitaux de ses cinq dossiers gardées (M853, V4 (a)) ; mesuré identique sur 9faf54d.
+verifier_egal("C84-4 (#84) : CTC1 exclu pour risque_en_cours (D02a sur date_fin) : copies vers P3 inchangées, paiements_cumules 40 000 (5 dossiers, 1 valeur) et capital_fixe 300 000 (5 dossiers, 3 valeurs)",
+              enjeu_p3(r_b), copies_deces("contrats", "date_fin", c(40000, 300000), c(5L, 5L), c(1L, 3L)))
+# C84-5 : écart de garanties_souscrites sans dossier, GSI1 de date de fin antérieure à son effet
+# (D02a), exclu pour risque_en_cours ; avant (9faf54d) : 32 rangées, aucune copie vers P3.
+b_gi <- base
+b_gi$garanties_souscrites$date_fin[b_gi$garanties_souscrites$id_garantie_souscrite == "GSI1"] <- D("2019-06-01")
+r_gi <- calc_x(b_gi, excl_x("D02a", "risque_en_cours"))
+verifier_egal("C84-5 (#84) : GSI1 (sans dossier) exclue pour risque_en_cours (D02a sur garanties_souscrites.date_fin) : 50 rangées, dont 18 de garantie deces ; deux copies vers P3 de garantie deces, paiements_cumules 0 et capital_fixe 0, 0 dossier, 0 valeur",
+              list(nrow(r_gi$donnees$enjeu), sum(r_gi$donnees$enjeu$garantie == "deces"), enjeu_p3(r_gi)),
+              list(50L, 18L, copies_deces("garanties_souscrites", "date_fin", c(0, 0), c(0L, 0L), c(0L, 0L))))
+# C84-6 : code_garantie de GSI1 refusé de portée ligne (« zzz », hors_domaine) sous (f2) : aucune
+# rangée de garantie pour les écarts de contrats et de garanties_souscrites (40 rangées,
+# identiques sur 9faf54d) ; témoin à code lisible, (f2) : garanties deces et ensemble (sur
+# 9faf54d : ensemble seule, d'où l'échec du test avant).
+b_cz <- b_dg
+b_cz$garanties_souscrites$code_garantie[b_cz$garanties_souscrites$id_garantie_souscrite == "GSI1"] <- "zzz"
+r_cz <- calc_x(b_cz, excl_x("D02a", "risque_en_cours"))
+garanties_ecarts <- function(r) {
+  e <- r$donnees$enjeu
+  sort(unique(e$garantie[e$table %in% c("contrats", "garanties_souscrites")]), method = "radix")
+}
+verifier_egal("C84-6 (#84) : code_garantie de GSI1 refusé de portée ligne (hors_domaine), CTI1 exclu pour risque_en_cours : écarts de contrats et de garanties_souscrites de la seule garantie ensemble, 40 rangées, aucune copie vers P3 ; témoin à code lisible (f2) : garanties deces et ensemble",
+              list(garanties_ecarts(r_dg), garanties_ecarts(r_cz),
+                   nrow(r_cz$donnees$enjeu), nrow(enjeu_p3(r_cz)),
+                   r_cz$donnees$refus_tables[r_cz$donnees$refus_tables$table == "garanties_souscrites",
+                                             c("colonne", "motif", "portee")]),
+              list(c("deces", "ensemble"), "ensemble", 40L, 0L,
+                   data.frame(colonne = "code_garantie", motif = "hors_domaine", portee = "ligne", stringsAsFactors = FALSE)))
+# Filtre de visibilité de E-20 (jugement d'expert d'`actuary`, reprise du rang 5, #84) : une
+# garantie souscrite couverte invisible à l'arrêté de façon déterminée (.connus(), règle 1 :
+# statut propre ET statut du contrat) ne crée aucune rangée de garantie ; une visibilité non
+# déterminée est gardée. Contre-témoins : valeurs identiques sur 9faf54d ; ils échouent sur la
+# première version du rattachement, sans filtre (50, 12 et 12 rangées, garantie deces).
+gsi1 <- base$garanties_souscrites$id_garantie_souscrite == "GSI1"
+cti1 <- base$contrats$id_contrat == "CTI1"
+b_v1 <- b_dg   # (a)1 : CTI1 exclu (f2), GSI1 d'effet postérieur à l'arrêté
+b_v1$garanties_souscrites$date_effet[gsi1] <- D("2026-03-01")
+r_v1 <- calc_x(b_v1, excl_x("D02a", "risque_en_cours"))
+r_v1_e <- calc_x(b_v1, data.frame(motif = "D02a", famille = ns$FAMILLES_CALCUL, action = "conserver", stringsAsFactors = FALSE))
+verifier_egal("#84, filtre de visibilité (a)1 : CTI1 exclu pour risque_en_cours, GSI1 d'effet au 2026-03-01 (invisible à l'arrêté) : 32 rangées, garantie ensemble seule, aucune copie vers P3 ; P3 identique sous exclure et sous conserver (provision retirée nulle), 1 229,5539309318906",
+              list(nrow(r_v1$donnees$enjeu), sort(unique(r_v1$donnees$enjeu$garantie), method = "radix"), nrow(enjeu_p3(r_v1)),
+                   egal_mixte(c(cel_x(r_v1, P3)$montant, cel_x(r_v1_e, P3)$montant), rep(1229.5539309318906, 2L))),
+              list(32L, "ensemble", 0L, TRUE))
+# (a)4 : visibilité non déterminée, gardée : GSI1 de date d'effet manquante (D03i), sous (f2) ;
+# D03i déclarée exclure pour les quatre familles (déclaration requise). Échoue sous un filtre
+# qui ne garderait que les garanties souscrites visibles (« %in% TRUE » : 60 rangées, garantie
+# ensemble seule, aucune copie) ; avant (9faf54d) : rangées de la seule garantie ensemble.
+b_v4 <- b_dg
+b_v4$garanties_souscrites$date_effet[gsi1] <- NA
+r_v4 <- calc_x(b_v4, rbind(excl_x("D02a", "risque_en_cours"),
+                           data.frame(motif = "D03i", famille = ns$FAMILLES_CALCUL, action = "exclure", stringsAsFactors = FALSE)))
+verifier_egal("#84, filtre de visibilité (a)4 : GSI1 de date d'effet manquante (visibilité non déterminée, D03i exclure), CTI1 exclu pour risque_en_cours : garantie souscrite gardée, 98 rangées, garanties deces et ensemble, 4 copies vers P3",
+              list(nrow(r_v4$donnees$enjeu), sort(unique(r_v4$donnees$enjeu$garantie), method = "radix"),
+                   sum(r_v4$donnees$enjeu$poste == P3)),
+              list(98L, c("deces", "ensemble"), 4L))
+# (a)2 et (a)3 : CTI1 d'effet postérieur à l'arrêté (invisible), motif_fin « zzz » (refus
+# hors_domaine de la ligne) ; GSI1 invisible par son effet (a)2, ou par son contrat seul (a)3,
+# règle 1.
+b_v2 <- base
+b_v2$contrats$date_effet[cti1] <- D("2026-03-01")
+b_v2$contrats$date_debut_gestion[cti1] <- D("2026-03-01")
+b_v2$contrats$motif_fin[cti1] <- "zzz"
+b_v3 <- b_v2
+b_v2$garanties_souscrites$date_effet[gsi1] <- D("2026-03-01")
+r_v2 <- calc_x(b_v2, excl_x("D02a", "risque_en_cours"))
+r_v3 <- calc_x(b_v3, excl_x("D02a", "risque_en_cours"))
+verifier_egal("#84, filtre de visibilité (a)2 et (a)3 : CTI1 invisible (effet au 2026-03-01), motif_fin hors_domaine ; GSI1 invisible par son effet (a)2 ou par son contrat (a)3, règle 1 : 8 rangées, garantie ensemble seule, dans les deux cas",
+              lapply(list(r_v2, r_v3), function(r) list(nrow(r$donnees$enjeu), unique(r$donnees$enjeu$garantie))),
+              list(list(8L, "ensemble"), list(8L, "ensemble")))
+# Garde « lecture empêchée » de E-20 : (f2) avec code_garantie en entiers (refus
+# type_incompatible de portée colonne) ; plan de C1 complété des déclarations que le bilan
+# requiert alors. Avant (9faf54d) : identique ; une garde toujours franchie donne 56 rangées
+# (garanties 1, 2 et 3).
+b_ti <- b_dg
+b_ti$garanties_souscrites$code_garantie <- seq_len(nrow(b_ti$garanties_souscrites))
+p_ti <- within(p_c1, perimetre$segmentations <- seg_nc_ct)
+p_ti$revalorisation$capital_deces$taux_par_annee <- c(`2024` = 0.03, `2025` = 0.024, `2026` = 0.024)
+p_ti$donnees$seuils$d07b_mois <- 6L
+p_ti$donnees$conventions <- NULL
+p_ti$conventions$limite_age <- list(regle = "atteinte", age = "revolu")
+p_ti$donnees$exclusions <- excl_x("D02a", "risque_en_cours")
+r_ti <- calculer_provisions(b_ti, p_ti, tid)
+gar_ecart <- function(r, t, m, a) {
+  e <- r$donnees$enjeu
+  sort(unique(e$garantie[e$table %in% t & e$motif %in% m & e$action %in% a]), method = "radix")
+}
+verifier_egal("#84, garde de lecture : code_garantie en entiers (type_incompatible, portée colonne, GSC1, GSI1, GSI3, 5 dossiers) : 42 rangées ; écarts D02a de contrats (conserver, exclure) de garantie ensemble seule ; écart type_incompatible : non_rattache et ensemble ; provisions arrêtées",
+              list(nrow(r_ti$donnees$enjeu), gar_ecart(r_ti, "contrats", "D02a", "conserver"), gar_ecart(r_ti, "contrats", "D02a", "exclure"),
+                   gar_ecart(r_ti, "garanties_souscrites", "type_incompatible", "refus"),
+                   r_ti$donnees$refus_tables[r_ti$donnees$refus_tables$table == "garanties_souscrites",
+                                             c("colonne", "motif", "portee", "nombre", "identifiants", "nombre_dossiers")],
+                   unique(r_ti$provisions$statut_calcul)),
+              list(42L, "ensemble", "ensemble", c("ensemble", "non_rattache"),
+                   data.frame(colonne = "code_garantie", motif = "type_incompatible", portee = "colonne", nombre = 3L,
+                              identifiants = "GSC1;GSI1;GSI3", nombre_dossiers = 5L, stringsAsFactors = FALSE),
+                   "arrete"))
 verifier("(4.1) (e) témoins : sans exclusion, les cellules de la base construite (C1) sont celles du § 7.8.4 (ensemble)",
          egal_mixte(vapply(c(P1, P2, P3, "total"), function(po) cel_x(r_c1, po)$montant, 0),
                     c(337225.9591013698, 103936, 4275.9860504871, 445437.9451518568)))

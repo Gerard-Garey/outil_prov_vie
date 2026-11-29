@@ -12283,8 +12283,10 @@ table_refusee_vue <- function(vue, table) {
 # de rattachement : TRUE ou NA), `famille` : famille de composantes pour laquelle le dossier
 # est compté), `familles_cause` (familles dont le rattachement est illisible) et `familles`
 # (dossier, evenement, prestation, cotisation : composantes que la table de l'écart porte,
-# § 4.4). Un écart de D03g lit la visibilité de ses lignes par la variante `d03g` de
-# .connus() (réserves Q4, Q8).
+# § 4.4) et `garanties_couvertes` (codes de garantie des garanties souscrites couvertes par
+# un écart de contrats ou de garanties_souscrites, quelle que soit l'action : rangées de
+# garantie même sans dossier rattaché ; spécification, erratum 1.9.7, E-20, #84). Un écart de
+# D03g lit la visibilité de ses lignes par la variante `d03g` de .connus() (réserves Q4, Q8).
 .TABLES_DOSSIER <- c("adherents", "contrats", "garanties_souscrites", "parametres", "assures", "affiliations",
                      "famille", "sinistres", "dossiers", "beneficiaires", "rentes", "evenements", "catastrophes",
                      "victimes")
@@ -12436,6 +12438,31 @@ table_refusee_vue <- function(vue, table) {
   # garanties souscrites de code refusé de portée ligne (#72) : garantie inconnue, non_rattache
   gs_refus <- .valeurs(ctx, "garanties_souscrites", "id_garantie_souscrite")[
     .refus_ligne_lus(ctx, "garanties_souscrites.code_garantie")$ligne]
+  # garanties des garanties souscrites couvertes par un écart de contrats (celles du contrat) ou
+  # de garanties_souscrites (la ligne elle-même), quelle que soit l'action (spécification
+  # `donnees`, erratum 1.9.7, E-20, #84, M852) : code lu sur la version extraite, comme la
+  # garantie d'un dossier (§ 4.2, exception v1.9.2) ; un code refusé de portée ligne (#72) ou
+  # manquant, une lecture empêchée (refus, forme) ou une garantie souscrite invisible à
+  # l'arrêté de façon déterminée ne crée aucune rangée de garantie. Seul
+  # le rattachement change : les composantes de ces rangées se somment sur les dossiers
+  # rattachés de la garantie (0 sans dossier), sans composante ni calcul nouveaux (M151).
+  garanties_couvertes <- character(0)
+  if (table %in% c("contrats", "garanties_souscrites")) {
+    lus_gs <- c(if (table == "contrats") c("contrats.id_contrat", "garanties_souscrites.id_contrat"),
+                "garanties_souscrites.code_garantie")
+    if (is.null(cause_de(lus_gs)) && is.null(.cause_lecture(ctx, lus_gs, forme_seule = TRUE))) {
+      couvertes <- if (table == "contrats") {
+        which(!is.na(apparier_cles(v("garanties_souscrites", "id_contrat"), v("contrats", "id_contrat")[lignes])))
+      } else lignes
+      couvertes <- setdiff(couvertes, .refus_ligne_lus(ctx, "garanties_souscrites.code_garantie")$ligne)
+      # garantie souscrite invisible à l'arrêté de façon déterminée (.connus(), règle 1 : statut
+      # propre ET statut du contrat) : aucune rangée ; visibilité non déterminée : gardée
+      # (jugement d'expert d'`actuary`, reprise du rang 5 de Bdr-r, #84)
+      couvertes <- couvertes[!(.connus(ctx, "garanties_souscrites", d03g)[couvertes] %in% FALSE)]
+      code <- v("garanties_souscrites", "code_garantie")[couvertes]
+      garanties_couvertes <- sort(unique(code[!is.na(code)]), method = "radix")
+    }
+  }
   garantie_dossier <- function(id) {
     if (!is.null(cause_gd) || !is.null(.cause_lecture(ctx, lus_gd, forme_seule = TRUE))) return(rep("non_rattache", length(id)))
     gs <- .joindre(ctx, "dossiers", "id_dossier", "id_garantie_souscrite", id)
@@ -12610,7 +12637,8 @@ table_refusee_vue <- function(vue, table) {
       }
     }
   }
-  list(elements = el, dossiers = dossiers, familles_cause = familles_cause, familles = familles)
+  list(elements = el, dossiers = dossiers, familles_cause = familles_cause, familles = familles,
+       garanties_couvertes = garanties_couvertes)
 }
 
 # Colonnes qui rangent une ligne de evenements, prestations ou cotisations dans un couple
@@ -12652,7 +12680,12 @@ table_refusee_vue <- function(vue, table) {
 # écarts (§ 4.4, M219) ; un dossier rattaché par un écart n'est plus porteur de visibilité non
 # déterminée par le rattachement non déterminé d'un autre (ses éléments de connu NA et de
 # cause visibilite_non_determinee tombent ; une autre cause, D01a par exemple, demeure).
-.rangees_enjeu <- function(elements, dossiers, familles_cause, familles, dico, ordre = .ordre_codes(dico)) {
+# `garanties_couvertes` (.enjeu_elementaire()) : garanties qui ont une rangée de composantes de
+# dossier même sans dossier ni élément (écart de contrats ou de garanties_souscrites,
+# spécification, erratum 1.9.7, E-20, #84) ; ses composantes s'y somment sur les dossiers
+# rattachés de la garantie : 0, nombre_dossiers 0 et nombre_valeurs 0 sans dossier.
+.rangees_enjeu <- function(elements, dossiers, familles_cause, familles, dico, ordre = .ordre_codes(dico),
+                           garanties_couvertes = character(0)) {
   dossiers$connu <- .ou_kleene(paste(dossiers$dossier, dossiers$famille), dossiers$connu)
   dossiers <- dossiers[!duplicated(dossiers[, c("dossier", "famille")]), , drop = FALSE]
   if (!is.null(elements)) {
@@ -12664,13 +12697,14 @@ table_refusee_vue <- function(vue, table) {
   famille_el <- if (is.null(elements)) character(0) else
     .FAMILLE_COUPLE[match(paste(elements$composante, elements$unite), paste(COMPOSANTES_ENJEU$composante, COMPOSANTES_ENJEU$unite))]
   porte <- if (is.null(elements)) logical(0) else !is.na(elements$indice)
-  garanties <- sort(unique(c(dossiers$garantie, if (!is.null(elements)) elements$garantie[porte])), method = "radix")
+  garanties <- sort(unique(c(dossiers$garantie, if (!is.null(elements)) elements$garantie[porte], garanties_couvertes)),
+                    method = "radix")
   lignes <- list()
   for (g in c(garanties, "ensemble")) {
     couples <- integer(0)
     for (f in intersect(c("dossier", "prestation", "cotisation", "evenement"), familles)) {
       present <- g == "ensemble" || any(dossiers$famille == f & dossiers$garantie == g) ||
-        any(porte & famille_el == f & elements$garantie == g)
+        any(porte & famille_el == f & elements$garantie == g) || (f == "dossier" && any(garanties_couvertes == g))
       if (!present) next
       if (f == "dossier") {
         # composantes 2 à 4 : garanties où elles s'appliquent, et non_rattache quand elle en porte
@@ -12746,7 +12780,8 @@ table_refusee_vue <- function(vue, table) {
   for (e in ecarts) {
     el <- .enjeu_elementaire(ctx, e)
     if (length(el$familles) == 0L) next
-    r <- .rangees_enjeu(el$elements, el$dossiers, el$familles_cause, el$familles, dico, ctx$ordre_codes)
+    r <- .rangees_enjeu(el$elements, el$dossiers, el$familles_cause, el$familles, dico, ctx$ordre_codes,
+                        el$garanties_couvertes)
     rangs[[length(rangs) + 1L]] <- data.frame(table = e$table, colonne = e$colonne, motif = e$motif, famille = e$famille,
                                               action = e$action, r[, "garantie", drop = FALSE], poste = "ensemble",
                                               r[, c("composante", "unite", "montant", "nombre_dossiers", "nombre_valeurs",
@@ -12756,7 +12791,8 @@ table_refusee_vue <- function(vue, table) {
     groupes[[cle]] <- list(famille = e$famille, action = e$action,
                            elements = rbind(g$elements, el$elements), dossiers = rbind(g$dossiers, el$dossiers),
                            familles_cause = union(g$familles_cause, el$familles_cause),
-                           familles = union(g$familles, el$familles))
+                           familles = union(g$familles, el$familles),
+                           garanties_couvertes = union(g$garanties_couvertes, el$garanties_couvertes))
     if (!is.null(el$elements)) {
       x <- el$elements[!is.na(el$elements$cause) & el$elements$cause != .CAUSE_VISIBILITE, , drop = FALSE]
       if (nrow(x) > 0L) empeches[[length(empeches) + 1L]] <- data.frame(code = x$composante, table = x$cause_table,
@@ -12765,7 +12801,8 @@ table_refusee_vue <- function(vue, table) {
     }
   }
   for (g in groupes) {
-    r <- .rangees_enjeu(g$elements, g$dossiers, g$familles_cause, g$familles, dico, ctx$ordre_codes)
+    r <- .rangees_enjeu(g$elements, g$dossiers, g$familles_cause, g$familles, dico, ctx$ordre_codes,
+                        g$garanties_couvertes)
     rangs[[length(rangs) + 1L]] <- data.frame(table = NA_character_, colonne = NA_character_, motif = "ensemble",
                                               famille = g$famille, action = g$action, r[, "garantie", drop = FALSE],
                                               poste = "ensemble",
