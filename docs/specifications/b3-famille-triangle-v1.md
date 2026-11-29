@@ -6,7 +6,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 29/11/2026 (visa 0d-2, M890 à M898)**, option (a) aux neuf points Q-T10 à Q-T18 ; texte d'actuary-approfondi (consultation 0b-2, sur `7e661c8`), versé par la session avant le code de #247.*
 >
-> *Version `1.1.1` (erratum de la partie A, 29/11/2026 : avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; voir l'historique).*
+> *Version `1.1.2` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; voir l'historique).*
 
 ## A. Reconstitution du triangle des nombres (#246 ; M874, M875, M878 ; contraintes F1 à F6)
 
@@ -135,6 +135,8 @@ Les unités survenues avant la première période sont hors fenêtre : elles ne 
 
 **Valeur rendue.** `list(triangles = <liste nommée, clé "<garantie>/<segmentation>/<segment>/<grandeur>", segments en tri radix>, motifs = <data.frame (motif, table, colonne, segment, nombre, identifiants)>)`. Un `segment` à `NA` dans `motifs` signifie que toute la maille est touchée ; `triangles` est alors vide.
 
+Une maille segmentée sans unité possible rend `triangles` vide (liste nommée de longueur 0) et `motifs` vide : aucun segment n'est présent, ce n'est pas une non-détermination. Un `triangles` vide avec un motif de `segment` NA signifie l'arrêt de toute la maille. La maille `ensemble` a toujours son triangle, éventuellement à 0 unité, comme la cellule `ensemble` d'un poste (spécification de B2, § 6.1) (*erratum 1.1.2*).
+
 Le résultat ne dépend pas de l'ordre des lignes de la base (tri radix partout).
 
 ### A.6 Population : services lus (F5, aucune arête nouvelle)
@@ -192,7 +194,7 @@ Une unité de segment `NA` rend toute la maille non déterminée : son segment e
 ### A.9 Maille de calcul (Q-T9, M889)
 
 - **Maille admise** : `ensemble`, ou une segmentation déclarée dont la règle appartient à `REGLES_SEGMENTATION` privée de `annee_survenance`. Un triangle segmenté par année de survenance n'a qu'une ligne non vide ; demander cette règle est une erreur interne, et la validation du plan relève de B3b.
-- **Un triangle par segment présent** parmi les unités comptées. Les unités dont la clé n'est pas déterminée, pour les règles à libellé (`adherent`, `college`, `gestionnaire`, `secteur_activite`), forment le triangle du segment `segment_non_determine` du plan (M849) : jamais réparties, jamais exclues.
+- **Un triangle par segment présent parmi les unités possibles** (A.6, A.7 : unités retenues, hors fenêtre comprises, et unités qui portent une cause). Un segment présent seulement par des unités hors fenêtre a un triangle `reconstitue` à cellules nulles, qui porte leur `hors_fenetre` ; un segment présent seulement par des unités arrêtées a un triangle `non_determine` ; la somme des `hors_fenetre$nombre` des segments égale celle du triangle `ensemble` quand tout segment est déterminé (*erratum 1.1.2* : la version 1.1.1 écrivait « unités comptées » ; l'emploi est inchangé). Les unités dont la clé n'est pas déterminée, pour les règles à libellé (`adherent`, `college`, `gestionnaire`, `secteur_activite`), forment le triangle du segment `segment_non_determine` du plan (M849) : jamais réparties, jamais exclues.
 - **Somme des segments.** Quand tout segment est déterminé, la somme cellule à cellule des triangles d'une maille égale le triangle `ensemble`. Résultat exact ; *mesuré* sur V1 et V2 par `nature_contrat`.
 - **`gestionnaire` et `date_debut_gestion`.** `gestionnaire` se lit par `segments_vue()` (`sinistres.gestionnaire` pour une unité `dossiers`). `contrats.gestionnaire` et `date_debut_gestion` ne sont pas lus par la reconstitution : le diagnostic de changement de gestion (dictionnaire, T3) est renvoyé à 0b-2.
 - **Segmentation `nature_sinistre`.** Celle que le recensement (§ 4, point 3) prévoit pour l'IAD n'est pas dans la liste fermée : renvoyé à 0b-3.
@@ -776,3 +778,4 @@ Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. 
 | `1.0.0` | 29/11/2026 | Partie A (reconstitution du triangle des nombres, #246), consultation 0b-1 d'`actuary-approfondi` ; visa 0d-1 du mainteneur (M881 à M889) ; versée par la session. |
 | `1.1.0` | 29/11/2026 | Partie B (Chain Ladder, écart-type de Mack et diagnostics, #247), consultation 0b-2 d'`actuary-approfondi` ; visa 0d-2 du mainteneur (M890 à M898) ; versée par la session. |
 | `1.1.1` | 29/11/2026 | Erratum de la partie A, avis d'`actuary-approfondi` sur les neuf questions de fond de `coder` (#246) et décisions M909 à M911 : § A.5 (`hors_fenetre` à `NULL` pour un objet `non_determine` ; `print` et `format`, M911) ; § A.7 (causes cumulées ; aucune cause tirée d'une valeur refusée, dont `developpement_negatif` ; portée de `visibilite_non_determinee` ; unité hors fenêtre, M910) ; § A.8, D02a (R9, non R10, masque les deux dates de SIK7) ; versé par la session. |
+| `1.1.2` | 29/11/2026 | Erratum de la partie A, questions C1 et C5 de l'audit de #246, avis d'`actuary-approfondi` : § A.5 (maille segmentée sans unité possible) ; § A.9 (segments présents parmi les unités possibles) ; aucun changement de comportement visé ; versé par la session. |
