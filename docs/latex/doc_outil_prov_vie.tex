@@ -916,7 +916,7 @@ Le module \code{outils} (\code{R/outils.R}) rend des services sans contenu
 métier aux autres modules~: refus classés, graine locale, empreinte,
 écriture canonique des valeurs, sérialisation d'une liste nommée en texte,
 description de la plateforme, calcul de l'âge selon une convention
-déclarée. Il n'appelle aucun autre module. Toute source
+déclarée, somme des montants. Il n'appelle aucun autre module. Toute source
 d'aléa du package passe par \code{avec\_graine()}~: aucun autre fichier de
 \code{R/} ne règle le générateur pseudo-aléatoire, ce que vérifie un script
 de contrôle (section~\ref{sec:controles}). Aucune fonction du module n'est
@@ -946,7 +946,7 @@ exportée.
 \code{longueur\_commune()} & \code{n1}, \code{n2}, \code{fonction} & Rend la longueur commune de deux entrées de même longueur, ou celle de l'autre si l'une est de longueur~1\fsp; erreur R ordinaire, nommant \code{fonction}, si les longueurs diffèrent sans que l'une vaille~1. Non exportée, lue par \code{donnees}. \\
 \code{decomposer\_date()} & \code{jours} & Rend l'année, le mois et le quantième (entiers) de dates données en nombre de jours depuis le 1970-01-01. Non exportée, lue par \code{donnees}. \\
 \code{composer\_date()} & \code{annee}, \code{mois}, \code{jour} & Fonction inverse de \code{decomposer\_date()}~: rend le nombre de jours depuis le 1970-01-01 de la date année-mois-jour\fsp; un quantième absent du mois est lu premier jour du mois suivant. Non exportée, lue par \code{donnees}. \\
-\code{somme\_montants()} & \code{x} & Rend la somme de montants triés (\code{sum(sort(x))}), dans un ordre d'addition indépendant de l'ordre des lignes\fsp; un montant \code{NA} est une erreur interne. Seule écriture de cette somme dans le package. Non exportée, lue par \code{calculer\_provisions}, \code{donnees}, \code{engagement} et \code{risque\_en\_cours}. \\
+\code{somme\_montants()} & \code{x} & Rend la somme de montants triés (\code{sum(sort(x))}), dans un ordre d'addition indépendant de l'ordre des lignes, et le prédicat \code{non\_fini} (somme infinie ou \code{NaN}, débordement de la somme ou montant déjà non fini), sous la forme \code{list(montant, non\_fini)}\fsp; un \code{NaN} de \code{x} rend \code{NaN} sans passer par le tri, qui l'écarterait en silence\fsp; un vrai \code{NA} est une erreur interne. Chaque appelant traduit \code{non\_fini} à son niveau (arrêt \code{montant\_non\_fini} d'un poste, d'un segment ou d'un total, cause d'une rangée de l'enjeu)\fsp; aucun ne teste lui-même la finitude. Seule écriture de cette somme dans le package (issue~190). Non exportée, lue par \code{calculer\_provisions}, \code{donnees}, \code{engagement} et \code{risque\_en\_cours}. \\
 \end{longtable}
 }
 
@@ -3497,7 +3497,7 @@ ordre~:
 \code{hypotheses\_defaut} & Hypothèses par défaut déclarées~: motif, référentiel, poste, valeur, nombre. \\
 \code{signalements} & Constats traités en signalement, ou dont le signalement est déclaré~: mêmes colonnes que \code{controles}. \\
 \code{declarations\_requises} & Déclaration attendue par un constat ou par un contrôle~: rubrique (\code{exclusions}, \code{hypotheses}, \code{seuils} ou \code{conventions}), motif, clé (famille, référentiel, seuil ou entrée de convention), traitements ou valeurs admis, nombre de lignes. \\
-\code{enjeu} & Enjeu des lignes refusées ou exclues, en table longue~: une ligne par table, colonne, motif, famille, action, garantie, poste et composante, avec son unité, son montant, ses nombres de dossiers et de valeurs, et la cause d'une composante empêchée\fsp; dans le résultat de \code{calculer\_provisions()}, chaque rangée de poste \code{ensemble} est suivie de ses copies vers les postes qu'elle expose (section~\ref{sec:enjeu}). \\
+\code{enjeu} & Enjeu des lignes refusées ou exclues, en table longue~: une ligne par table, colonne, motif, famille, action, garantie, poste et composante, avec son unité, son montant, ses nombres de dossiers et de valeurs, et la cause d'une composante empêchée ou non chiffrée\fsp; dans le résultat de \code{calculer\_provisions()}, chaque rangée de poste \code{ensemble} est suivie de ses copies vers les postes qu'elle expose (section~\ref{sec:enjeu}). \\
 \code{vue} & Dates d'arrêté et d'extraction, lignes de visibilité non déterminée (\code{visibilite\_non\_determinee}, ci-dessous), et indicateur \code{provisoire}~: vrai s'il y en a, ou si une règle~P, ou la vue d'une table, a été empêchée par un défaut de forme sur une table que lit la vue (les comptes de la règle~V sont alors provisoires). \\
 \code{segments} & Vide dans le bilan de \code{controler\_base()}, qui ne reçoit pas les segmentations du plan\fsp; dans le résultat de \code{calculer\_provisions()}, segment de chaque unité de calcul pour chaque segmentation déclarée (\code{segments\_vue()}, section~\ref{sec:donnees-etats}). \\
 \code{tables\_absentes} & Tables facultatives absentes de la base. \\
@@ -3898,7 +3898,15 @@ par écart, publié sur la première de ces colonnes divergentes. Dans
 \code{enjeu}, la cause d'une rangée est la plus petite des causes de ses
 éléments autres que \code{visibilite\_non\_determinee}, celle-ci n'étant
 retenue qu'à défaut, pour la rangée par motif comme pour la rangée
-\code{motif = ensemble}. Cause, table et colonne ne dépendent ainsi ni de
+\code{motif = ensemble}. Une rangée sans aucune cause dont la somme des
+montants connus n'est pas finie (débordement d'une somme de valeurs
+finies, la somme commune \code{somme\_montants()} étant celle des
+cellules de provision, section~\ref{sec:outils}) prend un montant et un
+nombre de valeurs manquants et la cause \code{montant\_non\_fini}~; cette
+cause n'est pas un code du dictionnaire et n'entre pas dans le départage
+(spécification, §~9.2, erratum~1.9.7, E-19\fsp; M848\fsp; issue~190\fsp;
+jugement d'expert\fsp; alternative écartée~: laisser l'enjeu hors de
+l'issue~190). Cause, table et colonne ne dépendent ainsi ni de
 l'ordre des colonnes lues, ni de celui des constats, ni de celui des
 éléments ou des écarts (minimum sous un ordre total, puis premier dans un
 ordre total~: résultat exact). À ensemble de causes éligibles égal, une
@@ -5224,8 +5232,47 @@ pas l'ordre des étapes. Les motifs sont les suivants~:
 \code{assiette\_non\_determinee} & Mêmes postes~: salaire de référence de l'affiliation retenue manquant, sans aucune hypothèse D03c appliquée à sa ligne (conservation)\fsp; une hypothèse D03c déclarée pour un autre poste seulement donne un refus \code{declaration\_manquante}, non un arrêt. \\
 \code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3}). \\
 \code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit. \\
+\code{montant\_non\_fini} & Les trois postes~: somme commune des montants d'unité du poste non finie (infinie ou \code{NaN}), que le débordement naisse de la somme de montants finis ou d'un montant d'unité déjà non fini\fsp; aucun identifiant publié (ci-dessous). \\
 \end{tabular}
 \end{center}
+
+\textbf{Motif \code{montant\_non\_fini}} (spécification de la branche B2,
+§~6.1, §~6.2 et §~6.4, points~3, 5 et~9, erratum de la
+version~1.0.26\fsp; décisions du mainteneur M844, M847 et M848\fsp;
+issue~190). Les valeurs de la base sont finies, un réel non fini y étant
+hors domaine, mais leur somme peut déborder. Le sixième motif né hors du
+bilan naît de la somme commune \code{somme\_montants()} (module
+\code{outils}), à trois niveaux~:
+
+\begin{itemize}[itemsep=2pt]
+\item[(i)] \textbf{poste}~: la famille arrête le poste dont la somme des
+  montants d'unité n'est pas finie (filet commun, y compris pour une somme
+  non finie de dossiers finis lus sous D03c, le refus R3 du débordement
+  d'un dossier sous D03c restant inchangé)\fsp;
+\item[(ii)] \textbf{segment}~: l'orchestration arrête entier un poste
+  fini dont une cellule de segment n'est pas finie
+  (section~\ref{sec:totaux})\fsp;
+\item[(iii)] \textbf{total}~: l'orchestration arrête seule la cellule
+  \code{total} dont la somme des postes calculés n'est pas finie, les
+  postes restant calculés (section~\ref{sec:totaux}).
+\end{itemize}
+
+\noindent Le motif est évalué en dernier~: il n'arrête qu'un poste
+qu'aucune autre source n'arrête et qui n'a aucun refus de lecture en
+attente, les refus R1 à R3 gardant leur rang. Un tel arrêt n'a ni ligne
+de \code{refus\_tables}, ni \code{postes\_arretes}, ni identifiant publié,
+et \code{MOTIFS\_REFUS} est inchangée. Il fonde l'invariant de l'objet
+rendu~: aucune cellule \code{calcule} ne porte un montant non fini
+(section~\ref{sec:totaux}). Un montant d'unité non fini fait arrêter le
+poste au plus tard à la somme du poste~; la désignation de l'unité en
+cause, et le traitement en amont du calcul de l'unité (issue~189\fsp;
+provision mathématique collective~: issue~238), pourraient avancer ce
+dépistage sans changer le motif. Options écartées~: un refus d'appel, car
+le débordement d'un poste ne rend pas les autres indéfinis\fsp; l'arrêt de
+la seule cellule de segment, qui laisserait un poste calculé dont les
+segments ne somment plus la cellule \code{ensemble}\fsp; une frontière
+stricte avec l'issue~189, qui publierait sciemment un total infini au
+statut \code{calcule}.
 
 
 \partie{Partie IX}{Module engagement}
@@ -5615,13 +5662,18 @@ appel différé compris, et arrêts nés du calcul), de sorte qu'un poste
 arrêté n'est pas refusé. Motif du rang (spécification, §~6.2)~: un poste
 arrêté n'a pas de montant, et la déclaration ne peut rien y changer, alors
 qu'un refus arrêterait les autres postes.
-Deux limites restent ouvertes~: le même débordement venu d'une valeur de la
-base (salaire, taux, capital forfaitaire), hors de D03c, n'est pas refusé
-et donne soit une erreur qui n'est pas un refus classé, soit un montant
-infini publié \code{calcule} quand des frais s'y ajoutent (issue~189 du
-dépôt)~; un total de poste, de garantie ou de référentiel qui déborde
-alors que chaque dossier est fini est publié sans refus (issue~190 du
-dépôt).
+Hors de D03c, le même débordement venu d'une valeur de la base
+(salaire, taux, capital forfaitaire) n'est pas refusé. Depuis
+l'issue~190, un montant de dossier infini, ou un total de poste qui
+déborde alors que chaque dossier est fini, D03c compris, arrête le poste
+sous \code{montant\_non\_fini} au lieu d'être publié au statut
+\code{calcule} (section~\ref{sec:garanties-arrets})~; un total de
+garantie et de référentiel qui déborde est arrêté de même
+(section~\ref{sec:totaux}). Une limite reste ouverte~: un débordement
+venu de la base peut encore donner, avant toute somme, une erreur qui
+n'est pas un refus classé (salaire de l'ordre de $10^{308}$, au calcul de
+la valeur actuelle probable\fsp; issue~189 du dépôt, codée en échec
+attendu dans la batterie unitaire).
 
 \textbf{Rang des refus nés à la lecture} (spécification, erratum~1.0.21,
 §~6.2, M755 et M756\fsp; issue~108 du dépôt). Trois refus de la famille
@@ -5636,7 +5688,9 @@ lever, et \code{calculer\_engagement()} ne les lève qu'une fois écartés
 tous les arrêts du poste, évalués pour tous ses dossiers~: règles d'arrêt
 (section~\ref{sec:garanties-arrets}), arrêts par une ligne refusée lue,
 appel différé compris, et arrêts nés du calcul. Un poste arrêté n'est donc
-jamais refusé, quel que soit l'ordre des dossiers. Quand plusieurs refus
+jamais refusé, quel que soit l'ordre des dossiers. Seul l'arrêt
+\code{montant\_non\_fini} vient après ces refus, parce qu'il est évalué en
+dernier (section~\ref{sec:garanties-arrets}). Quand plusieurs refus
 naissent pour un poste, seul le premier dans l'ordre R2, R1, R3 est levé.
 L'ordre de R2 avant R1 est défensif et
 inatteignable depuis les données~: une hypothèse D03c placée couvre toutes
@@ -6531,7 +6585,13 @@ pour une cotisation annuelle couvrant du 1er~juillet~2025 au
 règle au lieu de $181/365$). Aucune valeur manquante
 n'entre dans une somme~: une part manquante dans le champ collectif, ou un
 montant manquant dans le total du poste, est une erreur interne du
-package, jamais une omission.
+package, jamais une omission. Un montant indéterminé (\code{NaN}) né d'un
+débordement, comme la somme de parts de signes opposés d'un contrat
+collectif, chacune infinie (cotisation et annulation de l'ordre de
+$10^{308}$), n'est pas une valeur manquante~: il rend la somme du poste
+non finie et arrête le poste sous \code{montant\_non\_fini},
+sans identifiant, après les refus de lecture
+(section~\ref{sec:garanties-arrets}\fsp; issue~190).
 
 \textbf{Limite connue (issue~84 du dépôt).} Un contrat, individuel ou
 collectif, dont la ligne de \code{contrats} ou de
@@ -7458,13 +7518,51 @@ connaissance de cause.
   et la règle vaut segment par segment, y compris pour un segment où le
   poste arrêté n'aurait eu aucune unité, son appartenance au segment étant
   inconnue.
+\item \textbf{Total arrêté sans poste arrêté.} Quand aucun poste de la
+  garantie et du référentiel n'est arrêté mais que la somme des postes
+  calculés d'une cellule \code{total} n'est pas finie, cette cellule seule
+  est arrêtée~: montant, nombre de dossiers et statut de résultat
+  manquants, motif \code{montant\_non\_fini}, sans le préfixe
+  \code{poste\_arrete:}\fsp; les postes restent calculés et les autres
+  cellules \code{total} aussi. Le motif \code{poste\_arrete:} l'emporte
+  dès qu'un poste est arrêté (spécification de la branche B2, §~6.1,
+  erratum de la version~1.0.26\fsp; M847, cas~(iii)\fsp; issue~190).
+\item \textbf{Poste arrêté par un segment non fini.} Avant l'agrégation,
+  pour chaque poste calculé et chaque segmentation déclarée, la somme
+  commune des unités de chaque segment est formée~; si l'une n'est pas
+  finie alors que le poste l'est, le poste entier est arrêté sous
+  \code{montant\_non\_fini}, sans identifiant. Sa sortie prend la forme
+  de celle d'un poste arrêté par sa famille~: cellule \code{arrete},
+  unités vidées, indicateurs réduits à ceux du plan (poste
+  \code{ensemble}), ceux qui dérivent des unités étant retirés. Ce cas
+  suppose des montants d'unité de signes opposés (contrats collectifs de
+  la provision mathématique, issue~238). Option écartée~: arrêter la
+  seule cellule de segment, ce qui laisserait un poste calculé dont les
+  segments ne somment plus la cellule \code{ensemble} (M847, cas~(ii)).
+  \textbf{Conséquence}~: la cellule \code{ensemble} d'un poste, et les
+  cellules \code{total}, peuvent alors dépendre des segmentations
+  déclarées~: un même poste est \code{calcule} sans segmentation et
+  \code{arrete} sous une segmentation qui isole un segment non fini
+  (décision du mainteneur M859). Hors de ce cas, la segmentation n'agit
+  pas sur le calcul~: les cellules \code{ensemble} et les totaux sont
+  identiques avec et sans segmentation dès que, pour chaque poste
+  calculé, la somme de ses unités dans chaque segment est finie (résultat
+  exact par construction, même somme commune des mêmes unités\fsp;
+  spécification de la branche B2, §~7.7, critère C89-4, erratum de la
+  version~1.0.28).
+\item \textbf{Montant fini.} Aucune cellule \code{calcule} ne porte un
+  montant non fini (M844\fsp; spécification de la branche B2, §~6.4,
+  point~9). L'invariant est vérifié à la fin de l'agrégation~: un écart
+  est une erreur interne.
 \item \textbf{Cellule \code{total}.} Sa famille, sa provision, sa méthode et
   son statut de méthode sont manquants~; son montant est la somme des
   montants des postes, son nombre de dossiers la somme de leurs nombres (la
   provision mathématique compte zéro), son statut de résultat le plus
   faible des leurs (\code{jugement\_expert}, puis
   \code{approximation\_numerique}, puis \code{exact}). Les sommes se font
-  sur les montants triés, dans un ordre fixé.
+  sur les montants triés, dans un ordre fixé, par la somme commune
+  \code{somme\_montants()} du module \code{outils}
+  (section~\ref{sec:outils}).
 \item \textbf{Méthode d'une cellule de segment de la provision
   mathématique.} Sa méthode et son statut de méthode sont ceux des seuls
   champs présents dans le segment.
