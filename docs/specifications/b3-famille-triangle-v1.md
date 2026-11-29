@@ -6,7 +6,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 29/11/2026 (visa 0d-2, M890 à M898)**, option (a) aux neuf points Q-T10 à Q-T18 ; texte d'actuary-approfondi (consultation 0b-2, sur `7e661c8`), versé par la session avant le code de #247.*
 >
-> *Version `1.1.4` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; `1.1.3`, décision M912 ; `1.1.4`, doutes de `coder-approfondi` sur #247, décisions M915 à M925 ; voir l'historique).*
+> *Version `1.1.5` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; `1.1.3`, décision M912 ; `1.1.4`, doutes de `coder-approfondi` sur #247, décisions M915 à M925 ; `1.1.5`, M926 à M928 ; voir l'historique).*
 
 ## A. Reconstitution du triangle des nombres (#246 ; M874, M875, M878 ; contraintes F1 à F6)
 
@@ -567,6 +567,8 @@ Chaque grandeur non déterminée vaut `NA_real_` et porte **exactement un** moti
 - provision totale : 5 > 6 ;
 - écart-type total : 7 > 10 > 6. Les motifs 4, 8 et 9 ne touchent le total qu'à travers le motif 10 (survenances listées) : le total ne lit σ²_d que si une survenance de A_d a Ĉ[i,d] > 0.
 
+**Portée des motifs des totaux** (*erratum 1.1.5*, M927). Les motifs 5 et 10 ont la portée `survenance` (survenances en cause listées). Le motif 6 de la provision totale a la portée `survenance` quand une ou plusieurs provisions de survenance ne sont pas finies (ces survenances, elles-mêmes en motif 6, sont listées), et la portée `triangle` quand toutes sont finies et que seule leur somme commune ne l'est pas (`somme_montants()$non_fini`). Le motif 6 de l'écart-type total a la portée `triangle` : TP_ult ou TE_ult n'est pas fini alors que tout écart-type de survenance est déterminé (sinon motif 10). Une survenance en motif 6 rend la provision totale en motif 6, non en motif 5 : ce dernier est réservé aux survenances en motif 4.
+
 `motifs` est un `data.frame` (`motif`, `grandeur`, `portee` ∈ {`triangle`, `colonne`, `survenance`, `cellule`}, `elements` : libellés en tri radix). Les signalements sont à part et ne bloquent rien.
 
 | # | Motif | Condition | Grandeurs touchées |
@@ -576,7 +578,7 @@ Chaque grandeur non déterminée vaut `NA_real_` et porte **exactement un** moti
 | 3 | `somme_colonne_nulle` | S_d = 0 | f_d, σ²_d |
 | 4 | `facteur_non_defini` | survenance à diagonale > 0 dont la projection lit un f_d non défini | ultime, provision, écart-type de la survenance |
 | 5 | `provision_non_determinee` | une survenance en 4 | provision totale |
-| 6 | `montant_non_fini` | valeur non finie en double précision : `somme_montants()$non_fini`, ou débordement dans la projection (Ĉ[i,d] non fini) ou dans l'erreur (P, E ou T non fini) (*erratum 1.1.4*, M923) | ultime, provision et écart-type de la survenance ; provision totale ; écart-type total |
+| 6 | `montant_non_fini` | valeur non finie en double précision : `somme_montants()$non_fini`, ou débordement dans la projection (Ĉ[i,d] non fini pour d ≤ n − 1, ou Ĉ_i^ult = Ĉ[i,n−1]·f_ult non fini, survenance entièrement développée comprise ; la provision d'un ultime fini est finie) ou dans l'erreur (P, E, TP ou TE non fini) (*erratum 1.1.4*, M923 ; *erratum 1.1.5*, M926) | ultime, provision et écart-type de la survenance ; provision totale ; écart-type total |
 | 7 | `hypothese_mack_contredite` | une cellule (B.2) | tous les écarts-types et le total |
 | 8 | `variance_non_definie` | m_d ≤ 1 pour d ≤ n − 3, lu par une survenance avec Ĉ[i,d] > 0 | écart-type de la survenance, total |
 | 9 | `extrapolation_impossible` | σ²_{n−2} non extrapolable (n < 4, ou σ²_{n−3} ou σ²_{n−4} non estimé), lu par une survenance avec Ĉ > 0 | idem |
@@ -585,7 +587,7 @@ Chaque grandeur non déterminée vaut `NA_real_` et porte **exactement un** moti
 | 12 | `aucune_paire_informative` | aucun T_d défini (B.6) | test de corrélation |
 | 13 | `aucune_diagonale_informative` | aucune diagonale avec L + S ≥ 2, ou variance totale nulle | test calendaire |
 
-Un débordement n'est jamais une erreur interne : un triangle de nombres valide l'atteint (*mesuré* : n = 60, cellules de 1 à 10⁵, Ĉ² non fini pour 20 survenances ; n = 120 : Ĉ non fini pour 32 ; décomptes faits hors package) (*erratum 1.1.4*, M923).
+Un débordement n'est jamais une erreur interne : un triangle de nombres valide l'atteint (*mesuré* par le package et par un calcul indépendant, sur le triangle dont la ligne i, comptée à partir de 1, vaut 1 jusqu'à la colonne n − i puis 10⁵ sur la diagonale, queue (1, 0, 0) : n = 60, ultimes finis, écart-type en motif 6 pour 21 survenances, dont 20 où un Ĉ[i,d]² n'est pas fini et une (s040) où seule l'accumulation E·f_d² déborde au dernier pas ; n = 120, Ĉ non fini pour 32 survenances (ultime, provision et écart-type en motif 6), écart-type en motif 6 pour 81 ; plus petits n : 41 pour l'écart-type, 90 pour l'ultime) (*erratum 1.1.4*, M923 ; *erratum 1.1.5*, M928).
 
 Motifs 1 et 2 (*erratum 1.1.4*, M918) : dans `methodes$chain_ladder`, une ligne, grandeur `tout`, portée `triangle`, toutes les grandeurs à NA, base des facteurs (S_d, m_d, c_d) comprise (« sans calcul ») ; dans `diagnostics`, motif 1 : une ligne `tout` (valeurs et causes des facteurs individuels à `NULL`) ; motif 2 : une ligne par grandeur refusée (`residus`, `correlation`, `calendaire`), les facteurs individuels étant rendus (§ B.4).
 
@@ -797,3 +799,4 @@ Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. 
 | `1.1.2` | 29/11/2026 | Erratum de la partie A, questions C1 et C5 de l'audit de #246, avis d'`actuary-approfondi` : § A.5 (maille segmentée sans unité possible) ; § A.9 (segments présents parmi les unités possibles) ; aucun changement de comportement visé ; versé par la session. |
 | `1.1.3` | 29/11/2026 | Erratum de la partie A, doute de `coder` sur la reprise de #246, avis d'`actuary`, décision M912 : § A.7, ligne `garantie_non_determinee` (un dossier exclu pour la famille `triangle` ne compte pas : « dossier retenu » se lisait de deux façons) ; aucun effet sur un statut, une provision ni un verdict ; versé par la session. |
 | `1.1.4` | 29/11/2026 | Errata des parties A et B, avis d'`actuary-approfondi` sur les onze doutes de `coder-approfondi` (#247) et audit léger de #247, décisions M915 à M925 (visa a priori, M914) : § A.5 (décompte de `print`, M911) ; § B.0 (coquille de Mack 1999, p. 366 ; domaine du cumulé) ; § B.1 (parts totales) ; § B.4 (valeur des facteurs individuels) ; § B.5 (priorité des motifs ; motifs 1 et 2 ; motif 6 étendu au débordement) ; § B.6 (résidus standardisés ; tables) ; § B.10 (P3) ; aucun effet sur une provision totale ni un verdict ; versé par la session. |
+| `1.1.5` | 29/11/2026 | Erratum de la partie B, doutes (a) à (c) de `coder-approfondi` sur la reprise de #247, validation d'`actuary-approfondi`, décisions M926 à M928 (visa a priori, M914) : § B.5 (motif 6 étendu à l'ultime Ĉ[i,n−1]·f_ult ; portée des motifs des totaux ; décomptes du débordement à n = 60) ; aucun effet sur un résultat, une provision totale ni un verdict ; versé par la session. |
