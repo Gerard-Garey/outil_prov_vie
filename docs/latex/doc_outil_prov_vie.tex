@@ -3631,6 +3631,36 @@ dossier est celle de \code{.ou\_kleene()}.
   composantes~2 à~4~: exception déclarée (spécification du module
   \code{donnees}, version~1.9, §~4.2 et erratum~1.9.2, point~(iv)). Une composante empêchée par une colonne lue, de cause égale
   au motif du refus, reste empêchée quel que soit le nombre de dossiers.
+\item \textbf{Garanties couvertes d'un écart de contrat ou de garantie
+  souscrite} (spécification du module \code{donnees}, §~9.2,
+  erratum~1.9.7, E-20, et son complément du 29~novembre~2026\fsp;
+  M852 et M853\fsp; M863, décision de session sous délégation du
+  mainteneur, à revalider par lui\fsp; issue~84). Pour un écart de lignes de
+  \code{contrats} ou de \code{garanties\_souscrites}, quelle que soit
+  l'action (refus, exclusion, conservation), les garanties des rangées
+  comprennent, en plus de celles des dossiers rattachés à l'arrêté, le
+  code de garantie de chaque garantie souscrite couverte~: celles du
+  contrat, appariées par la règle de la clé manquante, ou la ligne
+  elle-même pour une garantie souscrite. Le code est lu sur la version
+  extraite, comme pour la garantie d'un dossier, et la rangée existe même
+  sans dossier rattaché. Aucune rangée de garantie n'est créée pour une
+  garantie souscrite dont le code est refusé de portée \code{ligne} ou
+  manquant, quand la lecture de ce chemin est empêchée par un refus ou
+  par un défaut de forme, ni pour une garantie souscrite invisible à
+  l'arrêté de façon déterminée (règle~1 comprise, statut propre et
+  statut du contrat)~; une garantie souscrite de visibilité non
+  déterminée est gardée. Motif du filtre de visibilité~: l'enjeu mesure
+  l'exposition connue à l'arrêté (M219)\fsp; la lettre sans condition
+  copierait vers la provision mathématique une rangée \code{deces} d'une
+  garantie souscrite d'effet postérieur à l'arrêté, alors que la
+  provision est la même sous \code{exclure} et sous \code{conserver}
+  (jugement d'expert). Dans une telle rangée, les composantes~1 à~4
+  applicables à la garantie se somment sur les dossiers rattachés de
+  cette garantie~: montant~0, \code{nombre\_dossiers} et
+  \code{nombre\_valeurs} nuls sans dossier. Aucune composante, aucune
+  colonne et aucun calcul ne s'ajoutent (M151, amendée sur le seul
+  rattachement)~; la règle de copie par poste est inchangée
+  (section~\ref{sec:enjeu}).
 \item \textbf{Rangée \code{motif = ensemble}.} Le statut d'un dossier y est
   la disjonction de Kleene de ses statuts dans les écarts de la rangée,
   par famille de composantes (un dossier rattaché par une prestation
@@ -6654,16 +6684,32 @@ non finie et arrête le poste sous \code{montant\_non\_fini},
 sans identifiant, après les refus de lecture
 (section~\ref{sec:garanties-arrets}\fsp; issue~190).
 
-\textbf{Limite connue (issue~84 du dépôt).} Un contrat, individuel ou
-collectif, dont la ligne de \code{contrats} ou de
+\textbf{Enjeu d'un contrat exclu} (issue~84 du dépôt\fsp; spécification
+du module \code{donnees}, §~9.2, erratum~1.9.7, E-20, et son complément
+du 29~novembre~2026\fsp; spécification de la branche B2, §~5.5 et §~6.4,
+point~7, erratum de la version~1.0.27\fsp; M852 et M853\fsp; M863,
+à revalider par le mainteneur). Un
+contrat, individuel ou collectif, dont la ligne de \code{contrats} ou de
 \code{garanties\_souscrites} est exclue pour la famille «~risque en
 cours~» (couverture exclue) sort de la provision, et l'exclusion reste
-déclarée au bilan, mais l'enjeu ne mesure pas la provision retirée~: un
-contrat sans dossier a un enjeu nul, rattaché à la garantie
-\code{ensemble} et copié vers aucun poste, et un contrat avec dossiers
-porte vers la provision mathématique les capitaux de ses dossiers, non sa
-provision (spécification, version~1.0.14). Seule la mesure de l'effet de
-l'exclusion manque~; les provisions calculées n'en sont pas affectées.
+déclarée au bilan. L'enjeu de l'exclusion a des rangées de la garantie
+de chaque garantie souscrite couverte, même sans dossier
+(section~\ref{sec:donnees-bilan}, «~Montants des composantes~1 à~4~»)~:
+la rangée de la garantie \code{deces} est attribuée à la provision
+mathématique selon la règle de copie par poste, inchangée
+(section~\ref{sec:enjeu}), et sa copie dit que le poste est exposé, non
+de combien. Les
+composantes de cette rangée se somment sur les dossiers rattachés (0
+pour un contrat sans dossier)~: l'enjeu ne calcule pas la provision
+retirée, qui se mesure en comparant deux plans qui ne diffèrent que par
+l'action de l'exclusion (\code{exclure} contre \code{conserver}). Statut~:
+jugement d'expert pour la règle\fsp; résultat exact pour les montants et
+les comptes. Alternatives écartées~: une provision retirée calculée par
+la famille sur la ligne exclue, qui ferait de l'enjeu un calcul de
+provision\fsp; les cotisations du contrat comme composante, indicateur
+hétérogène d'un contrat à l'autre. Avant l'issue~84, un contrat sans
+dossier avait un enjeu de la seule garantie \code{ensemble}, copié vers
+aucun poste. Les provisions calculées ne changent pas.
 
 \textbf{Cellule et indicateurs.} Le poste a une seule cellule, qui réunit
 les deux champs~: sa méthode s'écrit
@@ -7728,8 +7774,12 @@ garantie. La copie porte toute la rangée, sans partage entre postes~: elle
 dit qu'un poste est exposé, non de combien, et \textbf{les montants et les
 nombres de dossiers des copies ne s'additionnent pas} d'un poste à l'autre,
 ni avec la rangée d'origine. Les composantes de l'enjeu mesurent les
-dossiers rattachés~: pour la provision mathématique, la mesure manque
-(limite connue, issue~84 du dépôt, section~\ref{sec:risque-en-cours-p3}).
+dossiers rattachés~: pour la provision mathématique, la rangée d'un
+contrat ou d'une garantie souscrite exclus est de la garantie de ses
+garanties souscrites couvertes, même sans dossier, et sa copie dit que
+le poste est exposé~; la provision retirée se mesure en comparant deux
+plans qui ne diffèrent que par l'action (issue~84 du dépôt,
+section~\ref{sec:risque-en-cours-p3}).
 
 Les constantes du module sont citées d'après le code
 (\code{R/calculer\_provisions.R})~:
