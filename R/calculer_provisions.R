@@ -244,11 +244,14 @@ print.resultat_provie <- function(x, ...) {
 # sans sortie s'ils sont plusieurs). `sorties` est préallouée par position : une famille qui
 # affecterait NULL à son élément le supprimerait et décalerait les suivants (aucun NULL ne
 # resterait à repérer) ; une liste de longueur différente de celle du plan est donc aussi une
-# erreur interne. Aucun effet sur l'objet retourné.
+# erreur interne (la parenthèse sur la sortie NULL n'est donnée que pour une liste plus courte
+# que le plan). Aucun effet sur l'objet retourné.
 .controler_sorties_familles <- function(postes_plan, sorties) {
   if (length(sorties) != nrow(postes_plan)) {
     stop("erreur interne de provie : liste des sorties de famille de longueur ", length(sorties), " pour ",
-         nrow(postes_plan), " poste(s) du plan (une sortie NULL a supprim\u00e9 un \u00e9l\u00e9ment)", call. = FALSE)
+         nrow(postes_plan), " poste(s) du plan",
+         if (length(sorties) < nrow(postes_plan)) " (une sortie NULL a supprim\u00e9 un \u00e9l\u00e9ment)" else "",
+         call. = FALSE)
   }
   sans <- which(vapply(sorties, is.null, NA))
   if (length(sans) > 0L) {

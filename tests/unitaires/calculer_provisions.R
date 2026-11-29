@@ -2998,6 +2998,11 @@ verifier_egal("#244 : liste des sorties raccourcie (élément du milieu, dernier
               mapply(function(retire, n) grepl(motif_raccourcie_244(n), raccourcie_244(retire)),
                      list(2L, 3L, c(1L, 3L)), c(2L, 2L, 1L)),
               c(TRUE, TRUE, TRUE))
+# liste plus longue que le plan : erreur interne de longueur, sans la parenthèse sur la sortie
+# NULL (une affectation NULL raccourcit la liste, elle ne l'allonge pas)
+verifier_egal("#244 : liste des sorties plus longue que le plan (un élément ajouté) : erreur interne de longueur, sans la parenthèse « une sortie NULL a supprimé un élément »",
+              msg_244(ns$.controler_sorties_familles(pp85, c(sorties85, sorties85[1L]))),
+              "erreur interne de provie : liste des sorties de famille de longueur 4 pour 3 poste(s) du plan")
 # forme de la garde : premier poste nommé, nombre de postes sans sortie si plusieurs ; témoin
 # des sorties complètes : aucune erreur, aucune valeur
 s_244b <- s_244
