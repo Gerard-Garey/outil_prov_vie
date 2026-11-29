@@ -77,3 +77,6 @@ export(rejouer_fiche)
 # Méthodes de la classe resultat_provie (ADR 0010, point 13) : décomptes seuls.
 S3method(format, resultat_provie)
 S3method(print, resultat_provie)
+# Méthodes de la classe triangle_reconstitue (ADR 0010, point 13 ; M911) : décomptes seuls.
+S3method(format, triangle_reconstitue)
+S3method(print, triangle_reconstitue)
