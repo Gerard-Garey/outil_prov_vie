@@ -6237,11 +6237,12 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
 \label{sec:triangle}
 % =============================================================================
 
-% concordance-decomptes : triangle fonctions=0
+% concordance-decomptes : triangle fonctions=3
 Le module \code{triangle} porte la famille de calcul «~triangle~»~:
 reconstitution des triangles à partir de la base sinistres, estimateurs,
 diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
-\code{outils}. Ce module n'a pas encore de fonction.
+\code{outils}. Dans l'état du code, il reconstitue le triangle des nombres
+(issue~246), que l'orchestration n'appelle pas encore.
 
 \begin{center}
 \small
@@ -6250,7 +6251,22 @@ diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
 \begin{tabular}{@{}p{3.9cm}>{\raggedright\arraybackslash}p{3.0cm}p{8.2cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
-\multicolumn{3}{@{}l@{}}{Aucune fonction.} \\
+\code{reconstituer\_triangles()} & \code{vue}, \code{garantie}, \code{grandeur}, \code{periode}, \code{maille} & Reconstitue de la vue à l'arrêté les triangles d'une grandeur (en~v1~: \code{nombres} de la garantie \code{deces}), par période civile (\code{an}, \code{trimestre}, \code{mois}) et par maille (\code{ensemble} ou une segmentation)\fsp; rend les objets \code{triangle\_reconstitue} et les motifs de non-détermination, sans valeur de repli (issue~246). \\
+\code{format.triangle\_reconstitue()} & \code{x}, \code{...} & Décrit un triangle reconstitué en lignes de texte, par des décomptes seuls~: garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de survenances, nombre d'unités et nombre hors fenêtre (non déterminés pour un triangle non déterminé). \\
+\code{print.triangle\_reconstitue()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le triangle, invisible. \\
+\end{tabular}
+\end{center}
+
+Les constantes du module sont citées d'après le code
+(\code{R/triangle.R})~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
+\code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; source des lignes de \code{lectures.csv} du futur poste. \\
 \end{tabular}
 \end{center}
 
