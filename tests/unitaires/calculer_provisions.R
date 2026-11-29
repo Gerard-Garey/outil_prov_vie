@@ -2886,6 +2886,9 @@ r_167_i <- calculer_provisions(prr3_167("date_reglement"), excl_175("D03i", "exc
 enj_167 <- function(r) { e <- r$donnees$enjeu
   e <- e[e$table %in% "prestations" & e$famille == "engagement", ]
   list(e$poste, e$montant, e$nombre_dossiers, e$cause) }
+# Sous D03g et D03i, la ligne PRR3 est hors de la vue avant toute exclusion : C167-1 et C167-2 ne
+# discriminent pas seuls le mécanisme « le paiement seul, non son dossier » ; C167-5 (D01b, ligne
+# visible) le discrimine.
 # C167-1 : PRR3 sans date de saisie (D03g), exclure : DOR3 valorisé au capital revalorisé, comme
 # DOR1 ; enjeu 40 000 (un dossier) copié vers P1 et P2 (rangées engagement de prestations)
 verifier_egal("C167-1 (#167) : PRR3 exclue sous D03g : P1 378 436,17279999994 et total 486 648,15885048697 calculés ; DOR3 104 975,35999999999 ; enjeu prestations_ecartees 40 000 (1 dossier) copié vers P1 et P2",
