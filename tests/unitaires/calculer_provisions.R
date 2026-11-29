@@ -2869,3 +2869,80 @@ verifier("C190-7 (M844) : aucune cellule calcule de montant non fini, sur tous l
          length(resultats_190) > length(resultats_175) && !any(viole_190) &&
            !any(vapply(list(r_m14, r_m15, r_m15n, r_seg_nc, r_p190, r_p190a), is.character, NA)))
 informer(paste0("C190-7 : ", length(resultats_190), " résultats de calculer_provisions() parcourus"))
+
+section("unité d'exclusion d'une ligne de paiement : le paiement seul (#167, option 167-A ; spécification donnees, E-21)")
+# Spécification de B2, 1.0.28, § 7.7, C167-1 à C167-6 ; spécification `donnees`, § 9.2, E-21
+# (visa 0d-2, M854, M856) : l'exclusion X d'une ligne de prestations retire le paiement, non son
+# dossier ; engagement voit alors le paiement comme non réglé. Aucun code modifié : ces tests
+# figent le comportement existant et passent sur le parent (293a81f). Base construite, plan
+# recommandees à A = 2025-12-31 (avant l'extraction) ; PRR3 (40 000, dossier DOR3) est la seule
+# ligne de prestations. Exclusions déclarées pour les quatre familles (excl_175()).
+prr3_167 <- function(col) { b <- base; b$prestations[[col]][b$prestations$id_prestation == "PRR3"] <- as.Date(NA); b }
+ens_167 <- function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble" &
+                                             r$provisions$poste %in% c("sinistres_declares_non_regles", "total"), ]
+  list(x$poste, x$statut_calcul, x$motif_arret, x$montant) }
+r_167_g <- calculer_provisions(prr3_167("date_saisie"), excl_175("D03g", "exclure"), tid)
+r_167_i <- calculer_provisions(prr3_167("date_reglement"), excl_175("D03i", "exclure"), tid)
+enj_167 <- function(r) { e <- r$donnees$enjeu
+  e <- e[e$table %in% "prestations" & e$famille == "engagement", ]
+  list(e$poste, e$montant, e$nombre_dossiers, e$cause) }
+# C167-1 : PRR3 sans date de saisie (D03g), exclure : DOR3 valorisé au capital revalorisé, comme
+# DOR1 ; enjeu 40 000 (un dossier) copié vers P1 et P2 (rangées engagement de prestations)
+verifier_egal("C167-1 (#167) : PRR3 exclue sous D03g : P1 378 436,17279999994 et total 486 648,15885048697 calculés ; DOR3 104 975,35999999999 ; enjeu prestations_ecartees 40 000 (1 dossier) copié vers P1 et P2",
+              list(ens_167(r_167_g),
+                   r_167_g$dossiers$montant[r_167_g$dossiers$poste == "sinistres_declares_non_regles" &
+                                              r_167_g$dossiers$id_dossier == "DOR3"],
+                   enj_167(r_167_g)),
+              list(list(c("sinistres_declares_non_regles", "total"), c("calcule", "calcule"), c(NA_character_, NA_character_),
+                        c(378436.17279999994, 486648.15885048697)),
+                   104975.35999999999,
+                   list(c("ensemble", "sinistres_declares_non_regles", "capitaux_non_reclames", "ensemble"), rep(40000, 4L),
+                        rep(1L, 4L), rep(NA_character_, 4L))),
+              tolerance = EPS)
+# C167-2 : PRR3 sans date de règlement (D03i), exclure : mêmes P1 et total ; à A < extraction,
+# l'enjeu de la ligne est NA, cause visibilite_non_determinee (4 rangées engagement, § 4.2)
+verifier_egal("C167-2 (#167) : PRR3 exclue sous D03i : P1 et total de C167-1 ; enjeu prestations_ecartees NA, cause visibilite_non_determinee (4 rangées engagement)",
+              list(ens_167(r_167_i), enj_167(r_167_i)),
+              list(list(c("sinistres_declares_non_regles", "total"), c("calcule", "calcule"), c(NA_character_, NA_character_),
+                        c(378436.17279999994, 486648.15885048697)),
+                   list(c("ensemble", "sinistres_declares_non_regles", "capitaux_non_reclames", "ensemble"), rep(NA_real_, 4L),
+                        rep(NA_integer_, 4L), rep("visibilite_non_determinee", 4L))),
+              tolerance = EPS)
+# C167-3 : traitement central déjà déclarable : D03g en hypothèse H, délai de prestations 0
+# (PRR3 visible, gardée) : P1 de la base (DOR3 jugement_expert, D03g)
+q_167 <- p_c1
+q_167$donnees$hypotheses <- c(q_167$donnees$hypotheses, hyp_x("D03g"))
+q_167$donnees$seuils$d03g_delai_jours <- list(prestations = 0)
+r_167_h <- calculer_provisions(prr3_167("date_saisie"), q_167, tid)
+verifier_egal("C167-3 (#167) : D03g sous H, délai 0 : P1 337 225,95910136978 et total 445 437,94515185681 calculés ; DOR3 63 765,146301369845, jugement_expert, D03g",
+              list(ens_167(r_167_h),
+                   as.list(r_167_h$dossiers[r_167_h$dossiers$poste == "sinistres_declares_non_regles" & r_167_h$dossiers$id_dossier == "DOR3",
+                                            c("montant", "statut_resultat", "hypotheses_defaut")])),
+              list(list(c("sinistres_declares_non_regles", "total"), c("calcule", "calcule"), c(NA_character_, NA_character_),
+                        c(337225.95910136978, 445437.94515185681)),
+                   list(montant = 63765.146301369845, statut_resultat = "jugement_expert", hypotheses_defaut = "D03g")),
+              tolerance = EPS)
+# C167-4 : D03i sous conserver, à A < extraction : P1 arrêté D03i, total arrêté
+verifier_egal("C167-4 (#167) : D03i sous conserver : P1 arrêté D03i, total arrêté (poste_arrete P2 et P1)",
+              ens_167(calculer_provisions(prr3_167("date_reglement"), excl_175("D03i", "conserver"), tid)),
+              list(c("sinistres_declares_non_regles", "total"), c("arrete", "arrete"),
+                   c("D03i", "poste_arrete:capitaux_non_reclames;sinistres_declares_non_regles"), c(NA_real_, NA_real_)))
+# C167-5 (contre-témoin de la cascade au dossier, écartée) : PRR3B, doublon de PRR3 saisi un jour
+# plus tard (D01b) ; sous exclure, le doublon seul est retiré (P1 de la base) ; sous conserver,
+# les deux paiements sont déduits. Une cascade sous D01b retirerait DOR3 à tort.
+prr3b_167 <- function(b) { p <- b$prestations[b$prestations$id_prestation == "PRR3", ]; p$id_prestation <- "PRR3B"
+  p$date_saisie <- p$date_saisie + 1; b$prestations <- rbind(b$prestations, p); b }
+verifier_egal("C167-5 (#167, contre-témoin D01b) : doublon PRR3B : sous exclure, P1 337 225,95910136978 ; sous conserver, P1 296 015,74540273967",
+              lapply(c("exclure", "conserver"), function(a)
+                ens_167(calculer_provisions(prr3b_167(base), excl_175("D01b", a), tid))[[4L]][1L]),
+              list(337225.95910136978, 296015.74540273967), tolerance = EPS)
+# C167-6 : aucun des dix couples n'exclut une ligne de prestations pour engagement, ni ne porte
+# D03g ou D03i sur prestations : 167-A, sans code, ne touche aucun couple (les provisions des dix
+# couples sont comparées aux références par tests/test_reproductibilite.R). Seuls J3 et J4 ont un
+# écart de prestations : D02a sur fin_periode (exclure pour triangle seul) et D09 (refus).
+enj_c_167 <- lapply(couples_175, function(r) r$donnees$enjeu[r$donnees$enjeu$table %in% "prestations", ])
+verifier_egal("C167-6 (#167) : dix couples : écarts de prestations dans J3 et J4 seuls (D02a, D09) ; aucune exclusion de prestations pour engagement, aucun D03g ni D03i",
+              list(COUPLES_REFERENCE$couple[vapply(enj_c_167, nrow, 0L) > 0L],
+                   sort(unique(unlist(lapply(enj_c_167, function(e) e$motif)))),
+                   sum(vapply(enj_c_167, function(e) sum(e$famille == "engagement" & e$action == "exclure"), 0L))),
+              list(c("J3", "J4"), c("D02a", "D09"), 0L))
