@@ -6,7 +6,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 29/11/2026 (visa 0d-2, M890 à M898)**, option (a) aux neuf points Q-T10 à Q-T18 ; texte d'actuary-approfondi (consultation 0b-2, sur `7e661c8`), versé par la session avant le code de #247.*
 >
-> *Version `1.1.0`.*
+> *Version `1.1.1` (erratum de la partie A, 29/11/2026 : avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; voir l'historique).*
 
 ## A. Reconstitution du triangle des nombres (#246 ; M874, M875, M878 ; contraintes F1 à F6)
 
@@ -130,7 +130,8 @@ Les unités survenues avant la première période sont hors fenêtre : elles ne 
   - `statut` (`"reconstitue"` ou `"non_determine"`) ;
   - `hors_fenetre` ;
   - `unites` : `data.frame` (`id_dossier`, `id_sinistre`, `survenance`, `developpement`), trié par `id_dossier` en tri radix. Il rend la provenance de chaque cellule.
-- Un objet `non_determine` a `cumule`, `increments` et `unites` à `NULL`.
+- Un objet `non_determine` a `cumule`, `increments`, `unites` et `hors_fenetre` à `NULL` (*erratum 1.1.1* : `hors_fenetre` se tire des mêmes unités ; le compter quand une survenance peut être inconnue serait faux).
+- **Méthodes `print` et `format`** (ADR 0010, point 13 ; M911) : décomptes seulement (garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de survenances, nombre d'unités, `hors_fenetre$nombre`), aucune somme ; #247 y ajoute le décompte des statuts de `methodes`.
 
 **Valeur rendue.** `list(triangles = <liste nommée, clé "<garantie>/<segmentation>/<segment>/<grandeur>", segments en tri radix>, motifs = <data.frame (motif, table, colonne, segment, nombre, identifiants)>)`. Un `segment` à `NA` dans `motifs` signifie que toute la maille est touchée ; `triangles` est alors vide.
 
@@ -154,26 +155,30 @@ Ordre de lecture :
 
 Toutes les causes sont rassemblées dans `motifs`, chacune avec son nombre et les dix premiers identifiants en tri radix. Aucune cellule d'un triangle touché n'est rendue.
 
+*Erratum 1.1.1.* Les causes se cumulent : une unité peut figurer sous plusieurs motifs, et `nombre` compte des unités par motif ; les `nombre` ne s'additionnent jamais d'un motif à l'autre. Une valeur refusée reste lisible dans la vue « pour arrêter », sans plus (F5) : aucune autre cause ne se calcule à partir d'elle (voir `developpement_negatif`).
+
 | Motif | Cause | Portée |
 |---|---|---|
 | motif du refus (`D10a`, `refus_induit`, `vue_empechee`, `type_incompatible`, …) | Refus de portée table ou colonne (A.6, point 1) | maille |
 | `garantie_non_determinee` | Dossier dont la garantie souscrite n'est pas retenue (A.6, point 3) ; garantie souscrite dont `code_garantie` est refusé en portée ligne et qu'un dossier retenu vise | maille |
-| `visibilite_non_determinee` | Ligne de `sinistres` ou de `dossiers` dont la visibilité à l'arrêté est non déterminée : la vue ne permet pas de savoir s'il s'agit d'une unité (lecture existentielle de Kleene) | maille |
+| `visibilite_non_determinee` | Ligne de `sinistres` ou de `dossiers` dont la visibilité à l'arrêté est non déterminée : la vue ne permet pas de savoir s'il s'agit d'une unité (lecture existentielle de Kleene). *Erratum 1.1.1* : toute ligne, quelle que soit sa garantie ou son exclusion pour la famille par un autre défaut ; la vue masque la garantie et la nature d'une ligne non retenue (`valeurs_vue()`), et la règle (iii) de `postes_a_arreter()` arrête de toute façon le poste qui lit `sinistres` | maille |
 | motif du refus de portée ligne | Valeur refusée sur une colonne lue d'une unité (`nature_sinistre`, `date_survenance`, `date_declaration`, `date_saisie`, `date_ouverture`) | segment de l'unité |
 | `survenance_non_determinee` | `date_survenance` à `NA` dans la vue (D02a sous `H`, relations R8 et R9) | segment de l'unité |
 | `developpement_non_determine` | L'une des trois dates à `NA` (D03g ; D02a sous `H`, relations R9 et R10) | segment de l'unité |
-| `developpement_negatif` | index(survenance) > index(`date_dev`), y compris une survenance postérieure à l'arrêté (D02a sous `conserver`) | segment de l'unité |
+| `developpement_negatif` | index(survenance) > index(`date_dev`), y compris une survenance postérieure à l'arrêté (D02a sous `conserver`). *Erratum 1.1.1* : calculé seulement pour une unité sans refus de portée ligne sur `date_survenance`, `date_declaration`, `date_saisie` ou `date_ouverture` | segment de l'unité |
 | `segment_inconnu` | Segment `NA` pour une règle sans libellé (`contrat`, `nature_contrat`, `ligne_activite`) | maille |
 | `fenetre_vide` | A.4 | maille |
 
 Une unité de segment `NA` rend toute la maille non déterminée : son segment est inconnu.
+
+**Unité hors fenêtre** (*erratum 1.1.1*, M910). Une unité dont la survenance est lue, non refusée et antérieure à la première période (A.4) est hors fenêtre : aucune cause de développement (`developpement_non_determine`, `developpement_negatif`, refus de portée ligne sur `date_declaration`, `date_saisie` ou `date_ouverture`) ne lui est appliquée, et elle reste comptée dans `hors_fenetre`. Les causes qui portent sur sa survenance (refus, `NA`) continuent d'arrêter, puisqu'elles empêchent de savoir qu'elle est hors fenêtre.
 
 ### A.8 Sort des défauts pour la famille `triangle` (Q-T4 (a), M884 ; Q-T5 (a), M885 ; Q-T6 (a), M886)
 
 | Défaut | Lu par la reconstitution ? | Traitement déclaré et effet | Recommandation pour la famille `triangle` |
 |---|---|---|---|
 | **D01b** (`sinistres` : assuré, nature, survenance ; `dossiers` : sinistre, garantie souscrite) | oui, par la vue | `S` + `X` par famille. Sous `exclure`, seule la copie (ligne saisie après l'original, `R/donnees.R:5482`) est retirée, avec sa cascade. Sous `conserver`, la copie est comptée à ses propres dates : double compte, signalement cumulatif. *Mesuré* sur K + SIK6 : sous `exclure`, cellule (2023, 1) = 3 ; sous `conserver`, = 4. | `exclure` : le double compte place la copie en développement tardif et gonfle les facteurs. C'est le choix de J3 et J4. |
-| **D02a** | oui | `X` par famille ou `H` (traitement unique). Sous `exclure`, l'unité n'est pas comptée. Sous `conserver`, elle est comptée à ses dates brutes, `developpement_negatif` si la survenance tombe après `date_dev` (*mesuré*, SIK7 : survenance 2024-04-02, `date_dev` 2024-03-30). Sous `H` : R8 et R9 donnent `survenance_non_determinee` ; R10 donne `developpement_non_determine` (déclaration masquée, *mesuré*, `dates_inconnues_vue()` TRUE TRUE pour SIK7) ; les autres relations ne touchent pas les colonnes lues. | `exclure`, que le dictionnaire propose lui-même pour cette famille. |
+| **D02a** | oui | `X` par famille ou `H` (traitement unique). Sous `exclure`, l'unité n'est pas comptée. Sous `conserver`, elle est comptée à ses dates brutes, `developpement_negatif` si la survenance tombe après `date_dev` (*mesuré*, SIK7 : survenance 2024-04-02, `date_dev` 2024-03-30). Sous `H` : R8 et R9 donnent `survenance_non_determinee` ; R9 et R10 donnent `developpement_non_determine` ; R9 masque les deux dates (*mesuré*, `dates_inconnues_vue()` TRUE TRUE pour SIK7, deux motifs ; *erratum 1.1.1* : la version 1.0.0 rattachait cette mesure à R10) ; les autres relations ne touchent pas les colonnes lues. | `exclure`, que le dictionnaire propose lui-même pour cette famille. |
 | **D02b** | oui | `H` dans la vue (arrêté antérieur à l'extraction) : sélection par la vue, placement par `max3`, qui est la date de l'hypothèse (*mesuré*, A.2 (P1)). `S` à l'extraction (sans effet sur la vue) : placement par `max3`, définition de l'axe et non application de `H` (Q-T5 (a), M885). | — |
 | **D03g** (`sinistres.date_saisie`, `dossiers.date_ouverture`) | oui | À l'extraction, `S` : ligne visible, date `NA`, `developpement_non_determine` (*mesuré*, DOK1). Avant l'extraction : sous `X` (`exclure`, lignes entières), ligne hors de la vue, non comptée ; sous `H`, ligne visible mais date substituée non exposée par `valeurs_vue()` (`R/donnees.R:4578`), donc `developpement_non_determine` (Q-T6 (a), M886 ; service de visibilité : #249) ; non résolu, `visibilite_non_determinee`. D03g sur les autres tables : sans effet. | Avant l'extraction : `exclure`. |
 | **D05** | non (règle S1) | `H` ou `S` (alternatif) : sans effet sur la reconstitution, qui ne lit ni `evenements.motif` ni les clôtures. La clé `decompte=non_compte` de la forme `H` (§ 9) est incohérente avec S1 : elle sera refusée pour un poste de la famille `triangle` à la validation du plan en B3b, dans l'attente d'une révision du dictionnaire, qui relève du mainteneur (Q-T4 (a), M884). *Mesuré* : aucun dossier `deces` des dix couples n'est clos `sans_suite` ou `refus`, donc S1 = S2 sur les dix couples. | `S` |
@@ -770,3 +775,4 @@ Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. 
 |---|---|---|
 | `1.0.0` | 29/11/2026 | Partie A (reconstitution du triangle des nombres, #246), consultation 0b-1 d'`actuary-approfondi` ; visa 0d-1 du mainteneur (M881 à M889) ; versée par la session. |
 | `1.1.0` | 29/11/2026 | Partie B (Chain Ladder, écart-type de Mack et diagnostics, #247), consultation 0b-2 d'`actuary-approfondi` ; visa 0d-2 du mainteneur (M890 à M898) ; versée par la session. |
+| `1.1.1` | 29/11/2026 | Erratum de la partie A, avis d'`actuary-approfondi` sur les neuf questions de fond de `coder` (#246) et décisions M909 à M911 : § A.5 (`hors_fenetre` à `NULL` pour un objet `non_determine` ; `print` et `format`, M911) ; § A.7 (causes cumulées ; aucune cause tirée d'une valeur refusée, dont `developpement_negatif` ; portée de `visibilite_non_determinee` ; unité hors fenêtre, M910) ; § A.8, D02a (R9, non R10, masque les deux dates de SIK7) ; versé par la session. |
