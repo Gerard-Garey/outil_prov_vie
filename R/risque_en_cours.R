@@ -876,7 +876,8 @@ provisions_collectives <- function(vue, plan, catalogue = catalogue_garanties())
 # l'ordre des lignes, § 6.2, « Identifiant publié », #176). Refus
 # de lecture R2 (declaration_manquante : D03h du champ (a), D03f du champ (b) ; § 6.2, erratum
 # v1.0.21, #108) : levés seulement si aucun arrêt n'est né, les deux champs compris, le champ
-# (a) avant le champ (b). Un montant NA dans le total est une erreur interne. Toute cellule
+# (a) avant le champ (b). Un montant NA dans le total est une erreur interne ; un total non fini
+# (±Inf, NaN) arrête P3 sous `montant_non_fini`, sans identifiant (#190, M847). Toute cellule
 # rendue, arrêtée ou non, porte l'attribut `refus_ligne` (s'il n'est pas vide) : lignes de portée
 # ligne de refus_tables auxquelles P3 est exposé (condition (2) de postes_arretes ; spécification
 # `donnees` v1.9, § 9.2, erratum 1.9.4, (iii), #175).
@@ -993,8 +994,13 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
   sortis <- ind$sortis
   statuts <- c(statut_ind, rep("jugement_expert", length(sortis)), statut_col)
   montants <- c(if (!is.null(ct)) ct$montant, col$montant)
-  if (anyNA(montants)) stop("erreur interne de provie : montant NA dans le total de P3", call. = FALSE)
-  total <- sum(sort(montants))
+  # total de P3 par la somme commune (#190) : somme non finie (débordement, part déjà infinie ou
+  # NaN d'un contrat collectif) : P3 arrêté sous `montant_non_fini`, sans identifiant, après les
+  # refus de lecture (spécification de B2, § 6.2, erratum v1.0.26 ; M844, M847) ; un vrai NA reste
+  # une erreur interne (garde de somme_montants())
+  somme <- somme_montants(montants)
+  if (somme$non_fini) return(arreter("montant_non_fini", NA_character_))
+  total <- somme$montant
   indicateurs <- vide_ind
   echeanciers <- echeancier_vide
   if (!is.null(ct)) {

@@ -628,3 +628,32 @@ verifier_egal("date_atteinte_age : âge de AGE_MAXIMUM (200) admis",
               date_atteinte_age(dt("2000-01-01"), 200L, "revolu"), dt("2200-01-01"))
 verifier_egal("date_atteinte_age : âge au-delà de AGE_MAXIMUM refusé (erreur), jamais un NA silencieux",
               motif_de(date_atteinte_age(dt("2000-01-01"), 201L, "revolu")), "autre")
+
+section("outils : somme_montants (garde interne, ordre fixé, prédicat de la somme non finie ; #190)")
+somme_montants <- outils$somme_montants
+# rang 3 de #190 (M844, M847) : somme_montants() rend list(montant, non_fini), non_fini étant
+# !is.finite(montant) ; la garde interne ne vise plus que le vrai NA (NA non NaN). « Avant »
+# mesuré à 50c170d : la fonction rend un double nu ; NaN y est une erreur interne (anyNA) ;
+# sort() écarte NaN en silence (sort(c(3, NaN, 1, Inf)) rend 1 3 Inf), sum(sort(c(Inf, -Inf)))
+# vaut NaN sans erreur.
+verifier("(somme_montants) un vrai NA est une erreur interne ; sans NA, somme ordonnée (2 + 1 = 3), finie",
+         startsWith(tryCatch({ somme_montants(c(1, NA)); "aucun" }, error = function(e) conditionMessage(e)),
+                    "erreur interne de provie") &&
+           identical(somme_montants(c(2, 1)), list(montant = 3, non_fini = FALSE)))
+verifier("(somme_montants) somme indépendante de l'ordre des montants ; vecteur vide : 0, finie",
+         identical(somme_montants(c(1e16, 1, -1e16, 3)), somme_montants(c(3, -1e16, 1, 1e16))) &&
+           identical(somme_montants(numeric(0)), list(montant = 0, non_fini = FALSE)))
+# C190-8 (contre-témoin) : somme finie identique au bit près à sum(sort()) ; valeurs en dur
+# (0,3 + 0,1 + 0,2 en ordre trié : 0.59999999999999998, le double de 0,6 ; trois termes dont la
+# somme partielle déborde en double mais non dans l'accumulateur de sum() : 1,7e308)
+verifier_egal("C190-8 (somme_montants) contre-témoin : sommes finies au bit près (0,3 + 0,1 + 0,2 = 0,6 ; -1,7e308 + 1,7e308 + 1,7e308 = 1,7e308), non_fini FALSE (avant, 50c170d : double nu)",
+              list(somme_montants(c(0.3, 0.1, 0.2)), somme_montants(c(1.7e308, -1.7e308, 1.7e308))),
+              list(list(montant = 0.6, non_fini = FALSE), list(montant = 1.7e308, non_fini = FALSE)))
+# C190-2 à C190-5 au niveau de la fonction : débordement de la somme de termes finis (Inf),
+# terme déjà infini (Inf), termes opposés (Inf - Inf : NaN), NaN d'un terme (NaN, vu avant le
+# tri, réserve R1 d'actuary sur le rang 2) : tous non finis, aucune erreur
+verifier_egal("C190 (somme_montants) prédicat !is.finite : 1,7e308 + 1,7e308 -> Inf ; Inf + 1 -> Inf ; Inf - Inf -> NaN ; NaN + 1 et NaN + Inf -> NaN, sans erreur (avant, 50c170d : Inf et NaN nus ; NaN : erreur interne)",
+              lapply(list(c(1.7e308, 1.7e308), c(Inf, 1), c(Inf, -Inf), c(3, NaN, 1), c(NaN, Inf)), somme_montants),
+              list(list(montant = Inf, non_fini = TRUE), list(montant = Inf, non_fini = TRUE),
+                   list(montant = NaN, non_fini = TRUE), list(montant = NaN, non_fini = TRUE),
+                   list(montant = NaN, non_fini = TRUE)))

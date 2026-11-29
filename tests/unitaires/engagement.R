@@ -900,10 +900,28 @@ verifier_egal("(4.14) #176, R3 : DO1 et DO2 en débordement sous D03c (ensemble=
               list(refus_tc(calculer_provisions(b_r2, plan_49(d03c_n(308L)), tid))[c(1L, 4L)],
                    refus_tc(calculer_provisions(inverser(b_r2, ordres_176), plan_49(d03c_n(308L)), tid))[c(1L, 4L)]),
               rep(list(list("plan_invalide", "DO1")), 2L))
+# C190-2 (#190, M847, M848 ; spécification de B2, § 5.9 et § 6.2, erratum v1.0.26) : DO1 et DO2
+# lus sous D03c (ensemble=6 suivi de 307 « 0 », frais nuls), chacun fini (1,714944e308 et
+# 1,247232e308), leur somme ne l'est pas : filet commun, R3 inchangé : P1 arrêté
+# montant_non_fini, sans identifiant publié, aucun dossier ; total arrêté par la règle du § 6.1.
+# « Avant » mesuré à 50c170d : P1 Inf, jugement_expert, calculé ; total Inf, calculé ; deux
+# dossiers restitués
+r_c2 <- calculer_provisions(b_r2, plan_49(d03c_6), tid)
+q_c2 <- r_c2$provisions
+verifier_egal("(4.14) C190-2, DO1 et DO2 finis sous D03c (ensemble=6 suivi de 307 « 0 »), somme non finie : P1 arrêté montant_non_fini, montant NA, sans identifiant, aucun dossier ; total arrêté poste_arrete:sinistres_declares_non_regles ; P2 et P3 calculés à 0 (avant, 50c170d : P1 et total Inf, calculés)",
+              list(as.list(q_c2[q_c2$poste == P1, c("montant", "nombre_dossiers", "statut_calcul", "motif_arret")]),
+                   is.null(id_p1_49(r_c2)), nrow(r_c2$dossiers),
+                   as.list(q_c2[q_c2$poste == "total", c("montant", "statut_calcul", "motif_arret")]),
+                   q_c2$montant[q_c2$poste %in% c(P2, "provision_mathematique_temporaire_deces")]),
+              list(list(montant = NA_real_, nombre_dossiers = NA_integer_, statut_calcul = "arrete", motif_arret = "montant_non_fini"),
+                   TRUE, 0L,
+                   list(montant = NA_real_, statut_calcul = "arrete", motif_arret = "poste_arrete:sinistres_declares_non_regles"),
+                   c(0, 0)))
 # témoin de la limite (§ 5.9) : le même débordement depuis la base, sans D03c, n'est pas refusé
-# (#189) : salaire de 1e308, erreur brute ; salaire de 6e307 et frais de 0,1, P1 infini calculé.
-# Comportement visé : un refus classé ou une cellule arrêtée, jamais une erreur brute ni un
-# calcul mené à son terme avec un montant non fini (débordement du total de poste : #190)
+# (#189) : salaire de 1e308, erreur brute (échec attendu, #189). Comportement visé : un refus
+# classé ou une cellule arrêtée, jamais une erreur brute ni un calcul mené à son terme avec un
+# montant non fini. Salaire de 6e307 et frais de 0,1 (dossier DO1 infini, exact) : P1 arrêté
+# montant_non_fini par le filet de la somme commune (#190, M844 : marque d'échec attendu retirée)
 classe_ou_arrete <- function(base, plan) {
   tryCatch({
     r <- calculer_provisions(base, plan, tid)
@@ -917,8 +935,16 @@ b_s6 <- b2_base_capital(capital = NA)
 b_s6$affiliations$salaire_reference <- 6e307
 attendu_echec("(4.12) limite : salaire de 1e308 dans la base, sans D03c : refus classé ou P1 arrêté (aujourd'hui : erreur brute)", "#189",
               classe_ou_arrete(b_s308, plan_49()))
-attendu_echec("(4.12) limite : salaire de 6e307 dans la base et frais de 0,1, sans D03c : refus classé ou P1 arrêté (aujourd'hui : P1 infini, calculé)", "#189",
-              classe_ou_arrete(b_s6, p_frais(plan_49(), 0.1)))
+# C190-9 : « avant » mesuré à 50c170d : P1 Inf, calculé, total Inf, calculé, un dossier restitué
+r_s6 <- calculer_provisions(b_s6, p_frais(plan_49(), 0.1), tid)
+q_s6 <- r_s6$provisions
+verifier_egal("(4.12) C190-9, salaire de 6e307 dans la base et frais de 0,1, sans D03c : P1 arrêté montant_non_fini (montant, nombre de dossiers et statut NA), aucun dossier restitué, total arrêté poste_arrete:sinistres_declares_non_regles ; refus classé ou P1 arrêté (avant, 50c170d : P1 infini, calculé)",
+              list(classe_ou_arrete(b_s6, p_frais(plan_49(), 0.1)),
+                   as.list(q_s6[q_s6$poste == P1, c("montant", "nombre_dossiers", "statut_resultat", "statut_calcul", "motif_arret")]),
+                   nrow(r_s6$dossiers), q_s6$motif_arret[q_s6$poste == "total"]),
+              list(TRUE, list(montant = NA_real_, nombre_dossiers = NA_integer_, statut_resultat = NA_character_,
+                              statut_calcul = "arrete", motif_arret = "montant_non_fini"),
+                   0L, "poste_arrete:sinistres_declares_non_regles"))
 verifier_egal("(4.9) liste à deux collèges cadres=50000;ensemble=40000 : collège ensemble lu, 114 329,60 ; montant décimal ensemble=30000.50",
               c(do1_49(calculer_provisions(b_49, plan_49(hyp_d("D03c", "cadres=50000;ensemble=40000")), tid))[[2L]],
                 do1_49(calculer_provisions(b_49, plan_49(hyp_d("D03c", "ensemble=30000.50")), tid))[[2L]]),

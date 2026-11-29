@@ -916,7 +916,7 @@ Le module \code{outils} (\code{R/outils.R}) rend des services sans contenu
 métier aux autres modules~: refus classés, graine locale, empreinte,
 écriture canonique des valeurs, sérialisation d'une liste nommée en texte,
 description de la plateforme, calcul de l'âge selon une convention
-déclarée. Il n'appelle aucun autre module. Toute source
+déclarée, somme des montants. Il n'appelle aucun autre module. Toute source
 d'aléa du package passe par \code{avec\_graine()}~: aucun autre fichier de
 \code{R/} ne règle le générateur pseudo-aléatoire, ce que vérifie un script
 de contrôle (section~\ref{sec:controles}). Aucune fonction du module n'est
@@ -946,6 +946,7 @@ exportée.
 \code{longueur\_commune()} & \code{n1}, \code{n2}, \code{fonction} & Rend la longueur commune de deux entrées de même longueur, ou celle de l'autre si l'une est de longueur~1\fsp; erreur R ordinaire, nommant \code{fonction}, si les longueurs diffèrent sans que l'une vaille~1. Non exportée, lue par \code{donnees}. \\
 \code{decomposer\_date()} & \code{jours} & Rend l'année, le mois et le quantième (entiers) de dates données en nombre de jours depuis le 1970-01-01. Non exportée, lue par \code{donnees}. \\
 \code{composer\_date()} & \code{annee}, \code{mois}, \code{jour} & Fonction inverse de \code{decomposer\_date()}~: rend le nombre de jours depuis le 1970-01-01 de la date année-mois-jour\fsp; un quantième absent du mois est lu premier jour du mois suivant. Non exportée, lue par \code{donnees}. \\
+\code{somme\_montants()} & \code{x} & Rend la somme de montants triés (\code{sum(sort(x))}), dans un ordre d'addition indépendant de l'ordre des lignes, et le prédicat \code{non\_fini} (somme infinie ou \code{NaN}, débordement de la somme ou montant déjà non fini), sous la forme \code{list(montant, non\_fini)}\fsp; un \code{NaN} de \code{x} rend \code{NaN} sans passer par le tri, qui l'écarterait en silence\fsp; un vrai \code{NA} est une erreur interne. Chaque appelant traduit \code{non\_fini} à son niveau (arrêt \code{montant\_non\_fini} d'un poste, d'un segment ou d'un total, cause d'une rangée de l'enjeu)\fsp; aucun ne teste lui-même la finitude. Seule écriture de cette somme dans le package (issue~190). La somme s'accumule en \code{long double} quand la plateforme en dispose (fonction \code{rsum()} de R), puis vaut \code{Inf} ou \code{-Inf} si elle dépasse \code{DBL\_MAX} en valeur absolue~: montant et prédicat sont identiques au bit près sur une même plateforme, mais peuvent différer d'une plateforme à l'autre au voisinage de \code{DBL\_MAX} (sous Linux x86\_64 et R~4.3.3, \code{c(-1e308, -1e308, 1e308, 1e308)} rend 0 et \code{c(1e290, .Machine\$double.xmax)} rend \code{Inf}, quand une accumulation en double rendrait \code{-Inf} et \code{.Machine\$double.xmax})\fsp; un arrêt \code{montant\_non\_fini} peut donc, dans ces seuls cas, dépendre de la plateforme (spécification de la branche B2, erratum de la version~1.0.30). Non exportée, lue par \code{calculer\_provisions}, \code{donnees}, \code{engagement} et \code{risque\_en\_cours}. \\
 \end{longtable}
 }
 
@@ -1706,7 +1707,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c) et D14) et les familles \code{engagement} et \code{risque\_en\_cours}. \\
 \code{apparier\_cles()} & \code{x}, \code{table} & Rend la position de chaque clé de \code{x} dans \code{table} (première occurrence, comme \code{match()}), \code{NA} pour une clé manquante ou vide de l'un ou l'autre côté~: une clé manquante ou vide ne s'apparie à rien (point «~Clé vide~» de la section~\ref{sec:donnees-bilan}, issue~154)\fsp; une appartenance s'écrit \code{!is.na(apparier\_cles())}. Seule implémentation de l'appariement sous la règle (issue~158)~: appelée par \code{garanties\_couverture\_exclue()}, \code{etats\_a\_date()}, \code{segments\_vue()}, les jointures, entrées existentielles, règles~V, visibilité et cascade d'exclusion du module, et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
 \code{periode\_cotisation\_regle()} & \code{date\_mouvement}, \code{periodicite} & Rend la période couverte d'une cotisation sous l'hypothèse par défaut de D03f (dictionnaire de la base, §~9)~: du premier jour du mois du mouvement à ce jour plus $p$~mois moins un jour, $p = 12$, 6, 3 ou 1 pour une périodicité annuelle, semestrielle, trimestrielle ou mensuelle\fsp; \code{NA} pour la périodicité \code{unique}, une valeur illisible ou un mouvement manquant\fsp; seule implémentation de la règle, appelée par la famille \code{risque\_en\_cours} (section~\ref{sec:risque-en-cours-p3}). Non exportée. \\
-\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{garanties} & Rend les segments des unités de calcul de la vue (dossiers et contrats des garanties demandées) pour les segmentations déclarées du plan\fsp; règles admises en B2, contrôlées par \code{valider\_plan()}~: \code{contrat}, \code{nature\_contrat}, \code{annee\_survenance}, \code{ligne\_activite}\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
+\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles de \code{REGLES\_SEGMENTATION}, toutes admises, contrôlées par \code{valider\_plan()}\fsp; sous \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, clés lues dans les seules colonnes de \code{LECTURES\_SEGMENTATION}, unité de clé indéterminée rangée sous le libellé \code{segment\_non\_determine} de la segmentation, refus \code{plan\_invalide} si ce libellé est égal à une valeur de clé lue ou à une valeur de segment déterminée\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
 \code{parties\_ligne()} & Aucun & Rend les parties de ligne (table, colonnes)\fsp; une colonne d'une partie vaut pour toute la partie. Non exportée, passée par les familles de calcul à \code{postes\_a\_arreter()}. \\
 \end{longtable}
 }
@@ -2334,8 +2335,8 @@ règle~P.
   \code{evenements.motif} et par la règle~V D05\fsp; les lecteurs de la
   vue, \code{etats\_a\_date()} (garantie souscrite et sinistre du
   dossier) et \code{segments\_vue()} (garantie souscrite du dossier,
-  contrat des unités contrat, sinistre de l'année de survenance, nature
-  du contrat)\fsp; le sous-cas du maintien de D11a et de D11b
+  contrat des unités contrat, sinistre de l'année de survenance et du
+  gestionnaire, nature du contrat, adhérent du contrat)\fsp; le sous-cas du maintien de D11a et de D11b
   (\code{.maintien\_d11()}~: assuré des couvertures, contrat en cause,
   assuré des sinistres d'arrêt de travail, sinistre des sorties) et, à la
   source du contrat en cause, le contrat de la garantie de chaque dossier,
@@ -3496,7 +3497,7 @@ ordre~:
 \code{hypotheses\_defaut} & Hypothèses par défaut déclarées~: motif, référentiel, poste, valeur, nombre. \\
 \code{signalements} & Constats traités en signalement, ou dont le signalement est déclaré~: mêmes colonnes que \code{controles}. \\
 \code{declarations\_requises} & Déclaration attendue par un constat ou par un contrôle~: rubrique (\code{exclusions}, \code{hypotheses}, \code{seuils} ou \code{conventions}), motif, clé (famille, référentiel, seuil ou entrée de convention), traitements ou valeurs admis, nombre de lignes. \\
-\code{enjeu} & Enjeu des lignes refusées ou exclues, en table longue~: une ligne par table, colonne, motif, famille, action, garantie, poste et composante, avec son unité, son montant, ses nombres de dossiers et de valeurs, et la cause d'une composante empêchée\fsp; dans le résultat de \code{calculer\_provisions()}, chaque rangée de poste \code{ensemble} est suivie de ses copies vers les postes qu'elle expose (section~\ref{sec:enjeu}). \\
+\code{enjeu} & Enjeu des lignes refusées ou exclues, en table longue~: une ligne par table, colonne, motif, famille, action, garantie, poste et composante, avec son unité, son montant, ses nombres de dossiers et de valeurs, et la cause d'une composante empêchée ou non chiffrée\fsp; dans le résultat de \code{calculer\_provisions()}, chaque rangée de poste \code{ensemble} est suivie de ses copies vers les postes qu'elle expose (section~\ref{sec:enjeu}). \\
 \code{vue} & Dates d'arrêté et d'extraction, lignes de visibilité non déterminée (\code{visibilite\_non\_determinee}, ci-dessous), et indicateur \code{provisoire}~: vrai s'il y en a, ou si une règle~P, ou la vue d'une table, a été empêchée par un défaut de forme sur une table que lit la vue (les comptes de la règle~V sont alors provisoires). \\
 \code{segments} & Vide dans le bilan de \code{controler\_base()}, qui ne reçoit pas les segmentations du plan\fsp; dans le résultat de \code{calculer\_provisions()}, segment de chaque unité de calcul pour chaque segmentation déclarée (\code{segments\_vue()}, section~\ref{sec:donnees-etats}). \\
 \code{tables\_absentes} & Tables facultatives absentes de la base. \\
@@ -3630,6 +3631,36 @@ dossier est celle de \code{.ou\_kleene()}.
   composantes~2 à~4~: exception déclarée (spécification du module
   \code{donnees}, version~1.9, §~4.2 et erratum~1.9.2, point~(iv)). Une composante empêchée par une colonne lue, de cause égale
   au motif du refus, reste empêchée quel que soit le nombre de dossiers.
+\item \textbf{Garanties couvertes d'un écart de contrat ou de garantie
+  souscrite} (spécification du module \code{donnees}, §~9.2,
+  erratum~1.9.7, E-20, et son complément du 29~novembre~2026\fsp;
+  M852 et M853\fsp; M863, décision de session sous délégation du
+  mainteneur, à revalider par lui\fsp; issue~84). Pour un écart de lignes de
+  \code{contrats} ou de \code{garanties\_souscrites}, quelle que soit
+  l'action (refus, exclusion, conservation), les garanties des rangées
+  comprennent, en plus de celles des dossiers rattachés à l'arrêté, le
+  code de garantie de chaque garantie souscrite couverte~: celles du
+  contrat, appariées par la règle de la clé manquante, ou la ligne
+  elle-même pour une garantie souscrite. Le code est lu sur la version
+  extraite, comme pour la garantie d'un dossier, et la rangée existe même
+  sans dossier rattaché. Aucune rangée de garantie n'est créée pour une
+  garantie souscrite dont le code est refusé de portée \code{ligne} ou
+  manquant, ni quand la lecture de ce chemin est empêchée par un refus ou
+  par un défaut de forme, ni pour une garantie souscrite invisible à
+  l'arrêté de façon déterminée (règle~1 comprise, statut propre et
+  statut du contrat)~; une garantie souscrite de visibilité non
+  déterminée est gardée. Motif du filtre de visibilité~: l'enjeu mesure
+  l'exposition connue à l'arrêté (M219)\fsp; la lettre sans condition
+  copierait vers la provision mathématique une rangée \code{deces} d'une
+  garantie souscrite d'effet postérieur à l'arrêté, alors que la
+  provision est la même sous \code{exclure} et sous \code{conserver}
+  (jugement d'expert). Dans une telle rangée, les composantes~1 à~4
+  applicables à la garantie se somment sur les dossiers rattachés de
+  cette garantie~: montant~0, \code{nombre\_dossiers} et
+  \code{nombre\_valeurs} nuls sans dossier. Aucune composante, aucune
+  colonne et aucun calcul ne s'ajoutent (M151, amendée sur le seul
+  rattachement)~; la règle de copie par poste est inchangée
+  (section~\ref{sec:enjeu}).
 \item \textbf{Rangée \code{motif = ensemble}.} Le statut d'un dossier y est
   la disjonction de Kleene de ses statuts dans les écarts de la rangée,
   par famille de composantes (un dossier rattaché par une prestation
@@ -3897,7 +3928,15 @@ par écart, publié sur la première de ces colonnes divergentes. Dans
 \code{enjeu}, la cause d'une rangée est la plus petite des causes de ses
 éléments autres que \code{visibilite\_non\_determinee}, celle-ci n'étant
 retenue qu'à défaut, pour la rangée par motif comme pour la rangée
-\code{motif = ensemble}. Cause, table et colonne ne dépendent ainsi ni de
+\code{motif = ensemble}. Une rangée sans aucune cause dont la somme des
+montants connus n'est pas finie (débordement d'une somme de valeurs
+finies, la somme commune \code{somme\_montants()} étant celle des
+cellules de provision, section~\ref{sec:outils}) prend un montant et un
+nombre de valeurs manquants et la cause \code{montant\_non\_fini}~; cette
+cause n'est pas un code du dictionnaire et n'entre pas dans le départage
+(spécification, §~9.2, erratum~1.9.7, E-19\fsp; M848\fsp; issue~190\fsp;
+jugement d'expert\fsp; alternative écartée~: laisser l'enjeu hors de
+l'issue~190). Cause, table et colonne ne dépendent ainsi ni de
 l'ordre des colonnes lues, ni de celui des constats, ni de celui des
 éléments ou des écarts (minimum sous un ordre total, puis premier dans un
 ordre total~: résultat exact). À ensemble de causes éligibles égal, une
@@ -4460,7 +4499,8 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{ENTREES\_CONVENTIONS} & \code{age}, \code{instant\_date}, \code{repartition\_annee}, \code{fractionnement}, \code{decompte\_jours}, \code{limite\_age}~: entrées admises de \code{conventions}\fsp; seules \code{age} et \code{limite\_age} sont contrôlées et lues par \code{controler\_base()}, \code{valider\_plan()} contrôlant les valeurs de toutes (section~\ref{sec:plan-schema}). \\
 \code{REGLES\_LIMITE\_AGE} & \code{atteinte}, \code{depassement}~: règle de limite d'âge du défaut D07~(c). \\
 \code{CONVENTIONS\_LIMITE\_AGE} & \code{revolu}, \code{millesime}~: conventions d'âge admises pour le défaut D07~(c). \\
-\code{REGLES\_SEGMENTATION\_B2} & \code{contrat}, \code{nature\_contrat}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation admises dans l'état du code (section~\ref{sec:donnees-etats}). \\
+\code{LECTURES\_SEGMENTATION} & Lectures des clés de segmentation (règle, type d'unité, table, colonne, segment désigné), dix-huit lignes\fsp; lectures de la restitution, hors de \code{lectures.csv}~: elles n'arrêtent aucun poste (issue~89). \\
+\code{REGLES\_SEGMENTATION} & \code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire}, \code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation du schéma de la première version, toutes admises, dérivées de \code{LECTURES\_SEGMENTATION}\fsp; seule liste, lue aussi par le module \code{plan}. \\
 \code{MOIS\_PERIODE\_COTISATION} & Mois de la période d'une cotisation par périodicité (défaut D03f), vecteur nommé~: 12 pour \code{annuelle}, 6 pour \code{semestrielle}, 3 pour \code{trimestrielle}, 1 pour \code{mensuelle}\fsp; seule table des mois par périodicité, lue aussi par \code{risque\_en\_cours}. \\
 \code{TYPES\_AUTOMATE} & \code{fixation\_capital}, \code{cloture\_dossier}, \code{reouverture\_dossier}~: types d'événement lus par l'automate du dossier (\code{etats\_a\_date()})\fsp; seule liste, lue aussi par \code{engagement} (état non déterminé, erratum~1.9.6, (i)). \\
 \code{COMPOSANTES\_ENJEU} & Tableau des composantes de l'enjeu (composante, unité, définition), dix lignes. \\
@@ -4605,19 +4645,37 @@ fixé quelle que soit la voie de l'exclusion. Chaque appariement du chemin
 de population chez les appelants suit la même règle (sections~\ref{sec:engagement-capital}
 et~\ref{sec:risque-en-cours-p3}).
 
-\textbf{Segments.} \code{segments\_vue(vue, segmentations, garanties)}
+\textbf{Segments.} \code{segments\_vue(vue, segmentations, unites)}
 rend le segment de chaque unité de calcul pour chaque segmentation déclarée
-par le plan. Les unités sont les dossiers retenus d'une garantie souscrite
-retenue des garanties demandées, hors couverture exclue pour la famille
-«~engagement~», et les contrats retenus qui portent une telle garantie, hors
-couverture exclue pour la famille «~risque en cours~». Une garantie
+par le plan. L'argument \code{unites} est la table (garantie, famille, type
+d'unité) des postes du plan, que l'orchestration lit dans la colonne
+\code{unite} du catalogue (section~\ref{sec:garanties-catalogue})~: le
+module \code{donnees} n'appelle pas \code{garanties}. Les unités de type
+\code{dossiers} sont les dossiers retenus dont la garantie souscrite
+retenue est de la population de ce type~; les unités de type
+\code{contrats} sont les contrats retenus qui portent une garantie
+souscrite retenue de la population de ce type, sans dossier ni sinistre.
+La population d'un type d'unité, pour une garantie, est la réunion, sur
+les familles des postes du plan qui valorisent ce type pour cette
+garantie, des garanties souscrites hors de la couverture exclue pour
+chacune de ces familles (\code{garanties\_couverture\_exclue()})~: le
+segment d'une unité ne dépend donc pas de la famille, et aucun nom de
+famille n'est écrit dans la fonction (spécification de la branche B2,
+§~6.4, point~1, erratum de la version~1.0.26\fsp; M846\fsp; issue~85).
+Option écartée~: une population par famille et par type, qui aurait
+ajouté une colonne \code{famille} aux segments. Un type d'unité autre
+que \code{dossiers} et \code{contrats} est une erreur interne, le
+catalogue étant validé à la lecture. Une garantie
 souscrite d'identifiant manquant ou vide ne porte aucune unité (issue~154).
 Les clés des unités (garantie souscrite du dossier, contrat des unités
-contrat, sinistre de l'année de survenance, nature du contrat) s'apparient
+contrat, sinistre de l'année de survenance et du gestionnaire, nature du
+contrat, adhérent du contrat) s'apparient
 selon la règle de la clé manquante~: une clé manquante ou vide ne
 s'apparie à rien (section~\ref{sec:donnees-bilan}, point «~Clé
-vide~»). La clé de chaque
-règle admise (\code{REGLES\_SEGMENTATION\_B2}) est~:
+vide~»). Les huit règles du schéma du plan (\code{REGLES\_SEGMENTATION})
+sont admises (spécification de la branche B2, §~2.2 et §~6.4, point~10,
+errata des versions~1.0.26 et~1.0.28\fsp; M849, qui lève le report de
+M277\fsp; issue~89). La clé de chaque règle est~:
 
 \begin{itemize}[itemsep=2pt]
 \item \code{contrat}~: l'identifiant du contrat\fsp;
@@ -4626,13 +4684,73 @@ règle admise (\code{REGLES\_SEGMENTATION\_B2}) est~:
   correspondre au code de garantie (pour un contrat, les lignes de ses
   garanties, réunies)\fsp;
 \item \code{annee\_survenance}~: l'année de survenance du sinistre du
-  dossier, et le segment \code{hors\_survenance} pour un contrat.
+  dossier, et le segment \code{hors\_survenance} pour un contrat\fsp;
+\item \code{adherent}~: l'adhérent (\code{contrats.id\_adherent}) du
+  contrat de l'unité (pour un dossier, le contrat de sa garantie
+  souscrite)\fsp;
+\item \code{secteur\_activite}~: le secteur d'activité
+  (\code{adherents.secteur\_activite}) de cet adhérent\fsp;
+\item \code{college}~: pour un dossier, le collège de sa garantie
+  souscrite\fsp; pour un contrat, la réunion des collèges de ses
+  garanties souscrites de la population, triés dans l'ordre des octets et
+  joints par «~;~». Un contrat dont l'un de ces collèges est indéterminé
+  a une clé indéterminée et passe entièrement sous le libellé du segment
+  désigné (jugement d'expert~: la provision mathématique est valorisée
+  par contrat, et ranger le contrat sous les seuls collèges connus leur
+  attribuerait une part qui relève d'un collège inconnu\fsp; alternative
+  écartée~: la réunion des collèges connus\fsp; erratum de la
+  version~1.0.28\fsp; M862, décision de session à revalider par le
+  mainteneur)\fsp;
+\item \code{gestionnaire}~: pour un dossier, le gestionnaire du sinistre
+  (\code{sinistres.gestionnaire}, figé à la saisie)\fsp; pour un contrat,
+  \code{contrats.gestionnaire} si \code{contrats.date\_debut\_gestion} est
+  au plus l'arrêté, la clé étant indéterminée sinon, date manquante
+  comprise (le gestionnaire antérieur n'est pas historisé). Limite
+  déclarée~: une même segmentation range les dossiers selon le
+  gestionnaire qui a reçu la déclaration et les contrats selon le
+  gestionnaire courant.
 \end{itemize}
 
-\noindent Les quatre autres règles du schéma du plan (\code{adherent},
-\code{secteur\_activite}, \code{college}, \code{gestionnaire}) sont
-refusées par \code{valider\_plan()} et reportées après la branche B2
-(issue~89 ; section~\ref{sec:plan-schema}).
+\noindent\textbf{Segment désigné.} Les clés des quatre dernières règles
+sont lues dans les seules colonnes que déclare, règle par règle, la
+constante \code{LECTURES\_SEGMENTATION}, hors de \code{lectures.csv}~: ce
+sont des lectures de la restitution, qui n'entrent pas dans
+\code{colonnes\_lues()} et n'arrêtent aucun poste (contrainte~F2,
+M842). Motif~: inscrire \code{contrats.gestionnaire} dans
+\code{lectures.csv} arrêtait, sur un refus de cette colonne, les trois
+postes et le total d'un plan qui ne segmente pas par gestionnaire. Une
+segmentation de l'une de ces règles porte l'entrée obligatoire
+\code{segment\_non\_determine} du plan (section~\ref{sec:plan-schema})~:
+toute unité de clé indéterminée (valeur manquante, colonne facultative
+absente, chaîne vide ou blanche, valeur refusée, hors de la vue, jointure
+sans ligne, ou inconnue à l'arrêté) est rangée sous ce libellé, sans
+arrêt de poste ni exclusion de l'unité. Limite déclarée~: un seul
+libellé confond «~sans objet~» (contrat individuel) et «~inconnu~»~; la
+segmentation \code{nature\_contrat} les distingue.
+
+\textbf{Collision.} Une valeur de clé lue pour une unité de la
+population et retenue comme clé (pour un contrat sous \code{college},
+chacun de ses collèges), ou une valeur de segment déterminée (pour
+\code{college}, la réunion jointe d'un contrat), égale au libellé
+\code{segment\_non\_determine} fait refuser l'appel
+(\code{plan\_invalide}, module \code{donnees}), avec un message qui
+nomme la segmentation et la valeur. Ne sont pas testées une valeur
+indéterminée, une valeur que la règle rend indéterminée (gestionnaire
+d'un contrat dont la gestion commence après l'arrêté), une colonne lue
+pour la seule jointure (adhérent sous \code{secteur\_activite}) ni une
+ligne qui ne porte aucune unité. Motif du test de la valeur de segment~:
+sans lui, un libellé égal à une réunion «~a;b~» confondrait dans une même
+cellule des contrats de clé indéterminée et des contrats de clé
+déterminée (M862, D1, décision de session à revalider par le
+mainteneur). Ce refus naît à l'exécution et dépend des données~: un même
+plan peut passer sur une base et être refusé sur une autre~; le remède est
+dans le plan (changer le libellé). Le segment \code{college} restitue la
+valeur telle quelle~: deux collèges qui ne diffèrent que par une espace
+insécable font deux segments (lisibilité~: issue~232).
+
+La segmentation n'agit pas sur le calcul, hors du cas d'une somme de
+segment non finie (section~\ref{sec:totaux}, «~Poste arrêté par un
+segment non fini~»).
 
 
 \partie{Partie VII}{Module tables}
@@ -4887,14 +5005,36 @@ du code, il ne porte que la garantie \code{deces} et ses trois postes~:
 \begin{center}
 \small
 \rowcolors{2}{tablerow}{white}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
 \rowcolor{tableheader}
-\textcolor{financeblue}{\textbf{Poste}} & \textcolor{financeblue}{\textbf{Famille}} & \textcolor{financeblue}{\textbf{Méthodes (recommandée en tête) et témoins}} \\
-\code{sinistres\_declares\_non\_regles} & engagement & \code{capital\_dossier}, \code{capital\_dossier\_reglement} \\
-\code{capitaux\_non\_reclames} & engagement & \code{capital\_revalorise}, \code{capital\_revalorise\_reglement} \\
-\code{provision\_mathematique\_\allowbreak temporaire\_deces} & risque en cours & individuel~: \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}\fsp; collectif~: \code{prorata\_cotisation}\fsp; témoin individuel~: \code{retrospective} \\
+\textcolor{financeblue}{\textbf{Poste}} & \textcolor{financeblue}{\textbf{Famille}} & \textcolor{financeblue}{\textbf{Unité}} & \textcolor{financeblue}{\textbf{Méthodes (recommandée en tête) et témoins}} \\
+\code{sinistres\_declares\_non\_regles} & engagement & \code{dossiers} & \code{capital\_dossier}, \code{capital\_dossier\_reglement} \\
+\code{capitaux\_non\_reclames} & engagement & \code{dossiers} & \code{capital\_revalorise}, \code{capital\_revalorise\_reglement} \\
+\code{provision\_mathematique\_\allowbreak temporaire\_deces} & risque en cours & \code{contrats} & individuel~: \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}\fsp; collectif~: \code{prorata\_cotisation}\fsp; témoin individuel~: \code{retrospective} \\
 \end{tabular}
 \end{center}
+
+\textbf{Unité de calcul.} La colonne \code{unite} de \code{postes.csv},
+placée après \code{famille}, déclare le type des unités de calcul que le
+poste valorise une à une et que la restitution range par segment~:
+\code{dossiers} pour les sinistres déclarés non réglés et les capitaux non
+réclamés, \code{contrats} pour la provision mathématique de la temporaire
+décès (une unité par contrat et par champ). Ses valeurs forment une liste
+fermée du module (\code{.UNITES\_POSTE}, interne), qu'étend la branche qui
+valorise un type nouveau~; chaque type nomme l'élément de même nom de la
+sortie d'une famille. Une valeur manquante ou hors de la liste est refusée
+(\code{catalogue\_invalide}, colonne \code{unite}). L'unité est une
+propriété du poste, non de sa famille ni de ses lectures~: avec l'arrêt de
+travail, une même famille valorisera des dossiers et des contrats, et la
+table des lectures ne la donne pas, puisque les sinistres déclarés non
+réglés lisent \code{contrats} comme la provision mathématique lit
+\code{sinistres}. Options écartées pour ces raisons~: une table constante
+qui associe une unité à chaque famille, et la dérivation de
+\code{lectures.csv}\fsp; un fichier distinct des postes l'est aussi, parce
+qu'il séparerait deux propriétés d'un poste que tout lecteur joint
+(spécification de la branche B2, §~4.1, erratum de la version~1.0.26\fsp;
+M843\fsp; ADR~0005, point~2, et ADR~0010, point~16, annotations du
+28~novembre~2026\fsp; issue~85).
 
 \textbf{Lecture des méthodes.} Dans le champ \code{methodes} d'un poste, la
 première méthode de chaque champ est la méthode \textbf{recommandée}, les
@@ -5185,8 +5325,47 @@ pas l'ordre des étapes. Les motifs sont les suivants~:
 \code{assiette\_non\_determinee} & Mêmes postes~: salaire de référence de l'affiliation retenue manquant, sans aucune hypothèse D03c appliquée à sa ligne (conservation)\fsp; une hypothèse D03c déclarée pour un autre poste seulement donne un refus \code{declaration\_manquante}, non un arrêt. \\
 \code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3}). \\
 \code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit. \\
+\code{montant\_non\_fini} & Les trois postes~: somme commune des montants d'unité du poste non finie (infinie ou \code{NaN}), que le débordement naisse de la somme de montants finis ou d'un montant d'unité déjà non fini\fsp; aucun identifiant publié (ci-dessous). \\
 \end{tabular}
 \end{center}
+
+\textbf{Motif \code{montant\_non\_fini}} (spécification de la branche B2,
+§~6.1, §~6.2 et §~6.4, points~3, 5 et~9, erratum de la
+version~1.0.26\fsp; décisions du mainteneur M844, M847 et M848\fsp;
+issue~190). Les valeurs de la base sont finies, un réel non fini y étant
+hors domaine, mais leur somme peut déborder. Le sixième motif né hors du
+bilan naît de la somme commune \code{somme\_montants()} (module
+\code{outils}), à trois niveaux~:
+
+\begin{itemize}[itemsep=2pt]
+\item[(i)] \textbf{poste}~: la famille arrête le poste dont la somme des
+  montants d'unité n'est pas finie (filet commun, y compris pour une somme
+  non finie de dossiers finis lus sous D03c, le refus R3 du débordement
+  d'un dossier sous D03c restant inchangé)\fsp;
+\item[(ii)] \textbf{segment}~: l'orchestration arrête entier un poste
+  fini dont une cellule de segment n'est pas finie
+  (section~\ref{sec:totaux})\fsp;
+\item[(iii)] \textbf{total}~: l'orchestration arrête seule la cellule
+  \code{total} dont la somme des postes calculés n'est pas finie, les
+  postes restant calculés (section~\ref{sec:totaux}).
+\end{itemize}
+
+\noindent Le motif est évalué en dernier~: il n'arrête qu'un poste
+qu'aucune autre source n'arrête et qui n'a aucun refus de lecture en
+attente, les refus R1 à R3 gardant leur rang. Un tel arrêt n'a ni ligne
+de \code{refus\_tables}, ni \code{postes\_arretes}, ni identifiant publié,
+et \code{MOTIFS\_REFUS} est inchangée. Il fonde l'invariant de l'objet
+rendu~: aucune cellule \code{calcule} ne porte un montant non fini
+(section~\ref{sec:totaux}). Un montant d'unité non fini fait arrêter le
+poste au plus tard à la somme du poste~; la désignation de l'unité en
+cause, et le traitement en amont du calcul de l'unité (issue~189\fsp;
+provision mathématique collective~: issue~238), pourraient avancer ce
+dépistage sans changer le motif. Options écartées~: un refus d'appel, car
+le débordement d'un poste ne rend pas les autres indéfinis\fsp; l'arrêt de
+la seule cellule de segment, qui laisserait un poste calculé dont les
+segments ne somment plus la cellule \code{ensemble}\fsp; une frontière
+stricte avec l'issue~189, qui publierait sciemment un total infini au
+statut \code{calcule}.
 
 
 \partie{Partie IX}{Module engagement}
@@ -5576,13 +5755,18 @@ appel différé compris, et arrêts nés du calcul), de sorte qu'un poste
 arrêté n'est pas refusé. Motif du rang (spécification, §~6.2)~: un poste
 arrêté n'a pas de montant, et la déclaration ne peut rien y changer, alors
 qu'un refus arrêterait les autres postes.
-Deux limites restent ouvertes~: le même débordement venu d'une valeur de la
-base (salaire, taux, capital forfaitaire), hors de D03c, n'est pas refusé
-et donne soit une erreur qui n'est pas un refus classé, soit un montant
-infini publié \code{calcule} quand des frais s'y ajoutent (issue~189 du
-dépôt)~; un total de poste, de garantie ou de référentiel qui déborde
-alors que chaque dossier est fini est publié sans refus (issue~190 du
-dépôt).
+Hors de D03c, le même débordement venu d'une valeur de la base
+(salaire, taux, capital forfaitaire) n'est pas refusé. Depuis
+l'issue~190, un montant de dossier infini, ou un total de poste qui
+déborde alors que chaque dossier est fini, D03c compris, arrête le poste
+sous \code{montant\_non\_fini} au lieu d'être publié au statut
+\code{calcule} (section~\ref{sec:garanties-arrets})~; un total de
+garantie et de référentiel qui déborde est arrêté de même
+(section~\ref{sec:totaux}). Une limite reste ouverte~: un débordement
+venu de la base peut encore donner, avant toute somme, une erreur qui
+n'est pas un refus classé (salaire de l'ordre de $10^{308}$, au calcul de
+la valeur actuelle probable\fsp; issue~189 du dépôt, codée en échec
+attendu dans la batterie unitaire).
 
 \textbf{Rang des refus nés à la lecture} (spécification, erratum~1.0.21,
 §~6.2, M755 et M756\fsp; issue~108 du dépôt). Trois refus de la famille
@@ -5597,7 +5781,9 @@ lever, et \code{calculer\_engagement()} ne les lève qu'une fois écartés
 tous les arrêts du poste, évalués pour tous ses dossiers~: règles d'arrêt
 (section~\ref{sec:garanties-arrets}), arrêts par une ligne refusée lue,
 appel différé compris, et arrêts nés du calcul. Un poste arrêté n'est donc
-jamais refusé, quel que soit l'ordre des dossiers. Quand plusieurs refus
+jamais refusé, quel que soit l'ordre des dossiers. Seul l'arrêt
+\code{montant\_non\_fini} vient après ces refus, parce qu'il est évalué en
+dernier (section~\ref{sec:garanties-arrets}). Quand plusieurs refus
 naissent pour un poste, seul le premier dans l'ordre R2, R1, R3 est levé.
 L'ordre de R2 avant R1 est défensif et
 inatteignable depuis les données~: une hypothèse D03c placée couvre toutes
@@ -6492,18 +6678,40 @@ pour une cotisation annuelle couvrant du 1er~juillet~2025 au
 règle au lieu de $181/365$). Aucune valeur manquante
 n'entre dans une somme~: une part manquante dans le champ collectif, ou un
 montant manquant dans le total du poste, est une erreur interne du
-package, jamais une omission.
+package, jamais une omission. Un montant indéterminé (\code{NaN}) né d'un
+débordement, comme la somme de parts de signes opposés d'un contrat
+collectif, chacune infinie (cotisation et annulation de l'ordre de
+$10^{308}$), n'est pas une valeur manquante~: il rend la somme du poste
+non finie et arrête le poste sous \code{montant\_non\_fini},
+sans identifiant, après les refus de lecture
+(section~\ref{sec:garanties-arrets}\fsp; issue~190).
 
-\textbf{Limite connue (issue~84 du dépôt).} Un contrat, individuel ou
-collectif, dont la ligne de \code{contrats} ou de
+\textbf{Enjeu d'un contrat exclu} (issue~84 du dépôt\fsp; spécification
+du module \code{donnees}, §~9.2, erratum~1.9.7, E-20, et son complément
+du 29~novembre~2026\fsp; spécification de la branche B2, §~5.5 et §~6.4,
+point~7, erratum de la version~1.0.27\fsp; M852 et M853\fsp; M863,
+à revalider par le mainteneur). Un
+contrat, individuel ou collectif, dont la ligne de \code{contrats} ou de
 \code{garanties\_souscrites} est exclue pour la famille «~risque en
 cours~» (couverture exclue) sort de la provision, et l'exclusion reste
-déclarée au bilan, mais l'enjeu ne mesure pas la provision retirée~: un
-contrat sans dossier a un enjeu nul, rattaché à la garantie
-\code{ensemble} et copié vers aucun poste, et un contrat avec dossiers
-porte vers la provision mathématique les capitaux de ses dossiers, non sa
-provision (spécification, version~1.0.14). Seule la mesure de l'effet de
-l'exclusion manque~; les provisions calculées n'en sont pas affectées.
+déclarée au bilan. L'enjeu de l'exclusion a des rangées de la garantie
+de chaque garantie souscrite couverte, même sans dossier
+(section~\ref{sec:donnees-bilan}, «~Montants des composantes~1 à~4~»)~:
+la rangée de la garantie \code{deces} est attribuée à la provision
+mathématique selon la règle de copie par poste, inchangée
+(section~\ref{sec:enjeu}), et sa copie dit que le poste est exposé, non
+de combien. Les
+composantes de cette rangée se somment sur les dossiers rattachés (0
+pour un contrat sans dossier)~: l'enjeu ne calcule pas la provision
+retirée, qui se mesure en comparant deux plans qui ne diffèrent que par
+l'action de l'exclusion (\code{exclure} contre \code{conserver}). Statut~:
+jugement d'expert pour la règle\fsp; résultat exact pour les montants et
+les comptes. Alternatives écartées~: une provision retirée calculée par
+la famille sur la ligne exclue, qui ferait de l'enjeu un calcul de
+provision\fsp; les cotisations du contrat comme composante, indicateur
+hétérogène d'un contrat à l'autre. Avant l'issue~84, un contrat sans
+dossier avait un enjeu de la seule garantie \code{ensemble}, copié vers
+aucun poste. Les provisions calculées ne changent pas.
 
 \textbf{Cellule et indicateurs.} Le poste a une seule cellule, qui réunit
 les deux champs~: sa méthode s'écrit
@@ -6649,7 +6857,7 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \textcolor{financeblue}{\textbf{Section}} & \textcolor{financeblue}{\textbf{Contenu dans l'état du code}} \\
 \code{version\_plan} & Entier égal à \code{VERSION\_PLAN}. \\
 \code{arrete} & Date d'arrêté, au plus la date d'extraction (contrôlée à l'exécution par \code{controler\_base()}). \\
-\code{perimetre} & Garanties (sous-ensemble non vide du catalogue~; \code{deces} seule), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION\_B2}, et la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}). \\
+\code{perimetre} & Garanties (sous-ensemble non vide du catalogue~; \code{deces} seule), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION}, avec la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}, et le libellé \code{segment\_non\_determine} pour les règles \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}). \\
 \code{tables} & Une entrée par usage de table~: identifiant, empreinte (exigée, aucune table n'étant embarquée), statut, comportement hors des axes\fsp; pour l'usage commun \code{serie\_tme}, en plus, le décalage de publication en mois, et le comportement hors des axes \code{refus} seul (\code{derniere\_valeur}~: \code{plan\_invalide}). \\
 \code{taux} & Taux technique retenu par garantie, poste et référentiel, réel dans $[-0{,}05\,;\,0{,}20]$ ou chaîne \code{taux\_tarif} (taux du tarif de chaque contrat). \\
 \code{frais} & Chargements par garantie, poste et référentiel (chargement de gestion des sinistres déclarés et des capitaux non réclamés, chargements de gestion, d'acquisition et de cotisation de la provision mathématique). \\
@@ -6724,23 +6932,35 @@ un plan accepté avant l'issue~192 avec un poste hors du catalogue, ou qui
 ne lit aucune table du motif, est refusé au plan, et une fiche de calcul
 produite avec un tel plan ne se rejoue plus.
 
-\textbf{Segmentations admises.} Des huit règles de segmentation du schéma
-de la première version (\code{REGLES\_\allowbreak SEGMENTATION}), quatre sont admises
-dans l'état du code~: \code{contrat}, \code{nature\_contrat},
-\code{ligne\_activite} et \code{annee\_survenance}
-(\code{REGLES\_SEGMENTATION\_B2}, tenue par le module \code{donnees}, qui
-calcule la clé de segment, section~\ref{sec:donnees-etats}). Les quatre
-autres, \code{adherent}, \code{secteur\_activite}, \code{college} et
-\code{gestionnaire}, sont refusées dès \code{valider\_plan()}
-(\code{plan\_invalide}, message «~règle de segmentation reportée après
-B2~», qui nomme la règle et le chemin) et reportées après la branche B2,
-à l'issue~89 (décision du mainteneur du 11~novembre~2026 ; spécification,
-version~1.0.12).
-Motif~: aucune n'a de témoin ni de cas à valeurs en dur, et leur
-rattachement (adhérent et secteur d'un contrat individuel, collège d'un
-contrat à plusieurs collèges, gestionnaire variable dans le temps) demande
-des règles qui ne sont pas spécifiées~; refuser vaut mieux que restituer un
-segment non testé.
+\textbf{Segmentations admises.} Les huit règles de segmentation du schéma
+de la première version (\code{REGLES\_\allowbreak SEGMENTATION}, seule
+liste, tenue par le module \code{donnees}, qui calcule la clé de segment,
+section~\ref{sec:donnees-etats}) sont admises par \code{valider\_plan()}~:
+\code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire},
+\code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}
+et \code{ligne\_activite} (spécification de la branche B2, §~2.2, erratum
+de la version~1.0.26\fsp; M849\fsp; issue~89). Jusqu'à l'issue~89, les
+règles \code{adherent}, \code{secteur\_activite}, \code{college} et
+\code{gestionnaire} étaient refusées (\code{plan\_invalide}, «~règle de
+segmentation reportée après B2~», décision du mainteneur du
+11~novembre~2026, M277), faute de témoin et de règles de rattachement
+spécifiées~; ces règles le sont désormais (section~\ref{sec:donnees-etats},
+paragraphe «~Segments~»). Une segmentation de l'une de ces quatre règles
+porte l'entrée obligatoire \code{segment\_non\_determine}, libellé du
+segment des unités de clé indéterminée, placée après \code{regle} dans la
+forme canonique~: absente, elle donne le refus \code{plan\_incomplet}\fsp;
+qui n'est pas une chaîne unique, ou chaîne vide ou faite de blancs,
+\code{plan\_invalide}\fsp; déclarée pour une autre règle,
+\code{plan\_invalide} (entrée inconnue du schéma). Le refus nomme le
+chemin \code{perimetre\$segmentations\$<nom>\$segment\_non\_determine}.
+Aucune valeur par défaut n'est proposée, et le libellé n'a pas d'autre
+contrainte de forme (réponse du mainteneur, M861\fsp; ADR~0007,
+annotation du 29~novembre~2026, rangée sous M867, décision de session à
+revalider par le mainteneur). Le refus d'un libellé égal à une valeur de clé lue
+ou à une valeur de segment déterminée naît à l'exécution, dans le module \code{donnees}, et non dans
+\code{valider\_plan()}, parce qu'il dépend des données
+(section~\ref{sec:donnees-etats}). Aucune fiche antérieure ne devient
+injouable~: aucun plan admis auparavant ne déclarait ces quatre règles.
 
 \textbf{Canonisation et sérialisation.} \code{canoniser\_plan()} valide le
 plan, puis le rend sous forme canonique~: sections dans l'ordre de
@@ -6807,7 +7027,6 @@ Les constantes du module sont citées d'après le code (\code{R/plan.R})~:
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \code{VERSION\_PLAN} & entier \code{1}~: version du format du plan. \\
 \code{SECTIONS\_PLAN} & \code{version\_plan}, \code{arrete}, \code{perimetre}, \code{tables}, \code{taux}, \code{frais}, \code{revalorisation}, \code{conventions}, \code{postes}, \code{donnees}, \code{restitution}, \code{liens}, \code{graine}~: sections du plan, dans l'ordre canonique. \\
-\code{REGLES\_SEGMENTATION} & \code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire}, \code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation du schéma de la première version, dont quatre seulement sont admises (\code{REGLES\_SEGMENTATION\_B2}, module \code{donnees}). \\
 \code{INSTANTS\_DATE} & \code{fin\_journee}~: seule convention d'instant de date. \\
 \code{REPARTITIONS\_ANNEE} & \code{uniforme}, \code{force\_constante}~: répartition du décès dans une année d'âge. \\
 \code{FRACTIONNEMENTS} & \code{echeances\_exactes}~: seule convention de fractionnement des primes. \\
@@ -7386,11 +7605,28 @@ connaissance de cause.
 \begin{itemize}[itemsep=2pt]
 \item \textbf{Restitution creuse.} Une cellule (garantie, référentiel,
   poste, segmentation, segment) n'est restituée que si le poste a au moins
-  une unité (dossier pour les sinistres déclarés non réglés et les capitaux
-  non réclamés, contrat pour la provision mathématique) dans le segment~:
-  une cellule de segment absente se lit «~aucune unité, montant nul~». La
+  une unité de calcul dans le segment, du type que la colonne \code{unite}
+  du catalogue déclare pour le poste (dossier pour les sinistres déclarés
+  non réglés et les capitaux non réclamés, contrat pour la provision
+  mathématique, section~\ref{sec:garanties-catalogue})~: une cellule de
+  segment absente se lit «~aucune unité, montant nul~». La
   cellule \code{ensemble} d'un poste calculé est toujours restituée, même
-  sans unité.
+  sans unité. L'orchestration lit les unités dans l'élément de la sortie de
+  la famille que nomme le type, sans aucun nom de famille écrit dans le
+  code (issue~85).
+\item \textbf{Unités contrôlées.} Pour chaque poste calculé, que des
+  segmentations soient déclarées ou non, l'agrégation vérifie une fois
+  que la sortie de la famille ne porte aucune ligne sous un autre
+  type d'unité du catalogue que celui du poste, qu'aucune unité
+  (dossier, ou contrat et champ) n'y figure deux fois, de sorte que chaque
+  unité valorisée est restituée une fois par segmentation, et que la
+  somme commune des montants des unités (\code{somme\_montants()}, module
+  \code{outils}) est identique, sans tolérance, au montant de la cellule
+  \code{ensemble} rendue par la famille. Tout écart est une erreur interne.
+  Cette identité est un résultat exact par construction, le total d'un
+  poste étant la somme commune de ses unités (ADR~0010, point~7, invariant~(a),
+  annotation du 28~novembre~2026\fsp; spécification de la branche B2,
+  §~6.4, point~1, erratum de la version~1.0.26).
 \item \textbf{Poste arrêté.} Un poste arrêté n'a pas d'unités connues~: il
   est restitué par une cellule \code{arrete} (montant manquant, motif
   d'arrêt) pour \code{ensemble} et pour chaque segment où un autre poste de
@@ -7403,13 +7639,58 @@ connaissance de cause.
   et la règle vaut segment par segment, y compris pour un segment où le
   poste arrêté n'aurait eu aucune unité, son appartenance au segment étant
   inconnue.
+\item \textbf{Total arrêté sans poste arrêté.} Quand aucun poste de la
+  garantie et du référentiel n'est arrêté mais que la somme des postes
+  calculés d'une cellule \code{total} n'est pas finie, cette cellule seule
+  est arrêtée~: montant, nombre de dossiers et statut de résultat
+  manquants, motif \code{montant\_non\_fini}, sans le préfixe
+  \code{poste\_arrete:}\fsp; les postes restent calculés et les autres
+  cellules \code{total} aussi. Le motif \code{poste\_arrete:} l'emporte
+  dès qu'un poste est arrêté (spécification de la branche B2, §~6.1,
+  erratum de la version~1.0.26\fsp; M847, cas~(iii)\fsp; issue~190).
+\item \textbf{Poste arrêté par un segment non fini.} Avant l'agrégation,
+  pour chaque poste calculé et chaque segmentation déclarée, la somme
+  commune des unités de chaque segment est formée~; si l'une n'est pas
+  finie alors que le poste l'est, le poste entier est arrêté sous
+  \code{montant\_non\_fini}, sans identifiant. Sa sortie prend la forme
+  de celle d'un poste arrêté par sa famille~: cellule \code{arrete},
+  unités vidées, indicateurs réduits à ceux du plan (poste
+  \code{ensemble}), ceux qui dérivent des unités étant retirés. Ce cas
+  suppose des montants d'unité finis de signes opposés~: un montant
+  d'unité non fini rend non finie la somme du poste, et des montants finis
+  de même signe ne laissent pas déborder la somme d'un segment sans que
+  déborde celle du poste, qui la majore en valeur absolue, l'arrondi étant
+  monotone (résultat exact). Dans l'état du code, seuls les contrats
+  collectifs de la provision mathématique, sans plancher, portent des
+  montants négatifs (issue~238)~; les montants des dossiers et ceux des
+  contrats individuels ont un plancher nul. Ce résultat vaut sur une même
+  plateforme. Option écartée~: arrêter la
+  seule cellule de segment, ce qui laisserait un poste calculé dont les
+  segments ne somment plus la cellule \code{ensemble} (M847, cas~(ii)).
+  \textbf{Conséquence}~: la cellule \code{ensemble} d'un poste, et les
+  cellules \code{total}, peuvent alors dépendre des segmentations
+  déclarées~: un même poste est \code{calcule} sans segmentation et
+  \code{arrete} sous une segmentation qui isole un segment non fini
+  (décision du mainteneur M859). Hors de ce cas, la segmentation n'agit
+  pas sur le calcul~: les cellules \code{ensemble} et les totaux sont
+  identiques avec et sans segmentation dès que, pour chaque poste
+  calculé, la somme de ses unités dans chaque segment est finie (résultat
+  exact par construction, même somme commune des mêmes unités\fsp;
+  spécification de la branche B2, §~7.7, critère C89-4, erratum de la
+  version~1.0.28).
+\item \textbf{Montant fini.} Aucune cellule \code{calcule} ne porte un
+  montant non fini (M844\fsp; spécification de la branche B2, §~6.4,
+  point~9). L'invariant est vérifié à la fin de l'agrégation~: un écart
+  est une erreur interne.
 \item \textbf{Cellule \code{total}.} Sa famille, sa provision, sa méthode et
   son statut de méthode sont manquants~; son montant est la somme des
   montants des postes, son nombre de dossiers la somme de leurs nombres (la
   provision mathématique compte zéro), son statut de résultat le plus
   faible des leurs (\code{jugement\_expert}, puis
   \code{approximation\_numerique}, puis \code{exact}). Les sommes se font
-  sur les montants triés, dans un ordre fixé.
+  sur les montants triés, dans un ordre fixé, par la somme commune
+  \code{somme\_montants()} du module \code{outils}
+  (section~\ref{sec:outils}).
 \item \textbf{Méthode d'une cellule de segment de la provision
   mathématique.} Sa méthode et son statut de méthode sont ceux des seuls
   champs présents dans le segment.
@@ -7487,6 +7768,29 @@ B2, §~6.4, point~7 ; décisions du mainteneur du 11~novembre~2026)~:
   parties de ligne~: la règle de l'enjeu est inchangée par l'issue~112.
 \end{itemize}
 
+\noindent \textbf{Exclusion d'une ligne de paiement} (spécification du
+module \code{donnees}, §~9.2, erratum~1.9.7, E-21\fsp; \code{docs/exigences.md},
+E2.5 amendé\fsp; M854 et M856\fsp; issue~167). L'exclusion d'une ligne de
+\code{prestations} retire le paiement, non son dossier (dictionnaire de la
+base, §~1.10, inchangé). Une famille qui valorise le dossier par le
+capital diminué des paiements, comme la famille «~engagement~», voit
+alors le paiement comme non réglé~: la provision du dossier est augmentée
+du paiement revalorisé. Le sens de l'effet d'une ligne écartée dépend donc
+de la ligne~: une exclusion ne diminue ni n'augmente la provision par
+construction, et son effet se mesure en comparant deux plans qui ne
+diffèrent que par l'action.
+L'enjeu \code{prestations\_ecartees} reste l'indicateur de l'écart~; sous
+D03i, à un arrêté antérieur à l'extraction, il vaut \code{NA}, avec la
+cause \code{visibilite\_non\_determinee}. Deux traitements centraux sont
+déjà déclarables~: D03g sous l'hypothèse par défaut, qui garde le
+paiement au calcul, et D03i sous la conservation, qui arrête les
+sinistres déclarés non réglés à un arrêté antérieur à l'extraction. Statut~:
+jugement d'expert. Alternative écartée~: la cascade de l'exclusion vers le
+dossier, qui demanderait d'amender le dictionnaire. Aucun code n'a été
+modifié~: la batterie unitaire fige ce comportement par des témoins, dont
+un contre-témoin sur une ligne de paiement en double (D01b), seul à
+distinguer l'exclusion du paiement de son absence de tout effet.
+
 \noindent \textbf{Écart nommé} (issue~112, renvoyé à l'issue~210). L'enjeu
 par poste lit les colonnes au grain strict, alors que l'arrêt
 (condition~(1)) et S2 comptent toute la partie de ligne dont le poste lit
@@ -7502,8 +7806,12 @@ garantie. La copie porte toute la rangée, sans partage entre postes~: elle
 dit qu'un poste est exposé, non de combien, et \textbf{les montants et les
 nombres de dossiers des copies ne s'additionnent pas} d'un poste à l'autre,
 ni avec la rangée d'origine. Les composantes de l'enjeu mesurent les
-dossiers rattachés~: pour la provision mathématique, la mesure manque
-(limite connue, issue~84 du dépôt, section~\ref{sec:risque-en-cours-p3}).
+dossiers rattachés~: pour la provision mathématique, la rangée d'un
+contrat ou d'une garantie souscrite exclus est de la garantie de ses
+garanties souscrites couvertes, même sans dossier, et sa copie dit que
+le poste est exposé~; la provision retirée se mesure en comparant deux
+plans qui ne diffèrent que par l'action (issue~84 du dépôt,
+section~\ref{sec:risque-en-cours-p3}).
 
 Les constantes du module sont citées d'après le code
 (\code{R/calculer\_provisions.R})~:

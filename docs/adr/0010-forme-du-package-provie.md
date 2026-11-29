@@ -700,3 +700,127 @@ Issues : #17 (ADR de forme et socle), #18 (module `donnees`, et par cet ADR `dic
 - **(c) Point 9, même annotation du 19 novembre 2026, (c) : jugement d'expert de l'arrêt par unité levé par #174** (`1c9618c` ; erratum 1.9.4, (i) ; M780, V1 à V3). Le repli de #72 (« table sans liste de lignes lues : arrêt sans identifiant », M714) est **retiré** : toute table que lit un poste implémenté a une liste, sauf `extraction`, dont toute anomalie est un refus d'appel ; une ligne de portée ligne d'une table sans liste qui atteindrait une famille est une erreur interne (`arret_refus_ligne()`, `R/engagement.R:383`). Des deux autres jugements de M714, « contrats de P3 pris avant les filtres de population » est levé (`provisions_individuelles()` et `provisions_collectives()` prennent leurs contrats dans `.population_p3()`, `R/risque_en_cours.R:108`, appartenance en logique de Kleene, V2 (ii)), et « lignes lues = lignes retenues à l'arrêté » est précisé (lignes de `garanties_souscrites` et de `parametres` ajoutées, message de `1c9618c` ; lignes de visibilité non déterminée pour `postes_arretes`, erratum 1.9.6, (iii), M784) ; leur texte relève de la documentation de fond (règle 9).
 
 **Effet sur les résultats** : aucune provision totale ni aucun verdict ne change ; dix couples de référence identiques (reproductibilité 128 OK à chaque commit de code, messages des commits). Sur les bases des tests, sous visa : #174, provisions et identifiants d'arrêt (tableau de `1c9618c`, M780) ; #175, `postes_arretes` et copies `refus` seuls (tableau de `06e0dbb`, M783, M784) ; #112 et #171, statuts S2 (tableaux de `323e93f` et `16a7aa6`, M785, M786) ; #192, aucun. **Contrats partagés touchés** : sous-schéma `donnees` du plan (point 17), par le domaine admis de `poste`, sans changement de rubrique ni de colonne ; contenu de `refus_tables` (point 9), par le sens de `postes_arretes`, sans changement de colonne ; règle d'arrêt des postes lue par deux familles. Issues : #192, #175, #174, #112, #171, #210 ; PR #207 ; décisions M713, M714, M756, M780, M783 à M786.
+
+## Annotation du 28 novembre 2026 (branche `claude/restitution-segments`, Bdr-r) — point 1 : `somme_montants()` dans `outils`, une seule liste des règles de segmentation ; points 6 et 7 : restitution par type d'unité de calcul, invariant du montant fini, poste arrêté sur un segment non fini, total arrêté sans poste arrêté ; point 9 : population des segments, enjeu non chiffré, rattachement d'un écart de contrat, exclusion d'un paiement ; point 11 : motif d'arrêt `montant_non_fini` à trois niveaux, refus de collision ; point 16 : colonne `unite` du catalogue ; point 17 : huit règles de segmentation, `segment_non_determine`, fin du report de M277 ; décisions M842 à M859 et M860 à M867
+
+*Rédigée par `architect-approfondi` (jugement, M735) le 28 novembre 2026 sur `ff5cee1`, puis revérifiée et corrigée le 29 novembre 2026 sur **`c7118d7`**, avant tout commit de l'annotation, branche `claude/restitution-segments` (Bdr-r, PR brouillon #237), à la fin de branche prévue par le plan (`docs/feuille-de-route.md`, § 1.24, « Plan de branche », P5, point 6). Sources : les commits de #85 (`fe6d411`), de #190 (`b0cb0ab`, `50c170d`, `efd731d`), de #89 (`546a754`, `9faf54d`), de #84 (`293a81f`) et de #167 (`c7118d7`, `tests:`) ; les errata de la spécification de B2 (version `1.0.26`, `d0a758b` ; `1.0.27`, `c83eca4` ; `1.0.28`, `ef0883b`) et de la spécification `donnees` (erratum `1.9.7`, E-19 à E-21 ; complément d'E-20 (b), `1c4ed41`) ; les décisions du mainteneur **M842 à M859** et les décisions de session **M860 à M867**, prises sous la délégation de visa de M860 et à revalider a posteriori (`docs/feuille-de-route.md`, § 4.7). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits. Tous les renvois au code sont *vérifiés* par `git grep -n` et `git show` à `c7118d7`. Graphe : `Rscript tests/controles/graphe_modules.R .` sur `git archive c7118d7` rend « `[OK] graphe respecte (451 reference(s) entre modules) […] (M409, M412 : 2 declaree(s), 2 constatee(s))` », et la table des arêtes est inchangée depuis `c97efe0` (`git diff c97efe0 c7118d7 -- tests/controles/graphe_modules.R` vide).*
+
+- **(a) Point 1, modules.**
+  - `outils` : fonction nouvelle **`somme_montants(x)`** (`R/outils.R:740` ; #190, rang 2, M842).
+    - Sans point, non exportée, recensée par la concordance (commit `docs:` minimal `50c170d`, règle 9, troisième exception).
+    - Elle rend `list(montant, non_fini)`, où `non_fini` vaut `!is.finite(montant)` (±Inf ou NaN) ; un NaN de `x` rend NaN sans passer par `sort()` ; un vrai NA est une erreur interne (M847).
+    - C'est la **seule écriture de `sum(sort())` sur des montants** du package hors commentaires (*vérifié* : `git grep -n 'sum(sort(' c7118d7 -- 'R/*.R'`, hors lignes de commentaire, rend la seule ligne `R/outils.R:744`). Elle remplace `.somme_montants()` de l'orchestration, le total de poste des deux familles et le montant d'une rangée de l'enjeu (plan, P0.6).
+    - Appelants (*vérifié* par `git grep -n 'somme_montants('`, hors commentaires) : `calculer_provisions` (quatre sites), `donnees` (montant d'une rangée de l'enjeu), `engagement` et `risque_en_cours` (total du poste). Chaque appelant traduit `non_fini` selon son niveau ((e)) ; aucun ne teste lui-même la finitude.
+    - **Graphe inchangé** : les arêtes vers `outils` existaient toutes. Motif du module : la fonction ne peut vivre dans `calculer_provisions`, que les familles n'appellent pas (point 1, colonne « Peut appeler »).
+  - `garanties` : liste fermée des types d'unité de calcul **`.UNITES_POSTE`** (`R/garanties.R:51` : `dossiers`, `contrats`), lue par la validation du catalogue ((f)).
+  - `donnees` et `plan` (#89, `546a754` ; plan, P0.13 ; critère C89-8) : **une seule liste des règles de segmentation, dans `donnees`**.
+    - **`REGLES_SEGMENTATION`** (`R/donnees.R:709`) est dérivée de la table constante **`LECTURES_SEGMENTATION`** (`R/donnees.R:690`) : une ligne par règle, type d'unité, table et colonne lue pour la clé, plus un drapeau `segment_non_determine`.
+    - `plan` ne définit plus la liste : il lit les deux constantes (`R/plan.R:305`, `:310` ; arête `plan` → `donnees` existante). `REGLES_SEGMENTATION_B2` est **retirée** (aucune occurrence dans `R/` à `c7118d7` ; test C89-8, `tests/unitaires/calculer_provisions.R:421`).
+    - Les lectures d'une clé passent par la seule fonction **`.cle_segmentation()`** (`R/donnees.R:895`), **hors de `lectures.csv`** ((g)).
+- **(b) Point 6, champ `provisions` : restitution par type d'unité de calcul, cellules arrêtées nouvelles** (#85, #190).
+  - Les cellules de segment se calculent sur les **unités du type que déclare la colonne `unite` du catalogue** pour le poste ((f)). La convention codée « dossiers pour `engagement`, contrats ailleurs » disparaît.
+    - `.unites(sortie, unite, segments)` (`R/calculer_provisions.R:273`) lit l'élément de la sortie de famille que désigne `unite`.
+    - `segments_vue(vue, segmentations, unites)` (`R/donnees.R:748`) reçoit de l'orchestration la table (garantie, famille, unité) des postes du plan (`R/calculer_provisions.R:107`), `donnees` n'appelant pas `garanties` (point 1).
+    - Test de suppression : aucun nom de famille n'est écrit dans `segments_vue()` (`R/donnees.R:748` à `884`), `.unites()` ni `.segment_unites()` (*vérifié* : `grep` de `"engagement"`, `"risque_en_cours"` et `"triangle"` dans leurs corps, aucune ligne).
+    - Défaut corrigé (plan, P0.1, *mesuré par le plan*, non remesuré ici) : un contrat valorisé par un poste de famille `engagement` n'était pas restitué par segment, sans erreur, et la somme des segments ne valait plus la cellule `ensemble`.
+    - **Aucune colonne ajoutée** (contrainte F1, M842).
+  - **Poste arrêté entier par une cellule de segment non finie** (M847, cas (ii)).
+    - `.arreter_segments_non_finis()` (`R/calculer_provisions.R:321`, appelée avant `.agreger()`) remplace la sortie d'un poste calculé dont une somme de segment n'est pas finie par celle d'un poste arrêté sous `montant_non_fini` (cellule `arrete`, unités vidées), de même forme que l'arrêt par la famille.
+    - **Conséquence, visée par M859** : la cellule `ensemble` d'un poste peut dépendre des segmentations déclarées ; jusqu'ici elle n'en dépendait jamais.
+    - Ce cas suppose qu'une somme de segment ne soit pas finie alors que le poste l'est : cas construit d'unités de signes opposés, P3 collectif, témoin C190-6. Le signe d'une unité collective relève de #238, hors plan ; l'hypothèse « montants d'unité positifs ou nuls » du plan (P0.10) a été instruite en 0b-1 (S5).
+    - Le critère C89-4 est restreint en conséquence aux sommes de segment finies (erratum `1.0.28`, M862).
+  - **Cellule `total` arrêtée seule** (M847, cas (iii)).
+    - Quand la somme des postes calculés d'une cellule `total` n'est pas finie, cette cellule seule est arrêtée : `motif_arret = "montant_non_fini"`, sans le préfixe `PREFIXE_TOTAL_ARRETE` ; les postes restent `calcule` (`R/calculer_provisions.R:497`).
+    - C'est l'**état nouveau « total arrêté sans poste arrêté »**, qui amende le § 6.1 de la spécification de B2 (erratum `1.0.26`).
+    - Il complète le point (a) de l'annotation du 11 novembre 2026 (vingt-quatrième série) : `montant`, `nombre_dossiers` et `statut_resultat` y valent NA, comme sur un total arrêté par un poste.
+- **(c) Point 7, invariants de l'objet.**
+  - **Invariant nouveau (g), testé : aucune cellule `calcule` ne porte un montant non fini** (M844 ; spécification de B2, § 6.4, point 9). Il est aussi vérifié à la fin de `.agreger()` (`R/calculer_provisions.R:516` à `521`) : un écart est une erreur interne.
+  - (a) se lit hors des cellules arrêtées, que régit (b) : un total arrêté seul ((b) ci-dessus) n'est pas la somme de ses postes calculés.
+  - La seconde phrase de (a) (somme des lignes de `dossiers` égale à la cellule `ensemble` d'un poste de la famille « engagement ») est **généralisée à tout poste calculé et contrôlée dans le code** (#85, critère (4) du plan). Dans `.agreger()` (`R/calculer_provisions.R:414` à `433`), pour chaque poste calculé :
+    - la sortie ne porte aucune ligne sous un autre type d'unité du catalogue ;
+    - aucune unité n'y figure deux fois ;
+    - la somme commune des montants de ses unités est **identique** (`identical()`, sans tolérance) au montant de sa cellule `ensemble`.
+
+    Une unité absente des segments reste une erreur interne de `.segment_unites()` (`R/calculer_provisions.R:296`).
+- **(d) Point 9, bilan du module `donnees`.**
+  - **`segments`** : cinq colonnes inchangées (F1).
+    - La population d'un type d'unité, pour une garantie, est la **réunion**, sur les familles des postes du plan qui valorisent ce type, des unités hors de `garanties_couverture_exclue(vue, famille)` de chacune (M846). Option écartée : une population par (famille, type), qui ajoutait une colonne `famille`.
+    - Le segment d'une unité ne dépend pas de la famille. Le point (c) de l'annotation du 11 novembre 2026 (vingt-quatrième série) se lit en conséquence : `segments_vue()` appelle `garanties_couverture_exclue()` une fois par (garantie, famille) qui valorise le type (`R/donnees.R:778` à `786`).
+    - Une ligne d'unité `contrats` a `id_dossier` et `id_sinistre` NA.
+    - Sous les quatre règles nouvelles, une unité de clé indéterminée porte le libellé `segment_non_determine` de sa segmentation (`R/donnees.R:875` ; (g)).
+  - **Enjeu, cause `montant_non_fini`** (#190, M848 ; spécification `donnees`, E-19).
+    - Une rangée dont la somme des montants connus n'est pas finie prend `montant` NA, `nombre_valeurs` NA et `cause = "montant_non_fini"`, dans la colonne `cause` existante (`.CAUSE_MONTANT_NON_FINI`, `R/donnees.R:12299`, appliquée l. 12753).
+    - Ce n'est pas un code du dictionnaire, et elle n'entre pas dans le départage de `.cause_retenue()`.
+  - **Enjeu, rattachement d'un écart de `contrats` ou de `garanties_souscrites`** (#84, `293a81f` ; option 84-A, M852, M853 ; spécification `donnees`, E-20 et son complément `1c4ed41`, M863 ; spécification de B2, § 6.4, point 7, et § 7.7).
+    - Quelle que soit l'action, `.enjeu_elementaire()` (`R/donnees.R:12309`) rattache aussi un tel écart au **code de garantie de chaque garantie souscrite couverte** : celles du contrat, ou la ligne elle-même. Le code est lu sur la version extraite, et le rattachement vaut même sans dossier (`garanties_couvertes`, `R/donnees.R:12449` à `12465`).
+    - Aucune rangée de garantie n'est créée dans quatre cas : code refusé de portée ligne ou manquant ; lecture empêchée par un refus ou par la forme ; et, **par le filtre de visibilité** (complément d'E-20 (b), jugement d'expert d'`actuary`, M863), garantie souscrite **invisible à l'arrêté de façon déterminée** (`.connus()`, règle 1, `R/donnees.R:12461`). Une visibilité non déterminée est gardée.
+    - Les composantes de ces rangées se somment sur les dossiers rattachés de la garantie (0 sans dossier). **Règle de copie par poste inchangée.** Aucune composante, aucune colonne (F1), aucun calcul : M151 est amendée sur le seul rattachement, ni sur le statut de l'enjeu ni sur la liste des composantes. La provision retirée à un poste se mesure en comparant deux plans.
+    - **L'échec attendu « (4.1) (f3) » est levé** : sa marque est retirée et le test est devenu ordinaire (`tests/unitaires/calculer_provisions.R:970` à `991`, C84-1 et C84-2).
+    - Hors plan : écarts de `parametres` et d'`assures` lus par P3, **#239** (M857) ; grain de `colonnes_lues()`, **#210** (commentaire 7239388052, M857) ; **#241** (M863, M866).
+  - **Exclusion d'une ligne de `prestations`** (#167 ; option 167-A, M854, M856 ; spécification `donnees`, E-21). L'exclusion retire le paiement, non son dossier.
+    - **Aucun changement de code ni de forme** : `c7118d7` ne modifie que `tests/unitaires/calculer_provisions.R` (+77 lignes, témoins C167-1 à C167-6, qui passent sur le parent `293a81f` selon son message).
+    - C167-6 est un invariant ; l'`identical()` des dix couples est porté par la batterie de reproductibilité (M865).
+    - Le dictionnaire, § 1.10, est inchangé : l'ADR 0008 n'est pas annoté au titre de #167 (plan, P5, point 6).
+- **(e) Point 11, refus et arrêts.**
+  - **(b) Motif d'arrêt nouveau `montant_non_fini`**, né de la somme commune et non du bilan (M847, M848 ; spécification de B2, § 6.2, erratum `1.0.26`), **à trois niveaux** :
+    - (i) **poste** dont la somme des montants d'unité n'est pas finie, que le débordement naisse de la somme ou d'un montant d'unité déjà non fini (filet de M844) ; il est arrêté par sa famille (`R/engagement.R:1437`, `R/risque_en_cours.R:1002`) ;
+    - (ii) **poste fini dont une cellule de segment n'est pas finie**, arrêté entier par l'orchestration ((b)) ;
+    - (iii) **cellule `total`** dont la somme des postes calculés n'est pas finie, arrêtée seule ((b)).
+
+    Règles communes aux trois niveaux :
+    - Le motif est **évalué en dernier** : il n'arrête qu'un poste qu'aucune autre source n'arrête et qui n'a aucun refus de lecture en attente. R1 à R3 gardent leur rang (annotation du 22 novembre 2026, (d)).
+    - La somme non finie de dossiers finis lus sous D03c passe par ce filet ; **R3 est inchangé** (M848).
+    - Un tel arrêt **n'a ni ligne de `refus_tables` ni `postes_arretes`, ni identifiant publié**. La phrase du point 11 (b) « le bilan porte la ligne de `refus_tables` avec `postes_arretes` » ne vaut que pour les arrêts nés d'un refus.
+    - **`MOTIFS_REFUS` est inchangée** (*vérifié* : `git diff c97efe0 c7118d7 -- R/outils.R` ne touche aucune ligne qui la nomme).
+    - Frontière avec **#189** (M844) : la marque d'échec attendu du salaire de 6e307 est retirée par `efd731d`. Celle du salaire de 1e308 (erreur brute de `valeur_actuelle_probable()`, avant toute somme) reste (`tests/unitaires/engagement.R:936`).
+    - #189 et **#238** (P3 collectif) restent hors plan ; elles peuvent avancer le dépistage au niveau de l'unité sans changer le motif (spécification de B2, § 6.2).
+  - **(a) Refus d'appel.**
+    - **`catalogue_invalide`** s'étend à une valeur de `unite` manquante ou hors de `.UNITES_POSTE` (`R/garanties.R:172`).
+    - Sous #89 (M849, et D1 de M862 ; erratum `1.0.28`), une **collision** est un refus **`plan_invalide`** du module `donnees`, levé à l'exécution, qui nomme la segmentation et la valeur (`R/donnees.R:868` à `874`). La collision est le libellé `segment_non_determine` égal à une valeur de clé lue, ou à une **valeur de segment déterminée** : pour `college`, la réunion jointe « a;b » d'un contrat. Ce refus dépend des données, comme R1 à R3, et son remède est dans le plan.
+  - *Options écartées* (visa 0d-1, M847) :
+    - **refus d'appel** sous un motif nouveau : un débordement de P1 ne rend pas P3 indéfini, ce que le présent point réserve au refus ; `plan_invalide` ne convient pas à des valeurs lues dans la base (plan, P0.10) ;
+    - **arrêt de la seule cellule de segment** : il laissait un poste calculé dont les segments ne somment plus sa cellule `ensemble`, contre l'invariant 7 (a) ;
+    - **frontière stricte** avec #189 (Q-137 (b)) : elle demandait un chemin qui publie sciemment un total infini au statut `calcule`.
+- **(f) Point 16, catalogue : colonne `unite` de `postes.csv`** (#85, M843, M846).
+  - Elle est placée **après `famille`** (*vérifié* : en-tête de `inst/extdata/garanties/postes.csv` et `COLONNES_CATALOGUE`, `R/garanties.R:20`). La liste des colonnes de `postes.csv` du point 16 se lit avec `unite` entre `famille` et `composantes`.
+  - Elle déclare le type des unités de calcul que le poste valorise et restitue par segment : `dossiers` pour `sinistres_declares_non_regles` et `capitaux_non_reclames`, `contrats` pour `provision_mathematique_temporaire_deces`.
+  - Valeurs : liste fermée du module `garanties` ((a)), **étendue par la branche qui valorise un type nouveau** ; le type d'unité de la famille `triangle` n'est pas fixé par #85 (B3, plan, P0.17). Valeur hors liste : `catalogue_invalide`.
+  - `.postes_plan()` porte la colonne (`R/calculer_provisions.R:192`).
+  - *Options écartées* (Q-136, M843) :
+    - une table constante du code famille → unité : elle garde la convention que #85 retire ; avec l'arrêt de travail, une même famille valorisera des dossiers et des contrats ;
+    - un fichier `unites.csv` : il sépare deux propriétés d'un poste que tout lecteur joint ;
+    - une dérivation de `lectures.csv` : écartée par la mesure, P1 et P2 lisent `contrats` et P3 lit `sinistres` (plan, P0.2).
+  - Effet sur le test de suppression du point 16 : retirer une garantie retire aussi l'unité de ses postes. ADR 0005, point 2 : annotation du même jour.
+- **(g) Point 17, segmentations** (#89, `546a754` ; M849 et M862 ; spécification de B2, § 2.2 et § 6.4, point 10, errata `1.0.26` et `1.0.28` ; contrainte F2, M842).
+  - **Fin du report de M277** : les huit règles de la liste fermée du point 17, que sa lettre admettait déjà, sont admises par `valider_plan()`. Le refus « règle de segmentation reportée après B2 » disparaît.
+  - **Entrée obligatoire `segment_non_determine`** pour une segmentation de règle `adherent`, `secteur_activite`, `college` ou `gestionnaire` (règles à drapeau vrai dans `LECTURES_SEGMENTATION`).
+    - Absente : `plan_incomplet` ; chaîne vide ou faite de blancs : `plan_invalide` (`.v_libelle_non_determine()`, `R/plan.R:325` ; critère C89-1). Aucune autre contrainte de forme (M861, D3 de M862 ; lisibilité : #232) ; format du plan : ADR 0007, annotation du 29 novembre 2026.
+    - Libellé du segment de toute unité de clé indéterminée : manquante par nature, facultative absente, chaîne vide ou blanche, refusée, hors de la vue (`.cle_segmentation()`), ou inconnue à l'arrêté. **Jamais d'arrêt de poste, jamais d'exclusion de l'unité.**
+    - Collision : (e). Limite écrite : un seul libellé confond « sans objet » et « inconnu ».
+  - **Clés (G1 à G3)**, lues dans `cle_regle()` de `segments_vue()` (`R/donnees.R:827` à `853`) :
+    - `adherent` : `contrats.id_adherent` du contrat de l'unité ;
+    - `secteur_activite` : `adherents.secteur_activite` de cet adhérent ;
+    - `college` : collège de la garantie souscrite d'un dossier ; pour un contrat de P3, la réunion des collèges de ses garanties souscrites retenues, **triée par octets** et jointe par « ; ». **Un contrat dont un de ces collèges est indéterminé passe entièrement sous le libellé** (D2 de M862, jugement d'expert ; erratum `1.0.28` ; `R/donnees.R:838` à `844`). Alternative écartée : la réunion des collèges connus ;
+    - `gestionnaire` : `sinistres.gestionnaire` pour un dossier ; pour un contrat, `contrats.gestionnaire` si `date_debut_gestion` ≤ A, clé indéterminée sinon (y compris quand la date manque). Limite écrite : une même segmentation range les dossiers selon le gestionnaire de la déclaration et les contrats selon le gestionnaire courant.
+  - **Les lectures d'une clé de segmentation sont des lectures de la restitution, déclarées par règle dans `LECTURES_SEGMENTATION`, hors de `lectures.csv`** (F2).
+    - Elles n'entrent pas dans `colonnes_lues()` (`R/garanties.R:254`) ni dans ses trois lecteurs (arrêt de poste, grain du statut S2, enjeu par poste), et **n'arrêtent aucun poste**.
+    - Motif mesuré (plan, P0.11) : `contrats.gestionnaire` inscrit dans `lectures.csv` arrêtait les trois postes et le total de la base construite pour un plan qui ne segmente pas par gestionnaire.
+    - La lettre du corps de #89 (« ses colonnes dans `lectures.csv` ») est relue en ce sens (M842).
+  - La phrase du point 17 « `donnees` calcule la clé de segment de chaque dossier et de chaque assuré » se lit « de chaque **unité de calcul** (dossier ou contrat) » (`CONTEXT.md`, « Unité de calcul »).
+
+**Effet sur les résultats** : aucune provision des dix couples de référence ni de C1, aucun verdict, **aucune référence régénérée**. Le détail ci-dessous vient des messages des commits, *non remesuré ici* :
+- #85 (`fe6d411`), #190 rang 2 (`b0cb0ab`), #89 (`546a754`), #84 (`293a81f`) et #167 (`c7118d7`) : dix couples `identical()` hors empreinte du code.
+- #190 rang 3 (`efd731d`) : **bases adverses des tests seules**, où P1 et les totaux `Inf` au statut `calcule` deviennent des arrêts `montant_non_fini` ou `poste_arrete:` ; **visa du mainteneur M859**.
+- #89 : refus `plan_invalide` devenus cellules sur des plans de test, aucun total `ensemble` modifié (tableau de `546a754`).
+- #84 : rangées de l'enjeu seules (tableau de `293a81f`).
+- #167 : aucun résultat changé.
+- Batteries sur `293a81f`, selon son message : unitaires 3582 OK, 0 ECHEC, 4 ATTENDU ; reproductibilité 130 OK ; concordance `--strict` 44 OK.
+
+**Contrats partagés touchés** :
+- catalogue des garanties (point 16, colonne nouvelle ; ADR 0005, point 2) ;
+- objet retourné (points 6, 7 et 9) : cellules arrêtées nouvelles, invariant nouveau, contenu de `segments` et de l'enjeu, **aucun champ ni colonne ajouté** ;
+- refus classés et arrêts de poste (point 11) : motif d'arrêt nouveau, `MOTIFS_REFUS` inchangée ;
+- format du plan (point 17 ; ADR 0007, annotation du 29 novembre 2026) ;
+- graphe des modules : inchangé.
+
+Issues : #85, #190, #89, #84, #167, #189, #210, #232, #238, #239, #240, #241 ; PR #237. Décisions : M151, M277, M735, M837, M842 à M849, M852 à M854, M856, M857, M859 à M867.

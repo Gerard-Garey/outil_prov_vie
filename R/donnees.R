@@ -678,45 +678,92 @@ periode_cotisation_regle <- function(date_mouvement, periodicite) {
 
 # --- Segments ----------------------------------------------------------------------
 
-# Règles de segmentation admises en B2 (spécification de B2, § 2.2, erratum v1.0.12), parmi
-# celles du schéma de la v1 (REGLES_SEGMENTATION de `plan`) : les autres (adherent,
-# secteur_activite, college, gestionnaire) sont refusées par valider_plan() (plan_invalide),
-# reportées après B2. Tenue ici, où segments_vue() calcule la clé de segment de chacune ; lue
-# par `plan` (graphe de l'ADR 0010, point 1 : `plan` appelle `donnees`).
-REGLES_SEGMENTATION_B2 <- c("contrat", "nature_contrat", "annee_survenance", "ligne_activite")
+# Lectures des clés de segmentation (spécification de B2, § 2.2 et § 6.4, point 10, erratum
+# v1.0.26, #89 ; contrainte F2 du plan de Bdr-r, M842, M849) : une ligne par règle, type d'unité
+# (`dossiers`, `contrats`) et colonne lue pour la clé de segment. Ce sont des lectures de la
+# restitution, déclarées ici, hors de `lectures.csv` : elles n'arrêtent aucun poste. Une ligne
+# de `segment_non_determine` vrai désigne une règle dont la segmentation porte l'entrée
+# obligatoire `segment_non_determine` du plan (libellé du segment des unités de clé
+# indéterminée) ; segments_vue() ne lit, pour ces règles, que les colonnes déclarées ici. Les
+# quatre autres règles lisent des colonnes lues par chacun des postes de B2 (leurs lignes sont
+# déclaratives). Ordre des lignes : celui de REGLES_SEGMENTATION, qui en dérive.
+LECTURES_SEGMENTATION <- data.frame(
+  regle = c("contrat", "contrat", "adherent", "adherent", "college", "college", "gestionnaire", "gestionnaire",
+            "gestionnaire", "nature_contrat", "nature_contrat", "secteur_activite", "secteur_activite",
+            "secteur_activite", "secteur_activite", "annee_survenance", "ligne_activite", "ligne_activite"),
+  unite = c("dossiers", "contrats", "dossiers", "contrats", "dossiers", "contrats", "dossiers", "contrats", "contrats",
+            "dossiers", "contrats", "dossiers", "dossiers", "contrats", "contrats", "dossiers", "dossiers", "contrats"),
+  table = c("garanties_souscrites", "garanties_souscrites", "contrats", "contrats", "garanties_souscrites",
+            "garanties_souscrites", "sinistres", "contrats", "contrats", "contrats", "contrats", "contrats", "adherents",
+            "contrats", "adherents", "sinistres", "garanties_souscrites", "garanties_souscrites"),
+  colonne = c("id_contrat", "id_contrat", "id_adherent", "id_adherent", "college", "college", "gestionnaire",
+              "gestionnaire", "date_debut_gestion", "nature_contrat", "nature_contrat", "id_adherent",
+              "secteur_activite", "id_adherent", "secteur_activite", "date_survenance", "code_garantie",
+              "code_garantie"),
+  segment_non_determine = c(FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, TRUE,
+                            TRUE, FALSE, FALSE, FALSE),
+  stringsAsFactors = FALSE)
+# Règles de segmentation du schéma de la v1 (spécification de B2, § 2.2, erratum v1.0.26, #89 :
+# les huit sont admises) : seule liste des règles, dérivée de LECTURES_SEGMENTATION ; lue par
+# `plan` (valider_plan() ; graphe de l'ADR 0010, point 1 : `plan` appelle `donnees`).
+REGLES_SEGMENTATION <- unique(LECTURES_SEGMENTATION$regle)
 
 # Segments des unités de calcul de la vue `vue` (objet vue_a_date()) pour les segmentations
 # déclarées `segmentations` (plan$perimetre$segmentations canonique : nom -> list(regle,
-# correspondance)) et les garanties `garanties` (codes) (ADR 0010, points 9 et 17 ; spécification
-# de B2, § 2.2, § 5.5 et § 7.7). Unités : chaque dossier retenu dont la garantie souscrite retenue a un
-# code de `garanties` et n'est pas dans garanties_couverture_exclue(vue, "engagement")
-# (id_dossier, id_sinistre, id_contrat de la garantie souscrite) ; chaque contrat retenu qui
-# porte une garantie souscrite retenue de ces codes hors de garanties_couverture_exclue(vue,
-# "risque_en_cours") (id_dossier et id_sinistre NA) (erratum v1.0.13 : aucune colonne d'une
-# ligne exclue n'est lue pour une unité). Clé : `contrat` : id_contrat ; `nature_contrat` : contrats.nature_contrat ;
+# correspondance)) et les types d'unités des postes du plan `unites` (data.frame (garantie,
+# famille, unite) : code de garantie, famille et colonne `unite` du catalogue de chaque poste)
+# (ADR 0010, points 9 et 17 ; spécification de B2, § 2.2, § 5.5, § 6.4, point 1, erratum
+# v1.0.26, et § 7.7). Population d'un type d'unité pour une garantie : réunion, sur les familles
+# des postes qui valorisent ce type pour la garantie, des unités hors de
+# garanties_couverture_exclue(vue, famille) (erratum v1.0.13 : aucune colonne d'une ligne exclue
+# pour toutes ces familles n'est lue pour une unité ; le segment d'une unité ne dépend pas de la
+# famille). Unités `dossiers` : chaque dossier retenu dont la garantie souscrite retenue est de
+# la population (id_dossier, id_sinistre, id_contrat de la garantie souscrite) ; unités
+# `contrats` : chaque contrat retenu qui porte une garantie souscrite retenue de la population
+# (id_dossier et id_sinistre NA). Un type hors de ces deux est une erreur de programmation (le
+# catalogue est validé à la lecture). Clé : `contrat` : id_contrat ; `nature_contrat` : contrats.nature_contrat ;
 # `ligne_activite` : correspondance[code_garantie] (pour un contrat, une valeur par code
 # porté, réunies par « ; » triées) ; `annee_survenance` : année de sinistres.date_survenance du
-# sinistre du dossier, `hors_survenance` pour un contrat (erratum v1.0.12). Les règles sont
-# celles de REGLES_SEGMENTATION_B2, contrôlées par valider_plan() à l'étape `plan` de
-# calculer_provisions() : une autre règle ici est une erreur de programmation. Rend le
-# data.frame `segments` du bilan (id_dossier, id_sinistre, id_contrat, segmentation, segment),
-# trié par segmentation, id_contrat, id_dossier (sort radix, NA en tête) ; segment NA si la clé
-# est hors de la vue. Sans point : appelée par l'orchestration, non exportée.
-segments_vue <- function(vue, segmentations, garanties) {
+# sinistre du dossier, `hors_survenance` pour un contrat (erratum v1.0.12) ; segment NA si la
+# clé est hors de la vue (ces colonnes sont lues par chaque poste de B2). Règles à segment
+# désigné (`segment_non_determine` de LECTURES_SEGMENTATION ; § 6.4, point 10, erratum v1.0.26,
+# #89, M849), clés lues par .cle_segmentation() dans les seules colonnes déclarées :
+# `adherent` : contrats.id_adherent du contrat de l'unité ; `secteur_activite` :
+# adherents.secteur_activite de cet adhérent ; `college` : garanties_souscrites.college de la
+# garantie souscrite du dossier, et pour un contrat la réunion des collèges de ses garanties
+# souscrites de la population (celles des codes de garantie), triés radix, joints par « ; »
+# (indéterminée si l'un d'eux l'est) ; `gestionnaire` : sinistres.gestionnaire du sinistre du
+# dossier, et pour un contrat contrats.gestionnaire si contrats.date_debut_gestion <= arrêté
+# (indéterminée sinon). Une unité de clé indéterminée (manquante, chaîne vide, refusée, hors de
+# la vue, jointure sans ligne) est rangée sous le libellé `segment_non_determine` de la
+# segmentation : jamais d'arrêt, jamais d'exclusion. Une valeur de clé lue (pour un contrat
+# sous `college`, chaque collège) ou une valeur de segment déterminée (réunion des collèges
+# comprise) égale à ce libellé est un refus plan_invalide qui nomme la
+# segmentation et la valeur (né à la lecture, il dépend des données ; le remède est dans le
+# plan). Les règles sont celles de REGLES_SEGMENTATION, contrôlées par valider_plan() à
+# l'étape `plan` de calculer_provisions() : une autre règle ici est une erreur de
+# programmation. Rend le data.frame `segments` du bilan (id_dossier, id_sinistre, id_contrat,
+# segmentation, segment), trié par segmentation, id_contrat, id_dossier (sort radix, NA en
+# tête). Sans point : appelée par l'orchestration, non exportée.
+segments_vue <- function(vue, segmentations, unites) {
   if (!inherits(vue, "vue_provie")) stop("segments_vue() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   vide <- data.frame(id_dossier = character(0), id_sinistre = character(0), id_contrat = character(0),
                      segmentation = character(0), segment = character(0), stringsAsFactors = FALSE)
   if (length(segmentations) == 0L) return(vide)
   regles <- vapply(segmentations, function(s) s$regle, "")
-  if (!all(regles %in% REGLES_SEGMENTATION_B2)) {
-    stop("erreur interne de provie : r\u00e8gle de segmentation hors de REGLES_SEGMENTATION_B2 (",
-         paste(setdiff(regles, REGLES_SEGMENTATION_B2), collapse = ", "), ")", call. = FALSE)
+  if (!all(regles %in% REGLES_SEGMENTATION)) {
+    stop("erreur interne de provie : r\u00e8gle de segmentation hors de REGLES_SEGMENTATION (",
+         paste(setdiff(regles, REGLES_SEGMENTATION), collapse = ", "), ")", call. = FALSE)
+  }
+  if (!all(unites$unite %in% c("dossiers", "contrats"))) {
+    stop("erreur interne de provie : type d'unit\u00e9 inconnu de segments_vue() (",
+         paste(setdiff(unites$unite, c("dossiers", "contrats")), collapse = ", "), ")", call. = FALSE)
   }
   ctx <- vue$ctx
   vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
   # une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité (#154, règle (ii)) :
   # gs_id renseigné, comparé exactement aux identifiants rendus par garanties_couverture_exclue()
-  r_gs <- which(ctx$retenu$garanties_souscrites & vv("garanties_souscrites", "code_garantie") %in% garanties &
+  r_gs <- which(ctx$retenu$garanties_souscrites & vv("garanties_souscrites", "code_garantie") %in% unites$garantie &
                   cle_renseignee(vv("garanties_souscrites", "id_garantie_souscrite")))
   gs_id <- as.character(vv("garanties_souscrites", "id_garantie_souscrite"))[r_gs]
   gs_contrat <- as.character(vv("garanties_souscrites", "id_contrat"))[r_gs]
@@ -725,17 +772,26 @@ segments_vue <- function(vue, segmentations, garanties) {
   ct_nature <- vv("contrats", "nature_contrat")
   # clés appariées : une chaîne vide vaut clé manquante, aucun appariement (apparier_cles(), #123, #154)
   # unités : dossiers, puis contrats
-  # couverture exclue (erratum v1.0.13) : un dossier d'une garantie souscrite exclue pour engagement
-  # (unités de P1 et P2) et un contrat dont les garanties souscrites sont exclues pour
-  # risque_en_cours (unités de P3) ne sont pas des unités : aucune colonne de la ligne exclue n'est lue
-  exclue_eng <- !is.na(apparier_cles(gs_id, garanties_couverture_exclue(vue, "engagement")))
-  exclue_rec <- !is.na(apparier_cles(gs_id, garanties_couverture_exclue(vue, "risque_en_cours")))
+  # couverture exclue (erratum v1.0.13 ; erratum v1.0.26) : une garantie souscrite hors de la
+  # population d'un type (exclue pour chaque famille qui valorise ce type pour son code) ne porte
+  # aucune unité de ce type : aucune colonne de la ligne exclue n'est lue
+  exclue_type <- function(type) {
+    u <- unique(unites[unites$unite == type, c("garantie", "famille"), drop = FALSE])
+    gardee <- rep(FALSE, length(gs_id))
+    for (j in seq_len(nrow(u))) {
+      gardee <- gardee | (gs_code == u$garantie[j] &
+                            is.na(apparier_cles(gs_id, garanties_couverture_exclue(vue, u$famille[j]))))
+    }
+    !gardee
+  }
+  exclue_d <- exclue_type("dossiers")
+  exclue_c <- exclue_type("contrats")
   k <- which(ctx$retenu$dossiers)
   i_gs <- apparier_cles(vv("dossiers", "id_garantie_souscrite")[k], gs_id)
-  i_gs[!is.na(i_gs)][exclue_eng[i_gs[!is.na(i_gs)]]] <- NA_integer_
+  i_gs[!is.na(i_gs)][exclue_d[i_gs[!is.na(i_gs)]]] <- NA_integer_
   k <- k[!is.na(i_gs)]
   i_gs <- i_gs[!is.na(i_gs)]
-  contrats_u <- sort(unique(gs_contrat[!exclue_rec & !is.na(apparier_cles(gs_contrat, ct_id[ctx$retenu$contrats]))]),
+  contrats_u <- sort(unique(gs_contrat[!exclue_c & !is.na(apparier_cles(gs_contrat, ct_id[ctx$retenu$contrats]))]),
                      method = "radix")
   u_dossier <- c(as.character(vv("dossiers", "id_dossier"))[k], rep(NA_character_, length(contrats_u)))
   u_sinistre <- c(as.character(vv("dossiers", "id_sinistre"))[k], rep(NA_character_, length(contrats_u)))
@@ -743,7 +799,7 @@ segments_vue <- function(vue, segmentations, garanties) {
   # codes de garantie par contrat : un seul appariement de gs_contrat aux contrats d'unité (rang dans
   # contrats_u, NA hors unité), puis regroupement par rang ; un contrat sans garantie retenue rend ""
   j_contrat <- apparier_cles(gs_contrat, contrats_u)
-  retenue <- !exclue_rec & !is.na(j_contrat)
+  retenue <- !exclue_c & !is.na(j_contrat)
   codes_contrat <- vapply(split(gs_code[retenue], factor(j_contrat[retenue], levels = seq_along(contrats_u))),
                           function(g) paste(sort(unique(g), method = "radix"), collapse = ";"), "", USE.NAMES = FALSE)
   u_codes <- c(gs_code[i_gs], codes_contrat)
@@ -751,16 +807,73 @@ segments_vue <- function(vue, segmentations, garanties) {
   u_annee <- c(as.character(as.POSIXlt(si_survenance[apparier_cles(u_sinistre[seq_along(k)],
                                                                     vv("sinistres", "id_sinistre"))])$year + 1900L),
                rep("hors_survenance", length(contrats_u)))
+  # clés des règles à segment désigné (#89) : colonnes de LECTURES_SEGMENTATION des règles
+  # déclarées, chacune lue une fois ; une colonne non déclarée est une erreur de programmation
+  decl <- LECTURES_SEGMENTATION[LECTURES_SEGMENTATION$segment_non_determine &
+                                  LECTURES_SEGMENTATION$regle %in% regles, , drop = FALSE]
+  decl <- unique(decl[c("table", "colonne")])
+  cles <- stats::setNames(lapply(seq_len(nrow(decl)), function(j) .cle_segmentation(vue, decl$table[j], decl$colonne[j])),
+                          paste(decl$table, decl$colonne, sep = "."))
+  lue <- function(t, c1) {
+    x <- cles[[paste(t, c1, sep = ".")]]
+    if (is.null(x)) {
+      stop("erreur interne de provie : cl\u00e9 de segmentation non d\u00e9clar\u00e9e (", t, ".", c1, ")", call. = FALSE)
+    }
+    x
+  }
+  n_d <- length(k)
+  i_ct <- apparier_cles(u_contrat, ct_id)
+  # valeurs de clé par unité (NA : indéterminée) et valeurs lues comparées au libellé
+  cle_regle <- function(regle) {
+    switch(regle,
+      adherent = {
+        v <- lue("contrats", "id_adherent")[i_ct]
+        list(valeur = v, lues = v)
+      },
+      secteur_activite = {
+        ad <- lue("contrats", "id_adherent")[i_ct]
+        v <- lue("adherents", "secteur_activite")[apparier_cles(ad, vv("adherents", "id_adherent"))]
+        list(valeur = v, lues = v)
+      },
+      college = {
+        col_gs <- lue("garanties_souscrites", "college")[r_gs]
+        par_contrat <- split(col_gs[retenue], factor(j_contrat[retenue], levels = seq_along(contrats_u)))
+        v_c <- vapply(par_contrat, function(x) {
+          if (length(x) == 0L || anyNA(x)) NA_character_ else paste(sort(unique(x), method = "radix"), collapse = ";")
+        }, "", USE.NAMES = FALSE)
+        list(valeur = c(col_gs[i_gs], v_c), lues = c(col_gs[i_gs], col_gs[retenue]))
+      },
+      gestionnaire = {
+        g_d <- lue("sinistres", "gestionnaire")[apparier_cles(u_sinistre[seq_len(n_d)], vv("sinistres", "id_sinistre"))]
+        debut <- as.numeric(lue("contrats", "date_debut_gestion"))[i_ct[n_d + seq_along(contrats_u)]]
+        g_c <- lue("contrats", "gestionnaire")[i_ct[n_d + seq_along(contrats_u)]]
+        g_c[is.na(debut) | debut > as.numeric(ctx$arrete)] <- NA_character_
+        list(valeur = c(g_d, g_c), lues = c(g_d, g_c))
+      })
+  }
   lignes <- lapply(names(segmentations), function(nom) {
     s <- segmentations[[nom]]
     segment <- switch(s$regle,
       contrat = u_contrat,
       annee_survenance = u_annee,
-      nature_contrat = ct_nature[apparier_cles(u_contrat, ct_id)],
+      nature_contrat = ct_nature[i_ct],
       ligne_activite = vapply(u_codes, function(x) {
         paste(sort(unique(vapply(strsplit(x, ";", fixed = TRUE)[[1L]], function(g) s$correspondance[[g]], "")),
                    method = "radix"), collapse = ";")
-      }, "", USE.NAMES = FALSE))
+      }, "", USE.NAMES = FALSE),
+      {
+        cle <- cle_regle(s$regle)
+        # collision : une valeur de clé lue (pour un contrat sous college, chaque collège) ou une
+        # valeur de segment déterminée égale au libellé ; toute valeur en cause lui est égale, il la nomme
+        if (any(c(cle$lues, cle$valeur) == s$segment_non_determine, na.rm = TRUE)) {
+          refuser(paste0("plan : perimetre$segmentations$", nom, "$segment_non_determine : libell\u00e9 \u00ab ",
+                         s$segment_non_determine, " \u00bb \u00e9gal \u00e0 une valeur de cl\u00e9 lue ou \u00e0 une valeur de segment d\u00e9termin\u00e9e (r\u00e8gle ", s$regle,
+                         ", segmentation ", nom, ", valeur \u00ab ", s$segment_non_determine, " \u00bb)"),
+                  "plan_invalide", module = "donnees", attendu = "libell\u00e9 distinct de toute valeur de cl\u00e9 lue et de toute valeur de segment d\u00e9termin\u00e9e",
+                  recu = s$segment_non_determine)
+        }
+        ifelse(is.na(cle$valeur), s$segment_non_determine, cle$valeur)
+      })
     data.frame(id_dossier = u_dossier, id_sinistre = u_sinistre, id_contrat = u_contrat,
                segmentation = rep(nom, length(u_contrat)), segment = as.character(segment), stringsAsFactors = FALSE)
   })
@@ -768,6 +881,28 @@ segments_vue <- function(vue, segmentations, garanties) {
   res <- res[order(res$segmentation, res$id_contrat, res$id_dossier, method = "radix", na.last = FALSE), , drop = FALSE]
   rownames(res) <- NULL
   res
+}
+
+# Valeurs d'une colonne de clé de segmentation (`table`, `colonne`, déclarée par
+# LECTURES_SEGMENTATION) dans la vue `vue`, NA pour une clé indéterminée (spécification de B2,
+# § 6.4, point 10, erratum v1.0.26, #89) : valeur hors de la vue (.valeurs_vue()), manquante
+# (colonne facultative absente comprise), chaîne vide ou blanche, ou refusée : table refusée en
+# portée table (toute la table est alors indéterminée, .refus_regle_b() : un refus de portée
+# table d'une de ses colonnes refuse la table) ou colonne illisible par sa forme (toutes les
+# lignes) ; ligne d'un refus de valeur de `table.colonne` (portée colonne ou ligne : ses
+# lignes), ou valeur inconnue du mécanisme des refus de valeur (.lignes_refusees()).
+# Lecture de la restitution : aucun constat, aucun arrêt. Une lecture par ligne de la base.
+.cle_segmentation <- function(vue, table, colonne) {
+  ctx <- vue$ctx
+  x <- .valeurs_vue(ctx, table, colonne)
+  if (length(x) == 0L) return(x)
+  if (!is.null(ctx$refus_pv$tables[[table]]) || !is.na(.cause(ctx, table, colonne, forme_seule = TRUE))) {
+    x[] <- NA
+    return(x)
+  }
+  x[.lignes_refusees(ctx, table, colonne)] <- NA
+  if (is.character(x)) x[.chaine_vide(x)] <- NA
+  x
 }
 
 # --- Refus d'appel -----------------------------------------------------------------
@@ -12148,8 +12283,10 @@ table_refusee_vue <- function(vue, table) {
 # de rattachement : TRUE ou NA), `famille` : famille de composantes pour laquelle le dossier
 # est compté), `familles_cause` (familles dont le rattachement est illisible) et `familles`
 # (dossier, evenement, prestation, cotisation : composantes que la table de l'écart porte,
-# § 4.4). Un écart de D03g lit la visibilité de ses lignes par la variante `d03g` de
-# .connus() (réserves Q4, Q8).
+# § 4.4) et `garanties_couvertes` (codes de garantie des garanties souscrites couvertes par
+# un écart de contrats ou de garanties_souscrites, quelle que soit l'action : rangées de
+# garantie même sans dossier rattaché ; spécification, erratum 1.9.7, E-20, #84). Un écart de
+# D03g lit la visibilité de ses lignes par la variante `d03g` de .connus() (réserves Q4, Q8).
 .TABLES_DOSSIER <- c("adherents", "contrats", "garanties_souscrites", "parametres", "assures", "affiliations",
                      "famille", "sinistres", "dossiers", "beneficiaires", "rentes", "evenements", "catastrophes",
                      "victimes")
@@ -12157,6 +12294,9 @@ table_refusee_vue <- function(vue, table) {
 # de visibilité non déterminée.
 .FAMILLE_COUPLE <- c(rep("dossier", 4L), "prestation", "cotisation", "cotisation", rep("evenement", 3L))
 .CAUSE_VISIBILITE <- "visibilite_non_determinee"
+# Cause d'une rangée de l'enjeu dont la somme des montants connus n'est pas finie (spécification,
+# § 4.5, erratum 1.9.7, E-19 ; #190) : ni code du dictionnaire ni cause de controles_non_executes.
+.CAUSE_MONTANT_NON_FINI <- "montant_non_fini"
 # Colonne de visibilité que les composantes 2 à 4 lisent aussi comme valeur : départage des
 # derniers événements par la date de saisie (spécification, § 4.2, point 3 ; .causes_enjeu() ;
 # paiements_cumules ne la lit pas).
@@ -12298,6 +12438,31 @@ table_refusee_vue <- function(vue, table) {
   # garanties souscrites de code refusé de portée ligne (#72) : garantie inconnue, non_rattache
   gs_refus <- .valeurs(ctx, "garanties_souscrites", "id_garantie_souscrite")[
     .refus_ligne_lus(ctx, "garanties_souscrites.code_garantie")$ligne]
+  # garanties des garanties souscrites couvertes par un écart de contrats (celles du contrat) ou
+  # de garanties_souscrites (la ligne elle-même), quelle que soit l'action (spécification
+  # `donnees`, erratum 1.9.7, E-20, #84, M852) : code lu sur la version extraite, comme la
+  # garantie d'un dossier (§ 4.2, exception v1.9.2) ; un code refusé de portée ligne (#72) ou
+  # manquant, une lecture empêchée (refus, forme) ou une garantie souscrite invisible à
+  # l'arrêté de façon déterminée ne crée aucune rangée de garantie. Seul
+  # le rattachement change : les composantes de ces rangées se somment sur les dossiers
+  # rattachés de la garantie (0 sans dossier), sans composante ni calcul nouveaux (M151).
+  garanties_couvertes <- character(0)
+  if (table %in% c("contrats", "garanties_souscrites")) {
+    lus_gs <- c(if (table == "contrats") c("contrats.id_contrat", "garanties_souscrites.id_contrat"),
+                "garanties_souscrites.code_garantie")
+    if (is.null(cause_de(lus_gs)) && is.null(.cause_lecture(ctx, lus_gs, forme_seule = TRUE))) {
+      couvertes <- if (table == "contrats") {
+        which(!is.na(apparier_cles(v("garanties_souscrites", "id_contrat"), v("contrats", "id_contrat")[lignes])))
+      } else lignes
+      couvertes <- setdiff(couvertes, .refus_ligne_lus(ctx, "garanties_souscrites.code_garantie")$ligne)
+      # garantie souscrite invisible à l'arrêté de façon déterminée (.connus(), règle 1 : statut
+      # propre ET statut du contrat) : aucune rangée ; visibilité non déterminée : gardée
+      # (jugement d'expert d'`actuary`, reprise du rang 5 de Bdr-r, #84)
+      couvertes <- couvertes[!(.connus(ctx, "garanties_souscrites", d03g)[couvertes] %in% FALSE)]
+      code <- v("garanties_souscrites", "code_garantie")[couvertes]
+      garanties_couvertes <- sort(unique(code[!is.na(code)]), method = "radix")
+    }
+  }
   garantie_dossier <- function(id) {
     if (!is.null(cause_gd) || !is.null(.cause_lecture(ctx, lus_gd, forme_seule = TRUE))) return(rep("non_rattache", length(id)))
     gs <- .joindre(ctx, "dossiers", "id_dossier", "id_garantie_souscrite", id)
@@ -12472,7 +12637,8 @@ table_refusee_vue <- function(vue, table) {
       }
     }
   }
-  list(elements = el, dossiers = dossiers, familles_cause = familles_cause, familles = familles)
+  list(elements = el, dossiers = dossiers, familles_cause = familles_cause, familles = familles,
+       garanties_couvertes = garanties_couvertes)
 }
 
 # Colonnes qui rangent une ligne de evenements, prestations ou cotisations dans un couple
@@ -12514,7 +12680,12 @@ table_refusee_vue <- function(vue, table) {
 # écarts (§ 4.4, M219) ; un dossier rattaché par un écart n'est plus porteur de visibilité non
 # déterminée par le rattachement non déterminé d'un autre (ses éléments de connu NA et de
 # cause visibilite_non_determinee tombent ; une autre cause, D01a par exemple, demeure).
-.rangees_enjeu <- function(elements, dossiers, familles_cause, familles, dico, ordre = .ordre_codes(dico)) {
+# `garanties_couvertes` (.enjeu_elementaire()) : garanties qui ont une rangée de composantes de
+# dossier même sans dossier ni élément (écart de contrats ou de garanties_souscrites,
+# spécification, erratum 1.9.7, E-20, #84) ; ses composantes s'y somment sur les dossiers
+# rattachés de la garantie : 0, nombre_dossiers 0 et nombre_valeurs 0 sans dossier.
+.rangees_enjeu <- function(elements, dossiers, familles_cause, familles, dico, ordre = .ordre_codes(dico),
+                           garanties_couvertes = character(0)) {
   dossiers$connu <- .ou_kleene(paste(dossiers$dossier, dossiers$famille), dossiers$connu)
   dossiers <- dossiers[!duplicated(dossiers[, c("dossier", "famille")]), , drop = FALSE]
   if (!is.null(elements)) {
@@ -12526,13 +12697,14 @@ table_refusee_vue <- function(vue, table) {
   famille_el <- if (is.null(elements)) character(0) else
     .FAMILLE_COUPLE[match(paste(elements$composante, elements$unite), paste(COMPOSANTES_ENJEU$composante, COMPOSANTES_ENJEU$unite))]
   porte <- if (is.null(elements)) logical(0) else !is.na(elements$indice)
-  garanties <- sort(unique(c(dossiers$garantie, if (!is.null(elements)) elements$garantie[porte])), method = "radix")
+  garanties <- sort(unique(c(dossiers$garantie, if (!is.null(elements)) elements$garantie[porte], garanties_couvertes)),
+                    method = "radix")
   lignes <- list()
   for (g in c(garanties, "ensemble")) {
     couples <- integer(0)
     for (f in intersect(c("dossier", "prestation", "cotisation", "evenement"), familles)) {
       present <- g == "ensemble" || any(dossiers$famille == f & dossiers$garantie == g) ||
-        any(porte & famille_el == f & elements$garantie == g)
+        any(porte & famille_el == f & elements$garantie == g) || (f == "dossier" && any(garanties_couvertes == g))
       if (!present) next
       if (f == "dossier") {
         # composantes 2 à 4 : garanties où elles s'appliquent, et non_rattache quand elle en porte
@@ -12572,9 +12744,13 @@ table_refusee_vue <- function(vue, table) {
         cause <- if (length(refus)) .cause_retenue(refus, dico, ordre) else .CAUSE_VISIBILITE
       } else {
         avec <- if (is.null(e)) logical(0) else e$connu %in% TRUE & !is.na(e$valeur)
-        montant <- if (is.null(e)) 0 else sum(sort(e$valeur[avec], method = "radix"))
-        nombre_valeurs <- sum(avec)
-        cause <- NA_character_
+        somme <- somme_montants(if (is.null(e)) numeric(0) else e$valeur[avec])
+        # somme de montants connus non finie (spécification, § 4.5, erratum 1.9.7, E-19 ; #190,
+        # M848) : composante non chiffrée, montant et nombre de valeurs NA, cause
+        # montant_non_fini, hors du départage de .cause_retenue()
+        montant <- if (somme$non_fini) NA_real_ else somme$montant
+        nombre_valeurs <- if (somme$non_fini) NA_integer_ else sum(avec)
+        cause <- if (somme$non_fini) .CAUSE_MONTANT_NON_FINI else NA_character_
       }
       lignes[[length(lignes) + 1L]] <- data.frame(garantie = g, composante = composante, unite = unite, montant = montant,
                                                   nombre_dossiers = nombre_dossiers, nombre_valeurs = nombre_valeurs,
@@ -12604,7 +12780,8 @@ table_refusee_vue <- function(vue, table) {
   for (e in ecarts) {
     el <- .enjeu_elementaire(ctx, e)
     if (length(el$familles) == 0L) next
-    r <- .rangees_enjeu(el$elements, el$dossiers, el$familles_cause, el$familles, dico, ctx$ordre_codes)
+    r <- .rangees_enjeu(el$elements, el$dossiers, el$familles_cause, el$familles, dico, ctx$ordre_codes,
+                        el$garanties_couvertes)
     rangs[[length(rangs) + 1L]] <- data.frame(table = e$table, colonne = e$colonne, motif = e$motif, famille = e$famille,
                                               action = e$action, r[, "garantie", drop = FALSE], poste = "ensemble",
                                               r[, c("composante", "unite", "montant", "nombre_dossiers", "nombre_valeurs",
@@ -12614,7 +12791,8 @@ table_refusee_vue <- function(vue, table) {
     groupes[[cle]] <- list(famille = e$famille, action = e$action,
                            elements = rbind(g$elements, el$elements), dossiers = rbind(g$dossiers, el$dossiers),
                            familles_cause = union(g$familles_cause, el$familles_cause),
-                           familles = union(g$familles, el$familles))
+                           familles = union(g$familles, el$familles),
+                           garanties_couvertes = union(g$garanties_couvertes, el$garanties_couvertes))
     if (!is.null(el$elements)) {
       x <- el$elements[!is.na(el$elements$cause) & el$elements$cause != .CAUSE_VISIBILITE, , drop = FALSE]
       if (nrow(x) > 0L) empeches[[length(empeches) + 1L]] <- data.frame(code = x$composante, table = x$cause_table,
@@ -12623,7 +12801,8 @@ table_refusee_vue <- function(vue, table) {
     }
   }
   for (g in groupes) {
-    r <- .rangees_enjeu(g$elements, g$dossiers, g$familles_cause, g$familles, dico, ctx$ordre_codes)
+    r <- .rangees_enjeu(g$elements, g$dossiers, g$familles_cause, g$familles, dico, ctx$ordre_codes,
+                        g$garanties_couvertes)
     rangs[[length(rangs) + 1L]] <- data.frame(table = NA_character_, colonne = NA_character_, motif = "ensemble",
                                               famille = g$famille, action = g$action, r[, "garantie", drop = FALSE],
                                               poste = "ensemble",
