@@ -867,9 +867,9 @@ segments_vue <- function(vue, segmentations, unites) {
         # valeur de segment déterminée égale au libellé ; toute valeur en cause lui est égale, il la nomme
         if (any(c(cle$lues, cle$valeur) == s$segment_non_determine, na.rm = TRUE)) {
           refuser(paste0("plan : perimetre$segmentations$", nom, "$segment_non_determine : libell\u00e9 \u00ab ",
-                         s$segment_non_determine, " \u00bb \u00e9gal \u00e0 une valeur de cl\u00e9 lue (r\u00e8gle ", s$regle,
+                         s$segment_non_determine, " \u00bb \u00e9gal \u00e0 une valeur de cl\u00e9 lue ou \u00e0 une valeur de segment d\u00e9termin\u00e9e (r\u00e8gle ", s$regle,
                          ", segmentation ", nom, ", valeur \u00ab ", s$segment_non_determine, " \u00bb)"),
-                  "plan_invalide", module = "donnees", attendu = "libell\u00e9 distinct de toute valeur de cl\u00e9 lue",
+                  "plan_invalide", module = "donnees", attendu = "libell\u00e9 distinct de toute valeur de cl\u00e9 lue et de toute valeur de segment d\u00e9termin\u00e9e",
                   recu = s$segment_non_determine)
         }
         ifelse(is.na(cle$valeur), s$segment_non_determine, cle$valeur)
