@@ -946,7 +946,7 @@ exportée.
 \code{longueur\_commune()} & \code{n1}, \code{n2}, \code{fonction} & Rend la longueur commune de deux entrées de même longueur, ou celle de l'autre si l'une est de longueur~1\fsp; erreur R ordinaire, nommant \code{fonction}, si les longueurs diffèrent sans que l'une vaille~1. Non exportée, lue par \code{donnees}. \\
 \code{decomposer\_date()} & \code{jours} & Rend l'année, le mois et le quantième (entiers) de dates données en nombre de jours depuis le 1970-01-01. Non exportée, lue par \code{donnees}. \\
 \code{composer\_date()} & \code{annee}, \code{mois}, \code{jour} & Fonction inverse de \code{decomposer\_date()}~: rend le nombre de jours depuis le 1970-01-01 de la date année-mois-jour\fsp; un quantième absent du mois est lu premier jour du mois suivant. Non exportée, lue par \code{donnees}. \\
-\code{somme\_montants()} & \code{x} & Rend la somme de montants triés (\code{sum(sort(x))}), dans un ordre d'addition indépendant de l'ordre des lignes, et le prédicat \code{non\_fini} (somme infinie ou \code{NaN}, débordement de la somme ou montant déjà non fini), sous la forme \code{list(montant, non\_fini)}\fsp; un \code{NaN} de \code{x} rend \code{NaN} sans passer par le tri, qui l'écarterait en silence\fsp; un vrai \code{NA} est une erreur interne. Chaque appelant traduit \code{non\_fini} à son niveau (arrêt \code{montant\_non\_fini} d'un poste, d'un segment ou d'un total, cause d'une rangée de l'enjeu)\fsp; aucun ne teste lui-même la finitude. Seule écriture de cette somme dans le package (issue~190). Non exportée, lue par \code{calculer\_provisions}, \code{donnees}, \code{engagement} et \code{risque\_en\_cours}. \\
+\code{somme\_montants()} & \code{x} & Rend la somme de montants triés (\code{sum(sort(x))}), dans un ordre d'addition indépendant de l'ordre des lignes, et le prédicat \code{non\_fini} (somme infinie ou \code{NaN}, débordement de la somme ou montant déjà non fini), sous la forme \code{list(montant, non\_fini)}\fsp; un \code{NaN} de \code{x} rend \code{NaN} sans passer par le tri, qui l'écarterait en silence\fsp; un vrai \code{NA} est une erreur interne. Chaque appelant traduit \code{non\_fini} à son niveau (arrêt \code{montant\_non\_fini} d'un poste, d'un segment ou d'un total, cause d'une rangée de l'enjeu)\fsp; aucun ne teste lui-même la finitude. Seule écriture de cette somme dans le package (issue~190). La somme s'accumule en \code{long double} quand la plateforme en dispose (fonction \code{rsum()} de R), puis vaut \code{Inf} ou \code{-Inf} si elle dépasse \code{DBL\_MAX} en valeur absolue~: montant et prédicat sont identiques au bit près sur une même plateforme, mais peuvent différer d'une plateforme à l'autre au voisinage de \code{DBL\_MAX} (sous Linux x86\_64 et R~4.3.3, \code{c(-1e308, -1e308, 1e308, 1e308)} rend 0 et \code{c(1e290, .Machine\$double.xmax)} rend \code{Inf}, quand une accumulation en double rendrait \code{-Inf} et \code{.Machine\$double.xmax})\fsp; un arrêt \code{montant\_non\_fini} peut donc, dans ces seuls cas, dépendre de la plateforme (spécification de la branche B2, erratum de la version~1.0.30). Non exportée, lue par \code{calculer\_provisions}, \code{donnees}, \code{engagement} et \code{risque\_en\_cours}. \\
 \end{longtable}
 }
 
@@ -3645,7 +3645,7 @@ dossier est celle de \code{.ou\_kleene()}.
   extraite, comme pour la garantie d'un dossier, et la rangée existe même
   sans dossier rattaché. Aucune rangée de garantie n'est créée pour une
   garantie souscrite dont le code est refusé de portée \code{ligne} ou
-  manquant, quand la lecture de ce chemin est empêchée par un refus ou
+  manquant, ni quand la lecture de ce chemin est empêchée par un refus ou
   par un défaut de forme, ni pour une garantie souscrite invisible à
   l'arrêté de façon déterminée (règle~1 comprise, statut propre et
   statut du contrat)~; une garantie souscrite de visibilité non
@@ -4699,7 +4699,8 @@ M277\fsp; issue~89). La clé de chaque règle est~:
   par contrat, et ranger le contrat sous les seuls collèges connus leur
   attribuerait une part qui relève d'un collège inconnu\fsp; alternative
   écartée~: la réunion des collèges connus\fsp; erratum de la
-  version~1.0.28)\fsp;
+  version~1.0.28\fsp; M862, décision de session à revalider par le
+  mainteneur)\fsp;
 \item \code{gestionnaire}~: pour un dossier, le gestionnaire du sinistre
   (\code{sinistres.gestionnaire}, figé à la saisie)\fsp; pour un contrat,
   \code{contrats.gestionnaire} si \code{contrats.date\_debut\_gestion} est
@@ -4740,7 +4741,8 @@ pour la seule jointure (adhérent sous \code{secteur\_activite}) ni une
 ligne qui ne porte aucune unité. Motif du test de la valeur de segment~:
 sans lui, un libellé égal à une réunion «~a;b~» confondrait dans une même
 cellule des contrats de clé indéterminée et des contrats de clé
-déterminée. Ce refus naît à l'exécution et dépend des données~: un même
+déterminée (M862, D1, décision de session à revalider par le
+mainteneur). Ce refus naît à l'exécution et dépend des données~: un même
 plan peut passer sur une base et être refusé sur une autre~; le remède est
 dans le plan (changer le libellé). Le segment \code{college} restitue la
 valeur telle quelle~: deux collèges qui ne diffèrent que par une espace
@@ -6954,8 +6956,8 @@ chemin \code{perimetre\$segmentations\$<nom>\$segment\_non\_determine}.
 Aucune valeur par défaut n'est proposée, et le libellé n'a pas d'autre
 contrainte de forme (réponse du mainteneur, M861\fsp; ADR~0007,
 annotation du 29~novembre~2026, rangée sous M867, décision de session à
-revalider par le mainteneur). Le refus d'un libellé égal à une valeur de clé lue naît à
-l'exécution, dans le module \code{donnees}, et non dans
+revalider par le mainteneur). Le refus d'un libellé égal à une valeur de clé lue
+ou à une valeur de segment déterminée naît à l'exécution, dans le module \code{donnees}, et non dans
 \code{valider\_plan()}, parce qu'il dépend des données
 (section~\ref{sec:donnees-etats}). Aucune fiche antérieure ne devient
 injouable~: aucun plan admis auparavant ne déclarait ces quatre règles.
@@ -7654,8 +7656,15 @@ connaissance de cause.
   de celle d'un poste arrêté par sa famille~: cellule \code{arrete},
   unités vidées, indicateurs réduits à ceux du plan (poste
   \code{ensemble}), ceux qui dérivent des unités étant retirés. Ce cas
-  suppose des montants d'unité de signes opposés (contrats collectifs de
-  la provision mathématique, issue~238). Option écartée~: arrêter la
+  suppose des montants d'unité finis de signes opposés~: un montant
+  d'unité non fini rend non finie la somme du poste, et des montants finis
+  de même signe ne laissent pas déborder la somme d'un segment sans que
+  déborde celle du poste, qui la majore en valeur absolue, l'arrondi étant
+  monotone (résultat exact). Dans l'état du code, seuls les contrats
+  collectifs de la provision mathématique, sans plancher, portent des
+  montants négatifs (issue~238)~; les montants des dossiers et ceux des
+  contrats individuels ont un plancher nul. Ce résultat vaut sur une même
+  plateforme. Option écartée~: arrêter la
   seule cellule de segment, ce qui laisserait un poste calculé dont les
   segments ne somment plus la cellule \code{ensemble} (M847, cas~(ii)).
   \textbf{Conséquence}~: la cellule \code{ensemble} d'un poste, et les
@@ -7767,8 +7776,9 @@ base, §~1.10, inchangé). Une famille qui valorise le dossier par le
 capital diminué des paiements, comme la famille «~engagement~», voit
 alors le paiement comme non réglé~: la provision du dossier est augmentée
 du paiement revalorisé. Le sens de l'effet d'une ligne écartée dépend donc
-de la ligne, et une exclusion n'est pas prudente par construction~: elle
-se mesure en comparant deux plans qui ne diffèrent que par l'action.
+de la ligne~: une exclusion ne diminue ni n'augmente la provision par
+construction, et son effet se mesure en comparant deux plans qui ne
+diffèrent que par l'action.
 L'enjeu \code{prestations\_ecartees} reste l'indicateur de l'écart~; sous
 D03i, à un arrêté antérieur à l'extraction, il vaut \code{NA}, avec la
 cause \code{visibilite\_non\_determinee}. Deux traitements centraux sont
