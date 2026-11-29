@@ -1707,7 +1707,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c) et D14) et les familles \code{engagement} et \code{risque\_en\_cours}. \\
 \code{apparier\_cles()} & \code{x}, \code{table} & Rend la position de chaque clé de \code{x} dans \code{table} (première occurrence, comme \code{match()}), \code{NA} pour une clé manquante ou vide de l'un ou l'autre côté~: une clé manquante ou vide ne s'apparie à rien (point «~Clé vide~» de la section~\ref{sec:donnees-bilan}, issue~154)\fsp; une appartenance s'écrit \code{!is.na(apparier\_cles())}. Seule implémentation de l'appariement sous la règle (issue~158)~: appelée par \code{garanties\_couverture\_exclue()}, \code{etats\_a\_date()}, \code{segments\_vue()}, les jointures, entrées existentielles, règles~V, visibilité et cascade d'exclusion du module, et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
 \code{periode\_cotisation\_regle()} & \code{date\_mouvement}, \code{periodicite} & Rend la période couverte d'une cotisation sous l'hypothèse par défaut de D03f (dictionnaire de la base, §~9)~: du premier jour du mois du mouvement à ce jour plus $p$~mois moins un jour, $p = 12$, 6, 3 ou 1 pour une périodicité annuelle, semestrielle, trimestrielle ou mensuelle\fsp; \code{NA} pour la périodicité \code{unique}, une valeur illisible ou un mouvement manquant\fsp; seule implémentation de la règle, appelée par la famille \code{risque\_en\_cours} (section~\ref{sec:risque-en-cours-p3}). Non exportée. \\
-\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles admises en B2, contrôlées par \code{valider\_plan()}~: \code{contrat}, \code{nature\_contrat}, \code{annee\_survenance}, \code{ligne\_activite}\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
+\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles de \code{REGLES\_SEGMENTATION}, toutes admises, contrôlées par \code{valider\_plan()}\fsp; sous \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, clés lues dans les seules colonnes de \code{LECTURES\_SEGMENTATION}, unité de clé indéterminée rangée sous le libellé \code{segment\_non\_determine} de la segmentation, refus \code{plan\_invalide} si ce libellé est égal à une valeur de clé lue ou à une valeur de segment déterminée\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
 \code{parties\_ligne()} & Aucun & Rend les parties de ligne (table, colonnes)\fsp; une colonne d'une partie vaut pour toute la partie. Non exportée, passée par les familles de calcul à \code{postes\_a\_arreter()}. \\
 \end{longtable}
 }
@@ -2335,8 +2335,8 @@ règle~P.
   \code{evenements.motif} et par la règle~V D05\fsp; les lecteurs de la
   vue, \code{etats\_a\_date()} (garantie souscrite et sinistre du
   dossier) et \code{segments\_vue()} (garantie souscrite du dossier,
-  contrat des unités contrat, sinistre de l'année de survenance, nature
-  du contrat)\fsp; le sous-cas du maintien de D11a et de D11b
+  contrat des unités contrat, sinistre de l'année de survenance et du
+  gestionnaire, nature du contrat, adhérent du contrat)\fsp; le sous-cas du maintien de D11a et de D11b
   (\code{.maintien\_d11()}~: assuré des couvertures, contrat en cause,
   assuré des sinistres d'arrêt de travail, sinistre des sorties) et, à la
   source du contrat en cause, le contrat de la garantie de chaque dossier,
@@ -4469,7 +4469,7 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{ENTREES\_CONVENTIONS} & \code{age}, \code{instant\_date}, \code{repartition\_annee}, \code{fractionnement}, \code{decompte\_jours}, \code{limite\_age}~: entrées admises de \code{conventions}\fsp; seules \code{age} et \code{limite\_age} sont contrôlées et lues par \code{controler\_base()}, \code{valider\_plan()} contrôlant les valeurs de toutes (section~\ref{sec:plan-schema}). \\
 \code{REGLES\_LIMITE\_AGE} & \code{atteinte}, \code{depassement}~: règle de limite d'âge du défaut D07~(c). \\
 \code{CONVENTIONS\_LIMITE\_AGE} & \code{revolu}, \code{millesime}~: conventions d'âge admises pour le défaut D07~(c). \\
-\code{LECTURES\_SEGMENTATION} & Tableau des lectures des clés de segmentation (règle, type d'unité, table, colonne, segment désigné), dix-huit lignes\fsp; lectures de la restitution, hors de \code{lectures.csv}~: elles n'arrêtent aucun poste (\#89). \\
+\code{LECTURES\_SEGMENTATION} & Lectures des clés de segmentation (règle, type d'unité, table, colonne, segment désigné), dix-huit lignes\fsp; lectures de la restitution, hors de \code{lectures.csv}~: elles n'arrêtent aucun poste (issue~89). \\
 \code{REGLES\_SEGMENTATION} & \code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire}, \code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation du schéma de la première version, toutes admises, dérivées de \code{LECTURES\_SEGMENTATION}\fsp; seule liste, lue aussi par le module \code{plan}. \\
 \code{MOIS\_PERIODE\_COTISATION} & Mois de la période d'une cotisation par périodicité (défaut D03f), vecteur nommé~: 12 pour \code{annuelle}, 6 pour \code{semestrielle}, 3 pour \code{trimestrielle}, 1 pour \code{mensuelle}\fsp; seule table des mois par périodicité, lue aussi par \code{risque\_en\_cours}. \\
 \code{TYPES\_AUTOMATE} & \code{fixation\_capital}, \code{cloture\_dossier}, \code{reouverture\_dossier}~: types d'événement lus par l'automate du dossier (\code{etats\_a\_date()})\fsp; seule liste, lue aussi par \code{engagement} (état non déterminé, erratum~1.9.6, (i)). \\
@@ -4638,11 +4638,14 @@ que \code{dossiers} et \code{contrats} est une erreur interne, le
 catalogue étant validé à la lecture. Une garantie
 souscrite d'identifiant manquant ou vide ne porte aucune unité (issue~154).
 Les clés des unités (garantie souscrite du dossier, contrat des unités
-contrat, sinistre de l'année de survenance, nature du contrat) s'apparient
+contrat, sinistre de l'année de survenance et du gestionnaire, nature du
+contrat, adhérent du contrat) s'apparient
 selon la règle de la clé manquante~: une clé manquante ou vide ne
 s'apparie à rien (section~\ref{sec:donnees-bilan}, point «~Clé
-vide~»). La clé de chaque
-règle admise (\code{REGLES\_SEGMENTATION\_B2}) est~:
+vide~»). Les huit règles du schéma du plan (\code{REGLES\_SEGMENTATION})
+sont admises (spécification de la branche B2, §~2.2 et §~6.4, point~10,
+errata des versions~1.0.26 et~1.0.28\fsp; M849, qui lève le report de
+M277\fsp; issue~89). La clé de chaque règle est~:
 
 \begin{itemize}[itemsep=2pt]
 \item \code{contrat}~: l'identifiant du contrat\fsp;
@@ -4651,13 +4654,71 @@ règle admise (\code{REGLES\_SEGMENTATION\_B2}) est~:
   correspondre au code de garantie (pour un contrat, les lignes de ses
   garanties, réunies)\fsp;
 \item \code{annee\_survenance}~: l'année de survenance du sinistre du
-  dossier, et le segment \code{hors\_survenance} pour un contrat.
+  dossier, et le segment \code{hors\_survenance} pour un contrat\fsp;
+\item \code{adherent}~: l'adhérent (\code{contrats.id\_adherent}) du
+  contrat de l'unité (pour un dossier, le contrat de sa garantie
+  souscrite)\fsp;
+\item \code{secteur\_activite}~: le secteur d'activité
+  (\code{adherents.secteur\_activite}) de cet adhérent\fsp;
+\item \code{college}~: pour un dossier, le collège de sa garantie
+  souscrite\fsp; pour un contrat, la réunion des collèges de ses
+  garanties souscrites de la population, triés dans l'ordre des octets et
+  joints par «~;~». Un contrat dont l'un de ces collèges est indéterminé
+  a une clé indéterminée et passe entièrement sous le libellé du segment
+  désigné (jugement d'expert~: la provision mathématique est valorisée
+  par contrat, et ranger le contrat sous les seuls collèges connus leur
+  attribuerait une part qui relève d'un collège inconnu\fsp; alternative
+  écartée~: la réunion des collèges connus\fsp; erratum de la
+  version~1.0.28)\fsp;
+\item \code{gestionnaire}~: pour un dossier, le gestionnaire du sinistre
+  (\code{sinistres.gestionnaire}, figé à la saisie)\fsp; pour un contrat,
+  \code{contrats.gestionnaire} si \code{contrats.date\_debut\_gestion} est
+  au plus l'arrêté, la clé étant indéterminée sinon, date manquante
+  comprise (le gestionnaire antérieur n'est pas historisé). Limite
+  déclarée~: une même segmentation range les dossiers selon le
+  gestionnaire qui a reçu la déclaration et les contrats selon le
+  gestionnaire courant.
 \end{itemize}
 
-\noindent Les quatre autres règles du schéma du plan (\code{adherent},
-\code{secteur\_activite}, \code{college}, \code{gestionnaire}) sont
-refusées par \code{valider\_plan()} et reportées après la branche B2
-(issue~89 ; section~\ref{sec:plan-schema}).
+\noindent\textbf{Segment désigné.} Les clés des quatre dernières règles
+sont lues dans les seules colonnes que déclare, règle par règle, la
+constante \code{LECTURES\_SEGMENTATION}, hors de \code{lectures.csv}~: ce
+sont des lectures de la restitution, qui n'entrent pas dans
+\code{colonnes\_lues()} et n'arrêtent aucun poste (contrainte~F2,
+M842). Motif~: inscrire \code{contrats.gestionnaire} dans
+\code{lectures.csv} arrêtait, sur un refus de cette colonne, les trois
+postes et le total d'un plan qui ne segmente pas par gestionnaire. Une
+segmentation de l'une de ces règles porte l'entrée obligatoire
+\code{segment\_non\_determine} du plan (section~\ref{sec:plan-schema})~:
+toute unité de clé indéterminée (valeur manquante, colonne facultative
+absente, chaîne vide ou blanche, valeur refusée, hors de la vue, jointure
+sans ligne, ou inconnue à l'arrêté) est rangée sous ce libellé, sans
+arrêt de poste ni exclusion de l'unité. Limite déclarée~: un seul
+libellé confond «~sans objet~» (contrat individuel) et «~inconnu~»~; la
+segmentation \code{nature\_contrat} les distingue.
+
+\textbf{Collision.} Une valeur de clé lue pour une unité de la
+population et retenue comme clé (pour un contrat sous \code{college},
+chacun de ses collèges), ou une valeur de segment déterminée (pour
+\code{college}, la réunion jointe d'un contrat), égale au libellé
+\code{segment\_non\_determine} fait refuser l'appel
+(\code{plan\_invalide}, module \code{donnees}), avec un message qui
+nomme la segmentation et la valeur. Ne sont pas testées une valeur
+indéterminée, une valeur que la règle rend indéterminée (gestionnaire
+d'un contrat dont la gestion commence après l'arrêté), une colonne lue
+pour la seule jointure (adhérent sous \code{secteur\_activite}) ni une
+ligne qui ne porte aucune unité. Motif du test de la valeur de segment~:
+sans lui, un libellé égal à une réunion «~a;b~» confondrait dans une même
+cellule des contrats de clé indéterminée et des contrats de clé
+déterminée. Ce refus naît à l'exécution et dépend des données~: un même
+plan peut passer sur une base et être refusé sur une autre~; le remède est
+dans le plan (changer le libellé). Le segment \code{college} restitue la
+valeur telle quelle~: deux collèges qui ne diffèrent que par une espace
+insécable font deux segments (lisibilité~: issue~232).
+
+La segmentation n'agit pas sur le calcul, hors du cas d'une somme de
+segment non finie (section~\ref{sec:totaux}, «~Poste arrêté par un
+segment non fini~»).
 
 
 \partie{Partie VII}{Module tables}
@@ -6748,7 +6809,7 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \textcolor{financeblue}{\textbf{Section}} & \textcolor{financeblue}{\textbf{Contenu dans l'état du code}} \\
 \code{version\_plan} & Entier égal à \code{VERSION\_PLAN}. \\
 \code{arrete} & Date d'arrêté, au plus la date d'extraction (contrôlée à l'exécution par \code{controler\_base()}). \\
-\code{perimetre} & Garanties (sous-ensemble non vide du catalogue~; \code{deces} seule), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION\_B2}, et la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}). \\
+\code{perimetre} & Garanties (sous-ensemble non vide du catalogue~; \code{deces} seule), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION}, avec la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}, et le libellé \code{segment\_non\_determine} pour les règles \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}). \\
 \code{tables} & Une entrée par usage de table~: identifiant, empreinte (exigée, aucune table n'étant embarquée), statut, comportement hors des axes\fsp; pour l'usage commun \code{serie\_tme}, en plus, le décalage de publication en mois, et le comportement hors des axes \code{refus} seul (\code{derniere\_valeur}~: \code{plan\_invalide}). \\
 \code{taux} & Taux technique retenu par garantie, poste et référentiel, réel dans $[-0{,}05\,;\,0{,}20]$ ou chaîne \code{taux\_tarif} (taux du tarif de chaque contrat). \\
 \code{frais} & Chargements par garantie, poste et référentiel (chargement de gestion des sinistres déclarés et des capitaux non réclamés, chargements de gestion, d'acquisition et de cotisation de la provision mathématique). \\
@@ -6823,23 +6884,35 @@ un plan accepté avant l'issue~192 avec un poste hors du catalogue, ou qui
 ne lit aucune table du motif, est refusé au plan, et une fiche de calcul
 produite avec un tel plan ne se rejoue plus.
 
-\textbf{Segmentations admises.} Des huit règles de segmentation du schéma
-de la première version (\code{REGLES\_\allowbreak SEGMENTATION}), quatre sont admises
-dans l'état du code~: \code{contrat}, \code{nature\_contrat},
-\code{ligne\_activite} et \code{annee\_survenance}
-(\code{REGLES\_SEGMENTATION\_B2}, tenue par le module \code{donnees}, qui
-calcule la clé de segment, section~\ref{sec:donnees-etats}). Les quatre
-autres, \code{adherent}, \code{secteur\_activite}, \code{college} et
-\code{gestionnaire}, sont refusées dès \code{valider\_plan()}
-(\code{plan\_invalide}, message «~règle de segmentation reportée après
-B2~», qui nomme la règle et le chemin) et reportées après la branche B2,
-à l'issue~89 (décision du mainteneur du 11~novembre~2026 ; spécification,
-version~1.0.12).
-Motif~: aucune n'a de témoin ni de cas à valeurs en dur, et leur
-rattachement (adhérent et secteur d'un contrat individuel, collège d'un
-contrat à plusieurs collèges, gestionnaire variable dans le temps) demande
-des règles qui ne sont pas spécifiées~; refuser vaut mieux que restituer un
-segment non testé.
+\textbf{Segmentations admises.} Les huit règles de segmentation du schéma
+de la première version (\code{REGLES\_\allowbreak SEGMENTATION}, seule
+liste, tenue par le module \code{donnees}, qui calcule la clé de segment,
+section~\ref{sec:donnees-etats}) sont admises par \code{valider\_plan()}~:
+\code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire},
+\code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}
+et \code{ligne\_activite} (spécification de la branche B2, §~2.2, erratum
+de la version~1.0.26\fsp; M849\fsp; issue~89). Jusqu'à l'issue~89, les
+règles \code{adherent}, \code{secteur\_activite}, \code{college} et
+\code{gestionnaire} étaient refusées (\code{plan\_invalide}, «~règle de
+segmentation reportée après B2~», décision du mainteneur du
+11~novembre~2026, M277), faute de témoin et de règles de rattachement
+spécifiées~; ces règles le sont désormais (section~\ref{sec:donnees-etats},
+paragraphe «~Segments~»). Une segmentation de l'une de ces quatre règles
+porte l'entrée obligatoire \code{segment\_non\_determine}, libellé du
+segment des unités de clé indéterminée, placée après \code{regle} dans la
+forme canonique~: absente, elle donne le refus \code{plan\_incomplet}\fsp;
+qui n'est pas une chaîne unique, ou chaîne vide ou faite de blancs,
+\code{plan\_invalide}\fsp; déclarée pour une autre règle,
+\code{plan\_invalide} (entrée inconnue du schéma). Le refus nomme le
+chemin \code{perimetre\$segmentations\$<nom>\$segment\_non\_determine}.
+Aucune valeur par défaut n'est proposée, et le libellé n'a pas d'autre
+contrainte de forme (réponse du mainteneur, M861\fsp; ADR~0007,
+annotation du 29~novembre~2026, rangée sous M867, décision de session à
+revalider par le mainteneur). Le refus d'un libellé égal à une valeur de clé lue naît à
+l'exécution, dans le module \code{donnees}, et non dans
+\code{valider\_plan()}, parce qu'il dépend des données
+(section~\ref{sec:donnees-etats}). Aucune fiche antérieure ne devient
+injouable~: aucun plan admis auparavant ne déclarait ces quatre règles.
 
 \textbf{Canonisation et sérialisation.} \code{canoniser\_plan()} valide le
 plan, puis le rend sous forme canonique~: sections dans l'ordre de
