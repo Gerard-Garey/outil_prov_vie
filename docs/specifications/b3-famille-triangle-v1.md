@@ -4,7 +4,9 @@
 >
 > *Statut de la partie A : **visée par le mainteneur le 29/11/2026 (visa 0d-1, M881 à M889)**, option (a) aux neuf points Q-T1 à Q-T9 ; versée par la session au rang 0 (M878), avant le code de #246. Issue de Q-T6 (a) créée : #249. Parties suivantes (0b-2 : #247 ; 0b-3 : #248) à venir.*
 >
-> *Version `1.0.0`.*
+> *Statut de la partie B : **visée par le mainteneur le 29/11/2026 (visa 0d-2, M890 à M898)**, option (a) aux neuf points Q-T10 à Q-T18 ; texte d'actuary-approfondi (consultation 0b-2, sur `7e661c8`), versé par la session avant le code de #247.*
+>
+> *Version `1.1.0`.*
 
 ## A. Reconstitution du triangle des nombres (#246 ; M874, M875, M878 ; contraintes F1 à F6)
 
@@ -380,8 +382,391 @@ Aucun texte qui fait foi ne prescrit la reconstitution d'un triangle (unité, ax
 - **Constat 8 (amendé).** Les dix couples départagent `date_declaration` et l'axe de saisie en trimestriel et en mensuel (V1, V2 : A.12.2). Ils ne départagent pas `max3`, `date_saisie` et `date_ouverture` entre eux. K départage les quatre.
 - **Constat 13 (réserve).** `etats_a_date()` ne suffit pas seul : il faut lui joindre `dossiers_garantie_invisible()` (A.6, point 3).
 
+## B. Chain Ladder, écart-type de Mack et diagnostics (#247 ; M873, M878 ; contraintes F3, F4, F6)
+
+### B.0 Objet, entrées et sources
+
+Les fonctions sont pures, sans point, non exportées. Elles prennent un objet `triangle_reconstitue` de statut `reconstitue` (partie A, A.5). Elles ne lisent pas la vue, et leur nom ne porte ni grandeur ni garantie (ADR 0005, point 3). Deux fonctions :
+
+- **`chain_ladder(triangle, queue)`**
+  - Remplit `methodes$chain_ladder` : facteurs retenus, σ², ultimes, provisions, écarts-types de Mack, motifs et statuts.
+  - `queue` est un argument obligatoire, sans valeur par défaut (B.3).
+- **`diagnostiquer_triangle(triangle)`**
+  - Remplit `facteurs_individuels` et `diagnostics` : résidus, test de corrélation, test calendaire.
+  - Ne dépend pas de la queue.
+  - Lit les facteurs et les σ² par le même calcul interne que `chain_ladder()`, une seule implémentation.
+
+**Conventions** (celles de A.5). Les indices partent de 0. `n` est le nombre de périodes de survenance. `C[i, d]` est observée si i + d ≤ n − 1.
+
+Le facteur `f_d` relie le développement d à d + 1, pour d = 0 … n − 2. Il s'estime sur les lignes de base `B_d = {i : 0 ≤ i ≤ n − 2 − d}`. Ses libellés sont `"0-1"`, `"1-2"`, …
+
+**Sources relues dans la consultation 0b-2** (PDF lus page par page, obtenus sur `casact.org`) :
+
+| Référence | Soutient | Statut |
+|---|---|---|
+| Mack, T., « Distribution-free Calculation of the Standard Error of Chain Ladder Reserve Estimates », *ASTIN Bulletin* 23(2), 1993, p. 213-225 | (1) p. 214 ; f̂ p. 214 ; (2) p. 215 ; (3), σ̂² et σ̂²_{I−1} p. 217 ; th. 3 p. 217 ; décomposition processus / estimation p. 217 ; corollaire p. 220-221 ; tables 1 à 6 p. 221-224 ; limite à l'erreur de spécification p. 224 | **relu le 29/11/2026** (SHA-256 `fdeff441…a1f6faefa6`) |
+| Mack, T., « The Standard Error of Chain Ladder Reserve Estimates: Recursive Calculation and Inclusion of a Tail Factor », *ASTIN Bulletin* 29(2), 1999, p. 361-366 | omission des termes où `C_ik` vaut 0 (p. 362) ; récursion (p. 363-364) ; queue (p. 364) ; tables 1 et 2 (p. 365-366) ; récursion du total (p. 366) | **relu le 29/11/2026** (SHA-256 `14c1fd9a…2f6810297`) |
+| Mack, T., « Measuring the Variability of Chain Ladder Reserve Estimates », *CAS Forum*, printemps 1994, p. 101-182 | triangle RAA (p. 126) ; résidus (p. 125) ; σ², provisions et écarts-types (p. 130) ; annexe G, corrélation (p. 155-161) ; annexe H, effet calendaire (p. 162-168) | **relu le 29/11/2026** (SHA-256 `f20a3d7f…18b918b9823e6908829f9ae8f889f636e1a9da5`) |
+| England et Verrall (2001, 2002) ; Dahms (2021, th. 5.3) : Chain Ladder reproduit par le Poisson surdispersé | — | **non relus**. Le recoupement B.7 est une **mesure**, pas une citation. |
+
+**Coquilles constatées dans les sources** (*mesuré*) :
+- Mack (1993), p. 221 : σ̂²₉/1000 est imprimé « 0.477 ». La formule de la p. 217 donne 0,446616550105353 (soit min(1,15²/0,447 ; 0,447)). La table 3 (80 % pour i = 2) n'est cohérente qu'avec 0,447 : on obtient 79,8 %, contre 82,5 % avec 0,477.
+- Mack (1999), table 2 : Ĉ₂,₉ et Ĉ₄,₉ sont imprimés 4219 et 7698. Le calcul donne 4209,117 et 7688,163 (en milliers). La ligne Ĉ_i,ult de la même table (4420 et 8073 = 1,05 × 4209 et 1,05 × 7688) confirme le calcul.
+
+### B.1 Estimateurs
+
+**Facteurs (Mack 1993, p. 214 ; estimateur E1 ; Q-T10 (a), M890).** Avec `S_d = Σ_{i∈B_d} C[i,d]` :
+
+```
+f_d = Σ_{i∈B_d} C[i,d+1] / S_d        si S_d > 0
+```
+
+Si S_d = 0, f_d n'est pas défini (motif `somme_colonne_nulle`).
+
+Toutes les lignes de base entrent dans la somme, y compris celles où `C[i,d] = 0`. La base de chaque facteur est rendue :
+- `S_d` ;
+- `m_d = #{i ∈ B_d : C[i,d] > 0}` ;
+- `c_d = #{i ∈ B_d : C[i,d] = 0 < C[i,d+1]}`.
+
+**Variances (Mack 1993, p. 217).** Pour d ≤ n − 3, si c_d = 0 et m_d ≥ 2 :
+
+```
+σ²_d = 1/(m_d − 1) · Σ_{i∈B_d, C[i,d]>0} (C[i,d+1] − f_d·C[i,d])² / C[i,d]
+```
+
+- **Statut : résultat exact (non-biais).** Le diviseur m_d − 1 remplace le n − d − 1 de la source dès qu'une ligne de base est nulle. Démonstration, sous (1) à (3) : conditionnellement aux colonnes 0 … d, une ligne nulle vérifie `C[i,d+1] = 0` presque sûrement par (1) et (3), et n'apporte aucun terme. On a donc E[Σ C_i(F_i − f̂)²] = m·σ² − σ² = (m − 1)·σ². Sans ligne nulle, la formule est celle de la source.
+- Si m_d ≤ 1 et d ≤ n − 3 : σ²_d n'est pas défini (motif `variance_non_definie`).
+
+**Dernier terme, d = n − 2 (une seule ligne de base ; Q-T13 (a), M893).** Règle de Mack (1993, p. 217) :
+
+```
+σ²_{n−2} = min(σ⁴_{n−3}/σ²_{n−4} ; σ²_{n−4} ; σ²_{n−3})
+```
+
+- Convention : σ²_{n−2} = 0 si σ²_{n−4} = 0. Le minimum d'un réel positif ou nul (ou de +∞) et de 0 vaut 0. Sans cette convention, 0/0 rendrait NaN.
+- La règle exige n ≥ 4 et σ²_{n−3}, σ²_{n−4} estimés ; sinon motif `extrapolation_impossible`.
+- Seul ce terme est extrapolé. Une colonne intérieure sans variance reste non définie.
+
+**Ultimes et provisions.**
+- Récursion de la source (Mack 1999, p. 361) : `Ĉ[i, n−1−i] = C[i, n−1−i]` puis `Ĉ[i,d+1] = Ĉ[i,d]·f_d`, de gauche à droite (l'ordre fixe les bits). Ensuite `Ĉ_i^ult = Ĉ[i,n−1]·f_ult` et `R_i = Ĉ_i^ult − C[i, n−1−i]`.
+- **Diagonale nulle** (`C[i, n−1−i] = 0`) : Ĉ_i^ult = 0 et R_i = 0, **quels que soient les facteurs**, même non définis. C'est un résultat exact sous la structure multiplicative : f_d > 0 fini (Mack 1993, p. 214). Aucun facteur n'est lu. Signalement non bloquant `diagonale_nulle` : la méthode ne prévoit, par construction, aucun tardif pour cette survenance (recensement, § 3.4 : Bornhuetter-Ferguson pour les survenances récentes).
+- **Total** : `somme_montants(R_0 … R_{n−1})$montant` (F3), seulement si toutes les R_i sont déterminées ; sinon motif `provision_non_determinee`. Le prédicat `non_fini` rend le motif `montant_non_fini` (M844).
+
+**Erreur de prédiction.** Mack (1993), th. 3 et corollaire, calculée par la récursion de Mack (1999, p. 363-364 et 366). Celle-ci ne divise jamais par Ĉ[i,d], qui peut être nul (le terme Ĉ²·σ²/Ĉ s'écrit Ĉ·σ²).
+
+Par survenance, en partant de P = E = 0 sur la diagonale, pour d = n−1−i … n−2 :
+
+```
+P_{d+1} = Ĉ[i,d]·σ²_d + P_d·f_d²
+E_{d+1} = Ĉ[i,d]²·σ²_d / S_d + E_d·f_d²
+```
+
+puis, pour la queue :
+
+```
+P_ult = Ĉ[i,n−1]·σ²_ult + P_{n−1}·f_ult²
+E_ult = Ĉ[i,n−1]²·s²_ult + E_{n−1}·f_ult²
+```
+
+- `ecart_type_i = √(P_ult + E_ult)`. La partie processus vaut √P_ult, la partie estimation √E_ult (Mack 1993, p. 217 : mse = Var(C|D) + (E(C|D) − Ĉ)², E2.25).
+- Un terme dont Ĉ[i,d] = 0 est nul et ne lit pas σ²_d.
+
+Pour le total (covariances comprises, Mack 1999, p. 366, prolongée à la queue), avec `A_d = {i ≥ n−1−d}` et T_0 = 0 :
+
+```
+T_{d+1} = T_d·f_d² + σ²_d·Σ_{A_d} Ĉ[i,d] + (σ²_d/S_d)·(Σ_{A_d} Ĉ[i,d])²
+T_ult   = T_{n−1}·f_ult² + σ²_ult·Σ_i Ĉ[i,n−1] + s²_ult·(Σ_i Ĉ[i,n−1])²
+```
+
+- `ecart_type_total = √T_ult`.
+- Partie processus totale : √(Σ P_i). Partie estimation totale : √(T_ult − Σ P_i).
+
+Identités *mesurées* :
+- Sans queue, la récursion égale le corollaire de Mack (1993, p. 220-221) : sur Taylor-Ashe, 2 447 094,86083466 contre 2 447 094,86083467, écart relatif 1,9e-16.
+- La décomposition égale `Mack.ProcessRisk`, `Mack.ParameterRisk`, `Total.ProcessRisk` et `Total.ParameterRisk` de `ChainLadder` à 2,3e-14 près (Taylor-Ashe et RAA).
+
+**Ce que l'écart-type mesure (E2.25).** L'erreur d'estimation plus l'aléa de processus, sous le modèle de Mack. Il ne mesure ni l'erreur de modèle (Mack 1993, p. 224 : « not the specification error ») ni une erreur de simulation (il n'y a pas de simulation).
+
+### B.2 Cellule nulle suivie d'une cellule positive (Q-T10 (a), M890)
+
+Une cellule `C[i,d] = 0 < C[i,d+1]` est un événement de probabilité nulle sous le modèle de Mack. Par (1), E(C[i,d+1] | C[i,d] = 0) = 0 ; par (3), sa variance est σ²·0 = 0. C'est un **résultat exact** : le modèle est contredit par les données.
+
+Le terme correspondant de σ²_d vaut (C[i,d+1] − 0)²/0 = +∞.
+
+Règle :
+- (i) Le facteur reste l'estimateur E1 de Mack (1993, p. 214). Il est reproduit par le Poisson surdispersé (B.7), modèle que cette cellule ne contredit pas.
+- (ii) **L'écart-type de Mack de toutes les survenances et le total sont non déterminés** (motif `hypothese_mack_contredite`, cellules listées).
+- (iii) Les cellules sont rendues comme diagnostic (B.6).
+
+**Deux lectures de la source, tranchées par le mainteneur (M890).**
+- Mack (1993, p. 214) écrit f̂ = Σ C_{j,k+1}/Σ C_{jk}, sans exception (E1, retenue).
+- Mack (1999, p. 362) dit, pour α quelconque : « in case C_ik^α = 0, the corresponding two summands should be omitted » (E2 : la ligne sort du numérateur et du dénominateur ; écartée).
+
+Effet mesuré :
+
+| Triangle | E1 | E2 |
+|---|---|---|
+| J2 (tronqué en tête) | f₀ = 3, provision 2 | f₀ = 1, provision 0 |
+| Cas construit T3 (ci-dessous) | f₀ = 2, provision 3 | f₀ = 1,5, provision 1,5 |
+
+T3 :
+```
+0 2 2
+4 6
+3
+```
+
+E1 seule égale `glm` (B.7, écart de 1,5e-16 sur T3).
+
+### B.3 Facteur de queue (Q-T12 (a), M892)
+
+**Argument.** `queue = list(facteur, ecart_type_estimation, sigma)`, notés f_ult, s_ult et σ_ult (Mack 1999, p. 364).
+- Les trois éléments sont obligatoires, sans valeur par défaut.
+- Contraintes : f_ult fini > 0 ; s_ult ≥ 0 ; σ_ult ≥ 0, finis.
+- Toute autre valeur est une erreur interne : la validation du plan relève de B3b, qui pourra restreindre f_ult ≥ 1 pour `nombres`.
+- σ_ult est déclaré directement. Mack le déduit de s.e.(F_{3,ult})·√Ĉ_{3,n} = 71,0 (p. 365).
+
+**Effet sur les ultimes.**
+- Ĉ_i^ult = Ĉ[i,n−1]·f_ult pour toute survenance, y compris entièrement développée : son ultime vaut sa dernière diagonale × f_ult (critère 5 de #247).
+- *Mesuré* sur V1 tronqué avec la queue (1,02 ; 0,01 ; 0,2) : survenance 2017, ultime 1,02, provision 0,02.
+
+**Effet sur l'erreur.** Termes de queue de B.1.
+- Déclarer s_ult = σ_ult = 0 est l'**exclusion déclarée** de l'incertitude de la queue : l'écart-type est celui de Mack (1993) multiplié par f_ult.
+- Avec f_ult = 1 et des écarts nuls, on retrouve exactement Mack (1993) : *mesuré* identique.
+- **Statut de la queue et de ses deux écarts-types : jugement d'expert** (Mack 1999, p. 362 : « the final tail factor is the result of the personal assessment »). Recensement, Q11.
+
+### B.4 Diagonale partielle (Q-T14 (a), M894)
+
+Si `arrete_fin_de_periode = FALSE`, la dernière diagonale est observée à un âge plus court que les autres cellules de sa colonne. Elle biaise le dernier facteur de chaque colonne et la projection.
+
+Règle :
+- Chain Ladder, l'écart-type, les résidus et les deux tests rendent le motif **`diagonale_partielle`**, sans calcul.
+- `facteurs_individuels` est rendu ; les cellules dont le numérateur est sur la dernière diagonale (i + d + 1 = n − 1) portent la cause `diagonale_partielle`.
+- Le triangle reconstitué reste rendu (A.3, exact).
+
+Cas : C2, C4, et K à 2025-01-01.
+
+### B.5 Liste fermée des cas dégénérés et motifs (Q-T11 (a), M891)
+
+Chaque grandeur non déterminée vaut `NA_real_` et porte **exactement un** motif. Jamais `NaN`, jamais `Inf`, jamais un facteur de 1 d'office (F4).
+
+`motifs` est un `data.frame` (`motif`, `grandeur`, `portee` ∈ {`triangle`, `colonne`, `survenance`, `cellule`}, `elements` : libellés en tri radix). Les signalements sont à part et ne bloquent rien.
+
+| # | Motif | Condition | Grandeurs touchées |
+|---|---|---|---|
+| 1 | `triangle_non_determine` | statut `non_determine` (A.7) | tout |
+| 2 | `diagonale_partielle` | B.4 | méthode, résidus, tests |
+| 3 | `somme_colonne_nulle` | S_d = 0 | f_d, σ²_d |
+| 4 | `facteur_non_defini` | survenance à diagonale > 0 dont la projection lit un f_d non défini | ultime, provision, écart-type de la survenance |
+| 5 | `provision_non_determinee` | une survenance en 4 | provision totale |
+| 6 | `montant_non_fini` | `somme_montants()$non_fini` | provision totale |
+| 7 | `hypothese_mack_contredite` | une cellule (B.2) | tous les écarts-types et le total |
+| 8 | `variance_non_definie` | m_d ≤ 1 pour d ≤ n − 3, lu par une survenance avec Ĉ[i,d] > 0 | écart-type de la survenance, total |
+| 9 | `extrapolation_impossible` | σ²_{n−2} non extrapolable (n < 4, ou σ²_{n−3} ou σ²_{n−4} non estimé), lu par une survenance avec Ĉ > 0 | idem |
+| 10 | `ecart_type_non_determine` | un écart-type de survenance non déterminé | écart-type total |
+| 11 | `diagnostic_triangle_trop_court` | n < 4 (corrélation), n < 3 (calendaire) | test |
+| 12 | `aucune_paire_informative` | aucun T_d défini (B.6) | test de corrélation |
+| 13 | `aucune_diagonale_informative` | aucune diagonale avec L + S ≥ 2, ou variance totale nulle | test calendaire |
+
+Signalements :
+- `diagonale_nulle` (B.1) ;
+- `facteur_sur_une_survenance` (m_d = 1 : le facteur est un seul rapport observé, sa variance n'est pas estimable).
+
+Il n'y a **pas de seuil de volume** : « Aucun seuil de volume : la puissance se mesure » (recensement, § 3.4 ; E2.3). Le volume de chaque facteur est rendu par (S_d, m_d, c_d).
+
+Triangle à une survenance (n = 1) : défini. L'ultime vaut C × f_ult ; l'erreur ne comprend que les termes de queue.
+
+**Effet de la règle de lecture.** Une survenance à diagonale nulle, ou entièrement développée, ne lit aucun f_d ni σ²_d. *Mesuré* sur C1 tronqué (2 × 2) : écarts-types 0 bien que `extrapolation_impossible` s'applique à σ²₀.
+
+**Survenances de tête sans unité (M891).** Le motif est strict dans #247 : aucune troncature automatique ; le remède du poste est renvoyé à B3b.
+
+**Motifs mesurés sur les triangles de la partie A** (annuels, maille `ensemble`, queue (1, 0, 0) ; même résultat sous E1 et E2 pour les facteurs non définis). Les numéros de motifs sont ceux du tableau ci-dessus.
+
+| Triangle | Facteurs non définis (3) | Survenances en 4 | `diagonale_nulle` | Cellules B.2 (7) | Autres |
+|---|---|---|---|---|---|
+| J1 = J3 | `5-6`, `6-7` (base : 2018, 2019 nulles) | 2020, 2021, 2024 | 2018, 2019, 2022, 2023, 2025 | (2020, `0-1`) | f₀ = 2 (S₀ = 2, m₀ = 2) ; `4-5` : m = 1, motif 8 |
+| J2 = J4 | `4-5`, `5-6` | 2020, 2021, 2024 | 2018, 2019, 2022, 2023 | (2020, `0-1`) | f₀ = 3 (S₀ = 1, m₀ = 1) : `facteur_sur_une_survenance` |
+| C1 = C3 | `1-2` à `7-8` | 2024 | 8 lignes | aucune | f₀ = 1 (m₀ = 1) |
+| C2 = C4 | — | — | — | — | motif 2 seul |
+| V1 | `8-9` (base : 2016 seule, nulle) | 2017 à 2025 (9) | 2016 | aucune | σ²₀ = 0,0942028985507247 ; σ²₁ à σ²₆ = 0 ; `7-8` : m = 1, motif 8 |
+| V2 | `7-8` | 2017 à 2024 (8) | 2016 | aucune | σ²₀ = 0,101851851851852 ; `6-7` : motif 8 |
+| K (2025-12-31) | `2-3` à `7-8` | 2023, 2024 | 7 lignes | (2023, `0-1`) | f₀ = 2, f₁ = 1 (E1) ; f₀ = 1,4 sous E2 |
+| K (2024-12-31) | `0-1` à `6-7` | 2023, 2024 | 6 lignes | (2023, `0-1`) | — |
+| K (2025-01-01) | — | — | — | — | motif 2 seul |
+
+En trimestriel et en mensuel (V1, depuis le placement de A.12.2), *mesuré* :
+
+| | n | Têtes vides | Facteurs non définis | Cellules B.2 | Variances intérieures non définies | Survenances en 4 | `diagonale_nulle` |
+|---|---|---|---|---|---|---|---|
+| Trimestriel | 40 | 4 | 4 (d = 35 à 38) | 5 (colonne `0-1`) | 5 (d = 30 à 34) | 23 | 17 |
+| Mensuel | 120 | 12 | 12 (d = 107 à 118) | 19 (colonnes d = 0, 1, 5) | 15 | 26 | 94 |
+
+**Constat** : sur les dix couples, aux trois périodes, chaque facteur non défini vient des survenances de tête sans unité. Une fois ces lignes retirées, aucun facteur n'est non défini (*mesuré*), sauf K à 2024-12-31 : la ligne 2023 vaut `0 3`, donc S₀ = 0.
+
+### B.6 Diagnostics (définitions et statuts ; Q-T15 (a), M895 ; Q-T17 (a), M897)
+
+| Diagnostic | Définition | Loi de référence | Statut |
+|---|---|---|---|
+| **Facteurs individuels** | `F[i,d] = C[i,d+1]/C[i,d]` si C[i,d] > 0 ; causes par cellule : `observe`, `non_observe`, `base_nulle` (0 → 0), `base_nulle_puis_positive` (0 → > 0), `diagonale_partielle` | aucune | résultat exact |
+| **Résidus** | `r[i,d] = (C[i,d+1] − f_d·C[i,d]) / √C[i,d]` (Mack 1994, p. 125, « Plot 1 ») ; résidu standardisé r/σ_d si σ²_d est estimé et > 0. Causes : celles de F, plus `facteur_non_defini`, `variance_nulle`, `variance_non_definie` | aucune : diagnostic graphique, pas un test | résultat exact |
+| **Corrélation des facteurs successifs** (Mack 1994, annexe G, p. 155-161) | Pour d = 1 … n − 3 (k = d + 1 de la source) : paires i ≤ n − 2 − d où F[i,d−1] et F[i,d] sont définis (m paires), rangs moyens, T_d = corrélation de Pearson des rangs (égale à (G4) sans ex aequo). T_d est défini si m ≥ 2 et si aucun des deux vecteurs de rangs n'est constant. Poids m − 1. `T = Σ(m−1)T_d / Σ(m−1)`, `Var(T) = 1/Σ(m−1)` (égal à (G5) et (G6) sans ex aequo). Rendus : T, Var(T), u = T/√Var(T), bornes ±z₀,₇₅·√Var(T) au niveau nominal de 50 % de la source | sous H₀ (indépendance par permutation), E(T_d) = 0 et Var(T_d) = 1/(m − 1) exactement pour la corrélation de Pearson de deux vecteurs fixés dont l'un est permuté, avec ou sans ex aequo ; T supposé normal (p. 159) | **asymptotique**. La source parle de test « approximatif », d'indépendance plutôt que de non-corrélation, et de normalité de T_k pour I − k ≥ 10. Fausse alarme nominale 50 % (choix de Mack). Mack arrondit z₀,₇₅ à 0,67 ; l'outil prend le quantile exact. |
+| **Effet calendaire** (Mack 1994, annexe H, p. 162-168) | Colonnes d = 0 … n − 3 (la colonne n − 2, à un élément, est éliminée comme chez Mack) : facteurs définis, médiane ; L = strictement au-dessus, S = strictement au-dessous, égaux à la médiane éliminés (généralise l'élimination de l'élément médian d'un effectif impair). Diagonale t = i + d + 1 (j de la source) retenue si L_t + S_t ≥ 2. Z_t = min(L_t, S_t), Z = ΣZ_t, E et Var par sommation exacte de la loi binomiale (N_t, ½) (égales à (H1) et (H2)). Rendus : Z, E(Z), Var(Z), u = (Z − E)/√Var, bornes E ± z₀,₉₇₅·√Var | binomiale (½) par diagonale, normalité de Z (p. 165-166) | **asymptotique**. Approximation de la loi nulle : les étiquettes d'une colonne sont exactement moitié-moitié, d'où « (almost) uncorrelated » (p. 165). Cette approximation est dégradée par les ex aequo. Fausse alarme nominale 5 % ; Mack arrondit z₀,₉₇₅ à 2 ; l'outil prend le quantile exact. |
+
+L'outil rend les statistiques et leurs bornes. Il ne rend **aucun verdict** de suffisance.
+
+**Changement de gestion** (M897) : non retenu dans #247.
+- Il lirait `contrats.gestionnaire` et `contrats.date_debut_gestion` (dictionnaire, § 8, ligne des tardifs). Ces colonnes ne sont ni dans `LECTURES_TRIANGLE` (A.10) ni dans l'objet : #247 ne lit que l'objet.
+- Le test calendaire en est le diagnostic générique (Mack 1994, p. 162 : « major changes in claims handling »). La segmentation par `gestionnaire` existe déjà (A.9).
+- Renvoyé à 0b-3, point (vi), et à B3b.
+
+**Diagnostics mesurés** :
+
+| Triangle | Corrélation | Calendaire |
+|---|---|---|
+| V1, V2, K, J1, C1 (annuels) | `aucune_paire_informative` | `aucune_diagonale_informative` |
+| V1 trimestriel | T = 0,53748384988657, Var = 1/15 (une paire de colonnes, 16 paires) | `aucune_diagonale_informative` |
+| V1 mensuel | T = −0,0454545454545455, Var = 1/22 | `aucune_diagonale_informative` |
+| Taylor-Ashe | T = −0,163605442176871, Var = 1/28 | Z = 12, E = 12,5, Var = 3,345703125 |
+| RAA | voir B.10 | voir B.10 |
+
+Sur les triangles de nombres, les deux tests sont presque toujours non informatifs. C'est un résultat, pas un défaut.
+
+### B.7 Recoupement en CI par `stats::glm(family = quasipoisson)` (Q-T18 (a), M898)
+
+**Ce qui est recoupé.** Les provisions par survenance et la provision totale de Chain Ladder E1 (donc les ultimes), avec la queue (1, 0, 0). Il ne recoupe ni les σ² ni l'écart-type de Mack : le paramètre de dispersion du Poisson surdispersé n'est pas σ².
+
+**Montage.**
+- Incréments observés.
+- **Lignes et colonnes de total observé nul retirées** de l'ajustement, leurs incréments futurs valant 0. C'est un résultat exact : le maximum de vraisemblance du paramètre de ligne ou de colonne est à la frontière (0), où les cellules nulles n'apportent rien. Chain Ladder E1 donne alors un facteur exactement 1 (colonne sans incrément), ou un ultime 0 (ligne nulle).
+- Formule `y ~ factor(i) + factor(j)`, avec `glm.control(epsilon = 1e-12, maxit = 100)`.
+- Applicable seulement si Chain Ladder est déterminé pour toute survenance et si aucun incrément n'est négatif. Le Poisson surdispersé refuse un incrément négatif : « negative values not allowed for the 'quasiPoisson' family », *mesuré* ; RAA en a un en (2, 7).
+
+**Tolérance.** Mixte, ε = 1e-10 : celle de l'ADR 0011, point 8. Aucun autre seuil n'est demandé, donc pas d'annotation de l'ADR.
+- **Statut : seuil déclaré, jugement d'expert.**
+- *Mesuré* : écart mixte maximal par survenance de 1,07e-14 (Mortgage) avec ε_glm = 1e-12. Avec l'ε par défaut (1e-8), l'écart atteint 5,02e-9 (Mortgage) et 1,5e-10 (Taylor-Ashe) : le seuil serait franchi. L'`epsilon` fait donc partie de la déclaration du test.
+- Itérations : 4 à 8 ; convergence atteinte ; aucun avertissement sous `options(warn = 2)`.
+
+**Triangles du recoupement** (tous *mesurés*) :
+
+| Triangle | Écart mixte maximal |
+|---|---|
+| Taylor-Ashe | 3,8e-15 |
+| V1 tronqué | 5,6e-17 |
+| J2 tronqué (provision 2) | 0 |
+| T3 (cellule B.2) | 1,5e-16 |
+
+E2 ne passerait pas sur J2 et T3.
+
+### B.8 Statut de chaque grandeur (F6 : fixé ici, jamais déduit par le code ; Q-T16 (a), M896)
+
+Codes de `STATUTS_RESULTAT_B2`, étendus à la liste d'E2.25.
+
+| Grandeur | Statut |
+|---|---|
+| `facteurs_retenus`, base (S_d, m_d, c_d) | `exact` |
+| σ²_d estimés | `exact` (valeur de l'estimateur sans biais) |
+| σ²_{n−2} extrapolé | `jugement_expert` (règle d'extrapolation, Mack 1993, p. 217 : « for instance ») |
+| `ultimes`, `provision` par survenance, `provision_totale` | `exact` (calcul de l'estimateur sous la queue déclarée ; recensement, § 3.4 : « Montant exact (estimateur) ») |
+| `queue` (f_ult, s_ult, σ_ult) | `jugement_expert` |
+| `ecart_type` (survenance, total, parts processus et estimation) | `approximation_numerique`, qualifiée « approximation sous le modèle de Mack » (E2.15 ; Mack 1993, p. 219 : S_k² remplacé par E(S_k²∣B_k)) |
+| facteurs individuels, résidus | `exact` |
+| tests de corrélation et calendaire (statistique, moments, bornes) | `asymptotique` |
+
+### B.9 Contre-vérification hors CI : `tests/contre_verification/b3_chainladder.R` (M898)
+
+**Triangles publiés retenus.** Valeurs lues sur la source ; leur saisie est `identical()` aux jeux de `ChainLadder` 0.2.21, *mesuré*.
+
+1. **RAA**, Mack (1994), p. 126 : triangle principal. Tout est publié : facteurs, σ² (p. 130), provisions et écarts-types (p. 130), tests G et H (p. 160-161, 167).
+2. **Taylor-Ashe**, Mack (1993), table 1, p. 221 ; résultats publiés tables 2 et 3.
+3. **Mortgage** (Sanders 1990), Mack (1993), table 4, p. 223, tables 5 et 6 ; **queue** de Mack (1999), tables 1 et 2 : f_ult = 1,05, s_ult = 0,02, σ_ult = 71,0.
+
+**Plan du script** (même forme que `b2_lifecontingencies.R`) :
+- Lancé à la main, sur ordre du mainteneur. Imprime la version de R, la version de `ChainLadder` et la date. Refuse de tourner sans le package.
+- `MackChainLadder(T, est.sigma = "Mack")`, avec `alpha = 1`, poids 1, sans queue : le défaut de `ChainLadder` est `"log-linear"`, qu'il faut écarter.
+- Imprime à 15 chiffres : f, σ², ultimes, IBNR, `Mack.S.E`, `Mack.ProcessRisk`, `Mack.ParameterRisk` (dernière colonne), `Total.Mack.S.E`, et dernières valeurs de `Total.ProcessRisk` et `Total.ParameterRisk`.
+- Mortgage avec `tail = 1.05, tail.se = 0.02, tail.sigma = 71`.
+- `dfCorTest()` et `cyEffTest()` sur RAA et Taylor-Ashe. Comparer T, Var, Z, E et Var, **pas** `Range` : `cyEffTest` prend 1,96 (8,97 ; 16,78), là où Mack prend 2 (8,886 ; 16,864).
+- Imprime les valeurs publiées arrondies et vérifie l'arrondi. Les coquilles de B.0 sont signalées dans l'en-tête.
+- Les valeurs imprimées sont écrites en dur dans `tests/unitaires/triangle.R`, avec versions et date, et comparées à 1e-10 mixte.
+
+**Installation constatée sous R 4.3.3.**
+- `ChainLadder` 0.2.21 exige `Deriv` pris dans l'archive CRAN (4.1.6) : la version courante exige R ≥ 4.5. Il faut aussi `gfortran`, une BLAS et les paquets recommandés (`Matrix` 1.6.5, `MASS` 7.3-60.0.1).
+- 91 dépendances récursives, **dont aucune n'est `rJava`** (*mesuré*).
+- `ChainLadder` échoue sur un triangle à cellule nulle (« NA/NaN/Inf in 'x' » sur V1, K, J1). Sur V1 tronqué, il rend des σ² de 1e-31 au lieu de 0. Avec une queue, il échoue (`tail_SE`, « NA/NaN/Inf in 'y' »). `cyEffTest` rend Z = 0, intervalle (0 ; 0) et « FALSE » sur T3, ce qui est un repli. Il ne sert donc qu'aux triangles publiés.
+
+**Accord mesuré entre l'implémentation indépendante de la consultation et `ChainLadder`** (écarts relatifs maximaux) :
+
+| | f | σ² | provisions | écarts-types | total |
+|---|---|---|---|---|---|
+| Taylor-Ashe | 5,6e-16 | 2,1e-14 | 3,4e-15 | 1,0e-14 | 0 |
+| RAA | 3,3e-16 | 4,7e-14 | 5,9e-15 | 2,3e-14 | 7,8e-16 |
+| Mortgage | 2,2e-16 | 2,2e-14 | 1,0e-14 | 1,1e-14 | 7,8e-16 |
+| Mortgage avec queue | — | — | ultimes 7,8e-16 | 2,3e-15 | identique : 4 053 667,66802943 |
+
+### B.10 Cas à valeurs en dur (R 4.3.3, implémentation indépendante, à 1e-10 mixte)
+
+**P1 — RAA** (Mack 1994, p. 130 ; publié entre parenthèses).
+- f = 2,99935865133538 ; 1,62352275375345 ; 1,27088811503565 ; 1,17167463308837 ; 1,11338488620646 ; 1,04193463791101 ; 1,03326355378938 ; 1,01693648100756 ; 1,00921658986175.
+- σ² = 27883,4793940436 (27883) ; 1108,52628613301 (1109) ; 691,442784577115 ; 61,2299953904417 ; 119,439053990895 ; 40,8198626850883 ; 1,34342546562452 ; 7,88320371458798 ; extrapolé 1,34342546562452 (1,34).
+- Provisions = 0 ; 153,953917050691 (154) ; 617,37092381492 ; 1636,1421634209 ; 2746,73634342221 ; 3649,10318399638 ; 5435,30259029518 ; 10907,1925095074 ; 10649,9841007021 ; 16339,4425290004 ; total 52135,2282612102 (52135).
+- Écarts-types = 0 ; 206,220059401115 (206) ; 623,376672631966 ; 747,175225081493 ; 1469,45714958943 ; 2001,85693093185 ; 2209,24209364208 ; 5357,86929769708 ; 6333,16586573636 ; 24566,2879109896 (24566) ; total 26909,0111556437 (26909).
+- Parts totales : processus 24919,9622312918 ; estimation 10153,3424922803.
+- Corrélation : T_d = 4/21, −9/28, 3/7, −1/5, 2/5, −1/2, 1 (p. 161) ; T = 0,0695578231292517 (0,070) ; Var = 1/28 ; borne à 50 % : 0,127466 (0,127).
+- Calendaire : table de la p. 167 reproduite ligne à ligne ; Z = 14, E = 12,875, Var = 3,978515625.
+
+**P2 — Taylor-Ashe** (Mack 1993, tables 2 et 3).
+- Total 18 680 855,6119243 (18681 en milliers) ; écart-type total 2 447 094,86083466 (13 %) ; ligne 2 : 94 633,81 (95), 79,8 % (80 %).
+- σ² : 160280,327480487 … dernier terme 446,616550105353 (coquille de la source, B.0).
+
+**P3 — Mortgage**, sans queue (tables 5 et 6) puis avec queue (Mack 1999, table 2).
+- Sans queue : total 14 546 730,1444695 (14547) ; écart-type total 3 728 870,2412578 (26 %).
+- Avec queue (1,05 ; 0,02 ; 71) :
+  - ultimes 2 047 610,25 (2048) … 1 742 908,45530805 (1743), somme 48 905 312,55 (48906) ;
+  - écarts-types 106 544,089978797 (107) ; 179 976,576653969 ; 249 707,56670618 ; 417 857,027862768 ; 670 156,028528584 ; 1 127 984,06052938 ; 1 377 496,23367859 ; 1 901 740,29102647 ; 2 293 436,80863921 (2293) ;
+  - total 4 053 667,66802943 (4054).
+- Ligne 1 entièrement développée : ultime = 1 950 105 × 1,05.
+
+**P4 — V1** (A.12.1, 2025-12-31, queue (1, 0, 0)) : motifs de B.5. Ligne 2016 : ultime 0, signalement `diagonale_nulle`. Lignes 2017 à 2025 : `facteur_non_defini` (`8-9`). Total : `provision_non_determinee`. Tests : B.6.
+
+**P5 — V1 sans sa ligne 2016** (objet construit à partir d'une matrice).
+- Queue (1, 0, 0) : f₀ = 25/23 = 1,08695652173913, f₁ à f₇ = 1 ; σ²₀ = 0,0942028985507247, σ²₁ à σ²₆ = 0, σ²₇ extrapolé 0 (convention B.1) ; provision 2025 = 0,434782608695652, autres 0 ; total `identical()` à la somme commune ; écart-type 2025 = total = 0,757237708847138.
+- Queue (1,02 ; 0,01 ; 0,2) :
+  - ultimes 1,02 ; 1,02 ; 4,08 ; 3,06 ; 5,1 ; 3,06 ; 3,06 ; 5,1 ; 5,54347826086957 ;
+  - provision totale 1,04347826086956 ;
+  - écarts-types 0,200249843945008 ; 0,200249843945008 ; 0,401995024844836 ; 0,347706773014274 ; 0,45 ; 0,347706773014274 ; 0,347706773014274 ; 0,45 ; 0,903836080124792 ;
+  - écart-type total 1,380794544014.
+- V2 sans 2016 : provision 0,555555555555555, écart-type 0,806672278319426.
+
+**P6 — K** (A.12.3).
+- À 2025-12-31 : f₀ = 2, f₁ = 1 (E1 ; E2 donnerait 1,4) ; facteurs `2-3` à `7-8` en `somme_colonne_nulle` ; 2023 et 2024 en `facteur_non_defini` ; cellule (2023, `0-1`) en `hypothese_mack_contredite`.
+- À 2024-12-31 : tous les facteurs non définis.
+- À 2025-01-01 : `diagonale_partielle`.
+- Tronqué en tête (3 × 3) : provisions 0, 0, 0 ; écart-type `hypothese_mack_contredite`.
+
+**P7 — J2 tronqué** (2020-2024).
+- E1 : f₀ = 3, provision 2024 = 2, total 2, écart-type `hypothese_mack_contredite`, signalement `facteur_sur_une_survenance` (S₀ = 1).
+- E2 témoin : 0.
+
+**P8 — T3** : provisions 0, 0, 3 (E1) ; `glm` identique.
+
+**P9 — Effet nul sur l'objet retourné** : les dix couples restent `identical()` hors `fiche$empreintes$code` (F1). Aucune régénération.
+
+### B.11 Textes
+
+Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. `regulatory` est sans objet pour #247.
+
+### B.12 Renvois et écarts
+
+- **0b-3 et #248**
+  - Survenances de tête sans unité (M891) : remède du poste à décider en B3b. Effet mesuré de la troncature : V1 0,4348, V2 0,5556, J2 2, autres 0, K à 2024-12-31 toujours non déterminé.
+  - Les cellules B.2 sont structurelles dans les triangles de nombres : l'erreur analytique du Poisson surdispersé (England et Verrall, non relus) serait à recenser.
+  - Le changement de gestion est au point (vi).
+- **ADR 0010, point 8 (P5)** : champs ajoutés, à annoter en fin de branche. Dans `methodes$chain_ladder` : `base_facteurs`, `sigma2` et leur origine, `queue`, parts processus et estimation, `provision_totale`, `ecart_type_total`, `motifs`, `signalements`, `statuts`. Clé `chain_ladder` : la correspondance avec `chain_ladder_nombres` du catalogue relève de B3b.
+- **Constat 9 du plan** (`docs/feuille-de-route.md`, § 1.25), à amender : ses ordres de grandeur supposent la troncature ou un facteur de 1 d'office (B.5).
+
 ## Historique
 
 | Version | Date | Objet |
 |---|---|---|
 | `1.0.0` | 29/11/2026 | Partie A (reconstitution du triangle des nombres, #246), consultation 0b-1 d'`actuary-approfondi` ; visa 0d-1 du mainteneur (M881 à M889) ; versée par la session. |
+| `1.1.0` | 29/11/2026 | Partie B (Chain Ladder, écart-type de Mack et diagnostics, #247), consultation 0b-2 d'`actuary-approfondi` ; visa 0d-2 du mainteneur (M890 à M898) ; versée par la session. |
