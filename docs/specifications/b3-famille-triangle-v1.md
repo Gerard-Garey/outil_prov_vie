@@ -6,7 +6,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 29/11/2026 (visa 0d-2, M890 à M898)**, option (a) aux neuf points Q-T10 à Q-T18 ; texte d'actuary-approfondi (consultation 0b-2, sur `7e661c8`), versé par la session avant le code de #247.*
 >
-> *Version `1.1.2` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; voir l'historique).*
+> *Version `1.1.3` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; `1.1.3`, décision M912 ; voir l'historique).*
 
 ## A. Reconstitution du triangle des nombres (#246 ; M874, M875, M878 ; contraintes F1 à F6)
 
@@ -162,7 +162,7 @@ Toutes les causes sont rassemblées dans `motifs`, chacune avec son nombre et le
 | Motif | Cause | Portée |
 |---|---|---|
 | motif du refus (`D10a`, `refus_induit`, `vue_empechee`, `type_incompatible`, …) | Refus de portée table ou colonne (A.6, point 1) | maille |
-| `garantie_non_determinee` | Dossier dont la garantie souscrite n'est pas retenue (A.6, point 3) ; garantie souscrite dont `code_garantie` est refusé en portée ligne et qu'un dossier retenu vise | maille |
+| `garantie_non_determinee` | Dossier dont la garantie souscrite n'est pas retenue (A.6, point 3) ; garantie souscrite dont `code_garantie` est refusé en portée ligne et qu'un dossier retenu, non exclu pour la famille `triangle` (cascade comprise), vise : seules les unités possibles comptent (*erratum 1.1.3*, M912) | maille |
 | `visibilite_non_determinee` | Ligne de `sinistres` ou de `dossiers` dont la visibilité à l'arrêté est non déterminée : la vue ne permet pas de savoir s'il s'agit d'une unité (lecture existentielle de Kleene). *Erratum 1.1.1* : toute ligne, quelle que soit sa garantie ou son exclusion pour la famille par un autre défaut ; la vue masque la garantie et la nature d'une ligne non retenue (`valeurs_vue()`), et la règle (iii) de `postes_a_arreter()` arrête de toute façon le poste qui lit `sinistres` | maille |
 | motif du refus de portée ligne | Valeur refusée sur une colonne lue d'une unité (`nature_sinistre`, `date_survenance`, `date_declaration`, `date_saisie`, `date_ouverture`) | segment de l'unité |
 | `survenance_non_determinee` | `date_survenance` à `NA` dans la vue (D02a sous `H`, relations R8 et R9) | segment de l'unité |
@@ -779,3 +779,4 @@ Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. 
 | `1.1.0` | 29/11/2026 | Partie B (Chain Ladder, écart-type de Mack et diagnostics, #247), consultation 0b-2 d'`actuary-approfondi` ; visa 0d-2 du mainteneur (M890 à M898) ; versée par la session. |
 | `1.1.1` | 29/11/2026 | Erratum de la partie A, avis d'`actuary-approfondi` sur les neuf questions de fond de `coder` (#246) et décisions M909 à M911 : § A.5 (`hors_fenetre` à `NULL` pour un objet `non_determine` ; `print` et `format`, M911) ; § A.7 (causes cumulées ; aucune cause tirée d'une valeur refusée, dont `developpement_negatif` ; portée de `visibilite_non_determinee` ; unité hors fenêtre, M910) ; § A.8, D02a (R9, non R10, masque les deux dates de SIK7) ; versé par la session. |
 | `1.1.2` | 29/11/2026 | Erratum de la partie A, questions C1 et C5 de l'audit de #246, avis d'`actuary-approfondi` : § A.5 (maille segmentée sans unité possible) ; § A.9 (segments présents parmi les unités possibles) ; aucun changement de comportement visé ; versé par la session. |
+| `1.1.3` | 29/11/2026 | Erratum de la partie A, doute de `coder` sur la reprise de #246, avis d'`actuary`, décision M912 : § A.7, ligne `garantie_non_determinee` (un dossier exclu pour la famille `triangle` ne compte pas : « dossier retenu » se lisait de deux façons) ; aucun effet sur un statut, une provision ni un verdict ; versé par la session. |
