@@ -12,6 +12,10 @@
 >
 > *Annotation du 19 novembre 2026 (session principale, #32, sans modification de méthode) : portée de l'art. 143-3 du règlement ANC 2015-11 corrigée au § 3.5, paragraphe « Textes. » (lecture A, M501 ; lecture de `regulatory` du 18 novembre 2026 sur le recueil ANC 2025, contrôlée le 19 novembre 2026) ; le reste du document est inchangé depuis son visa (M131).*
 >
+> *Révision 5 du 29 novembre 2026 (actuary-approfondi, consultation 0b-3 de la branche `claude/triangles-tardifs`, PR #245, issue #248 ; mesures sur `2a31797`) : complément du recensement des tardifs du capital décès (§ 3.4 bis, § 6, § 8.5, § 12), annoncé au visa M131. Ce qui est visé n'est pas réécrit. **Visée par le mainteneur le 29/11/2026 (visa 0d-3, M899 à M907)**, option (a) aux neuf points Q-R1 à Q-R9 ; versée par la session. Résultats modifiés : aucun (document) ; les changements de résultats annoncés (§ 3.4 bis, « Effet attendu ») relèvent de B3b, sous visa.*
+>
+> *Note : la spécification de B2 (§ 1.1, M247) annonçait une « révision 5 » pour l'alternative de P1. Elle n'a jamais été versée dans ce document : le tableau du § 3.1 ne porte pas `capital_dossier_reglement`, alors que `postes.csv` la porte. Le numéro est repris ici ; le report du § 3.1 reste à faire.*
+>
 > *Statut : **visé par le mainteneur le 8 novembre 2026** (E2.16, M131) ; les branches B2 (capital décès), B3 (tardifs) et B4 (rentes) en partent. Le recensement des tardifs sera complété en B3 (`docs/feuille-de-route.md`, § 2, ligne B3).*
 >
 > *Résultats modifiés : aucun (aucun code).*
@@ -82,6 +86,8 @@ Il propose aussi les lignes du catalogue des configurations de garanties de la v
 - modèles individuels de délais ;
 - copules entre conjoints ;
 - provision pour risques croissants (PRC) sur la temporaire décès, exclue par le texte : R343-7, 5° (vérifié) ; item (2) de la branche `claude/prc` retiré (D5 décidée).
+
+P4 : complété par la révision 5 (§ 3.4 bis, § 6, § 8.5).
 
 ## 2. Données d'entrée du recensement
 
@@ -262,6 +268,160 @@ Tous sont vérifiés (`regulatory`, 07/11), sauf le décret de taux des institut
 
 **Tables.** `mortalite_attendue` ; série TME (revalorisation) ; courbe des taux sans risque (meilleure estimation).
 
+### 3.4 bis — Complément du 29 novembre 2026 (révision 5, #248 ; visa 0d-3, M899 à M907)
+
+**Sources.**
+- Spécification de B3, parties A et B (M881 à M898).
+- Recensement, § 3.4, § 4, § 6, § 7, § 12.
+- E2.15, E2.16, E2.23, E2.25 ; plan de B3, P6 ; ADR 0005, 0010, 0011 (point 22).
+- Dictionnaire, § 8 (ligne « Capital décès : tardifs »).
+- `R/simulation.R` (vérité). Les mesures sont celles de la consultation 0b-3, citées dans son rapport (scripts hors dépôt, `provie` installé depuis `git archive 2a31797`).
+
+**(i) Méthode déclarée par poste ou par plage de survenances (Q-R3 (a), M901).**
+- En B3b, la méthode de la composante `nombre` est déclarée **par poste** : `chain_ladder_nombres` pour toutes les survenances.
+- En B3c, une méthode composée s'ajoute au catalogue : Chain Ladder pour les survenances anciennes, Bornhuetter-Ferguson pour les k plus récentes, k déclaré sans valeur par défaut. La méthode appliquée et son statut sont rendus par unité.
+- Motifs :
+  - Chain Ladder rend exactement 0 quand la diagonale de la survenance est nulle (spécification de B3, B.1) ;
+  - c'est mesuré sur J1 (ligne 2025) et, en trimestriel, sur un jeu de 200 contrats (quatrième trimestre nul pour 2 tardifs vrais) ;
+  - Mack (2008, p. 103) : « CL often cannot be reasonably applied in the standard way for new accident years ».
+- Alternative écartée : une liste de plages dans le plan. Elle est plus générale, mais elle alourdit la forme du plan sans cas qui la demande.
+
+**(ii) Forme de la combinaison et statut du produit (Q-R7 (a), M905, pour l'incertitude).**
+- Par unité (segment de la maille, période de survenance i) :
+
+  `montant_i = N̂_i × c̄ × F_i × (1 − taux_sans_suite) × (1 + taux_chargement_psap)`
+
+  - N̂_i : tardifs de la survenance, par Chain Ladder ;
+  - c̄ : coût moyen ;
+  - F_i : facteur de revalorisation légale ;
+  - le total du poste est la somme commune des unités (F3).
+- Une unité où N̂_i = 0 vaut exactement 0 : ni c̄ ni F_i ne sont lus, comme pour une diagonale nulle en B.1. Ainsi une base comme C, dont la revalorisation ne déclare que 2024 et 2025, n'est pas refusée `plan_incomplet` pour les survenances 2017 à 2023.
+- Statut du produit : **approximation**, code `approximation_numerique` faute d'un statut plus juste dans la liste fermée.
+  - Par l'identité de Wald, E[Σ_{j≤N} X_j] = E[N]·E[X] est exacte si le capital est indépendant du délai et distribué comme dans la fenêtre. L'approximation est dans ces hypothèses.
+  - Une unité est `jugement_expert` si un capital reconstitué sous une hypothèse par défaut entre dans c̄ (règle de provenance de la spécification de B2, § 5.8). Une unité à N̂_i = 0 est `exact`.
+- Mesure d'incertitude (B3b ; à valider par le constat de B3c) :
+
+  `msep_i ≈ c̄²(P_i + E_i) + σ̂_X²·(N̂_i + (N̂_i² + E_i)/k)`
+
+  - P_i et E_i : parts processus et estimation de Mack (B.1) ;
+  - σ̂_X² : variance des capitaux de la fenêtre ; k : nombre de dossiers de la fenêtre.
+  - La formule est dérivée de l'identité de Wald et de la variance d'un produit de variables indépendantes, celle qu'emploie Mack (2008, p. 95). Elle n'est pas publiée sous cette forme dans les références relues.
+  - Statut : approximation.
+  - Elle est non déterminée quand l'écart-type de Mack l'est (motifs 7 à 10 de B.5). Un écart-type non déterminé **n'arrête pas** le poste ; seuls les motifs 1 à 6 de B.5 l'arrêtent.
+- En B3c : Poisson surdispersé analytique en mesure alternative (vii) et Mack (2008) pour Bornhuetter-Ferguson, après lecture de sa note de correction.
+
+**(iii) Composante catastrophe (Q-R4 (a), M902).**
+- Elle reste une **composante du poste**, comme décidé en Q12, mais elle est implémentée en B3c.
+- Chaque victime `decedee` sans `id_sinistre` est rangée dans l'unité de la période qui contient `victimes.date_deces`, au segment de sa maille.
+- Les sinistres de catastrophe sont neutralisés dans le triangle à la même branche.
+- Motifs du report en B3c : le simulateur ne tire ni `catastrophes` ni `victimes` (aucun appel dans `R/simulation.R`) ; lire `victimes` expose le poste au refus D10h (portée table).
+- En B3b, la limite est restituée par la fiche (composante absente) et par la documentation, comme la limite A2 de B2.
+- Alternative écartée : un poste à part, d'unité `victimes` (rouvrirait Q12).
+
+**(iv) Paramètres du coût moyen (`cout_moyen_capital` ; Q-R5 (a), M903).**
+- **Population** : les dossiers comptés par le triangle (A.1, règle S1, sans suite compris) des k dernières périodes de survenance de la maille, `survenances_cout` déclaré sans valeur par défaut.
+- **Capital** : celui de P1, par une seule implémentation : capital en vigueur s'il est fixé, sinon capital reconstitué. Un dossier clos sans capital fixé est reconstitué. Un capital non déterminé arrête le poste, comme en P1.
+- **Part sans suite** : par le facteur (1 − `taux_sans_suite`), même paramètre que P1. Il vaut 0 en comptes sociaux (Q6), central en meilleure estimation. La part observée parmi les dossiers clos de la fenêtre est rendue comme constat empirique.
+  - Effet sur les dix couples : nul (aucun dossier sans suite, A.8 ; `taux_sans_suite = 0` dans les plans de référence).
+- **Évolution des capitaux** entre la fenêtre et la survenance : `taux_evolution_capitaux`, déclaré (0 admis, jugement d'expert). La formule « ramené au niveau de l'arrêté » du § 3.4 est remplacée par « ramené au niveau de la période de survenance » : un capital se fixe au décès, puis ne suit que la revalorisation légale.
+- **Revalorisation légale** (M247) : facteur de la date de décès conventionnelle à l'arrêté (`cout_moyen_capital`, recommandée), ou à A + `delai_reglement_jours` (`cout_moyen_capital_reglement`, alternative, point prudent). Elle passe par `facteur_revalorisation()`, seule implémentation.
+- **Date de décès conventionnelle** : le **milieu de la période de survenance**, borné par l'arrêté (`date_deces = "milieu_periode"`).
+  - C'est un point prudent en comptes sociaux. Si l'intensité est uniforme dans la période, la densité de la date de décès d'un tardif est proportionnelle à P(D > A − t), croissante en t : la date vraie est en moyenne postérieure au milieu, et le facteur réel est plus petit. Résultat exact sous intensité uniforme.
+  - Observation sur un jeu, non un constat : A − t moyen des tardifs de 2025 = 69 jours, contre 183 jours sous la convention.
+  - Alternative : date pondérée par la cadence (meilleure estimation, B6).
+- **Capitaux atypiques** : aucun écrêtement en v1 (méthode écartée : aucun seuil défendable sur des triangles maigres). Le coefficient de variation et le maximum de la fenêtre sont rendus comme diagnostic (témoin).
+
+Mesures (*mesuré*, `capital_deces_dossier()` sur les lignes de `etats_a_date(vue, "deces", "triangle")`) :
+
+| Couple | Coût moyen (k = 3) | Dossiers de la fenêtre | Coût moyen de la seule dernière survenance |
+|---|---|---|---|
+| J | 89 400 | 1 | — |
+| C | 92 100 | 5 (dont 2 capitaux reconstitués) | — |
+| V1 (2023-2025) | 98 092,3076923077 | 13 | 112 365 |
+| V2 (2022-2024) | 87 797,7272727273 | 11 | 97 250 |
+
+Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans de référence, du milieu de période à l'arrêté) : J2 et V2 : 1,015 ; V1 : 1,01504109589041.
+
+**(v) Unité `survenances` (M875) : règles U1 à U3 (Q-R6 (a), M904).**
+- **U1 confirmée.** La clé est (segment de la maille, période de survenance). Toutes les lignes de la fenêtre sont des unités, lignes vides comprises (montant 0). La cellule `ensemble` est la somme commune.
+- **U2 confirmée, avec deux amendements.**
+  - (1) Le segment `annee_survenance` est déterminé quelle que soit la période (périodes civiles, emboîtées dans l'année).
+  - (2) Pour une règle sans libellé désigné (`contrat`, `nature_contrat`, `ligne_activite`), une unité hors de sa maille n'a pas de segment. L'entrée `segment_non_determine` devient donc exigée pour **toute** segmentation du plan qui n'est ni la maille d'un poste `survenances` ni `annee_survenance` (extension de M849, test de collision compris). C1 à C4 déclarent `nature_contrat` : leur plan doit porter ce libellé, ou une maille `nature_contrat`.
+  - Écarté pour B3b : déduire le segment par emboîtement (maille `contrat`, segmentation `nature_contrat`). C'est exact, mais plus de code pour aucun couple concerné.
+- **U3 confirmée.** La maille et la période se déclarent une seule fois, dans les paramètres de la composante `nombre`, sans valeur par défaut (F2). La composante `cout_moyen` les lit, de sorte que le produit se fait sur la même unité.
+- `nombre_dossiers` d'une cellule de tardifs : `NA` recommandé (les dossiers n'existent pas). À trancher au plan de B3b.
+
+**(vi) Maille, période, conditions d'usage mesurables (Q-R1 (a), M899 ; Q-R9 (a), M907).**
+- Recommandé : **période annuelle** et **maille `ensemble`** dans les plans de référence.
+  - Le délai moyen de visibilité du simulateur est de 40 + 5 + 2 jours (loi vraie).
+  - En trimestriel et en mensuel, les cellules qui contredisent Mack sont structurelles (V1 : 5 et 19, B.5) et la dernière ligne est souvent nulle.
+  - `nature_contrat` est une maille possible dès que le volume le permet (V1 : 3 dossiers individuels).
+- Conditions d'usage, toutes lues sur les motifs et signalements de l'objet, sans seuil de volume (E2.3) :
+  - arrêté en fin de période (sinon `diagonale_partielle`, M894 : poste arrêté) ;
+  - S_d > 0 pour les facteurs lus ; m_d ≥ 2 pour σ² ;
+  - aucune cellule contredisant Mack, pour son écart-type ;
+  - dernière diagonale non nulle, sinon Bornhuetter-Ferguson ;
+  - volume rendu par (S_d, m_d, c_d).
+- **Survenances de tête sans unité (M891, M899).** Paramètre déclaré `tete_sans_unite ∈ {retirer, arreter}`, sans valeur par défaut ; `retirer` dans les plans de référence.
+  - `retirer` exclut ces lignes de l'estimation. Elles restent des unités de montant 0, et la queue déclarée s'applique à partir du dernier âge observé sur une ligne non vide.
+  - Résultat exact sous la queue déclarée : une ligne nulle n'entre dans aucun facteur défini d'E1.
+  - Les lignes retirées sont rendues en signalement.
+  - Un retrait automatique est écarté : il changerait sans déclaration le sens de la queue.
+- **Survenances antérieures à la fenêtre.** Aucun tardif n'est estimé pour elles : c'est une limite déclarée. Le nombre `hors_fenetre` est rendu comme témoin de queue pour motiver la queue déclarée (jugement d'expert, Q11). La provision forfaitaire reste écartée.
+- **Changement de gestion (M897, M907).** Le test calendaire est le diagnostic générique en B3b, avec la maille `gestionnaire`. Un diagnostic propre est reporté en B3c : contrats dont `date_debut_gestion` tombe dans la fenêtre, part de leurs unités par période. Il lirait `contrats.gestionnaire` et `date_debut_gestion`, et exposerait le poste à D02a. Le simulateur tire `gestionnaire = "interne"` : rien n'est mesurable sans extension.
+- **Segmentations reportées.** `nature_sinistre` (IAD : absente des jeux, `option_iad = F`, non tirée) et `canal_declaration = recherche_organisme` (le simulateur tire toujours `beneficiaire`) sont reportées. Les IAD restent dans le triangle (§ 4, point 3).
+
+**(vii) Erreur de prédiction.**
+- **Bornhuetter-Ferguson, Mack (2008), relu en entier (p. 87-103)**, PDF de casact.org de SHA-256 `e5cbbb4e…c3c587`, égal à l'empreinte du § 12.
+  - Modèle (BF1)-(BF3), p. 91 : incréments indépendants, E(S_ik) = x_i·y_k, Var(S_ik) = x_i·s_k².
+  - Pour des décès indépendants dont les délais sont indépendants, les comptes du triangle sont approximativement des Poisson indépendants : (BF1)-(BF3) tiennent avec s_k² = y_k, et une cellule 0 → positive est admise. C'est un argument de structure, sans référence relue.
+  - L'a priori doit estimer E(U_i), non la valeur a posteriori (p. 92) : les décès attendus sur l'effectif couvert y satisfont.
+  - Erreur de prédiction, p. 97 :
+
+    `msep = Û_i(ŝ²*_{n+2−i} + … + ŝ²*_{n+1}) + (Û_i² + s.e.(Û_i)²)·s.e.(ẑ*)² + s.e.(Û_i)²·(1 − ẑ*)²`
+
+  - Total avec les corrélations ρ^U et ρ^z : p. 98-99.
+  - s.e.(Û_i) et s.e.(ŷ*_{n+1}) sont des jugements d'expert : « must come from outside », p. 97.
+  - La cadence de Mack, éq. (3), diffère de celle de Chain Ladder (p. 95).
+  - Statut : approximation sous le modèle de Mack (2008), à paramètres d'incertitude déclarés.
+  - Une **note de correction** de Mack existe (notice Cambridge, en ligne le 17 avril 2015, copyright 2008). Son **contenu n'est pas relu** (cambridge.org bloqué dans la session) : la lire avant toute implémentation (B3c).
+- **Poisson surdispersé, England et Verrall (2001), relu sur les pages citées** (*Proceedings of the CAS* LXXXVIII, PDF de casact.org, SHA-256 `f4ee05cb…be084f`).
+  - Chain Ladder reproduit : p. 11, éq. (2.17)-(2.18).
+  - Erreur de prédiction : p. 18, éq. (4.1)-(4.2) (développement de Taylor) ; p. 19, éq. (4.3)-(4.4) (survenance et total).
+  - Statut : asymptotique.
+  - Retenue en B3c comme **mesure alternative** de `chain_ladder_nombres` quand Mack est contredit : les cellules 0 → positive ne contredisent pas le Poisson surdispersé (B.7).
+  - Elle passe par `stats::glm` et sa matrice de covariance (`stats` est de priorité base). Paramètre de dispersion : estimé (Pearson), ou fixé à 1 par déclaration (jugement d'expert).
+- **England et Verrall (2002, bootstrap) : non relu.**
+
+**(viii) Plan de mesure des constats de simulation (B3c, hors CI ; Q-R8 (a), M906)** : voir § 6.
+
+**(ix) Textes.**
+- Sous-compte des tardifs du compte 32 : ANC 333-4, **établi** (lecture de `regulatory` du 7 novembre 2026, R1 point 1 et R10).
+- Aucun texte de calcul ; « augmentée d'une estimation du coût des sinistres survenus mais non déclarés » : ANC 143-10, par analogie ; chargement : ANC 143-11, par analogie ; obligation de suffisance : ANC 141-1. **Établi** (R10).
+- Revalorisation légale d'un tardif dès le décès : R132-3-1, 1° et 3°, et L132-5, 3e alinéa. **Établi** (lecture du 7 novembre 2026, R2 : « un décès tardif (P4) identifié après l'arrêté porte une revalorisation due depuis la date du décès »).
+- Mutuelles : R223-9 **établi**. Institutions de prévoyance : décret non trouvé, hypothèse déclarée au statut incertain (M133).
+- Application de la revalorisation aux contrats collectifs des entreprises d'assurance : **incertain**, hérité du § 3.1. Le point n'est pas propre à P4 : P1 et P2 le portent déjà en B2.
+- Ligne d'activité 32 (30 avec participation aux bénéfices) : **établi** (R7). La meilleure estimation est calculée en B6.
+- Aucun texte nouveau n'est cité ; aucun texte « à établir » : `regulatory-approfondi` est sans objet (M878). La prescription (L114-1) n'est citée que si le mainteneur veut motiver la queue par elle : elle serait alors à établir.
+
+**Effet attendu sur les dix couples** (comptes sociaux, configuration des plans de référence proposée au § 8.5). Les composants sont mesurés ; les produits sont l'arithmétique de la consultation, faite hors du package : **B3b les remesure**, et tout changement de provision totale ou de verdict y est soumis au visa du mainteneur (Q-R2 (a), M900).
+
+| Couple | Total `deces` avant | Tardifs (nombre) | Montant des tardifs | Total après | Statut du total |
+|---|---|---|---|---|---|
+| J1, J3 | 0 | 0 | 0 | 0 | inchangé (`exact`) ; cellules nouvelles |
+| J2, J4 | 0 | 2 | 183 296,82 | 183 296,82 | `exact` → `approximation_numerique` |
+| C1 | 445 437,945151857 | 0 | 0 | inchangé | inchangé |
+| C3 | 469 931,439569468 | 0 | 0 | inchangé | inchangé |
+| C2 | 479 136,112874909 | `diagonale_partielle` | — | **arrêté** | `calcule` → `arrete` |
+| C4 | 506 119,161593252 | `diagonale_partielle` | — | **arrêté** | `calcule` → `arrete` |
+| V1 | 1 653 405,32320280 | 0,434782608695652 | 43 723,2177 | ≈ 1 697 128,5409 | inchangé |
+| V2 | 1 203 438,55569478 | 0,555555555555555 | 50 003,2445 | ≈ 1 253 441,8002 | inchangé |
+
+- Sans le remède M891 (`arreter`), les dix totaux sont arrêtés.
+- Sensibilité au coût moyen de la seule dernière survenance (k = 1, frais non compris) : V1 49 589,17 ; V2 54 838,19.
+- J2 et J4 reposent sur un facteur f₀ = 3, estimé sur un triangle de quatre décès dont une cellule contredit le modèle de Mack (B.2).
+- L'annonce de l'ADR 0011, point 22 (« le total `deces` change sur tous les couples »), est à amender : quatre totaux augmentent, deux passent à `arrete`, quatre ne changent pas.
+
 ### 3.5 P5 — Rentes de conjoint et d'éducation en service
 
 **Rattachement.**
@@ -370,6 +530,29 @@ Mêmes méthodes, hypothèses différentes. Lignes propres à ces postes, dans u
 | P5, P6 | Valeur actuelle probable sous la loi vraie, sachant l'état vrai à l'arrêté | Biais ; témoin `vap_monte_carlo` ; enjeu de D07. |
 
 Les jeux de mesure de l'erreur de modèle sont tirés sous une loi vraie différente des tables du plan : un jeu tiré sous le modèle exact de la méthode rend le test tautologique.
+
+**Complément de la révision 5 (29/11/2026 ; Q-R8 (a), M906) — P4, plan de mesure (B3c, script hors batterie, lancé sur ordre du mainteneur, résultats consignés et écrits en dur).**
+- **Jeux** : loi vraie de `v1-modeste-04` portée à 200 contrats, déclaration des décès de 120 jours en moyenne. Arrêté = extraction.
+  - Coût mesuré : 8,49 s de simulation et 3,11 s de vue par jeu. 200 jeux ≈ 40 min.
+  - À 50 contrats, 1 à 2 tardifs par jeu : trop peu.
+  - Observation sur un jeu de 200 contrats (non un constat) : en annuel, 10,6093 tardifs estimés, écart-type de Mack 4,3011, pour 7 tardifs réalisés ; en trimestriel, 3 cellules contredisent le modèle de Mack, son écart-type n'est pas déterminé, et la dernière ligne vaut 0 alors que 2 tardifs vrais sont survenus au quatrième trimestre.
+- **Vérité** : tardifs réalisés (dossiers `deces` survenus au plus tard à A et invisibles ; `verite/sinistres_non_declares`) et leurs capitaux nominaux.
+- **Limite** : le simulateur verse un capital nominal, sans revalorisation. Le facteur F_i ne se teste pas contre la vérité ; il se teste en exact, unitairement.
+- **T1 — biais du nombre.** Test t bilatéral à 5 % sur les écarts N̂ − N. L'espérance non conditionnelle de cet écart est nulle si l'estimateur est sans biais conditionnel. Puissance pour N = 200 jeux (l'écart-type est à remesurer sur un pilote de 20 jeux) :
+
+| Écart-type des écarts | δ = 0,7 (10 %) | δ = 1,4 (20 %) |
+|---|---|---|
+| 3 | 0,907 | 1,000 |
+| 4 | 0,693 | 0,998 |
+| 5 | 0,504 | 0,976 |
+
+- **T2 — couverture de Mack à 95 %**, sur les jeux où Mack est déterminé. Test binomial exact :
+  - N = 200 : région [184 ; 196], fausse alarme 3,28 %, puissance 0,998 contre 85 % et 0,793 contre 90 % ;
+  - N = 100 : région [90 ; 99], fausse alarme 1,74 %, puissance 0,901 contre 85 %.
+  - Le taux de jeux où Mack est déterminé est lui-même un constat.
+- **T3 — coût moyen** contre le capital moyen vrai des tardifs, et date conventionnelle contre les dates vraies.
+- **T4 — erreur de modèle** : délais non stationnaires, ou dépendants de `nature_contrat`. Il demande une extension du simulateur. Sous délais exponentiels stationnaires, la loi vraie est proche du modèle de Poisson croisé : un test de biais de Chain Ladder y est presque tautologique (E2.23).
+- **Bornhuetter-Ferguson** : sur les mêmes jeux, avec un a priori par une table différente de la loi vraie.
 
 ## 7. Contre-vérification hors CI et recoupements en CI
 
@@ -485,6 +668,44 @@ Remarques :
 - **`approche_par_tete`** : inscrite en B6 (Q9 décidée).
 - **`limites_contrat`** (meilleure estimation) : recensé en B6.
 
+**Complément de la révision 5 (29/11/2026 ; visa 0d-3, M899 à M907) — poste `tardifs` du capital décès.**
+
+Ligne de B3b, au format courant du catalogue :
+
+```csv
+deces,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital;cout_moyen:cout_moyen_capital_reglement,
+```
+
+Ligne visée en B3c :
+
+```csv
+deces,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement;catastrophe:engagement,somme(produit(nombre;cout_moyen);catastrophe),psap_vie,TRUE,nombre:chain_ladder_nombres;nombre:chain_ladder_bornhuetter_ferguson_nombres;nombre:bornhuetter_ferguson_nombres;nombre:cape_cod_nombres;nombre:benktander_nombres;cout_moyen:cout_moyen_capital;cout_moyen:cout_moyen_capital_reglement;catastrophe:victimes_recensees,nombre:bootstrap_poisson_surdisperse;chain_ladder_paiements
+```
+
+Remarques :
+- Un témoin n'entre au catalogue qu'avec son implémentation (précédent de B2).
+- `chain_ladder_charges_recalculees` est une alternative au **produit entier**, non à la composante coût. Sa forme est renvoyée au plan de B3c.
+- Points de forme pour B3b (constat 7 du plan de B3) :
+  - le préfixe `nombre:` est aujourd'hui refusé (`CHAMPS_POSTE`, `R/garanties.R:215`) ;
+  - `combinaison` est absente de `FAMILLES_CALCUL` ;
+  - `survenances` est absente de `.UNITES_POSTE`.
+
+Schéma de plan proposé pour B3b :
+
+```
+postes$deces$tardifs$nombre     = list(methode = "chain_ladder_nombres",
+                                       parametres = list(periode, maille, queue = list(facteur, ecart_type_estimation, sigma), tete_sans_unite))
+postes$deces$tardifs$cout_moyen = list(methode = "cout_moyen_capital" | "cout_moyen_capital_reglement",
+                                       parametres = <paramètres familiaux de P1>
+                                                    + survenances_cout, date_deces = "milieu_periode", taux_evolution_capitaux
+                                                    [+ delai_reglement_jours])
+frais$deces$tardifs$comptes_sociaux$taux_chargement_psap
+revalorisation$capital_deces      (partagée avec P1 et P2)
+restitution$triangles             (au-delà de "aucun")
+```
+
+Valeurs proposées pour les plans de référence : `an`, `ensemble`, queue (1, 0, 0), `retirer`, k = 3, taux d'évolution 0, frais 0,01.
+
 ### 8.6 `liens.csv`
 
 ```csv
@@ -545,6 +766,9 @@ Statuts de vérification :
 | Norberg, R., *Scandinavian Actuarial Journal* 1991(1), p. 3-24 | Provisions prospective et rétrospective | notice (résumé) |
 | Dickson, Hardy et Waters, *Actuarial Mathematics for Life Contingent Risks*, 3e éd., 2020, chap. 8 | Modèle multi-états | vérifié (registre de `docu_actu`, table des matières) |
 | Haberman, S., Pitacco, E., *Actuarial Models for Disability Insurance*, 1999 | Modèle semi-markovien (B5) | retrouvé à la relecture de cadrage, non relu |
+| Mack (2008), relecture de la révision 5 | p. 87-103 en entier (modèle BF1-BF3 p. 91 ; a priori p. 92 ; cadence p. 95 ; erreur de prédiction p. 97 ; total p. 98-99 ; p. 103) | relu le 29/11/2026 (SHA-256 identique à celui de la ligne Mack (2008) ci-dessus) |
+| Mack, T., note de correction à « The Prediction Error of Bornhuetter/Ferguson » (*ASTIN Bulletin*, notice Cambridge, en ligne le 17/04/2015) | — | existence établie par la notice ; **non relue** (à lire avant l'implémentation de B3c) |
+| England, P. D., Verrall, R. J., *Proceedings of the CAS* LXXXVIII, 2001, relecture de la révision 5 | p. 11 (éq. 2.17-2.18), p. 18 (éq. 4.1-4.2), p. 19 (éq. 4.3-4.4) | relu le 29/11/2026 (`f4ee05cb…be084f`) |
 
 Les textes qui font foi cités sont ceux de la lecture de `regulatory` du 7 novembre 2026 (empreintes LEGI et du recueil ANC dans sa lecture). Les lignes de registre correspondantes sont proposées par `regulatory`.
 
