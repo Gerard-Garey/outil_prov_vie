@@ -2949,3 +2949,99 @@ verifier_egal("C167-6 (#167) : dix couples : écarts de prestations dans J3 et J
                    sort(unique(unlist(lapply(enj_c_167, function(e) e$motif)))),
                    sum(vapply(enj_c_167, function(e) sum(e$famille == "engagement" & e$action == "exclure"), 0L))),
               list(c("J3", "J4"), c("D02a", "D09"), 0L))
+
+section("#244 : garde « poste sans sortie de famille » (M877)")
+# Sorties du plan de C1 (sorties85, #85) dont le poste P3 est déclaré de famille `triangle`,
+# famille sans boucle dans calculer_provisions() : sa sortie est NULL. Aucun catalogue ne porte
+# aujourd'hui un tel poste (le plan refuse d'abord plan_incomplet, puis catalogue_invalide) : le
+# cas se construit à la couture, comme les catalogues fictifs de #85. Avant la garde, les trois
+# consommateurs de `sorties` rendaient une erreur brute (mesurée sur b650f92 : « argument is of
+# length zero », « subscript out of bounds », « arguments imply differing number of rows: 1, 0 »).
+pp_244 <- pp85
+pp_244$famille[pp_244$poste == p3] <- "triangle"
+s_244 <- sorties85
+s_244[which(pp_244$poste == p3)] <- list(NULL)
+seg_244 <- ns$segments_vue(vue85, cp85$perimetre$segmentations, pp85[c("garantie", "famille", "unite")])
+nom_244 <- names(cp85$perimetre$segmentations)
+garde_244 <- "^erreur interne de provie : poste sans sortie de famille \\(garantie deces, poste provision_mathematique_temporaire_deces, famille triangle\\)$"
+# chaque consommateur est appelé deux fois : sans la garde, il lève une erreur brute de R, qui ne
+# commence pas par « erreur interne de provie » (la garde est nécessaire ; le texte brut dépend de la
+# langue de R, mesuré en anglais sur b650f92 : « argument is of length zero », « subscript out of
+# bounds », « arguments imply differing number of rows: 1, 0 ») ; après la garde, dans l'ordre de
+# calculer_provisions(), l'erreur interne nommée (le consommateur n'est pas atteint)
+msg_244 <- function(expr) tryCatch({ expr; "aucune erreur" }, error = function(e) conditionMessage(e))
+brute_244 <- function(msg) !identical(msg, "aucune erreur") && !startsWith(msg, "erreur interne de provie")
+gardee_244 <- function(consommateur) msg_244({ ns$.controler_sorties_familles(pp_244, s_244); consommateur() })
+verifier_egal("#244 (1) : .arreter_segments_non_finis() sous segmentation déclarée : sans la garde, erreur brute de R ; après la garde, l'erreur interne nommée",
+              if (length(nom_244) > 0L) {
+                f <- function() ns$.arreter_segments_non_finis(pp_244, s_244, seg_244, nom_244)
+                list(brute_244(msg_244(f())), grepl(garde_244, gardee_244(f)))
+              } else "aucune segmentation déclarée",
+              list(TRUE, TRUE))
+verifier_egal("#244 (2) : .agreger() sans segmentation : sans la garde, erreur brute de R ; après la garde, l'erreur interne nommée",
+              {
+                f <- function() ns$.agreger(pp_244, s_244, seg_244, character(0), cp85, cat85)
+                list(brute_244(msg_244(f())), grepl(garde_244, gardee_244(f)))
+              },
+              list(TRUE, TRUE))
+verifier_egal("#244 (3) : .parametres_retenus() : sans la garde, erreur brute de R ; après la garde, l'erreur interne nommée",
+              {
+                f <- function() ns$.parametres_retenus(pp_244, s_244, rt85, vue85$bilan, cp85)
+                list(brute_244(msg_244(f())), grepl(garde_244, gardee_244(f)))
+              },
+              list(TRUE, TRUE))
+# liste raccourcie (M1 de l'audit léger) : une famille qui affecterait NULL à son élément le
+# supprimerait (`sorties[[i]] <- NULL`), aucun NULL ne resterait et les sorties suivantes seraient
+# attribuées au poste précédent : élément retiré au milieu, en fin de liste, plusieurs éléments
+raccourcie_244 <- function(retire) msg_244(ns$.controler_sorties_familles(pp85, sorties85[-retire]))
+# (lettres accentuées lues par « .{1,8} » : sous une locale C, stop() les rend en <U+00E9>)
+motif_raccourcie_244 <- function(n) paste0("^erreur interne de provie : liste des sorties de famille de longueur ", n,
+                                           " pour 3 poste\\(s\\) du plan \\(une sortie NULL a supprim.{1,8} un .{1,8}l.{1,8}ment\\)$")
+verifier_egal("#244 : liste des sorties raccourcie (élément du milieu, dernier, deux éléments) : erreur interne de longueur, avec la longueur reçue et celle du plan",
+              mapply(function(retire, n) grepl(motif_raccourcie_244(n), raccourcie_244(retire)),
+                     list(2L, 3L, c(1L, 3L)), c(2L, 2L, 1L)),
+              c(TRUE, TRUE, TRUE))
+# liste plus longue que le plan : erreur interne de longueur, sans la parenthèse sur la sortie
+# NULL (une affectation NULL raccourcit la liste, elle ne l'allonge pas)
+verifier_egal("#244 : liste des sorties plus longue que le plan (un élément ajouté) : erreur interne de longueur, sans la parenthèse « une sortie NULL a supprimé un élément »",
+              msg_244(ns$.controler_sorties_familles(pp85, c(sorties85, sorties85[1L]))),
+              "erreur interne de provie : liste des sorties de famille de longueur 4 pour 3 poste(s) du plan")
+# forme de la garde : premier poste nommé, nombre de postes sans sortie si plusieurs ; témoin
+# des sorties complètes : aucune erreur, aucune valeur
+s_244b <- s_244
+s_244b[1L] <- list(NULL)
+verifier_egal("#244 : garde, deux postes sans sortie : le premier du plan est nommé (garantie, poste, famille) et le nombre est donné ; sorties complètes (C1) : aucune erreur, valeur invisible NULL",
+              list(tryCatch(ns$.controler_sorties_familles(pp_244, s_244b), error = function(e) conditionMessage(e)),
+                   withVisible(ns$.controler_sorties_familles(pp85, sorties85))),
+              list("erreur interne de provie : poste sans sortie de famille (garantie deces, poste sinistres_declares_non_regles, famille engagement ; 2 postes sans sortie)",
+                   list(value = NULL, visible = FALSE)))
+# sortie NULL d'une famille dans les boucles de calculer_provisions() (m3 de la revue finale) :
+# les instructions du corps, de la préallocation de `sorties` à la garde, sont exécutées telles
+# quelles, familles remplacées par des fonctions qui rendent la sortie de chaque poste ; le premier
+# poste (risque_en_cours) rend NULL. Avant la correction, `sorties[[i]] <- NULL` supprimait
+# l'élément et la garde nommait P_eng_b (mesuré sur 43e9011)
+instr_244 <- as.list(body(calculer_provisions))[-1L]
+texte_244 <- vapply(instr_244, function(e) paste(deparse(e), collapse = " "), "")
+de_244 <- which(startsWith(texte_244, "sorties <- vector(\"list\", nrow(postes_plan))"))
+a_244 <- which(startsWith(texte_244, ".controler_sorties_familles(postes_plan, sorties)"))
+boucles_244 <- function() {
+  sortie_poste <- list(P_rec_NULL = NULL, P_eng_b = list(id = "b"), P_rec_c = list(id = "c"))
+  env <- new.env(parent = asNamespace("provie"))
+  env$postes_plan <- data.frame(garantie = "g", poste = c("P_rec_NULL", "P_eng_b", "P_rec_c"),
+                                famille = c("risque_en_cours", "engagement", "risque_en_cours"), stringsAsFactors = FALSE)
+  env$vue <- env$cp <- env$rt <- env$catalogue <- NULL
+  env$calculer_engagement <- env$calculer_risque_en_cours <- function(vue, cp, tables, catalogue, garantie, poste) sortie_poste[[poste]]
+  msg_244(for (e in instr_244[de_244:a_244]) eval(e, env))
+}
+verifier_egal("#244 : sortie NULL du premier poste (risque_en_cours) dans les boucles du corps de calculer_provisions() : la garde nomme ce poste (position gardée)",
+              list(length(de_244), length(a_244), boucles_244()),
+              list(1L, 1L, "erreur interne de provie : poste sans sortie de famille (garantie g, poste P_rec_NULL, famille risque_en_cours)"))
+# place de la garde dans calculer_provisions() : après les boucles des familles, avant les trois
+# consommateurs de `sorties` (le premier est l'étape `segments`, la garde la précède). Le repère
+# `calculer_risque_en_cours(` devra devenir la dernière boucle de famille quand la branche du poste
+# ajoutera la boucle `triangle` (B3b) : le repère suivra cette boucle.
+pos_244 <- vapply(c("calculer_risque_en_cours(", ".controler_sorties_familles(", ".arreter_segments_non_finis(", ".agreger(",
+                   ".parametres_retenus("), function(f) regexpr(f, corps, fixed = TRUE)[[1L]], 0L)
+verifier("#244 : calculer_provisions() appelle la garde une fois, après la boucle de la dernière famille et avant .arreter_segments_non_finis(), .agreger() et .parametres_retenus()",
+         all(pos_244 > 0L) && !is.unsorted(pos_244, strictly = TRUE) &&
+           lengths(regmatches(corps, gregexpr(".controler_sorties_familles(", corps, fixed = TRUE))) == 1L)

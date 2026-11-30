@@ -94,15 +94,19 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   .controler_declarations(vue$bilan)
   # arrets
   arrets <- postes_a_arreter(catalogue, vue$bilan, cp$postes, parties_ligne())
-  # engagement, puis risque_en_cours
+  # engagement, puis risque_en_cours ; affectation par `sorties[i] <- list(...)` : une sortie NULL
+  # garde sa position (`sorties[[i]] <- NULL` supprimerait l'élément et décalerait les suivants, #244)
   sorties <- vector("list", nrow(postes_plan))
   for (i in which(postes_plan$famille == "engagement")) {
-    sorties[[i]] <- calculer_engagement(vue, cp, rt$tables, catalogue, postes_plan$garantie[i], postes_plan$poste[i])
+    sorties[i] <- list(calculer_engagement(vue, cp, rt$tables, catalogue, postes_plan$garantie[i],
+                                           postes_plan$poste[i]))
   }
   for (i in which(postes_plan$famille == "risque_en_cours")) {
-    sorties[[i]] <- calculer_risque_en_cours(vue, cp, rt$tables, catalogue, postes_plan$garantie[i],
-                                             postes_plan$poste[i])
+    sorties[i] <- list(calculer_risque_en_cours(vue, cp, rt$tables, catalogue, postes_plan$garantie[i],
+                                                postes_plan$poste[i]))
   }
+  # garde : chaque poste a la sortie de sa famille (#244)
+  .controler_sorties_familles(postes_plan, sorties)
   # segments
   segments <- segments_vue(vue, cp$perimetre$segmentations, postes_plan[c("garantie", "famille", "unite")])
   # agregats : poste dont une cellule de segment n'est pas finie arrêté entier (#190), puis cellules
@@ -231,6 +235,35 @@ print.resultat_provie <- function(x, ...) {
   res <- unique(do.call(rbind, lignes))
   rownames(res) <- NULL
   res
+}
+
+# Garde « poste sans sortie de famille » (#244, M877) : chaque poste du plan a la sortie de sa
+# famille, construite par les boucles de calculer_provisions() ; .arreter_segments_non_finis(),
+# .agreger() et .parametres_retenus() la lisent sans la tester. Un poste dont la famille n'a pas
+# de boucle (le catalogue actuel n'en a pas : le plan refuse d'abord un poste sans schéma de
+# paramètres) est une incohérence interne du package, non une entrée invalide : erreur interne
+# nommant la garantie, le poste et la famille du premier poste en cause (et le nombre de postes
+# sans sortie s'ils sont plusieurs). `sorties` est préallouée par position et les boucles
+# l'affectent par `sorties[i] <- list(...)`, qui garde la position d'une sortie NULL (une
+# affectation `sorties[[i]] <- NULL` supprimerait l'élément et décalerait les suivants : aucun
+# NULL ne resterait à repérer) ; le contrôle de longueur est un filet : une liste de longueur
+# différente de celle du plan est une erreur interne (la parenthèse sur la sortie NULL n'est
+# donnée que pour une liste plus courte que le plan). Aucun effet sur l'objet retourné.
+.controler_sorties_familles <- function(postes_plan, sorties) {
+  if (length(sorties) != nrow(postes_plan)) {
+    stop("erreur interne de provie : liste des sorties de famille de longueur ", length(sorties), " pour ",
+         nrow(postes_plan), " poste(s) du plan",
+         if (length(sorties) < nrow(postes_plan)) " (une sortie NULL a supprim\u00e9 un \u00e9l\u00e9ment)" else "",
+         call. = FALSE)
+  }
+  sans <- which(vapply(sorties, is.null, NA))
+  if (length(sans) > 0L) {
+    i <- sans[1L]
+    stop("erreur interne de provie : poste sans sortie de famille (garantie ", postes_plan$garantie[i], ", poste ",
+         postes_plan$poste[i], ", famille ", postes_plan$famille[i],
+         if (length(sans) > 1L) paste0(" ; ", length(sans), " postes sans sortie") else "", ")", call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 # Refus declaration_manquante si le bilan de la vue demande une déclaration (spécification
