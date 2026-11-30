@@ -12,14 +12,17 @@
 # --- Constantes ------------------------------------------------------------------
 
 # Champs de l'objet resultat_provie (ADR 0010, point 6), dans cet ordre, aucun autre ; ceux de
-# la représentation du résultat (ADR 0011, point 4) : tous sauf `fiche`.
-CHAMPS_RESULTAT <- c("provisions", "dossiers", "echeanciers", "triangles", "passage", "indicateurs", "donnees",
-                     "fiche")
+# la représentation du résultat (ADR 0011, point 4) : tous sauf `fiche`. Champ `survenances`
+# (unités des postes combinés), placé après `dossiers` (ADR 0013, point 15 ; M945).
+CHAMPS_RESULTAT <- c("provisions", "dossiers", "survenances", "echeanciers", "triangles", "passage", "indicateurs",
+                     "donnees", "fiche")
 
 # --- Représentation et empreintes --------------------------------------------------
 
 # Représentation du résultat (ADR 0011, point 4 ; ADR 0010, point 22, annoté) : liste nommée
-# des champs de l'objet hors `fiche`, dans l'ordre de CHAMPS_RESULTAT ; un data.frame y est la
+# des champs de l'objet hors `fiche`, dans l'ordre de CHAMPS_RESULTAT ; une matrice y est la
+# liste nommée de ses colonnes, dans leur ordre (noms : ses noms de colonnes ; ses noms de lignes
+# ne sont pas écrits ; ADR 0013, point 29 ; M949) ; un data.frame y est la
 # liste nommée de ses colonnes, dans leur ordre, sans classe ni noms de lignes (liste vide pour
 # un data.frame sans colonne) ; une liste y est parcourue de même ; un champ absent y est NULL ;
 # les noms portés par un vecteur atomique sont retirés (ecrire_liste() ne les écrit pas). Seule
@@ -39,6 +42,12 @@ representation_resultat <- function(resultat) {
 
 .representer <- function(x) {
   if (is.null(x)) return(NULL)
+  if (is.matrix(x)) {
+    if (ncol(x) == 0L) return(list())
+    res <- lapply(seq_len(ncol(x)), function(j) .representer(unname(x[, j])))
+    names(res) <- colnames(x)
+    return(res)
+  }
   if (is.data.frame(x)) {
     if (ncol(x) == 0L) return(list())
     res <- lapply(seq_len(ncol(x)), function(j) .representer(x[[j]]))

@@ -221,9 +221,30 @@ verifier_egal("(3.12) plan mixte (capital_dossier sur P1, capital_revalorise_reg
                    sum(r1$indicateurs$regle == "methode_revalorisation_mixte"),
                    sum(eng(non_reclame, p_depot(p_reglement()), P2)$indicateurs$regle == "methode_revalorisation_mixte"),
                    eng(non_reclame, p_depot(), P2)$indicateurs$regle),
-              list(c("calcule", "sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise_reglement"),
-                   "sinistres_declares_non_regles=capital_dossier_reglement;capitaux_non_reclames=capital_revalorise",
+              list(c("calcule", "sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise_reglement;tardifs=cout_moyen_capital"),
+                   "sinistres_declares_non_regles=capital_dossier_reglement;capitaux_non_reclames=capital_revalorise;tardifs=cout_moyen_capital",
                    0L, 0L, c("R132_3_1", "R132_3_1")))
+# M982 (Q-154 (a)) : indicateur étendu à la composante cout_moyen des tardifs ; une seule ligne
+# dès que P1, P2 et tardifs/cout_moyen mêlent l'horizon arrete et un autre ; « ;tardifs=<méthode> »
+# seulement si la composante est déclarée. Valeurs en dur ; à d19492a, la composante n'est pas
+# lue : les cas (b) et (c) ne rendent aucune ligne, (e) rend la chaîne à deux postes.
+mixte <- function(m1, m2, m3) {
+  q <- list(postes = list(deces = list(sinistres_declares_non_regles = list(methode = m1), capitaux_non_reclames = list(methode = m2))))
+  if (!is.null(m3)) q$postes$deces$tardifs <- list(cout_moyen = list(methode = m3))
+  x <- ns$.indicateur_mixte(q, "deces")
+  if (nrow(x) == 0L) "aucune" else paste(x$regle, x$poste, x$detail)
+}
+verifier_egal("M982 : indicateur de plan mixte à trois postes : (a) trois horizons arrete : aucune ligne ; (b) P1 et P2 arrete, tardifs règlement : une ligne ; (c) P1 règlement, P2 dépôt, tardifs arrete : une ligne ; (d) trois horizons autres qu'arrete : aucune ; (e) tardifs non déclaré, P1 et P2 mêlés : chaîne à deux postes inchangée",
+              list(mixte("capital_dossier", "capital_revalorise", "cout_moyen_capital"),
+                   mixte("capital_dossier", "capital_revalorise", "cout_moyen_capital_reglement"),
+                   mixte("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital"),
+                   mixte("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement"),
+                   mixte("capital_dossier", "capital_revalorise_reglement", NULL)),
+              list("aucune",
+                   "methode_revalorisation_mixte ensemble sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise;tardifs=cout_moyen_capital_reglement",
+                   "methode_revalorisation_mixte ensemble sinistres_declares_non_regles=capital_dossier_reglement;capitaux_non_reclames=capital_revalorise_reglement;tardifs=cout_moyen_capital",
+                   "aucune",
+                   "methode_revalorisation_mixte ensemble sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise_reglement"))
 verifier_egal("capital_revalorise_reglement : décès antérieur au 1er janvier 2015, horizon A + duree_sans_depot_annees (5 ans : 2030-12-31) ; horizon de dépôt échu à l'arrêté (décès le 2015-01-01, connu le 2015-01-02 : H = 2025-01-02) : facteur 1, flux au lendemain de l'arrêté, ligne depot_cdc_echu",
               { b <- non_reclame; b$sinistres$date_survenance <- D("2014-06-01")
                 b$sinistres$date_declaration <- D("2014-07-01")
@@ -293,13 +314,14 @@ af_fin <- function(saisie_fin) {
 }
 v_d02c <- b2_vue(af_fin("2027-01-01"), A)
 pa_d02c <- ns$postes_a_arreter(cat_g, v_d02c$bilan, p$postes, ns$parties_ligne())$refus_tables
-verifier_egal("partie de ligne : date_saisie_fin d'affiliation refusée (D02c) : P1 et P2 arrêtés (D02c), postes_arretes sur la ligne affiliations date_saisie_fin D02c ; témoin (fin saisie le 2024-04-10) : affiliation_non_determinee, inchangé",
+verifier_egal("partie de ligne : date_saisie_fin d'affiliation refusée (D02c) : P1 et P2 arrêtés (D02c), postes_arretes sur la ligne affiliations date_saisie_fin D02c (et tardifs, composante cout_moyen lectrice de la partie de fin des affiliations, #259) ; témoin (fin saisie le 2024-04-10) : affiliation_non_determinee, inchangé",
               list(ns$calculer_engagement(v_d02c, p, tb, cat_g, "deces", P1)$cellules$motif_arret,
                    ns$calculer_engagement(v_d02c, p, tb, cat_g, "deces", P2)$cellules$motif_arret,
                    pa_d02c$postes_arretes[pa_d02c$table == "affiliations" & pa_d02c$colonne %in% "date_saisie_fin" &
                                             pa_d02c$motif == "D02c"],
                    eng(af_fin("2024-04-10"), p)$cellules$motif_arret),
-              list("D02c", "D02c", "deces/capitaux_non_reclames;deces/sinistres_declares_non_regles", "affiliation_non_determinee"))
+              list("D02c", "D02c", "deces/capitaux_non_reclames;deces/sinistres_declares_non_regles;deces/tardifs",
+                   "affiliation_non_determinee"))
 # Q-a (erratum v1.0.5, § 4.2) : ouvert -> clos -> fixation 100 000 -> réouverture : capital_du
 b_qa <- b2_base_capital(capital = NA)
 b_qa$evenements <- b2_tab("evenements", id_evenement = c("EV1", "EV2", "EV3"), id_sinistre = "SI1", id_dossier = "DO1",
@@ -1762,12 +1784,12 @@ TARD <- "tardifs"
 # lignes de beneficiaires, les 7 de prestations et contrats.nature_contrat, soit 45) ; le catalogue
 # du package ne porte le poste qu'au rang 4b (#259). Sans elles, ni S2 ni l'arrêt par unité ne
 # lisent de ligne pour le poste (colonnes_lues() vide).
-lec_tard <- cat_g$lectures[cat_g$lectures$poste == P1 & !(cat_g$lectures$table %in% c("beneficiaires", "prestations")) &
-                             !(cat_g$lectures$table == "contrats" & cat_g$lectures$colonne == "nature_contrat"), ]
-lec_tard$poste <- TARD
+# Depuis le rang 4b (#259), le catalogue du package porte ces lignes (composante cout_moyen) :
+# cat_t est le catalogue du package ; cat_sans, le même sans les lignes du poste (témoin).
 cat_t <- cat_g
-cat_t$lectures <- rbind(cat_g$lectures, lec_tard)
-rownames(cat_t$lectures) <- NULL
+cat_sans <- cat_g
+cat_sans$lectures <- cat_g$lectures[cat_g$lectures$poste != TARD, ]
+rownames(cat_sans$lectures) <- NULL
 # Plan : composante cout_moyen déclarée sous postes$deces$tardifs, frais du poste ; `...`
 # remplace des paramètres de la composante.
 cm_plan <- function(plan, methode = "cout_moyen_capital", ...) {
@@ -1833,7 +1855,8 @@ p_v1r$revalorisation$capital_deces$taux_futur <- 0.03
 r_v1r <- cm(x_v1, "2025", p_v1r)
 r_v1t <- cm(x_v1, "2025", cm_plan(x_v1$plan, taux_sans_suite = 0.2))
 
-verifier_egal("composante cout_moyen : catalogue de test, 45 lignes de lectures pour tardifs (§ C.13)", nrow(lec_tard), 45L)
+verifier_egal("composante cout_moyen : catalogue du package, 45 lignes de lectures de la composante cout_moyen (§ C.13)",
+              sum(cat_t$lectures$poste == TARD & cat_t$lectures$composante == "cout_moyen"), 45L)
 verifier_egal("(C.15, 1) § C.14, J2 et J4 : 2024, t = 2024-07-01, n_f 1, c̄ 89 400, F 1,015, coût 91 648,41, variances NA (variance_capitaux_non_definie), approximation_numerique, sans suite 0, cv NA, max 89 400, reconstitués 0 ; sans arrêt",
               list(c14(r_j2), c14(r_j4), r_j2$arret, r_j4$arret),
               c(rep(list(list(survenance = "2024", date_deces_conventionnelle = D("2024-07-01"), dossiers_fenetre = 1L,
@@ -2039,7 +2062,7 @@ verifier_egal("(C.15, 6) point 2 : garantie GS1 d'effet postérieur à l'arrêt�
               list(c("parametre_non_determine", "DO1"), c("parametre_non_determine", "DO1")))
 verifier_egal("(C.15, 6) point 3 : type_assiette de GS1 refusé (portée ligne) : hors_domaine, DO1, exposé à la ligne 1 (comme P1) ; catalogue sans lectures de tardifs : calculé (témoin) ; paiement PR1 négatif (D09), prestations non lues par la composante (§ C.13) : calculé, sans exposition (P1 arrêté D09)",
               list(arret_cm(cm_b2(within(b72, garanties_souscrites$type_assiette[1L] <- "autre"))),
-                   arret_cm(cm_b2(within(b72, garanties_souscrites$type_assiette[1L] <- "autre"), catalogue = cat_g)),
+                   arret_cm(cm_b2(within(b72, garanties_souscrites$type_assiette[1L] <- "autre"), catalogue = cat_sans)),
                    arret_cm(cm_b2(within(b72, prestations$montant[1L] <- -10000))),
                    eng(within(b72, prestations$montant[1L] <- -10000), p)$cellules$motif_arret),
               list(list(c("hors_domaine", "DO1"), 1L), list(NA, integer(0)), list(NA, integer(0)), "D09"))
@@ -2101,7 +2124,7 @@ verifier_egal("(C.15, 6) point 8, toute colonne numérique : DOR1 de C1 à 1,5e1
               list(list(motif = "montant_non_fini", identifiant = NA_character_), 0L, list(motif = "montant_non_fini", identifiant = NA_character_), 0L,
                    list(NA, 9L, TRUE, 5L, NA_real_), list(NA, NA_real_, NA_real_, c(FALSE, FALSE), NA_real_, TRUE)))
 verifier_egal("composante cout_moyen : source S2 (D03g sous H sur EV1 de DO1, délai 0) : jugement_expert, D03g ; catalogue sans lectures de tardifs : approximation_numerique, sans code (S2 suit les colonnes lues)",
-              lapply(list(cat_t, cat_g), function(k) {
+              lapply(list(cat_t, cat_sans), function(k) {
                 r <- cm_b2(b_87, declarations = canoniser_plan(plan_87(list(evenements = 0)))$donnees, catalogue = k)
                 list(r$unites$capital_moyen, r$unites$statut_resultat, r$unites$hypotheses_defaut) }),
               list(list(100000, "jugement_expert", "D03g"), list(100000, "approximation_numerique", "")))
@@ -2122,8 +2145,8 @@ verifier_egal("composante_engagement() : méthode hors des deux branches, compos
               list(interne_cm(cm_b2(b2_base_capital(), cm_plan(p, "capital_dossier"))),
                    interne_cm(cm_b2(b2_base_capital(), cm_plan(p, date_deces = "debut_periode"))),
                    interne_cm(cm_b2(b2_base_capital(), cm_plan(p, date_deces = 1))),
-                   interne_cm(ns$composante_engagement(b2_vue(b2_base_capital(), A), p, tb, cat_t, "deces", TARD, "cout_moyen",
-                                                       u_b2, pop_b2))),
+                   interne_cm(ns$composante_engagement(b2_vue(b2_base_capital(), A), { q <- p; q$postes$deces$tardifs <- NULL; q },
+                                                       tb, cat_t, "deces", TARD, "cout_moyen", u_b2, pop_b2))),
               list(TRUE, TRUE, TRUE, TRUE))
 # (C.15, 3 et 4) statique : une seule lecture du capital et une seule revalorisation
 appelants_cm <- function(f) {

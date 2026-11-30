@@ -517,7 +517,7 @@ plan_87p3 <- function(delai) {
                            d03g_delai_jours = list(sinistres = delai))
   q$donnees$hypotheses <- lapply(ns$REFERENTIELS, function(r) list(motif = "D03g", referentiel = r, poste = "tous",
                                                                      valeur = "regle"))
-  q$perimetre$segmentations <- list(ct = list(regle = "contrat"))
+  q$perimetre$segmentations <- list(ct = list(regle = "contrat", segment_non_determine = "non_determine"))
   q
 }
 b_87p3 <- avec_si2(b2_base_p3())
@@ -664,7 +664,7 @@ b_87v1$cotisations <- rbind(b_87v$cotisations, transform(b_87v$cotisations[1L, ]
 plan_87v <- function(delai) {
   q <- plan_p3(A7)
   q$donnees <- plan_87ct(delai)$donnees
-  q$perimetre$segmentations <- list(ct = list(regle = "contrat"))
+  q$perimetre$segmentations <- list(ct = list(regle = "contrat", segment_non_determine = "non_determine"))
   q
 }
 verifier_egal("(4.7) (v) CT5 résilié (2021-12-31) sous D03g sur date_saisie_fin, délai 0 puis 2000, avec puis sans cotisation 2021 : CT5 non restitué (segments CT2, CT3 et ensemble), CT3 595,0684931507, cellule ensemble 3 541,5116285977 en approximation_numerique (avant : segment CT5 à 0, jugement_expert)",

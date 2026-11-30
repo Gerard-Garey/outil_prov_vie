@@ -11,9 +11,10 @@ r <- calculer_provisions(b2_base_construite_deces_02(), b2_plan_reference("recom
 
 section("rapport : representation_resultat()")
 rep <- ns$representation_resultat(r)
-verifier_egal("champs hors fiche, dans l'ordre de l'ADR 0010, point 6 ; champs absents NULL",
+verifier_egal("champs hors fiche, dans l'ordre de l'ADR 0010, point 6 (survenances après dossiers, ADR 0013, point 15) ; champs absents NULL",
               list(names(rep), is.null(rep$triangles), is.null(rep$passage), "triangles" %in% names(rep)),
-              list(c("provisions", "dossiers", "echeanciers", "triangles", "passage", "indicateurs", "donnees"), TRUE, TRUE, TRUE))
+              list(c("provisions", "dossiers", "survenances", "echeanciers", "triangles", "passage", "indicateurs", "donnees"), TRUE,
+                   TRUE, TRUE))
 verifier_egal("un data.frame y est la liste nommée de ses colonnes, sans classe ni noms de lignes",
               rep$provisions, stats::setNames(lapply(names(r$provisions), function(n) r$provisions[[n]]), names(r$provisions)))
 verifier("bilan : data.frame imbriqués réduits à leurs colonnes (vue$visibilite_non_determinee), vecteurs sans noms",
@@ -24,6 +25,18 @@ verifier("aller-retour ecrire_liste() / lire_liste() de la représentation : ide
 verifier("data.frame sans colonne : liste vide ; NULL : NULL ; vecteur nommé : noms retirés",
          identical(ns$.representer(data.frame()), list()) && is.null(ns$.representer(NULL)) &&
            identical(ns$.representer(c(a = 1, b = 2)), c(1, 2)))
+# règle des matrices (ADR 0013, point 29 ; M949 ; spécification de B3b, § D.11) : à d19492a, une
+# matrice était parcourue comme un vecteur (attributs dim et dimnames gardés), refusée par
+# ecrire_liste() ; valeurs en dur
+m <- matrix(c(1L, 2L, NA, 4L), 2L, 2L, dimnames = list(survenance = c("2024", "2025"), developpement = c("0", "1")))
+verifier_egal("matrice : liste nommée de ses colonnes, dans leur ordre (noms = colnames), sans noms de lignes ; sans noms de colonnes : liste sans noms ; sans colonne : liste vide",
+              list(ns$.representer(m), ns$.representer(matrix(c(TRUE, FALSE), 1L, 2L)), ns$.representer(matrix(numeric(0), 2L, 0L))),
+              list(list(`0` = c(1L, 2L), `1` = c(NA, 4L)), list(TRUE, FALSE), list()))
+r_m <- r
+r_m$triangles <- list(t = list(cumule = m, libelles = c("2024", "2025")))
+verifier("aller-retour ecrire_liste() / lire_liste() d'une représentation qui porte une matrice : identique ; nom de la représentation provie-resultat-2",
+         identical(ns$lire_liste(ns$ecrire_liste(ns$representation_resultat(r_m))), ns$representation_resultat(r_m)) &&
+           identical(ns$REPRESENTATION_CANONIQUE, "provie-resultat-2") && identical(r$fiche$empreintes$representation, "provie-resultat-2"))
 verifier("objet qui n'est pas un resultat_provie : erreur de programmation (stop), non un refus classé",
          identical(tryCatch(ns$representation_resultat(list()), refus_provie = function(e) "refus", error = function(e) "stop"), "stop"))
 

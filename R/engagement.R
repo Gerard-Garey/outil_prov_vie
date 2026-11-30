@@ -31,10 +31,13 @@ STATUTS_RESULTAT_B2 <- c("exact", "approximation_numerique", "jugement_expert")
 # § 5.2 ; la courbe entre en B6 sans changer la signature).
 TYPES_ACTUALISATION <- c("aucune", "taux")
 TYPES_FLUX_ECHEANCIER <- c("capital_unique", "prime_periodique", "frais")
-# Postes de la famille et méthodes (spécification de B2, § 5.4) : horizon de la revalorisation.
+# Postes de la famille et méthodes (spécification de B2, § 5.4) : horizon de la revalorisation ;
+# méthodes de la composante cout_moyen du poste des tardifs (spécification de B3b, § C.7 ;
+# M982, Q-154 (a)), lues par l'indicateur de plan mixte.
 .POSTES_ENGAGEMENT <- c("sinistres_declares_non_regles", "capitaux_non_reclames")
 .HORIZONS <- c(capital_dossier = "arrete", capital_revalorise = "arrete", capital_dossier_reglement = "reglement",
-               capital_revalorise_reglement = "depot")
+               capital_revalorise_reglement = "depot", cout_moyen_capital = "arrete",
+               cout_moyen_capital_reglement = "reglement")
 # Dépôt à la Caisse des dépôts et consignations dix ans après la connaissance du décès
 # (L132-27-2, I, vérifié en 0a) ; décès antérieur au 1er janvier 2015 : sans dépôt légal
 # (horizon déclaré, duree_sans_depot_annees).
@@ -1091,24 +1094,30 @@ statut_le_plus_faible <- function(statuts) {
 # `risque_en_cours`, non exportée.
 statut_methode_catalogue <- function(catalogue, garantie, poste, champ, methode) {
   ligne <- catalogue$postes[catalogue$postes$code_garantie == garantie & catalogue$postes$poste == poste, , drop = FALSE]
-  m <- methodes_poste(ligne$methodes, poste, "methodes")
+  m <- methodes_poste(ligne$methodes, poste, "methodes", ligne$composantes)
   m <- m$methode[m$champ == champ]
   if (!(methode %in% m)) stop("erreur interne de provie : m\u00e9thode ", methode, " hors du catalogue du poste ", poste,
                               call. = FALSE)
   if (identical(methode, m[1L])) "recommandee" else "alternative"
 }
 
-# Ligne d'indicateur de plan mixte (spécification de B2, § 5.4) : une méthode `arrete` sur l'un
-# de P1 et P2 et une méthode « règlement » sur l'autre ; aucune ligne pour un plan homogène.
+# Ligne d'indicateur de plan mixte (spécification de B2, § 5.4 ; étendue à la composante
+# cout_moyen du poste des tardifs, M982, Q-154 (a)) : une seule ligne, de poste `ensemble`, dès
+# que les méthodes déclarées parmi P1, P2 et tardifs/cout_moyen mêlent l'horizon `arrete` et un
+# autre (« règlement » ou dépôt) ; aucune ligne pour un plan homogène, ni sans P1 ou P2 déclaré.
+# Détail : « poste=méthode » de P1 et de P2 joints par « ; », puis « ;tardifs=<méthode> » si la
+# composante est déclarée (chaîne à deux postes inchangée sans elle).
 .indicateur_mixte <- function(plan, garantie) {
   m1 <- plan$postes[[garantie]]$sinistres_declares_non_regles$methode
   m2 <- plan$postes[[garantie]]$capitaux_non_reclames$methode
-  if (is.null(m1) || is.null(m2) || (.HORIZONS[[m1]] == "arrete") == (.HORIZONS[[m2]] == "arrete")) {
-    return(.indicateurs_vides())
-  }
+  m3 <- plan$postes[[garantie]]$tardifs$cout_moyen$methode
+  if (is.null(m1) || is.null(m2)) return(.indicateurs_vides())
+  arrete <- vapply(c(m1, m2, m3), function(m) .HORIZONS[[m]] == "arrete", NA)
+  if (all(arrete) || !any(arrete)) return(.indicateurs_vides())
   data.frame(regle = "methode_revalorisation_mixte", poste = "ensemble", garantie = garantie, valeur_regle = NA_real_,
              valeur_retenue = NA_real_, depassement = TRUE,
-             detail = paste0("sinistres_declares_non_regles=", m1, ";capitaux_non_reclames=", m2), stringsAsFactors = FALSE)
+             detail = paste0("sinistres_declares_non_regles=", m1, ";capitaux_non_reclames=", m2,
+                             if (!is.null(m3)) paste0(";tardifs=", m3) else ""), stringsAsFactors = FALSE)
 }
 
 # Exposition du poste `poste` de `garantie` aux lignes de portée ligne de refus_tables (condition
@@ -1707,7 +1716,9 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
   rownames(possibles) <- NULL
   vc <- .voie_capital(vue, dos_gs[apparier_cles(possibles$id_dossier, dos_id)])
   voie <- vc$voie[seq_len(n)]
-  lues <- function(t) colonnes_lues(catalogue, garantie, poste, t, parties_ligne())
+  # colonnes lues par la composante dans sa famille (seconde dérivation, ADR 0013, point 21) : les
+  # lignes de lectures.csv de la composante cout_moyen, jamais celles de la composante nombre
+  lues <- function(t) colonnes_lues_famille(catalogue, garantie, poste, "engagement", t, parties_ligne())
   lectures <- .lectures_dossiers(vue, lus_comme(etats), a_reconstituer & voie %in% "reconstitution", lues,
                                  list(etats = possibles, possible = vc$reconstitution_possible))
   listees <- unique(vapply(lectures, `[[`, "", "table"))
@@ -1810,7 +1821,10 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
   # en dernier, montant_non_fini, sans identifiant (§ C.11, point 8, Q8 (a)) : une valeur non
   # finie ne sort jamais de la famille, sur toute colonne numérique de la sortie ; NaN n'est
   # jamais admis, NA seulement là où une règle le pose (variances et cv si n_f < 2, cv si c̄ = 0,
-  # part sans suite sans dossier clos retenu)
+  # part sans suite sans dossier clos retenu). Le facteur de revalorisation n'est pas contrôlé à
+  # part : valeur = c̄ x facteur x (1 - tau) x (1 + g), un produit IEEE, est non finie dès que le
+  # facteur l'est (Inf x 0 = NaN, NA propagé), et la colonne facteur_revalorisation ne sort qu'avec
+  # elle
   fini <- function(v, na_admis) all(is.finite(v) | (na_admis & is.na(v) & !is.nan(v)))
   variance_processus <- champ("variance_processus", 0)
   variance_estimation <- champ("variance_estimation", 0)

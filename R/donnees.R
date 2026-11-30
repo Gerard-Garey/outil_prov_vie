@@ -707,6 +707,10 @@ LECTURES_SEGMENTATION <- data.frame(
 # les huit sont admises) : seule liste des règles, dérivée de LECTURES_SEGMENTATION ; lue par
 # `plan` (valider_plan() ; graphe de l'ADR 0010, point 1 : `plan` appelle `donnees`).
 REGLES_SEGMENTATION <- unique(LECTURES_SEGMENTATION$regle)
+# Règles à segment désigné (entrée segment_non_determine obligatoire, M849), dérivées de
+# LECTURES_SEGMENTATION ; lue par segments_vue() (refus de collision d'un libellé porté par une
+# règle sans segment désigné, M904).
+.REGLES_SEGMENT_DESIGNE <- unique(LECTURES_SEGMENTATION$regle[LECTURES_SEGMENTATION$segment_non_determine])
 
 # Segments des unités de calcul de la vue `vue` (objet vue_a_date()) pour les segmentations
 # déclarées `segmentations` (plan$perimetre$segmentations canonique : nom -> list(regle,
@@ -740,7 +744,8 @@ REGLES_SEGMENTATION <- unique(LECTURES_SEGMENTATION$regle)
 # sous `college`, chaque collège) ou une valeur de segment déterminée (réunion des collèges
 # comprise) égale à ce libellé est un refus plan_invalide qui nomme la
 # segmentation et la valeur (né à la lecture, il dépend des données ; le remède est dans le
-# plan). Les règles sont celles de REGLES_SEGMENTATION, contrôlées par valider_plan() à
+# plan) ; le même refus vaut pour une segmentation de règle sans segment désigné qui porte le
+# libellé (M904 ; ADR 0013, point 13), dont les unités gardent leur clé brute. Les règles sont celles de REGLES_SEGMENTATION, contrôlées par valider_plan() à
 # l'étape `plan` de calculer_provisions() : une autre règle ici est une erreur de
 # programmation. Rend le data.frame `segments` du bilan (id_dossier, id_sinistre, id_contrat,
 # segmentation, segment), trié par segmentation, id_contrat, id_dossier (sort radix, NA en
@@ -851,6 +856,20 @@ segments_vue <- function(vue, segmentations, unites) {
         list(valeur = c(g_d, g_c), lues = c(g_d, g_c))
       })
   }
+  # collision : une valeur de clé lue (pour un contrat sous college, chaque collège) ou une valeur
+  # de segment déterminée égale au libellé ; toute valeur en cause lui est égale, il la nomme. Seule
+  # implémentation, pour toute segmentation qui porte un libellé (ADR 0013, point 13 : une règle
+  # sans libellé désigné le porte quand elle n'est pas la maille d'un poste d'unité survenances,
+  # M904 ; ses unités dossiers et contrats gardent leur clé brute)
+  collision <- function(nom, s, valeurs) {
+    if (!is.null(s$segment_non_determine) && any(valeurs == s$segment_non_determine, na.rm = TRUE)) {
+      refuser(paste0("plan : perimetre$segmentations$", nom, "$segment_non_determine : libell\u00e9 \u00ab ",
+                     s$segment_non_determine, " \u00bb \u00e9gal \u00e0 une valeur de cl\u00e9 lue ou \u00e0 une valeur de segment d\u00e9termin\u00e9e (r\u00e8gle ", s$regle,
+                     ", segmentation ", nom, ", valeur \u00ab ", s$segment_non_determine, " \u00bb)"),
+              "plan_invalide", module = "donnees", attendu = "libell\u00e9 distinct de toute valeur de cl\u00e9 lue et de toute valeur de segment d\u00e9termin\u00e9e",
+              recu = s$segment_non_determine)
+    }
+  }
   lignes <- lapply(names(segmentations), function(nom) {
     s <- segmentations[[nom]]
     segment <- switch(s$regle,
@@ -863,17 +882,10 @@ segments_vue <- function(vue, segmentations, unites) {
       }, "", USE.NAMES = FALSE),
       {
         cle <- cle_regle(s$regle)
-        # collision : une valeur de clé lue (pour un contrat sous college, chaque collège) ou une
-        # valeur de segment déterminée égale au libellé ; toute valeur en cause lui est égale, il la nomme
-        if (any(c(cle$lues, cle$valeur) == s$segment_non_determine, na.rm = TRUE)) {
-          refuser(paste0("plan : perimetre$segmentations$", nom, "$segment_non_determine : libell\u00e9 \u00ab ",
-                         s$segment_non_determine, " \u00bb \u00e9gal \u00e0 une valeur de cl\u00e9 lue ou \u00e0 une valeur de segment d\u00e9termin\u00e9e (r\u00e8gle ", s$regle,
-                         ", segmentation ", nom, ", valeur \u00ab ", s$segment_non_determine, " \u00bb)"),
-                  "plan_invalide", module = "donnees", attendu = "libell\u00e9 distinct de toute valeur de cl\u00e9 lue et de toute valeur de segment d\u00e9termin\u00e9e",
-                  recu = s$segment_non_determine)
-        }
+        collision(nom, s, c(cle$lues, cle$valeur))
         ifelse(is.na(cle$valeur), s$segment_non_determine, cle$valeur)
       })
+    if (!(s$regle %in% .REGLES_SEGMENT_DESIGNE)) collision(nom, s, segment)
     data.frame(id_dossier = u_dossier, id_sinistre = u_sinistre, id_contrat = u_contrat,
                segmentation = rep(nom, length(u_contrat)), segment = as.character(segment), stringsAsFactors = FALSE)
   })

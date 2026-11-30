@@ -13,7 +13,7 @@
 
 VERSION_FICHE <- 1L                              # ADR 0007, point 3
 VERSION_DICTIONNAIRE_ATTENDUE <- "1.6"           # ADR 0010, point 23 ; M117, M139, M146, M674
-REPRESENTATION_CANONIQUE <- "provie-resultat-1"  # ADR 0010, point 22
+REPRESENTATION_CANONIQUE <- "provie-resultat-2"  # ADR 0010, point 22 ; relevé par ADR 0013, point 29 (M949)
 VERSION_LISTE <- 1L                              # format du serialiseur (ADR 0010, point 18)
 
 # Liste fermée des motifs de refus d'appel (ADR 0010, point 11) ; fichier_invalide (M141) :

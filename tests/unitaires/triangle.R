@@ -1567,3 +1567,121 @@ verifier_egal("METHODES_TRIANGLE égale au littéral du recensement : (chain_lad
               list(ns$METHODES_TRIANGLE, is.function(get(ns$METHODES_TRIANGLE$estimateur, envir = ns))),
               list(data.frame(code = "chain_ladder_nombres", estimateur = "chain_ladder", grandeur = "nombres", stringsAsFactors = FALSE),
                    TRUE))
+
+section("triangle, B3b rang 4b : composante nombre du poste des tardifs (spécification de B3b, § D.4, § D.7 et § D.8 ; #259)")
+
+# composante_triangle() est nouvelle au rang 4b (absente à d19492a : chaque test ci-dessous y
+# échoue) ; valeurs en dur du § D.17 (rang 4a, critère 3 : V1) et mesurées au rang 4b.
+cat_tr <- catalogue_garanties()
+plan_couple <- function(couple, f = identity) {
+  e <- entrees_couple(match(couple, COUPLES_REFERENCE$couple))
+  e$plan <- f(e$plan)
+  cp <- canoniser_plan(e$plan)
+  list(vue = ns$vue_a_date(e$base, cp$arrete, cp$donnees, cp$conventions), plan = cp)
+}
+composante <- function(x) ns$composante_triangle(x$vue, x$plan, list(), cat_tr, "deces", "tardifs", "nombre")
+nb_par <- function(nom, valeur) function(p) { p$postes$deces$tardifs$nombre$parametres[[nom]] <- valeur; p }
+x_v1 <- plan_couple("V1")
+c_v1 <- composante(x_v1)
+t_v1 <- ns$chain_ladder(ns$diagnostiquer_triangle(ns$reconstituer_triangles(x_v1$vue, "deces", "nombres", "an", "ensemble")$triangles[[1L]]),
+                        q1, "retirer")
+u_v1 <- c_v1$unites
+verifier_egal("V1 : sortie list(unites, arret, refus_ligne, indicateurs, population, segments, triangles, motifs) ; colonnes des unités (§ D.4, point 2) ; arret NA, exposition vide, aucun indicateur",
+              list(names(c_v1), names(u_v1), c_v1$arret, c_v1$refus_ligne, nrow(c_v1$indicateurs)),
+              list(c("unites", "arret", "refus_ligne", "indicateurs", "population", "segments", "triangles", "motifs"),
+                   c("segment", "survenance", "debut", "fin", "valeur", "statut_resultat", "variance_processus", "variance_estimation",
+                     "motif_variance", "diagonale", "ultime", "retiree"), NA, integer(0), 0L))
+verifier_egal("V1 : dix survenances 2016 à 2025, bornes civiles ; N̂_2025 = 0,43478260869565233, autres 0 ; P et E de 2025 = 0,47101449275362334 et 0,10239445494643984 (carrés des parts de Mack, § D.17, rang 4a, critère 3) ; statut exact ; 2016 retirée (tête sans unité) ; 30 dossiers de population (1e-10)",
+              list(u_v1$survenance, u_v1$debut, u_v1$fin, u_v1$valeur, u_v1$variance_processus[10L], u_v1$variance_estimation[10L],
+                   unique(u_v1$statut_resultat), u_v1$retiree, nrow(c_v1$population)),
+              list(as.character(2016:2025), as.Date(sprintf("%d-01-01", 2016:2025)), as.Date(sprintf("%d-12-31", 2016:2025)),
+                   c(rep(0, 9L), 0.43478260869565233), 0.47101449275362334, 0.10239445494643984, "exact",
+                   c(TRUE, rep(FALSE, 9L)), 30L), tolerance = 1e-10)
+verifier("V1 : valeur identical() à ultime - diagonale ; valeur, ultime et parts identiques à chain_ladder() sous retirer ; triangle restitué identical() à celui de la méthode ; population = unités du triangle",
+         identical(u_v1$valeur, u_v1$ultime - u_v1$diagonale) &&
+           identical(u_v1$valeur, unname(t_v1$methodes$chain_ladder$provision)) &&
+           identical(u_v1$ultime, unname(t_v1$methodes$chain_ladder$ultimes)) &&
+           identical(u_v1$variance_processus, unname(t_v1$methodes$chain_ladder$ecart_type_processus)^2) &&
+           identical(c_v1$triangles[[1L]], t_v1) &&
+           identical(c_v1$population$id_dossier, t_v1$unites$id_dossier) && identical(c_v1$population$survenance, t_v1$unites$survenance))
+verifier_egal("J1 : motif de l'écart-type hypothese_mack_contredite (portée cellule) sur chaque survenance, sans arrêt (motif 7)",
+              { c_j1 <- composante(plan_couple("J1")); list(c_j1$arret, unique(c_j1$unites$motif_variance), unique(c_j1$unites$valeur)) },
+              list(NA, "hypothese_mack_contredite", 0))
+# arrêts (§ D.7, (ii)) : a. causes de la reconstitution (premier motif ; premier identifiant, sinon
+# segment, sinon NA ; Q17) ; b. méthode (premier motif de la liste fermée sur ultimes, provision ou
+# provision_totale ; « segment/premier élément », ou « segment »)
+x_k <- function(b, arrete, decl = decl_k(), f = identity) list(vue = vue_k(b, D(arrete), decl), plan = canoniser_plan(f(plan_c1)))
+verifier_egal("arrêt par cause de reconstitution : deux causes cumulées (K + SIK7, D02a sous H : survenance_non_determinee puis developpement_non_determine) : premier motif, premier identifiant (DOK7), causes gardées dans motifs ; fenêtre vide (K3, portée maille, sans identifiant) : NA",
+              list(local({ r <- composante(x_k(K7, "2025-12-31", decl_k(hypotheses = hyp_regle("D02a"))))
+                           list(r$arret, r$motifs$motif, nrow(r$unites)) }),
+                   composante(x_k(K3, "2025-12-31"))$arret),
+              list(list(list(motif = "survenance_non_determinee", identifiant = "DOK7"),
+                        c("survenance_non_determinee", "developpement_non_determine"), 0L),
+                   list(motif = "fenetre_vide", identifiant = NA_character_)))
+verifier_egal("arrêt par la méthode : C2 (motif 2, diagonale_partielle, portée triangle : identifiant ensemble) ; J2 sous arreter (motifs 4 et 5 : facteur_non_defini publié, ensemble/2020) ; V1, facteur de queue 1e308 (motif 6, montant_non_fini sur ultimes et provision, ensemble/2019)",
+              list(composante(plan_couple("C2"))$arret, composante(plan_couple("J2", nb_par("tete_sans_unite", "arreter")))$arret,
+                   composante(plan_couple("V1", nb_par("queue", list(facteur = 1e308, ecart_type_estimation = 0, sigma = 0))))$arret),
+              list(list(motif = "diagonale_partielle", identifiant = "ensemble"), list(motif = "facteur_non_defini", identifiant = "ensemble/2020"),
+                   list(motif = "montant_non_fini", identifiant = "ensemble/2019")))
+# motif 3 seul (triangle construit 0 0 2 / 0 0 / 0 : S_0 = S_1 = 0, provision déterminée) ; motif
+# 10 seul sur le total (ecart_type_non_determine) : aucun arrêt (Q13)
+t_m3 <- ns$chain_ladder(triangle_matrice(mat(list(c(0, 0, 2), c(0, 0), 0)), c("a", "b", "c")), q1, "retirer")
+t_m10 <- t_m3
+t_m10$methodes$chain_ladder$motifs <- ns$.ligne_motif("ecart_type_non_determine", "ecart_type_total", "survenance", "a")
+verifier_egal(".arret_methode_triangle() : motif 3 (somme_colonne_nulle sur facteurs_retenus et sigma2, avec le motif 7 de la cellule a/1-2), provision totale 0 déterminée : aucun arrêt ; motif 10 seul : aucun arrêt ; motif 6 sur l'écart-type seul : aucun arrêt",
+              list(t_m3$methodes$chain_ladder$motifs$motif, t_m3$methodes$chain_ladder$provision_totale,
+                   ns$.arret_methode_triangle(list(t_m3), "chain_ladder"), ns$.arret_methode_triangle(list(t_m10), "chain_ladder"),
+                   local({ t6 <- t_m3; t6$methodes$chain_ladder$motifs <- ns$.ligne_motif("montant_non_fini", "ecart_type", "survenance", "a")
+                           ns$.arret_methode_triangle(list(t6), "chain_ladder") })),
+              list(c("somme_colonne_nulle", "somme_colonne_nulle", "hypothese_mack_contredite", "hypothese_mack_contredite"), 0, NULL,
+                   NULL, NULL))
+verifier("méthode hors de METHODES_TRIANGLE : erreur interne",
+         tryCatch({ x <- x_v1; x$plan$postes$deces$tardifs$nombre$methode <- "chain_ladder_paiements"; composante(x); FALSE },
+                  error = function(e) startsWith(conditionMessage(e), "erreur interne de provie : composante_triangle()")))
+# exposition (§ D.8, point 1) : K' à l'extraction (2026-03-31, fin de trimestre), période
+# trimestrielle, date de déclaration de SIK4 (unité hors fenêtre) refusée D02c en portée ligne : la
+# reconstitution ne lit pas les dates de développement d'une unité hors fenêtre (M910) ; la ligne
+# n'est pas exposée (avant la reprise du rang 4b : exposée, indice 1), sans arrêt ; témoin, K' sans
+# refus : aucune exposition ; témoin, date de déclaration de SIK2 (unité dans la fenêtre, 2024-T3)
+# refusée D02c : exposée (indice 1) et arrêt par la cause de la reconstitution (D02c, DOK2)
+k_d02c <- function(si) {
+  k <- K2
+  k$sinistres$date_declaration[k$sinistres$id_sinistre == si] <- D("2027-01-01")
+  x <- x_k(k, "2026-03-31", f = nb_par("periode", "trimestre"))
+  r <- composante(x)
+  list(as.list(x$vue$bilan$refus_tables[c("table", "colonne", "motif", "portee")]), r$refus_ligne, r$arret)
+}
+rt_d02c <- list(table = "sinistres", colonne = "date_declaration", motif = "D02c", portee = "ligne")
+verifier_egal("exposition de la composante nombre : ligne D02c de portée ligne sur sinistres.date_declaration d'une unité hors fenêtre (K', SIK4, 2026-03-31, trimestre) : non exposée, poste non arrêté ; sans refus : vide ; d'une unité dans la fenêtre (SIK2) : exposée (indice 1), arrêt D02c (DOK2)",
+              list(k_d02c("SIK4"), composante(x_k(K2, "2026-03-31", f = nb_par("periode", "trimestre")))$refus_ligne, k_d02c("SIK2")),
+              list(list(rt_d02c, integer(0), NA), integer(0), list(rt_d02c, 1L, list(motif = "D02c", identifiant = "DOK2"))))
+# même cas au niveau du poste (§ D.8, point 3) : la ligne D02c de SIK4 ne liste pas tardifs dans
+# postes_arretes ; celle de SIK2 le liste (exposition de nombre) ; taux de revalorisation 2026
+# ajouté (0,024, valeur de 2025) pour l'arrêté 2026-03-31
+pa_d02c <- function(si) {
+  k <- K2
+  k$sinistres$date_declaration[k$sinistres$id_sinistre == si] <- D("2027-01-01")
+  p <- nb_par("periode", "trimestre")(plan_c1)
+  p$arrete <- D("2026-03-31")
+  p$donnees <- decl_k()
+  p$revalorisation$capital_deces$taux_par_annee <- c(p$revalorisation$capital_deces$taux_par_annee, `2026` = 0.024)
+  r <- calculer_provisions(k, p, par_identifiant(b2_tables()))
+  with(r$donnees$refus_tables, postes_arretes[table == "sinistres" & colonne == "date_declaration"])
+}
+verifier_egal("exposition au niveau du poste : K', D02c sur SIK4 (hors fenêtre) : tardifs absent de postes_arretes ; sur SIK2 (dans la fenêtre) : tardifs présent",
+              list(grepl("deces/tardifs", pa_d02c("SIK4"), fixed = TRUE), grepl("deces/tardifs", pa_d02c("SIK2"), fixed = TRUE)),
+              list(FALSE, TRUE))
+# segments des unités (règle U2, segments_survenances()) : maille, annee_survenance (année de
+# début), libellé segment_non_determine ; libellé absent : erreur interne
+u_seg <- data.frame(segment = c("collectif_obligatoire", "individuel"), survenance = c("2024-T3", "2025-T1"),
+                    debut = D(c("2024-07-01", "2025-01-01")), stringsAsFactors = FALSE)
+seg_u2 <- list(an = list(regle = "annee_survenance"), ct = list(regle = "contrat", segment_non_determine = "nd_ct"),
+               nc = list(regle = "nature_contrat"))
+verifier_egal("segments_survenances() : maille nc (son segment), an (année du début), ct (libellé nd_ct), par segmentation dans l'ordre du plan",
+              ns$segments_survenances(u_seg, seg_u2, "nc"),
+              data.frame(segment_maille = rep(c("collectif_obligatoire", "individuel"), 3L), survenance = rep(c("2024-T3", "2025-T1"), 3L),
+                         segmentation = rep(c("an", "ct", "nc"), each = 2L),
+                         segment = c("2024", "2025", "nd_ct", "nd_ct", "collectif_obligatoire", "individuel"), stringsAsFactors = FALSE))
+verifier("segments_survenances() : segmentation qui n'est pas la maille, sans segment_non_determine : erreur interne",
+         tryCatch({ ns$segments_survenances(u_seg, seg_u2, "ensemble"); FALSE },
+                  error = function(e) grepl("^erreur interne de provie : segments_survenances\\(\\) : segmentation nc", conditionMessage(e))))

@@ -298,11 +298,22 @@ if (!dir.exists(DOSSIER_REFERENCES) && !any(produits)) {
 
 section("références de non-régression : couverture des méthodes (ADR 0011, point 15 ; spécification de B2, § 7.8.5, R.6)")
 couverture <- couverture_methodes(resultats)
+# Méthodes non couvertes par les couples, en échec attendu avec renvoi à leur issue (ADR 0011,
+# point 15) : cout_moyen_capital_reglement (C3 : aucun tardif estimé ; C4 : arrêté ; spécification
+# de B3b, § D.15, Q20 (a), M974), couverte par le test d'orchestration sur la base de V1
+# (tests/unitaires/calculer_provisions.R).
+NON_COUVERTES <- c(`cout_moyen:cout_moyen_capital_reglement` = "#262")
 for (k in seq_len(nrow(couverture))) {
-  verifier(paste0("méthode ", couverture$methode[k], " (", couverture$garantie[k], ", ", couverture$poste[k],
+  nom_k <- paste0("méthode ", couverture$methode[k], " (", couverture$garantie[k], ", ", couverture$poste[k],
                   ") : au moins un couple la calcule, cellule calcul non nulle", if (nzchar(couverture$couples[k]))
-                    paste0(" (", couverture$couples[k], ")") else ""), nzchar(couverture$couples[k]))
+                    paste0(" (", couverture$couples[k], ")") else "")
+  if (couverture$methode[k] %in% names(NON_COUVERTES)) {
+    attendu_echec(nom_k, paste0(NON_COUVERTES[[couverture$methode[k]]], ", aucun couple de référence ne la porte (spécification de B3b, § D.15)"),
+                  nzchar(couverture$couples[k]))
+  } else {
+    verifier(nom_k, nzchar(couverture$couples[k]))
+  }
 }
-verifier("couverture : les sept méthodes du capital décès (M258)", nrow(couverture) == 7L)
+verifier("couverture : les dix méthodes du capital décès (M258 ; trois méthodes des composantes des tardifs, #259)", nrow(couverture) == 10L)
 
 bilan()

@@ -43,17 +43,18 @@ verifier_egal("fichiers du catalogue sous inst/extdata/garanties/ : exactement c
 verifier("colonnes de chaque fichier : celles de COLONNES_CATALOGUE",
          all(vapply(seq_along(k), function(i) identical(names(k[[i]]), ns$COLONNES_CATALOGUE[[i]]), NA)))
 verifier_egal("B2 : la seule garantie deces", k$garanties$code_garantie, "deces")
-verifier_egal("B2 : trois postes de deces, dans l'ordre du catalogue", k$postes$poste,
-              c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces"))
+verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259)", k$postes$poste,
+              c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs"))
 verifier_egal("états lus en B2 : actif, deces, iad", k$etats$etat, c("actif", "deces", "iad"))
 verifier_egal("absorbant et meilleure_estimation lus en logical",
-              list(k$etats$absorbant, k$postes$meilleure_estimation), list(c(FALSE, TRUE, TRUE), c(TRUE, TRUE, FALSE)))
+              list(k$etats$absorbant, k$postes$meilleure_estimation), list(c(FALSE, TRUE, TRUE), c(TRUE, TRUE, FALSE, TRUE)))
 verifier_egal("liens.csv : en-tête seul en B2", nrow(k$liens), 0L)
-verifier_egal("lectures.csv : 57, 58 et 32 colonnes lues par P1, P2 et P3 (erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2)",
-              as.integer(table(factor(k$lectures$poste, levels = k$postes$poste))), c(57L, 58L, 32L))
-verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3",
+verifier_egal("lectures.csv : 57, 58, 32 et 59 lignes pour P1, P2, P3 et tardifs (erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2)",
+              as.integer(table(factor(k$lectures$poste, levels = k$postes$poste))), c(57L, 58L, 32L, 59L))
+verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3 (et par la composante cout_moyen des tardifs)",
               lapply(k$postes$poste, function(po) sort(k$lectures$table[k$lectures$poste == po & k$lectures$colonne == "college"])),
-              list(c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"), character(0)))
+              list(c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"), character(0),
+                   c("affiliations", "garanties_souscrites")))
 verifier("lectures.csv : P2 lit les colonnes de P1 et sinistres.canal_declaration",
          identical(setdiff(paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "capitaux_non_reclames"],
                            paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "sinistres_declares_non_regles"]),
@@ -63,12 +64,12 @@ verifier("lectures.csv : P2 lit les colonnes de P1 et sinistres.canal_declaratio
 verifier("lectures.csv : chaque colonne citée existe au dictionnaire",
          all(paste(k$lectures$table, k$lectures$colonne) %in% paste(d$colonnes$table, d$colonnes$colonne)))
 verifier_egal("méthodes de P3 : champs individuel et collectif, première méthode du champ recommandée",
-              ns$methodes_poste(k$postes$methodes[3L], "p3", "methodes"),
+              ns$methodes_poste(k$postes$methodes[3L], "p3", "methodes", ""),
               data.frame(champ = c("individuel", "individuel", "collectif"),
                          methode = c("prospective_prime_pure", "prospective_prime_declaree", "prorata_cotisation"),
                          stringsAsFactors = FALSE))
 verifier_egal("témoin de P3 : individuel:retrospective",
-              ns$methodes_poste(k$postes$temoins[3L], "p3", "temoins"),
+              ns$methodes_poste(k$postes$temoins[3L], "p3", "temoins", ""),
               data.frame(champ = "individuel", methode = "retrospective", stringsAsFactors = FALSE))
 verifier_egal("deux lectures : catalogue identique", catalogue_garanties(), k)
 
@@ -96,7 +97,7 @@ verifier_egal("méthode inconnue (non implémentée : jamais au catalogue)",
 verifier("#85 : types d'unité du catalogue embarqué = liste fermée .UNITES_POSTE (complétude de la liste du contrôle (i) d'exclusivité de .agreger(), lue dans le catalogue)",
          setequal(unique(k$postes$unite), ns$.UNITES_POSTE))
 verifier_egal("C85-1 : unite lue après famille : dossiers pour P1 et P2, contrats pour P3",
-              list(names(k$postes)[3:4], k$postes$unite), list(c("famille", "unite"), c("dossiers", "dossiers", "contrats")))
+              list(names(k$postes)[3:4], k$postes$unite), list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances")))
 r_lignes <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
                                                   "deces,sinistres_declares_non_regles,engagement,lignes,"), d))
 r_vide <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
@@ -220,3 +221,104 @@ verifier_egal("partie de ligne (erratum v1.0.5) : une colonne de la partie vaut 
                    arrets(bilan_de(list("contrats", "date_saisie_fin", "D02c", "colonne")))$postes$motif_arret,
                    arrets(bilan_de(list("affiliations", "salaire_reference", "D09", "colonne")))$postes$motif_arret),
               list(c("D02c", NA, "D02c"), c("D02c", NA, "D02c"), c(NA, "D02c", NA), c("D09", NA, "D09")))
+
+section("garanties : poste combiné des tardifs, composantes et lectures (ADR 0013, points 16, 17, 21 et 25 ; spécification de B3b, § D.2 ; #259)")
+
+# Valeurs en dur : ligne de postes.csv de la révision 5, § 8.5 (spécification de B3b, § D.2,
+# point 1) ; 14 lignes de nombre (LECTURES_TRIANGLE), 45 de cout_moyen (§ C.13), réunion de 46
+# colonnes dont extraction.debut_historique seule propre à nombre (mesuré, d2.R).
+tard <- k$postes[k$postes$poste == "tardifs", ]
+verifier_egal("tardifs : famille combinaison, unité survenances, composantes nombre:triangle;cout_moyen:engagement, règle produit, psap_vie, méthodes du recensement",
+              unname(as.list(tard[c("famille", "unite", "composantes", "regle_combinaison", "provision_comptes_sociaux",
+                                    "meilleure_estimation", "methodes", "temoins")])),
+              list("combinaison", "survenances", "nombre:triangle;cout_moyen:engagement", "produit", "psap_vie", TRUE,
+                   "nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital;cout_moyen:cout_moyen_capital_reglement", ""))
+verifier_egal("methodes_poste() d'un poste combiné : préfixe = composante, première méthode de chaque composante recommandée",
+              list(ns$methodes_poste(tard$methodes, "tardifs", "methodes", tard$composantes),
+                   vapply(c("chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement"), function(m) {
+                     ns$statut_methode_catalogue(k, "deces", "tardifs", if (m == "chain_ladder_nombres") "nombre" else "cout_moyen", m)
+                   }, "", USE.NAMES = FALSE)),
+              list(data.frame(champ = c("nombre", "cout_moyen", "cout_moyen"),
+                              methode = c("chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement"),
+                              stringsAsFactors = FALSE),
+                   c("recommandee", "recommandee", "alternative")))
+verifier_egal("lectures.csv : colonne composante après poste ; vide pour les postes non combinés (147 lignes)",
+              list(names(k$lectures), sum(k$lectures$composante == "" & k$lectures$poste != "tardifs"),
+                   any(k$lectures$composante != "" & k$lectures$poste != "tardifs")),
+              list(c("code_garantie", "poste", "composante", "table", "colonne"), 147L, FALSE))
+lec_t <- k$lectures[k$lectures$poste == "tardifs", ]
+verifier("lectures de la composante nombre = LECTURES_TRIANGLE (égalité ensembliste, ADR 0013, point 21)",
+         setequal(paste(lec_t$table, lec_t$colonne)[lec_t$composante == "nombre"],
+                  paste(ns$LECTURES_TRIANGLE$table, ns$LECTURES_TRIANGLE$colonne)) &&
+           sum(lec_t$composante == "nombre") == nrow(ns$LECTURES_TRIANGLE))
+lec_p1 <- k$lectures[k$lectures$poste == "sinistres_declares_non_regles" & !(k$lectures$table %in% c("beneficiaires", "prestations")) &
+                       !(k$lectures$table == "contrats" & k$lectures$colonne == "nature_contrat"), ]
+verifier_egal("lectures de la composante cout_moyen : 45 lignes, celles de P1 moins beneficiaires, prestations et contrats.nature_contrat (§ C.13)",
+              list(sum(lec_t$composante == "cout_moyen"), paste(lec_t$table, lec_t$colonne)[lec_t$composante == "cout_moyen"]),
+              list(45L, paste(lec_p1$table, lec_p1$colonne)))
+lues_t <- unlist(lapply(unique(lec_t$table), function(t) paste(t, ns$colonnes_lues(k, "deces", "tardifs", t, list()))))
+verifier_egal("colonnes_lues() de tardifs : réunion des deux composantes, 46 colonnes ; extraction.debut_historique seule lue par nombre sans l'être par cout_moyen",
+              list(length(lues_t), setdiff(paste(lec_t$table, lec_t$colonne)[lec_t$composante == "nombre"],
+                                           paste(lec_t$table, lec_t$colonne)[lec_t$composante == "cout_moyen"])),
+              list(46L, "extraction debut_historique"))
+verifier_egal("METHODES_TRIANGLE (rang 4b) : ses codes = méthodes du catalogue des composantes de la famille triangle (ADR 0013, point 25)",
+              sort(ns$METHODES_TRIANGLE$code, method = "radix"),
+              sort(unique(unlist(lapply(seq_len(nrow(k$postes)), function(i) {
+                comp <- ns$composantes_catalogue(k$postes$composantes[i], k$postes$poste[i])
+                m <- ns$methodes_poste(k$postes$methodes[i], k$postes$poste[i], "methodes", k$postes$composantes[i])
+                m$methode[m$champ %in% comp$nom[comp$famille == "triangle"]]
+              }))), method = "radix"))
+verifier_egal("seconde dérivation (ADR 0013, point 21) : colonnes_lues_famille() ; tardifs lit evenements par engagement seule, extraction.debut_historique par triangle seule ; P1 : engagement = colonnes_lues(), triangle vide",
+              list(ns$colonnes_lues_famille(k, "deces", "tardifs", "engagement", "evenements", list()),
+                   ns$colonnes_lues_famille(k, "deces", "tardifs", "triangle", "evenements", list()),
+                   ns$colonnes_lues_famille(k, "deces", "tardifs", "triangle", "extraction", list()),
+                   ns$colonnes_lues_famille(k, "deces", "tardifs", "engagement", "extraction", list()),
+                   identical(ns$colonnes_lues_famille(k, "deces", "sinistres_declares_non_regles", "engagement", "sinistres", list()),
+                             ns$colonnes_lues(k, "deces", "sinistres_declares_non_regles", "sinistres", list())),
+                   ns$colonnes_lues_famille(k, "deces", "sinistres_declares_non_regles", "triangle", "sinistres", list())),
+              list(c("id_evenement", "id_sinistre", "id_dossier", "type_evenement", "date_effet", "date_saisie", "montant", "motif"),
+                   character(0), "debut_historique", "type_organisme", TRUE, character(0)))
+# arrêt sous un motif traité X (D03i) par famille lectrice (§ D.7, (i)) : evenements.montant n'est
+# lu que par cout_moyen (engagement) ; sinistres.date_survenance par les deux composantes
+postes_t <- list(deces = list(tardifs = list()))
+bilan_x <- function(table, colonne, familles_exclues) {
+  b <- bilan_de(list(character(0), character(0), character(0), character(0)))
+  b$controles <- data.frame(code = "D03i", table = table, colonne = colonne, stringsAsFactors = FALSE)
+  b$exclusions <- data.frame(motif = rep("D03i", length(familles_exclues)), famille = familles_exclues,
+                             action = rep("exclure", length(familles_exclues)), stringsAsFactors = FALSE)
+  b
+}
+arret_x <- function(...) ns$postes_a_arreter(cat_g, bilan_x(...), postes_t, ns$parties_ligne())$postes$motif_arret
+verifier_egal("D03i, poste combiné : evenements.montant (cout_moyen seule) : arrêté sans exclusion ou sous exclusion pour triangle, non arrêté sous exclusion pour engagement ; sinistres.date_survenance (deux composantes) : arrêté sous exclusion pour une seule famille, non arrêté sous exclusion pour les deux",
+              list(arret_x("evenements", "montant", character(0)), arret_x("evenements", "montant", "triangle"),
+                   arret_x("evenements", "montant", "engagement"), arret_x("sinistres", "date_survenance", "engagement"),
+                   arret_x("sinistres", "date_survenance", "triangle"),
+                   arret_x("sinistres", "date_survenance", c("engagement", "triangle"))),
+              list("D03i", "D03i", NA_character_, "D03i", "D03i", NA_character_))
+
+# refus catalogue_invalide du poste combiné (ADR 0013, point 17 ; § D.2, point 4)
+refus_cat <- function(fichier, de, vers) {
+  r <- refus_de(lire_catalogue(copie_alteree(fichier, de, vers), d))
+  if (is.null(r)) "aucun refus" else paste(r$motif, conditionMessage(r))
+}
+lc <- "deces,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,"
+verifier("catalogue_invalide : préfixe hors de l'espace de la famille du poste (champ individuel sur un poste combiné : poste combiné à champs)",
+         grepl("^catalogue_invalide .*pr[^ ]*fixe hors des composantes du poste [(]individuel[)]",
+               refus_cat("postes.csv", "nombre:chain_ladder_nombres;", "individuel:chain_ladder_nombres;")))
+verifier("catalogue_invalide : entrée sans préfixe sur un poste combiné",
+         grepl("^catalogue_invalide .*pr[^ ]*fixe hors des composantes", refus_cat("postes.csv", "nombre:chain_ladder_nombres;", "chain_ladder_nombres;")))
+verifier("catalogue_invalide : composante nommée comme un champ (individuel:triangle)",
+         grepl("^catalogue_invalide .*composantes du poste tardifs", refus_cat("postes.csv", lc, sub("nombre:triangle", "individuel:triangle", lc, fixed = TRUE))))
+verifier("catalogue_invalide : famille de composante hors liste (cout_moyen:projection)",
+         grepl("^catalogue_invalide .*composantes du poste tardifs", refus_cat("postes.csv", lc, sub("cout_moyen:engagement", "cout_moyen:projection", lc, fixed = TRUE))))
+verifier("catalogue_invalide : règle de combinaison hors liste (somme)",
+         grepl("^catalogue_invalide .*regle_combinaison hors liste", refus_cat("postes.csv", lc, sub(",produit,", ",somme,", lc, fixed = TRUE))))
+verifier("catalogue_invalide : poste non combiné qui porte des composantes",
+         grepl("^catalogue_invalide .*n'est pas de la famille combinaison laisse composantes et regle_combinaison vides",
+               refus_cat("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,,,", "deces,sinistres_declares_non_regles,engagement,dossiers,nombre:triangle,,")))
+verifier("catalogue_invalide : composante sans méthode",
+         grepl("^catalogue_invalide .*composante sans m[^ ]* [(]cout_moyen[)]",
+               refus_cat("postes.csv", ";cout_moyen:cout_moyen_capital;cout_moyen:cout_moyen_capital_reglement,", ",")))
+verifier("catalogue_invalide : ligne de lectures.csv de composante inconnue du poste (catastrophe), puis composante sur un poste non combiné",
+         grepl("^catalogue_invalide .*composante inconnue du poste", refus_cat("lectures.csv", "deces,tardifs,nombre,extraction,", "deces,tardifs,catastrophe,extraction,")) &&
+           grepl("^catalogue_invalide .*composante inconnue du poste", refus_cat("lectures.csv", "deces,sinistres_declares_non_regles,,extraction,", "deces,sinistres_declares_non_regles,nombre,extraction,")))

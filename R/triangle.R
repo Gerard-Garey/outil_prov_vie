@@ -164,20 +164,16 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
 
   # (2) unités possibles : dossiers de la garantie, hors exclusions pour la famille triangle
   a <- as.numeric(vue$bilan$vue$date_arrete)
-  et <- etats_a_date(vue, garantie, "triangle")
-  id_dos_vue <- valeurs_vue(vue, "dossiers", "id_dossier")
-  id_sin_vue <- valeurs_vue(vue, "sinistres", "id_sinistre")
-  gs_dos_vue <- valeurs_vue(vue, "dossiers", "id_garantie_souscrite")
-  i_d <- apparier_cles(et$id_dossier, id_dos_vue)
-  if (anyNA(i_d)) interne("unit\u00e9 d'etats_a_date() sans ligne de dossiers dans la vue")
-  garde <- !vue$exclu$triangle$dossiers[i_d] &
-    is.na(apparier_cles(gs_dos_vue[i_d], garanties_couverture_exclue(vue, "triangle")))
-  et <- et[garde, , drop = FALSE]
-  i_d <- i_d[garde]
-  i_s <- apparier_cles(et$id_sinistre, id_sin_vue)
-  if (anyNA(i_s)) interne("unit\u00e9 d'etats_a_date() sans ligne de sinistres dans la vue")
+  pop <- .population_triangle(vue, garantie)
+  et <- pop$et
+  i_d <- pop$i_d
+  i_s <- pop$i_s
+  id_dos_vue <- pop$id_dos_vue
+  gs_dos_vue <- pop$gs_dos_vue
   # dossiers hors nature (§ A.7, « Nature hors unité », erratum 1.1.8 ; #251) : lus aux étapes 2 et 3
-  hors_nature <- .hors_nature_triangle(vue)
+  hors_nature <- pop$hors_nature
+  # fenêtre (§ A.4) et hors fenêtre (§ A.7, erratum 1.1.1, M910) des lignes de la population
+  fen <- .fenetre_triangle(vue, pop, periode)
 
   # (3) dossier de garantie souscrite invisible, ou de code de garantie refusé en portée ligne :
   # toute la maille (le code masqué ou refusé ne dit pas si le dossier est une unité) ; un
@@ -211,12 +207,10 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
 
   # dates lues par unité (une valeur tenue pour inconnue par D02a sous H est NA dans la vue)
   inconnue <- function(t, c1, i) dates_inconnues_vue(vue, t, c1)[i]
-  dates <- list(date_survenance = as.numeric(valeurs_vue(vue, "sinistres", "date_survenance"))[i_s],
-                date_declaration = as.numeric(valeurs_vue(vue, "sinistres", "date_declaration"))[i_s],
+  dates <- list(date_declaration = as.numeric(valeurs_vue(vue, "sinistres", "date_declaration"))[i_s],
                 date_saisie = as.numeric(valeurs_vue(vue, "sinistres", "date_saisie"))[i_s],
                 date_ouverture = as.numeric(valeurs_vue(vue, "dossiers", "date_ouverture"))[i_d])
-  inc <- list(date_survenance = inconnue("sinistres", "date_survenance", i_s),
-              date_declaration = inconnue("sinistres", "date_declaration", i_s),
+  inc <- list(date_declaration = inconnue("sinistres", "date_declaration", i_s),
               date_saisie = inconnue("sinistres", "date_saisie", i_s),
               date_ouverture = inconnue("dossiers", "date_ouverture", i_d))
   for (c1 in names(dates)) dates[[c1]][inc[[c1]]] <- NA_real_
@@ -286,13 +280,11 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   }
 
   # placement (index des périodes, § A.2)
-  idx_surv <- .index_periode(dates$date_survenance[u], periode)
+  idx_surv <- fen$idx_surv[u]
   dev <- pmax(dates$date_declaration[u], dates$date_saisie[u], dates$date_ouverture[u])
   idx_dev <- .index_periode(dev, periode)
   idx_a <- .index_periode(a, periode)
-  dh <- as.numeric(valeurs_vue(vue, "extraction", "debut_historique"))
-  premier <- .index_periode(dh, periode)
-  if (.premier_jour_periode(premier, periode) < dh) premier <- premier + 1L
+  premier <- fen$premier
   if (premier > idx_a) {
     ajouter("fenetre_vide", "extraction", "debut_historique", NA_character_, 0L, "")
   }
@@ -302,11 +294,11 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
     x <- refus_u[rl$table %in% c("sinistres", "dossiers") & rl$colonne %in% cols]
     Reduce(`|`, lapply(x, function(y) y[u]), rep(FALSE, length(u)))
   }
-  refus_surv <- refus_cols("date_survenance")
+  refus_surv <- fen$refus_surv[u]
   refus_dev <- refus_cols(.DATES_DEV_TRIANGLE)
-  # hors fenêtre (§ A.7, erratum 1.1.1, M910) : survenance lue, non refusée, antérieure à la
-  # première période ; aucune cause de développement ne lui est appliquée
-  hors <- !is.na(idx_surv) & !refus_surv & idx_surv < premier
+  # hors fenêtre (§ A.7, erratum 1.1.1, M910 ; .fenetre_triangle()) : aucune cause de
+  # développement ne lui est appliquée
+  hors <- fen$hors[u]
 
   # causes par unité, sur le segment de l'unité
   arret_u <- rep(FALSE, length(u))
@@ -367,6 +359,52 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   # motif (§ A.5, erratum 1.1.2) ; paste() d'un vecteur vide rendrait une clé
   cles <- if (length(segments) > 0L) paste(garantie, segmentation, segments, grandeur, sep = "/") else character(0)
   rendre(stats::setNames(triangles, cles))
+}
+
+# Population de la reconstitution (§ A.1 ; étape 2 de reconstituer_triangles()), seule
+# implémentation, lue aussi par l'exposition de la composante nombre (.exposition_triangle()) :
+# lignes d'etats_a_date(vue, garantie, "triangle") non exclues pour la famille triangle
+# (vue$exclu$triangle$dossiers, garanties_couverture_exclue()) ; i_d et i_s : lignes de dossiers
+# et de sinistres de la vue de chaque état ; hors_nature : .hors_nature_triangle() sur les lignes
+# de dossiers. Un état sans ligne de dossiers ou de sinistres est une erreur interne.
+.population_triangle <- function(vue, garantie) {
+  interne <- function(...) stop("erreur interne de provie : reconstituer_triangles() : ", ..., call. = FALSE)
+  et <- etats_a_date(vue, garantie, "triangle")
+  id_dos_vue <- valeurs_vue(vue, "dossiers", "id_dossier")
+  gs_dos_vue <- valeurs_vue(vue, "dossiers", "id_garantie_souscrite")
+  i_d <- apparier_cles(et$id_dossier, id_dos_vue)
+  if (anyNA(i_d)) interne("unit\u00e9 d'etats_a_date() sans ligne de dossiers dans la vue")
+  garde <- !vue$exclu$triangle$dossiers[i_d] &
+    is.na(apparier_cles(gs_dos_vue[i_d], garanties_couverture_exclue(vue, "triangle")))
+  et <- et[garde, , drop = FALSE]
+  i_d <- i_d[garde]
+  i_s <- apparier_cles(et$id_sinistre, valeurs_vue(vue, "sinistres", "id_sinistre"))
+  if (anyNA(i_s)) interne("unit\u00e9 d'etats_a_date() sans ligne de sinistres dans la vue")
+  list(et = et, i_d = i_d, i_s = i_s, id_dos_vue = id_dos_vue, gs_dos_vue = gs_dos_vue,
+       hors_nature = .hors_nature_triangle(vue))
+}
+
+# Fenêtre de la reconstitution (§ A.4) sur les lignes de la population `pop`
+# (.population_triangle()) pour la période `periode`, seule implémentation du prédicat hors
+# fenêtre, lue par reconstituer_triangles() et par l'exposition de la composante nombre
+# (.exposition_triangle()) : premier, index de la première période (premier jour au moins
+# extraction.debut_historique) ; idx_surv, index de la période de survenance de chaque ligne (NA
+# pour une date inconnue, tenue pour inconnue par D02a sous H) ; refus_surv, survenance refusée en
+# portée ligne sous un motif de refus_tables ; hors (§ A.7, erratum 1.1.1, M910) : survenance
+# lue, non refusée, antérieure à la première période.
+.fenetre_triangle <- function(vue, pop, periode) {
+  surv <- as.numeric(valeurs_vue(vue, "sinistres", "date_survenance"))[pop$i_s]
+  surv[dates_inconnues_vue(vue, "sinistres", "date_survenance")[pop$i_s]] <- NA_real_
+  idx_surv <- .index_periode(surv, periode)
+  dh <- as.numeric(valeurs_vue(vue, "extraction", "debut_historique"))
+  premier <- .index_periode(dh, periode)
+  if (.premier_jour_periode(premier, periode) < dh) premier <- premier + 1L
+  rt <- vue$bilan$refus_tables
+  mo <- unique(rt$motif[rt$portee == "ligne" & rt$table == "sinistres" & rt$colonne == "date_survenance"])
+  refus_surv <- Reduce(`|`, lapply(mo, function(m) lignes_refus_ligne_vue(vue, "sinistres", "date_survenance", m)[pop$i_s]),
+                       rep(FALSE, length(pop$i_s)))
+  list(premier = premier, idx_surv = idx_surv, refus_surv = refus_surv,
+       hors = !is.na(idx_surv) & !refus_surv & idx_surv < premier)
 }
 
 # Motifs de non-détermination vides (colonnes .COLONNES_MOTIFS_TRIANGLE).
@@ -1089,6 +1127,256 @@ diagnostiquer_triangle <- function(triangle) {
 .ligne_signalement <- function(signalement, portee, elements) {
   data.frame(signalement = signalement, portee = portee, elements = paste(sort(elements, method = "radix"), collapse = ";"),
              stringsAsFactors = FALSE)
+}
+
+# --- Composante `nombre` d'un poste combiné (spécification de B3b, § D.4 à § D.8 ; #259) ---
+
+# Ordre de priorité des motifs de l'écart-type d'une survenance (§ B.5, motifs 7, 8, 9 et 6 ;
+# motif 4 en dernier, le poste étant alors arrêté) et grandeurs dont un motif arrête le poste
+# (§ D.7, (ii) b : motifs 1, 2, 4, 5 et 6 sur ces grandeurs ; Q13).
+.MOTIFS_ECART_TYPE_UNITE <- c("hypothese_mack_contredite", "variance_non_definie", "extrapolation_impossible",
+                              "montant_non_fini", "facteur_non_defini")
+.GRANDEURS_ARRET_COMPOSANTE <- c("tout", "ultimes", "provision", "provision_totale")
+
+# Point d'appel de composante de la famille « triangle » (ADR 0013, points 2, 3, 24 et 25 ;
+# spécification de B3b, § D.4) : `vue` (vue_a_date()), `plan` (canonique), `tables` (tables
+# résolues ; non lues en B3b), `catalogue` (catalogue_garanties()), `garantie`, `poste`,
+# `composante` (seule sa déclaration plan$postes[[garantie]][[poste]][[composante]] est lue :
+# méthode du catalogue et paramètres periode, maille, queue, tete_sans_unite ; la maille, nom
+# d'une segmentation de plan$perimetre$segmentations ou "ensemble", est passée sous sa forme
+# canonique). Enchaîne reconstituer_triangles(), puis, pour chaque triangle (segments en tri
+# radix), diagnostiquer_triangle() et la méthode, choisie par un switch() sur l'estimateur de
+# METHODES_TRIANGLE (grandeur du triangle contrôlée). Rend list(unites, arret, refus_ligne,
+# indicateurs, population, segments, triangles, motifs) :
+#   - unites : une ligne par période de survenance de chaque triangle (lignes vides comprises,
+#     U1), triée par segment puis par début : segment, survenance, debut, fin (Date, bornes de la
+#     période), valeur (N̂, provision de la méthode), statut_resultat (`exact`, § B.8),
+#     variance_processus et variance_estimation (carrés des parts de Mack), motif_variance
+#     (motif de l'écart-type de la survenance, .MOTIFS_ECART_TYPE_UNITE, ou NA), diagonale
+#     (integer), ultime, retiree (logical) ; aucune ligne pour une composante arrêtée ;
+#   - arret : list(motif, identifiant), ou NA : (a) causes de la reconstitution (`motifs` non
+#     vide : motif de sa première ligne ; identifiant : premier de ses identifiants, sinon son
+#     segment, sinon NA ; Q17) ; (b) méthode, triangles en tri radix : premier triangle dont une
+#     ligne de motifs porte sur une grandeur de .GRANDEURS_ARRET_COMPOSANTE, motif le premier
+#     dans l'ordre de la liste fermée du § B.5, identifiant « segment/premier élément » ou
+#     « segment » pour une portée triangle ;
+#   - refus_ligne : exposition aux lignes de portée ligne de refus_tables (.exposition_triangle()) ;
+#   - indicateurs : aucun en B3b (data.frame vide) ;
+#   - population : segment, survenance, id_dossier, id_sinistre (réunion des `unites` des
+#     triangles) ;
+#   - segments : segment de chaque unité pour chaque segmentation déclarée (segments_survenances()) ;
+#   - triangles, motifs : valeur de la reconstitution, triangles complétés de leurs diagnostics et
+#     de leur méthode (source de la restitution, rang 5a).
+# Une méthode hors de METHODES_TRIANGLE ou une grandeur discordante sont des erreurs internes.
+# Sans point : appelée par l'orchestration (`calculer_provisions`) ; non exportée.
+composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, composante) {
+  if (!inherits(vue, "vue_provie")) stop("composante_triangle() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  interne <- function(...) stop("erreur interne de provie : composante_triangle() : ", ..., call. = FALSE)
+  declaration <- plan$postes[[garantie]][[poste]][[composante]]
+  code <- declaration[["methode"]]
+  par <- declaration[["parametres"]]
+  mt <- METHODES_TRIANGLE[METHODES_TRIANGLE$code %in% code, , drop = FALSE]
+  if (nrow(mt) != 1L) interne("m\u00e9thode ", paste(code, collapse = ", "), " hors de METHODES_TRIANGLE")
+  maille <- if (identical(par$maille, "ensemble")) "ensemble" else plan$perimetre$segmentations[par$maille]
+  if (!identical(par$maille, "ensemble") && (length(maille) != 1L || is.null(maille[[1L]]))) {
+    interne("maille ", par$maille, " absente des segmentations du plan")
+  }
+  rec <- reconstituer_triangles(vue, garantie, mt$grandeur, par$periode, maille)
+  triangles <- lapply(rec$triangles, function(t) {
+    t <- diagnostiquer_triangle(t)
+    if (!identical(t$grandeur, mt$grandeur)) interne("grandeur ", t$grandeur, " du triangle, ", mt$grandeur, " attendue")
+    switch(mt$estimateur,
+      chain_ladder = chain_ladder(t, par$queue, par$tete_sans_unite),
+      interne("estimateur ", mt$estimateur, " sans branche de calcul"))
+  })
+  segmentation <- if (identical(par$maille, "ensemble")) "ensemble" else par$maille
+  sortie <- list(unites = .unites_nombre_vides(), arret = NA,
+                 refus_ligne = .exposition_triangle(vue, garantie, maille, par$periode),
+                 indicateurs = data.frame(regle = character(0), poste = character(0), garantie = character(0),
+                                          valeur_regle = numeric(0), valeur_retenue = numeric(0), depassement = logical(0),
+                                          detail = character(0), stringsAsFactors = FALSE),
+                 population = data.frame(segment = character(0), survenance = character(0), id_dossier = character(0),
+                                         id_sinistre = character(0), stringsAsFactors = FALSE),
+                 segments = data.frame(segment_maille = character(0), survenance = character(0),
+                                       segmentation = character(0), segment = character(0), stringsAsFactors = FALSE),
+                 triangles = triangles, motifs = rec$motifs)
+  # (a) causes de la reconstitution (§ D.7, (ii) a ; Q17)
+  if (nrow(rec$motifs) > 0L) {
+    m <- rec$motifs[1L, , drop = FALSE]
+    ids <- if (nzchar(m$identifiants)) strsplit(m$identifiants, ";", fixed = TRUE)[[1L]] else character(0)
+    sortie$arret <- list(motif = m$motif, identifiant = if (length(ids)) ids[1L] else if (!is.na(m$segment)) m$segment else
+      NA_character_)
+    return(sortie)
+  }
+  # (b) motifs de la méthode qui portent sur la provision (§ D.7, (ii) b ; Q13)
+  arret <- .arret_methode_triangle(triangles, mt$estimateur)
+  if (!is.null(arret)) {
+    sortie$arret <- arret
+    return(sortie)
+  }
+  unites <- do.call(rbind, c(list(.unites_nombre_vides()), lapply(triangles, function(t) .unites_nombre(t, mt$estimateur))))
+  unites <- unites[order(unites$segment, as.numeric(unites$debut), method = "radix"), , drop = FALSE]
+  rownames(unites) <- NULL
+  population <- do.call(rbind, c(list(sortie$population), lapply(triangles, function(t) {
+    data.frame(segment = rep(t$segment, nrow(t$unites)), survenance = t$unites$survenance, id_dossier = t$unites$id_dossier,
+               id_sinistre = t$unites$id_sinistre, stringsAsFactors = FALSE)
+  })))
+  rownames(population) <- NULL
+  sortie$unites <- unites
+  sortie$population <- population
+  sortie$segments <- segments_survenances(unites, plan$perimetre$segmentations, segmentation)
+  sortie
+}
+
+# Arrêt de la composante nombre par la méthode (spécification de B3b, § D.7, (ii) b ; Q13) :
+# triangles `triangles` (liste, segments en tri radix) calculés par l'estimateur `estimateur` ;
+# premier triangle dont une ligne de methodes[[estimateur]]$motifs porte sur une grandeur de
+# .GRANDEURS_ARRET_COMPOSANTE (motifs 1, 2, 4, 5 et 6 sur ces grandeurs) : list(motif, le premier
+# dans l'ordre de la liste fermée du § B.5 ; identifiant, « segment/premier élément », ou
+# « segment » pour une portée triangle) ; NULL sinon (motif 3 seul, motif 6 sur l'écart-type,
+# motifs 7 à 10 : la provision est déterminée).
+.arret_methode_triangle <- function(triangles, estimateur) {
+  for (t in triangles) {
+    mo <- t$methodes[[estimateur]]$motifs
+    mo <- mo[mo$grandeur %in% .GRANDEURS_ARRET_COMPOSANTE, , drop = FALSE]
+    if (nrow(mo) == 0L) next
+    mo <- mo[order(match(mo$motif, .MOTIFS_METHODE_TRIANGLE), method = "radix"), , drop = FALSE][1L, , drop = FALSE]
+    premier <- if (nzchar(mo$elements)) strsplit(mo$elements, ";", fixed = TRUE)[[1L]][1L] else character(0)
+    return(list(motif = mo$motif, identifiant = if (length(premier)) paste0(t$segment, "/", premier) else t$segment))
+  }
+  NULL
+}
+
+# Unités de la composante nombre, vides (colonnes du § D.4, point 2, dans l'ordre).
+.unites_nombre_vides <- function() {
+  data.frame(segment = character(0), survenance = character(0), debut = structure(numeric(0), class = "Date"),
+             fin = structure(numeric(0), class = "Date"), valeur = numeric(0), statut_resultat = character(0),
+             variance_processus = numeric(0), variance_estimation = numeric(0), motif_variance = character(0),
+             diagonale = integer(0), ultime = numeric(0), retiree = logical(0), stringsAsFactors = FALSE)
+}
+
+# Unités d'un triangle calculé par l'estimateur `estimateur` (§ D.4, point 2) : une ligne par
+# période de survenance ; bornes de la période par l'arithmétique des périodes civiles du module
+# (.index_periode(), .premier_jour_periode() ; la dernière période est celle de l'arrêté, § A.4),
+# libellés contrôlés contre .libelle_periode() ; valeur = provision, identique à ultime -
+# diagonale ; motif de l'écart-type de chaque survenance : premier de .MOTIFS_ECART_TYPE_UNITE
+# parmi les lignes de motifs de grandeur ecart_type de portée cellule (toutes les survenances) ou
+# qui la nomment ; retiree : survenance du signalement tete_retiree.
+.unites_nombre <- function(t, estimateur) {
+  r <- t$methodes[[estimateur]]
+  n <- length(t$survenance)
+  idx <- .index_periode(as.numeric(t$arrete), t$periode) - n + seq_len(n)
+  if (!identical(.libelle_periode(idx, t$periode), t$survenance)) {
+    stop("erreur interne de provie : composante_triangle() : libell\u00e9s de survenance hors de l'arithm\u00e9tique des p\u00e9riodes",
+         call. = FALSE)
+  }
+  diagonale <- as.integer(t$cumule[cbind(seq_len(n), rev(seq_len(n)))])
+  elements <- function(x) if (nzchar(x)) strsplit(x, ";", fixed = TRUE)[[1L]] else character(0)
+  mo <- r$motifs[r$motifs$grandeur == "ecart_type", , drop = FALSE]
+  motif <- vapply(t$survenance, function(s) {
+    k <- mo$portee == "cellule" | vapply(mo$elements, function(e) s %in% elements(e), NA, USE.NAMES = FALSE)
+    m <- intersect(.MOTIFS_ECART_TYPE_UNITE, mo$motif[k])
+    if (length(m)) m[1L] else NA_character_
+  }, "", USE.NAMES = FALSE)
+  sig <- r$signalements
+  retirees <- unlist(lapply(sig$elements[sig$signalement == "tete_retiree"], elements), use.names = FALSE)
+  data.frame(segment = rep(t$segment, n), survenance = t$survenance,
+             debut = structure(.premier_jour_periode(idx, t$periode), class = "Date"),
+             fin = structure(.premier_jour_periode(idx + 1L, t$periode) - 1, class = "Date"),
+             valeur = unname(r$provision), statut_resultat = rep(.STATUTS_CHAIN_LADDER[["provision"]], n),
+             variance_processus = unname(r$ecart_type_processus)^2, variance_estimation = unname(r$ecart_type_estimation)^2,
+             motif_variance = motif, diagonale = diagonale, ultime = unname(r$ultimes), retiree = t$survenance %in% retirees,
+             stringsAsFactors = FALSE)
+}
+
+# Segment de chaque unité `survenances` pour chaque segmentation déclarée (règle U2, seule
+# implémentation ; ADR 0013, point 12 ; spécification de B3b, § D.4, point 2) : `unites`
+# (segment de la maille, survenance, debut), `segmentations` (plan$perimetre$segmentations
+# canonique), `maille` (nom de la segmentation qui est la maille, ou "ensemble"). Pour la
+# maille, le segment de l'unité ; pour une règle annee_survenance, l'année civile de `debut` en
+# caractères (forme de segments_vue()) ; sinon le libellé segment_non_determine de la
+# segmentation (aucun emboîtement en B3b), exigé par valider_plan() (M904) : son absence est
+# une erreur interne. Rend data.frame (segment_maille, survenance, segmentation, segment), par
+# segmentation dans l'ordre du plan puis dans l'ordre des unités. Sans point : lue par
+# composante_triangle() et ses tests ; non exportée.
+segments_survenances <- function(unites, segmentations, maille) {
+  lignes <- lapply(names(segmentations), function(nom) {
+    s <- segmentations[[nom]]
+    segment <- if (identical(nom, maille)) {
+      unites$segment
+    } else if (identical(s$regle, "annee_survenance")) {
+      as.character(decomposer_date(as.numeric(unites$debut))$annee)
+    } else {
+      if (is.null(s$segment_non_determine)) {
+        stop("erreur interne de provie : segments_survenances() : segmentation ", nom, " sans segment_non_determine",
+             call. = FALSE)
+      }
+      rep(s$segment_non_determine, nrow(unites))
+    }
+    data.frame(segment_maille = unites$segment, survenance = unites$survenance, segmentation = rep(nom, nrow(unites)),
+               segment = as.character(segment), stringsAsFactors = FALSE)
+  })
+  res <- do.call(rbind, c(list(data.frame(segment_maille = character(0), survenance = character(0),
+                                          segmentation = character(0), segment = character(0), stringsAsFactors = FALSE)),
+                          lignes))
+  rownames(res) <- NULL
+  res
+}
+
+# Exposition de la composante nombre aux lignes de portée ligne de refus_tables (#175 ;
+# spécification de B3b, § D.8, point 1) : indices des lignes de vue$bilan$refus_tables de portée
+# ligne, sur une colonne de LECTURES_TRIANGLE ou, pour une maille de règle sans libellé, sur
+# une clé de maille, dont une ligne refusée (lignes_refus_ligne_vue()) est lue pour une unité
+# possible de la maille (population de .population_triangle(), nature deces, iad ou refusée ;
+# hors fenêtre comprises, sauf sur une date de développement .DATES_DEV_TRIANGLE, que la
+# reconstitution ne lit pas pour une unité hors fenêtre de la période `periode`,
+# .fenetre_triangle() ; leur survenance et leurs clés de maille restent lues, M933, erratum
+# 1.1.7) : sinistres et dossiers de l'unité, garantie souscrite de son dossier
+# (code_garantie : tout dossier retenu non exclu, hors nature exceptés, comme l'étape 3 de la
+# reconstitution), contrat de cette garantie, ligne d'extraction. Calculée que la maille soit
+# arrêtée ou non, dès que la population est lue ; vide si la reconstitution s'arrête à
+# l'étape 1 (refus de portée table ou colonne). Triés.
+.exposition_triangle <- function(vue, garantie, maille, periode) {
+  rt <- vue$bilan$refus_tables
+  cles <- LECTURES_SEGMENTATION[0L, c("table", "colonne")]
+  if (!identical(maille, "ensemble")) {
+    lsg <- LECTURES_SEGMENTATION[LECTURES_SEGMENTATION$regle == maille[[1L]]$regle, , drop = FALSE]
+    if (!any(lsg$segment_non_determine)) cles <- lsg[lsg$unite == "dossiers", c("table", "colonne"), drop = FALSE]
+  }
+  lues <- c(paste(LECTURES_TRIANGLE$table, LECTURES_TRIANGLE$colonne, sep = "."), paste(cles$table, cles$colonne, sep = "."))
+  if (any(vapply(.TABLES_TRIANGLE, function(t) table_refusee_vue(vue, t), NA)) ||
+      any(rt$portee == "colonne" & paste(rt$table, rt$colonne, sep = ".") %in% lues)) {
+    return(integer(0))
+  }
+  candidates <- which(rt$portee == "ligne" & paste(rt$table, rt$colonne, sep = ".") %in% lues)
+  if (length(candidates) == 0L) return(integer(0))
+  pop <- .population_triangle(vue, garantie)
+  u <- !pop$hors_nature[pop$i_d]
+  i_d <- pop$i_d[u]
+  i_s <- pop$i_s[u]
+  # date de développement : lue pour une unité dans la fenêtre seulement (M910)
+  lue_dev <- !.fenetre_triangle(vue, pop, periode)$hors[u]
+  gs_id <- valeurs_vue(vue, "garanties_souscrites", "id_garantie_souscrite")
+  gs_u <- pop$gs_dos_vue[i_d]
+  ct_u <- valeurs_vue(vue, "garanties_souscrites", "id_contrat")[apparier_cles(gs_u, gs_id)]
+  expose <- vapply(candidates, function(j) {
+    t <- rt$table[j]
+    lignes <- lignes_refus_ligne_vue(vue, t, rt$colonne[j], rt$motif[j])
+    dev <- rt$colonne[j] %in% .DATES_DEV_TRIANGLE
+    switch(t,
+      sinistres = any(lignes[i_s] & (lue_dev | !dev)),
+      dossiers = any(lignes[i_d] & (lue_dev | !dev)),
+      extraction = any(lignes),
+      garanties_souscrites = if (identical(rt$colonne[j], "code_garantie")) {
+        any(!is.na(pop$id_dos_vue) & !vue$exclu$triangle$dossiers & !pop$hors_nature &
+              !is.na(apparier_cles(pop$gs_dos_vue, gs_id[lignes])))
+      } else {
+        any(!is.na(apparier_cles(gs_u, gs_id[lignes])))
+      },
+      contrats = any(!is.na(apparier_cles(ct_u, valeurs_vue(vue, "contrats", "id_contrat")[lignes]))),
+      stop("erreur interne de provie : .exposition_triangle() : table ", t, " non pr\u00e9vue", call. = FALSE))
+  }, NA)
+  sort(candidates[expose])
 }
 
 # --- Méthodes de la classe triangle_reconstitue (décomptes seuls) ----------------------
