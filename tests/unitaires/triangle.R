@@ -832,7 +832,7 @@ tronquer <- function(t1, k) {
   n <- length(t1$survenance)
   triangle_matrice(t1$cumule[k:n, seq_len(n - k + 1L), drop = FALSE], t1$survenance[k:n], t1$arrete_fin_de_periode)
 }
-cl <- function(t1, queue = q1) ns$chain_ladder(t1, queue)$methodes$chain_ladder
+cl <- function(t1, queue = q1) ns$chain_ladder(t1, queue, "arreter")$methodes$chain_ladder
 diag_tri <- function(t1) ns$diagnostiquer_triangle(t1)
 # comparaison à 1e-10 mixte (§ B.10) ; les zéros attendus se comparent à part, exactement (zéros par
 # construction : survenance entièrement développée sous la queue 1, diagonale nulle)
@@ -1247,18 +1247,18 @@ verifier_egal("triangle non_determine (motif 1, D03g de DOK1) : Chain Ladder et 
 erreur_interne <- function(f) tryCatch({ f(); "aucune erreur" }, error = function(e) startsWith(conditionMessage(e), "erreur interne de provie"))
 verifier_egal("queue obligatoire (§ B.3) : argument sans valeur par défaut, son absence est une erreur",
               list(identical(formals(ns$chain_ladder)$queue, quote(expr = )),
-                   tryCatch({ ns$chain_ladder(t_raa); FALSE }, error = function(e) TRUE)),
+                   tryCatch({ ns$chain_ladder(t_raa, tete_sans_unite = "arreter"); FALSE }, error = function(e) TRUE)),
               list(TRUE, TRUE))
 verifier_egal("queue contrainte (§ B.3) : incomplète, facteur 0, écart-type d'estimation négatif, non fini, sigma négatif, liste sans noms ; objet d'une autre classe ; cumul négatif : erreurs internes",
-              vapply(list(function() ns$chain_ladder(t_raa, list(facteur = 1, sigma = 0)),
-                          function() ns$chain_ladder(t_raa, list(facteur = 0, ecart_type_estimation = 0, sigma = 0)),
-                          function() ns$chain_ladder(t_raa, list(facteur = 1, ecart_type_estimation = -0.1, sigma = 0)),
-                          function() ns$chain_ladder(t_raa, list(facteur = Inf, ecart_type_estimation = 0, sigma = 0)),
-                          function() ns$chain_ladder(t_raa, list(facteur = 1, ecart_type_estimation = 0, sigma = -0.1)),
-                          function() ns$chain_ladder(t_raa, list(1, 0, 0)),
-                          function() ns$chain_ladder(unclass(t_raa), q1),
+              vapply(list(function() ns$chain_ladder(t_raa, list(facteur = 1, sigma = 0), "arreter"),
+                          function() ns$chain_ladder(t_raa, list(facteur = 0, ecart_type_estimation = 0, sigma = 0), "arreter"),
+                          function() ns$chain_ladder(t_raa, list(facteur = 1, ecart_type_estimation = -0.1, sigma = 0), "arreter"),
+                          function() ns$chain_ladder(t_raa, list(facteur = Inf, ecart_type_estimation = 0, sigma = 0), "arreter"),
+                          function() ns$chain_ladder(t_raa, list(facteur = 1, ecart_type_estimation = 0, sigma = -0.1), "arreter"),
+                          function() ns$chain_ladder(t_raa, list(1, 0, 0), "arreter"),
+                          function() ns$chain_ladder(unclass(t_raa), q1, "arreter"),
                           function() ns$diagnostiquer_triangle(unclass(t_raa)),
-                          function() ns$chain_ladder(triangle_matrice(mat(list(c(1, -1), 1)), c("a", "b")), q1)),
+                          function() ns$chain_ladder(triangle_matrice(mat(list(c(1, -1), 1)), c("a", "b")), q1, "arreter")),
                      function(f) isTRUE(erreur_interne(f)), NA),
               rep(TRUE, 9L))
 # triangle à zéro période de survenance : erreur interne nommée, non une erreur brute de R
@@ -1268,12 +1268,12 @@ t_zero$developpement <- integer(0)
 t_zero$cumule <- matrix(0L, 0L, 0L)
 t_zero$increments <- matrix(0L, 0L, 0L)
 verifier_egal("triangle sans période de survenance (survenance vide, cumulé 0 x 0) : chain_ladder() et diagnostiquer_triangle() lèvent l'erreur interne nommée",
-              list(erreur_interne(function() ns$chain_ladder(t_zero, q1)), erreur_interne(function() ns$diagnostiquer_triangle(t_zero))),
+              list(erreur_interne(function() ns$chain_ladder(t_zero, q1, "arreter")), erreur_interne(function() ns$diagnostiquer_triangle(t_zero))),
               list(TRUE, TRUE))
 # forme canonique de la queue : l'ordre des noms passé par l'appelant ne change pas l'objet rendu
 verifier_egal("queue : deux appels aux noms permutés donnent des objets identical() ; queue rendue dans l'ordre facteur, ecart_type_estimation, sigma",
-              list(identical(ns$chain_ladder(t_raa, list(sigma = 0.1, facteur = 1.03, ecart_type_estimation = 0.02)),
-                             ns$chain_ladder(t_raa, list(facteur = 1.03, ecart_type_estimation = 0.02, sigma = 0.1))),
+              list(identical(ns$chain_ladder(t_raa, list(sigma = 0.1, facteur = 1.03, ecart_type_estimation = 0.02), "arreter"),
+                             ns$chain_ladder(t_raa, list(facteur = 1.03, ecart_type_estimation = 0.02, sigma = 0.1), "arreter")),
                    names(cl(t_raa, list(sigma = 0.1, facteur = 1.03, ecart_type_estimation = 0.02))$queue)),
               list(TRUE, c("facteur", "ecart_type_estimation", "sigma")))
 
@@ -1375,12 +1375,12 @@ verifier_egal("statuts (§ B.8, M896) : fixés par la spécification, identiques
                            ecart_type = "approximation_numerique", ecart_type_total = "approximation_numerique")), 3L),
                 list("approximation sous le mod\u00e8le de Mack")))
 t1 <- tk("A3", "an")
-a1 <- ns$chain_ladder(t1, q1)
+a1 <- ns$chain_ladder(t1, q1, "arreter")
 b1 <- ns$diagnostiquer_triangle(t1)
 autres <- setdiff(names(t1), c("facteurs_individuels", "diagnostics"))
 verifier_egal("fonctions pures : chain_ladder() n'ajoute que methodes, diagnostiquer_triangle() ne remplit que facteurs_individuels et diagnostics ; chain_ladder() ne dépend pas des diagnostics",
               list(setdiff(names(a1), names(t1)), identical(unclass(a1)[names(t1)], unclass(t1)), identical(names(b1), names(t1)),
-                   identical(unclass(b1)[autres], unclass(t1)[autres]), identical(ns$chain_ladder(b1, q1)$methodes, a1$methodes),
+                   identical(unclass(b1)[autres], unclass(t1)[autres]), identical(ns$chain_ladder(b1, q1, "arreter")$methodes, a1$methodes),
                    class(a1), class(b1)),
               list("methodes", TRUE, TRUE, TRUE, TRUE, "triangle_reconstitue", "triangle_reconstitue"))
 
@@ -1407,9 +1407,9 @@ verifier_egal("fausses alarmes nominales (§ B.6) : 0,5 (corrélation) et 0,05 (
 
 section("triangle, partie B : format() et print() étendus au décompte des grandeurs déterminées de methodes (M911, M924)")
 
-ligne_cl <- function(t1) format(ns$chain_ladder(t1, q1))[4L]
+ligne_cl <- function(t1) format(ns$chain_ladder(t1, q1, "arreter"))[4L]
 verifier_egal("format() : une ligne par méthode exécutée, décompte des grandeurs déterminées (provisions et écarts-types sur n, totaux, nombre de motifs) ; inchangé sans methodes (K au 2025-12-31 : 7/9, 0/9, 9 motifs ; RAA : 10/10, 10/10, 0 motif ; RAA à diagonale partielle : 0/10, 0/10, 1 motif)",
-              list(format(ns$chain_ladder(t_rec, q1)), format(ns$diagnostiquer_triangle(t_rec)), length(format(t_rec)),
+              list(format(ns$chain_ladder(t_rec, q1, "arreter")), format(ns$diagnostiquer_triangle(t_rec)), length(format(t_rec)),
                    ligne_cl(t_raa), ligne_cl(triangle_matrice(RAA, as.character(1981:1990), fin = FALSE))),
               list(c(format(t_rec), "  m\u00e9thode chain_ladder : provisions d\u00e9termin\u00e9es 7/9, \u00e9carts-types d\u00e9termin\u00e9s 0/9, provision totale non d\u00e9termin\u00e9e, \u00e9cart-type total non d\u00e9termin\u00e9, 9 motif(s)"),
                    format(t_rec), 3L,
@@ -1417,9 +1417,153 @@ verifier_egal("format() : une ligne par méthode exécutée, décompte des grand
                    "  m\u00e9thode chain_ladder : provisions d\u00e9termin\u00e9es 0/10, \u00e9carts-types d\u00e9termin\u00e9s 0/10, provision totale non d\u00e9termin\u00e9e, \u00e9cart-type total non d\u00e9termin\u00e9, 1 motif(s)"))
 verifier_egal("print() : imprime format(x) avec la ligne des méthodes, objet rendu invisible",
               {
-                t1 <- ns$chain_ladder(t_nd, q1)
+                t1 <- ns$chain_ladder(t_nd, q1, "arreter")
                 vis <- NULL
                 s1 <- utils::capture.output(vis <- withVisible(print(t1)))
                 list(s1, identical(vis$value, t1), vis$visible)
               },
-              list(utils::capture.output(cat(format(ns$chain_ladder(t_nd, q1)), sep = "\n")), TRUE, FALSE))
+              list(utils::capture.output(cat(format(ns$chain_ladder(t_nd, q1, "arreter")), sep = "\n")), TRUE, FALSE))
+
+# === B3b, rang 4a : survenances de tête sans unité (spécification de B3b, § D.1 et § D.17, rang 4a ; #259) ===
+
+section("triangle, B3b rang 4a : tete_sans_unite de chain_ladder() (§ D.1, points 1 à 3 ; M899, M967)")
+
+cl_r <- function(t1, queue = q1) ns$chain_ladder(t1, queue, "retirer")$methodes$chain_ladder
+sans_champ <- function(x) x[setdiff(names(x), "tete_sans_unite")]
+NOMS_CL <- c("facteurs_retenus", "base_facteurs", "sigma2", "origine_sigma2", "queue", "ultimes", "provision", "ecart_type",
+             "ecart_type_processus", "ecart_type_estimation", "provision_totale", "ecart_type_total",
+             "ecart_type_total_processus", "ecart_type_total_estimation", "motifs", "signalements", "statuts",
+             "qualification_ecart_type")
+verifier_egal("signature (§ D.1, point 1) : chain_ladder(triangle, queue, tete_sans_unite), troisième argument sans valeur par défaut",
+              list(names(formals(ns$chain_ladder)), identical(formals(ns$chain_ladder)$tete_sans_unite, quote(expr = ))),
+              list(c("triangle", "queue", "tete_sans_unite"), TRUE))
+verifier_egal("valeur hors liste ou absente (§ D.17, rang 4a, point 5) : absente, \"Retirer\", NA, deux valeurs, 1, \"\" : erreurs internes",
+              vapply(list(function() ns$chain_ladder(t_raa, q1), function() ns$chain_ladder(t_raa, q1, "Retirer"),
+                          function() ns$chain_ladder(t_raa, q1, NA_character_), function() ns$chain_ladder(t_raa, q1, c("retirer", "arreter")),
+                          function() ns$chain_ladder(t_raa, q1, 1), function() ns$chain_ladder(t_raa, q1, "")),
+                     function(f) isTRUE(erreur_interne(f)), NA),
+              rep(TRUE, 6L))
+verifier_egal("champ tete_sans_unite sous les deux modes (§ D.1, point 3 (h) ; décision Q-155 (a)) : les 18 champs de B3 plus tete_sans_unite après queue (19 champs), valeur \"arreter\" sous arreter et \"retirer\" sous retirer, motif global compris (RAA, J2, K non déterminé, C2 à diagonale partielle)",
+              lapply(list(t_raa, tri("J2", "an"), t_nd, tri("C2", "an")),
+                     function(t1) list(names(cl(t1)), cl(t1)$tete_sans_unite, names(cl_r(t1)), cl_r(t1)$tete_sans_unite)),
+              rep(list(list(append(NOMS_CL, "tete_sans_unite", after = 5L), "arreter", append(NOMS_CL, "tete_sans_unite", after = 5L),
+                            "retirer")), 4L))
+t_vide3 <- triangle_matrice(mat(list(c(0, 0, 0), c(0, 0), 0)), c("a", "b", "c"))
+verifier_egal("retirer sans tête à retirer (première ligne porteuse d'une unité, ou triangle sans unité : h = 0, § D.1, point 3), triangle non déterminé, diagonale partielle : objet identical() à celui d'arreter hors du champ tete_sans_unite, qui vaut \"retirer\" ; aucun signalement tete_retiree (RAA, Taylor-Ashe, Mortgage sous queue, V1 sans 2016, sans unité, K non déterminé, C2)",
+              lapply(list(list(t_raa, q1), list(t_ta, q1), list(t_mo, q_mo), list(t_v1p, q1), list(t_vide3, q1), list(t_nd, q1),
+                          list(tri("C2", "an"), q1)),
+                     function(a) {
+                       r <- cl_r(a[[1L]], a[[2L]])
+                       list(identical(sans_champ(r), sans_champ(cl(a[[1L]], a[[2L]]))), r$tete_sans_unite,
+                            "tete_retiree" %in% r$signalements$signalement)
+                     }),
+              rep(list(list(TRUE, "retirer", FALSE)), 7L))
+x <- cl_r(t_vide3)
+verifier_egal("triangle sans unité sous retirer : provisions 0, provision totale 0, rien retiré",
+              list(unname(x$provision), x$provision_totale, x$signalements$signalement), list(c(0, 0, 0), 0, "diagonale_nulle"))
+
+section("triangle, B3b rang 4a : valeurs en dur sous retirer, J2, V1, V2, J1, C1, C2 (§ D.17, rang 4a, points 2 et 3 ; 1e-10)")
+
+x <- cl_r(tri("J2", "an"))
+verifier_egal("J2 (retirer) : provision 2024 = 2, autres 0 ; f₀ = 3 ; σ²_{3-4} = 0 ; total 2 (1e-10)",
+              list(unname(x$provision), x$facteurs_retenus[["0-1"]], x$sigma2[["3-4"]], x$provision_totale),
+              list(c(0, 0, 0, 0, 0, 0, 2), 3, 0, 2), tolerance = 1e-10)
+verifier_egal("J2 (retirer) : origine de σ²_{3-4} extrapole ; motifs : somme_colonne_nulle des colonnes 4-5 et 5-6 (§ D.1, point 3 (b)), puis le motif 7 seul (hypothese_mack_contredite, cellule 2020/0-1) ; écarts-types NA, lignes retirées comprises (e) ; tete_retiree = 2018;2019",
+              list(x$origine_sigma2[["3-4"]], motifs_cl(x), all(is.na(c(x$ecart_type, x$ecart_type_total))),
+                   x$signalements),
+              list("extrapole",
+                   c("somme_colonne_nulle | facteurs_retenus | colonne | 4-5;5-6", "somme_colonne_nulle | sigma2 | colonne | 4-5;5-6",
+                     "hypothese_mack_contredite | sigma2 | cellule | 2020/0-1", "hypothese_mack_contredite | ecart_type | cellule | 2020/0-1",
+                     "hypothese_mack_contredite | ecart_type_total | cellule | 2020/0-1"),
+                   TRUE,
+                   data.frame(signalement = c("diagonale_nulle", "facteur_sur_une_survenance", "tete_retiree"),
+                              portee = c("survenance", "colonne", "survenance"),
+                              elements = c("2018;2019;2022;2023", "0-1;3-4", "2018;2019"), stringsAsFactors = FALSE)))
+x1 <- cl_r(tri("V1", "an"))
+x2 <- cl_r(tri("V2", "an"))
+verifier_egal("V1 (retirer) : provision totale 0.43478260869565233, écart-type total 0.75723770884713815, parts P (variance de processus) 0.47101449275362334 et E (variance d'estimation) 0.10239445494643984 ; V2 : 0.55555555555555536 et 0.80667227831942589 (1e-10)",
+              c(x1$provision_totale, x1$ecart_type_total, x1$ecart_type_total_processus^2, x1$ecart_type_total_estimation^2,
+                x2$provision_totale, x2$ecart_type_total),
+              c(0.43478260869565233, 0.75723770884713815, 0.47101449275362334, 0.10239445494643984, 0.55555555555555536,
+                0.80667227831942589), tolerance = 1e-10)
+verifier_egal("V1 et V2 (retirer) : tete_retiree = 2016 ; motifs somme_colonne_nulle seuls (8-9 ; 7-8)",
+              list(x1$signalements$elements[x1$signalements$signalement == "tete_retiree"], motifs_cl(x1),
+                   x2$signalements$elements[x2$signalements$signalement == "tete_retiree"], motifs_cl(x2)),
+              list("2016", c("somme_colonne_nulle | facteurs_retenus | colonne | 8-9", "somme_colonne_nulle | sigma2 | colonne | 8-9"),
+                   "2016", c("somme_colonne_nulle | facteurs_retenus | colonne | 7-8", "somme_colonne_nulle | sigma2 | colonne | 7-8")))
+xj <- cl_r(tri("J1", "an"))
+xc <- cl_r(tri("C1", "an"))
+xd <- cl_r(tri("C2", "an"))
+verifier_egal("J1 (retirer) : provision totale 0, tete_retiree 2018;2019 ; C1 : provision totale 0, écarts-types par survenance et total 0, tete_retiree 2017 à 2023 ; C2 : diagonale_partielle seul, rien calculé ni retiré",
+              list(xj$provision_totale, xj$signalements$elements[xj$signalements$signalement == "tete_retiree"],
+                   xc$provision_totale, unname(xc$ecart_type), xc$ecart_type_total,
+                   xc$signalements$elements[xc$signalements$signalement == "tete_retiree"],
+                   motifs_cl(xd), nrow(xd$signalements), all(is.na(xd$provision))),
+              list(0, "2018;2019", 0, rep(0, 9L), 0, "2017;2018;2019;2020;2021;2022;2023",
+                   "diagonale_partielle | tout | triangle | ", 0L, TRUE))
+
+section("triangle, B3b rang 4a : identités du replacement (§ D.1, point 3, (a) à (f)) ; n' = 1")
+
+# h + 1 = première ligne porteuse d'une unité (indices à partir de 1) : J1, J2 3 ; C1 8 ; V1, V2 2
+cas_4a <- list(J1 = 3L, J2 = 3L, C1 = 8L, V1 = 2L, V2 = 2L)
+verifier_egal("(a) à (c) : facteurs et base identical() au triangle entier (arreter) ; σ² et origines identical() hors de la colonne n' - 2 ; colonne n' - 2 : 0 extrapole (J1 4-5, J2 3-4, V1 7-8, V2 6-7), NA non_defini (C1 0-1, extrapolation_impossible) ; colonnes d >= n' - 1 : facteur NA, base (0, 0, 0)",
+              lapply(names(cas_4a), function(c1) {
+                t1 <- tri(c1, "an")
+                a <- cl(t1)
+                r <- cl_r(t1)
+                np <- length(t1$survenance) - cas_4a[[c1]] + 1L
+                j <- np - 1L
+                hors <- setdiff(seq_along(r$sigma2), j)
+                nul <- seq_along(r$sigma2) >= np
+                list(identical(a$facteurs_retenus, r$facteurs_retenus), identical(a$base_facteurs, r$base_facteurs),
+                     identical(a$sigma2[hors], r$sigma2[hors]), identical(a$origine_sigma2[hors], r$origine_sigma2[hors]),
+                     names(r$sigma2)[j], unname(r$sigma2[j]), unname(r$origine_sigma2[j]),
+                     all(is.na(r$facteurs_retenus[nul])), all(r$base_facteurs$somme[nul] == 0), all(r$base_facteurs$positives[nul] == 0L),
+                     all(r$base_facteurs$nulles_puis_positives[nul] == 0L))
+              }),
+              list(list(TRUE, TRUE, TRUE, TRUE, "4-5", 0, "extrapole", TRUE, TRUE, TRUE, TRUE),
+                   list(TRUE, TRUE, TRUE, TRUE, "3-4", 0, "extrapole", TRUE, TRUE, TRUE, TRUE),
+                   list(TRUE, TRUE, TRUE, TRUE, "0-1", NA_real_, "non_defini", TRUE, TRUE, TRUE, TRUE),
+                   list(TRUE, TRUE, TRUE, TRUE, "7-8", 0, "extrapole", TRUE, TRUE, TRUE, TRUE),
+                   list(TRUE, TRUE, TRUE, TRUE, "6-7", 0, "extrapole", TRUE, TRUE, TRUE, TRUE)))
+verifier_egal("(e) et (f) : lignes retirées à ultime et provision 0, écarts-types 0 (NA sous une cellule B.2 : J1, J2) ; lignes gardées et totaux identical() au calcul arreter sur le sous-triangle tronqué en tête ; signalements du sous-triangle, diagonale_nulle étendue aux lignes retirées, puis tete_retiree",
+              lapply(names(cas_4a), function(c1) {
+                t1 <- tri(c1, "an")
+                r <- cl_r(t1)
+                s <- cl(tronquer(t1, cas_4a[[c1]]))
+                ret <- seq_len(cas_4a[[c1]] - 1L)
+                g <- c("ultimes", "provision", "ecart_type", "ecart_type_processus", "ecart_type_estimation")
+                tot <- c("provision_totale", "ecart_type_total", "ecart_type_total_processus", "ecart_type_total_estimation")
+                sig_s <- s$signalements
+                dn <- sig_s$signalement == "diagonale_nulle"
+                e_dn <- c(t1$survenance[ret], unlist(strsplit(sig_s$elements[dn], ";")))
+                sig_s <- rbind(data.frame(signalement = "diagonale_nulle", portee = "survenance",
+                                          elements = paste(sort(e_dn, method = "radix"), collapse = ";")), sig_s[!dn, ])
+                rownames(sig_s) <- NULL
+                list(all(unlist(lapply(g[1:2], function(x) r[[x]][ret])) == 0),
+                     unique(unlist(lapply(g[3:5], function(x) unname(r[[x]][ret])))),
+                     identical(lapply(g, function(x) r[[x]][-ret]), lapply(g, function(x) s[[x]])), identical(r[tot], s[tot]),
+                     identical(r$signalements, rbind(sig_s, data.frame(signalement = "tete_retiree", portee = "survenance",
+                                                                       elements = paste(t1$survenance[ret], collapse = ";")))))
+              }),
+              list(list(TRUE, NA_real_, TRUE, TRUE, TRUE), list(TRUE, NA_real_, TRUE, TRUE, TRUE), list(TRUE, 0, TRUE, TRUE, TRUE),
+                   list(TRUE, 0, TRUE, TRUE, TRUE), list(TRUE, 0, TRUE, TRUE, TRUE)))
+x <- cl_r(triangle_matrice(mat(list(c(0, 0, 0), c(0, 0), 4)), c("a", "b", "c")), list(facteur = 1.02, ecart_type_estimation = 0.01, sigma = 0.2))
+verifier_egal("n' = 1 (seule la dernière survenance porte une unité, 4 ; queue 1,02 ; 0,01 ; 0,2) : ultimes 0, 0, 4,08 ; provision totale 0,08 ; écart-type total √(4 × 0,04 + 16 × 0,0001) = √0,1616 ; facteurs et σ² NA, somme_colonne_nulle 0-1;1-2 ; tete_retiree a;b (1e-10)",
+              list(unname(x$ultimes), x$provision_totale, x$ecart_type_total, unname(x$ecart_type),
+                   all(is.na(c(x$facteurs_retenus, x$sigma2))), motifs_cl(x), x$signalements$elements[x$signalements$signalement == "tete_retiree"]),
+              list(c(0, 0, 4.08), 0.08, sqrt(0.1616), c(0, 0, sqrt(0.1616)), TRUE,
+                   c("somme_colonne_nulle | facteurs_retenus | colonne | 0-1;1-2", "somme_colonne_nulle | sigma2 | colonne | 0-1;1-2"), "a;b"),
+              tolerance = 1e-10)
+t1 <- tri("J2", "an")
+a1 <- ns$chain_ladder(t1, q1, "retirer")
+verifier_egal("diagnostics (§ D.1, point 5) : chain_ladder() sous retirer n'ajoute que methodes ; diagnostiquer_triangle() n'a que l'argument triangle",
+              list(setdiff(names(a1), names(t1)), identical(unclass(a1)[names(t1)], unclass(t1)), names(formals(ns$diagnostiquer_triangle))),
+              list("methodes", TRUE, "triangle"))
+
+section("triangle, B3b rang 4a : table de correspondance METHODES_TRIANGLE (§ D.1, point 4 ; ADR 0013, point 25)")
+
+verifier_egal("METHODES_TRIANGLE égale au littéral du recensement : (chain_ladder_nombres, chain_ladder, nombres) ; l'estimateur est une fonction du module",
+              list(ns$METHODES_TRIANGLE, is.function(get(ns$METHODES_TRIANGLE$estimateur, envir = ns))),
+              list(data.frame(code = "chain_ladder_nombres", estimateur = "chain_ladder", grandeur = "nombres", stringsAsFactors = FALSE),
+                   TRUE))

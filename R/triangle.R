@@ -56,6 +56,13 @@ LECTURES_TRIANGLE <- data.frame(
 .GRANDEURS_MOTIFS_TRIANGLE <- c("tout", "facteurs_retenus", "sigma2", "ultimes", "provision", "ecart_type",
                                 "provision_totale", "ecart_type_total", "facteurs_individuels", "residus",
                                 "correlation", "calendaire")
+# Table de correspondance des méthodes de la famille triangle (ADR 0013, point 25 ; spécification
+# de B3b, § D.1, point 4) : code de méthode du catalogue, estimateur (fonction du module) et
+# grandeur du triangle. La clé de l'objet reste methodes$<estimateur>.
+METHODES_TRIANGLE <- data.frame(code = "chain_ladder_nombres", estimateur = "chain_ladder", grandeur = "nombres",
+                                stringsAsFactors = FALSE)
+# Traitement déclaré des survenances de tête sans unité (spécification de B3b, § D.1, M899).
+.TETES_SANS_UNITE <- c("retirer", "arreter")
 
 # --- Reconstitution ------------------------------------------------------------------
 
@@ -459,21 +466,38 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
 # motifs (liste fermée .MOTIFS_METHODE_TRIANGLE, un motif par grandeur non déterminée, NA_real_,
 # jamais NaN, Inf ni facteur 1 d'office, F4 ; priorité du § B.5, M916, M917 ; un débordement
 # en double précision rend le motif montant_non_fini, jamais une erreur interne, M923), signalements (`diagonale_nulle`,
-# `facteur_sur_une_survenance`) et statuts (.STATUTS_CHAIN_LADDER, F6). Un triangle
+# `facteur_sur_une_survenance`, et `tete_retiree` sous "retirer") et statuts (.STATUTS_CHAIN_LADDER, F6). Un triangle
 # non_determine (motif triangle_non_determine) ou à diagonale partielle (§ B.4, M894) n'est pas
 # calculé. Une queue hors contraintes, un objet d'une autre classe ou un cumulé hors du domaine
 # du § B.0 (M922 : NA exactement au-delà de la diagonale, cellules finies >= 0) sont des
 # erreurs internes (la validation du plan relève de B3b). Ne lit pas la vue ; sans point :
 # appelée par la future famille de calcul (B3b) ; non exportée.
-chain_ladder <- function(triangle, queue) {
+# Survenances de tête sans unité (spécification de B3b, § D.1 ; M899, M967) : `tete_sans_unite`,
+# obligatoire, sans valeur par défaut, vaut "arreter" (motif strict de M891 : objet rendu
+# identical() à celui d'avant l'argument, hors du champ `tete_sans_unite`) ou "retirer" (lignes
+# 0 à h - 1 précédant la première ligne qui porte une unité, cumulé non nul sur une cellule
+# observée, retirées : calcul sur le sous-triangle des lignes h à n - 1 et colonnes 0 à n - h - 1,
+# la queue à l'âge n - h - 1, puis replacement dans l'objet de n survenances par .replacer_tete()) ;
+# toute autre valeur, ou son absence, est une erreur interne (la validation du plan entre au
+# rang 4b). Le champ `tete_sans_unite` de methodes$chain_ladder, après `queue`, porte la valeur
+# déclarée sous les deux modes, motif global compris (M983, Q-155 (a)). Sans ligne qui porte une
+# unité, rien n'est retiré. Un motif global (triangle non déterminé, diagonale partielle)
+# l'emporte : rien n'est calculé ni retiré.
+chain_ladder <- function(triangle, queue, tete_sans_unite) {
   .verifier_triangle(triangle, "chain_ladder")
   .verifier_queue(queue)
+  if (missing(tete_sans_unite) || !is.character(tete_sans_unite) || length(tete_sans_unite) != 1L ||
+        is.na(tete_sans_unite) || !(tete_sans_unite %in% .TETES_SANS_UNITE)) {
+    stop("erreur interne de provie : chain_ladder() : `tete_sans_unite` doit valoir \"retirer\" ou \"arreter\"",
+         call. = FALSE)
+  }
   # forme canonique : l'ordre des noms passé par l'appelant ne change pas l'objet rendu
   queue <- list(facteur = queue$facteur, ecart_type_estimation = queue$ecart_type_estimation, sigma = queue$sigma)
   n <- length(triangle$survenance)
   surv <- triangle$survenance
   lib <- .libelles_facteurs(n)
   r <- .chain_ladder_vide(n, surv, lib, queue)
+  r <- .avec_tete_sans_unite(r, tete_sans_unite)
   global <- .motif_global_triangle(triangle)
   if (!is.null(global)) {
     r$motifs <- .ligne_motif(global, "tout", "triangle", character(0))
@@ -481,6 +505,37 @@ chain_ladder <- function(triangle, queue) {
     return(triangle)
   }
   C <- .cumule_triangle(triangle)
+  h <- 0L
+  if (tete_sans_unite == "retirer") {
+    porte <- vapply(seq_len(n), function(i) any(C[i, !is.na(C[i, ])] > 0), NA)
+    if (any(porte)) h <- which(porte)[1L] - 1L
+  }
+  if (h > 0L) {
+    k <- (h + 1L):n
+    lib_k <- .libelles_facteurs(n - h)
+    sous <- .chain_ladder_calcul(C[k, seq_len(n - h), drop = FALSE], surv[k], lib_k,
+                                 .chain_ladder_vide(n - h, surv[k], lib_k, queue), queue)
+    r <- .replacer_tete(r, sous, h, n, surv, lib)
+  } else {
+    r <- .chain_ladder_calcul(C, surv, lib, r, queue)
+  }
+  # aucune valeur de repli (F4) : jamais NaN ni Inf
+  nombres <- c(unlist(r[c("facteurs_retenus", "sigma2", "ultimes", "provision", "ecart_type", "ecart_type_processus",
+                          "ecart_type_estimation", "provision_totale", "ecart_type_total", "ecart_type_total_processus",
+                          "ecart_type_total_estimation")]), r$base_facteurs$somme)
+  if (any(is.nan(nombres) | is.infinite(nombres))) {
+    stop("erreur interne de provie : chain_ladder() : valeur NaN ou infinie", call. = FALSE)
+  }
+  triangle$methodes$chain_ladder <- r
+  triangle
+}
+
+# Chain Ladder et écart-type de Mack sur le cumulé C (n x n, forme du § A.5 vérifiée), libellés
+# de survenance `surv` et de facteurs `lib`, sous la queue canonique `queue` : remplit `r` (forme
+# de .chain_ladder_vide()) et le rend ; corps unique des deux modes de chain_ladder() (triangle
+# entier, ou sous-triangle sous "retirer").
+.chain_ladder_calcul <- function(C, surv, lib, r, queue) {
+  n <- nrow(C)
   fs <- .facteurs_sigma2_triangle(C)
   K <- n - 1L
   f <- fs$facteurs
@@ -633,16 +688,61 @@ chain_ladder <- function(triangle, queue) {
   }
   r$signalements <- do.call(rbind, c(list(.signalements_vides()), sig))
   rownames(r$signalements) <- NULL
+  r
+}
 
-  # aucune valeur de repli (F4) : jamais NaN ni Inf
-  nombres <- c(unlist(r[c("facteurs_retenus", "sigma2", "ultimes", "provision", "ecart_type", "ecart_type_processus",
-                          "ecart_type_estimation", "provision_totale", "ecart_type_total", "ecart_type_total_processus",
-                          "ecart_type_total_estimation")]), r$base_facteurs$somme)
-  if (any(is.nan(nombres) | is.infinite(nombres))) {
-    stop("erreur interne de provie : chain_ladder() : valeur NaN ou infinie", call. = FALSE)
+# Replacement du calcul `sous` du sous-triangle (lignes h + 1 à n, colonnes 1 à n - h, indices à
+# partir de 1) dans `r`, objet de n survenances (spécification de B3b, § D.1, point 3, (a) à
+# (g)) : facteurs, base et σ² des colonnes d <= n - h - 2 (indices à partir de 0) pris du
+# sous-triangle (identiques à ceux du triangle entier pour les facteurs et pour d <= n - h - 3 :
+# une ligne nulle n'entre dans aucun facteur ni σ² ; σ²_{n-h-2} est le terme extrapolé du
+# sous-triangle) ; colonnes d >= n - h - 1 : facteur et σ² NA, motif somme_colonne_nulle, base
+# (0, 0, 0) (valeurs du triangle entier, dont les lignes de base y sont toutes retirées) ;
+# lignes retirées : ultime et provision 0, écarts-types 0, ou NA si une cellule contredit le
+# modèle (§ B.2 : toutes les survenances) ; totaux, autres motifs du sous-triangle ;
+# signalements du sous-triangle, `diagonale_nulle` étendu aux lignes retirées (leur diagonale
+# est nulle), puis `tete_retiree` (portée survenance, libellés retirés).
+.replacer_tete <- function(r, sous, h, n, surv, lib) {
+  k <- (h + 1L):n
+  retirees <- surv[seq_len(h)]
+  d <- seq_len(n - h - 1L)
+  d_nulles <- setdiff(seq_along(lib), d)
+  nulles <- lib[d_nulles]
+  base <- c("somme", "positives", "nulles_puis_positives")
+  r$facteurs_retenus[d] <- sous$facteurs_retenus
+  r$sigma2[d] <- sous$sigma2
+  r$origine_sigma2[d] <- sous$origine_sigma2
+  r$base_facteurs[d, base] <- sous$base_facteurs[, base]
+  r$base_facteurs[d_nulles, base] <- list(0, 0L, 0L)
+  contredit <- any(sous$motifs$motif == "hypothese_mack_contredite")
+  for (g in c("ultimes", "provision", "ecart_type", "ecart_type_processus", "ecart_type_estimation")) {
+    r[[g]][k] <- sous[[g]]
+    r[[g]][seq_len(h)] <- if (contredit && startsWith(g, "ecart_type")) NA_real_ else 0
   }
-  triangle$methodes$chain_ladder <- r
-  triangle
+  for (g in c("provision_totale", "ecart_type_total", "ecart_type_total_processus", "ecart_type_total_estimation")) {
+    r[[g]] <- sous[[g]]
+  }
+  # somme_colonne_nulle (facteurs puis σ², premières lignes possibles après les motifs globaux)
+  # réunit les colonnes nulles du sous-triangle et les colonnes d >= n - h - 1
+  m <- sous$motifs
+  scn <- m$motif == "somme_colonne_nulle"
+  elements <- function(x) if (length(x) == 1L && nzchar(x)) strsplit(x, ";", fixed = TRUE)[[1L]] else character(0)
+  colonnes <- function(g) c(elements(m$elements[scn & m$grandeur == g]), nulles)
+  r$motifs <- .lier_motifs(list(.ligne_motif("somme_colonne_nulle", "facteurs_retenus", "colonne", colonnes("facteurs_retenus")),
+                                .ligne_motif("somme_colonne_nulle", "sigma2", "colonne", colonnes("sigma2")),
+                                m[!scn, , drop = FALSE]))
+  sig <- sous$signalements
+  dn <- sig$signalement == "diagonale_nulle"
+  r$signalements <- rbind(.ligne_signalement("diagonale_nulle", "survenance", c(retirees, elements(sig$elements[dn]))),
+                          sig[!dn, , drop = FALSE], .ligne_signalement("tete_retiree", "survenance", retirees))
+  rownames(r$signalements) <- NULL
+  r
+}
+
+# Champ `tete_sans_unite` de methodes$chain_ladder, placé après `queue` (§ D.1, point 3, (h)).
+.avec_tete_sans_unite <- function(r, tete_sans_unite) {
+  i <- match("queue", names(r))
+  c(r[seq_len(i)], list(tete_sans_unite = tete_sans_unite), r[-seq_len(i)])
 }
 
 # Diagnostics du triangle reconstitué `triangle` (spécification de B3, § B.4 et § B.6 ; M894,
