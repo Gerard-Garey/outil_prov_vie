@@ -6,7 +6,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 29/11/2026 (visa 0d-2, M890 à M898)**, option (a) aux neuf points Q-T10 à Q-T18 ; texte d'actuary-approfondi (consultation 0b-2, sur `7e661c8`), versé par la session avant le code de #247.*
 >
-> *Version `1.1.5` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; `1.1.3`, décision M912 ; `1.1.4`, doutes de `coder-approfondi` sur #247, décisions M915 à M925 ; `1.1.5`, M926 à M928 ; voir l'historique).*
+> *Version `1.1.6` (errata de la partie A, 29/11/2026 : `1.1.1`, avis d'actuary-approfondi sur les questions de fond de #246, décisions M909 à M911 ; `1.1.2`, questions C1 et C5 de l'audit de #246 ; `1.1.3`, décision M912 ; `1.1.4`, doutes de `coder-approfondi` sur #247, décisions M915 à M925 ; `1.1.5`, M926 à M928 ; `1.1.6`, réserves d'actuary-approfondi sur la documentation de fin de branche, M931 ; voir l'historique).*
 
 ## A. Reconstitution du triangle des nombres (#246 ; M874, M875, M878 ; contraintes F1 à F6)
 
@@ -444,7 +444,7 @@ Toutes les lignes de base entrent dans la somme, y compris celles où `C[i,d] = 
 σ²_d = 1/(m_d − 1) · Σ_{i∈B_d, C[i,d]>0} (C[i,d+1] − f_d·C[i,d])² / C[i,d]
 ```
 
-- **Statut : résultat exact (non-biais).** Le diviseur m_d − 1 remplace le n − d − 1 de la source dès qu'une ligne de base est nulle. Démonstration, sous (1) à (3) : conditionnellement aux colonnes 0 … d, une ligne nulle vérifie `C[i,d+1] = 0` presque sûrement par (1) et (3), et n'apporte aucun terme. On a donc E[Σ C_i(F_i − f̂)²] = m·σ² − σ² = (m − 1)·σ². Sans ligne nulle, la formule est celle de la source.
+- **Statut : résultat exact (non-biais).** Le diviseur m_d − 1 remplace le n − d − 2 de la source (n − k − 1 en notation de la source, Mack 1999, p. 363, k = d + 1), soit |B_d| − 1, dès qu'une ligne de base est nulle (*erratum 1.1.6*, M931). Démonstration, sous (1) à (3) : conditionnellement aux colonnes 0 … d, une ligne nulle vérifie `C[i,d+1] = 0` presque sûrement par (1) et (3), et n'apporte aucun terme. On a donc E[Σ C_i(F_i − f̂)²] = m·σ² − σ² = (m − 1)·σ². Sans ligne nulle, la formule est celle de la source.
 - Si m_d ≤ 1 et d ≤ n − 3 : σ²_d n'est pas défini (motif `variance_non_definie`).
 
 **Dernier terme, d = n − 2 (une seule ligne de base ; Q-T13 (a), M893).** Règle de Mack (1993, p. 217) :
@@ -786,7 +786,7 @@ Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. 
   - Survenances de tête sans unité (M891) : remède du poste à décider en B3b. Effet mesuré de la troncature : V1 0,4348, V2 0,5556, J2 2, autres 0, K à 2024-12-31 toujours non déterminé.
   - Les cellules B.2 sont structurelles dans les triangles de nombres : l'erreur analytique du Poisson surdispersé (England et Verrall, non relus) serait à recenser.
   - Le changement de gestion est au point (vi).
-- **ADR 0010, point 8 (P5)** : champs ajoutés, à annoter en fin de branche. Dans `methodes$chain_ladder` : `base_facteurs`, `sigma2` et leur origine, `queue`, parts processus et estimation, `provision_totale`, `ecart_type_total`, `motifs`, `signalements`, `statuts`. Clé `chain_ladder` : la correspondance avec `chain_ladder_nombres` du catalogue relève de B3b.
+- **ADR 0010, point 8 (P5)** : champs ajoutés, à annoter en fin de branche. Dans `methodes$chain_ladder` : `base_facteurs`, `sigma2` et leur origine, `queue`, parts processus et estimation, `provision_totale`, `ecart_type_total`, `motifs`, `signalements`, `statuts`, `qualification_ecart_type` (qualification du § B.8 ; *erratum 1.1.6*, M931). Clé `chain_ladder` : la correspondance avec `chain_ladder_nombres` du catalogue relève de B3b.
 - **Constat 9 du plan** (`docs/feuille-de-route.md`, § 1.25), à amender : ses ordres de grandeur supposent la troncature ou un facteur de 1 d'office (B.5).
 
 ## Historique
@@ -800,3 +800,4 @@ Aucun texte qui fait foi ne prescrit l'estimateur, l'erreur ni les diagnostics. 
 | `1.1.3` | 29/11/2026 | Erratum de la partie A, doute de `coder` sur la reprise de #246, avis d'`actuary`, décision M912 : § A.7, ligne `garantie_non_determinee` (un dossier exclu pour la famille `triangle` ne compte pas : « dossier retenu » se lisait de deux façons) ; aucun effet sur un statut, une provision ni un verdict ; versé par la session. |
 | `1.1.4` | 29/11/2026 | Errata des parties A et B, avis d'`actuary-approfondi` sur les onze doutes de `coder-approfondi` (#247) et audit léger de #247, décisions M915 à M925 (visa a priori, M914) : § A.5 (décompte de `print`, M911) ; § B.0 (coquille de Mack 1999, p. 366 ; domaine du cumulé) ; § B.1 (parts totales) ; § B.4 (valeur des facteurs individuels) ; § B.5 (priorité des motifs ; motifs 1 et 2 ; motif 6 étendu au débordement) ; § B.6 (résidus standardisés ; tables) ; § B.10 (P3) ; aucun effet sur une provision totale ni un verdict ; versé par la session. |
 | `1.1.5` | 29/11/2026 | Erratum de la partie B, doutes (a) à (c) de `coder-approfondi` sur la reprise de #247, validation d'`actuary-approfondi`, décisions M926 à M928 (visa a priori, M914) : § B.5 (motif 6 étendu à l'ultime Ĉ[i,n−1]·f_ult ; portée des motifs des totaux ; décomptes du débordement à n = 60) ; aucun effet sur un résultat, une provision totale ni un verdict ; versé par la session. |
+| `1.1.6` | 30/11/2026 | Erratum de la partie B, réserves M1 et m7 d'`actuary-approfondi` sur la documentation de fin de branche, décision M931 (visa a priori, M914) : § B.1 (diviseur de la source : n − d − 2 en notation à partir de 0, soit |B_d| − 1, et non n − d − 1) ; § B.12 (`qualification_ecart_type` ajouté à la liste des champs de `methodes$chain_ladder`) ; aucun effet sur le code, un résultat, une provision totale ni un verdict ; versé par la session. |
