@@ -94,14 +94,16 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   .controler_declarations(vue$bilan)
   # arrets
   arrets <- postes_a_arreter(catalogue, vue$bilan, cp$postes, parties_ligne())
-  # engagement, puis risque_en_cours
+  # engagement, puis risque_en_cours ; affectation par `sorties[i] <- list(...)` : une sortie NULL
+  # garde sa position (`sorties[[i]] <- NULL` supprimerait l'élément et décalerait les suivants, #244)
   sorties <- vector("list", nrow(postes_plan))
   for (i in which(postes_plan$famille == "engagement")) {
-    sorties[[i]] <- calculer_engagement(vue, cp, rt$tables, catalogue, postes_plan$garantie[i], postes_plan$poste[i])
+    sorties[i] <- list(calculer_engagement(vue, cp, rt$tables, catalogue, postes_plan$garantie[i],
+                                           postes_plan$poste[i]))
   }
   for (i in which(postes_plan$famille == "risque_en_cours")) {
-    sorties[[i]] <- calculer_risque_en_cours(vue, cp, rt$tables, catalogue, postes_plan$garantie[i],
-                                             postes_plan$poste[i])
+    sorties[i] <- list(calculer_risque_en_cours(vue, cp, rt$tables, catalogue, postes_plan$garantie[i],
+                                                postes_plan$poste[i]))
   }
   # garde : chaque poste a la sortie de sa famille (#244)
   .controler_sorties_familles(postes_plan, sorties)
@@ -241,11 +243,12 @@ print.resultat_provie <- function(x, ...) {
 # de boucle (le catalogue actuel n'en a pas : le plan refuse d'abord un poste sans schéma de
 # paramètres) est une incohérence interne du package, non une entrée invalide : erreur interne
 # nommant la garantie, le poste et la famille du premier poste en cause (et le nombre de postes
-# sans sortie s'ils sont plusieurs). `sorties` est préallouée par position : une famille qui
-# affecterait NULL à son élément le supprimerait et décalerait les suivants (aucun NULL ne
-# resterait à repérer) ; une liste de longueur différente de celle du plan est donc aussi une
-# erreur interne (la parenthèse sur la sortie NULL n'est donnée que pour une liste plus courte
-# que le plan). Aucun effet sur l'objet retourné.
+# sans sortie s'ils sont plusieurs). `sorties` est préallouée par position et les boucles
+# l'affectent par `sorties[i] <- list(...)`, qui garde la position d'une sortie NULL (une
+# affectation `sorties[[i]] <- NULL` supprimerait l'élément et décalerait les suivants : aucun
+# NULL ne resterait à repérer) ; le contrôle de longueur est un filet : une liste de longueur
+# différente de celle du plan est une erreur interne (la parenthèse sur la sortie NULL n'est
+# donnée que pour une liste plus courte que le plan). Aucun effet sur l'objet retourné.
 .controler_sorties_familles <- function(postes_plan, sorties) {
   if (length(sorties) != nrow(postes_plan)) {
     stop("erreur interne de provie : liste des sorties de famille de longueur ", length(sorties), " pour ",
