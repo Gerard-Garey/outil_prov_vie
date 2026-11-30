@@ -4616,8 +4616,10 @@ l'extraction, où la vue est la base entière. C'est la garde des familles
 de calcul~: un poste qui lit les colonnes de la garantie n'est jamais
 calculé sur une version non retenue à l'arrêté\fsp; la famille
 «~engagement~» l'appelle et arrête alors ses deux postes
-(section~\ref{sec:engagement-capital}). L'appel par la famille
-«~triangle~» sera spécifié avec elle.
+(section~\ref{sec:engagement-capital}). La reconstitution des triangles
+de la famille «~triangle~» l'appelle aussi, et rend alors le motif
+\code{garantie\_non\_determinee} pour toute la maille
+(section~\ref{sec:triangle-reconstitution}).
 
 \textbf{Couverture exclue et clé manquante} (spécification du module
 \code{donnees}, version~1.8, §~2.2, B.4, «~Sites résiduels de la règle de
@@ -6242,14 +6244,14 @@ Le module \code{triangle} porte la famille de calcul «~triangle~»~:
 reconstitution des triangles à partir de la base sinistres, estimateurs,
 diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
 \code{outils}. Dans l'état du code, il reconstitue le triangle des nombres
-(issue~246) et en calcule Chain Ladder, l'écart-type de Mack et les
-diagnostics (issue~247)~; l'orchestration ne l'appelle pas encore.
+(issue~246, section~\ref{sec:triangle-reconstitution}) et en calcule Chain Ladder, l'écart-type de Mack et les
+diagnostics (issue~247)\fsp; l'orchestration ne l'appelle pas encore.
 
 \begin{center}
 \small
 \rowcolors{2}{tablerow}{white}
 % concordance-fonctions : triangle
-\begin{tabular}{@{}p{3.9cm}>{\raggedright\arraybackslash}p{3.0cm}p{8.2cm}@{}}
+\begin{tabular}{@{}p{5.6cm}>{\raggedright\arraybackslash}p{3.0cm}p{6.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \code{reconstituer\_triangles()} & \code{vue}, \code{garantie}, \code{grandeur}, \code{periode}, \code{maille} & Reconstitue de la vue à l'arrêté les triangles d'une grandeur (en~v1~: \code{nombres} de la garantie \code{deces}), par période civile (\code{an}, \code{trimestre}, \code{mois}) et par maille (\code{ensemble} ou une segmentation)\fsp; rend les objets \code{triangle\_reconstitue} et les motifs de non-détermination, sans valeur de repli (issue~246). \\
@@ -6272,6 +6274,289 @@ Les constantes du module sont citées d'après le code
 \code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; source des lignes de \code{lectures.csv} du futur poste. \\
 \end{tabular}
 \end{center}
+
+% =============================================================================
+\section{Reconstitution du triangle des nombres}
+\label{sec:triangle-reconstitution}
+% =============================================================================
+
+\code{reconstituer\_triangles(vue, garantie, grandeur, periode, maille)}
+reconstitue, à partir de la vue à l'arrêté
+(section~\ref{sec:donnees-etats}), jamais de la base brute, les triangles
+reconstitués d'une grandeur, d'après la spécification de la branche B3,
+partie~A, version~1.1.5 (issue~246\fsp; décisions du mainteneur M881 à
+M889 et M909 à M912). Un triangle se définit une fois, par la garantie, la
+grandeur, la période, la maille de calcul et l'arrêté. En~v1, la garantie
+admise est \code{deces} et la grandeur \code{nombres}\fsp; la période est
+\code{an}, \code{trimestre} ou \code{mois}\fsp; la maille de calcul est
+\code{ensemble} ou une segmentation déclarée dont la règle appartient à
+\code{REGLES\_SEGMENTATION}, hors \code{annee\_survenance} (un triangle
+segmenté par année de survenance n'aurait qu'une ligne non vide). Toute
+autre valeur est une erreur interne, comme une déclaration requise restée
+dans le bilan de la vue, puisque l'orchestration refuse
+\code{declaration\_manquante} avant toute famille~: la validation du plan
+de la famille relève de la branche B3b. Aucun texte qui fait foi ne
+prescrit l'unité, l'axe ni la fenêtre d'un triangle~: ce sont des
+conventions de méthode, de statut \textbf{jugement d'expert} quand le
+texte ne dit pas autre chose (spécification, §~A.0 et §~A.13). La
+reconstitution elle-même est un \textbf{résultat exact}~: un décompte
+d'unités, sans estimation ni extrapolation.
+
+\textbf{Unité comptée} (§~A.1, M881\fsp; jugement d'expert). L'unité
+comptée par une cellule est le \textbf{dossier}~: un dossier retenu dans la vue, de la
+garantie \code{deces} (\code{etats\_a\_date()} pour la famille
+«~triangle~»), non exclu pour cette famille (cascade comprise), dont la
+garantie souscrite n'est pas à couverture exclue pour cette famille
+(\code{garanties\_couverture\_exclue()}) et dont le sinistre est de nature
+\code{deces} ou \code{iad} (l'invalidité absolue et définitive est
+comprise, décision antérieure du recensement des méthodes, §~4,
+point~3). Un tel dossier est compté quel que soit son état à l'arrêté,
+sans suite compris (règle S1, M884)~: la part sans suite relève du coût
+moyen. Le dossier est préféré au sinistre pour trois motifs. La
+population des dossiers \code{deces} retenus est celle du poste des
+sinistres déclarés non réglés, dont l'unité de calcul est le dossier~: un
+décès saisi dont le dossier n'est pas encore ouvert devient un
+développement futur, donc un tardif, au lieu de n'être valorisé par aucun
+poste. Le coût moyen recommandé est un capital moyen des dossiers
+déclarés, et le produit d'un nombre par un coût moyen exige la même
+unité. Enfin, un dossier n'a qu'un contrat, donc qu'un segment, quand un
+sinistre couvert par deux contrats en aurait deux. Alternative écartée~:
+le sinistre de nature \code{deces} ou \code{iad}. L'unité comptée n'est
+pas l'unité de calcul du futur poste des tardifs, qui relève de la
+branche B3b.
+
+\textbf{Périodes et placement} (§~A.2, M882). Les périodes sont civiles
+(année, trimestre, mois civils), conformément à la définition de l'année de
+survenance. Une date d'année $a$ et de mois $m$ a pour index $a$ en
+période \code{an}, $4a + \lfloor (m-1)/3 \rfloor$ en \code{trimestre} et
+$12a + m - 1$ en \code{mois} (résultat exact, par définition)\fsp; les
+libellés sont de la forme \code{2024}, \code{2024-T3} et \code{2024-07}.
+La période de survenance d'une unité est celle de
+\code{sinistres.date\_survenance}. Sa période de développement est
+$d = \mathrm{index}(\text{date de développement}) -
+\mathrm{index}(\text{date de survenance})$, la période~0 étant la période
+de survenance. La date de développement est la date de visibilité du
+dossier, le plus tard des trois dates \code{sinistres.date\_declaration},
+\code{sinistres.date\_saisie} et \code{dossiers.date\_ouverture} (axe
+noté \code{max3}). Le choix de cet axe est un jugement d'expert, fondé sur
+trois propriétés~:
+
+\begin{itemize}[itemsep=2pt]
+\item (P1) pour une ligne dont les trois dates sont lues, \code{max3} est
+  le plus petit arrêté auquel la vue retient le dossier (résultat exact
+  sous cette condition, qui découle des règles de visibilité de la vue et
+  des contrôles T9 et T10 du dictionnaire de la base)\fsp; en données
+  propres, c'est la date d'ouverture du dossier\fsp;
+\item (P2) la dernière diagonale compte exactement les dossiers
+  \code{deces} retenus à l'arrêté, et un dossier survenu au plus tard à
+  l'arrêté mais non visible est hors du triangle~: c'est un tardif. Il n'y
+  a ni recouvrement ni lacune avec la population des sinistres déclarés
+  non réglés (résultat exact par construction)\fsp;
+\item (P3) sur une même base, le triangle à un arrêté antérieur est la
+  troncature du triangle à l'arrêté (emboîtement), résultat exact si (P1)
+  vaut et si les exclusions pour la famille sont les mêmes aux deux
+  arrêtés.
+\end{itemize}
+
+Alternatives écartées~: la date de déclaration seule (un dossier déclaré
+avant l'arrêté et saisi après ne serait compté ni par le poste des
+sinistres déclarés non réglés, ni par le triangle, ni par les tardifs), la
+date de saisie seule et la date d'ouverture seule (qui ne vérifient pas
+l'emboîtement sur le cas construit de la spécification, §~A.12.3). La propriété~(P1) est gardée en dates, non en
+périodes~: une unité retenue sans cause de non-détermination dont la date
+\code{max3} est postérieure à l'arrêté est une erreur interne, unités hors
+fenêtre comprises\fsp; seule en est dispensée une unité hors fenêtre dont
+une date de développement est refusée, date que la reconstitution ne lit
+pas.
+
+\textbf{Arrêté qui n'est pas une fin de période} (§~A.3, M883). Les
+périodes restent civiles~: la dernière diagonale est la période qui
+contient l'arrêté, observée à l'arrêté. Le champ
+\code{arrete\_fin\_de\_periode} est faux quand le lendemain de l'arrêté
+appartient à la même période. Aucune cellule n'est complétée, retirée ni
+extrapolée~: la reconstitution reste exacte, et le traitement d'une
+diagonale partielle relève des méthodes. Alternatives écartées~: refuser
+la reconstitution, qui rendrait inexploitable un arrêté en cours de
+période alors que le triangle est exact, et ancrer les périodes sur
+l'arrêté, qui contredirait l'année de survenance civile.
+
+\textbf{Fenêtre d'historique} (§~A.4, M888\fsp; résultat exact). La
+première période de survenance est la première période dont le premier
+jour est postérieur ou égal à \code{extraction.debut\_historique}\fsp; la
+dernière est celle de l'arrêté. Les lignes de survenance sans unité sont
+présentes, à zéro. Une unité survenue avant la première période est
+\textbf{hors fenêtre}~: elle n'est dans aucune cellule et elle est rendue
+à part (champ \code{hors\_fenetre}~: nombre et dix premiers identifiants de
+dossier, en tri radix). Ce n'est pas un défaut, c'est le périmètre de
+l'extraction~: tout sinistre survenu à partir de
+\code{debut\_historique} est déclaré à partir de cette date (contrôle T9~:
+déclaration postérieure ou égale à la survenance), donc extrait avec ses
+dossiers, alors qu'une période qui commence avant \code{debut\_historique}
+est tronquée à gauche (les sinistres déclarés avant la fenêtre et clos en
+sont absents) et que l'inclure biaiserait sa ligne. Si la première
+période est postérieure à celle de l'arrêté, le triangle n'est pas
+reconstitué (motif \code{fenetre\_vide}). Limite~: aucun tardif n'est
+estimé pour les survenances antérieures à la fenêtre.
+
+\textbf{Cellules et objet} (§~A.5, M887). Pour $n$ périodes de
+survenance, indices à partir de~0, \code{cumule[i, d]} est le nombre
+d'unités de la ligne $i$ de période de développement au plus $d$, pour
+$i + d \le n - 1$, et vaut \code{NA} au-delà\fsp;
+\code{increments[i, 0]} vaut \code{cumule[i, 0]}, et
+\code{increments[i, d]} la différence \code{cumule[i, d] - cumule[i, d-1]}.
+Les deux matrices sont entières, $n \times n$, nommées par les libellés de
+survenance et par les périodes de développement $0$ à $n-1$. L'objet
+\code{triangle\_reconstitue} porte les champs de l'ADR~0010, point~8
+(\code{garantie}, \code{segmentation} et \code{segment}, valant
+\code{ensemble} pour la maille \code{ensemble}, \code{grandeur},
+\code{periode}, \code{survenance}, \code{developpement}, \code{cumule},
+\code{increments}, \code{facteurs\_individuels} et \code{diagnostics},
+ces deux derniers \code{NULL} à la reconstitution), sans
+\code{methodes}, et cinq champs ajoutés (annotation du 30~novembre~2026
+de l'ADR~0010, point~8)~: \code{arrete},
+\code{arrete\_fin\_de\_periode}, \code{statut} (\code{reconstitue} ou
+\code{non\_determine}), \code{hors\_fenetre} et \code{unites}, table
+(\code{id\_dossier}, \code{id\_sinistre}, \code{survenance},
+\code{developpement}) triée par dossier en tri radix, qui donne la
+provenance de chaque cellule. Un triangle \code{non\_determine} a
+\code{cumule}, \code{increments}, \code{unites} et \code{hors\_fenetre}
+à \code{NULL}~: le nombre hors fenêtre se tire des mêmes unités, et le
+compter quand une survenance peut être inconnue serait faux. La fonction
+rend \code{list(triangles, motifs)}~: \code{triangles}, liste nommée par
+la clé \code{<garantie>/<segmentation>/<segment>/<grandeur>}, segments en
+tri radix\fsp; \code{motifs}, table (\code{motif}, \code{table},
+\code{colonne}, \code{segment}, \code{nombre}, \code{identifiants}). Le
+résultat ne dépend pas de l'ordre des lignes de la base (tri radix
+partout). Les méthodes \code{format()} et \code{print()} ne rendent que
+des décomptes, aucune somme (M911).
+
+\textbf{Non-détermination, sans valeur de repli} (§~A.6 et §~A.7\fsp;
+M909 à M912). Chaque cause est rendue dans \code{motifs}, avec le nombre
+d'unités en cause et les dix premiers identifiants en tri radix\fsp;
+aucune cellule d'un triangle touché n'est rendue. Une cause arrête
+\textbf{toute la maille} (segment \code{NA} dans \code{motifs},
+\code{triangles} vide) dans les cas suivants~:
+
+\begin{itemize}[itemsep=2pt]
+\item refus de portée table de \code{sinistres}, \code{dossiers},
+  \code{garanties\_souscrites} ou \code{contrats}, ou refus de portée
+  colonne sur une colonne de \code{LECTURES\_TRIANGLE}~: motif du refus,
+  repris du bilan\fsp;
+\item \code{garantie\_non\_determinee}~: dossier retenu, non exclu pour
+  la famille, dont la garantie souscrite n'est pas retenue à l'arrêté ni
+  à couverture exclue (\code{dossiers\_garantie\_invisible()},
+  section~\ref{sec:donnees-etats})\fsp; la vue masque le code d'une
+  garantie non retenue, et \code{etats\_a\_date()}, qui choisit les
+  dossiers sur ce code, ne rendrait pas le dossier, qui disparaîtrait en
+  silence. Même motif pour un dossier retenu, non exclu pour la famille,
+  cascade comprise (M912), dont la garantie souscrite, retenue et hors
+  couverture exclue, porte un code de garantie refusé en portée ligne
+  (lecture de Kleene~: le code inconnu peut être \code{deces})\fsp;
+\item \code{visibilite\_non\_determinee}~: ligne de \code{sinistres} ou de
+  \code{dossiers} dont la visibilité à l'arrêté n'est pas déterminée,
+  quelle que soit sa garantie~: la vue ne permet pas de savoir s'il s'agit
+  d'une unité\fsp;
+\item \code{segment\_inconnu}~: unité de segment \code{NA} sous une règle
+  sans libellé de segment non déterminé (\code{contrat},
+  \code{nature\_contrat}, \code{ligne\_activite})\fsp;
+\item \code{fenetre\_vide}.
+\end{itemize}
+
+Une cause arrête le seul \textbf{segment de l'unité} (triangle
+\code{non\_determine} de ce segment, les autres restant reconstitués) dans
+les cas suivants~: valeur refusée en portée ligne sur une colonne lue de
+l'unité (\code{nature\_sinistre}, \code{date\_survenance},
+\code{date\_declaration}, \code{date\_saisie}, \code{date\_ouverture}),
+sous le motif du refus\fsp; \code{survenance\_non\_determinee}, date de
+survenance tenue pour inconnue par la vue (D02a sous hypothèse)\fsp;
+\code{developpement\_non\_determine}, date de développement manquante
+(D03g) ou tenue pour inconnue (D02a sous hypothèse)\fsp;
+\code{developpement\_negatif}, période de survenance postérieure à celle de
+\code{max3}, dont une survenance postérieure à l'arrêté conservée sous
+D02a. Un sinistre dont la nature est refusée donne une unité possible~: la
+nature inconnue ne dit pas si le dossier en est une. Les causes se
+cumulent~: une unité peut figurer sous plusieurs motifs, \code{nombre}
+compte des unités par motif et ne s'additionne pas d'un motif à l'autre.
+Aucune cause ne se calcule sur une valeur refusée~:
+\code{developpement\_negatif} n'est cherché que pour une unité sans refus
+de portée ligne sur ses quatre dates. Une unité hors fenêtre (survenance
+lue, non refusée, antérieure à la première période) ne reçoit aucune
+cause de développement et reste comptée dans \code{hors\_fenetre}\fsp; les
+causes portant sur sa survenance continuent d'arrêter, puisqu'elles
+empêchent de savoir qu'elle est hors fenêtre (M910).
+
+Dans l'état du code, la sélection des garanties souscrites de code refusé
+est une copie de la fonction \code{garanties\_code\_refuse()} du module
+\code{engagement}, que le graphe des modules interdit au module
+\code{triangle} (section~\ref{sec:triangle})~: un test d'équivalence de la
+batterie unitaire garde la copie, en attendant le déplacement de la
+sélection unique dans le module \code{donnees} (issue~250, M909).
+
+\textbf{Maille de calcul} (§~A.9, M889). Le segment d'une unité est rendu
+par \code{segments\_vue()} (type d'unité \code{dossiers}, famille
+«~triangle~»), seule implémentation du segment d'une unité. La fonction
+rend un triangle par segment présent parmi les unités possibles~: unités
+retenues, hors fenêtre comprises, et unités qui portent une cause. Un
+segment présent par ses seules unités hors fenêtre a un triangle
+\code{reconstitue} à cellules nulles, qui porte leur
+\code{hors\_fenetre}\fsp; un segment présent par ses seules unités
+arrêtées a un triangle \code{non\_determine}. La maille \code{ensemble} a
+toujours son triangle, éventuellement à zéro unité\fsp; une maille
+segmentée sans unité possible rend \code{triangles} et \code{motifs}
+vides~: aucun segment n'est présent, et ce n'est pas une
+non-détermination. Sous une règle à libellé (\code{adherent},
+\code{college}, \code{gestionnaire}, \code{secteur\_activite}), les unités
+de clé non déterminée forment le triangle du segment
+\code{segment\_non\_determine} du plan, jamais réparties ni exclues.
+Quand tout segment est déterminé, la somme cellule à cellule des triangles
+d'une maille égale le triangle \code{ensemble} (résultat exact).
+
+\textbf{Colonnes lues} (§~A.10 et §~A.6). \code{LECTURES\_TRIANGLE} liste
+les colonnes lues par la reconstitution~:
+
+\begin{itemize}[itemsep=2pt]
+\item \code{extraction}~: \code{debut\_historique}\fsp;
+\item \code{sinistres}~: identifiant et nature (\code{id\_sinistre},
+  \code{nature\_sinistre}), dates de survenance, de déclaration et de
+  saisie (\code{date\_survenance}, \code{date\_declaration},
+  \code{date\_saisie})\fsp;
+\item \code{dossiers}~: \code{id\_dossier}, \code{id\_sinistre},
+  \code{id\_garantie\_souscrite} et \code{date\_ouverture}\fsp;
+\item \code{garanties\_souscrites}~: \code{id\_garantie\_souscrite},
+  \code{code\_garantie} et \code{id\_contrat}\fsp;
+\item \code{contrats}~: \code{id\_contrat}.
+\end{itemize}
+
+Les clés de maille sont dans \code{LECTURES\_SEGMENTATION}. \code{etats\_a\_date()} lit aussi
+\code{evenements} et \code{sinistres.date\_instruction} pour l'automate
+des états\fsp; la reconstitution n'en utilise pas les sorties, et ces
+lectures ne figurent pas dans la constante. Ni \code{prestations}, ni
+\code{victimes}, ni \code{catastrophes}, ni \code{affiliations}, ni
+\code{assures} ne sont lues.
+
+\textbf{Sort des défauts de données} (§~A.8\fsp; M884 à M886). Les
+défauts lus le sont à travers la vue, sous le traitement que le plan
+déclare\fsp; la spécification recommande, pour la famille «~triangle~»~:
+D01b (doublon) exclu, puisque la copie conservée, comptée à ses propres
+dates, se placerait en développement tardif et gonflerait les
+facteurs\fsp; D02a (date incohérente) exclu, comme le propose le
+dictionnaire pour cette famille (conservé, il donne
+\code{developpement\_negatif} quand la survenance tombe après
+\code{max3}\fsp; sous hypothèse, \code{survenance\_non\_determinee} ou
+\code{developpement\_non\_determine})\fsp; D03g (date manquante) exclu
+avant l'extraction (à l'extraction, la ligne est visible et sa date
+manquante donne \code{developpement\_non\_determine})\fsp; D05 en
+signalement, sans effet sur la reconstitution, qui ne lit pas les
+clôtures\fsp; D11 conservé (jugement d'expert~: une déclaration refusée
+reste une déclaration, et la détection dépend des affiliations visibles à
+l'arrêté). Pour D02b, la spécification ne recommande rien~: sous
+l'hypothèse appliquée par la vue, la date à laquelle la vue retient le
+dossier est celle que \code{max3} retient. D12 et D10h ne touchent pas
+les colonnes lues.
+
+\textbf{Effet sur l'objet retourné.} Aucun~: l'orchestration n'appelle
+pas encore la reconstitution, et le champ \code{triangles} de l'objet
+retourné reste \code{NULL}.
 
 
 \partie{Partie XI}{Module risque\_en\_cours}
@@ -7724,16 +8009,21 @@ connaissance de cause.
 déclarés non réglés, capitaux non réclamés, provision mathématique de la
 temporaire décès), et ne comprend pas les \textbf{tardifs} du capital
 décès, sinistres survenus et non encore déclarés à l'arrêté. Ce poste
-relève de la famille «~triangle~», dont aucune fonction n'est encore écrite
-(section~\ref{sec:triangle}), et n'entre au catalogue qu'avec elle, dans la
-branche B3 (spécification de la branche B2, §~2.3 et §~10.2, point
-d'attention A2). La fiche de calcul dit quels
+combine un nombre de tardifs, estimé par la famille «~triangle~», et un
+coût moyen (recensement des méthodes, §~8.5)\fsp; la famille
+«~triangle~» a ses premières fonctions (section~\ref{sec:triangle}), mais
+l'orchestration ne l'appelle pas encore, et le poste n'entre au catalogue
+qu'avec la branche B3b (décision du mainteneur M876, qui reporte en B3b
+le poste que la spécification de la branche B2, §~2.3 et §~10.2, point
+d'attention A2, annonçait pour la branche B3). La fiche de calcul dit quels
 postes le total somme (paramètres retenus des postes, ligne \code{total})~;
 un relecteur ne doit donc pas lire ce total comme la provision complète
 de la garantie~: la provision pour sinistres à payer qu'il comprend
 n'inclut pas la part des tardifs. L'arrivée des tardifs changera
-le total \code{deces} de toutes les références de non-régression, sous visa
-du mainteneur (ADR~0011, point~22).
+le total \code{deces} de références de non-régression, sous visa
+du mainteneur (ADR~0011, point~22, et son annotation du
+30~novembre~2026)\fsp; l'effet sur chaque couple sera mesuré dans la
+branche B3b.
 
 \textbf{Fiche et rejeu.} Les paramètres retenus de la fiche portent une
 ligne par poste (méthode, statut de méthode, déclaration du poste au plan,
