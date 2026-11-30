@@ -969,7 +969,7 @@ Les constantes sont citées d'après le code (\code{R/outils.R}).
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur}} & \textcolor{financeblue}{\textbf{Objet}} \\
 \code{VERSION\_FICHE} & entier \code{1} & Version du format de la fiche de calcul, écrite dans la fiche par \code{construire\_fiche()} et contrôlée la première au rejeu (section~\ref{sec:plan-fiche}). \\
 \code{VERSION\_DICTIONNAIRE\_ATTENDUE} & \code{"1.6"} & Version du dictionnaire de la base attendue par le moteur (dictionnaire de la base, version~1.6). Lue par \code{dictionnaire()}, qui refuse un dictionnaire embarqué d'une autre version, et par \code{controler\_version\_extraction()}, qui refuse une base d'une autre version (section~\ref{sec:dictionnaire}). \\
-\code{REPRESENTATION\_CANONIQUE} & \code{"provie-resultat-1"} & Identifiant de la représentation canonique du résultat, dont \code{empreinte\_resultat()} calcule le MD5, écrit dans la fiche de calcul par \code{construire\_fiche()} (sections~\ref{sec:plan-fiche} et~\ref{sec:rapport-empreintes}). \\
+\code{REPRESENTATION\_CANONIQUE} & \code{"provie-resultat-2"} & Identifiant de la représentation canonique du résultat, dont \code{empreinte\_resultat()} calcule le MD5, écrit dans la fiche de calcul par \code{construire\_fiche()} (sections~\ref{sec:plan-fiche} et~\ref{sec:rapport-empreintes}). \\
 \code{VERSION\_LISTE} & entier \code{1} & Version du format de sérialisation des listes (section~\ref{sec:format-liste}). \\
 \code{MOTIFS\_REFUS} & dix-neuf motifs & Liste fermée des motifs de refus d'appel (ci-dessous). \\
 \code{CONVENTIONS\_AGE} & quatre chaînes & Liste fermée des conventions de calcul de l'âge~: \code{revolu}, \code{millesime}, \code{plus\_proche}, \code{naissance\_31\_decembre} (section~\ref{sec:age}). \\
@@ -4985,7 +4985,9 @@ ne peut appeler que \code{dictionnaire} et \code{outils}. Sa fonction
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \code{catalogue\_garanties()} & Aucun & Lit et valide, à chaque appel, le catalogue des garanties du package installé (\code{inst/extdata/garanties/})\fsp; rend une liste nommée d'un \code{data.frame} par fichier (\code{garanties}, \code{etats}, \code{transitions}, \code{flux}, \code{usages\_tables}, \code{postes}, \code{liens}, \code{lectures})\fsp; refus \code{catalogue\_invalide} si la forme lue n'est pas celle attendue. \\
 \code{colonnes\_lues()} & \code{catalogue}, \code{garantie}, \code{poste}, \code{table}, \code{parties} & Rend les colonnes que le poste lit dans la table (\code{lectures.csv}), complétées des colonnes de toute partie de ligne dont il lit une colonne\fsp; vide si le poste ne lit pas la table. Seule dérivation des colonnes lues par un poste (issue~112), lue par la condition~(1) de l'arrêt (\code{postes\_a\_arreter()}), par la détection S2 des familles (grain de S2, spécification de B2, §~5.8, erratum~v1.0.24), par l'enjeu par poste (à la colonne près, sans les parties de ligne) et par \code{plan} (poste d'une hypothèse, issue~192). Non exportée. \\
-\code{methodes\_poste()} & \code{x}, \code{poste}, \code{colonne} & Lit le champ \code{methodes} ou \code{temoins} d'un poste de \code{postes.csv} et rend un \code{data.frame} (\code{champ}, \code{methode})\fsp; refus \code{catalogue\_invalide} pour un champ ou une méthode inconnus, ou une méthode en double. Non exportée, appelée aussi par \code{plan}. \\
+\code{colonnes\_lues\_famille()} & \code{catalogue}, \code{garantie}, \code{poste}, \code{famille}, \code{table}, \code{parties} & Rend les colonnes que les lecteurs de la famille \code{famille} du poste lisent dans la table (ADR~0013, point~21, seconde dérivation)\fsp; pour un poste qui n'est pas combiné, \code{colonnes\_lues()} si la famille est la sienne, vide sinon\fsp; pour un poste combiné, ce que lisent ses composantes de cette famille. Lue par l'arrêt (\code{postes\_a\_arreter()}), l'enjeu par poste et la composante \code{cout\_moyen} (issue~259). Non exportée. \\
+\code{composantes\_catalogue()} & \code{x}, \code{poste} & Découpe la colonne \code{composantes} de \code{postes.csv} («~nom:famille~» joints par «~;~», ADR~0013, points~1 et~17) et rend un \code{data.frame} (\code{nom}, \code{famille}), sans ligne pour une colonne vide\fsp; refus \code{catalogue\_invalide} pour un élément mal formé, un nom en double ou de \code{CHAMPS\_POSTE}, ou une famille inconnue. Seule implémentation du découpage, appelée aussi par \code{plan} et \code{calculer\_provisions} (issue~259). Non exportée. \\
+\code{methodes\_poste()} & \code{x}, \code{poste}, \code{colonne}, \code{composantes} & Lit le champ \code{methodes} ou \code{temoins} d'un poste de \code{postes.csv} et rend un \code{data.frame} (\code{champ}, \code{methode})\fsp; refus \code{catalogue\_invalide} pour un champ ou une méthode inconnus, ou une méthode en double. Non exportée, appelée aussi par \code{plan}. \\
 \code{postes\_a\_arreter()} & \code{catalogue}, \code{bilan}, \code{postes}, \code{parties} & Détermine les postes du plan arrêtés par le bilan (refus de tables, visibilité non déterminée et constats D03i), d'après les colonnes que lit chaque poste (\code{colonnes\_lues()})\fsp; rend chaque poste avec le motif de la première ligne qui l'arrête, les refus de tables complétés des postes arrêtés, et, pour chaque ligne de portée \code{ligne}, les postes candidats de l'arrêt par unité (issue~72). Non exportée. \\
 \end{tabular}
 \end{center}
@@ -5066,7 +5068,7 @@ Les constantes du module sont citées d'après le code
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \code{COLONNES\_CATALOGUE} & Colonnes de chacun des huit CSV du catalogue, dans leur ordre. \\
 \code{TYPES\_FLUX} & \code{capital\_unique}, \code{prime\_periodique}, \code{frais}~: types de flux admis. \\
-\code{METHODES\_CATALOGUE} & \code{capital\_dossier}, \code{capital\_dossier\_reglement}, \code{capital\_revalorise}, \code{capital\_revalorise\_reglement}, \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}, \code{prorata\_cotisation}, \code{retrospective}~: méthodes et témoins implémentés. \\
+\code{METHODES\_CATALOGUE} & \code{capital\_dossier}, \code{capital\_dossier\_reglement}, \code{capital\_revalorise}, \code{capital\_revalorise\_reglement}, \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}, \code{prorata\_cotisation}, \code{retrospective}, \code{chain\_ladder\_nombres}, \code{cout\_moyen\_capital}, \code{cout\_moyen\_capital\_reglement}~: méthodes et témoins implémentés (les trois dernières, méthodes des composantes du poste combiné \code{tardifs}, issue~259). \\
 \code{CHAMPS\_POSTE} & \code{individuel}, \code{collectif}~: champs d'un poste à champs. \\
 \code{USAGE\_SERIE\_TME} & \code{"serie\_tme"}~: usage commun de la série des taux, connu du plan et du module \code{tables} sans ligne de catalogue. \\
 \end{tabular}
@@ -6240,7 +6242,7 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
 \label{sec:triangle}
 % =============================================================================
 
-% concordance-decomptes : triangle fonctions=5
+% concordance-decomptes : triangle fonctions=7
 Le module \code{triangle} porte la famille de calcul «~triangle~»~:
 reconstitution des triangles à partir de la base sinistres, estimateurs,
 diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
@@ -6261,6 +6263,8 @@ l'orchestration ne l'appelle pas encore.
 \code{diagnostiquer\_triangle()} & \code{triangle} & Rend le triangle avec \code{facteurs\_individuels} et \code{diagnostics}~: résidus, test de corrélation des facteurs successifs et test calendaire de Mack (1994), avec leurs motifs, sans verdict\fsp; ne dépend pas du facteur de queue, et lit les facteurs et les $\sigma^2$ par le même calcul que \code{chain\_ladder()} (issue~247). \\
 \code{format.triangle\_reconstitue()} & \code{x}, \code{...} & Décrit un triangle reconstitué en lignes de texte, par des décomptes seuls~: garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de périodes de survenance, nombre d'unités et nombre hors fenêtre (non déterminés pour un triangle non déterminé)\fsp; puis, par méthode exécutée, nombre de provisions et d'écarts-types de période de survenance déterminés, provision totale et écart-type total déterminés ou non, nombre de lignes de motifs (issue~247). \\
 \code{print.triangle\_reconstitue()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le triangle, invisible. \\
+\code{composante\_triangle()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante} & Point d'appel de composante de la famille «~triangle~» (ADR~0013, points~2, 3, 24 et~25)\fsp; enchaîne \code{reconstituer\_triangles()}, \code{diagnostiquer\_triangle()} et la méthode de \code{METHODES\_TRIANGLE}\fsp; rend les unités \code{survenances}, l'arrêt de la composante, son exposition aux refus de portée ligne, la population et les segments des unités. Appelée par l'orchestration (issue~259). Non exportée. \\
+\code{segments\_survenances()} & \code{unites}, \code{segmentations}, \code{maille} & Segment de chaque unité \code{survenances} pour chaque segmentation déclarée (règle~U2, seule implémentation)\fsp; segment de la maille, année civile pour une règle \code{annee\_survenance}, libellé \code{segment\_non\_determine} sinon (issue~259). Non exportée. \\
 \end{tabular}
 \end{center}
 
@@ -7801,7 +7805,7 @@ Les constantes du module sont citées d'après le code (\code{R/rapport.R})~:
 \begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
-\code{CHAMPS\_RESULTAT} & \code{provisions}, \code{dossiers}, \code{echeanciers}, \code{triangles}, \code{passage}, \code{indicateurs}, \code{donnees}, \code{fiche}~: champs de l'objet \code{resultat\_provie}, dans l'ordre. \\
+\code{CHAMPS\_RESULTAT} & \code{provisions}, \code{dossiers}, \code{survenances}, \code{echeanciers}, \code{triangles}, \code{passage}, \code{indicateurs}, \code{donnees}, \code{fiche}~: champs de l'objet \code{resultat\_provie}, dans l'ordre. \\
 \end{tabular}
 \end{center}
 
@@ -8510,7 +8514,8 @@ Les constantes du module sont citées d'après le code
 \begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
-\code{ETAPES} & Table des étapes (section~\ref{sec:etapes}), treize lignes. \\
+\code{ETAPES} & Table des étapes (section~\ref{sec:etapes}), seize lignes. \\
+\code{COLONNES\_SURVENANCES} & Colonnes, dans cet ordre, du champ \code{survenances} de l'objet retourné (ADR~0013, point~15)~: quinze colonnes génériques (\code{garantie} à \code{motif\_ecart\_type}), puis les colonnes de chaque composante, préfixées par son nom (\code{nombre\_}, huit colonnes~; \code{cout\_moyen\_}, dix-huit colonnes)\fsp; quarante et une colonnes (issue~259). \\
 \code{PREFIXE\_TOTAL\_ARRETE} & \code{"poste\_arrete:"}~: préfixe du motif d'arrêt d'un total arrêté. \\
 \code{POSTE\_TOTAL} & \code{"total"}~: poste des totaux par garantie et par référentiel. \\
 \end{tabular}
