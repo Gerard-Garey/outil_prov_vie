@@ -939,6 +939,30 @@ garanties_code_refuse <- function(vue, famille) {
   res
 }
 
+# Capital des dossiers `etats` (lignes de etats_a_date()) (spécification de B2, § 5.3 ;
+# spécification de B3b, § C.4, Q3 (a), M958) : `a_reconstituer` (logique, un par dossier, sans
+# NA) désigne les dossiers dont le capital est reconstitué par .reconstituer_capital() (forfait,
+# assiette avec famille réelle, ou structure familiale du plan) ; les autres prennent
+# montant_en_vigueur. capital_deces_dossier() (P1, P2) passe les dossiers `ouvert` ; la composante
+# cout_moyen y ajoute les dossiers `clos` sans montant en vigueur. Rend un data.frame, une ligne
+# par dossier : capital, structure, d03c, reconstitue, arret, refus, refus_ligne, refus_valeur,
+# refus_college (colonnes de .reconstituer_capital() ; FALSE ou NA pour un dossier qui n'est pas
+# reconstitué). Seule lecture du capital d'un dossier de la famille.
+.capital_dossiers <- function(vue, etats, a_reconstituer, parametres, conventions, poste) {
+  n <- nrow(etats)
+  if (!is.logical(a_reconstituer) || length(a_reconstituer) != n || anyNA(a_reconstituer)) {
+    stop("erreur interne de provie : .capital_dossiers() : `a_reconstituer` doit \u00eatre un logique sans NA, un par dossier",
+         call. = FALSE)
+  }
+  rec <- .reconstituer_capital(vue, etats[a_reconstituer, , drop = FALSE], parametres, conventions, poste)
+  res <- data.frame(capital = etats$montant_en_vigueur, structure = rep(FALSE, n), d03c = rep(FALSE, n),
+                    reconstitue = rep(FALSE, n), arret = rep(NA_character_, n), refus = rep(NA_character_, n),
+                    refus_ligne = rep(NA_character_, n), refus_valeur = rep(NA_character_, n),
+                    refus_college = rep(NA_character_, n), stringsAsFactors = FALSE)
+  for (col in names(res)) res[[col]][a_reconstituer] <- rec[[col]]
+  res
+}
+
 # Capital, solde et montant des dossiers `etats` (lignes de etats_a_date() de la population
 # d'un poste de P1 ou P2) sous la méthode `methode` (spécification de B2, § 5.3 et § 5.4 ; une
 # seule fonction pour les quatre méthodes, `switch` à branches explicites sur l'horizon) :
@@ -962,22 +986,16 @@ capital_deces_dossier <- function(vue, plan, etats, methode, parametres, prestat
   rv <- .revalorisation_plan(plan)
   conventions <- plan$conventions
   n <- nrow(etats)
-  rec <- .reconstituer_capital(vue, etats[etats$etat_dossier == "ouvert", , drop = FALSE], parametres, conventions,
-                               poste)
-  capital <- etats$montant_en_vigueur
-  structure_f <- rep(FALSE, n)
-  arret <- rep(NA_character_, n)
+  # capital des dossiers (.capital_dossiers(), seule lecture du capital, partagée avec la
+  # composante cout_moyen) : seuls les dossiers `ouvert` sont reconstitués
   ouvert <- etats$etat_dossier == "ouvert"
-  capital[ouvert] <- rec$capital
-  structure_f[ouvert] <- rec$structure
-  arret[ouvert] <- rec$arret
-  d03c <- rep(FALSE, n)
-  d03c[ouvert] <- rec$d03c
-  reconstitue <- rep(FALSE, n)
-  reconstitue[ouvert] <- rec$reconstitue
-  refus <- data.frame(refus = rep(NA_character_, n), refus_ligne = rep(NA_character_, n),
-                      refus_valeur = rep(NA_character_, n), refus_college = rep(NA_character_, n), stringsAsFactors = FALSE)
-  refus[ouvert, ] <- rec[names(refus)]
+  cap <- .capital_dossiers(vue, etats, ouvert, parametres, conventions, poste)
+  capital <- cap$capital
+  structure_f <- cap$structure
+  arret <- cap$arret
+  d03c <- cap$d03c
+  reconstitue <- cap$reconstitue
+  refus <- cap[c("refus", "refus_ligne", "refus_valeur", "refus_college")]
   issue <- rep(1, n)
   issue[ouvert & etats$etat %in% "deces"] <- 1 - parametres$taux_sans_suite
   issue[ouvert & etats$etat %in% "iad"] <- parametres$probabilite_reconnaissance_iad
@@ -1091,6 +1109,41 @@ statut_methode_catalogue <- function(catalogue, garantie, poste, champ, methode)
   data.frame(regle = "methode_revalorisation_mixte", poste = "ensemble", garantie = garantie, valeur_regle = NA_real_,
              valeur_retenue = NA_real_, depassement = TRUE,
              detail = paste0("sinistres_declares_non_regles=", m1, ";capitaux_non_reclames=", m2), stringsAsFactors = FALSE)
+}
+
+# Exposition du poste `poste` de `garantie` aux lignes de portée ligne de refus_tables (condition
+# (2) de postes_arretes, #175 ; spécification `donnees` v1.9, § 9.2, erratum 1.9.4, (iii)) :
+# indices dans pa_tout$refus_tables (postes_a_arreter()), évaluée sans tenir compte des autres
+# causes d'arrêt du poste. Cas (b) : poste arrêté par le bilan (règles (i) à (iii)) sur une table
+# qui décide de sa population ou du rattachement de ses lignes (.TABLES_POPULATION_ENGAGEMENT) :
+# toute ligne candidate ; sinon, lignes candidates dont une ligne refusée est lue pour une unité
+# possible d'identifiant `ids` (arret_refus_ligne(), seule détection de la condition (2), sur la
+# liste de Kleene `exposition`, attribut de .lectures_dossiers() : cas (a), (c) à (f) ; `listees` :
+# tables de ses lignes lues par unité). Cas (a), erratum 1.9.6, (iii) : s'y ajoute toute ligne
+# candidate dont une ligne refusée est de visibilité entière non déterminée
+# (lignes_visibilite_nd_vue() de `donnees`) et non exclue pour engagement, si le poste est arrêté
+# par la règle (iii) seule, descendance comprise (arret_bilan_population(), visibilité seule,
+# toutes tables) : la ligne refusée n'est pas dans la vue, mais pourrait l'être. Seule
+# implémentation, lue par calculer_engagement() (P1, P2) et par la composante cout_moyen.
+.exposition_refus_ligne <- function(vue, catalogue, plan, pa_tout, garantie, poste, ids, exposition, listees) {
+  cle_poste <- paste(garantie, poste, sep = "/")
+  candidates <- which(vapply(pa_tout$candidats, function(x) cle_poste %in% x, NA))
+  if (arret_bilan_population(catalogue, vue$bilan, plan$postes, garantie, poste, .TABLES_POPULATION_ENGAGEMENT)) {
+    return(candidates)
+  }
+  expose <- arret_refus_ligne(vue, pa_tout, cle_poste, "engagement", length(ids), exposition, ids, listees)$lignes
+  reste <- setdiff(candidates, expose)
+  if (length(reste) && arret_bilan_population(catalogue, vue$bilan, plan$postes, garantie, poste, NULL, TRUE)) {
+    rt <- pa_tout$refus_tables
+    for (i in reste) {
+      t <- rt$table[i]
+      cachee <- lignes_refus_ligne_vue(vue, t, rt$colonne[i], rt$motif[i]) & lignes_visibilite_nd_vue(vue, t) &
+        !vue$exclu$engagement[[t]]
+      if (any(cachee)) expose <- c(expose, i)
+    }
+    expose <- sort(expose)
+  }
+  expose
 }
 
 # Point d'appel d'un poste de la famille « engagement » par l'orchestration (spécification de
@@ -1254,36 +1307,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                  list(etats = possibles, possible = vc$reconstitution_possible))
   listees <- unique(vapply(lectures, `[[`, "", "table"))
   differees <- c("affiliations", "famille")
-  # exposition du poste aux lignes de portée ligne (condition (2) de postes_arretes, #175 ;
-  # erratum 1.9.4, (iii)) : évaluée ici, avant tout retour, sans tenir compte des autres causes
-  # d'arrêt du poste ; seule la préséance des retours ci-dessous décide du motif et de
-  # l'identifiant. Cas (b) : poste arrêté par le bilan (règles (i) à (iii)) sur une table qui
-  # décide de sa population ou du rattachement de ses lignes (.TABLES_POPULATION_ENGAGEMENT) :
-  # toute ligne candidate ; sinon, lignes candidates dont une ligne refusée est lue pour une unité
-  # possible (arret_refus_ligne(), seule détection de la condition (2), sur la liste de Kleene,
-  # attribut `exposition` de .lectures_dossiers() : cas (a), (c) à (f)). Cas (a), erratum 1.9.6,
-  # (iii) : s'y ajoute toute ligne candidate dont une ligne refusée est de visibilité entière non
-  # déterminée (lignes_visibilite_nd_vue() de `donnees`) et non exclue pour engagement, si le
-  # poste est arrêté par la règle (iii) seule, descendance comprise (arret_bilan_population(),
-  # visibilité seule, toutes tables) : la ligne refusée n'est pas dans la vue, mais pourrait l'être
-  candidates <- which(vapply(pa_tout$candidats, function(x) cle_poste %in% x, NA))
-  if (arret_bilan_population(catalogue, vue$bilan, plan$postes, garantie, poste, .TABLES_POPULATION_ENGAGEMENT)) {
-    expose <- candidates
-  } else {
-    expose <- arret_refus_ligne(vue, pa_tout, cle_poste, "engagement", nrow(possibles), attr(lectures, "exposition"),
-                                possibles$id_dossier, listees)$lignes
-    reste <- setdiff(candidates, expose)
-    if (length(reste) && arret_bilan_population(catalogue, vue$bilan, plan$postes, garantie, poste, NULL, TRUE)) {
-      rt <- pa_tout$refus_tables
-      for (i in reste) {
-        t <- rt$table[i]
-        cachee <- lignes_refus_ligne_vue(vue, t, rt$colonne[i], rt$motif[i]) & lignes_visibilite_nd_vue(vue, t) &
-          !vue$exclu$engagement[[t]]
-        if (any(cachee)) expose <- c(expose, i)
-      }
-      expose <- sort(expose)
-    }
-  }
+  # exposition du poste aux lignes de portée ligne (.exposition_refus_ligne()), évaluée ici, avant
+  # tout retour ; seule la préséance des retours ci-dessous décide du motif et de l'identifiant
+  expose <- .exposition_refus_ligne(vue, catalogue, plan, pa_tout, garantie, poste, possibles$id_dossier,
+                                    attr(lectures, "exposition"), listees)
   # arrêt de poste lu sur le bilan (M239)
   motif_bilan <- pa$motif_arret[pa$garantie == garantie & pa$poste == poste]
   if (length(motif_bilan) == 1L && !is.na(motif_bilan)) return(arreter(motif_bilan, NA_character_))
@@ -1519,4 +1546,316 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   p <- .parts_annuelles(structure(debuts, class = "Date"), structure(fins, class = "Date"), "exact_exact")
   ans <- intersect(sort(unique(p$annee)), as.integer(names(taux_par_annee)))
   as.integer(ans)
+}
+
+# --- Composante `cout_moyen` du poste `tardifs` ----------------------------------------
+
+# Motifs de clôture comptés par la part sans suite observée (§ C.12).
+.MOTIFS_SANS_SUITE <- c("sans_suite", "refus")
+
+# Sortie `unites` vide de la composante cout_moyen (spécification de B3b, § C.12) : colonnes
+# typées, dans l'ordre de la sortie (clés, coût d'un tardif et son détail, diagnostics de la
+# fenêtre) ; rendue telle quelle par une composante arrêtée.
+.unites_cout_moyen_vides <- function() {
+  data.frame(segment = character(0), survenance = character(0), valeur = numeric(0), capital_moyen = numeric(0),
+             facteur_revalorisation = numeric(0), facteur_issue = numeric(0), facteur_frais = numeric(0),
+             date_deces_conventionnelle = structure(numeric(0), class = "Date"), dossiers_fenetre = integer(0),
+             variance_processus = numeric(0), variance_estimation = numeric(0), motif_variance = character(0),
+             statut_resultat = character(0), hypotheses_defaut = character(0), capitaux_reconstitues_fenetre = integer(0),
+             part_sans_suite_observee = numeric(0), cv_capitaux_fenetre = numeric(0), capital_max_fenetre = numeric(0),
+             exclus_engagement_fenetre = integer(0), dossiers_iad_fenetre = integer(0), stringsAsFactors = FALSE)
+}
+
+# Point d'appel de composante de la famille « engagement » (ADR 0013, points 2 à 4 et 24 ;
+# spécification de B3b, § C.1 ; #258) : `vue` (vue_a_date()), `plan` (canonique), `tables`
+# (tables résolues par usage, dont serie_tme pour les indicateurs R132_3_1), `catalogue`
+# (catalogue_garanties()), `garantie`, `poste`, `composante` (nom de la composante : seule sa
+# déclaration plan$postes[[garantie]][[poste]][[composante]] est lue), `unites` (data.frame, une
+# ligne par unité de la maille, lignes vides comprises : segment, survenance, debut, fin (Date),
+# a_valoriser) et `population` (segment, survenance, id_dossier, id_sinistre), passées par
+# l'orchestration. Choix de la méthode par un switch à branches explicites : cout_moyen_capital
+# (horizon `arrete`) et cout_moyen_capital_reglement (horizon `reglement`), une seule
+# implémentation (.cout_moyen_capital()) ; toute autre méthode est une erreur interne. Rend
+# list(unites, arret, refus_ligne, indicateurs) (ADR 0013, point 3). Sans point : seul point
+# d'appel de composante de la famille, appelé par l'orchestration (rang 4b, #259) ; non exportée.
+composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste, composante, unites, population) {
+  if (!inherits(vue, "vue_provie")) stop("composante_engagement() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  declaration <- plan$postes[[garantie]][[poste]][[composante]]
+  methode <- declaration[["methode"]]
+  if (!(is.character(methode) && length(methode) == 1L && !is.na(methode))) {
+    stop("erreur interne de provie : composante_engagement() : composante ", garantie, "/", poste, "/", composante,
+         " sans m\u00e9thode d\u00e9clar\u00e9e", call. = FALSE)
+  }
+  switch(methode,
+    cout_moyen_capital = .cout_moyen_capital(vue, plan, tables, catalogue, garantie, poste, declaration[["parametres"]],
+                                             unites, population, "arrete"),
+    cout_moyen_capital_reglement = .cout_moyen_capital(vue, plan, tables, catalogue, garantie, poste,
+                                                       declaration[["parametres"]], unites, population, "reglement"),
+    stop("erreur interne de provie : composante_engagement() : m\u00e9thode ", methode, " sans branche de calcul",
+         call. = FALSE))
+}
+
+# Coût d'un tardif par unité (segment de la maille, période de survenance) du capital décès
+# (spécification de B3b, § C.2 à § C.12 ; M903, M947, M956 à M966), horizon de revalorisation
+# `horizon` (`arrete` ou `reglement`). Fenêtre W_s : les survenances_cout unités du segment de
+# plus grand début (moins d'unités : arrêt fenetre_cout_incomplete, identifiant le segment) ;
+# dossiers de la fenêtre : lignes de `population` de clé dans W_s ; un dossier exclu pour
+# engagement (vue$exclu$engagement$dossiers, ou garantie souscrite de
+# garanties_couverture_exclue()) sort du capital moyen, décompté et restitué par une ligne
+# d'indicateur dossier_fenetre_exclu ; aucun dossier retenu : arrêt cout_moyen_non_determine.
+# Capital d'un dossier : .capital_dossiers(), dossiers `ouvert` et `clos` sans montant en vigueur
+# reconstitués, poste du calcul `poste`. Date de décès conventionnelle t_u = min((debut - 1) +
+# floor(L / 2), A), L = fin - debut + 1 jours ; X_d = C_d (1 + e)^duree_annees(survenance_d,
+# t_u) ; c_bar = somme_montants(X) / n_f ; s2 = somme triée des (X - c_bar)^2 / (n_f - 1) ; F_u =
+# facteur_revalorisation(t_u, A), multiplié par facteur_revalorisation(A, A +
+# delai_reglement_jours) sous `reglement` (ordre de P1) ; valeur = c_bar x F x (1 - tau) x
+# (1 + g), de gauche à droite ; parts de variance du § C.9 (NA, motif
+# variance_capitaux_non_definie, si n_f < 2) ; statut jugement_expert (méthode « règlement »,
+# structure familiale du plan, source S1 ou S2 d'un dossier retenu, tau > 0, e non nul) ou
+# approximation_numerique. Arrêts dans l'ordre du § C.11 ; le résultat ne dépend pas de l'ordre
+# des lignes de `unites` et de `population`.
+.cout_moyen_capital <- function(vue, plan, tables, catalogue, garantie, poste, parametres, unites, population, horizon) {
+  interne <- function(...) stop(paste0("erreur interne de provie : composante cout_moyen : ", ...), call. = FALSE)
+  if (!identical(garantie, "deces")) interne("garantie ", garantie, " hors du capital d\u00e9c\u00e8s")
+  # entrées exigées (§ C.2), sans valeur par défaut ; au rang 3, une entrée absente est une erreur
+  # interne (refus plan_incomplet de valider_plan() au rang 4b, #259)
+  exiges <- c("taux_sans_suite", "structure_familiale", "age_limite_enfant_majoration", "liens_conjoint_majoration",
+              "survenances_cout", "date_deces", "taux_evolution_capitaux",
+              if (horizon == "reglement") "delai_reglement_jours")
+  absents <- exiges[vapply(exiges, function(x) is.null(parametres[[x]]), NA)]
+  if (length(absents)) interne("param\u00e8tre(s) absent(s) : ", paste(absents, collapse = ", "))
+  g <- plan$frais[[garantie]][[poste]][[.REFERENTIEL_B2]][["taux_chargement_psap"]]
+  if (is.null(g)) interne("frais$", garantie, "$", poste, "$", .REFERENTIEL_B2, "$taux_chargement_psap absent")
+  rv <- .revalorisation_plan(plan)
+  if (is.null(rv$taux_par_annee) || is.null(rv$prorata) || (horizon == "reglement" && is.null(rv$taux_futur))) {
+    interne("revalorisation$capital_deces incompl\u00e8te")
+  }
+  conventions <- plan$conventions
+  tau <- parametres$taux_sans_suite
+  e <- parametres$taux_evolution_capitaux
+  k_fen <- parametres$survenances_cout
+  a <- vue$bilan$vue$date_arrete
+  # préconditions sur les unités et la population (§ C.1)
+  if (!is.data.frame(unites) || !all(c("segment", "survenance", "debut", "fin", "a_valoriser") %in% names(unites)) ||
+      !is.character(unites$segment) || anyNA(unites$segment) || !is.character(unites$survenance) ||
+      anyNA(unites$survenance) || !identical(class(unites$debut), "Date") || anyNA(unites$debut) ||
+      !identical(class(unites$fin), "Date") || anyNA(unites$fin) || !is.logical(unites$a_valoriser) ||
+      anyNA(unites$a_valoriser)) {
+    interne("`unites` hors de la forme du \u00a7 C.1")
+  }
+  if (!is.data.frame(population) || !all(c("segment", "survenance", "id_dossier", "id_sinistre") %in% names(population)) ||
+      !is.character(population$segment) || !is.character(population$survenance) ||
+      !all(cle_renseignee(population$id_dossier))) {
+    interne("`population` hors de la forme du \u00a7 C.1")
+  }
+  cle_u <- paste(unites$segment, unites$survenance, sep = "\r")
+  cle_p <- paste(population$segment, population$survenance, sep = "\r")
+  if (anyDuplicated(cle_u)) interne("cl\u00e9 (segment, survenance) en double dans `unites`")
+  if (any(as.numeric(unites$debut) > as.numeric(unites$fin))) interne("d\u00e9but de p\u00e9riode post\u00e9rieur \u00e0 sa fin")
+  if (!any(unites$a_valoriser)) interne("aucune unit\u00e9 \u00e0 valoriser")
+  if (anyNA(apparier_cles(cle_p, cle_u))) interne("cl\u00e9 de `population` absente de `unites`")
+  if (anyDuplicated(as.character(population$id_dossier))) interne("dossier en double dans `population`")
+
+  # fenêtre W_s de chaque segment à valoriser (§ C.3, point 1) : les K unités de plus grand début
+  # (départage par la clé de survenance, tri radix : indépendant de l'ordre des lignes)
+  segments <- sort(unique(unites$segment[unites$a_valoriser]), method = "radix")
+  fenetres <- lapply(segments, function(s) {
+    k <- which(unites$segment == s)
+    k <- k[order(-as.numeric(unites$debut[k]), unites$survenance[k], method = "radix")]
+    k[seq_len(min(k_fen, length(k)))]
+  })
+  incomplete <- lengths(fenetres) < k_fen
+  # dossiers de la fenêtre (point 2), triés par segment puis dossier (tri radix), et exclusions
+  # pour engagement (point 3 ; ADR 0013, points 20 et 24 ; Q2 (a)) : les deux filtres de P1,
+  # jamais un retrait silencieux
+  pf <- population[!is.na(apparier_cles(cle_p, cle_u[unlist(fenetres)])), , drop = FALSE]
+  pf <- pf[order(pf$segment, as.character(pf$id_dossier), method = "radix"), , drop = FALSE]
+  rownames(pf) <- NULL
+  dos_id <- valeurs_vue(vue, "dossiers", "id_dossier")
+  dos_gs <- valeurs_vue(vue, "dossiers", "id_garantie_souscrite")
+  i_dos <- apparier_cles(pf$id_dossier, dos_id)
+  if (anyNA(i_dos)) interne("dossier de la population hors de la table dossiers de la vue")
+  exclu_f <- vue$exclu$engagement$dossiers[i_dos] |
+    !is.na(apparier_cles(dos_gs[i_dos], garanties_couverture_exclue(vue, "engagement")))
+  exclus <- pf[exclu_f, , drop = FALSE]
+  pr <- pf[!exclu_f, , drop = FALSE]
+  n_f <- vapply(segments, function(s) sum(pr$segment == s), 0L, USE.NAMES = FALSE)
+  # garantie invisible d'un dossier de la fenêtre (§ C.11, point 2 ; garde : `nombre` arrête
+  # d'abord la maille par le même service) ; ligne d'état des autres (§ C.3, point 5)
+  invisibles <- intersect(dossiers_garantie_invisible(vue, "engagement"), pr$id_dossier)
+  etats_tous <- etats_a_date(vue, garantie, "engagement")
+  pr <- pr[is.na(apparier_cles(pr$id_dossier, invisibles)), , drop = FALSE]
+  rownames(pr) <- NULL
+  j <- apparier_cles(pr$id_dossier, etats_tous$id_dossier)
+  if (anyNA(j)) interne("dossier retenu de la fen\u00eatre sans ligne d'\u00e9tat (", pr$id_dossier[is.na(j)][1L], ")")
+  etats <- etats_tous[j, , drop = FALSE]
+  rownames(etats) <- NULL
+  n <- nrow(etats)
+  # dossiers à capital reconstitué (§ C.4) : `ouvert`, ou `clos` sans montant en vigueur ; lus par
+  # .lectures_dossiers() comme un dossier `ouvert` (affiliations, famille et paramètres du capital)
+  a_reconstituer <- etats$etat_dossier == "ouvert" | (etats$etat_dossier == "clos" & is.na(etats$montant_en_vigueur))
+  lus_comme <- function(x) {
+    x$etat_dossier[x$etat_dossier %in% "clos" & is.na(x$montant_en_vigueur)] <- "ouvert"
+    x
+  }
+  # unités possibles (Kleene) : dossiers retenus, puis dossiers de garantie invisible (lignes de
+  # même forme, d'état non déterminé), voie du capital lue pour toutes (.voie_capital(), un appel)
+  dos_inv <- etats_tous[rep(NA_integer_, length(invisibles)), , drop = FALSE]
+  dos_inv$id_dossier <- invisibles
+  dos_inv$id_sinistre <- valeurs_vue(vue, "dossiers", "id_sinistre")[apparier_cles(invisibles, dos_id)]
+  possibles <- rbind(lus_comme(etats), dos_inv)
+  rownames(possibles) <- NULL
+  vc <- .voie_capital(vue, dos_gs[apparier_cles(possibles$id_dossier, dos_id)])
+  voie <- vc$voie[seq_len(n)]
+  lues <- function(t) colonnes_lues(catalogue, garantie, poste, t, parties_ligne())
+  lectures <- .lectures_dossiers(vue, lus_comme(etats), a_reconstituer & voie %in% "reconstitution", lues,
+                                 list(etats = possibles, possible = vc$reconstitution_possible))
+  listees <- unique(vapply(lectures, `[[`, "", "table"))
+  differees <- c("affiliations", "famille")
+  pa_tout <- postes_a_arreter(catalogue, vue$bilan, plan$postes, parties_ligne())
+  cle_poste <- paste(garantie, poste, sep = "/")
+  # exposition aux lignes de portée ligne (élément `refus_ligne`, comme l'attribut de P1, #175),
+  # évaluée avant tout retour
+  expose <- .exposition_refus_ligne(vue, catalogue, plan, pa_tout, garantie, poste, possibles$id_dossier,
+                                    attr(lectures, "exposition"), listees)
+  arreter <- function(motif, identifiant) {
+    list(unites = .unites_cout_moyen_vides(), arret = list(motif = motif, identifiant = identifiant),
+         refus_ligne = expose, indicateurs = .indicateurs_vides())
+  }
+  # arrêts et refus dans l'ordre du § C.11
+  if (any(incomplete)) return(arreter("fenetre_cout_incomplete", segments[incomplete][1L]))
+  if (any(n_f == 0L)) return(arreter("cout_moyen_non_determine", segments[n_f == 0L][1L]))
+  if (length(invisibles)) return(arreter("parametre_non_determine", sort(invisibles, method = "radix")[1L]))
+  ar <- arret_refus_ligne(vue, pa_tout, cle_poste, "engagement", n, lectures, etats$id_dossier, listees,
+                          setdiff(listees, differees))
+  if (length(ar$lignes)) return(arreter(ar$motif, ar$identifiant))
+  i_s <- apparier_cles(etats$id_sinistre, valeurs_vue(vue, "sinistres", "id_sinistre"))
+  date_inconnue <- dates_inconnues_vue(vue, "sinistres", "date_survenance")[i_s] %in% TRUE
+  if (any(date_inconnue)) {
+    return(arreter("parametre_non_determine", sort(as.character(etats$id_dossier[date_inconnue]), method = "radix")[1L]))
+  }
+  if (anyNA(etats$date_entree_etat)) interne("dossier retenu de la fen\u00eatre sans date de survenance")
+  # unités à valoriser, triées par segment puis par début ; date conventionnelle (§ C.6) et
+  # facteur de revalorisation (§ C.7 ; refus plan_incomplet levé par facteur_revalorisation())
+  uv <- unites[unites$a_valoriser, , drop = FALSE]
+  uv <- uv[order(uv$segment, as.numeric(uv$debut), method = "radix"), , drop = FALSE]
+  rownames(uv) <- NULL
+  nu <- nrow(uv)
+  # switch() sur une chaîne seulement (un nombre y choisirait une branche par sa position)
+  if (!(is.character(parametres$date_deces) && length(parametres$date_deces) == 1L && !is.na(parametres$date_deces))) {
+    interne("date_deces doit \u00eatre une cha\u00eene")
+  }
+  date_deces <- switch(parametres$date_deces,
+    milieu_periode = {
+      longueur <- as.numeric(uv$fin) - as.numeric(uv$debut) + 1
+      structure(pmin(as.numeric(uv$debut) - 1 + floor(longueur / 2), as.numeric(a)), class = "Date")
+    },
+    interne("date_deces ", parametres$date_deces, " sans branche de calcul"))
+  f <- function(debut, fin) facteur_revalorisation(debut, fin, rv$taux_par_annee, rv$prorata, conventions, a, rv$taux_futur)
+  fin_h <- switch(horizon,
+    arrete = a,
+    reglement = structure(as.numeric(a) + parametres$delai_reglement_jours, class = "Date"),
+    interne("horizon ", horizon, " sans branche de calcul"))
+  facteur <- f(date_deces, a)
+  if (horizon == "reglement") facteur <- facteur * f(a, fin_h)
+  # capital (§ C.4), puis refus de portée ligne des lignes lues pour un capital reconstitué, puis
+  # arrêts nés du capital (plus petit dossier, tri radix)
+  cap <- .capital_dossiers(vue, etats, a_reconstituer, parametres, conventions, poste)
+  sans_montant <- !a_reconstituer & is.na(cap$capital)
+  if (any(sans_montant)) {
+    interne("dossier ", etats$etat_dossier[sans_montant][1L], " sans montant en vigueur (", etats$id_dossier[sans_montant][1L],
+            ")")
+  }
+  ar <- arret_refus_ligne(vue, pa_tout, cle_poste, "engagement", n, Filter(function(l) l$table %in% differees, lectures),
+                          etats$id_dossier, listees, differees)
+  if (length(ar$lignes)) return(arreter(ar$motif, ar$identifiant))
+  arret <- which(!is.na(cap$arret))
+  if (length(arret)) {
+    k <- arret[order(as.character(etats$id_dossier[arret]), method = "radix")[1L]]
+    return(arreter(cap$arret[k], etats$id_dossier[k]))
+  }
+  # refus de lecture R2, R1 puis R3 de D03c (spécification de B2, § 5.9 et § 6.2)
+  .refuser_lecture_d03c(cap, poste)
+  .refuser_debordement_d03c(etats$id_dossier, cap$d03c, cap$capital, poste = poste)
+  # codes des sources S1 (D03c) et S2 (hypothèses de la vue) de chaque dossier retenu (§ C.10)
+  s2 <- hypotheses_vue_unites(vue, .REFERENTIEL_B2, poste, "engagement", n, lectures)
+  codes <- joindre_codes(c("", "D03c")[1L + cap$d03c], s2)
+  # coût d'un tardif par unité (§ C.5, § C.8, § C.9) et diagnostics de la fenêtre (§ C.12)
+  facteur_issue <- 1 - tau
+  facteur_frais <- 1 + g
+  res <- lapply(seq_len(nu), function(i) {
+    r <- which(pr$segment == uv$segment[i])
+    nf <- length(r)
+    x <- cap$capital[r] * (1 + e)^duree_annees(etats$date_entree_etat[r], date_deces[i], conventions)
+    c_bar <- somme_montants(x)$montant / nf
+    s2_u <- if (nf >= 2L) sum(sort((x - c_bar)^2)) / (nf - 1) else NA_real_
+    phi <- facteur[i] * facteur_frais
+    clos <- r[etats$etat_dossier[r] == "clos"]
+    # n_f < 2 : parts de variance posées à NA_real_ (§ C.9), jamais tirées de la propagation de NA
+    # (0 x Inf y donnerait NaN sous tau = 0 et un c̄ dont le carré déborde)
+    list(capital_moyen = c_bar, valeur = c_bar * facteur[i] * facteur_issue * facteur_frais,
+         variance_processus = if (nf >= 2L) phi^2 * ((1 - tau) * s2_u + tau * (1 - tau) * c_bar^2) else NA_real_,
+         variance_estimation = if (nf >= 2L) phi^2 * (1 - tau)^2 * s2_u / nf else NA_real_,
+         cv = if (nf >= 2L && c_bar != 0) sqrt(s2_u) / c_bar else NA_real_, clos = length(clos),
+         dossiers = nf, hypotheses = joindre_codes(paste(codes[r], collapse = ";")),
+         structure = any(cap$structure[r]), reconstitues = sum(cap$reconstitue[r]),
+         sans_suite = if (length(clos)) sum(etats$motif_cloture[clos] %in% .MOTIFS_SANS_SUITE) / length(clos) else NA_real_,
+         capital_max = max(cap$capital[r]), exclus = sum(exclus$segment == uv$segment[i]),
+         iad = sum(etats$etat[r] %in% "iad"))
+  })
+  champ <- function(nom, type) vapply(res, function(x) x[[nom]], type)
+  capital_moyen <- champ("capital_moyen", 0)
+  valeur <- champ("valeur", 0)
+  dossiers <- champ("dossiers", 0L)
+  # en dernier, montant_non_fini, sans identifiant (§ C.11, point 8, Q8 (a)) : une valeur non
+  # finie ne sort jamais de la famille, sur toute colonne numérique de la sortie ; NaN n'est
+  # jamais admis, NA seulement là où une règle le pose (variances et cv si n_f < 2, cv si c̄ = 0,
+  # part sans suite sans dossier clos retenu)
+  fini <- function(v, na_admis) all(is.finite(v) | (na_admis & is.na(v) & !is.nan(v)))
+  variance_processus <- champ("variance_processus", 0)
+  variance_estimation <- champ("variance_estimation", 0)
+  cv <- champ("cv", 0)
+  capital_max <- champ("capital_max", 0)
+  sans_suite <- champ("sans_suite", 0)
+  if (!fini(capital_moyen, FALSE) || !fini(valeur, FALSE) || !fini(variance_processus, dossiers < 2L) ||
+      !fini(variance_estimation, dossiers < 2L) || !fini(cv, dossiers < 2L | capital_moyen == 0) ||
+      !fini(capital_max, FALSE) || !fini(sans_suite, champ("clos", 0L) == 0L)) {
+    return(arreter("montant_non_fini", NA_character_))
+  }
+  hypotheses <- champ("hypotheses", "")
+  jugement <- horizon == "reglement" | champ("structure", NA) | nzchar(hypotheses) | tau > 0 | e != 0
+  sortie <- data.frame(segment = uv$segment, survenance = uv$survenance, valeur = valeur, capital_moyen = capital_moyen,
+                       facteur_revalorisation = facteur, facteur_issue = rep(facteur_issue, nu),
+                       facteur_frais = rep(facteur_frais, nu), date_deces_conventionnelle = date_deces,
+                       dossiers_fenetre = dossiers, variance_processus = variance_processus,
+                       variance_estimation = variance_estimation,
+                       motif_variance = ifelse(dossiers < 2L, "variance_capitaux_non_definie", NA_character_),
+                       statut_resultat = ifelse(jugement, "jugement_expert", "approximation_numerique"),
+                       hypotheses_defaut = hypotheses, capitaux_reconstitues_fenetre = champ("reconstitues", 0L),
+                       part_sans_suite_observee = sans_suite, cv_capitaux_fenetre = cv,
+                       capital_max_fenetre = capital_max, exclus_engagement_fenetre = champ("exclus", 0L),
+                       dossiers_iad_fenetre = champ("iad", 0L), stringsAsFactors = FALSE)
+  # indicateurs (§ C.12, Q7 (a)) : une ligne R132_3_1 par année de taux_par_annee employée par les
+  # F_u (années qui coupent (t_u, A], et (A, A + délai] sous `reglement`), puis une ligne
+  # dossier_fenetre_exclu par dossier exclu pour engagement (segment, puis dossier, tri radix)
+  debuts <- c(as.numeric(date_deces), if (horizon == "reglement") as.numeric(a))
+  fins <- c(rep(as.numeric(a), nu), if (horizon == "reglement") as.numeric(fin_h))
+  p <- .parts_annuelles(structure(debuts, class = "Date"), structure(fins, class = "Date"), "exact_exact")
+  annees <- as.integer(intersect(sort(unique(p$annee)), as.integer(names(rv$taux_par_annee))))
+  indicateurs <- .indicateurs_vides()
+  if (length(annees)) {
+    indicateurs <- rbind(indicateurs,
+                         indicateur_r132_3_1(tables$serie_tme, annees, plan$tables$serie_tme$decalage_publication_mois,
+                                             unname(rv$taux_par_annee[as.character(annees)]), poste, garantie,
+                                             valeurs_vue(vue, "extraction", "type_organisme")))
+  }
+  if (nrow(exclus)) {
+    indicateurs <- rbind(indicateurs, data.frame(regle = "dossier_fenetre_exclu", poste = poste, garantie = garantie,
+                                                 valeur_regle = NA_real_, valeur_retenue = NA_real_, depassement = TRUE,
+                                                 detail = paste0("id_dossier=", exclus$id_dossier, ";segment=",
+                                                                 exclus$segment),
+                                                 stringsAsFactors = FALSE))
+  }
+  rownames(indicateurs) <- NULL
+  list(unites = sortie[names(.unites_cout_moyen_vides())], arret = NA, refus_ligne = expose, indicateurs = indicateurs)
 }
