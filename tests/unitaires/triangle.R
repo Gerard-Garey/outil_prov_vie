@@ -626,6 +626,36 @@ somme_segments <- function(v, p) {
 verifier_egal("I9 : somme cellule à cellule des segments de nature_contrat = triangle ensemble (V1, V2, C1, trois périodes)",
               unlist(lapply(c("V1", "V2", "C1"), function(c1) vapply(PERIODES, function(p) somme_segments(vues[[c1]], p), NA))),
               stats::setNames(rep(TRUE, 9L), rep(PERIODES, 3L)))
+# clé de maille d'une règle sans libellé refusée (§ A.6, point 1 ; § A.7, erratum 1.1.7 ; M933 ;
+# #246) : K au 2025-12-31 ; CTC1 porte les dix unités de K (DOK1 à DOK5, DOR1, DOR3, DOR4,
+# DOR5A, DOR5B), CTI3 aucune unité deces. Avant la correction, la valeur refusée devenait un
+# segment (« Xyz », « ») ou la colonne refusée était lue (facteur)
+nature_k <- function(contrat, valeur) {
+  b <- K
+  b$contrats$nature_contrat[b$contrats$id_contrat == contrat] <- valeur
+  b
+}
+motifs_cle <- function(r) r$motifs[c("motif", "table", "colonne", "segment", "nombre")]
+ligne_cle <- function(motif, nombre) {
+  data.frame(motif = motif, table = "contrats", colonne = "nature_contrat", segment = NA_character_,
+             nombre = as.integer(nombre), stringsAsFactors = FALSE)
+}
+K_fac <- K
+K_fac$contrats$nature_contrat <- factor(K_fac$contrats$nature_contrat)
+r_xyz <- reconstituer(vue_k(nature_k("CTC1", "Xyz"), D("2025-12-31")), "an", nat)
+r_vide <- reconstituer(vue_k(nature_k("CTC1", ""), D("2025-12-31")), "an", nat)
+r_fac <- reconstituer(vue_k(K_fac, D("2025-12-31")), "an", nat)
+verifier_egal("clé de maille refusée (nature_contrat, M933) : CTC1 « Xyz » (hors_domaine) et « » (chaine_vide), portée ligne : triangles vide, une ligne (contrats, nature_contrat, segment NA, 10 unités touchées, leurs identifiants), aucun segment_inconnu ; colonne en facteur (type_incompatible, portée colonne) : triangles vide, nombre 3 de refus_tables",
+              list(r_xyz$triangles, motifs_cle(r_xyz), r_xyz$motifs$identifiants, r_vide$triangles, motifs_cle(r_vide),
+                   r_fac$triangles, motifs_cle(r_fac)),
+              list(vide$triangles, ligne_cle("hors_domaine", 10L), "DOK1;DOK2;DOK3;DOK4;DOK5;DOR1;DOR3;DOR4;DOR5A;DOR5B",
+                   vide$triangles, ligne_cle("chaine_vide", 10L), vide$triangles, ligne_cle("type_incompatible", 3L)))
+r_cti3 <- reconstituer(vue_k(nature_k("CTI3", "Xyz"), D("2025-12-31")), "an", nat)
+verifier_egal("clé de maille refusée sur un contrat sans unité (CTI3 « Xyz ») : triangle collectif_obligatoire rendu, motifs vides ; CTC1 « Xyz » sous la maille ensemble : résultat identical() à celui de K",
+              list(names(r_cti3$triangles), r_cti3$triangles[[1L]]$statut, nrow(r_cti3$motifs),
+                   identical(reconstituer(vue_k(nature_k("CTC1", "Xyz"), D("2025-12-31")), "an"),
+                             reconstituer(vue_k(K, D("2025-12-31")), "an"))),
+              list(cle_seg("collectif_obligatoire"), "reconstitue", 0L, TRUE))
 
 
 section("triangle : méthodes print et format (§ A.5 ; M911)")
@@ -1089,6 +1119,23 @@ x <- cl(t_et, list(facteur = 1, ecart_type_estimation = 1.2, sigma = 0))
 verifier_egal("montant_non_fini (motif 6) de l'écart-type total : écarts-types de survenance finis (1,2e154), total NA, seul motif montant_non_fini portée triangle ; jamais NaN ni Inf",
               list(all(is.finite(x$ecart_type)), x$ecart_type_total, motifs_cl(x), jamais_nan_inf(x)),
               list(TRUE, NA_real_, "montant_non_fini | ecart_type_total | triangle | ", TRUE))
+# terme reporté nul sous une queue extrême (#247, M914) : P = E = 0 ne se multiplie pas par
+# f_ult², qui déborde (0 x Inf rendait NaN, puis montant_non_fini) ; la valeur exacte est 0
+q_200 <- list(facteur = 1e200, ecart_type_estimation = 0, sigma = 0)
+x <- cl(triangle_matrice(mat(list(c(1, 2, 4, 4), c(2, 4, 8), c(1, 2), 0)), sprintf("s%d", 1:4)), q_200)
+verifier_egal("terme reporté nul, queue (1e200, 0, 0) : développement proportionnel (σ² nuls), diagonale nulle de s4 : écarts-types 0 (parts 0), écart-type total 0, aucun motif",
+              list(unname(x$ecart_type), unname(x$ecart_type_processus), unname(x$ecart_type_estimation), x$ecart_type_total,
+                   nrow(x$motifs)),
+              list(rep(0, 4L), rep(0, 4L), rep(0, 4L), 0, 0L))
+x <- cl(triangle_matrice(mat(list(c(1, 2, 2), c(1, 2), 0)), sprintf("s%d", 1:3)), q_200)
+x2 <- cl(triangle_matrice(mat(list(c(1, 2, 2), c(1, 2), 1)), sprintf("s%d", 1:3)),
+         list(facteur = 1e160, ecart_type_estimation = 0, sigma = 0))
+verifier_egal("terme reporté nul : s1 entièrement développée et s3 de diagonale nulle sous (1e200, 0, 0), s1 sous (1e160, 0, 0) : écart-type 0, sans montant_non_fini ; s2 (σ² de 1-2 non extrapolable) reste en extrapolation_impossible",
+              list(unname(x$ecart_type), motifs_cl(x), unname(x2$ecart_type), motifs_cl(x2)),
+              list(c(0, NA, 0), c("extrapolation_impossible | sigma2 | colonne | 1-2", "extrapolation_impossible | ecart_type | survenance | s2",
+                                  "ecart_type_non_determine | ecart_type_total | survenance | s2"),
+                   c(0, NA, NA), c("extrapolation_impossible | sigma2 | colonne | 1-2", "extrapolation_impossible | ecart_type | survenance | s2;s3",
+                                   "ecart_type_non_determine | ecart_type_total | survenance | s2;s3")))
 # triangle non déterminé (motif 1)
 x <- cl(t_nd)
 d <- diag_tri(t_nd)
@@ -1114,6 +1161,21 @@ verifier_egal("queue contrainte (§ B.3) : incomplète, facteur 0, écart-type d
                           function() ns$chain_ladder(triangle_matrice(mat(list(c(1, -1), 1)), c("a", "b")), q1)),
                      function(f) isTRUE(erreur_interne(f)), NA),
               rep(TRUE, 9L))
+# triangle à zéro période de survenance : erreur interne nommée, non une erreur brute de R
+t_zero <- t_raa
+t_zero$survenance <- character(0)
+t_zero$developpement <- integer(0)
+t_zero$cumule <- matrix(0L, 0L, 0L)
+t_zero$increments <- matrix(0L, 0L, 0L)
+verifier_egal("triangle sans période de survenance (survenance vide, cumulé 0 x 0) : chain_ladder() et diagnostiquer_triangle() lèvent l'erreur interne nommée",
+              list(erreur_interne(function() ns$chain_ladder(t_zero, q1)), erreur_interne(function() ns$diagnostiquer_triangle(t_zero))),
+              list(TRUE, TRUE))
+# forme canonique de la queue : l'ordre des noms passé par l'appelant ne change pas l'objet rendu
+verifier_egal("queue : deux appels aux noms permutés donnent des objets identical() ; queue rendue dans l'ordre facteur, ecart_type_estimation, sigma",
+              list(identical(ns$chain_ladder(t_raa, list(sigma = 0.1, facteur = 1.03, ecart_type_estimation = 0.02)),
+                             ns$chain_ladder(t_raa, list(facteur = 1.03, ecart_type_estimation = 0.02, sigma = 0.1))),
+                   names(cl(t_raa, list(sigma = 0.1, facteur = 1.03, ecart_type_estimation = 0.02))$queue)),
+              list(TRUE, c("facteur", "ecart_type_estimation", "sigma")))
 
 section("triangle, partie B : critère 4, facteur de queue (§ B.3)")
 

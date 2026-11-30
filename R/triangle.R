@@ -13,8 +13,9 @@
 
 # Colonnes lues par la reconstitution du triangle des nombres (spécification de B3, § A.10 ;
 # source des lignes de `lectures.csv` de B3b) : une ligne par colonne. Les clés de maille sont
-# dans LECTURES_SEGMENTATION (`donnees`), hors de cette constante (M849). Les lectures cachées
-# d'etats_a_date() (evenements, sinistres.date_instruction) n'y figurent pas (§ A.6).
+# dans LECTURES_SEGMENTATION (`donnees`), hors de cette constante (M849) ; leurs refus sont lus
+# pour une règle sans libellé (§ A.6, point 1 ; § A.7, erratum 1.1.7 ; M933). Les lectures
+# cachées d'etats_a_date() (evenements, sinistres.date_instruction) n'y figurent pas (§ A.6).
 LECTURES_TRIANGLE <- data.frame(
   table = c("extraction", "sinistres", "sinistres", "sinistres", "sinistres", "sinistres", "dossiers", "dossiers",
             "dossiers", "dossiers", "garanties_souscrites", "garanties_souscrites", "garanties_souscrites",
@@ -70,19 +71,24 @@ LECTURES_TRIANGLE <- data.frame(
 # développement = index(date_dev) - index(survenance), date_dev = max(date_declaration,
 # date_saisie, date_ouverture) (axe `max3`). Fenêtre (§ A.4) : de la première période dont le
 # premier jour est au moins extraction.debut_historique à la période de l'arrêté ; une unité
-# survenue avant est hors fenêtre (champ `hors_fenetre`). Aucune valeur de repli (F4, § A.7) :
-# un refus de portée table ou colonne (tables .TABLES_TRIANGLE, colonnes de LECTURES_TRIANGLE),
-# un dossier de garantie invisible (dossiers_garantie_invisible()) ou de code de garantie refusé
-# en portée ligne, une ligne de sinistres ou de dossiers de visibilité non déterminée, un
-# segment inconnu (règle sans libellé) ou une fenêtre vide arrêtent toute la maille (segment
-# NA, `triangles` vide) ; une valeur refusée en portée ligne sur une colonne lue d'une unité,
-# une survenance ou une date de développement inconnue, un développement négatif arrêtent le
-# segment de l'unité (triangle `non_determine`, sans cellule, `hors_fenetre` NULL) ; les causes
-# se cumulent, et aucune ne se calcule sur une valeur refusée (developpement_negatif hors de
-# tout refus de portée ligne sur les dates lues) ; une unité hors fenêtre (survenance lue, non
-# refusée, antérieure à la première période) ne reçoit aucune cause de développement (§ A.7,
-# erratum 1.1.1, M910). Rend list(triangles, motifs) :
-# `triangles`, liste nommée d'objets triangle_reconstitue (clé
+# survenue avant est hors fenêtre (champ `hors_fenetre`). Les clés de maille sont dans
+# LECTURES_SEGMENTATION ; leurs refus sont lus pour une règle sans libellé (§ A.6, point 1 ;
+# § A.7, erratum 1.1.7 ; M933) : colonnes de clé = lignes de la règle d'unité `dossiers`.
+# Aucune valeur de repli (F4, § A.7) : un refus de portée table ou colonne (tables
+# .TABLES_TRIANGLE, colonnes de LECTURES_TRIANGLE et, pour une règle sans libellé, colonnes de
+# clé), un dossier de garantie invisible (dossiers_garantie_invisible()) ou de code de garantie
+# refusé en portée ligne, une ligne de sinistres ou de dossiers de visibilité non déterminée,
+# une clé de maille (règle sans libellé, hors sinistres, dossiers et code_garantie) refusée en
+# portée ligne pour une unité possible (motif du refus, nombre d'unités touchées), un segment
+# inconnu (règle sans libellé : segment NA, vide ou blanc, sans clé refusée) ou une fenêtre
+# vide arrêtent toute la maille (segment NA, `triangles` vide) ; une valeur refusée en portée
+# ligne sur une colonne lue d'une unité, une survenance ou une date de développement inconnue,
+# un développement négatif arrêtent le segment de l'unité (triangle `non_determine`, sans
+# cellule, `hors_fenetre` NULL) ; les causes se cumulent, et aucune ne se calcule sur une
+# valeur refusée (developpement_negatif hors de tout refus de portée ligne sur les dates lues) ;
+# une unité hors fenêtre (survenance lue, non refusée, antérieure à la première période) ne
+# reçoit aucune cause de développement (§ A.7, erratum 1.1.1, M910). Rend list(triangles,
+# motifs) : `triangles`, liste nommée d'objets triangle_reconstitue (clé
 # "<garantie>/<segmentation>/<segment>/<grandeur>", un par segment présent parmi les unités,
 # segments en tri radix ; "ensemble" a toujours son triangle) ; `motifs`, data.frame
 # (.COLONNES_MOTIFS_TRIANGLE) de chaque cause, son nombre et ses dix premiers identifiants en
@@ -122,7 +128,17 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   }
   maille_vide <- stats::setNames(list(), character(0))
 
-  # (1) refus de portée table (tables lues) ou de portée colonne (colonnes lues) : toute la maille
+  # colonnes de clé d'une règle sans libellé (§ A.6, point 1 ; § A.7, erratum 1.1.7 ; M933) :
+  # lignes de LECTURES_SEGMENTATION de la règle, d'unité dossiers ; aucune pour "ensemble" ni
+  # pour une règle à libellé (M849)
+  cles <- LECTURES_SEGMENTATION[0L, c("table", "colonne")]
+  if (!ensemble) {
+    lsg <- LECTURES_SEGMENTATION[LECTURES_SEGMENTATION$regle == maille[[1L]]$regle, , drop = FALSE]
+    if (!any(lsg$segment_non_determine)) cles <- lsg[lsg$unite == "dossiers", c("table", "colonne"), drop = FALSE]
+  }
+
+  # (1) refus de portée table (tables lues) ou de portée colonne (colonnes lues, clés comprises) :
+  # toute la maille
   rt <- vue$bilan$refus_tables
   for (t in .TABLES_TRIANGLE) {
     if (!table_refusee_vue(vue, t)) next
@@ -131,7 +147,8 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
     for (j in seq_len(nrow(r))) ajouter(r$motif[j], t, r$colonne[j], NA_character_, r$nombre[j], r$identifiants[j])
   }
   lues <- paste(LECTURES_TRIANGLE$table, LECTURES_TRIANGLE$colonne, sep = ".")
-  r <- rt[rt$portee == "colonne" & paste(rt$table, rt$colonne, sep = ".") %in% lues, , drop = FALSE]
+  lues_cles <- c(lues, paste(cles$table, cles$colonne, sep = "."))
+  r <- rt[rt$portee == "colonne" & paste(rt$table, rt$colonne, sep = ".") %in% lues_cles, , drop = FALSE]
   for (j in seq_len(nrow(r))) ajouter(r$motif[j], r$table[j], r$colonne[j], NA_character_, r$nombre[j], r$identifiants[j])
   if (length(motifs) > 0L) return(rendre(maille_vide))
 
@@ -210,9 +227,40 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
     j <- apparier_cles(et$id_dossier[u], seg$id_dossier)
     if (anyNA(j)) interne("unit\u00e9 absente de segments_vue()")
     segment <- seg$segment[j]
-    if (anyNA(segment)) {
-      ajouter("segment_inconnu", NA_character_, NA_character_, NA_character_, sum(is.na(segment)),
-              ids10(et$id_dossier[u][is.na(segment)]))
+    # clé de maille refusée en portée ligne pour une unité possible (hors fenêtre comprises) :
+    # toute la maille, un motif par colonne et motif de refus (§ A.7, erratum 1.1.7 ; M933) ;
+    # code_garantie relève de garantie_non_determinee (étape 3)
+    cle_refusee <- rep(FALSE, length(u))
+    visees <- cles[!(cles$table %in% c("sinistres", "dossiers")) &
+                     !(cles$table == "garanties_souscrites" & cles$colonne == "code_garantie"), , drop = FALSE]
+    for (jc in seq_len(nrow(visees))) {
+      t <- visees$table[jc]
+      c1 <- visees$colonne[jc]
+      # ligne de clé de chaque unité : contrat de l'unité (segments_vue()), garantie souscrite de
+      # son dossier ; toute autre table est une erreur interne (garde pour une règle future)
+      if (t == "contrats") {
+        cle_u <- seg$id_contrat[j]
+        cle_t <- "id_contrat"
+      } else if (t == "garanties_souscrites") {
+        cle_u <- gs_dos_vue[i_d[u]]
+        cle_t <- "id_garantie_souscrite"
+      } else {
+        interne("cl\u00e9 de maille d'une table non pr\u00e9vue (", t, ".", c1, ")")
+      }
+      for (mo in sort(unique(rt$motif[rt$portee == "ligne" & rt$table == t & rt$colonne %in% c1]), method = "radix")) {
+        lignes <- lignes_refus_ligne_vue(vue, t, c1, mo)
+        touchee <- !is.na(apparier_cles(cle_u, valeurs_vue(vue, t, cle_t)[lignes]))
+        if (!any(touchee)) next
+        ajouter(mo, t, c1, NA_character_, sum(touchee), ids10(et$id_dossier[u][touchee]))
+        cle_refusee <- cle_refusee | touchee
+      }
+    }
+    # segment inconnu : NA, vide ou blanc (convention de .cle_segmentation() et d'apparier_cles()),
+    # sans clé refusée
+    inconnu <- !cle_renseignee(segment) & !cle_refusee
+    if (any(inconnu)) {
+      ajouter("segment_inconnu", NA_character_, NA_character_, NA_character_, sum(inconnu),
+              ids10(et$id_dossier[u][inconnu]))
     }
   }
 
@@ -387,6 +435,8 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
 chain_ladder <- function(triangle, queue) {
   .verifier_triangle(triangle, "chain_ladder")
   .verifier_queue(queue)
+  # forme canonique : l'ordre des noms passé par l'appelant ne change pas l'objet rendu
+  queue <- list(facteur = queue$facteur, ecart_type_estimation = queue$ecart_type_estimation, sigma = queue$sigma)
   n <- length(triangle$survenance)
   surv <- triangle$survenance
   lib <- .libelles_facteurs(n)
@@ -444,6 +494,9 @@ chain_ladder <- function(triangle, queue) {
   # base de la colonne d + 1, d'où S_{d+1} = 0 ; le terme P_d·f_d² reste porté dans ce cas.
   b2 <- fs$cellules_b2
   motif_et <- rep(NA_character_, n)
+  # terme reporté x multiplié par g² : un terme nul reste exactement nul, sans lire g² (g² peut
+  # déborder, 0·Inf rendrait NaN ; #247, M914) ; un x ou un g NA ou NaN se propage comme avant
+  reporte <- function(x, g) if (!is.na(x) && x == 0 && !is.na(g)) 0 else x * g^2
   if (length(b2) == 0L) {
     for (i in which(!non_def)) {
       ks <- lus(i)
@@ -462,12 +515,12 @@ chain_ladder <- function(triangle, queue) {
       if (diagonale[i] > 0) {
         for (k in lus(i)) {
           pos <- chat[i, k] > 0
-          p <- (if (pos) chat[i, k] * s2[k] else 0) + p * f[k]^2
-          e <- (if (pos) chat[i, k]^2 * s2[k] / fs$somme[k] else 0) + e * f[k]^2
+          p <- (if (pos) chat[i, k] * s2[k] else 0) + reporte(p, f[k])
+          e <- (if (pos) chat[i, k]^2 * s2[k] / fs$somme[k] else 0) + reporte(e, f[k])
         }
       }
-      p <- chat[i, n] * queue$sigma^2 + p * queue$facteur^2
-      e <- chat[i, n]^2 * queue$ecart_type_estimation^2 + e * queue$facteur^2
+      p <- chat[i, n] * queue$sigma^2 + reporte(p, queue$facteur)
+      e <- chat[i, n]^2 * queue$ecart_type_estimation^2 + reporte(e, queue$facteur)
       if (!is.finite(p) || !is.finite(e)) {
         motif_et[i] <- "montant_non_fini"
         next
@@ -496,13 +549,13 @@ chain_ladder <- function(triangle, queue) {
       # une colonne sans Ĉ positif ni terme reporté n'est pas lue (f_d peut n'y être pas défini)
       if (sa > 0 || tp > 0 || te > 0) {
         if (sa > 0 && is.na(s2[k])) stop("erreur interne de provie : chain_ladder() : \u03c3\u00b2 non d\u00e9fini lu par le total", call. = FALSE)
-        tp <- tp * f[k]^2 + (if (sa > 0) s2[k] * sa else 0)
-        te <- te * f[k]^2 + (if (sa > 0) s2[k] / fs$somme[k] * sa^2 else 0)
+        tp <- reporte(tp, f[k]) + (if (sa > 0) s2[k] * sa else 0)
+        te <- reporte(te, f[k]) + (if (sa > 0) s2[k] / fs$somme[k] * sa^2 else 0)
       }
     }
     sn <- sum(chat[, n])
-    tp <- tp * queue$facteur^2 + queue$sigma^2 * sn
-    te <- te * queue$facteur^2 + queue$ecart_type_estimation^2 * sn^2
+    tp <- reporte(tp, queue$facteur) + queue$sigma^2 * sn
+    te <- reporte(te, queue$facteur) + queue$ecart_type_estimation^2 * sn^2
     if (is.finite(tp) && is.finite(te)) {
       r$ecart_type_total <- sqrt(tp + te)
       r$ecart_type_total_processus <- sqrt(tp)
@@ -809,11 +862,16 @@ diagnostiquer_triangle <- function(triangle) {
   paste0(seq_len(n - 1L) - 1L, "-", seq_len(n - 1L))
 }
 
-# Précondition des fonctions de la partie B : objet triangle_reconstitue de statut connu.
+# Précondition des fonctions de la partie B : objet triangle_reconstitue de statut connu, au moins
+# une période de survenance.
 .verifier_triangle <- function(triangle, fonction) {
   if (!inherits(triangle, "triangle_reconstitue") ||
         !(identical(triangle$statut, "reconstitue") || identical(triangle$statut, "non_determine"))) {
     stop("erreur interne de provie : ", fonction, "() : `triangle` doit \u00eatre un objet triangle_reconstitue de statut reconstitue ou non_determine",
+         call. = FALSE)
+  }
+  if (length(triangle$survenance) < 1L) {
+    stop("erreur interne de provie : ", fonction, "() : `triangle` doit avoir au moins une p\u00e9riode de survenance",
          call. = FALSE)
   }
   invisible(NULL)
