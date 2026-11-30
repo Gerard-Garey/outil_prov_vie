@@ -6549,9 +6549,11 @@ dictionnaire pour cette famille (conservé, il donne
 avant l'extraction (à l'extraction, la ligne est visible et sa date
 manquante donne \code{developpement\_non\_determine})\fsp; D05 en
 signalement, sans effet sur la reconstitution, qui ne lit pas les
-clôtures\fsp; D11 conservé (jugement d'expert~: une déclaration refusée
-reste une déclaration, et la détection dépend des affiliations visibles à
-l'arrêté). Pour D02b, la spécification ne recommande rien~: sous
+clôtures\fsp; D11 conservé (jugement d'expert de la spécification~: une
+déclaration refusée reste une déclaration, et la détection dépend des
+affiliations visibles à l'arrêté, de sorte que l'exclusion romprait
+l'emboîtement (P3)\fsp; alternative écartée~: \code{exclure}\fsp; effet
+non mesuré dans B3). Pour D02b, la spécification ne recommande rien~: sous
 l'hypothèse appliquée par la vue, la date à laquelle la vue retient le
 dossier est celle que \code{max3} retient. D12 et D10h ne touchent pas
 les colonnes lues.
@@ -6620,8 +6622,10 @@ $m_d \ge 2$,
   \frac{\bigl(C_{i,d+1} - \hat f_d\, C_{i,d}\bigr)^2}{C_{i,d}}.
 \]
 C'est un \textbf{résultat exact}~: l'estimateur est sans biais. Le
-diviseur $m_d - 1$ remplace le $n - d - 1$ de la source dès qu'une ligne de
-base est nulle~: sous les hypothèses du modèle, une ligne nulle vérifie
+diviseur $m_d - 1$ remplace le $n - d - 2$ de la source (écrit $n - k - 1$
+par Mack 1999, p.~363, où $k = d + 1$ numérote les périodes de
+développement à partir de~1), soit le nombre de lignes de base moins un,
+dès qu'une ligne de base est nulle~: sous les hypothèses du modèle, une ligne nulle vérifie
 presque sûrement $C_{i,d+1} = 0$ et n'apporte aucun terme, d'où une
 espérance de la somme égale à $(m_d - 1)\sigma^2_d$\fsp; sans ligne nulle,
 la formule est celle de la source. Si $m_d \le 1$, $\sigma^2_d$ n'est pas
@@ -6638,7 +6642,12 @@ avec la convention $\hat\sigma^2_{n-2} = 0$ si $\hat\sigma^2_{n-4} = 0$
 $n \ge 4$ et les deux termes précédents estimés, sinon
 \code{extrapolation\_impossible}. Seul ce terme est extrapolé\fsp; son statut
 est le \textbf{jugement d'expert}, la source ne proposant cette règle qu'à
-titre d'exemple («~for instance~»). Le champ \code{origine\_sigma2} dit,
+titre d'exemple («~for instance~»)\fsp; alternatives écartées, citées par
+la même page~: la régression log-linéaire des $\hat\sigma_d$, et
+$\hat\sigma_{n-2} = 0$ quand le développement est jugé terminé\fsp; sur
+RAA, l'écart-type total vaut 26\,909,01 sous la règle retenue,
+26\,880,74 sous la régression de $\ln\hat\sigma_d$ sur $d$
+($d = 0, \dots, n-3$) et 26\,854,58 avec $\hat\sigma^2_{n-2} = 0$. Le champ \code{origine\_sigma2} dit,
 pour chaque colonne, \code{estime}, \code{extrapole} ou
 \code{non\_defini}.
 
@@ -6653,7 +6662,7 @@ périodes de survenance et l'écart-type total ne sont pas déterminés
 cellules sont rendues comme diagnostic.
 
 \textbf{Ultimes et provisions} (§~B.1). Suivant la récursion de la source
-(Mack 1999, p.~362), $\hat C_{i,n-1-i} = C_{i,n-1-i}$ puis
+(Mack 1999, p.~361), $\hat C_{i,n-1-i} = C_{i,n-1-i}$ puis
 $\hat C_{i,d+1} = \hat C_{i,d}\, \hat f_d$, de gauche à droite\fsp;
 l'ultime est $\hat C_{i,n-1} f_{\mathrm{ult}}$ et la provision de la
 période de survenance est l'ultime diminué de la dernière diagonale. Une
@@ -6666,17 +6675,27 @@ porte le signalement \code{diagonale\_nulle}~: la méthode ne prévoit, par
 construction, aucun tardif pour elle. La provision totale est la somme
 commune des provisions (\code{somme\_montants()},
 section~\ref{sec:outils}), seulement si toutes sont déterminées. Ultimes,
-provisions et provision totale ont le statut \textbf{exact}~: c'est le
-calcul exact de l'estimateur sous le facteur de queue déclaré.
+provisions et provision totale ont le statut \textbf{exact} (§~B.8)~:
+c'est la valeur exacte de l'estimateur de Chain Ladder sous le facteur de
+queue déclaré, non la charge future elle-même\fsp; leur écart à celle-ci
+est mesuré, sous le modèle de Mack, par l'écart-type ci-dessous, et le
+facteur de queue garde le statut de jugement d'expert.
 
 \textbf{Facteur de queue} (§~B.3, M892\fsp; jugement d'expert). L'argument
 \code{queue} est une liste de trois éléments, \code{facteur},
 \code{ecart\_type\_estimation} et \code{sigma}, qui portent le facteur de
 queue $f_{\mathrm{ult}}$, l'écart-type de son estimation $s_{\mathrm{ult}}$
-et l'écart-type de processus $\sigma_{\mathrm{ult}}$ (Mack 1999,
-p.~364). Les trois éléments sont obligatoires, sans valeur par
-défaut~: $f_{\mathrm{ult}}$ fini et strictement positif, les deux
-écarts-types finis et positifs ou nuls\fsp; toute autre valeur est une
+et le paramètre de variance de processus de la queue
+$\sigma_{\mathrm{ult}}$, analogue des $\sigma_d$ et de même unité
+(Mack 1999, p.~364--365~: l'aléa de processus, «~random error~», du
+facteur individuel de queue de la période de survenance $i$ a pour
+écart-type $\sigma_{\mathrm{ult}}/\sqrt{\hat C_{i,n-1}}$\fsp;
+$\sigma_{\mathrm{ult}}$ se déclare directement, Mack le déduisant d'un
+écart-type jugé de 0,03 pour une période de survenance de volume moyen,
+p.~365). Les trois éléments sont obligatoires, sans valeur par
+défaut~: $f_{\mathrm{ult}}$ fini et strictement positif,
+$s_{\mathrm{ult}}$ et $\sigma_{\mathrm{ult}}$ finis et positifs ou
+nuls\fsp; toute autre valeur est une
 erreur interne, la validation du plan relevant de la branche B3b. Leur
 statut est le jugement d'expert (Mack 1999, p.~362~: «~the final tail
 factor is the result of the personal assessment of the future development
@@ -6793,12 +6812,13 @@ Un débordement n'est jamais une erreur interne~: un triangle de nombres
 valide peut l'atteindre (M923, M928). La batterie unitaire le montre
 (\code{tests/unitaires/triangle.R}) sur le triangle à $n = 60$ périodes
 de survenance dont la ligne de rang $i$ (compté à partir de~1) vaut~1
-jusqu'à la colonne $n - i$, puis $10^5$ sur la diagonale, sous la queue
+dans ses $n - i$ premières cellules et $10^5$ dans sa cellule diagonale,
+la dernière ligne, réduite à sa diagonale, valant~1, sous la queue
 $(1\,;0\,;0)$~: les facteurs, les $\sigma^2$, les ultimes et la provision
 totale y sont finis, et l'\textbf{écart-type de Mack} est en motif~6
 (\code{montant\_non\_fini}, $P$ ou $E$ non fini) pour 21 périodes de
 survenance, l'écart-type total étant alors en motif~10 (constat mesuré par
-le package, non résultat d'un calcul de provision).
+la batterie unitaire sur ce triangle construit).
 
 \textbf{Diagnostics} (§~B.6\fsp; M895, M897, M915, M920). Aucun ne rend
 de verdict~: l'outil rend les statistiques et leurs bornes.
@@ -8321,7 +8341,8 @@ connaissance de cause.
 \textbf{partiel}~: il somme les trois postes du catalogue (sinistres
 déclarés non réglés, capitaux non réclamés, provision mathématique de la
 temporaire décès), et ne comprend pas les \textbf{tardifs} du capital
-décès, sinistres survenus et non encore déclarés à l'arrêté. Ce poste
+décès, sinistres survenus et non encore connus de la gestion à l'arrêté
+(non déclarés, ou déclarés et non encore visibles dans la base). Ce poste
 combine un nombre de tardifs, estimé par la famille «~triangle~», et un
 coût moyen (recensement des méthodes, §~8.5)\fsp; la famille
 «~triangle~» a ses premières fonctions (section~\ref{sec:triangle}), mais
