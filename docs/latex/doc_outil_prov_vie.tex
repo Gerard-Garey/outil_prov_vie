@@ -6237,12 +6237,13 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
 \label{sec:triangle}
 % =============================================================================
 
-% concordance-decomptes : triangle fonctions=3
+% concordance-decomptes : triangle fonctions=5
 Le module \code{triangle} porte la famille de calcul «~triangle~»~:
 reconstitution des triangles à partir de la base sinistres, estimateurs,
 diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
 \code{outils}. Dans l'état du code, il reconstitue le triangle des nombres
-(issue~246), que l'orchestration n'appelle pas encore.
+(issue~246) et en calcule Chain Ladder, l'écart-type de Mack et les
+diagnostics (issue~247)~; l'orchestration ne l'appelle pas encore.
 
 \begin{center}
 \small
@@ -6252,6 +6253,8 @@ diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \code{reconstituer\_triangles()} & \code{vue}, \code{garantie}, \code{grandeur}, \code{periode}, \code{maille} & Reconstitue de la vue à l'arrêté les triangles d'une grandeur (en~v1~: \code{nombres} de la garantie \code{deces}), par période civile (\code{an}, \code{trimestre}, \code{mois}) et par maille (\code{ensemble} ou une segmentation)\fsp; rend les objets \code{triangle\_reconstitue} et les motifs de non-détermination, sans valeur de repli (issue~246). \\
+\code{chain\_ladder()} & \code{triangle}, \code{queue} & Calcule sur un triangle reconstitué Chain Ladder (facteurs, ultimes, provisions par survenance et totale) et l'écart-type de Mack (par survenance et total, parts processus et estimation), sous la queue déclarée, sans valeur par défaut\fsp; rend chaque grandeur non déterminée à \code{NA} avec son motif, jamais de valeur de repli (issue~247). \\
+\code{diagnostiquer\_triangle()} & \code{triangle} & Rend les facteurs individuels, les résidus, le test de corrélation des facteurs successifs et le test calendaire de Mack (1994), avec leurs motifs, sans verdict (issue~247). \\
 \code{format.triangle\_reconstitue()} & \code{x}, \code{...} & Décrit un triangle reconstitué en lignes de texte, par des décomptes seuls~: garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de survenances, nombre d'unités et nombre hors fenêtre (non déterminés pour un triangle non déterminé). \\
 \code{print.triangle\_reconstitue()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le triangle, invisible. \\
 \end{tabular}
