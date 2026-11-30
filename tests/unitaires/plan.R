@@ -221,6 +221,24 @@ for (regle in c("adherent", "secteur_activite", "college", "gestionnaire")) {
              "perimetre$segmentations$s1$segment_non_determine")
   }
 }
+# C256 (#256 ; spécification de B2, § 2.2 et critère (1.4), erratum v1.0.32, M952, M953) : un
+# libellé de correspondance d'une segmentation ligne_activite passe par le validateur de
+# segment_non_determine. Vide ou blanc : plan_invalide qui nomme le chemin, message « chaîne non
+# blanche attendue » pour les blancs ; aucun retrait des blancs (" prev" admis). Avant (mesuré sur
+# bf4d7d3) : "  ", "\t" et "\n" admis par .v_chaine()
+p_la <- function(lib) avec(plan_min(), c("perimetre", "segmentations"),
+                           list(la = list(regle = "ligne_activite", correspondance = list(deces = lib))))
+CHEMIN_LA <- "perimetre$segmentations$la$correspondance$deces"
+for (lib in c("  ", "\t", "\n")) {
+  r <- refus_de(valider_plan(p_la(lib)))
+  verifier_egal(paste0("C256 : correspondance ", deparse(lib), " d'une segmentation ligne_activite : plan_invalide, chemin de la garantie, chaîne non blanche attendue"),
+                if (is.null(r)) NULL else list(r$motif, r$attendu, grepl("cha\u00eene non blanche attendue", conditionMessage(r), fixed = TRUE)),
+                list("plan_invalide", CHEMIN_LA, TRUE))
+}
+invalide("C256 : correspondance \"\" d'une segmentation ligne_activite (refus inchangé)", p_la(""), CHEMIN_LA)
+verifier("C256 : correspondance \"prev\" et \" prev\" admises, libellé gardé sans retrait des blancs",
+         identical(lapply(c("prev", " prev"), function(lib) valider_plan(p_la(lib))$perimetre$segmentations$la$correspondance$deces),
+                   list("prev", " prev")))
 for (regle in c("contrat", "nature_contrat", "annee_survenance")) {
   invalide(paste0("C89-1 : segment_non_determine déclaré pour la règle ", regle, " (entrée inconnue)"),
            avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = regle, segment_non_determine = "nd"))),
@@ -727,6 +745,17 @@ r <- tryCatch({ ns$.v_postes_hypotheses(hy192("D05", "motif=refus;decompte=compt
 verifier_egal("C192-3 catalogue à deux garanties : D05 déclarée pour le poste pt, qui ne lit pas evenements : plan_invalide",
               r,
               list("plan_invalide", msg192("D05", "pt", "evenements", admis_p1p2)))
+
+section("plan : libellé de correspondance blanc refusé par calculer_provisions() (C256, #256)")
+
+# critère 3 de #256 (spécification de B2, § 2.2, erratum v1.0.32, M952) : C1 plus une
+# segmentation ligne_activite de libellé blanc : plan_invalide avant tout calcul. Avant (mesuré
+# sur bf4d7d3) : plan admis, segment "  " calculé
+e256 <- entrees_couple(match("C1", COUPLES_REFERENCE$couple))
+e256$plan$perimetre$segmentations$la <- list(regle = "ligne_activite", correspondance = list(deces = "  "))
+r <- refus_de(calculer_provisions(e256$base, e256$plan, e256$tables))
+verifier_egal("C256 : calculer_provisions() sur C1 avec la = ligne_activite, correspondance deces = \"  \" : plan_invalide, chemin de la garantie",
+              if (is.null(r)) NULL else list(r$motif, r$attendu), list("plan_invalide", CHEMIN_LA))
 
 section("plan : exports (critère 1.9)")
 

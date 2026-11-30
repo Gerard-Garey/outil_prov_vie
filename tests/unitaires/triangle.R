@@ -741,6 +741,22 @@ verifier_egal("clé de maille refusée sur un contrat sans unité (CTI3 « Xyz �
                              reconstituer(vue_k(K, D("2025-12-31")), "an"))),
               list(cle_seg("collectif_obligatoire"), "reconstitue", 0L, TRUE))
 
+# segment inconnu (§ A.7, ligne segment_inconnu, erratum 1.1.8 ; #256, M952, M953) : garde que
+# plus aucun plan valide n'atteint (libellé de correspondance blanc refusé par valider_plan()),
+# testée par appel direct. K au 2025-12-31, maille ligne_activite de libellé "  " : aucun
+# triangle, une ligne segment_inconnu (table, colonne et segment NA ; les dix unités de K) ;
+# témoin "prev" : le triangle deces/la/prev/nombres, 10 unités, aucun motif
+la_k <- function(lib) list(la = list(regle = "ligne_activite", correspondance = list(deces = lib)))
+r_blanc <- reconstituer(vk$A3, "an", la_k("  "))
+r_prev <- reconstituer(vk$A3, "an", la_k("prev"))
+verifier_egal("segment inconnu (#256) : K au 2025-12-31, ligne_activite de libellé « » blanc, appel direct : triangles vide, une ligne segment_inconnu (NA, NA, NA, 10 unités, leurs identifiants) ; témoin « prev » : deces/la/prev/nombres reconstitué, 10 unités, aucun motif",
+              list(r_blanc$triangles, r_blanc$motifs, names(r_prev$triangles), r_prev$triangles[[1L]]$statut,
+                   NROW(r_prev$triangles[[1L]]$unites), nrow(r_prev$motifs)),
+              list(vide$triangles,
+                   data.frame(motif = "segment_inconnu", table = NA_character_, colonne = NA_character_, segment = NA_character_,
+                              nombre = 10L, identifiants = "DOK1;DOK2;DOK3;DOK4;DOK5;DOR1;DOR3;DOR4;DOR5A;DOR5B",
+                              stringsAsFactors = FALSE),
+                   "deces/la/prev/nombres", "reconstitue", 10L, 0L))
 
 section("triangle : méthodes print et format (§ A.5 ; M911)")
 

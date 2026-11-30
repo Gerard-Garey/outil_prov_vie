@@ -305,7 +305,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       regle <- .v_chaine(REGLES_SEGMENTATION)(x[["regle"]], .sous_chemin(chemin, "regle"))
       enfants <- list(regle = .v_chaine(REGLES_SEGMENTATION))
       if (regle == "ligne_activite") {
-        enfants$correspondance <- .v_libre(catalogue$garanties$code_garantie, garanties, function(g) .v_chaine())
+        enfants$correspondance <- .v_libre(catalogue$garanties$code_garantie, garanties, function(g) .v_libelle_non_determine)
       }
       if (regle %in% LECTURES_SEGMENTATION$regle[LECTURES_SEGMENTATION$segment_non_determine]) {
         enfants$segment_non_determine <- .v_libelle_non_determine
@@ -322,6 +322,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # d'une segmentation de règle `adherent`, `secteur_activite`, `college` ou `gestionnaire` ;
 # spécification de B2, § 2.2 et § 6.4, point 10, erratum v1.0.26, #89) : chaîne unique, ni vide
 # ni faite seulement de blancs (cle_renseignee() de `donnees`, classe fermée des blancs).
+# Valide aussi chaque valeur de `correspondance` d'une segmentation `ligne_activite` (spécification
+# de B2, § 2.2, erratum v1.0.32 ; #256, M952, M953) : une seule implémentation, sans retrait des
+# blancs (" prev" reste admis).
 .v_libelle_non_determine <- function(x, chemin) {
   x <- .v_chaine()(x, chemin)
   if (!cle_renseignee(x)) .refus_invalide(chemin, "cha\u00eene non blanche attendue")

@@ -267,7 +267,10 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
       }
     }
     # segment inconnu : NA, vide ou blanc (convention de .cle_segmentation() et d'apparier_cles()),
-    # sans clé refusée
+    # sans clé refusée. En v1, aucun plan valide n'atteint cette garde par un libellé : le libellé
+    # de correspondance blanc de ligne_activite est refusé au plan (plan_invalide, #256), une clé
+    # nature_contrat manquante ou blanche est refusée par la vue (§ A.7, erratum 1.1.8 ; M952,
+    # M953). Motif gardé sans repli (F4), testé par appel direct
     inconnu <- !cle_renseignee(segment) & !cle_refusee
     if (any(inconnu)) {
       ajouter("segment_inconnu", NA_character_, NA_character_, NA_character_, sum(inconnu),
