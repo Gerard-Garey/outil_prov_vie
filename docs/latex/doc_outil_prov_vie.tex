@@ -6245,7 +6245,8 @@ reconstitution des triangles à partir de la base sinistres, estimateurs,
 diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
 \code{outils}. Dans l'état du code, il reconstitue le triangle des nombres
 (issue~246, section~\ref{sec:triangle-reconstitution}) et en calcule Chain Ladder, l'écart-type de Mack et les
-diagnostics (issue~247)\fsp; l'orchestration ne l'appelle pas encore.
+diagnostics (issue~247, section~\ref{sec:triangle-chain-ladder})\fsp;
+l'orchestration ne l'appelle pas encore.
 
 \begin{center}
 \small
@@ -6255,9 +6256,9 @@ diagnostics (issue~247)\fsp; l'orchestration ne l'appelle pas encore.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \code{reconstituer\_triangles()} & \code{vue}, \code{garantie}, \code{grandeur}, \code{periode}, \code{maille} & Reconstitue de la vue à l'arrêté les triangles d'une grandeur (en~v1~: \code{nombres} de la garantie \code{deces}), par période civile (\code{an}, \code{trimestre}, \code{mois}) et par maille (\code{ensemble} ou une segmentation)\fsp; rend les objets \code{triangle\_reconstitue} et les motifs de non-détermination, sans valeur de repli (issue~246). \\
-\code{chain\_ladder()} & \code{triangle}, \code{queue} & Calcule sur un triangle reconstitué Chain Ladder (facteurs, ultimes, provisions par survenance et totale) et l'écart-type de Mack (par survenance et total, parts processus et estimation), sous la queue déclarée, sans valeur par défaut\fsp; rend chaque grandeur non déterminée à \code{NA} avec son motif, jamais de valeur de repli (issue~247). \\
-\code{diagnostiquer\_triangle()} & \code{triangle} & Rend les facteurs individuels, les résidus, le test de corrélation des facteurs successifs et le test calendaire de Mack (1994), avec leurs motifs, sans verdict (issue~247). \\
-\code{format.triangle\_reconstitue()} & \code{x}, \code{...} & Décrit un triangle reconstitué en lignes de texte, par des décomptes seuls~: garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de survenances, nombre d'unités et nombre hors fenêtre (non déterminés pour un triangle non déterminé). \\
+\code{chain\_ladder()} & \code{triangle}, \code{queue} & Calcule sur un triangle reconstitué Chain Ladder (facteurs, base des facteurs, $\sigma^2$, ultimes, provisions par période de survenance et totale) et l'écart-type de Mack (par période de survenance et total, parts processus et estimation), sous le facteur de queue déclaré, sans valeur par défaut\fsp; rend le triangle avec \code{methodes\$chain\_ladder}, chaque grandeur non déterminée valant \code{NA} avec un seul motif, jamais une valeur de repli\fsp; ne lit pas la vue (issue~247). \\
+\code{diagnostiquer\_triangle()} & \code{triangle} & Rend le triangle avec \code{facteurs\_individuels} et \code{diagnostics}~: résidus, test de corrélation des facteurs successifs et test calendaire de Mack (1994), avec leurs motifs, sans verdict\fsp; ne dépend pas du facteur de queue, et lit les facteurs et les $\sigma^2$ par le même calcul que \code{chain\_ladder()} (issue~247). \\
+\code{format.triangle\_reconstitue()} & \code{x}, \code{...} & Décrit un triangle reconstitué en lignes de texte, par des décomptes seuls~: garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de périodes de survenance, nombre d'unités et nombre hors fenêtre (non déterminés pour un triangle non déterminé)\fsp; puis, par méthode exécutée, nombre de provisions et d'écarts-types de période de survenance déterminés, provision totale et écart-type total déterminés ou non, nombre de lignes de motifs (issue~247). \\
 \code{print.triangle\_reconstitue()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le triangle, invisible. \\
 \end{tabular}
 \end{center}
@@ -6375,7 +6376,8 @@ contient l'arrêté, observée à l'arrêté. Le champ
 \code{arrete\_fin\_de\_periode} est faux quand le lendemain de l'arrêté
 appartient à la même période. Aucune cellule n'est complétée, retirée ni
 extrapolée~: la reconstitution reste exacte, et le traitement d'une
-diagonale partielle relève des méthodes. Alternatives écartées~: refuser
+diagonale partielle relève des méthodes
+(section~\ref{sec:triangle-chain-ladder}). Alternatives écartées~: refuser
 la reconstitution, qui rendrait inexploitable un arrêté en cours de
 période alors que le triangle est exact, et ancrer les périodes sur
 l'arrêté, qui contredirait l'année de survenance civile.
@@ -6557,6 +6559,317 @@ les colonnes lues.
 \textbf{Effet sur l'objet retourné.} Aucun~: l'orchestration n'appelle
 pas encore la reconstitution, et le champ \code{triangles} de l'objet
 retourné reste \code{NULL}.
+
+% =============================================================================
+\section{Chain Ladder, écart-type de Mack et diagnostics}
+\label{sec:triangle-chain-ladder}
+% =============================================================================
+
+Deux fonctions pures calculent sur un objet \code{triangle\_reconstitue},
+sans lire la vue, d'après la spécification de la branche B3, partie~B,
+version~1.1.5 (issue~247\fsp; décisions du mainteneur M890 à M898, M911
+et M915 à M929). \code{chain\_ladder(triangle, queue)} remplit
+\code{methodes\$chain\_ladder}\fsp; \code{diagnostiquer\_triangle(triangle)}
+remplit \code{facteurs\_individuels} et \code{diagnostics}, et ne dépend
+pas du facteur de queue. Leur nom ne porte ni grandeur ni garantie, et
+les facteurs et les $\sigma^2$ ont une seule implémentation, lue par les
+deux fonctions (ADR~0005, point~3~: une méthode a une implémentation).
+Un objet d'une autre classe ou de statut inconnu, ou un cumulé hors du
+domaine admis (matrice numérique, \code{NA} exactement au-delà de la
+diagonale, cellules observées finies et positives ou nulles), est une
+erreur interne~: la reconstitution des nombres ne peut pas le produire.
+
+\textbf{Notations.} Les indices partent de~0. $n$ est le nombre de
+périodes de survenance, $C_{i,d}$ la valeur cumulée de la période de
+survenance $i$ à la période de développement $d$, observée si
+$i + d \le n - 1$. Le facteur de développement $f_d$ relie $d$ à $d+1$,
+pour $d = 0, \dots, n-2$, et s'estime sur les lignes de base
+$B_d = \{i : 0 \le i \le n-2-d\}$\fsp; ses libellés sont \code{0-1},
+\code{1-2}, etc. Les sources sont trois publications de T.~Mack,
+relues page par page lors de la spécification et dont les passages cités
+ici ont été vérifiés sur le fac-similé~: «~Distribution-free Calculation
+of the Standard Error of Chain Ladder Reserve Estimates~», \emph{ASTIN
+Bulletin}~23(2), 1993, p.~213--225\fsp; «~Measuring the Variability of
+Chain Ladder Reserve Estimates~», \emph{Casualty Actuarial Society Forum},
+printemps 1994, p.~101--182\fsp; «~The Standard Error of Chain Ladder
+Reserve Estimates: Recursive Calculation and Inclusion of a Tail
+Factor~», \emph{ASTIN Bulletin}~29(2), 1999, p.~361--366.
+
+\textbf{Facteurs} (Mack 1993, p.~214\fsp; M890). Avec
+$S_d = \sum_{i \in B_d} C_{i,d}$, le facteur retenu est l'estimateur
+\[
+  \hat f_d = \frac{\sum_{i \in B_d} C_{i,d+1}}{S_d} \quad \text{si } S_d > 0,
+\]
+et n'est pas défini si $S_d = 0$ (motif \code{somme\_colonne\_nulle}).
+Toutes les lignes de base entrent dans la somme, y compris celles où
+$C_{i,d} = 0$ (estimateur noté E1). La base de chaque facteur est rendue
+(\code{base\_facteurs})~: $S_d$, le nombre $m_d$ de lignes de base où
+$C_{i,d} > 0$ et le nombre $c_d$ de celles où $C_{i,d} = 0 < C_{i,d+1}$.
+Aucun seuil de volume n'est appliqué~: le volume se lit dans cette base.
+La source admet deux lectures, tranchées par le mainteneur~: Mack (1993,
+p.~214) écrit l'estimateur sans exception (E1, retenu)\fsp; Mack (1999,
+p.~362) écrit, pour des poids quelconques, que les deux termes d'une ligne
+où $C_{i,d} = 0$ «~should be omitted~» (lecture notée E2, écartée). Seul
+E1 est reproduit par le Poisson surdispersé du recoupement
+(section~\ref{sec:batteries}).
+
+\textbf{Variances} (Mack 1993, p.~217). Pour $d \le n-3$, si $c_d = 0$ et
+$m_d \ge 2$,
+\[
+  \hat\sigma^2_d = \frac{1}{m_d - 1} \sum_{i \in B_d,\ C_{i,d} > 0}
+  \frac{\bigl(C_{i,d+1} - \hat f_d\, C_{i,d}\bigr)^2}{C_{i,d}}.
+\]
+C'est un \textbf{résultat exact}~: l'estimateur est sans biais. Le
+diviseur $m_d - 1$ remplace le $n - d - 1$ de la source dès qu'une ligne de
+base est nulle~: sous les hypothèses du modèle, une ligne nulle vérifie
+presque sûrement $C_{i,d+1} = 0$ et n'apporte aucun terme, d'où une
+espérance de la somme égale à $(m_d - 1)\sigma^2_d$\fsp; sans ligne nulle,
+la formule est celle de la source. Si $m_d \le 1$, $\sigma^2_d$ n'est pas
+défini (\code{variance\_non\_definie})\fsp; si $c_d > 0$, il ne l'est pas
+non plus (\code{hypothese\_mack\_contredite}, ci-dessous). Le dernier
+terme, $d = n-2$, n'a qu'une ligne de base~: il est extrapolé par la règle
+de Mack (1993, p.~217),
+\[
+  \hat\sigma^2_{n-2} = \min\bigl(\hat\sigma^4_{n-3}/\hat\sigma^2_{n-4}\,;\,
+  \hat\sigma^2_{n-4}\,;\, \hat\sigma^2_{n-3}\bigr),
+\]
+avec la convention $\hat\sigma^2_{n-2} = 0$ si $\hat\sigma^2_{n-4} = 0$
+(sans quoi $0/0$ rendrait un \code{NaN}\fsp; M893). La règle exige
+$n \ge 4$ et les deux termes précédents estimés, sinon
+\code{extrapolation\_impossible}. Seul ce terme est extrapolé\fsp; son statut
+est le \textbf{jugement d'expert}, la source ne proposant cette règle qu'à
+titre d'exemple («~for instance~»). Le champ \code{origine\_sigma2} dit,
+pour chaque colonne, \code{estime}, \code{extrapole} ou
+\code{non\_defini}.
+
+\textbf{Cellule nulle suivie d'une cellule positive} (§~B.2, M890). Une
+cellule $C_{i,d} = 0 < C_{i,d+1}$ a une probabilité nulle sous le modèle
+de Mack, dont l'espérance et la variance conditionnelles de $C_{i,d+1}$
+sont proportionnelles à $C_{i,d}$~: le modèle est contredit par les
+données (résultat exact), et le terme correspondant de $\sigma^2_d$ serait
+infini. Le facteur reste l'estimateur E1\fsp; l'écart-type de toutes les
+périodes de survenance et l'écart-type total ne sont pas déterminés
+(motif \code{hypothese\_mack\_contredite}, cellules listées), et les
+cellules sont rendues comme diagnostic.
+
+\textbf{Ultimes et provisions} (§~B.1). Suivant la récursion de la source
+(Mack 1999, p.~362), $\hat C_{i,n-1-i} = C_{i,n-1-i}$ puis
+$\hat C_{i,d+1} = \hat C_{i,d}\, \hat f_d$, de gauche à droite\fsp;
+l'ultime est $\hat C_{i,n-1} f_{\mathrm{ult}}$ et la provision de la
+période de survenance est l'ultime diminué de la dernière diagonale. Une
+période de survenance entièrement développée a donc pour ultime sa
+dernière diagonale multipliée par le facteur de queue. Une période de
+survenance de diagonale nulle a un ultime et une provision nuls, quels que
+soient les facteurs, même non définis (résultat exact sous la structure
+multiplicative du modèle, dont les facteurs sont positifs et finis)\fsp; elle
+porte le signalement \code{diagonale\_nulle}~: la méthode ne prévoit, par
+construction, aucun tardif pour elle. La provision totale est la somme
+commune des provisions (\code{somme\_montants()},
+section~\ref{sec:outils}), seulement si toutes sont déterminées. Ultimes,
+provisions et provision totale ont le statut \textbf{exact}~: c'est le
+calcul exact de l'estimateur sous le facteur de queue déclaré.
+
+\textbf{Facteur de queue} (§~B.3, M892\fsp; jugement d'expert). L'argument
+\code{queue} est une liste de trois éléments, \code{facteur},
+\code{ecart\_type\_estimation} et \code{sigma}, qui portent le facteur de
+queue $f_{\mathrm{ult}}$, l'écart-type de son estimation $s_{\mathrm{ult}}$
+et l'écart-type de processus $\sigma_{\mathrm{ult}}$ (Mack 1999,
+p.~364). Les trois éléments sont obligatoires, sans valeur par
+défaut~: $f_{\mathrm{ult}}$ fini et strictement positif, les deux
+écarts-types finis et positifs ou nuls\fsp; toute autre valeur est une
+erreur interne, la validation du plan relevant de la branche B3b. Leur
+statut est le jugement d'expert (Mack 1999, p.~362~: «~the final tail
+factor is the result of the personal assessment of the future development
+by the actuary~»). Déclarer $s_{\mathrm{ult}} = \sigma_{\mathrm{ult}} = 0$
+exclut, par déclaration, l'incertitude de la queue~: l'écart-type est
+alors celui de Mack (1993) multiplié par $f_{\mathrm{ult}}$, et la queue
+$(1\,;0\,;0)$ redonne exactement Mack (1993).
+
+\textbf{Écart-type de Mack} (§~B.1\fsp; Mack 1993, théorème~3 et
+corollaire, calculés par la récursion de Mack 1999, p.~363--364 et 366,
+prolongée à la queue). Pour la période de survenance $i$, en partant de
+$P = E = 0$ sur la diagonale, pour $d = n-1-i, \dots, n-2$~:
+\[
+  P_{d+1} = \hat C_{i,d}\, \hat\sigma^2_d + P_d\, \hat f_d^{\,2}, \qquad
+  E_{d+1} = \hat C_{i,d}^{\,2}\, \hat\sigma^2_d / S_d + E_d\, \hat f_d^{\,2},
+\]
+puis
+$P_{\mathrm{ult}} = \hat C_{i,n-1}\, \sigma^2_{\mathrm{ult}} + P_{n-1} f^2_{\mathrm{ult}}$
+et
+$E_{\mathrm{ult}} = \hat C_{i,n-1}^{\,2}\, s^2_{\mathrm{ult}} + E_{n-1} f^2_{\mathrm{ult}}$.
+L'écart-type est $\sqrt{P_{\mathrm{ult}} + E_{\mathrm{ult}}}$, sa part
+processus $\sqrt{P_{\mathrm{ult}}}$, sa part estimation
+$\sqrt{E_{\mathrm{ult}}}$ (Mack 1993, p.~217~: l'erreur quadratique est
+la somme de la variance de processus et de l'erreur d'estimation). La
+récursion ne divise jamais par $\hat C_{i,d}$, qui peut être nul\fsp; un
+terme où $\hat C_{i,d} = 0$ est nul et ne lit pas $\hat\sigma^2_d$. Pour le
+total, covariances comprises (Mack 1999, p.~366, prolongée à la queue),
+avec $A_d = \{i \ge n-1-d\}$ et $\Sigma_d = \sum_{i \in A_d} \hat C_{i,d}$,
+les parts processus et estimation sont calculées par \textbf{deux
+récursions séparées} (M925)~:
+\[
+  T^P_{d+1} = T^P_d\, \hat f_d^{\,2} + \hat\sigma^2_d\, \Sigma_d, \qquad
+  T^E_{d+1} = T^E_d\, \hat f_d^{\,2} + (\hat\sigma^2_d / S_d)\, \Sigma_d^{\,2},
+\]
+prolongées à la queue par $\sigma^2_{\mathrm{ult}} \sum_i \hat C_{i,n-1}$ et
+$s^2_{\mathrm{ult}} \bigl(\sum_i \hat C_{i,n-1}\bigr)^2$\fsp; l'écart-type
+total est $\sqrt{T^P_{\mathrm{ult}} + T^E_{\mathrm{ult}}}$, ses parts
+$\sqrt{T^P_{\mathrm{ult}}}$ et $\sqrt{T^E_{\mathrm{ult}}}$. La somme des
+deux récursions est la récursion du total de la source, et $T^P$ est la
+somme des $P$ des périodes de survenance (identités exactes)~: la part
+estimation n'est donc jamais obtenue en retranchant la part processus du
+total, différence qu'un arrondi pourrait rendre négative.
+
+L'écart-type mesure l'\textbf{erreur d'estimation} et l'\textbf{aléa de
+processus} sous le modèle de Mack\fsp; il ne mesure ni l'erreur de modèle
+(Mack 1993, p.~224~: «~but not the specification error~») ni une erreur
+de simulation, puisqu'il n'y a pas de simulation. Son statut est
+l'\textbf{approximation numérique}, qualifiée «~approximation sous le
+modèle de Mack~» (champ \code{qualification\_ecart\_type})~: la source
+remplace des carrés inconnus par leur espérance conditionnelle (Mack 1993,
+p.~219).
+
+\textbf{Diagonale partielle} (§~B.4, M894). Quand l'arrêté n'est pas une
+fin de période, la dernière diagonale est observée à un âge plus court que
+les autres cellules de sa colonne~: elle biaiserait le dernier facteur de
+chaque colonne et la projection. Chain Ladder, l'écart-type, les résidus
+et les deux tests rendent alors le motif \code{diagonale\_partielle}, sans
+calcul\fsp; les facteurs individuels sont rendus, ceux dont le numérateur
+est sur la dernière diagonale portant la cause \code{diagonale\_partielle}
+avec leur valeur inchangée (M919). Le triangle reconstitué reste rendu.
+
+\textbf{Motifs} (§~B.5\fsp; M891, M916 à M918, M923, M926, M927). Chaque
+grandeur non déterminée vaut \code{NA} et porte \textbf{exactement un}
+motif~: jamais \code{NaN}, jamais \code{Inf}, jamais un facteur de~1
+d'office\fsp; une valeur \code{NaN} ou infinie en fin de calcul est une
+erreur interne. La table \code{motifs} a les colonnes \code{motif},
+\code{grandeur}, \code{portee} (\code{triangle}, \code{colonne},
+\code{survenance} ou \code{cellule}) et \code{elements} (libellés en tri
+radix). La liste est fermée~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}p{0.5cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{9.0cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{N\textsuperscript{o}}} & \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Condition et grandeurs touchées}} \\
+1 & \code{triangle\_non\_determine} & Triangle de statut \code{non\_determine}~: toutes les grandeurs, sans calcul. \\
+2 & \code{diagonale\_partielle} & Arrêté qui n'est pas une fin de période~: méthode, résidus et tests, sans calcul. \\
+3 & \code{somme\_colonne\_nulle} & $S_d = 0$~: $f_d$ et $\sigma^2_d$. \\
+4 & \code{facteur\_non\_defini} & Période de survenance de diagonale positive dont la projection lit un facteur non défini~: son ultime, sa provision et son écart-type. \\
+5 & \code{provision\_non\_determinee} & Une période de survenance en motif~4~: provision totale. \\
+6 & \code{montant\_non\_fini} & Valeur non finie en double précision~: somme commune non finie, débordement de la projection (un $\hat C_{i,d}$ ou l'ultime) ou de l'erreur ($P$, $E$, $T^P$ ou $T^E$)\fsp; ultime, provision et écart-type de la période de survenance, provision totale, écart-type total. \\
+7 & \code{hypothese\_mack\_contredite} & Une cellule nulle suivie d'une cellule positive~: $\sigma^2_d$ de sa colonne, tous les écarts-types et le total. \\
+8 & \code{variance\_non\_definie} & $m_d \le 1$ pour $d \le n-3$~: $\sigma^2_d$\fsp; écart-type d'une période de survenance qui le lit avec $\hat C_{i,d} > 0$. \\
+9 & \code{extrapolation\_impossible} & $\sigma^2_{n-2}$ non extrapolable~: lui-même\fsp; écart-type d'une période de survenance qui le lit avec $\hat C_{i,d} > 0$. \\
+10 & \code{ecart\_type\_non\_determine} & Un écart-type de période de survenance non déterminé~: écart-type total. \\
+11 & \code{diagnostic\_triangle\_trop\_court} & $n < 4$ (corrélation) ou $n < 3$ (calendaire)~: le test. \\
+12 & \code{aucune\_paire\_informative} & Aucune corrélation de colonnes définie~: test de corrélation. \\
+13 & \code{aucune\_diagonale\_informative} & Aucune diagonale retenue, ou variance totale nulle~: test calendaire. \\
+\end{tabular}
+\end{center}
+
+Quand plusieurs motifs s'appliquent, l'élément porte le premier dans
+l'ordre de priorité (M916, M917)~: 3 pour un facteur\fsp; 3, puis 7, puis
+8 pour $\sigma^2_d$ intérieur, 3 puis 9 pour le dernier\fsp; 4 puis 6 pour
+l'ultime et la provision d'une période de survenance\fsp; 7, 4, 8, 9, 6
+pour son écart-type et ses parts\fsp; 5 puis 6 pour la provision
+totale\fsp; 7, 10, 6 pour l'écart-type total. Les motifs~5 et~10 ont la
+portée \code{survenance}. Le motif~6 de la provision totale a la portée
+\code{survenance} quand des provisions de période de survenance ne sont pas
+finies, et la portée \code{triangle} quand toutes sont finies mais que leur
+somme commune ne l'est pas\fsp; celui de l'écart-type total a la portée
+\code{triangle} (M927). Deux signalements, non bloquants, sont rendus à
+part (\code{signalements})~: \code{diagonale\_nulle} et
+\code{facteur\_sur\_une\_survenance} ($m_d = 1$~: le facteur est un seul
+rapport observé). Un triangle à une seule période de survenance est
+défini~: son ultime est la valeur observée multipliée par le facteur de
+queue, et son erreur ne comprend que les termes de queue. Les périodes de
+survenance de tête sans unité donnent des facteurs non définis~: le motif
+est strict, sans troncature automatique, et le remède du poste relève de
+la branche B3b (M891).
+
+Un débordement n'est jamais une erreur interne~: un triangle de nombres
+valide peut l'atteindre (M923, M928). La batterie unitaire le montre
+(\code{tests/unitaires/triangle.R}) sur le triangle à $n = 60$ périodes
+de survenance dont la ligne de rang $i$ (compté à partir de~1) vaut~1
+jusqu'à la colonne $n - i$, puis $10^5$ sur la diagonale, sous la queue
+$(1\,;0\,;0)$~: les facteurs, les $\sigma^2$, les ultimes et la provision
+totale y sont finis, et l'\textbf{écart-type de Mack} est en motif~6
+(\code{montant\_non\_fini}, $P$ ou $E$ non fini) pour 21 périodes de
+survenance, l'écart-type total étant alors en motif~10 (constat mesuré par
+le package, non résultat d'un calcul de provision).
+
+\textbf{Diagnostics} (§~B.6\fsp; M895, M897, M915, M920). Aucun ne rend
+de verdict~: l'outil rend les statistiques et leurs bornes.
+\begin{itemize}[itemsep=2pt]
+\item \textbf{Facteurs individuels}~:
+  $F_{i,d} = C_{i,d+1}/C_{i,d}$ si $C_{i,d} > 0$, avec une cause par
+  cellule (\code{observe}, \code{non\_observe}, \code{base\_nulle} pour
+  une cellule nulle suivie d'une cellule nulle,
+  \code{base\_nulle\_\allowbreak puis\_positive},
+  \code{diagonale\_partielle})\fsp;
+  résultat exact.
+\item \textbf{Résidus} (Mack 1994, p.~125)~:
+  $r_{i,d} = (C_{i,d+1} - \hat f_d\, C_{i,d}) / \sqrt{C_{i,d}}$, et
+  résidu standardisé $r_{i,d}/\hat\sigma_d$ si $\hat\sigma^2_d$ est estimé
+  et non nul\fsp; jamais avec le $\hat\sigma^2_{n-2}$ extrapolé, dont la
+  colonne n'a qu'une ligne de base, au résidu nul en arithmétique exacte~:
+  le quotient d'un bruit d'arrondi par un écart-type jugé n'aurait pas de
+  sens (M915). Causes supplémentaires~: \code{facteur\_non\_defini},
+  \code{variance\_extrapolee} (prioritaire sur \code{variance\_nulle}),
+  \code{variance\_nulle}, \code{variance\_non\_definie}\fsp; résultat
+  exact, diagnostic graphique et non test.
+\item \textbf{Corrélation des facteurs successifs} (Mack 1994, annexe~G,
+  p.~155--161)~: pour $d = 1, \dots, n-3$, sur les $m$ lignes où
+  $F_{i,d-1}$ et $F_{i,d}$ sont définis, $T_d$ est la corrélation de
+  Pearson des rangs moyens (égale au coefficient de Spearman de la source
+  sans ex aequo), définie si $m \ge 2$ et si aucun des deux vecteurs de
+  rangs n'est constant\fsp; $T = \sum (m-1) T_d / \sum (m-1)$,
+  $\mathrm{Var}(T) = 1/\sum(m-1)$, $u = T/\sqrt{\mathrm{Var}(T)}$, bornes
+  $\pm z_{0{,}75} \sqrt{\mathrm{Var}(T)}$, pour une fausse alarme
+  nominale de 50~\% (choix de la source, qui arrondit $z_{0{,}75}$ à
+  0,67\fsp; l'outil prend le quantile exact). Table \code{paires}~: toutes
+  les paires de colonnes dès que $n \ge 4$, avec $m$ et $T_d$ (\code{NA}
+  si non défini). Statut \textbf{asymptotique}~: la source le présente
+  comme un test approché, sous la normalité de $T$.
+\item \textbf{Effet calendaire} (Mack 1994, annexe~H, p.~162--168)~: sur
+  les colonnes $d = 0, \dots, n-3$, chaque facteur défini est marqué au-dessus
+  ou au-dessous de la médiane de sa colonne, les égaux étant éliminés\fsp;
+  une diagonale $t = i + d + 1$ est retenue si elle compte au moins deux
+  marques\fsp; $Z_t$ est le plus petit des deux nombres, $Z = \sum Z_t$, et
+  $\mathrm{E}(Z)$ et $\mathrm{Var}(Z)$ s'obtiennent par sommation exacte
+  sous la loi binomiale de paramètre $1/2$\fsp; $u = (Z -
+  \mathrm{E}(Z))/\sqrt{\mathrm{Var}(Z)}$, bornes $\mathrm{E}(Z) \pm
+  z_{0{,}975} \sqrt{\mathrm{Var}(Z)}$, pour une fausse alarme nominale
+  de 5~\% (la source arrondit $z_{0{,}975}$ à~2). Table
+  \code{diagonales}~: les seules diagonales retenues, \code{NULL} sous le
+  motif~13. Statut \textbf{asymptotique}~: la loi nulle et la normalité
+  de $Z$ sont approchées, l'approximation étant dégradée par les ex
+  aequo.
+\end{itemize}
+Le changement de gestion n'a pas de diagnostic propre (M897)~: il lirait
+\code{contrats.gestionnaire} et \code{contrats.date\_debut\_gestion}, qui
+ne sont ni dans \code{LECTURES\_TRIANGLE} ni dans l'objet\fsp; le test
+calendaire en est le diagnostic générique (Mack 1994, p.~162~: «~major
+changes in claims handling~»), et la maille \code{gestionnaire} existe.
+
+\textbf{Statuts} (§~B.8\fsp; M896). Le statut de chaque grandeur est fixé
+par la spécification, écrit en dur dans le code (champ \code{statuts}) et
+jamais déduit d'un calcul~: \code{exact} pour les facteurs retenus et leur
+base, les $\sigma^2$ estimés, les ultimes, les provisions et la provision
+totale\fsp; \code{jugement\_expert} pour le $\sigma^2$ extrapolé et le
+facteur de queue\fsp; \code{approximation\_numerique} pour l'écart-type
+de chaque période de survenance et l'écart-type total, parts comprises.
+Les facteurs individuels et les résidus sont exacts, les deux tests
+asymptotiques (champs \code{statut} des diagnostics).
+
+\textbf{Vérification et effet.} Chain Ladder et l'écart-type sont
+contre-vérifiés hors de l'intégration continue sur trois triangles
+publiés, et les provisions recoupées dans la batterie unitaire par un
+modèle de Poisson surdispersé (section~\ref{sec:batteries}).
+L'orchestration n'appelle pas encore ces fonctions~: l'objet retourné est
+inchangé.
 
 
 \partie{Partie XI}{Module risque\_en\_cours}
@@ -8223,6 +8536,52 @@ l'effet du 29~février~2024 sur le décompte des jours \code{exact\_exact},
 écart relatif que le test borne entre $5 \cdot 10^{-8}$ et
 $3 \cdot 10^{-7}$. Une régénération de ces valeurs se fait sur ordre du
 mainteneur, avec un tableau avant~/ après.
+
+Le script \code{tests/contre\_verification/b3\_chainladder.R}, lancé à la
+main sur ordre du mainteneur et jamais par une batterie, calcule avec le
+package \code{ChainLadder} (\code{MackChainLadder()} sous l'estimation des
+$\sigma^2$ de Mack, poids unitaires, sans queue sauf mention\fsp;
+\code{dfCorTest()} et \code{cyEffTest()}) les facteurs, les $\sigma^2$,
+les provisions, les écarts-types de Mack et leurs parts, et les deux tests
+de Mack (1994), sur trois triangles publiés, saisis sur la source et
+identiques aux jeux du package~: RAA (Mack 1994, p.~126), Taylor-Ashe
+(Mack 1993, table~1, p.~221) et Mortgage (Mack 1993, table~4, p.~223), ce
+dernier aussi sous le facteur de queue de Mack (1999, table~1, p.~365~:
+$f_{\mathrm{ult}} = 1{,}05$, $s_{\mathrm{ult}} = 0{,}02$,
+$\sigma_{\mathrm{ult}} = 71{,}0$) (spécification de la branche B3, §~B.9\fsp;
+M898). Il imprime la version de R, celle du package et la date\fsp; les
+valeurs imprimées le 29~novembre~2026, sous R~4.3.3 avec
+\code{ChainLadder}~0.2.21, sont écrites en dur, avec ces versions et cette
+date, dans \code{tests/unitaires/triangle.R}, et comparées au code à
+$10^{-10}$ en écart mixte (section~\ref{sec:triangle-chain-ladder}).
+\code{ChainLadder} ne sert qu'aux triangles publiés~: il échoue sur les
+triangles à cellule nulle des jeux simulés. L'en-tête du script consigne
+trois coquilles des sources, établies par le calcul et par la cohérence
+interne de chaque source~: $\hat\sigma^2_9/1000$ imprimé 0.477 par Mack
+(1993, p.~221), quand la formule de la p.~217 donne 0,447\fsp;
+$\hat C_{2,9}$ et $\hat C_{4,9}$ imprimés 4219 et 7698 par Mack (1999,
+table~2, p.~366), que contredit la ligne des ultimes de la même table\fsp;
+la somme des ultimes imprimée 48906 (milliers) par Mack (1999, p.~366),
+quand la somme des ultimes arrondis de la table~2 vaut 48907 et la somme
+calculée, arrondie au millier, 48905~: écart d'arrondi de la source, non
+de la saisie (M921).
+
+\textbf{Recoupement de Chain Ladder.} La batterie unitaire recoupe les
+provisions par période de survenance et la provision totale de Chain Ladder
+(estimateur E1, queue $(1\,;0\,;0)$) par un modèle de Poisson surdispersé
+ajusté en R de base (\code{stats::glm()}, famille \code{quasipoisson},
+formule à effets de ligne et de colonne sur les incréments observés,
+\code{glm.control(epsilon = 1e-12, maxit = 100)}), dont les lignes et
+colonnes de total observé nul sont retirées, leurs incréments futurs
+valant~0 (spécification de la branche B3, §~B.7\fsp; M898). La tolérance
+est l'écart mixte de $10^{-10}$ de l'ADR~0011, point~8\fsp; l'\code{epsilon}
+de l'ajustement fait partie de la déclaration du test, celui par défaut
+pouvant laisser un écart supérieur à cette tolérance. Le recoupement ne
+porte ni sur les $\sigma^2$ ni sur l'écart-type de Mack, le paramètre de
+dispersion du Poisson surdispersé n'étant pas $\sigma^2$, et ne s'applique
+qu'à un triangle dont Chain Ladder est déterminé pour toute période de
+survenance et dont aucun incrément n'est négatif, ce que la famille
+\code{quasipoisson} refuse.
 
 \textbf{Intégration continue.} Les trois batteries tournent, dans l'ordre
 ci-dessus, dans le job «~Tests (R~4.3.3)~» de l'intégration continue du
