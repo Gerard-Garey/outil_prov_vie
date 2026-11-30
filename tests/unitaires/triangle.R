@@ -6,6 +6,9 @@
 # construite : tests/b2_bases.R.
 # Valeurs en dur : § A.4, § A.8 et § A.12 de la spécification (mesures de la consultation 0b-1),
 # comparées par identical() (verifier_egal(), tolérance nulle : des entiers).
+# Partie B (Chain Ladder, écart-type de Mack et diagnostics ; #247, critères 1 à 5) : valeurs en
+# dur de tests/contre_verification/b3_chainladder.R (hors CI, `ChainLadder`) et du § B.10 de la
+# spécification (implémentation indépendante de la consultation 0b-2), comparées à 1e-10 mixte.
 
 source(file.path(racine, "tests", "references.R"))
 ns <- asNamespace("provie")
@@ -673,3 +676,588 @@ verifier_egal("témoin des axes (§ A.12.3) : max3 0 3 3 | 5 7 (égal au module)
               list(list(`2023` = c(0L, 3L, 3L), `2024` = c(5L, 7L)), list(`2023` = c(0L, 3L, 3L), `2024` = c(5L, 7L)),
                    list(`2023` = c(2L, 3L, 3L), `2024` = c(7L, 7L)), list(`2023` = c(1L, 3L, 3L), `2024` = c(6L, 7L)),
                    list(`2023` = c(2L, 3L, 3L), `2024` = c(5L, 7L))))
+
+# === Partie B : Chain Ladder, écart-type de Mack et diagnostics (spécification de B3, partie B ; #247) ===
+
+q1 <- list(facteur = 1, ecart_type_estimation = 0, sigma = 0)
+# objet triangle_reconstitue construit à partir d'une matrice cumulée (§ B.10, P5) : champs du § A.5
+triangle_matrice <- function(C, survenance, fin = TRUE) {
+  n <- nrow(C)
+  m <- matrix(as.integer(C), n, n, dimnames = list(survenance = survenance, developpement = as.character(seq_len(n) - 1L)))
+  structure(list(garantie = "deces", segmentation = "ensemble", segment = "ensemble", grandeur = "nombres",
+                 periode = "an", survenance = survenance, developpement = seq_len(n) - 1L, cumule = m,
+                 increments = cbind(m[, 1L], m[, -1L, drop = FALSE] - m[, -n, drop = FALSE]),
+                 facteurs_individuels = NULL, diagnostics = NULL, arrete = D("2025-12-31"),
+                 arrete_fin_de_periode = fin, statut = "reconstitue", hors_fenetre = list(nombre = 0L, identifiants = ""),
+                 unites = NULL), class = "triangle_reconstitue")
+}
+mat <- function(lignes) {
+  n <- length(lignes)
+  m <- matrix(NA_real_, n, n)
+  for (i in seq_len(n)) m[i, seq_along(lignes[[i]])] <- lignes[[i]]
+  m
+}
+# triangle tronqué en tête : survenances à partir de la k-ième
+tronquer <- function(t1, k) {
+  n <- length(t1$survenance)
+  triangle_matrice(t1$cumule[k:n, seq_len(n - k + 1L), drop = FALSE], t1$survenance[k:n], t1$arrete_fin_de_periode)
+}
+cl <- function(t1, queue = q1) ns$chain_ladder(t1, queue)$methodes$chain_ladder
+diag_tri <- function(t1) ns$diagnostiquer_triangle(t1)
+# comparaison à 1e-10 mixte (§ B.10) ; les zéros attendus se comparent à part, exactement (zéros par
+# construction : survenance entièrement développée sous la queue 1, diagonale nulle)
+verifier_mixte <- function(nom, obtenu, attendu) {
+  obtenu <- unname(obtenu)
+  z <- attendu == 0
+  verifier_egal(paste0(nom, " (1e-10 mixte)"), obtenu[!z], attendu[!z], tolerance = 1e-10)
+  if (any(z)) verifier_egal(paste0(nom, " (zéros exacts)"), obtenu[z], attendu[z])
+}
+motifs_cl <- function(x) paste(x$motifs$motif, x$motifs$grandeur, x$motifs$portee, x$motifs$elements, sep = " | ")
+
+section("triangle, partie B : critère 1, triangles publiés contre ChainLadder (§ B.9, § B.10, P1 à P3)")
+
+# Valeurs imprimées par tests/contre_verification/b3_chainladder.R le 29/11/2026 sous R 4.3.3
+# (2024-02-29) avec ChainLadder 0.2.21 (MackChainLadder(est.sigma = "Mack"), alpha = 1 ;
+# dfCorTest() ; cyEffTest()) ; saisie des triangles identical() aux jeux RAA, GenIns et Mortgage
+# du package ; régénération sur ordre du mainteneur (tableau avant / après).
+RAA <- mat(list(
+  c(5012, 8269, 10907, 11805, 13539, 16181, 18009, 18608, 18662, 18834),
+  c(106, 4285, 5396, 10666, 13782, 15599, 15496, 16169, 16704),
+  c(3410, 8992, 13873, 16141, 18735, 22214, 22863, 23466),
+  c(5655, 11555, 15766, 21266, 23425, 26083, 27067),
+  c(1092, 9565, 15836, 22169, 25955, 26180),
+  c(1513, 6445, 11702, 12935, 15852),
+  c(557, 4020, 10946, 12314),
+  c(1351, 6947, 13112),
+  c(3133, 5395),
+  2063))
+TAYLOR_ASHE <- mat(list(
+  c(357848, 1124788, 1735330, 2218270, 2745596, 3319994, 3466336, 3606286, 3833515, 3901463),
+  c(352118, 1236139, 2170033, 3353322, 3799067, 4120063, 4647867, 4914039, 5339085),
+  c(290507, 1292306, 2218525, 3235179, 3985995, 4132918, 4628910, 4909315),
+  c(310608, 1418858, 2195047, 3757447, 4029929, 4381982, 4588268),
+  c(443160, 1136350, 2128333, 2897821, 3402672, 3873311),
+  c(396132, 1333217, 2180715, 2985752, 3691712),
+  c(440832, 1288463, 2419861, 3483130),
+  c(359480, 1421128, 2864498),
+  c(376686, 1363294),
+  344014))
+MORTGAGE <- mat(list(
+  c(58046, 127970, 476599, 1027692, 1360489, 1647310, 1819179, 1906852, 1950105),
+  c(24492, 141767, 984288, 2142656, 2961978, 3683940, 4048898, 4115760),
+  c(32848, 274682, 1522637, 3203427, 4445927, 5158781, 5342585),
+  c(21439, 529828, 2900301, 4999019, 6460112, 6853904),
+  c(40397, 763394, 2920745, 4989572, 5648563),
+  c(90748, 951994, 4210640, 5866482),
+  c(62096, 868480, 1954797),
+  c(24983, 284441),
+  13121))
+t_raa <- triangle_matrice(RAA, as.character(1981:1990))
+t_ta <- triangle_matrice(TAYLOR_ASHE, as.character(1:10))
+t_mo <- triangle_matrice(MORTGAGE, as.character(1:9))
+x <- cl(t_raa)
+verifier_mixte("P1, RAA : facteurs", x$facteurs_retenus,
+               c(2.99935865133538, 1.62352275375345, 1.27088811503565, 1.17167463308837, 1.11338488620646,
+                 1.04193463791101, 1.03326355378938, 1.01693648100756, 1.00921658986175))
+verifier_mixte("P1, RAA : σ² (dont le dernier, extrapolé, Mack 1993, p. 217)", x$sigma2,
+               c(27883.4793940436, 1108.52628613301, 691.442784577114, 61.2299953904416, 119.439053990894,
+                 40.8198626850885, 1.34342546562446, 7.88320371458808, 1.34342546562446))
+verifier_mixte("P1, RAA : provisions par survenance (IBNR)", x$provision,
+               c(0, 153.953917050691, 617.370923814917, 1636.14216342089, 2746.73634342221, 3649.10318399638,
+                 5435.30259029516, 10907.1925095073, 10649.9841007021, 16339.4425290003))
+verifier_mixte("P1, RAA : ultimes", x$ultimes,
+               c(18834, 16857.9539170507, 24083.3709238149, 28703.1421634209, 28926.7363434222, 19501.1031839964,
+                 17749.3025902952, 24019.1925095073, 16044.9841007021, 18402.4425290003))
+verifier_mixte("P1, RAA : écarts-types de Mack (Mack.S.E)", x$ecart_type,
+               c(0, 206.22005940111, 623.376672631966, 747.175225081491, 1469.45714958943, 2001.85693093185,
+                 2209.24209364208, 5357.86929769707, 6333.16586573636, 24566.2879109896))
+verifier_mixte("P1, RAA : parts processus (Mack.ProcessRisk)", x$ecart_type_processus,
+               c(0, 149.801798980489, 469.544052365724, 548.693347426867, 1226.85589571414, 1823.78748069173,
+                 2041.68528878464, 4947.42523460203, 6034.84721700395, 23464.10638948))
+verifier_mixte("P1, RAA : parts estimation (Mack.ParameterRisk)", x$ecart_type_estimation,
+               c(0, 141.725558462849, 410.032753410842, 507.155230146625, 808.782372230595, 825.366825836869,
+                 843.961971821253, 2056.63486288353, 1920.83548237424, 7275.86510793031))
+verifier_mixte("P1, RAA : provision totale, écart-type total et ses parts (Total.Mack.S.E, Total.ProcessRisk, Total.ParameterRisk)",
+               c(x$provision_totale, x$ecart_type_total, x$ecart_type_total_processus, x$ecart_type_total_estimation),
+               c(52135.2282612101, 26909.0111556436, 24919.9622312918, 10153.3424922803))
+verifier_egal("P1, RAA : origine des σ² (huit estimés, le dernier extrapolé), aucun motif, signalement facteur_sur_une_survenance (8-9)",
+              list(unname(x$origine_sigma2), nrow(x$motifs), x$signalements$signalement, x$signalements$elements),
+              list(c(rep("estime", 8L), "extrapole"), 0L, "facteur_sur_une_survenance", "8-9"))
+d_raa <- diag_tri(t_raa)$diagnostics
+verifier_mixte("P1, RAA : corrélation, T_d = 4/21, -9/28, 3/7, -1/5, 2/5, -1/2, 1 (Mack 1994, p. 161)",
+               d_raa$correlation$paires$T_d, c(4 / 21, -9 / 28, 3 / 7, -1 / 5, 2 / 5, -1 / 2, 1))
+verifier_mixte("P1, RAA : corrélation, T et Var (dfCorTest) ; borne à 50 % (§ B.10 : 0,127466)",
+               c(d_raa$correlation$T, d_raa$correlation$variance, d_raa$correlation$bornes[2L]),
+               c(0.0695578231292517, 0.0357142857142857, 0.127466581491494))
+verifier_egal("P1, RAA : calendaire, table de la p. 167 ligne à ligne (cyEffTest : j, L_j, S_j, n, Z_j)",
+              d_raa$calendaire$diagonales[c("diagonale", "L", "S", "N", "Z")],
+              data.frame(diagonale = 2:9, L = c(1L, 0L, 1L, 3L, 3L, 4L, 4L, 4L), S = c(1L, 3L, 3L, 1L, 1L, 2L, 4L, 4L),
+                         N = c(2L, 3L, 4L, 4L, 4L, 6L, 8L, 8L), Z = c(1L, 0L, 1L, 1L, 1L, 2L, 4L, 4L)))
+verifier_mixte("P1, RAA : calendaire, moments par diagonale (E_Zj, Var_Zj de cyEffTest)",
+               c(d_raa$calendaire$diagonales$esperance, d_raa$calendaire$diagonales$variance),
+               c(0.5, 0.75, 1.25, 1.25, 1.25, 2.0625, 2.90625, 2.90625,
+                 0.25, 0.1875, 0.4375, 0.4375, 0.4375, 0.62109375, 0.8037109375, 0.8037109375))
+verifier_mixte("P1, RAA : calendaire, Z, E et Var (cyEffTest : 14 ; 12,875 ; 3,978515625)",
+               c(d_raa$calendaire$Z, d_raa$calendaire$esperance, d_raa$calendaire$variance), c(14, 12.875, 3.978515625))
+verifier_egal("P1, RAA : bornes au niveau de la source (Mack 1994, p. 167 : 8,886 et 16,864 avec z = 2, arrondies au millième) ; l'outil prend le quantile exact (z_0,975)",
+              list(round(d_raa$calendaire$esperance + c(-2, 2) * sqrt(d_raa$calendaire$variance), 3),
+                   d_raa$calendaire$bornes, d_raa$motifs$motif),
+              list(c(8.886, 16.864), d_raa$calendaire$esperance + c(-1, 1) * stats::qnorm(0.975) * sqrt(d_raa$calendaire$variance),
+                   character(0)))
+x <- cl(t_ta)
+verifier_mixte("P2, Taylor-Ashe : facteurs", x$facteurs_retenus,
+               c(3.49060654793229, 1.74733264210049, 1.45741283601824, 1.17385170939979, 1.10382353224434,
+                 1.08626936443639, 1.05387435550481, 1.07655517835294, 1.01772472521954))
+verifier_mixte("P2, Taylor-Ashe : σ² (dernier terme 446,6166 : coquille « 0.477 » de la source, § B.0)", x$sigma2,
+               c(160280.327480487, 37736.8550479964, 41965.2130174241, 15182.9026809765, 13731.3238919788,
+                 8185.77162000964, 446.616550105362, 1147.36596842865, 446.616550105362))
+verifier_mixte("P2, Taylor-Ashe : provisions", x$provision,
+               c(0, 94633.8145487895, 469511.29006424, 709637.820825461, 984888.639049735, 1419459.45766166,
+                 2177640.62013554, 3920301.01195249, 4278972.26326164, 4625810.69442472))
+verifier_mixte("P2, Taylor-Ashe : écarts-types", x$ecart_type,
+               c(0, 75535.0407574893, 121698.561645424, 133548.853012079, 261406.449342685, 411009.703881053,
+                 558316.858071189, 875327.511911358, 971257.806469942, 1363154.91173231))
+verifier_mixte("P2, Taylor-Ashe : parts processus et estimation par survenance",
+               c(x$ecart_type_processus, x$ecart_type_estimation),
+               c(0, 48831.5853052027, 90524.3854423113, 102622.015948711, 227879.864360169, 366582.078668889,
+                 500202.461321128, 785740.553133014, 895570.4015347, 1284881.66599478,
+                 0, 57628.280026531, 81338.0325976527, 85463.5476882644, 128078.488346565, 185867.039259754,
+                 248022.603193278, 385759.039130847, 375892.780622053, 455269.609978957))
+verifier_mixte("P2, Taylor-Ashe : provision totale, écart-type total et ses parts",
+               c(x$provision_totale, x$ecart_type_total, x$ecart_type_total_processus, x$ecart_type_total_estimation),
+               c(18680855.6119243, 2447094.86083466, 1878291.79790749, 1568532.17366966))
+d_ta <- diag_tri(t_ta)$diagnostics
+verifier_mixte("P2, Taylor-Ashe : corrélation T et Var (dfCorTest) ; calendaire Z, E, Var (cyEffTest)",
+               c(d_ta$correlation$T, d_ta$correlation$variance, d_ta$calendaire$Z, d_ta$calendaire$esperance,
+                 d_ta$calendaire$variance),
+               c(-0.163605442176871, 0.0357142857142857, 12, 12.5, 3.345703125))
+verifier_egal("P2, Taylor-Ashe : calendaire, diagonales retenues 3 à 9 (la diagonale 2, à un seul élément classé, est écartée : L + S < 2)",
+              d_ta$calendaire$diagonales[c("diagonale", "L", "S", "Z")],
+              data.frame(diagonale = 3:9, L = c(2L, 3L, 2L, 3L, 1L, 3L, 6L), S = c(1L, 1L, 3L, 3L, 6L, 3L, 1L),
+                         Z = c(1L, 1L, 2L, 3L, 1L, 3L, 1L)))
+x <- cl(t_mo)
+verifier_mixte("P3, Mortgage sans queue : facteurs et σ²", c(x$facteurs_retenus, x$sigma2),
+               c(11.1042588487786, 4.0922734796473, 1.70791312625766, 1.27591993725113, 1.13891244485835,
+                 1.06869674646338, 1.02633486234076, 1.02268293501541,
+                 1787484.68220652, 977085.645662365, 193722.965183144, 42842.8359747221, 26961.5689364477,
+                 5565.42302349253, 1259.76417159463, 285.154562615369))
+verifier_mixte("P3, Mortgage sans queue : provisions et écarts-types", c(x$provision, x$ecart_type),
+               c(0, 93357.5166190136, 265073.152568718, 834259.217636676, 1567708.97457798, 3696120.03550217,
+                 3487293.75405739, 2956125.67892843, 1646791.81457909,
+                 0, 60883.4329928123, 139670.269759489, 319019.648368501, 596210.286499506, 1037861.75656197,
+                 1298251.31074378, 1806031.70028271, 2182258.42584926))
+verifier_mixte("P3, Mortgage sans queue : provision totale, écart-type total et ses parts",
+               c(x$provision_totale, x$ecart_type_total, x$ecart_type_total_processus, x$ecart_type_total_estimation),
+               c(14546730.1444695, 3728870.2412578, 3168803.64252705, 1965491.47829373))
+q_mo <- list(facteur = 1.05, ecart_type_estimation = 0.02, sigma = 71)
+x <- cl(t_mo, q_mo)
+verifier_mixte("P3, Mortgage avec la queue de Mack (1999) (1,05 ; 0,02 ; 71) : ultimes", x$ultimes,
+               c(2047610.25, 4419573.39244996, 5888041.06019715, 8072571.37851851, 7577085.57330687, 10040732.1372773,
+                 5714195.29176026, 3402595.01287485, 1742908.45530804))
+verifier_mixte("P3, Mortgage avec queue : provisions (IBNR)", x$provision,
+               c(97505.25, 303813.392449965, 545456.060197155, 1218667.37851851, 1928522.57330687, 4174250.13727728,
+                 3759398.29176026, 3118154.01287485, 1729787.45530804))
+verifier_mixte("P3, Mortgage avec queue : écarts-types, parts processus et estimation",
+               c(x$ecart_type, x$ecart_type_processus, x$ecart_type_estimation),
+               c(106544.089978797, 179976.576653969, 249707.566706179, 417857.027862768, 670156.028528584, 1127984.06052938,
+                 1377496.23367859, 1901740.29102647, 2293436.80863921,
+                 99148.7735930203, 150040.281216498, 194300.700029806, 313194.538853639, 550760.140946407, 924240.77289261,
+                 1263115.79081199, 1823421.07920238, 2249282.93612154,
+                 39002.1, 99395.5841904256, 156847.399845354, 276611.056479242, 381801.47946007, 646627.43100739,
+                 549576.539528489, 540140.446952357, 447860.099242669))
+verifier_mixte("P3, Mortgage avec queue : provision totale, écart-type total (4 053 667,668) et ses parts",
+               c(x$provision_totale, x$ecart_type_total, x$ecart_type_total_processus, x$ecart_type_total_estimation),
+               c(16875554.5516929, 4053667.66802943, 3362341.97330231, 2264261.03119686))
+
+section("triangle, partie B : critère 2, recoupement par stats::glm(family = quasipoisson) (§ B.7)")
+
+# Montage du § B.7 : incréments observés ; lignes et colonnes de total observé nul retirées, leurs
+# incréments futurs valant 0 (résultat exact : maximum de vraisemblance à la frontière) ; formule
+# y ~ i + j ; glm.control(epsilon = 1e-12, maxit = 100). Tolérance : 1e-10 mixte, celle de l'ADR
+# 0011, point 8 (seuil déclaré, jugement d'expert) ; mesuré à la consultation 0b-2 : écart mixte
+# maximal par survenance de 3,8e-15 (Taylor-Ashe) avec epsilon = 1e-12, mais 1,5e-10 avec
+# l'epsilon par défaut (1e-8), qui franchirait le seuil : l'epsilon fait partie de la déclaration.
+# Recoupe les provisions de Chain Ladder E1 (queue (1, 0, 0)), non les σ² ni l'écart-type.
+recoupement_glm <- function(C) {
+  n <- nrow(C)
+  inc <- cbind(C[, 1L], C[, -1L, drop = FALSE] - C[, -n, drop = FALSE])
+  obs <- which(!is.na(inc), arr.ind = TRUE)
+  d <- data.frame(y = inc[obs], i = obs[, 1L], j = obs[, 2L])
+  li <- which(tapply(d$y, factor(d$i, levels = seq_len(n)), sum) > 0)
+  lj <- which(tapply(d$y, factor(d$j, levels = seq_len(n)), sum) > 0)
+  d <- d[d$i %in% li & d$j %in% lj, , drop = FALSE]
+  d$i <- factor(d$i, levels = li)
+  d$j <- factor(d$j, levels = lj)
+  g <- stats::glm(y ~ i + j, family = stats::quasipoisson(), data = d,
+                  control = stats::glm.control(epsilon = 1e-12, maxit = 100))
+  fut <- expand.grid(i = li, j = lj)
+  fut <- fut[fut$i + fut$j > n + 1L, , drop = FALSE]
+  prov <- numeric(n)
+  if (nrow(fut) > 0L) {
+    p <- stats::predict(g, newdata = data.frame(i = factor(fut$i, levels = li), j = factor(fut$j, levels = lj)),
+                        type = "response")
+    for (k in seq_len(nrow(fut))) prov[fut$i[k]] <- prov[fut$i[k]] + p[[k]]
+  }
+  list(provision = prov, converge = g$converged)
+}
+t_v1p <- tronquer(tri("V1", "an"), 2L)
+t_j2p <- tronquer(tri("J2", "an"), 3L)
+T3 <- mat(list(c(0, 2, 2), c(4, 6), 3))
+t_t3 <- triangle_matrice(T3, c("a", "b", "c"))
+for (cas in list(list("Taylor-Ashe", t_ta), list("V1 tronqué (sans 2016)", t_v1p), list("J2 tronqué (2020-2024)", t_j2p),
+                 list("T3 (cellule B.2)", t_t3))) {
+  x <- cl(cas[[2L]])
+  g <- recoupement_glm(matrix(as.numeric(cas[[2L]]$cumule), nrow(cas[[2L]]$cumule)))
+  verifier_egal(paste0("glm : ", cas[[1L]], " : convergence atteinte, Chain Ladder déterminé"),
+                list(g$converge, anyNA(x$provision)), list(TRUE, FALSE))
+  verifier_mixte(paste0("glm : ", cas[[1L]], " : provisions par survenance du glm égales à Chain Ladder E1"),
+                 g$provision, unname(x$provision))
+  verifier_mixte(paste0("glm : ", cas[[1L]], " : provision totale (somme commune des provisions du glm)"),
+                 ns$somme_montants(g$provision)$montant, x$provision_totale)
+}
+verifier_egal("glm : J2 tronqué, E1 : provision 2024 = 2 (E2 donnerait 0) ; T3 : provisions 0, 0, 3 (E2 donnerait 1,5)",
+              list(unname(cl(t_j2p)$provision), unname(cl(t_t3)$provision)), list(c(0, 0, 0, 0, 2), c(0, 0, 3)))
+
+section("triangle, partie B : critère 3, cas dégénérés et motifs (§ B.2, § B.4, § B.5, § B.10, P4 à P8)")
+
+x <- cl(tri("V1", "an"))
+verifier_egal("P4, V1 (2025-12-31) : 2016 ultime 0 (diagonale_nulle) ; 2017 à 2025 facteur_non_defini (8-9) ; total provision_non_determinee ; σ²_7 variance_non_definie (m = 1) ; total de l'écart-type ecart_type_non_determine",
+              list(motifs_cl(x), x$signalements$signalement, x$signalements$elements, unname(x$ultimes[1L]),
+                   unname(is.na(x$ultimes[-1L])), x$provision_totale),
+              list(c("somme_colonne_nulle | facteurs_retenus | colonne | 8-9", "somme_colonne_nulle | sigma2 | colonne | 8-9",
+                     paste0("facteur_non_defini | ", c("ultimes", "provision", "ecart_type"), " | survenance | ",
+                            paste(2017:2025, collapse = ";")),
+                     paste0("provision_non_determinee | provision_totale | survenance | ", paste(2017:2025, collapse = ";")),
+                     "variance_non_definie | sigma2 | colonne | 7-8",
+                     paste0("ecart_type_non_determine | ecart_type_total | survenance | ", paste(2017:2025, collapse = ";"))),
+                   c("diagonale_nulle", "facteur_sur_une_survenance"), c("2016", "7-8"), 0, rep(TRUE, 9L), NA_real_))
+verifier_mixte("P4, V1 : f_0 = 25/23, f_1 à f_7 = 1 ; σ²_0 = 0,0942028985507247, σ²_1 à σ²_6 = 0 (§ B.5)",
+               c(x$facteurs_retenus[1:8], x$sigma2[1:7]), c(25 / 23, rep(1, 7L), 0.0942028985507247, rep(0, 6L)))
+verifier_egal("P4, V1 : base des facteurs (S_d, m_d, c_d) ; f_8 et σ²_8 NA (jamais NaN, Inf ni 1 d'office)",
+              list(x$base_facteurs$somme, x$base_facteurs$positives, x$base_facteurs$nulles_puis_positives,
+                   unname(x$facteurs_retenus[9L]), unname(x$sigma2[8:9]), any(is.nan(unlist(x[c("facteurs_retenus", "sigma2", "ultimes")])))),
+              list(c(23, 20, 17, 14, 9, 6, 2, 1, 0), c(8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L, 0L), rep(0L, 9L), NA_real_,
+                   c(NA_real_, NA_real_), FALSE))
+x <- cl(t_v1p)
+verifier_mixte("P5, V1 sans 2016, queue (1, 0, 0) : provisions (2025 = 0,434782608695652, autres 0), écarts-types (2025 = 0,757237708847138)",
+               c(x$provision, x$ecart_type), c(rep(0, 8L), 0.434782608695652, rep(0, 8L), 0.757237708847138))
+verifier_mixte("P5, V1 sans 2016 : σ²_7 extrapolé à 0 (convention de § B.1 : σ²_5 = 0) ; total et écart-type total",
+               c(x$sigma2[8L], x$provision_totale, x$ecart_type_total), c(0, 0.434782608695652, 0.757237708847138))
+verifier_egal("P5, V1 sans 2016 : origine extrapole du dernier σ², aucun motif",
+              list(unname(x$origine_sigma2[8L]), nrow(x$motifs)), list("extrapole", 0L))
+x <- cl(tronquer(tri("V2", "an"), 2L))
+verifier_mixte("P5, V2 sans 2016 : provision totale 0,555555555555555, écart-type total 0,806672278319426",
+               c(x$provision_totale, x$ecart_type_total), c(0.555555555555555, 0.806672278319426))
+x <- cl(tk("A3", "an"))
+verifier_egal("P6, K à 2025-12-31 : f_0 = 2, f_1 = 1 (E1) ; 2-3 à 7-8 somme_colonne_nulle ; 2023 et 2024 facteur_non_defini ; cellule (2023, 0-1) hypothese_mack_contredite (σ²_0, écarts-types et total) ; σ²_1 variance_non_definie",
+              list(unname(x$facteurs_retenus), motifs_cl(x)),
+              list(c(2, 1, rep(NA_real_, 6L)),
+                   c("somme_colonne_nulle | facteurs_retenus | colonne | 2-3;3-4;4-5;5-6;6-7;7-8",
+                     "somme_colonne_nulle | sigma2 | colonne | 2-3;3-4;4-5;5-6;6-7;7-8",
+                     "facteur_non_defini | ultimes | survenance | 2023;2024", "facteur_non_defini | provision | survenance | 2023;2024",
+                     "provision_non_determinee | provision_totale | survenance | 2023;2024",
+                     "hypothese_mack_contredite | sigma2 | cellule | 2023/0-1",
+                     "hypothese_mack_contredite | ecart_type | cellule | 2023/0-1",
+                     "hypothese_mack_contredite | ecart_type_total | cellule | 2023/0-1",
+                     "variance_non_definie | sigma2 | colonne | 1-2")))
+verifier_egal("P6, K à 2025-12-31 : écarts-types de toutes les survenances (diagonales nulles comprises) et total NA (§ B.2, (ii))",
+              list(unname(x$ecart_type), x$ecart_type_total), list(rep(NA_real_, 9L), NA_real_))
+x <- cl(tk("A1", "an"))
+verifier_egal("P6, K à 2024-12-31 : tous les facteurs non définis (somme_colonne_nulle ; ligne 2023 = 0 3, S_0 = 0)",
+              list(unname(x$facteurs_retenus), x$motifs$motif[1:2], x$motifs$elements[1L]),
+              list(rep(NA_real_, 7L), c("somme_colonne_nulle", "somme_colonne_nulle"), "0-1;1-2;2-3;3-4;4-5;5-6;6-7"))
+for (cas in list(list("K à 2025-01-01", tk("A2", "an")), list("C2", tri("C2", "an")), list("C4 (trimestriel)", tri("C4", "trimestre")))) {
+  x <- cl(cas[[2L]])
+  d <- diag_tri(cas[[2L]])
+  verifier_egal(paste0("P6, diagonale partielle (§ B.4, M894) : ", cas[[1L]], " : Chain Ladder, résidus et deux tests rendent diagonale_partielle, sans calcul ; facteurs individuels rendus"),
+                list(motifs_cl(x), all(is.na(unlist(x[c("facteurs_retenus", "ultimes", "provision", "ecart_type")]))),
+                     x$provision_totale, nrow(x$signalements), d$diagnostics$motifs$motif, d$diagnostics$motifs$grandeur,
+                     is.null(d$diagnostics$residus$valeurs), is.matrix(d$facteurs_individuels$valeurs)),
+                list("diagonale_partielle | tout | triangle | ", TRUE, NA_real_, 0L, rep("diagonale_partielle", 3L),
+                     c("residus", "correlation", "calendaire"), TRUE, TRUE))
+}
+f_k <- diag_tri(tk("A2", "an"))$facteurs_individuels
+n_k <- nrow(f_k$causes)
+verifier_egal("P6, K à 2025-01-01 : facteurs individuels, cause diagonale_partielle sur les cellules dont le numérateur est sur la dernière diagonale (i + d + 1 = n - 1), et seulement sur elles",
+              list(f_k$causes[cbind(n_k - seq_len(n_k - 1L), seq_len(n_k - 1L))], sum(f_k$causes == "diagonale_partielle"),
+                   f_k$causes["2023", "0-1"], unname(f_k$valeurs["2023", "1-2"]), f_k$statut),
+              list(rep("diagonale_partielle", n_k - 1L), n_k - 1L, "base_nulle_puis_positive", 1, "exact"))
+x <- cl(tronquer(tk("A3", "an"), 7L))
+verifier_egal("P6, K tronqué en tête (3 x 3) : provisions 0, 0, 0 ; écart-type hypothese_mack_contredite",
+              list(unname(x$provision), x$provision_totale, unname(x$ecart_type), x$motifs$motif[x$motifs$grandeur == "ecart_type"]),
+              list(c(0, 0, 0), 0, rep(NA_real_, 3L), "hypothese_mack_contredite"))
+x <- cl(t_j2p)
+verifier_egal("P7, J2 tronqué (2020-2024), E1 : f_0 = 3, provision 2024 = 2, total 2 ; écart-type hypothese_mack_contredite ; signalement facteur_sur_une_survenance (S_0 = 1)",
+              list(unname(x$facteurs_retenus[1L]), x$base_facteurs$somme[1L], unname(x$provision), x$provision_totale,
+                   x$motifs$motif, x$signalements$signalement, x$signalements$elements),
+              list(3, 1, c(0, 0, 0, 0, 2), 2, rep("hypothese_mack_contredite", 3L), c("diagonale_nulle", "facteur_sur_une_survenance"),
+                   c("2022;2023", "0-1;3-4")))
+x <- cl(tri("J1", "an"))
+verifier_egal("J1 (§ B.5) : 5-6 et 6-7 non définis ; 2020, 2021, 2024 facteur_non_defini ; diagonale_nulle 2018, 2019, 2022, 2023, 2025 ; cellule (2020, 0-1) ; f_0 = 2 (S_0 = 2, m_0 = 2) ; 4-5 variance_non_definie (m = 1)",
+              list(x$motifs$elements[1L], x$motifs$elements[3L], x$signalements$elements[1L], x$motifs$elements[x$motifs$motif == "hypothese_mack_contredite"][1L],
+                   unname(x$facteurs_retenus[1L]), x$base_facteurs$somme[1L], x$base_facteurs$positives[1L],
+                   x$motifs$elements[x$motifs$motif == "variance_non_definie"]),
+              list("5-6;6-7", "2020;2021;2024", "2018;2019;2022;2023;2025", "2020/0-1", 2, 2, 2L, "4-5"))
+x <- cl(tri("C1", "an"))
+verifier_egal("C1 (§ B.5) : 1-2 à 7-8 non définis ; 2024 facteur_non_defini ; 8 lignes à diagonale nulle ; f_0 = 1 (m_0 = 1)",
+              list(x$motifs$elements[1L], x$motifs$elements[3L], length(strsplit(x$signalements$elements[1L], ";")[[1L]]),
+                   unname(x$facteurs_retenus[1L]), x$base_facteurs$positives[1L]),
+              list("1-2;2-3;3-4;4-5;5-6;6-7;7-8", "2024", 8L, 1, 1L))
+x <- cl(tronquer(tri("C1", "an"), 8L))
+verifier_egal("C1 tronqué (2 x 2) : écarts-types 0 bien que extrapolation_impossible s'applique à σ²_0 (règle de lecture, § B.5)",
+              list(unname(x$ecart_type), x$ecart_type_total, motifs_cl(x)), list(c(0, 0), 0, "extrapolation_impossible | sigma2 | colonne | 0-1"))
+verifier_egal("P8, T3 : provisions 0, 0, 3 (E1) ; f_0 = 2 ; écart-type hypothese_mack_contredite ; σ²_1 extrapolation_impossible (n < 4)",
+              list(unname(cl(t_t3)$provision), unname(cl(t_t3)$facteurs_retenus[1L]), motifs_cl(cl(t_t3))),
+              list(c(0, 0, 3), 2, c("hypothese_mack_contredite | sigma2 | cellule | a/0-1", "hypothese_mack_contredite | ecart_type | cellule | a/0-1",
+                                    "hypothese_mack_contredite | ecart_type_total | cellule | a/0-1",
+                                    "extrapolation_impossible | sigma2 | colonne | 1-2")))
+# variance_non_definie et extrapolation_impossible lus par une survenance (motifs 8 et 9) ;
+# écart-type total ecart_type_non_determine (motif 10)
+x <- cl(triangle_matrice(mat(list(c(1, 2, 3, 3), c(0, 0, 0), c(1, 2), 1)), c("a", "b", "c", "d")))
+verifier_egal("motifs 8 et 10 : 4 x 4, σ²_1 sur une seule ligne positive (m = 1, d = 1 <= n - 3) lu par c et d : variance_non_definie (σ² et écarts-types), total ecart_type_non_determine ; σ²_2 extrapolation_impossible (σ²_1 non estimé), lu par aucune survenance à Ĉ > 0 ; σ²_0 estimé, nul",
+              list(motifs_cl(x), unname(x$sigma2[1L]), unname(x$origine_sigma2), unname(x$ecart_type[1:2])),
+              list(c("variance_non_definie | sigma2 | colonne | 1-2", "variance_non_definie | ecart_type | survenance | c;d",
+                     "extrapolation_impossible | sigma2 | colonne | 2-3",
+                     "ecart_type_non_determine | ecart_type_total | survenance | c;d"),
+                   0, c("estime", "non_defini", "non_defini"), c(0, 0)))
+x <- cl(triangle_matrice(mat(list(c(2, 4), 3)), c("a", "b")))
+verifier_egal("n = 2 : σ²_0 extrapolation_impossible (n < 4), lu par b ; a entièrement développée, écart-type 0",
+              list(unname(x$ecart_type), unname(x$provision), motifs_cl(x)),
+              list(c(0, NA_real_), c(0, 3), c("extrapolation_impossible | sigma2 | colonne | 0-1",
+                                               "extrapolation_impossible | ecart_type | survenance | b",
+                                               "ecart_type_non_determine | ecart_type_total | survenance | b")))
+q_t <- list(facteur = 1.1, ecart_type_estimation = 0.05, sigma = 0.3)
+x <- cl(triangle_matrice(matrix(7, 1L, 1L), "a"), q_t)
+verifier_mixte("n = 1 (§ B.5) : ultime = C x f_ult = 7,7 ; erreur des seuls termes de queue (√(7 x 0,09 + 49 x 0,0025))",
+               c(x$ultimes, x$provision, x$ecart_type, x$ecart_type_total), c(7.7, 0.7, sqrt(7 * 0.09 + 49 * 0.0025), sqrt(7 * 0.09 + 49 * 0.0025)))
+verifier_egal("n = 1 : aucun facteur, aucun motif ; diagnostics : diagnostic_triangle_trop_court (corrélation et calendaire)",
+              list(length(x$facteurs_retenus), nrow(x$motifs), diag_tri(triangle_matrice(matrix(7, 1L, 1L), "a"))$diagnostics$motifs$motif),
+              list(0L, 0L, rep("diagnostic_triangle_trop_court", 2L)))
+# montant_non_fini (motif 6) : cumulés réels proches du plus grand double, queue 8 : chaque
+# provision (7e307, 7e307, 1,5e308) est finie, leur somme commune ne l'est pas ; la cellule B.2
+# (a, 0-1) rend l'écart-type non déterminé sans calcul (Ĉ² déborderait)
+t_grand <- triangle_matrice(mat(list(c(0, 1, 1), c(1, 1), 1)), c("a", "b", "c"))
+t_grand$cumule <- mat(list(c(0, 1e307, 1e307), c(1e307, 1e307), 1e307))
+x <- cl(t_grand, list(facteur = 8, ecart_type_estimation = 0, sigma = 0))
+verifier_egal("montant_non_fini (motif 6) : provisions finies (7e307, 7e307, 1,5e308), somme commune non finie : provision totale NA, motif montant_non_fini",
+              list(all(is.finite(x$provision)), x$provision_totale, motifs_cl(x)[1L]),
+              list(TRUE, NA_real_, "montant_non_fini | provision_totale | triangle | "))
+# débordement de la projection et de l'erreur (motif 6, § B.5, erratum 1.1.4, M923) : triangle
+# de nombres valide de n périodes, ligne i (à partir de 1) à 1 jusqu'à la colonne n - i, puis
+# 1e5 sur la diagonale (cas d'actuary-approfondi) ; décomptes mesurés par le package le
+# 29/11/2026 (plus petits n : écart-type en motif 6 dès n = 41, ultime en motif 6 dès n = 90)
+tri_deborde <- function(n) {
+  C <- matrix(NA_real_, n, n)
+  for (i in seq_len(n)) {
+    k <- n + 1L - i
+    C[i, seq_len(k)] <- 1
+    C[i, k] <- if (k > 1L) 1e5 else 1
+  }
+  triangle_matrice(C, sprintf("s%03d", seq_len(n)))
+}
+elements_motif <- function(x, motif, grandeur) {
+  e <- x$motifs$elements[x$motifs$motif == motif & x$motifs$grandeur == grandeur]
+  if (length(e) == 0L) character(0) else strsplit(e, ";", fixed = TRUE)[[1L]]
+}
+jamais_nan_inf <- function(x) {
+  v <- unlist(x[c("facteurs_retenus", "sigma2", "ultimes", "provision", "ecart_type", "ecart_type_processus", "ecart_type_estimation",
+                  "provision_totale", "ecart_type_total", "ecart_type_total_processus", "ecart_type_total_estimation")])
+  !any(is.nan(v) | is.infinite(v))
+}
+x <- cl(tri_deborde(60L))
+verifier_egal("débordement, n = 60 : aucune erreur ; facteurs et σ² finis ; ultimes finis ; écart-type en montant_non_fini (P ou E non fini) pour 21 survenances (s040 à s060), parts NA ; écart-type total ecart_type_non_determine (ces 21) ; jamais NaN ni Inf",
+              list(all(is.finite(x$facteurs_retenus)), all(is.finite(x$sigma2)), all(is.finite(x$ultimes)), is.finite(x$provision_totale),
+                   motifs_cl(x)[1L], elements_motif(x, "montant_non_fini", "ecart_type"),
+                   all(is.na(x$ecart_type_processus[40:60])), elements_motif(x, "ecart_type_non_determine", "ecart_type_total"),
+                   x$motifs$motif, jamais_nan_inf(x)),
+              list(TRUE, TRUE, TRUE, TRUE, paste0("montant_non_fini | ecart_type | survenance | ", paste(sprintf("s%03d", 40:60), collapse = ";")),
+                   sprintf("s%03d", 40:60), TRUE, sprintf("s%03d", 40:60), c("montant_non_fini", "ecart_type_non_determine"), TRUE))
+x <- cl(tri_deborde(120L))
+verifier_egal("débordement, n = 120 : Ĉ non fini pour 32 survenances (s089 à s120) : ultime, provision et écart-type en montant_non_fini ; provision totale montant_non_fini (portée survenance) ; écart-type en motif 6 pour 81 survenances ; total ecart_type_non_determine ; jamais NaN ni Inf",
+              list(elements_motif(x, "montant_non_fini", "ultimes"), elements_motif(x, "montant_non_fini", "provision"),
+                   elements_motif(x, "montant_non_fini", "provision_totale"), length(elements_motif(x, "montant_non_fini", "ecart_type")),
+                   all(is.na(x$ultimes[89:120])), all(is.finite(x$ultimes[1:88])), x$provision_totale,
+                   x$motifs$motif[x$motifs$grandeur == "ecart_type_total"], jamais_nan_inf(x)),
+              list(sprintf("s%03d", 89:120), sprintf("s%03d", 89:120), sprintf("s%03d", 89:120), 81L, TRUE, TRUE, NA_real_,
+                   "ecart_type_non_determine", TRUE))
+# débordement du seul total de l'écart-type (motif 6, portée triangle ; constat M1 de l'audit de la
+# reprise, M929) : 5 x 5, cumulés à 1e154, queue (1 ; 1,2 ; 0) : chaque écart-type vaut 1,2e154
+# (fini), TE = (5e154)² x 1,44 ne l'est pas
+t_et <- triangle_matrice(mat(list(rep(1, 5), rep(1, 4), rep(1, 3), rep(1, 2), 1)), sprintf("s%d", 1:5))
+t_et$cumule <- mat(list(rep(1e154, 5), rep(1e154, 4), rep(1e154, 3), rep(1e154, 2), 1e154))
+x <- cl(t_et, list(facteur = 1, ecart_type_estimation = 1.2, sigma = 0))
+verifier_egal("montant_non_fini (motif 6) de l'écart-type total : écarts-types de survenance finis (1,2e154), total NA, seul motif montant_non_fini portée triangle ; jamais NaN ni Inf",
+              list(all(is.finite(x$ecart_type)), x$ecart_type_total, motifs_cl(x), jamais_nan_inf(x)),
+              list(TRUE, NA_real_, "montant_non_fini | ecart_type_total | triangle | ", TRUE))
+# triangle non déterminé (motif 1)
+x <- cl(t_nd)
+d <- diag_tri(t_nd)
+verifier_egal("triangle non_determine (motif 1, D03g de DOK1) : Chain Ladder et diagnostics rendent triangle_non_determine, sans calcul",
+              list(motifs_cl(x), all(is.na(x$ultimes)), length(x$ultimes), x$provision_totale, d$diagnostics$motifs$motif,
+                   is.null(d$facteurs_individuels$valeurs)),
+              list("triangle_non_determine | tout | triangle | ", TRUE, 10L, NA_real_, "triangle_non_determine", TRUE))
+# préconditions : erreurs internes
+erreur_interne <- function(f) tryCatch({ f(); "aucune erreur" }, error = function(e) startsWith(conditionMessage(e), "erreur interne de provie"))
+verifier_egal("queue obligatoire (§ B.3) : argument sans valeur par défaut, son absence est une erreur",
+              list(identical(formals(ns$chain_ladder)$queue, quote(expr = )),
+                   tryCatch({ ns$chain_ladder(t_raa); FALSE }, error = function(e) TRUE)),
+              list(TRUE, TRUE))
+verifier_egal("queue contrainte (§ B.3) : incomplète, facteur 0, écart-type d'estimation négatif, non fini, sigma négatif, liste sans noms ; objet d'une autre classe ; cumul négatif : erreurs internes",
+              vapply(list(function() ns$chain_ladder(t_raa, list(facteur = 1, sigma = 0)),
+                          function() ns$chain_ladder(t_raa, list(facteur = 0, ecart_type_estimation = 0, sigma = 0)),
+                          function() ns$chain_ladder(t_raa, list(facteur = 1, ecart_type_estimation = -0.1, sigma = 0)),
+                          function() ns$chain_ladder(t_raa, list(facteur = Inf, ecart_type_estimation = 0, sigma = 0)),
+                          function() ns$chain_ladder(t_raa, list(facteur = 1, ecart_type_estimation = 0, sigma = -0.1)),
+                          function() ns$chain_ladder(t_raa, list(1, 0, 0)),
+                          function() ns$chain_ladder(unclass(t_raa), q1),
+                          function() ns$diagnostiquer_triangle(unclass(t_raa)),
+                          function() ns$chain_ladder(triangle_matrice(mat(list(c(1, -1), 1)), c("a", "b")), q1)),
+                     function(f) isTRUE(erreur_interne(f)), NA),
+              rep(TRUE, 9L))
+
+section("triangle, partie B : critère 4, facteur de queue (§ B.3)")
+
+x <- cl(t_v1p, list(facteur = 1.02, ecart_type_estimation = 0.01, sigma = 0.2))
+verifier_mixte("P5, V1 sans 2016, queue (1,02 ; 0,01 ; 0,2) : ultimes 1,02 ; 1,02 ; 4,08 ; 3,06 ; 5,1 ; 3,06 ; 3,06 ; 5,1 ; 5,54347826086957",
+               x$ultimes, c(1.02, 1.02, 4.08, 3.06, 5.1, 3.06, 3.06, 5.1, 5.54347826086957))
+verifier_mixte("P5, V1 sans 2016, queue : écarts-types par survenance et total 1,380794544014 ; provision totale 1,04347826086956",
+               c(x$ecart_type, x$ecart_type_total, x$provision_totale),
+               c(0.200249843945008, 0.200249843945008, 0.401995024844836, 0.347706773014274, 0.45, 0.347706773014274,
+                 0.347706773014274, 0.45, 0.903836080124792, 1.380794544014, 1.04347826086956))
+verifier_mixte("queue, effet en dur : V1 sans 2016, survenance 2017 entièrement développée, ultime 1,02, provision 0,02",
+               c(x$ultimes[1L], x$provision[1L]), c(1.02, 0.02))
+x0 <- cl(t_raa)
+xq <- cl(t_raa, list(facteur = 1.03, ecart_type_estimation = 0, sigma = 0))
+verifier_egal("exclusion déclarée de l'incertitude de la queue (s_ult = σ_ult = 0) : ultimes et écarts-types de Mack (1993) multipliés par f_ult (RAA, 1,03, à 1e-12 relatif) ; queue (1, 0, 0) : Mack (1993) ; statut de la queue jugement_expert",
+              list(max(abs(xq$ultimes / (x0$ultimes * 1.03) - 1)) < 1e-12, max(abs(xq$ecart_type[-1L] / (x0$ecart_type[-1L] * 1.03) - 1)) < 1e-12,
+                   xq$queue, xq$statuts[["queue"]]),
+              list(TRUE, TRUE, list(facteur = 1.03, ecart_type_estimation = 0, sigma = 0), "jugement_expert"))
+
+section("triangle, partie B : critère 5, somme commune et survenance entièrement développée (§ B.1, § B.3)")
+
+for (cas in list(list("RAA", t_raa, q1), list("Mortgage avec queue", t_mo, q_mo), list("V1 sans 2016 avec queue", t_v1p, list(facteur = 1.02, ecart_type_estimation = 0.01, sigma = 0.2)),
+                 list("Taylor-Ashe", t_ta, q1))) {
+  x <- cl(cas[[2L]], cas[[3L]])
+  n <- nrow(cas[[2L]]$cumule)
+  verifier_egal(paste0(cas[[1L]], " : provision totale identical() à somme_montants() des provisions par survenance ; première survenance : ultime identical() à la dernière diagonale x f_ult"),
+                list(x$provision_totale, unname(x$ultimes[1L])),
+                list(ns$somme_montants(x$provision)$montant, as.numeric(cas[[2L]]$cumule[1L, n]) * cas[[3L]]$facteur))
+}
+verifier_egal("Mortgage, ligne 1 entièrement développée : ultime = 1 950 105 x 1,05 (identical())",
+              unname(cl(t_mo, q_mo)$ultimes[1L]), 1950105 * 1.05)
+
+section("triangle, partie B : diagnostics (§ B.6) et statuts (§ B.8)")
+
+d <- diag_tri(t_raa)
+f_ind <- d$facteurs_individuels$valeurs
+verifier_egal("facteurs individuels (RAA) : F[i, d] = C[i, d + 1] / C[i, d] sur les cellules observées, NA au-delà ; causes observe / non_observe",
+              list(unname(f_ind[!is.na(f_ind)]), sum(d$facteurs_individuels$causes == "observe"), sum(d$facteurs_individuels$causes == "non_observe"),
+                   dimnames(f_ind)),
+              list(unlist(lapply(1:9, function(k) RAA[seq_len(10L - k), k + 1L] / RAA[seq_len(10L - k), k])), 45L, 45L,
+                   list(survenance = as.character(1981:1990), facteur = ns$.libelles_facteurs(10L))))
+x <- cl(t_raa)
+r_att <- unlist(lapply(1:9, function(k) {
+  i <- seq_len(10L - k)
+  (RAA[i, k + 1L] - x$facteurs_retenus[[k]] * RAA[i, k]) / sqrt(RAA[i, k])
+}))
+std_8 <- d$diagnostics$residus$standardises[, 1:8]
+verifier_egal("résidus (RAA, Mack 1994, p. 125) : (C[i, d + 1] - f_d C[i, d]) / √C[i, d] ; standardisés r / σ_d sur les colonnes 1 à 8 (σ² estimé et > 0), à 1e-12",
+              list(max(abs(d$diagnostics$residus$valeurs[!is.na(d$diagnostics$residus$valeurs)] - r_att)) < 1e-12,
+                   max(abs(std_8[!is.na(std_8)] - (r_att / sqrt(rep(x$sigma2, 9:1)))[1:44])) < 1e-12,
+                   d$diagnostics$residus$statut, d$diagnostics$correlation$statut, d$diagnostics$calendaire$statut),
+              list(TRUE, TRUE, "exact", "asymptotique", "asymptotique"))
+verifier_egal("résidus (RAA, M915) : colonne 8-9 (σ² extrapolé) : résidu standardisé NA, cause variance_extrapolee, résidu brut 0 (1981)",
+              list(unname(d$diagnostics$residus$standardises["1981", "8-9"]), unname(d$diagnostics$residus$causes["1981", "8-9"]),
+                   unname(d$diagnostics$residus$valeurs["1981", "8-9"])),
+              list(NA_real_, "variance_extrapolee", 0))
+d <- diag_tri(t_v1p)
+verifier_egal("résidus (V1 sans 2016) : causes variance_nulle là où σ²_d estimé = 0 (colonnes 2 à 7), variance_extrapolee en 7-8 (σ² extrapolé à 0, prioritaire, M915) ; résidu brut rendu, standardisé NA ; observe en colonne 0-1",
+              list(unique(d$diagnostics$residus$causes[, "0-1"][d$facteurs_individuels$causes[, "0-1"] == "observe"]),
+                   unique(as.vector(d$diagnostics$residus$causes[, 2:7][d$facteurs_individuels$causes[, 2:7] == "observe"])),
+                   unname(d$diagnostics$residus$causes[d$facteurs_individuels$causes[, "7-8"] == "observe", "7-8"]),
+                   all(is.na(d$diagnostics$residus$standardises[, 2:8])), all(d$diagnostics$residus$valeurs[, 2:8] == 0, na.rm = TRUE)),
+              list("observe", "variance_nulle", "variance_extrapolee", TRUE, TRUE))
+d <- diag_tri(tk("A3", "an"))
+verifier_egal("K à 2025-12-31 : cellule (2023, 0-1) rendue comme diagnostic (cause base_nulle_puis_positive, § B.2 (iii)) ; résidus de la colonne 0-1 variance_non_definie (σ²_0 non défini) ; corrélation aucune_paire_informative, calendaire aucune_diagonale_informative",
+              list(d$facteurs_individuels$causes["2023", "0-1"], unname(d$diagnostics$residus$causes["2024", "0-1"]),
+                   d$diagnostics$motifs$motif, d$diagnostics$correlation$T),
+              list("base_nulle_puis_positive", "variance_non_definie", c("aucune_paire_informative", "aucune_diagonale_informative"), NA_real_))
+verifier_egal("diagnostics des triangles annuels V1, V2, K, J1, C1 : aucune_paire_informative et aucune_diagonale_informative (§ B.6)",
+              lapply(list(tri("V1", "an"), tri("V2", "an"), tk("A3", "an"), tri("J1", "an"), tri("C1", "an")),
+                     function(t1) diag_tri(t1)$diagnostics$motifs$motif),
+              rep(list(c("aucune_paire_informative", "aucune_diagonale_informative")), 5L))
+d_t <- diag_tri(tri("V1", "trimestre"))$diagnostics
+d_m <- diag_tri(tri("V1", "mois"))$diagnostics
+verifier_mixte("V1 trimestriel et mensuel : T = 0,53748384988657 (Var = 1/15) et T = -0,0454545454545455 (Var = 1/22) (§ B.6)",
+               c(d_t$correlation$T, d_t$correlation$variance, d_m$correlation$T, d_m$correlation$variance),
+               c(0.53748384988657, 1 / 15, -0.0454545454545455, 1 / 22))
+verifier_egal("V1 trimestriel et mensuel : calendaire aucune_diagonale_informative",
+              list(d_t$motifs$motif, d_m$motifs$motif), list("aucune_diagonale_informative", "aucune_diagonale_informative"))
+# décomptes du § B.5 en trimestriel et en mensuel (V1)
+decompte_b5 <- function(t1) {
+  x <- cl(t1)
+  n <- length(t1$survenance)
+  fs <- ns$.facteurs_sigma2_triangle(matrix(as.numeric(t1$cumule), n, n))
+  list(n = n, f_nd = unname(which(is.na(x$facteurs_retenus))) - 1L, b2 = if (length(fs$cellules_b2)) nrow(fs$cellules_b2) else 0L,
+       col_b2 = unique(fs$cellules_b2[, 2L]) - 1L, var_nd = which(fs$motif_sigma2 %in% "variance_non_definie") - 1L,
+       surv4 = sum(is.na(x$ultimes)), diag0 = sum(x$ultimes %in% 0))
+}
+verifier_egal("§ B.5, V1 trimestriel : n 40 ; facteurs non définis d = 35 à 38 ; 5 cellules B.2 (colonne 0-1) ; variances intérieures non définies d = 30 à 34 ; 23 survenances en facteur_non_defini ; 17 diagonales nulles",
+              decompte_b5(tri("V1", "trimestre")), list(n = 40L, f_nd = 35:38, b2 = 5L, col_b2 = 0L, var_nd = 30:34, surv4 = 23L, diag0 = 17L))
+verifier_egal("§ B.5, V1 mensuel : n 120 ; facteurs non définis d = 107 à 118 ; 19 cellules B.2 (colonnes d = 0, 1, 5) ; 15 variances intérieures non définies ; 26 survenances en facteur_non_defini ; 94 diagonales nulles",
+              decompte_b5(tri("V1", "mois")), list(n = 120L, f_nd = 107:118, b2 = 19L, col_b2 = c(0L, 1L, 5L), var_nd = 92:106, surv4 = 26L, diag0 = 94L))
+verifier_egal("statuts (§ B.8, M896) : fixés par la spécification, identiques quel que soit le triangle (RAA, V1, K non déterminé) ; écart-type qualifié « approximation sous le modèle de Mack »",
+              list(cl(t_raa)$statuts, cl(tri("V1", "an"))$statuts, cl(t_nd)$statuts, cl(t_raa)$qualification_ecart_type),
+              c(rep(list(c(facteurs_retenus = "exact", base_facteurs = "exact", sigma2 = "exact", sigma2_extrapole = "jugement_expert",
+                           ultimes = "exact", provision = "exact", provision_totale = "exact", queue = "jugement_expert",
+                           ecart_type = "approximation_numerique", ecart_type_total = "approximation_numerique")), 3L),
+                list("approximation sous le mod\u00e8le de Mack")))
+t1 <- tk("A3", "an")
+a1 <- ns$chain_ladder(t1, q1)
+b1 <- ns$diagnostiquer_triangle(t1)
+autres <- setdiff(names(t1), c("facteurs_individuels", "diagnostics"))
+verifier_egal("fonctions pures : chain_ladder() n'ajoute que methodes, diagnostiquer_triangle() ne remplit que facteurs_individuels et diagnostics ; chain_ladder() ne dépend pas des diagnostics",
+              list(setdiff(names(a1), names(t1)), identical(unclass(a1)[names(t1)], unclass(t1)), identical(names(b1), names(t1)),
+                   identical(unclass(b1)[autres], unclass(t1)[autres]), identical(ns$chain_ladder(b1, q1)$methodes, a1$methodes),
+                   class(a1), class(b1)),
+              list("methodes", TRUE, TRUE, TRUE, TRUE, "triangle_reconstitue", "triangle_reconstitue"))
+
+# C1 : rangs constants (§ B.6) : la paire 0-1 / 1-2 a trois paires, F[., 0-1] = 2, 2, 2 : T_d non défini
+d <- diag_tri(triangle_matrice(mat(list(c(1, 2, 3, 4, 5), c(2, 4, 5, 6), c(3, 6, 8), c(1, 2), 1)), c("a", "b", "c", "d", "e")))$diagnostics
+verifier_egal("corrélation, rangs constants (§ B.6) : 5 x 5, facteurs 0-1 tous égaux à 2 sur les trois paires : T_d de 0-1 / 1-2 NA (m = 3), table rendue",
+              list(identical(d$correlation$paires$T_d[1L], NA_real_), d$correlation$paires$paires[1L], d$correlation$paires$facteurs),
+              list(TRUE, 3L, c("0-1 / 1-2", "1-2 / 2-3")))
+# C2 : bornes du motif diagnostic_triangle_trop_court (n < 4 corrélation, n < 3 calendaire)
+verifier_egal("diagnostic_triangle_trop_court aux bornes (§ B.5, motif 11) : n = 2, corrélation et calendaire ; n = 3, corrélation seule (calendaire : aucune_diagonale_informative) ; n = 4, aucun des deux",
+              lapply(list(mat(list(c(1, 2), 1)), mat(list(c(1, 2, 3), c(1, 2), 1)), mat(list(c(1, 2, 3, 4), c(2, 3, 5), c(1, 3), 2))),
+                     function(C) {
+                       m <- diag_tri(triangle_matrice(C, letters[seq_len(nrow(C))]))$diagnostics$motifs
+                       paste(m$motif, m$grandeur)
+                     }),
+              list(c("diagnostic_triangle_trop_court correlation", "diagnostic_triangle_trop_court calendaire"),
+                   c("diagnostic_triangle_trop_court correlation", "aucune_diagonale_informative calendaire"),
+                   character(0)))
+# C4 : fausses alarmes nominales (§ B.6 : 50 % pour la corrélation, choix de Mack ; 5 % pour le calendaire)
+verifier_egal("fausses alarmes nominales (§ B.6) : 0,5 (corrélation) et 0,05 (calendaire), aussi sous un motif",
+              list(d_raa$correlation$fausse_alarme, d_raa$calendaire$fausse_alarme,
+                   diag_tri(t_nd)$diagnostics$correlation$fausse_alarme, diag_tri(t_nd)$diagnostics$calendaire$fausse_alarme),
+              list(0.5, 0.05, 0.5, 0.05))
+
+section("triangle, partie B : format() et print() étendus au décompte des grandeurs déterminées de methodes (M911, M924)")
+
+ligne_cl <- function(t1) format(ns$chain_ladder(t1, q1))[4L]
+verifier_egal("format() : une ligne par méthode exécutée, décompte des grandeurs déterminées (provisions et écarts-types sur n, totaux, nombre de motifs) ; inchangé sans methodes (K au 2025-12-31 : 7/9, 0/9, 9 motifs ; RAA : 10/10, 10/10, 0 motif ; RAA à diagonale partielle : 0/10, 0/10, 1 motif)",
+              list(format(ns$chain_ladder(t_rec, q1)), format(ns$diagnostiquer_triangle(t_rec)), length(format(t_rec)),
+                   ligne_cl(t_raa), ligne_cl(triangle_matrice(RAA, as.character(1981:1990), fin = FALSE))),
+              list(c(format(t_rec), "  m\u00e9thode chain_ladder : provisions d\u00e9termin\u00e9es 7/9, \u00e9carts-types d\u00e9termin\u00e9s 0/9, provision totale non d\u00e9termin\u00e9e, \u00e9cart-type total non d\u00e9termin\u00e9, 9 motif(s)"),
+                   format(t_rec), 3L,
+                   "  m\u00e9thode chain_ladder : provisions d\u00e9termin\u00e9es 10/10, \u00e9carts-types d\u00e9termin\u00e9s 10/10, provision totale d\u00e9termin\u00e9e, \u00e9cart-type total d\u00e9termin\u00e9, 0 motif(s)",
+                   "  m\u00e9thode chain_ladder : provisions d\u00e9termin\u00e9es 0/10, \u00e9carts-types d\u00e9termin\u00e9s 0/10, provision totale non d\u00e9termin\u00e9e, \u00e9cart-type total non d\u00e9termin\u00e9, 1 motif(s)"))
+verifier_egal("print() : imprime format(x) avec la ligne des méthodes, objet rendu invisible",
+              {
+                t1 <- ns$chain_ladder(t_nd, q1)
+                vis <- NULL
+                s1 <- utils::capture.output(vis <- withVisible(print(t1)))
+                list(s1, identical(vis$value, t1), vis$visible)
+              },
+              list(utils::capture.output(cat(format(ns$chain_ladder(t_nd, q1)), sep = "\n")), TRUE, FALSE))
