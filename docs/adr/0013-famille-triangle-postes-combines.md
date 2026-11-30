@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-30
 ---
 
@@ -10,6 +10,8 @@ date: 2026-11-30
 *Mesures citées : R 4.3.3, `provie` 0.22.0 installé depuis `git archive 1f8afc9` dans le scratchpad de la consultation ; scripts A1 à A4, non versés au dépôt, sorties citées au fil du texte. Les renvois `fichier:ligne` sont lus à `1f8afc9`.*
 
 *Amendé le 30 novembre 2026 par `architect` (fiche de base, routine), sur la branche à `e80a5b6`, d'après les réponses du mainteneur aux cinq questions de l'ADR (Q-A1 à Q-A5), données en session et consignées en **M945 à M949** (`docs/feuille-de-route.md`, § 4.8) : nouvelle sous-section « Questions au mainteneur » ; points 2, 4, 6, 7, 15 et 24 ; constat 4 et options écartées (trois ajouts) ; conséquences (« Ce que l'ADR ne règle pas », écarts, vocabulaire). Le texte de Q-A3 suit l'avis d'`actuary-approfondi` sur Fable (consultation 2/3 de B3b), demandé par le mainteneur. Les autres points sont inchangés. **Statut inchangé : proposé** ; les cinq questions sont tranchées, l'acceptation de l'ADR reste à donner par le mainteneur.*
+
+*Accepté par le mainteneur le 30 novembre 2026, en session, **option (a), sans réserve** (question Q-A0), sur la branche `claude/tardifs-capital-deces` à `f5d54c5` (PR brouillon #257) : décision **M955** (`docs/feuille-de-route.md`, § 4.8). Le texte accepté est celui de l'amendement du même jour (réponses Q-A1 à Q-A5, M945 à M949). Statut porté à `accepted` par `architect` (fiche de base, routine) ; les mentions « proposé » de l'en-tête et de la « Décision » se lisent à la date de leur rédaction. Les points de l'ADR s'appliquent dès l'acceptation : la condition de M941 (acceptation avant le rang 3) est remplie, et #258, #259 et #260 ne dépendent plus de l'ADR que par leur contenu.*
 
 ## Contexte
 
@@ -28,7 +30,7 @@ B3b écrit le premier poste qui lit un triangle, et c'est aussi le premier **pos
 
 ## Décision
 
-Proposée au mainteneur le 30 novembre 2026 (statut `proposed` ; l'acceptation vaut décision M, sous le prochain numéro libre de `docs/feuille-de-route.md`, § 4.8 : **M955** à la date de l'amendement, M945 à M954 ayant été pris le 30 novembre 2026). Les points qui s'écartent de la lettre du plan de branche, d'une issue ou d'un ADR accepté sont marqués **[écart]** et repris en « Conséquences ».
+Proposée au mainteneur le 30 novembre 2026 (statut `proposed` ; l'acceptation vaut décision M, sous le prochain numéro libre de `docs/feuille-de-route.md`, § 4.8 : **M955** à la date de l'amendement, M945 à M954 ayant été pris le 30 novembre 2026). *Accepté le 30 novembre 2026 sous **M955**, option (a), sans réserve.* Les points qui s'écartent de la lettre du plan de branche, d'une issue ou d'un ADR accepté sont marqués **[écart]** et repris en « Conséquences ».
 
 ### Questions au mainteneur (Q-A1 à Q-A5), tranchées le 30 novembre 2026
 
@@ -202,4 +204,4 @@ Les cinq questions portaient sur les écarts de l'ADR. Le mainteneur y a répond
   - la table `.USAGES_POSTES` de l'orchestration (`R/calculer_provisions.R:53`), qui nomme des postes : antérieure au présent ADR. Si le poste des tardifs lit un usage de table, sa ligne s'y ajoute comme celles de B2 ; porter cette table au catalogue reste à instruire.
 - **Vocabulaire** (`CONTEXT.md`, textes proposés au rapport de la consultation, à verser en fin de branche) : « Poste combiné », « Composante » (sens restreint au poste combiné, distinct de l'emploi que proscrit l'entrée « Poste »), « Coût d'un tardif », « Triangle de méthode » ; entrées « Unité de calcul » et « Maille de calcul » à compléter. *Ajout du 30 novembre 2026* (M947) : c̄_i est un **capital moyen** ; la `valeur` de la composante `cout_moyen` est le **coût d'un tardif**. Les deux grandeurs ont des noms de colonnes distincts dans le détail, et l'entrée « Coût d'un tardif » les distingue.
 
-Issues : #258, #259, #260 (forme) ; #251, #256 (préalables du poste) ; PR #257. Décisions : M61, M843, M849, M875, M878, M889, M891, M894, M899 à M905, M909, M940 à M942 ; questions Q-A1 à Q-A5 tranchées : M945 à M949 ; acceptation : à venir.
+Issues : #258, #259, #260 (forme) ; #251, #256 (préalables du poste) ; PR #257. Décisions : M61, M843, M849, M875, M878, M889, M891, M894, M899 à M905, M909, M940 à M942 ; questions Q-A1 à Q-A5 tranchées : M945 à M949 ; acceptation : ~~à venir~~ **M955** (30 novembre 2026, Q-A0 (a), sans réserve).
