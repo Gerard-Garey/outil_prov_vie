@@ -6272,7 +6272,7 @@ Les constantes du module sont citées d'après le code
 \begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
-\code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; source des lignes de \code{lectures.csv} du futur poste. \\
+\code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; source des lignes de \code{lectures.csv} du futur poste, avec, pour une règle sans libellé de segment non déterminé, les colonnes de clé de la maille de calcul, lues dans \code{LECTURES\_SEGMENTATION} (section~\ref{sec:triangle-reconstitution}). \\
 \end{tabular}
 \end{center}
 
@@ -6285,8 +6285,8 @@ Les constantes du module sont citées d'après le code
 reconstitue, à partir de la vue à l'arrêté
 (section~\ref{sec:donnees-etats}), jamais de la base brute, les triangles
 reconstitués d'une grandeur, d'après la spécification de la branche B3,
-partie~A, version~1.1.5 (issue~246\fsp; décisions du mainteneur M881 à
-M889 et M909 à M912). Un triangle se définit une fois, par la garantie, la
+partie~A, version~1.1.7 (issue~246\fsp; décisions du mainteneur M881 à
+M889, M909 à M912 et M933). Un triangle se définit une fois, par la garantie, la
 grandeur, la période, la maille de calcul et l'arrêté. En~v1, la garantie
 admise est \code{deces} et la grandeur \code{nombres}\fsp; la période est
 \code{an}, \code{trimestre} ou \code{mois}\fsp; la maille de calcul est
@@ -6442,8 +6442,16 @@ aucune cellule d'un triangle touché n'est rendue. Une cause arrête
 \begin{itemize}[itemsep=2pt]
 \item refus de portée table de \code{sinistres}, \code{dossiers},
   \code{garanties\_souscrites} ou \code{contrats}, ou refus de portée
-  colonne sur une colonne de \code{LECTURES\_TRIANGLE}~: motif du refus,
-  repris du bilan\fsp;
+  colonne sur une colonne de \code{LECTURES\_TRIANGLE} ou, pour une maille
+  de calcul de règle sans libellé de segment non déterminé
+  (\code{contrat}, \code{nature\_contrat}, \code{ligne\_activite}), sur
+  une colonne de clé de la règle (lignes de
+  \code{LECTURES\_SEGMENTATION} de la règle, de type d'unité
+  \code{dossiers})~: motif du refus, repris du bilan. Les postes de la
+  branche B2 lisent ces colonnes de clé, et leur refus arrête le poste en
+  amont de \code{segments\_vue()}, qui rend la clé brute~: la famille
+  «~triangle~» lit donc elle-même leurs refus (M933). Une maille
+  \code{ensemble}, ou de règle à libellé, ne les lit pas à ce titre\fsp;
 \item \code{garantie\_non\_determinee}~: dossier retenu, non exclu pour
   la famille, dont la garantie souscrite n'est pas retenue à l'arrêté ni
   à couverture exclue (\code{dossiers\_garantie\_invisible()},
@@ -6458,9 +6466,25 @@ aucune cellule d'un triangle touché n'est rendue. Une cause arrête
   \code{dossiers} dont la visibilité à l'arrêté n'est pas déterminée,
   quelle que soit sa garantie~: la vue ne permet pas de savoir s'il s'agit
   d'une unité\fsp;
-\item \code{segment\_inconnu}~: unité de segment \code{NA} sous une règle
-  sans libellé de segment non déterminé (\code{contrat},
-  \code{nature\_contrat}, \code{ligne\_activite})\fsp;
+\item refus de portée ligne sur une colonne de clé d'une règle sans
+  libellé de segment non déterminé, pour une unité possible (unités hors
+  fenêtre comprises)~: motif du refus, un par colonne et par motif, avec le
+  nombre d'unités touchées (M933). La valeur refusée est lue sur la ligne
+  de clé de l'unité~: son contrat (celui que rend
+  \code{segments\_vue()}) pour une colonne de \code{contrats}, la garantie
+  souscrite de son dossier pour une colonne de
+  \code{garanties\_souscrites}\fsp; un refus de la colonne
+  \code{code\_garantie} de \code{garanties\_souscrites}, clé de
+  \code{ligne\_activite}, relève de \code{garantie\_non\_determinee}
+  (ci-dessus). Une valeur de clé refusée ne sert jamais d'étiquette de
+  segment~: le segment de l'unité est inconnu, et la maille est arrêtée
+  sous le motif du refus, non sous \code{segment\_inconnu}\fsp;
+\item \code{segment\_inconnu}~: unité de segment \code{NA}, vide ou
+  blanc, clé que \code{cle\_renseignee()} tient pour non renseignée (point
+  «~Clé vide~» de la section~\ref{sec:donnees-bilan}), sous une règle sans
+  libellé de segment non déterminé (\code{contrat},
+  \code{nature\_contrat}, \code{ligne\_activite}), quand aucune colonne
+  de clé de l'unité n'est refusée\fsp;
 \item \code{fenetre\_vide}.
 \end{itemize}
 
@@ -6529,7 +6553,11 @@ les colonnes lues par la reconstitution~:
 \item \code{contrats}~: \code{id\_contrat}.
 \end{itemize}
 
-Les clés de maille sont dans \code{LECTURES\_SEGMENTATION}. \code{etats\_a\_date()} lit aussi
+Les clés de maille sont dans \code{LECTURES\_SEGMENTATION}, hors de la
+constante (M849)\fsp; pour une règle sans libellé de segment non
+déterminé, leurs refus sont lus (ci-dessus, M933), et les lignes de
+\code{lectures.csv} du futur poste comprendront donc les colonnes de clé
+de la maille de calcul déclarée. \code{etats\_a\_date()} lit aussi
 \code{evenements} et \code{sinistres.date\_instruction} pour l'automate
 des états\fsp; la reconstitution n'en utilise pas les sorties, et ces
 lectures ne figurent pas dans la constante. Ni \code{prestations}, ni
@@ -6569,14 +6597,15 @@ retourné reste \code{NULL}.
 
 Deux fonctions pures calculent sur un objet \code{triangle\_reconstitue},
 sans lire la vue, d'après la spécification de la branche B3, partie~B,
-version~1.1.5 (issue~247\fsp; décisions du mainteneur M890 à M898, M911
-et M915 à M929). \code{chain\_ladder(triangle, queue)} remplit
+version~1.1.7 (issue~247\fsp; décisions du mainteneur M890 à M898, M911,
+M915 à M929, M931 et M934). La fonction \code{chain\_ladder(triangle, queue)} remplit
 \code{methodes\$chain\_ladder}\fsp; \code{diagnostiquer\_triangle(triangle)}
 remplit \code{facteurs\_individuels} et \code{diagnostics}, et ne dépend
 pas du facteur de queue. Leur nom ne porte ni grandeur ni garantie, et
 les facteurs et les $\sigma^2$ ont une seule implémentation, lue par les
 deux fonctions (ADR~0005, point~3~: une méthode a une implémentation).
-Un objet d'une autre classe ou de statut inconnu, ou un cumulé hors du
+Un objet d'une autre classe ou de statut inconnu, un triangle sans
+période de survenance, ou un cumulé hors du
 domaine admis (matrice numérique, \code{NA} exactement au-delà de la
 diagonale, cellules observées finies et positives ou nulles), est une
 erreur interne~: la reconstitution des nombres ne peut pas le produire.
@@ -6702,7 +6731,10 @@ factor is the result of the personal assessment of the future development
 by the actuary~»). Déclarer $s_{\mathrm{ult}} = \sigma_{\mathrm{ult}} = 0$
 exclut, par déclaration, l'incertitude de la queue~: l'écart-type est
 alors celui de Mack (1993) multiplié par $f_{\mathrm{ult}}$, et la queue
-$(1\,;0\,;0)$ redonne exactement Mack (1993).
+$(1\,;0\,;0)$ redonne exactement Mack (1993). La queue est rendue dans
+\code{methodes\$chain\_ladder} sous sa forme canonique, éléments dans
+l'ordre \code{facteur}, \code{ecart\_type\_estimation}, \code{sigma}~:
+l'ordre des noms passé par l'appelant ne change pas l'objet rendu.
 
 \textbf{Écart-type de Mack} (§~B.1\fsp; Mack 1993, théorème~3 et
 corollaire, calculés par la récursion de Mack 1999, p.~363--364 et 366,
@@ -6721,7 +6753,12 @@ processus $\sqrt{P_{\mathrm{ult}}}$, sa part estimation
 $\sqrt{E_{\mathrm{ult}}}$ (Mack 1993, p.~217~: l'erreur quadratique est
 la somme de la variance de processus et de l'erreur d'estimation). La
 récursion ne divise jamais par $\hat C_{i,d}$, qui peut être nul\fsp; un
-terme où $\hat C_{i,d} = 0$ est nul et ne lit pas $\hat\sigma^2_d$. Pour le
+terme où $\hat C_{i,d} = 0$ est nul et ne lit pas $\hat\sigma^2_d$. Un
+terme reporté nul ($P_d$ ou $E_d$, et de même $T^P_d$ ou $T^E_d$
+ci-dessous) reste exactement nul, sans être multiplié par
+$\hat f_d^{\,2}$ ni par $f^2_{\mathrm{ult}}$~: le carré d'un facteur
+fini peut déborder, et $0 \times \infty$ rendrait \code{NaN}\fsp; le
+motif~6 (ci-dessous) ne vient donc jamais d'un terme reporté nul. Pour le
 total, covariances comprises (Mack 1999, p.~366, prolongée à la queue),
 avec $A_d = \{i \ge n-1-d\}$ et $\Sigma_d = \sum_{i \in A_d} \hat C_{i,d}$,
 les parts processus et estimation sont calculées par \textbf{deux
@@ -6808,8 +6845,9 @@ survenance de tête sans unité donnent des facteurs non définis~: le motif
 est strict, sans troncature automatique, et le remède du poste relève de
 la branche B3b (M891).
 
-Un débordement n'est jamais une erreur interne~: un triangle de nombres
-valide peut l'atteindre (M923, M928). La batterie unitaire le montre
+Sur un triangle de nombres, un débordement n'est jamais une erreur
+interne~: un triangle de nombres valide peut l'atteindre (M923, M928),
+et il est rendu sous le motif~6. La batterie unitaire le montre
 (\code{tests/unitaires/triangle.R}) sur le triangle à $n = 60$ périodes
 de survenance dont la ligne de rang $i$ (compté à partir de~1) vaut~1
 dans ses $n - i$ premières cellules et $10^5$ dans sa cellule diagonale,
@@ -6819,6 +6857,10 @@ totale y sont finis, et l'\textbf{écart-type de Mack} est en motif~6
 (\code{montant\_non\_fini}, $P$ ou $E$ non fini) pour 21 périodes de
 survenance, l'écart-type total étant alors en motif~10 (constat mesuré par
 la batterie unitaire sur ce triangle construit).
+Sur un cumulé réel, que le domaine admet pour la future grandeur
+\code{paiements}, un $S_d$, un $\hat f_d$ ou un $\hat\sigma^2_d$ non fini
+reste aujourd'hui une erreur interne\fsp; son traitement déclaré relève
+de la branche B3b (issue~254, M934).
 
 \textbf{Diagnostics} (§~B.6\fsp; M895, M897, M915, M920). Aucun ne rend
 de verdict~: l'outil rend les statistiques et leurs bornes.
