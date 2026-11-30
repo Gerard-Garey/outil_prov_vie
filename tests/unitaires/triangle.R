@@ -563,6 +563,90 @@ verifier_egal("listes fermées et précondition : garantie, grandeur, période, 
                      NA),
               rep(TRUE, 6L))
 
+section("triangle : nature hors unité dans les deux sources de garantie_non_determinee (§ A.6, point 3 ; § A.7, erratum 1.1.8 ; #251)")
+
+# K au 2025-12-31 plus DOK9 : sinistre SIK9 (copie de SIK1 déclarée le 2024-02-01, saisie le
+# 2024-02-02), dossier ouvert le 2024-02-03, sur GSK9 (copie de GSC1, contrat CTC1) de code
+# `code`, de nature `nature` ; `effet` et `college` de GSK9 si donnés. Mesures de la
+# consultation 0b-1 de B3b (spécification, § A.7, « Nature hors unité »).
+k9 <- function(code, nature, effet = NULL, college = NULL, survenance = NULL, b = K, k = "K9") {
+  b <- ajouter_k(b, k, "SIK1", survenance = survenance, declaration = "2024-02-01", saisie = "2024-02-02",
+                 ouverture = "2024-02-03")
+  if (!("GSK9" %in% b$garanties_souscrites$id_garantie_souscrite)) {
+    gs <- b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GSC1", , drop = FALSE]
+    gs$id_garantie_souscrite <- "GSK9"
+    gs$code_garantie <- code
+    if (!is.null(effet)) gs$date_effet <- D(effet)
+    if (!is.null(college)) gs$college <- college
+    b$garanties_souscrites <- rbind(b$garanties_souscrites, gs)
+    rownames(b$garanties_souscrites) <- NULL
+  }
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == paste0("DO", k)] <- "GSK9"
+  b$sinistres$nature_sinistre[b$sinistres$id_sinistre == paste0("SI", k)] <- nature
+  b
+}
+# (la garantie de code refusé rend D07c exigible : convention limite_age déclarée, comme pour M909)
+v_k9 <- function(b, decl = decl_k()) b2_vue(b, D("2025-12-31"), decl, conv_limite)
+motif_gnd <- function(table, colonne, nombre, identifiants) {
+  data.frame(motif = "garantie_non_determinee", table = table, colonne = colonne, segment = NA_character_,
+             nombre = nombre, identifiants = identifiants, stringsAsFactors = FALSE)
+}
+# T1 : code « ArretTravail » refusé (hors_domaine), nature arret_travail lue et non refusée : DOK9
+# n'est une unité pour aucune valeur du code ; résultat identical() à celui de K
+v_t1 <- v_k9(k9("ArretTravail", "arret_travail"))
+verifier_egal("nature hors unité (T1) : GSK9 de code « ArretTravail » (hors_domaine, portée ligne), SIK9 de nature arret_travail : refus du code au bilan ; résultat identical() à celui de K au 2025-12-31 aux trois périodes (10 unités, aucun motif)",
+              list(v_t1$bilan$refus_tables[c("table", "colonne", "motif", "portee", "identifiants")],
+                   lapply(PERIODES, function(p) reconstituer(v_t1, p))),
+              list(data.frame(table = "garanties_souscrites", colonne = "code_garantie", motif = "hors_domaine", portee = "ligne",
+                              identifiants = "GSK9", stringsAsFactors = FALSE),
+                   unname(rk$A3)))
+# T2 : même code refusé, nature refusée (hors_domaine, manquant_obligatoire, chaine_vide) : DOK9
+# reste compté (la valeur refusée ne dit pas qu'il n'est pas une unité), une seule ligne (M951)
+t2 <- lapply(list(hors_domaine = "Arret", manquant_obligatoire = NA_character_, chaine_vide = "  "), function(n) {
+  v <- v_k9(k9("ArretTravail", n))
+  rt <- v$bilan$refus_tables
+  r <- reconstituer(v, "an")
+  list(rt$motif[rt$table == "sinistres" & rt$colonne == "nature_sinistre" & rt$portee == "ligne"], r$motifs,
+       length(r$triangles))
+})
+verifier_egal("nature refusée (T2) : même code refusé, nature de SIK9 « Arret » (hors_domaine), NA (manquant_obligatoire) ou blanche (chaine_vide), refusée en portée ligne : garantie_non_determinee (garanties_souscrites, code_garantie, 1, DOK9), une seule ligne, aucun triangle",
+              unname(t2),
+              lapply(names(t2), function(m) list(m, motif_gnd("garanties_souscrites", "code_garantie", 1L, "DOK9"), 0L)))
+# T3 : même code refusé, nature iad ou deces (unité possible) : DOK9 compté
+t3 <- list(reconstituer(v_k9(k9("ArretTravail", "iad")), "an"),
+           reconstituer(v_k9(k9("ArretTravail", "deces", survenance = "2024-01-20")), "an"))
+verifier_egal("nature d'unité (T3) : même code refusé, nature de SIK9 iad, ou deces (survenance 2024-01-20) : garantie_non_determinee (garanties_souscrites, code_garantie, 1, DOK9), une seule ligne, aucun triangle",
+              lapply(t3, function(r) list(r$motifs, length(r$triangles))),
+              rep(list(list(motif_gnd("garanties_souscrites", "code_garantie", 1L, "DOK9"), 0L)), 2L))
+# T4 : DOK9 (arret_travail) et DOK10 (deces) sur GSK9 de code refusé : seul DOK10 est compté
+b_t4 <- k9("ArretTravail", "deces", survenance = "2024-01-20", b = k9("ArretTravail", "arret_travail"), k = "K10")
+r <- reconstituer(v_k9(b_t4), "an")
+verifier_egal("deux dossiers sur GSK9 de code refusé (T4) : DOK9 (arret_travail) non compté, DOK10 (deces) compté : garantie_non_determinee (garanties_souscrites, code_garantie, 1, DOK10), aucun triangle",
+              list(r$motifs, length(r$triangles)),
+              list(motif_gnd("garanties_souscrites", "code_garantie", 1L, "DOK10"), 0L))
+# T5 : GSK9 de code incapacite, d'effet au 2026-01-01 (invisible à l'arrêté), D10b et D11b
+# conserver, nature arret_travail : DOK9 rendu par dossiers_garantie_invisible(), non compté
+decl_inv <- decl_k(exclusions = c(excl("D10b", "conserver", "conserver"), excl("D11b", "conserver", "conserver")))
+v_t5 <- v_k9(k9("incapacite", "arret_travail", effet = "2026-01-01"), decl_inv)
+r <- reconstituer(v_t5, "an")
+verifier_egal("garantie invisible, nature hors unité (T5) : GSK9 incapacite d'effet au 2026-01-01, D10b et D11b conserver, nature arret_travail : dossiers_garantie_invisible() rend DOK9 ; triangle reconstitué, 10 unités, cumulés de K, aucun motif",
+              list(ns$dossiers_garantie_invisible(v_t5, "triangle"), r$triangles[[ENSEMBLE]]$statut,
+                   nrow(r$triangles[[ENSEMBLE]]$unites), r$triangles[[ENSEMBLE]]$cumule, nrow(r$motifs)),
+              list("DOK9", "reconstitue", 10L, tk("A3", "an")$cumule, 0L))
+# T6 : même garantie invisible, nature refusée ; garantie invisible de code deces (collège cadres),
+# nature deces (survenance 2024-01-20, hors du doublon D01b de SIK1) : DOK9 compté (source dossiers)
+t6 <- list(reconstituer(v_k9(k9("incapacite", "Arret", effet = "2026-01-01"), decl_inv), "an"),
+           reconstituer(v_k9(k9("deces", "deces", effet = "2026-01-01", college = "cadres", survenance = "2024-01-20"),
+                             decl_inv), "an"))
+verifier_egal("garantie invisible, unité possible (T6) : GSK9 incapacite invisible, nature « Arret » refusée ; GSK9 deces (collège cadres) invisible, nature deces (survenance 2024-01-20) : garantie_non_determinee (dossiers, id_garantie_souscrite, 1, DOK9), une seule ligne, aucun triangle",
+              lapply(t6, function(r) list(r$motifs, length(r$triangles))),
+              rep(list(list(motif_gnd("dossiers", "id_garantie_souscrite", 1L, "DOK9"), 0L)), 2L))
+# T7 : maille nature_contrat sur le cas T1 : le segment collectif_obligatoire est reconstitué
+r <- reconstituer(v_t1, "an", nat)
+verifier_egal("nature hors unité, maille nature_contrat (T7) : cas T1 : un seul triangle, collectif_obligatoire, reconstitué à 10 unités, aucun motif",
+              list(names(r$triangles), r$triangles[[1L]]$statut, nrow(r$triangles[[1L]]$unites), nrow(r$motifs)),
+              list("deces/nature_contrat/collectif_obligatoire/nombres", "reconstitue", 10L, 0L))
+
 section("triangle : critère 6, maille de calcul (§ A.9, I9)")
 
 seg_v1 <- reconstituer(vues$V1, "an", nat)

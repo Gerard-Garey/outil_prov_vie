@@ -77,7 +77,10 @@ LECTURES_TRIANGLE <- data.frame(
 # Aucune valeur de repli (F4, § A.7) : un refus de portée table ou colonne (tables
 # .TABLES_TRIANGLE, colonnes de LECTURES_TRIANGLE et, pour une règle sans libellé, colonnes de
 # clé), un dossier de garantie invisible (dossiers_garantie_invisible()) ou de code de garantie
-# refusé en portée ligne, une ligne de sinistres ou de dossiers de visibilité non déterminée,
+# refusé en portée ligne, sauf s'il est hors nature (nature lue, non refusée, renseignée, hors
+# deces et iad : il n'est une unité pour aucune valeur de la garantie ; § A.6, point 3, et
+# § A.7, erratum 1.1.8 ; .hors_nature_triangle(), complément des unités possibles), une ligne
+# de sinistres ou de dossiers de visibilité non déterminée,
 # une clé de maille (règle sans libellé, hors sinistres, dossiers et code_garantie) refusée en
 # portée ligne pour une unité possible (motif du refus, nombre d'unités touchées), un segment
 # inconnu (règle sans libellé : segment NA, vide ou blanc, sans clé refusée) ou une fenêtre
@@ -166,16 +169,25 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   i_d <- i_d[garde]
   i_s <- apparier_cles(et$id_sinistre, id_sin_vue)
   if (anyNA(i_s)) interne("unit\u00e9 d'etats_a_date() sans ligne de sinistres dans la vue")
+  # dossiers hors nature (§ A.7, « Nature hors unité », erratum 1.1.8 ; #251) : lus aux étapes 2 et 3
+  hors_nature <- .hors_nature_triangle(vue)
 
   # (3) dossier de garantie souscrite invisible, ou de code de garantie refusé en portée ligne :
-  # toute la maille (le code masqué ou refusé ne dit pas si le dossier est une unité)
+  # toute la maille (le code masqué ou refusé ne dit pas si le dossier est une unité) ; un
+  # dossier hors nature n'est une unité pour aucune valeur du code masqué ou refusé : il n'est
+  # compté dans aucune des deux sources (erratum 1.1.8 ; dossiers_garantie_invisible(), partagée
+  # avec `engagement`, n'est pas filtrée : le filtre s'applique sur sa sortie)
   invisibles <- dossiers_garantie_invisible(vue, "triangle")
+  j_inv <- apparier_cles(invisibles, id_dos_vue)
+  if (anyNA(j_inv)) interne("dossier de dossiers_garantie_invisible() sans ligne de dossiers dans la vue")
+  invisibles <- invisibles[!hors_nature[j_inv]]
   if (length(invisibles) > 0L) {
     ajouter("garantie_non_determinee", "dossiers", "id_garantie_souscrite", NA_character_, length(invisibles),
             ids10(invisibles))
   }
   gs_refuse <- valeurs_vue(vue, "garanties_souscrites", "id_garantie_souscrite")[.garanties_code_refuse_triangle(vue)]
-  d_refuse <- !is.na(id_dos_vue) & !vue$exclu$triangle$dossiers & !is.na(apparier_cles(gs_dos_vue, gs_refuse))
+  d_refuse <- !is.na(id_dos_vue) & !vue$exclu$triangle$dossiers & !is.na(apparier_cles(gs_dos_vue, gs_refuse)) &
+    !hors_nature
   if (any(d_refuse)) {
     ajouter("garantie_non_determinee", "garanties_souscrites", "code_garantie", NA_character_, sum(d_refuse),
             ids10(id_dos_vue[d_refuse]))
@@ -210,10 +222,9 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
     lignes <- lignes_refus_ligne_vue(vue, rl$table[j], rl$colonne[j], rl$motif[j])
     if (rl$table[j] == "sinistres") lignes[i_s] else lignes[i_d]
   })
-  nature_refusee <- if (length(refus_u)) Reduce(`|`, refus_u[rl$table == "sinistres" & rl$colonne == "nature_sinistre"],
-                                                rep(FALSE, nrow(et))) else rep(FALSE, nrow(et))
   # une unité : nature deces ou iad ; une nature refusée ne dit pas si le dossier en est une
-  possible <- et$etat %in% .NATURES_TRIANGLE | nature_refusee
+  # (complément du prédicat hors nature, § A.7, erratum 1.1.8)
+  possible <- !hors_nature[i_d]
   u <- which(possible)
   u <- u[order(et$id_dossier[u], method = "radix")]
 
@@ -410,6 +421,25 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   k <- which(vue$retenu$garanties_souscrites & lignes_refus_ligne_vue(vue, "garanties_souscrites", "code_garantie") &
                cle_renseignee(id))
   k[is.na(apparier_cles(id[k], garanties_couverture_exclue(vue, "triangle")))]
+}
+
+# Dossiers hors nature pour la famille triangle (spécification de B3, § A.7, « Nature hors
+# unité », erratum 1.1.8 ; M950, M951 ; #251) : vecteur logique sur les lignes de dossiers,
+# vrai si la nature du sinistre visé (dossiers.id_sinistre) est (i) lue dans la vue (ligne de
+# sinistres retenue, appariée par apparier_cles()), (ii) refusée en portée ligne sous aucun
+# motif, (iii) renseignée (cle_renseignee() ; garde : la vue refuse une nature NA ou blanche)
+# et (iv) hors .NATURES_TRIANGLE. Seule implémentation du prédicat : son complément sur les
+# unités d'etats_a_date() est celui des unités possibles (étape 2 ; nature deces ou iad, ou
+# refusée), et il retire des deux sources de garantie_non_determinee (étape 3) les dossiers qui
+# ne sont une unité pour aucune valeur de la garantie masquée ou du code refusé. Un dossier non
+# retenu, ou dont le sinistre est hors de la vue, n'est pas hors nature.
+.hors_nature_triangle <- function(vue) {
+  i <- apparier_cles(valeurs_vue(vue, "dossiers", "id_sinistre"), valeurs_vue(vue, "sinistres", "id_sinistre"))
+  lue <- !is.na(i)
+  lue[lue] <- vue$retenu$sinistres[i[lue]]
+  nature <- valeurs_vue(vue, "sinistres", "nature_sinistre")[i]
+  refusee <- lignes_refus_ligne_vue(vue, "sinistres", "nature_sinistre")[i]
+  lue & !(refusee %in% TRUE) & cle_renseignee(nature) & !(nature %in% .NATURES_TRIANGLE)
 }
 
 # --- Chain Ladder, écart-type de Mack et diagnostics (spécification de B3, partie B ; #247) ---
