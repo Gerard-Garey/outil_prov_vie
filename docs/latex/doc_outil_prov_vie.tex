@@ -7100,9 +7100,10 @@ les colonnes lues.
 \textbf{Appel par l'orchestration.} La reconstitution est appelée par la
 composante \code{nombre} du poste \code{tardifs}
 (section~\ref{sec:triangle-composante}), sous la période et la maille
-que déclare cette composante. La restitution des triangles dans le champ
-\code{triangles} de l'objet retourné dépend de la déclaration
-\code{restitution} du plan (issue~260).
+que déclare cette composante. Les triangles qu'elle a lus sont restitués
+dans le champ \code{triangles} de l'objet retourné sous la déclaration
+\code{postes} (section~\ref{sec:poste-combine}, paragraphe
+«~Restitution des triangles~»\fsp; issue~260).
 
 % =============================================================================
 \section{Chain Ladder, écart-type de Mack et diagnostics}
@@ -8207,7 +8208,7 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \code{conventions} & Conventions d'âge, d'instant de date, de répartition dans l'année, de fractionnement, de décompte des jours et, admise sans être lue dans l'état du code, de limite d'âge. \\
 \code{postes} & Pour chaque poste de chaque garantie du périmètre, la méthode et ses paramètres\fsp; pour un poste à champs, une déclaration par champ (\code{individuel}, \code{collectif})\fsp; pour un poste combiné, une déclaration par composante (\code{nombre}, \code{cout\_moyen}). \\
 \code{donnees} & Sous-schéma du module \code{donnees} (exclusions, hypothèses, seuils, évaluations de gestion), validé par la fonction de ce module qui le lit (\code{lire\_declarations()}), puis, au plan seul, pour le poste de chaque hypothèse (ci-dessous, «~Poste d'une hypothèse~»). \\
-\code{restitution} & Échéanciers restitués (\code{tous}, \code{aucun} ou liste d'identifiants) et triangles (\code{aucun}, seule valeur admise). \\
+\code{restitution} & Échéanciers restitués (\code{tous}, \code{aucun} ou liste d'identifiants) et triangles (\code{aucun} ou \code{postes}, liste fermée~; section~\ref{sec:poste-combine}, paragraphe «~Restitution des triangles~»). \\
 \code{liens} & Liens déclarés entre garanties du périmètre (\code{list()} tant que le catalogue ne porte que \code{deces}). \\
 \code{graine} & Entier fini, consigné dans la fiche de calcul. \\
 \end{tabular}
@@ -9000,7 +9001,9 @@ l'orchestration en données~: la population et les unités de la composante
 des postes combinés (\code{survenances}, section~\ref{sec:poste-combine}),
 les échéanciers selon la
 déclaration \code{restitution} du plan (aucun pour \code{aucun}), les
-triangles et le tableau de passage (\code{NULL} dans l'état du code), les
+triangles lus par les postes combinés selon la même déclaration
+(\code{NULL} pour \code{aucun}, section~\ref{sec:poste-combine}), le
+tableau de passage (\code{NULL} dans l'état du code), les
 indicateurs, le bilan du module \code{donnees} complété (refus de tables
 avec leurs postes arrêtés, enjeu par poste, segments) et la fiche de
 calcul, dont les empreintes du résultat et du code sont remplies en dernier.
@@ -9308,6 +9311,54 @@ L'usage \code{serie\_tme} du poste, lu par cet indicateur, est déclaré dans
 la table interne des usages des postes, de sorte que la série est exigée et
 inscrite dans la fiche.
 
+\textbf{Restitution des triangles} (spécification de la branche B3b,
+§~D.16, erratum~1.1.1\fsp; ADR~0013, points~26 à~28\fsp; décisions M942,
+M948 et M976\fsp; issue~260). La déclaration
+\code{plan\$\allowbreak restitution\$\allowbreak triangles} prend une
+valeur d'une liste fermée, \code{aucun} ou \code{postes}\fsp; toute autre valeur fait refuser le plan
+(\code{plan\_invalide}, le message nommant le chemin). La valeur
+\code{tous} est écartée~: les triangles de diagnostic et les témoins en
+changeraient le sens (ADR~0013, point~26). Sous \code{aucun}, le champ
+\code{triangles} de l'objet retourné vaut \code{NULL}. Sous
+\code{postes}, il vaut \code{list(triangles, motifs)}~:
+\begin{itemize}[itemsep=2pt]
+\item \code{triangles}~: les objets \code{triangle\_reconstitue} rendus
+  par la composante \code{nombre} de chaque poste combiné, tels quels,
+  diagnostics et méthode compris, réunis sous la clé
+  «~garantie/\allowbreak segmentation/\allowbreak segment/\allowbreak grandeur~»
+  (par exemple \code{deces/ensemble/ensemble/nombres}) et rangés en tri
+  radix des clés\fsp;
+\item \code{motifs}~: les motifs de non-détermination de la
+  reconstitution, préfixés des colonnes \code{garantie},
+  \code{segmentation} (nom de la maille déclarée, ou \code{ensemble}) et
+  \code{grandeur}, suivies des six colonnes de
+  \code{COLONNES\_MOTIFS\_TRIANGLE}, soit neuf colonnes~; les blocs
+  (garantie, segmentation, grandeur) sont rangés en tri radix, l'ordre des
+  lignes d'un bloc étant conservé, de sorte que sa première ligne est le
+  motif publié (section~\ref{sec:triangle-composante})\fsp; sans motif, le
+  champ a zéro ligne et ces neuf colonnes.
+\end{itemize}
+\noindent Les colonnes et les types des motifs ont une seule définition,
+dans le module \code{triangle} (\code{COLONNES\_MOTIFS\_\allowbreak TRIANGLE}
+et \code{motifs\_vides\_\allowbreak triangle()})~: un \code{motifs} lu d'autres noms,
+d'un autre ordre ou d'autres types est une erreur interne. Une même clé, ou
+un même bloc de motifs, lus deux fois (par deux postes combinés ou deux
+référentiels) doivent porter des objets identiques, et sont rendus une
+fois~; sinon, c'est une erreur interne, inatteignable dans l'état du code
+(un seul poste combiné, un seul référentiel). Les triangles d'un poste
+arrêté sont rendus, y compris sous l'arrêt du bilan, puisque la composante
+\code{nombre} est appelée dans tous les cas (décision M973)~: le relecteur
+y lit la reconstitution et ses motifs. \textbf{Aucun recalcul}~: la restitution choisit
+ce qui est rendu, sans rien recalculer, et deux plans qui ne diffèrent que
+par cette déclaration rendent des champs \code{provisions} et
+\code{survenances} identiques (ADR~0013, point~28). Dans la représentation
+du résultat, chaque triangle est une liste dont les matrices (cumulé,
+incréments, facteurs individuels, résidus) sont écrites colonne par
+colonne (section~\ref{sec:rapport-empreintes})~; ses feuilles, dans
+\code{resultat.txt}, ont pour chemin
+\code{triangles/triangles/<clé>/<champ>}, où le séparateur «~/~» de la
+clé est échappé, et les motifs sous \code{triangles/motifs/<colonne>}.
+
 \textbf{Limites déclarées} (spécification, §~D.18).
 \begin{itemize}[itemsep=2pt]
 \item Composante catastrophe absente (M902).
@@ -9322,9 +9373,11 @@ inscrite dans la fiche.
 \item Cellule arrêtée d'un poste dans un segment que son type d'unité ne
   peut produire (issue~263, section~\ref{sec:totaux}).
 \item Restitution des triangles sous une clé sans période, poste,
-  paramètres de méthode ni référentiel~; deux lectures différentes sous une
-  même clé sont une erreur interne, inatteignable avec un seul poste
-  combiné et un seul référentiel.
+  paramètres de méthode ni référentiel (erratum~1.1.1)~: deux postes ou
+  deux référentiels qui liraient sous une même clé des triangles différents
+  (autre période, autre queue, autre traitement des têtes) feraient lever
+  une erreur interne, inatteignable avec un seul poste combiné et un seul
+  référentiel.
 \item Sur les couples de référence des jeux \code{v1-modeste-04} et
   \code{v1-modeste-07} arrêtés au 31~décembre~2024, le nombre de tardifs
   repose sur un premier facteur de développement estimé sur une base très
@@ -9787,13 +9840,17 @@ une~; pour le poste \code{tardifs}, les deux plans déclarent le nombre
 de tardifs sur des triangles annuels de maille \code{ensemble}, sous une
 queue $(1\,;0\,;0)$ et \code{retirer}, et le coût sous
 \code{cout\_moyen\_capital} (\code{recommandees}) ou
-\code{cout\_moyen\_capital\_reglement} (\code{alternatives}). Pour chaque
+\code{cout\_moyen\_capital\_reglement} (\code{alternatives})~; les deux
+déclarent \code{restitution\$triangles = "postes"}, de sorte que le
+résultat de chacun des dix couples, et donc sa référence, porte le champ
+\code{triangles}~: le triangle lu par le poste \code{tardifs}, poste
+arrêté compris, et ses motifs (section~\ref{sec:poste-combine}). Pour chaque
 méthode recommandée ou alternative du catalogue, un couple au moins doit
 rendre une cellule calculée de montant non nul de cette méthode~; pour un
 poste combiné, la méthode d'une composante est couverte quand son jeton
 «~composante:méthode~» figure dans la méthode de la cellule~; la batterie
 de reproductibilité le contrôle (couverture des méthodes). La méthode
-\code{cout\_moyen:cout\_moyen\_capital\_reglement} n'est couverte par
+\code{cout\_moyen:\allowbreak cout\_moyen\_capital\_reglement} n'est couverte par
 aucun couple~: sous les plans \code{alternatives}, l'un des couples n'a
 aucune période à valoriser et l'autre est arrêté. Ce défaut connu est codé
 en échec attendu, avec renvoi à l'issue~262, et la méthode est vérifiée par
