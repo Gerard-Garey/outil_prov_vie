@@ -9288,7 +9288,14 @@ dossiers) ou \code{montant\_non\_fini} (part de variance du coût non
 finie, section~\ref{sec:engagement-cout-moyen}\fsp; erratum~1.1.3,
 issue~269), puis \code{cout\_non\_demande}, enfin
 \code{montant\_non\_fini} (variance de l'unité non finie). Un écart-type non
-déterminé n'arrête jamais le poste (M905). Statut~: approximation
+déterminé n'arrête jamais le poste (M905). La combinaison suppose un
+invariant de la composante \code{nombre}~: une unité sans motif de
+variance a ses deux parts $P_i$ et $E_i$ déterminées. Une part manquante
+sous un motif manquant n'est donc pas un cas de non-détermination mais
+une erreur interne de \code{.combiner\_produit()}, levée avant la règle
+de $\hat N_i = 0$, quel que soit $\hat N_i$~; aucun motif n'est publié pour
+elle, et une part manquante accompagnée d'un motif du nombre reste admise
+(décision M1004\fsp; issue~271). Statut~: approximation
 numérique, sous le modèle de Mack et celui du coût d'un tardif\fsp; il ne
 mesure pas l'erreur de modèle. L'écart-type du poste et des segments
 n'est pas restitué (décision M969)~: la variance de la somme comprend les
