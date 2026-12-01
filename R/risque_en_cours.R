@@ -579,7 +579,7 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
       }
       extrapole[i] <- TRUE
       hors_axes[[length(hors_axes) + 1L]] <- indicateur_hors_axes(tables$mortalite_tarif, points, q, "mortalite_tarif",
-                                                                  id_ct[i], .POSTE_P3, "deces")
+                                                                  "id_contrat", id_ct[i], .POSTE_P3, "deces")
     }
     q_de[[as.character(i)]] <- as.vector(q)
   }

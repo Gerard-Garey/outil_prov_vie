@@ -80,20 +80,82 @@ verifier("âge 43 hors axes, derniere_valeur : 0,03 (et âge 39 : 0,01), points 
 # indicateur_hors_axes() ; points 43, 39, 44, 43 : trois distincts hors des axes, quatre lus
 pts <- list(age = c(43L, 41L, 39L, 44L, 43L))
 h <- ns$indicateur_hors_axes(mortalite, pts, ns$probabilite(mortalite, age = pts$age, hors_axes = "derniere_valeur"),
-                             "mortalite_tarif", "CT9", "provision_mathematique_temporaire_deces", "deces")
+                             "mortalite_tarif", "id_contrat", "CT9", "provision_mathematique_temporaire_deces", "deces")
 verifier_egal("indicateur_hors_axes() (#91) : une ligne hors_axes_derniere_valeur, valeur_regle NA, valeur_retenue = points lus hors des axes (4), depassement TRUE, valeurs distinctes croissantes",
               list(names(h), h$regle, h$valeur_regle, h$valeur_retenue, h$depassement, h$detail),
               list(ns$COLONNES_INDICATEURS, "hors_axes_derniere_valeur", NA_real_, 4, TRUE,
                    "usage=mortalite_tarif;identifiant=mortalite_fictive_b2;id_contrat=CT9;axe=age;valeurs=39,43,44"))
 h0 <- ns$indicateur_hors_axes(mortalite, list(age = 40:42), ns$probabilite(mortalite, age = 40:42, hors_axes = "derniere_valeur"),
-                              "mortalite_tarif", "CT9", "provision_mathematique_temporaire_deces", "deces")
+                              "mortalite_tarif", "id_contrat", "CT9", "provision_mathematique_temporaire_deces", "deces")
 verifier("indicateur_hors_axes() : aucun point hors des axes : zéro ligne, colonnes des indicateurs ; valeurs sans attribut hors_axes, ou points d'un autre axe : erreur",
          nrow(h0) == 0L && identical(names(h0), ns$COLONNES_INDICATEURS) &&
-           identical(erreur_de(ns$indicateur_hors_axes(mortalite, list(age = 40L), 0.01, "mortalite_tarif", "CT9", "p", "deces")),
+           identical(erreur_de(ns$indicateur_hors_axes(mortalite, list(age = 40L), 0.01, "mortalite_tarif", "id_contrat", "CT9", "p", "deces")),
                      "erreur") &&
            identical(erreur_de(ns$indicateur_hors_axes(mortalite, list(x = 43L),
                                                        ns$probabilite(mortalite, age = 43L, hors_axes = "derniere_valeur"),
-                                                       "mortalite_tarif", "CT9", "p", "deces")), "erreur"))
+                                                       "mortalite_tarif", "id_contrat", "CT9", "p", "deces")), "erreur"))
+# forme à plusieurs axes et axe date (spécification de B2, erratum v1.0.33, § 5.8, S3 ;
+# spécification de B4, § A.1 et § A.7 ; #107). Table à deux axes construite à la main
+# (mesures M2 et M3 de la spécification de B4) : age 70 à 72, annee_naissance 1950 à 1951.
+deux_axes <- structure(list(identifiant = "deux_axes_fictive_b4", nature = "mortalite",
+                            axes = list(age = 70:72, annee_naissance = 1950:1951), pas = "an",
+                            valeurs = array(c(0.01, 0.02, 0.03, 0.04, 0.05, 0.06), dim = c(3L, 2L)),
+                            statut = "fictive",
+                            origine = list(format_natif = "a_la_main", provenance = "table fictive, sans source (tests B4)",
+                                           conversion = "aucune", empreinte = "0")),
+                       class = "table_provie")
+# points : (69, 1950) hors age ; (73, 1952) hors des deux axes ; (71, 1950) dedans ;
+# (73, 1950) hors age ; (71, 1949) hors annee_naissance ; (69, 1951) hors age
+pts2 <- list(age = c(69L, 73L, 71L, 73L, 71L, 69L), annee_naissance = c(1950L, 1952L, 1950L, 1950L, 1949L, 1951L))
+q2 <- ns$probabilite(deux_axes, age = pts2$age, annee_naissance = pts2$annee_naissance, hors_axes = "derniere_valeur")
+h2 <- ns$indicateur_hors_axes(deux_axes, pts2, q2, "mortalite_rente", "id_dossier", "D7", "p", "deces")
+verifier_egal("indicateur_hors_axes() à deux axes (#107) : une ligne par axe sorti, dans l'ordre de names(table$axes), clé id_dossier ; valeur_retenue = points hors de cet axe, répétitions comprises (le point hors des deux axes compte dans les deux lignes)",
+              list(names(h2), h2$regle, h2$valeur_regle, h2$valeur_retenue, h2$depassement, h2$detail),
+              list(ns$COLONNES_INDICATEURS, rep("hors_axes_derniere_valeur", 2L), c(NA_real_, NA_real_), c(4, 2),
+                   c(TRUE, TRUE),
+                   c("usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=age;valeurs=69,73",
+                     "usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=annee_naissance;valeurs=1949,1952")))
+q2b <- ns$probabilite(deux_axes, age = c(71L, 70L, 72L), annee_naissance = c(1952L, 1950L, 1952L),
+                      hors_axes = "derniere_valeur")
+h2b <- ns$indicateur_hors_axes(deux_axes, list(age = c(71L, 70L, 72L), annee_naissance = c(1952L, 1950L, 1952L)), q2b,
+                               "mortalite_rente", "id_dossier", "D8", "p", "deces")
+# un point absent de l'attribut hors_axes (point hors domaine, § A.6 de la spécification de
+# B4) ne compte dans aucune ligne : attribut réduit ici à la main au seul indice 2
+q2c <- q2
+attr(q2c, "hors_axes") <- 2L
+h2c <- ns$indicateur_hors_axes(deux_axes, pts2, q2c, "mortalite_rente", "id_dossier", "D7", "p", "deces")
+verifier_egal("indicateur_hors_axes() à deux axes : second axe seul sorti, une ligne (axe=annee_naissance, 2 points) ; seuls les points de l'attribut hors_axes comptent",
+              list(h2b$valeur_retenue, h2b$detail, h2c$valeur_retenue, h2c$detail),
+              list(2, "usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D8;axe=annee_naissance;valeurs=1952",
+                   c(1, 1),
+                   c("usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=age;valeurs=73",
+                     "usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=annee_naissance;valeurs=1952")))
+# axe date (M4 de la spécification de B4) : série 2024-01 à 2024-12 ; rangs 24287 (2023-12),
+# 24290 (2024-03, dedans), 24300 (2025-01), 24287 : valeurs AAAA-MM, pas des rangs
+serie_2024 <- ns$construire_table(data.frame(mois = sprintf("2024-%02d", 1:12), taux_pourcent = rep(3, 12L),
+                                             stringsAsFactors = FALSE),
+                                  "serie_tme_mensuelle", "serie_fictive_2024", "fictive", PROVENANCE_TME)
+pts_date <- list(date = c(24287L, 24290L, 24300L, 24287L))
+h_date <- ns$indicateur_hors_axes(serie_2024, pts_date,
+                                  ns$probabilite(serie_2024, date = pts_date$date, hors_axes = "derniere_valeur"),
+                                  "serie_tme", "id_contrat", "C1", "p", "deces")
+verifier_egal("indicateur_hors_axes() sur un axe date (#107) : valeurs=2023-12,2025-01 (AAAA-MM), valeur_retenue 3",
+              list(h_date$valeur_retenue, h_date$detail),
+              list(3, "usage=serie_tme;identifiant=serie_fictive_2024;id_contrat=C1;axe=date;valeurs=2023-12,2025-01"))
+q2d <- q2
+attr(q2d, "hors_axes") <- c(2L, 7L)
+verifier("indicateur_hors_axes() : points de longueurs différentes, ou indice de l'attribut hors_axes hors des points : erreur",
+         identical(erreur_de(ns$indicateur_hors_axes(deux_axes, list(age = pts2$age, annee_naissance = pts2$annee_naissance[-1L]),
+                                                     q2, "mortalite_rente", "id_dossier", "D7", "p", "deces")), "erreur") &&
+           identical(erreur_de(ns$indicateur_hors_axes(deux_axes, pts2, q2d, "mortalite_rente", "id_dossier", "D7", "p",
+                                                       "deces")), "erreur"))
+verifier("indicateur_hors_axes() : `cle` hors de id_contrat et id_dossier, ou manquante : erreur",
+         identical(erreur_de(ns$indicateur_hors_axes(mortalite, pts, ns$probabilite(mortalite, age = pts$age,
+                                                                                    hors_axes = "derniere_valeur"),
+                                                     "mortalite_tarif", "id_rente", "CT9", "p", "deces")), "erreur") &&
+           identical(erreur_de(ns$indicateur_hors_axes(mortalite, pts, ns$probabilite(mortalite, age = pts$age,
+                                                                                      hors_axes = "derniere_valeur"),
+                                                       "mortalite_tarif", NA_character_, "CT9", "p", "deces")), "erreur"))
 verifier("point hors axes sans hors_axes déclaré : erreur (aucun défaut)",
          identical(erreur_de(ns$probabilite(mortalite, age = 43L)), "erreur"))
 verifier("hors_axes hors de la liste : erreur",

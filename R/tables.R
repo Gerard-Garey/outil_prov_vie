@@ -598,45 +598,62 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
   .lignes_indicateurs("A132_1", poste, garantie, p$taux_reference, taux_tarif, depassement, detail)
 }
 
-# Ligne d'indicateur hors_axes_derniere_valeur (spécification de B2, erratum v1.0.16, § 5.8,
-# source S3 ; #91) : seule construction de cette ligne, appelée par toute famille qui lit une
-# table sous hors_axes = "derniere_valeur" (en B2 : provisions_individuelles(), usage
-# mortalite_tarif) ; une famille ne la construit jamais elle-même. `table` : la table lue
-# (table_provie, à un axe : seule forme de B2) ; `points` : liste nommée des points passés à
-# probabilite() pour l'unité ; `valeurs` : rendu de probabilite() sur ces points (attribut
-# hors_axes : indices des points hors des axes) ; `usage`, `id_contrat` (unité), `poste`,
-# `garantie` : chaînes uniques. Rend zéro ligne si aucun point n'est hors des axes ; sinon une
-# ligne : valeur_regle NA, valeur_retenue = nombre de points lus hors des axes (double),
-# depassement TRUE (signal), detail « usage=...;identifiant=<identifiant de la table>;
-# id_contrat=...;axe=<axe>;valeurs=<valeurs hors des axes, distinctes, croissantes, jointes par
-# ,> ».
-indicateur_hors_axes <- function(table, points, valeurs, usage, id_contrat, poste, garantie) {
+# Lignes d'indicateur hors_axes_derniere_valeur (spécification de B2, erratum v1.0.33, § 5.8,
+# source S3 ; #91, #107) : seule construction de ces lignes, appelée par toute famille qui lit
+# une table sous hors_axes = "derniere_valeur" (en B2 : provisions_individuelles(), usage
+# mortalite_tarif, clé id_contrat) ; une famille ne les construit jamais elle-même. `table` :
+# la table lue (table_provie, à un axe ou plus) ; `points` : liste nommée des points passés à
+# probabilite() pour l'unité, un vecteur par axe dans l'ordre de names(table$axes) ;
+# `valeurs` : rendu de probabilite() sur ces points (attribut hors_axes : indices des points
+# hors des axes, seuls comptés) ; `usage`, `id_unite` (identifiant de l'unité), `poste`,
+# `garantie` : chaînes uniques ; `cle` : "id_contrat" (unité contrat) ou "id_dossier" (unité
+# dossier). Rend une ligne par axe sorti, dans l'ordre de names(table$axes) (zéro ligne si
+# aucun point n'est hors des axes) : valeur_regle NA, valeur_retenue = nombre de points de
+# l'unité lus hors de cet axe, répétitions comprises (double ; un point hors de deux axes
+# compte dans les deux lignes), depassement TRUE (signal), detail « usage=...;identifiant=
+# <identifiant de la table>;<cle>=<id_unite>;axe=<axe>;valeurs=<valeurs de cet axe hors de
+# ses bornes, distinctes, croissantes, jointes par ,> » ; les valeurs d'un axe date (rang
+# 12 x année + mois - 1) s'écrivent AAAA-MM, les autres comme .reel_detail().
+indicateur_hors_axes <- function(table, points, valeurs, usage, cle, id_unite, poste, garantie) {
   if (!inherits(table, "table_provie")) stop("indicateur_hors_axes() : `table` doit \u00eatre une table_provie", call. = FALSE)
-  for (x in list(usage, id_contrat, poste, garantie)) {
+  for (x in list(usage, id_unite, poste, garantie)) {
     if (!(is.character(x) && length(x) == 1L && !is.na(x))) {
-      stop("indicateur_hors_axes() : `usage`, `id_contrat`, `poste` et `garantie` doivent \u00eatre des cha\u00eenes uniques",
+      stop("indicateur_hors_axes() : `usage`, `id_unite`, `poste` et `garantie` doivent \u00eatre des cha\u00eenes uniques",
            call. = FALSE)
     }
   }
-  if (length(table$axes) != 1L) {
-    stop("indicateur_hors_axes() : table \u00e0 un axe attendue (forme de la ligne pour plusieurs axes non fix\u00e9e)",
-         call. = FALSE)
+  if (!(is.character(cle) && length(cle) == 1L && !is.na(cle) && cle %in% c("id_contrat", "id_dossier"))) {
+    stop("indicateur_hors_axes() : `cle` doit valoir \"id_contrat\" ou \"id_dossier\"", call. = FALSE)
   }
   if (!(is.list(points) && identical(names(points), names(table$axes)))) {
-    stop(paste0("indicateur_hors_axes() : `points` : liste nomm\u00e9e des axes de la table (", names(table$axes), ")"),
-         call. = FALSE)
+    stop(paste0("indicateur_hors_axes() : `points` : liste nomm\u00e9e des axes de la table (",
+                paste(names(table$axes), collapse = ", "), ")"), call. = FALSE)
+  }
+  if (length(unique(lengths(points))) != 1L) {
+    stop("indicateur_hors_axes() : `points` : axes de longueurs diff\u00e9rentes", call. = FALSE)
   }
   dehors <- attr(valeurs, "hors_axes")
-  if (!is.integer(dehors) || length(valeurs) != length(points[[1L]])) {
+  if (!is.integer(dehors) || length(valeurs) != length(points[[1L]]) ||
+      !isTRUE(all(dehors >= 1L & dehors <= length(valeurs)))) {
     stop("indicateur_hors_axes() : `valeurs` doit \u00eatre le rendu de probabilite() sur `points` (attribut hors_axes)",
          call. = FALSE)
   }
-  if (length(dehors) == 0L) return(.lignes_indicateurs(character(0), character(0), character(0), numeric(0), numeric(0),
+  nombre <- numeric(0)
+  detail <- character(0)
+  for (k in seq_along(table$axes)) {
+    axe <- table$axes[[k]]
+    x <- points[[k]][dehors]
+    x <- x[x < axe[1L] | x > axe[length(axe)]]
+    if (length(x) == 0L) next
+    v <- sort(unique(x))
+    texte <- if (identical(names(table$axes)[k], "date")) sprintf("%04d-%02d", v %/% 12L, v %% 12L + 1L) else .reel_detail(v)
+    nombre <- c(nombre, length(x))
+    detail <- c(detail, paste0("usage=", usage, ";identifiant=", table$identifiant, ";", cle, "=", id_unite,
+                               ";axe=", names(table$axes)[k], ";valeurs=", paste(texte, collapse = ",")))
+  }
+  if (length(detail) == 0L) return(.lignes_indicateurs(character(0), character(0), character(0), numeric(0), numeric(0),
                                                        logical(0), character(0)))
-  detail <- paste0("usage=", usage, ";identifiant=", table$identifiant, ";id_contrat=", id_contrat,
-                   ";axe=", names(table$axes), ";valeurs=",
-                   paste(.reel_detail(sort(unique(points[[1L]][dehors]))), collapse = ","))
-  .lignes_indicateurs("hors_axes_derniere_valeur", poste, garantie, NA_real_, length(dehors), TRUE, detail)
+  .lignes_indicateurs("hors_axes_derniere_valeur", poste, garantie, NA_real_, nombre, TRUE, detail)
 }
 
 # --- Méthodes de la classe table_provie (décomptes seuls) ------------------------------
