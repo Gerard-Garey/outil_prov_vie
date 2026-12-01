@@ -3371,6 +3371,20 @@ verifier_egal("écart-type du produit (§ D.6) : n_f = 1 avec Mack déterminé :
                    data.frame(survenance = "2025", montant = 0.43478260869565233 * 1e200, ecart_type = NA_real_,
                               motif_ecart_type = "montant_non_fini", stringsAsFactors = FALSE, row.names = 10L),
                    "calcule"), tolerance = 1e-10)
+# invariant « motif_variance de nombre NA => variances déterminées » (#271 ; visa 0d de B3r, M1004) :
+# sortie de nombre qui le viole (variance NA sous motif NA), sur une unité à N̂ = 0 (garde
+# `P == 0 && E == 0`) ou à N̂ != 0 : erreur interne nommée. À 689473f, `if` s'arrête sur une erreur R
+# non nommée pour N̂ = 0, et l'unité N̂ != 0 passe en montant_non_fini sans erreur. Motif non NA sous
+# variance NA (motifs 8 et 9, testés ci-dessus) : aucune erreur
+s1_inv0 <- s1_v1
+s1_inv0$unites$variance_processus[1L] <- NA_real_
+s1_inv1 <- s1_v1
+s1_inv1$unites$variance_estimation[10L] <- NA_real_
+msg_271 <- function(s1) tryCatch({ combiner(s1); "aucune erreur" }, error = function(e) conditionMessage(e))
+motif_271 <- "^erreur interne de provie : r.{1,8}gle produit : variance de nombre non d.{1,8}termin.{1,8}e sous un motif de variance NA$"
+verifier_egal("invariant de nombre (#271) : variance NA sous motif NA, unité N̂ = 0 ou N̂ != 0 : erreur interne nommée (avant, 689473f : erreur R non nommée pour N̂ = 0, aucune erreur pour N̂ != 0) ; sorties de V1 et motifs 8 et 9 : aucune erreur",
+              list(grepl(motif_271, msg_271(s1_inv0)), grepl(motif_271, msg_271(s1_inv1)), msg_271(s1_v1), msg_271(s1_m89)),
+              list(TRUE, TRUE, "aucune erreur", "aucune erreur"))
 # forme (§ D.17, rang 4b, critère 11 ; ADR 0013, conséquences) : aucun nom de garantie ni de
 # composante dans .unites(), .segment_unites(), .agreger() et segments_vue() ; aucun service de
 # `donnees` appelé avec le code « combinaison » (la valeur n'apparaît dans R/ qu'au catalogue des

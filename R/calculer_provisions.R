@@ -705,6 +705,7 @@ print.resultat_provie <- function(x, ...) {
 # « ; », statut de méthode `recommandee` si chaque composante l'est, `alternative` sinon,
 # nombre_dossiers 0 (Q16). Écart-type par unité (§ D.6) : N̂ != 0, ecart_type = sqrt(v² (P + E)
 # + N̂ s²_proc + (N̂² + E) s²_est), parts sqrt(v² P + N̂ s²_proc) et sqrt(v² E + (N̂² + E) s²_est) ;
+# invariant : motif de variance de N̂ NA => P et E déterminées, sinon erreur interne (#271) ;
 # N̂ = 0, 0 si P = E = 0 ; sinon NA, motif (premier applicable) : motif de l'écart-type de N̂,
 # variance du coût non définie, cout_non_demande, montant_non_fini ; un écart-type non déterminé
 # n'arrête jamais le poste (M905). Cellule arrêtée : forme de B2 (montant, nombre et statut NA,
@@ -772,6 +773,9 @@ print.resultat_provie <- function(x, ...) {
     N <- u1$valeur[i]
     if (!is.na(u1$motif_variance[i])) {
       motif_et[i] <- u1$motif_variance[i]
+    } else if (anyNA(c(P, E))) {
+      stop("erreur interne de provie : r\u00e8gle produit : variance de nombre non d\u00e9termin\u00e9e sous un motif de variance NA",
+           call. = FALSE)
     } else if (!nz[i]) {
       if (P == 0 && E == 0) {
         et[i] <- 0
