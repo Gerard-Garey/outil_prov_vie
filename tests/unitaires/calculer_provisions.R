@@ -3258,6 +3258,26 @@ r_rg_nf <- calculer_couple(within(e_rg, plan$postes$deces$tardifs$cout_moyen$par
 verifier_egal("montant_non_fini de cout_moyen : V1 sous cout_moyen_capital_reglement, délai 2e9 jours, taux_futur 0,03 : tardifs NA arrêté montant_non_fini ; total arrêté poste_arrete:tardifs",
               list(cel_t(r_rg_nf, "tardifs"), cel_t(r_rg_nf, "total")[c("statut_calcul", "motif_arret")]),
               list(att_ar("montant_non_fini"), list(statut_calcul = "arrete", motif_arret = "poste_arrete:tardifs")))
+# débordement des parts de variance de cout_moyen (§ C.11, point 8, erratum 1.1.2, M992 ; #269) :
+# capitaux de V1 multipliés par 1e200 (montants des événements, salaires de référence,
+# capital_forfaitaire) : coût fini, s² x k² non fini ; tardifs calculé, montant de V1 x 1e200
+# (1e-10), écart-type de l'unité 2025 NA, motif montant_non_fini repris de cout_moyen (§ D.6) ;
+# total calculé (avant, 29daded : tardifs arrêté montant_non_fini, total poste_arrete:tardifs)
+b_k <- e_v1$base
+b_k$evenements$montant <- b_k$evenements$montant * 1e200
+b_k$affiliations$salaire_reference <- b_k$affiliations$salaire_reference * 1e200
+cf_k <- b_k$parametres$parametre == "capital_forfaitaire"
+b_k$parametres$valeur[cf_k] <- b_k$parametres$valeur[cf_k] * 1e200
+r_k <- calculer_provisions(b_k, e_v1$plan, e_v1$tables)
+sv_k <- r_k$survenances[r_k$survenances$nombre_valeur != 0, ]
+verifier_egal("débordement des parts de cout_moyen (#269) : V1, capitaux x 1e200 : tardifs calculé, 43 723,217710175486 x 1e200, approximation_numerique ; unité 2025 : écart-type et parts NA, motif montant_non_fini (cout_moyen_motif_variance montant_non_fini) ; total calculé (1e-10) (avant, 29daded : tardifs arrêté montant_non_fini)",
+              list(cel_t(r_k, "tardifs"), cel_t(r_k, "total")[c("statut_calcul", "motif_arret")],
+                   as.list(sv_k[c("survenance", "ecart_type", "ecart_type_processus", "ecart_type_estimation", "motif_ecart_type",
+                                  "cout_moyen_motif_variance", "cout_moyen_variance_processus", "cout_moyen_variance_estimation")])),
+              list(att_t(43723.217710175486e200, "approximation_numerique"), list(statut_calcul = "calcule", motif_arret = NA_character_),
+                   list(survenance = "2025", ecart_type = NA_real_, ecart_type_processus = NA_real_, ecart_type_estimation = NA_real_,
+                        motif_ecart_type = "montant_non_fini", cout_moyen_motif_variance = "montant_non_fini",
+                        cout_moyen_variance_processus = NA_real_, cout_moyen_variance_estimation = NA_real_)), tolerance = 1e-10)
 # nombre appelée sous l'arrêt du bilan (Q19 (a)) : V1, salaire_reference de type character (refus
 # de portée colonne, lu par cout_moyen : tardifs arrêté par le bilan) et nature hors domaine d'un
 # sinistre de décès (portée ligne, lue par nombre) : motif publié du bilan ; la ligne de nature
