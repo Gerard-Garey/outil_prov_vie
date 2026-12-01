@@ -6580,8 +6580,9 @@ issue~269). Il en résulte une limite déclarée (errata~1.1.3 et~1.1.4)~: quand
 facteur nul multiplie un $s^2_u$ ou un $\bar c_u^2$ qui déborde, le
 produit $0 \times \infty$ est indéterminé, et les deux parts sont posées
 à \code{NA}, motif \code{montant\_non\_fini}, au lieu de la valeur finie
-du calcul exact. C'est le cas sous $\tau = 1$ et sous $\varphi_u^2$ nul
-en double précision (parts exactement nulles en exact), et aussi sous
+du calcul exact. C'est le cas sous $\tau = 1$ (parts exactement nulles
+en exact), sous $\varphi_u^2$ nul en double précision (parts strictement
+positives en exact, mais non représentables), et aussi sous
 $\tau = 0$ dès que $\bar c_u^2$ déborde ($\bar c_u$ supérieur à
 $1{,}34 \cdot 10^{154}$ environ)~: le terme $\tau(1-\tau)\,\bar c_u^2$
 vaut alors $0 \times \infty$, alors que $V^{\text{proc}}_u = \varphi_u^2
