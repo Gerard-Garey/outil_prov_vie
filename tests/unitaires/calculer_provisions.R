@@ -748,10 +748,10 @@ verifier_egal("rejeu : version de fiche différente (version_discordante) ; base
               list("version_discordante", "empreinte_discordante", "table_absente", "provie"))
 
 section("méthodes print et format (décomptes seuls)")
-verifier("format.resultat_provie() : quatre lignes de décomptes ; print() rend l'objet, invisible",
-         length(format(r_c1)) == 4L && local({ sortie <- utils::capture.output(v <- withVisible(print(r_c1)))
+verifier("format.resultat_provie() : six lignes de décomptes (dont survenances et triangles, #268) ; print() rend l'objet, invisible",
+         length(format(r_c1)) == 6L && local({ sortie <- utils::capture.output(v <- withVisible(print(r_c1)))
                                                identical(v$visible, FALSE) && identical(v$value, r_c1) &&
-                                                 length(sortie) == 4L }) &&
+                                                 length(sortie) == 6L }) &&
            grepl("13 cellule\\(s\\), dont 0", format(r_c1)[2L]))
 
 # --- Base construite construite-deces-02 : critères R.5 et R.7 (spécification de B2, § 7.8.4 et
@@ -3258,6 +3258,26 @@ r_rg_nf <- calculer_couple(within(e_rg, plan$postes$deces$tardifs$cout_moyen$par
 verifier_egal("montant_non_fini de cout_moyen : V1 sous cout_moyen_capital_reglement, délai 2e9 jours, taux_futur 0,03 : tardifs NA arrêté montant_non_fini ; total arrêté poste_arrete:tardifs",
               list(cel_t(r_rg_nf, "tardifs"), cel_t(r_rg_nf, "total")[c("statut_calcul", "motif_arret")]),
               list(att_ar("montant_non_fini"), list(statut_calcul = "arrete", motif_arret = "poste_arrete:tardifs")))
+# débordement des parts de variance de cout_moyen (§ C.11, point 8, erratum 1.1.2, M992 ; #269) :
+# capitaux de V1 multipliés par 1e200 (montants des événements, salaires de référence,
+# capital_forfaitaire) : coût fini, s² x k² non fini ; tardifs calculé, montant de V1 x 1e200
+# (1e-10), écart-type de l'unité 2025 NA, motif montant_non_fini repris de cout_moyen (§ D.6) ;
+# total calculé (avant, 29daded : tardifs arrêté montant_non_fini, total poste_arrete:tardifs)
+b_k <- e_v1$base
+b_k$evenements$montant <- b_k$evenements$montant * 1e200
+b_k$affiliations$salaire_reference <- b_k$affiliations$salaire_reference * 1e200
+cf_k <- b_k$parametres$parametre == "capital_forfaitaire"
+b_k$parametres$valeur[cf_k] <- b_k$parametres$valeur[cf_k] * 1e200
+r_k <- calculer_provisions(b_k, e_v1$plan, e_v1$tables)
+sv_k <- r_k$survenances[r_k$survenances$nombre_valeur != 0, ]
+verifier_egal("débordement des parts de cout_moyen (#269) : V1, capitaux x 1e200 : tardifs calculé, 43 723,217710175486 x 1e200, approximation_numerique ; unité 2025 : écart-type et parts NA, motif montant_non_fini (cout_moyen_motif_variance montant_non_fini) ; total calculé (1e-10) (avant, 29daded : tardifs arrêté montant_non_fini)",
+              list(cel_t(r_k, "tardifs"), cel_t(r_k, "total")[c("statut_calcul", "motif_arret")],
+                   as.list(sv_k[c("survenance", "ecart_type", "ecart_type_processus", "ecart_type_estimation", "motif_ecart_type",
+                                  "cout_moyen_motif_variance", "cout_moyen_variance_processus", "cout_moyen_variance_estimation")])),
+              list(att_t(43723.217710175486e200, "approximation_numerique"), list(statut_calcul = "calcule", motif_arret = NA_character_),
+                   list(survenance = "2025", ecart_type = NA_real_, ecart_type_processus = NA_real_, ecart_type_estimation = NA_real_,
+                        motif_ecart_type = "montant_non_fini", cout_moyen_motif_variance = "montant_non_fini",
+                        cout_moyen_variance_processus = NA_real_, cout_moyen_variance_estimation = NA_real_)), tolerance = 1e-10)
 # nombre appelée sous l'arrêt du bilan (Q19 (a)) : V1, salaire_reference de type character (refus
 # de portée colonne, lu par cout_moyen : tardifs arrêté par le bilan) et nature hors domaine d'un
 # sinistre de décès (portée ligne, lue par nombre) : motif publié du bilan ; la ligne de nature
@@ -3289,6 +3309,26 @@ vue_v1 <- ns$vue_a_date(e_v1$base, cp_v1$arrete, cp_v1$donnees, cp_v1$convention
 pp_v1 <- ns$.postes_plan(cp_v1, cat_v1)
 pp_v1 <- pp_v1[pp_v1$poste == "tardifs", , drop = FALSE]
 comp_v1 <- ns$.composantes_combinees(cat_v1, pp_v1)
+# garde interne de .composantes_combinees() (#265 ; constat m-2 de la revue finale de B3b) : la règle
+# `produit` exige deux composantes, de familles triangle puis engagement ; un catalogue qui s'en
+# écarte (la validation de composantes_catalogue() ne contrôle ni l'ordre ni le nombre) est une
+# erreur interne, non une règle appliquée à des composantes de mauvaise famille
+cat_comp <- function(composantes) {
+  ct <- cat_v1
+  ct$postes$composantes[ct$postes$code_garantie == "deces" & ct$postes$poste == "tardifs"] <- composantes
+  ct
+}
+# message attendu : « r.{1,8}gle » tolère le rendu du è selon la locale (comme les tests voisins)
+msg_garde_produit <- "^autre : erreur interne de provie : r.{1,8}gle produit : composantes de familles triangle puis engagement attendues$"
+cas_garde <- c("cout_moyen:engagement;nombre:triangle", "nombre:triangle", "cout_moyen:engagement",
+               "nombre:triangle;cout_moyen:triangle", "nombre:engagement;cout_moyen:engagement",
+               "nombre:triangle;cout_moyen:engagement;frais:engagement")
+verifier_egal("garde de .composantes_combinees() (#265) : catalogue embarqué (nombre:triangle;cout_moyen:engagement) : composantes (nom, famille) rendues, règle produit, pas d'erreur",
+              list(comp_v1$nom, comp_v1$famille, attr(comp_v1, "regle")),
+              list(c("nombre", "cout_moyen"), c("triangle", "engagement"), "produit"))
+verifier_egal("garde de .composantes_combinees() (#265) : composantes inversées (engagement puis triangle), une seule composante (triangle, engagement), familles autres (deux triangle, deux engagement), trois composantes : erreur interne « règle produit : composantes de familles triangle puis engagement attendues », message exact",
+              vapply(cas_garde, function(x) grepl(msg_garde_produit, motif_de(ns$.composantes_combinees(cat_comp(x), pp_v1))), NA),
+              setNames(rep(TRUE, length(cas_garde)), cas_garde))
 arr_v1 <- ns$postes_a_arreter(cat_v1, vue_v1$bilan, cp_v1$postes, ns$parties_ligne())
 tb_v1 <- tables_reference("v1-modeste-06")
 s1_v1 <- ns$composante_triangle(vue_v1, cp_v1, tb_v1, cat_v1, "deces", "tardifs", "nombre")
@@ -3331,6 +3371,20 @@ verifier_egal("écart-type du produit (§ D.6) : n_f = 1 avec Mack déterminé :
                    data.frame(survenance = "2025", montant = 0.43478260869565233 * 1e200, ecart_type = NA_real_,
                               motif_ecart_type = "montant_non_fini", stringsAsFactors = FALSE, row.names = 10L),
                    "calcule"), tolerance = 1e-10)
+# invariant « motif_variance de nombre NA => variances déterminées » (#271 ; visa 0d de B3r, M1004) :
+# sortie de nombre qui le viole (variance NA sous motif NA), sur une unité à N̂ = 0 (garde
+# `P == 0 && E == 0`) ou à N̂ != 0 : erreur interne nommée. À 689473f, `if` s'arrête sur une erreur R
+# non nommée pour N̂ = 0, et l'unité N̂ != 0 passe en montant_non_fini sans erreur. Motif non NA sous
+# variance NA (motifs 8 et 9, testés ci-dessus) : aucune erreur
+s1_inv0 <- s1_v1
+s1_inv0$unites$variance_processus[1L] <- NA_real_
+s1_inv1 <- s1_v1
+s1_inv1$unites$variance_estimation[10L] <- NA_real_
+msg_271 <- function(s1) tryCatch({ combiner(s1); "aucune erreur" }, error = function(e) conditionMessage(e))
+motif_271 <- "^erreur interne de provie : r.{1,8}gle produit : variance de nombre non d.{1,8}termin.{1,8}e sous un motif de variance NA$"
+verifier_egal("invariant de nombre (#271) : variance NA sous motif NA, unité N̂ = 0 ou N̂ != 0 : erreur interne nommée (avant, 689473f : erreur R non nommée pour N̂ = 0, aucune erreur pour N̂ != 0) ; sorties de V1 et motifs 8 et 9 : aucune erreur",
+              list(grepl(motif_271, msg_271(s1_inv0)), grepl(motif_271, msg_271(s1_inv1)), msg_271(s1_v1), msg_271(s1_m89)),
+              list(TRUE, TRUE, "aucune erreur", "aucune erreur"))
 # forme (§ D.17, rang 4b, critère 11 ; ADR 0013, conséquences) : aucun nom de garantie ni de
 # composante dans .unites(), .segment_unites(), .agreger() et segments_vue() ; aucun service de
 # `donnees` appelé avec le code « combinaison » (la valeur n'apparaît dans R/ qu'au catalogue des
@@ -3412,6 +3466,22 @@ verifier_egal("§ D.16, feuilles nouvelles des dix couples : clés, lignes de mo
                      function(n) list(c("triangles", "motifs"), "deces/ensemble/ensemble/nombres", 0L,
                                       c("garantie", "segmentation", "grandeur", "motif", "table", "colonne", "segment", "nombre",
                                         "identifiants"), n)))
+# (6) format() annonce les survenances et les triangles (#268) : « non restitués » sous `aucun`,
+# sinon nombres de triangles et de lignes de motifs ; survenances : nombre de lignes du champ (0 si
+# NULL) ; aucune somme ni décompte par unité. À b519acf, format() rend quatre lignes, sans
+# survenances ni triangles : ce test et celui des méthodes print et format échouent.
+ligne_de <- function(r, debut) grep(paste0("^  ", debut, " : "), format(r), value = TRUE)
+r_sans_surv <- unclass(couples_175$V1)
+r_sans_surv$survenances <- NULL
+r_sans_surv <- structure(r_sans_surv, class = class(couples_175$V1))
+verifier_egal("#268 : V1 sous `postes` : 10 lignes de survenances, 1 triangle, 0 ligne de motifs ; sous `aucun` : triangles non restitués, survenances inchangées ; survenances NULL : 0 ligne ; six lignes",
+              list(ligne_de(couples_175$V1, "survenances"), ligne_de(couples_175$V1, "triangles"),
+                   ligne_de(couples_aucun$V1, "survenances"), ligne_de(couples_aucun$V1, "triangles"),
+                   ligne_de(r_sans_surv, "survenances"), length(format(couples_175$V1)), length(format(couples_aucun$V1)),
+                   ligne_de(r_83c, "triangles")),
+              list("  survenances : 10 ligne(s)", "  triangles : 1 triangle(s), 0 ligne(s) de motifs",
+                   "  survenances : 10 ligne(s)", "  triangles : non restitu\u00e9s", "  survenances : 0 ligne(s)", 6L, 6L,
+                   "  triangles : 0 triangle(s), 1 ligne(s) de motifs"))
 # (2) objets identical() à ceux qu'a lus le poste (sortie de composante_triangle(), diagnostics et
 # méthode compris) : V1 (calculé) ; C2 (arrêté diagonale_partielle par la méthode) ; Q19, V1
 # arrêté type_incompatible par le bilan (r_q19, plus haut) ; cause de la reconstitution (C83-2,

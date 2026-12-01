@@ -1619,7 +1619,8 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
 # facteur_revalorisation(t_u, A), multiplié par facteur_revalorisation(A, A +
 # delai_reglement_jours) sous `reglement` (ordre de P1) ; valeur = c_bar x F x (1 - tau) x
 # (1 + g), de gauche à droite ; parts de variance du § C.9 (NA, motif
-# variance_capitaux_non_definie, si n_f < 2) ; statut jugement_expert (méthode « règlement »,
+# variance_capitaux_non_definie, si n_f < 2 ; NA, motif montant_non_fini, sans arrêt, si une part
+# n'est pas finie ; cv non fini posé à NA, M992) ; statut jugement_expert (méthode « règlement »,
 # structure familiale du plan, source S1 ou S2 d'un dossier retenu, tau > 0, e non nul) ou
 # approximation_numerique. Arrêts dans l'ordre du § C.11 ; le résultat ne dépend pas de l'ordre
 # des lignes de `unites` et de `population`.
@@ -1818,24 +1819,33 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
   capital_moyen <- champ("capital_moyen", 0)
   valeur <- champ("valeur", 0)
   dossiers <- champ("dossiers", 0L)
-  # en dernier, montant_non_fini, sans identifiant (§ C.11, point 8, Q8 (a)) : une valeur non
-  # finie ne sort jamais de la famille, sur toute colonne numérique de la sortie ; NaN n'est
-  # jamais admis, NA seulement là où une règle le pose (variances et cv si n_f < 2, cv si c̄ = 0,
-  # part sans suite sans dossier clos retenu). Le facteur de revalorisation n'est pas contrôlé à
-  # part : valeur = c̄ x facteur x (1 - tau) x (1 + g), un produit IEEE, est non finie dès que le
-  # facteur l'est (Inf x 0 = NaN, NA propagé), et la colonne facteur_revalorisation ne sort qu'avec
-  # elle
+  # en dernier, montant_non_fini, sans identifiant (§ C.11, point 8, Q8 (a) ; erratum 1.1.2,
+  # M992) : sur c̄, valeur, capital_max_fenetre et part_sans_suite_observee ; NaN n'est jamais
+  # admis, NA seulement là où une règle le pose (part sans suite sans dossier clos retenu). Le
+  # facteur de revalorisation n'est pas contrôlé à part : valeur = c̄ x facteur x (1 - tau) x
+  # (1 + g), un produit IEEE, est non finie dès que le facteur l'est (Inf x 0 = NaN, NA propagé),
+  # et la colonne facteur_revalorisation ne sort qu'avec elle
   fini <- function(v, na_admis) all(is.finite(v) | (na_admis & is.na(v) & !is.nan(v)))
   variance_processus <- champ("variance_processus", 0)
   variance_estimation <- champ("variance_estimation", 0)
   cv <- champ("cv", 0)
   capital_max <- champ("capital_max", 0)
   sans_suite <- champ("sans_suite", 0)
-  if (!fini(capital_moyen, FALSE) || !fini(valeur, FALSE) || !fini(variance_processus, dossiers < 2L) ||
-      !fini(variance_estimation, dossiers < 2L) || !fini(cv, dossiers < 2L | capital_moyen == 0) ||
-      !fini(capital_max, FALSE) || !fini(sans_suite, champ("clos", 0L) == 0L)) {
+  if (!fini(capital_moyen, FALSE) || !fini(valeur, FALSE) || !fini(capital_max, FALSE) ||
+      !fini(sans_suite, champ("clos", 0L) == 0L)) {
     return(arreter("montant_non_fini", NA_character_))
   }
+  # variances et cv, sans arrêt (M905, M992) : n_f < 2, NA posés plus haut (motif
+  # variance_capitaux_non_definie) ; n_f >= 2 et une part non finie (Inf, ou NaN de 0 x Inf : tau
+  # = 0 et c̄² non fini, tau = 1 et s² non fini), les deux parts de l'unité à NA_real_, motif
+  # montant_non_fini ; cv non fini à NA_real_ (NA déjà posé si n_f < 2 ou c̄ = 0), sans motif
+  # propre
+  deborde <- dossiers >= 2L & !(is.finite(variance_processus) & is.finite(variance_estimation))
+  variance_processus[deborde] <- NA_real_
+  variance_estimation[deborde] <- NA_real_
+  cv[!is.finite(cv)] <- NA_real_
+  motif_variance <- ifelse(dossiers < 2L, "variance_capitaux_non_definie",
+                           ifelse(deborde, "montant_non_fini", NA_character_))
   hypotheses <- champ("hypotheses", "")
   jugement <- horizon == "reglement" | champ("structure", NA) | nzchar(hypotheses) | tau > 0 | e != 0
   sortie <- data.frame(segment = uv$segment, survenance = uv$survenance, valeur = valeur, capital_moyen = capital_moyen,
@@ -1843,7 +1853,7 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
                        facteur_frais = rep(facteur_frais, nu), date_deces_conventionnelle = date_deces,
                        dossiers_fenetre = dossiers, variance_processus = variance_processus,
                        variance_estimation = variance_estimation,
-                       motif_variance = ifelse(dossiers < 2L, "variance_capitaux_non_definie", NA_character_),
+                       motif_variance = motif_variance,
                        statut_resultat = ifelse(jugement, "jugement_expert", "approximation_numerique"),
                        hypotheses_defaut = hypotheses, capitaux_reconstitues_fenetre = champ("reconstitues", 0L),
                        part_sans_suite_observee = sans_suite, cv_capitaux_fenetre = cv,

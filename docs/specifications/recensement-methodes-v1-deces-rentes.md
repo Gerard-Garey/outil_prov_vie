@@ -17,6 +17,8 @@
 > *Note : la spécification de B2 (§ 1.1, M247) annonçait une « révision 5 » pour l'alternative de P1. Elle n'a jamais été versée dans ce document : le tableau du § 3.1 ne porte pas `capital_dossier_reglement`, alors que `postes.csv` la porte. Le numéro est repris ici ; le report du § 3.1 reste à faire.* *Fait en révision 6.*
 >
 > *Révision 6 du 30 novembre 2026 (actuary-approfondi, consultation 0b-2 de la branche `claude/tardifs-capital-deces`, PR #257, issue #258 ; mesures sur `f5d54c5`) : report de M247 au § 3.1 ; § 3.4 bis (ii), (iv) et (v) mis à la forme de l'ADR 0013 (accepté, M955) et de M947 (coût d'un tardif, facteurs compris ; formule d'incertitude complétée ; coût moyen mesuré sous la famille `engagement` ; règle U3 sans lecture croisée) ; notation K (périodes) et n_f (dossiers) ; § 3.7, § 5 et § 8.5 complétés. Ce qui est visé n'est pas réécrit : les passages remplacés sont annotés. **Visée par le mainteneur le 30/11/2026 (visa 0d-2, M956 à M966).** Résultats modifiés : aucun (document).*
+
+> *Révision 7 du 1er décembre 2026 (actuary, consultation 0b de la branche `claude/reliquats-tardifs`, PR #272) : la décision Q6 du 7 novembre 2026 est précisée dans sa lecture, sans changement de méthode. « Taux de reconnaissance de l'IAD nul » se lit : taux de non-reconnaissance nul, c'est-à-dire une probabilité de reconnaissance de 1 en comptes sociaux. C'est la lecture du § 4, point 2, de ce recensement, de la spécification de B2 (`probabilite_reconnaissance_iad = 1`), de la spécification de B3b (§ C.8) et des plans de référence ; la lecture littérale annulerait la provision des IAD en cours de reconnaissance, à l'opposé du point prudent. Annotations au § 2 (Q6) et au § 5. Renvois de la meilleure estimation « B6 » corrigés en « B7 » (B6 est la branche du double effet, B7 celle de la meilleure estimation : `docs/feuille-de-route.md`, § 2). Lecture confirmée par le mainteneur au visa 0d de B3r (Q3 (a)). Résultats modifiés : aucun (paramètre déclaré sans valeur par défaut ; plans de référence à 1 ; aucune IAD dans les jeux).*
 >
 > *Statut : **visé par le mainteneur le 8 novembre 2026** (E2.16, M131) ; les branches B2 (capital décès), B3 (tardifs) et B4 (rentes) en partent. Le recensement des tardifs sera complété en B3 (`docs/feuille-de-route.md`, § 2, ligne B3).*
 >
@@ -111,7 +113,7 @@ P4 : complété par la révision 5 (§ 3.4 bis, § 6, § 8.5).
 | Q2 | Provision mathématique de la temporaire en famille « risque en cours », module `risque_en_cours` créé dès B2 |
 | Q3 | Fraction non échue des cotisations décès collectives payées d'avance couverte par la provision mathématique, au prorata |
 | Q4 | Partage P1 / P2 par le critère déclaré ; décès inconnus de l'organisme dans les tardifs |
-| Q6 | Taux de sans-suite et de reconnaissance de l'IAD nuls en comptes sociaux, centraux en meilleure estimation |
+| Q6 | Taux de sans-suite et de reconnaissance de l'IAD nuls en comptes sociaux, centraux en meilleure estimation. *Révision 7* : *lire « taux de sans-suite nul et probabilité de reconnaissance de l'IAD égale à 1 en comptes sociaux ; centraux en meilleure estimation »* |
 | Q7 | Origine de la survie des rentes en option du plan |
 | Q8 | Tardifs des rentes par décès tardifs × taux d'ouverture × valeur actuelle moyenne à l'ouverture, lien `ouverture_rente` |
 | Q9 | Approche par tête différée à B6 |
@@ -359,7 +361,7 @@ Tous sont vérifiés (`regulatory`, 07/11), sauf le décret de taux des institut
   - *Révision 6* : *t_i = (début − 1) + ⌊L/2⌋, bornée par A : arrondi vers la date antérieure, prudent.*
   - C'est un point prudent en comptes sociaux. Si l'intensité est uniforme dans la période, la densité de la date de décès d'un tardif est proportionnelle à P(D > A − t), croissante en t : la date vraie est en moyenne postérieure au milieu, et le facteur réel est plus petit. Résultat exact sous intensité uniforme.
   - Observation sur un jeu, non un constat : A − t moyen des tardifs de 2025 = 69 jours, contre 183 jours sous la convention.
-  - Alternative : date pondérée par la cadence (meilleure estimation, B6).
+  - Alternative : date pondérée par la cadence (meilleure estimation, B7 *(révision 7 ; B6 auparavant)*).
 - **Capitaux atypiques** : aucun écrêtement en v1 (méthode écartée : aucun seuil défendable sur des triangles maigres). Le coefficient de variation et le maximum de la fenêtre sont rendus comme diagnostic (témoin).
 
 Mesures (*mesuré*, `capital_deces_dossier()` sur les lignes de ~~`etats_a_date(vue, "deces", "triangle")`~~ *Révision 6* : *`etats_a_date(vue, "deces", "engagement")` ; mesuré sur les dix couples : lignes d'état `identical()` sous les deux familles, aucun dossier exclu pour `engagement`, valeurs inchangées*) :
@@ -432,7 +434,7 @@ Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans
 - Revalorisation légale d'un tardif dès le décès : R132-3-1, 1° et 3°, et L132-5, 3e alinéa. **Établi** (lecture du 7 novembre 2026, R2 : « un décès tardif (P4) identifié après l'arrêté porte une revalorisation due depuis la date du décès »).
 - Mutuelles : R223-9 **établi**. Institutions de prévoyance : décret non trouvé, hypothèse déclarée au statut incertain (M133).
 - Application de la revalorisation aux contrats collectifs des entreprises d'assurance : **incertain**, hérité du § 3.1. Le point n'est pas propre à P4 : P1 et P2 le portent déjà en B2.
-- Ligne d'activité 32 (30 avec participation aux bénéfices) : **établi** (R7). La meilleure estimation est calculée en B6.
+- Ligne d'activité 32 (30 avec participation aux bénéfices) : **établi** (R7). La meilleure estimation est calculée en B7 *(révision 7 ; B6 auparavant)*.
 - Aucun texte nouveau n'est cité ; aucun texte « à établir » : `regulatory-approfondi` est sans objet (M878). La prescription (L114-1) n'est citée que si le mainteneur veut motiver la queue par elle : elle serait alors à établir.
 
 **Effet attendu sur les dix couples** (comptes sociaux, configuration des plans de référence proposée au § 8.5). Les composants sont mesurés ; les produits sont l'arithmétique de la consultation, faite hors du package : **B3b les remesure**, et tout changement de provision totale ou de verdict y est soumis au visa du mainteneur (Q-R2 (a), M900).
@@ -550,12 +552,12 @@ Mêmes méthodes, hypothèses différentes. Lignes propres à ces postes, dans u
 | Taux | P3, P5 à P7 ; actualisation de P1, P2, P4 | taux ≤ taux du tarif ; capitaux non actualisés | courbe des taux sans risque, sans correction pour volatilité |
 | Revalorisation légale | P1, P2, P4 (*révision 6* : *P4 : depuis la date de décès conventionnelle*) | acquise à l'arrêté (Q5 décidée ; revalorisation à courir en sensibilité) | jusqu'au règlement ou au dépôt |
 | Revalorisation des rentes | P5 à P7 | garantie par le contrat ; contrats résiliés : figée sauf clause (D6) | attendue (revalorisation non garantie : futures décisions de gestion, règlement délégué (UE) 2015/35, art. 23 ; au moins la revalorisation garantie, art. 23, § 1, d) : hypothèse déclarée) |
-| Sans-suite, reconnaissance de l'IAD | P1, § 4 ; *révision 6* : *P4 (τ porté par le coût d'un tardif ; IAD sous (1 − τ), limite)* | 0 (Q6) | central |
+| Sans-suite, reconnaissance de l'IAD | P1, § 4 ; *révision 6* : *P4 (τ porté par le coût d'un tardif ; IAD sous (1 − τ), limite)* | ~~0 (Q6)~~ *Révision 7* : *sans-suite 0 ; reconnaissance de l'IAD 1 (Q6)* | central |
 | Poursuite d'études, remariage, origine de la survie | P5 à P7 | points prudents | centraux |
 | Hypothèses par défaut | tous | prudentes | centrales |
 | Frais | tous | chargement déclaré (PSAP vie) ; chargements de gestion tarifaires (provision mathématique, R343-3, 1°) | frais de l'art. 31 du règlement délégué |
 | Provision mathématique de la temporaire → limites du contrat | P3 | provision mathématique | risque en cours (B6) |
-| *Date de décès d'un tardif* (*révision 6*) | *P4, P7* | *milieu de période (prudent)* | *pondérée par la cadence (B6)* |
+| *Date de décès d'un tardif* (*révision 6*) | *P4, P7* | *milieu de période (prudent)* | *pondérée par la cadence (B7, révision 7 ; B6 auparavant)* |
 | *Évolution des capitaux* (*révision 6*) | *P4* | *déclarée* | *centrale* |
 
 ## 6. Témoins et constats de simulation (E2.23)

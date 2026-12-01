@@ -2093,18 +2093,20 @@ verifier_egal("(C.15, 6) point 8 : capital fixé de 1,79e308 (coût non fini) : 
               list(arret_cm(cm_b2(b2_base_capital(capital = 1.79e308))), nrow(cm_b2(b2_base_capital(capital = 1.79e308))$unites),
                    is.finite(cm_b2(b2_base_capital(capital = 1.7e308))$unites$valeur)),
               list(list(c("montant_non_fini", NA), integer(0)), 0L, TRUE))
-# point 8 sur toute colonne numérique de la sortie (§ C.11, point 8 : une valeur non finie ne sort
-# jamais de la famille) : capital fixé de DOR1 de C1 (EVR1) porté à 1,5e154 (c̄ et coût finis, somme
-# des carrés des écarts non finie : variances et cv Inf) puis à 1e200 (carré de c̄ non fini :
-# variance_processus NaN sous tau = 0) : montant_non_fini, sans identifiant, aucune unité ; 1,3e154 :
-# calculé, toutes les colonnes numériques finies ; n_f = 1 (DO1 de B2), capital 1,5e154 (carré de c̄
-# non fini) : calculé, variances NA posées (§ C.9), jamais NaN
-cm_c1_dor1 <- function(montant) {
+# point 8 sur toute colonne numérique de la sortie (§ C.11, point 8, erratum 1.1.2, M992 : une
+# valeur non finie ne sort jamais de la famille ; variances et cv non finis posés à NA, sans
+# arrêt) : capital fixé de DOR1 de C1 (EVR1) porté à 1,5e154 (c̄ et coût finis, somme des carrés
+# des écarts non finie : variances et cv Inf) puis à 1e200 (carré de c̄ non fini :
+# variance_processus NaN sous tau = 0) : calculé, parts NA, motif montant_non_fini, cv NA, jamais
+# NaN (avant, 29daded : montant_non_fini, sans identifiant, aucune unité) ; 1,3e154 : calculé,
+# toutes les colonnes numériques finies ; n_f = 1 (DO1 de B2), capital 1,5e154 (carré de c̄ non
+# fini) : calculé, variances NA posées (§ C.9), jamais NaN
+cm_c1_dor1 <- function(montant, dossiers = "DOR1", pop = x_c1$pop, plan = cm_plan(x_c1$plan)) {
   b <- entrees_couple(match("C1", COUPLES_REFERENCE$couple))$base
-  b$evenements$montant[b$evenements$id_dossier == "DOR1"] <- montant
+  b$evenements$montant[b$evenements$id_dossier %in% dossiers] <- montant
   x <- x_c1
   x$vue <- ns$vue_a_date(b, x_c1$plan$arrete, x_c1$plan$donnees, x_c1$plan$conventions)
-  cm(x, "2025")
+  cm(x, "2025", plan = plan, pop = pop)
 }
 r_154 <- cm_c1_dor1(1.5e154)
 r_200 <- cm_c1_dor1(1e200)
@@ -2114,15 +2116,51 @@ r_nf1 <- cm_b2(b2_base_capital(capital = 1.5e154))
 numeriques_cm <- function(r) {
   unlist(r$unites[vapply(r$unites, is.double, NA) & !(names(r$unites) %in% c("date_deces_conventionnelle", "part_sans_suite_observee"))])
 }
-verifier_egal("(C.15, 6) point 8, toute colonne numérique : DOR1 de C1 à 1,5e154 puis 1e200 : montant_non_fini, sans identifiant, aucune unité ; 1,3e154 : calculé, colonnes numériques finies (part sans suite NA, aucun clos) ; n_f = 1, capital 1,5e154 : calculé, variances NA et non NaN, cv NA",
-              list(r_154$arret, nrow(r_154$unites), r_200$arret, nrow(r_200$unites),
+# parts, motif et cv d'une unité dont les parts débordent ; aucun NaN, colonnes doubles finies ou NA
+debord_cm <- function(r) {
+  u <- r$unites
+  list(r$arret, nrow(u), u$variance_processus, u$variance_estimation, u$motif_variance, u$cv_capitaux_fenetre,
+       u$statut_resultat, is.finite(c(u$valeur, u$capital_moyen)), any(is.nan(numeriques_cm(r))),
+       all(is.finite(numeriques_cm(r)) | is.na(numeriques_cm(r))))
+}
+att_debord <- function(cv, statut = "approximation_numerique") {
+  list(NA, 1L, NA_real_, NA_real_, "montant_non_fini", cv, statut, c(TRUE, TRUE), FALSE, TRUE)
+}
+verifier_egal("(C.15, 6) point 8, toute colonne numérique : DOR1 de C1 à 1,5e154 puis 1e200 : calculé, parts NA, motif montant_non_fini, cv non fini posé à NA, aucun NaN, jugement_expert (capitaux reconstitués de DOR5A et DOR5B sous la structure familiale) (avant, 29daded : montant_non_fini, aucune unité) ; 1,3e154 : calculé, colonnes numériques finies (part sans suite NA, aucun clos) ; n_f = 1, capital 1,5e154 : calculé, variances NA et non NaN, cv NA",
+              list(debord_cm(r_154), debord_cm(r_200),
                    list(r_13$arret, length(numeriques_cm(r_13)), all(is.finite(numeriques_cm(r_13))), r_13$unites$dossiers_fenetre,
                         r_13$unites$part_sans_suite_observee),
                    list(r_nf1$arret, r_nf1$unites$variance_processus, r_nf1$unites$variance_estimation,
                         is.nan(c(r_nf1$unites$variance_processus, r_nf1$unites$variance_estimation)), r_nf1$unites$cv_capitaux_fenetre,
                         is.finite(r_nf1$unites$valeur))),
-              list(list(motif = "montant_non_fini", identifiant = NA_character_), 0L, list(motif = "montant_non_fini", identifiant = NA_character_), 0L,
+              list(att_debord(NA_real_, "jugement_expert"), att_debord(NA_real_, "jugement_expert"),
                    list(NA, 9L, TRUE, 5L, NA_real_), list(NA, NA_real_, NA_real_, c(FALSE, FALSE), NA_real_, TRUE)))
+# débordement des parts avec un cv fini (M992 : le cv n'est posé à NA que s'il est non fini) :
+# population de l'unité 2025 de C1 réduite à DOR1, DOR3 et DOR4 (appel direct), capitaux fixés
+# tous à 1,5e154 : s² = 0 et cv = 0 finis, carré de c̄ non fini ; tau = 0 : variance_processus NaN
+# (0 x Inf) ; tau = 0,5 : Inf ; variance_estimation finie (0) dans les deux cas, posée à NA avec
+# l'autre part (avant, 29daded : montant_non_fini, aucune unité)
+pop_c1_3 <- x_c1$pop[x_c1$pop$id_dossier %in% c("DOR1", "DOR3", "DOR4"), , drop = FALSE]
+r_cv0 <- cm_c1_dor1(1.5e154, c("DOR1", "DOR3", "DOR4"), pop_c1_3)
+r_cv0_tau <- cm_c1_dor1(1.5e154, c("DOR1", "DOR3", "DOR4"), pop_c1_3, cm_plan(x_c1$plan, taux_sans_suite = 0.5))
+verifier_egal("(C.15, 6) point 8, cv fini conservé : C1, population {DOR1, DOR3, DOR4} à 1,5e154 chacun (n_f = 3, c̄ 1,5e154) : calculé, parts NA, motif montant_non_fini, cv 0 conservé ; tau = 0,5 : idem, jugement_expert (avant, 29daded : montant_non_fini, aucune unité)",
+              list(debord_cm(r_cv0), r_cv0$unites$dossiers_fenetre, r_cv0$unites$capital_moyen, debord_cm(r_cv0_tau)),
+              list(att_debord(0), 3L, 1.5e154, att_debord(0, "jugement_expert")))
+# débordement des parts sur V1 (mesure de #269) : capitaux de la base multipliés par 1e200
+# (montants des événements, salaires de référence, capital_forfaitaire) : c̄ x k et coût finis,
+# s² x k² non fini : calculé, parts NA, motif montant_non_fini, cv NA ; c̄ et coût ceux de V1
+# multipliés par 1e200 (1e-10) (avant, 29daded : montant_non_fini, aucune unité)
+b_v1_k <- entrees_couple(match("V1", COUPLES_REFERENCE$couple))$base
+b_v1_k$evenements$montant <- b_v1_k$evenements$montant * 1e200
+b_v1_k$affiliations$salaire_reference <- b_v1_k$affiliations$salaire_reference * 1e200
+cf_v1_k <- b_v1_k$parametres$parametre == "capital_forfaitaire"
+b_v1_k$parametres$valeur[cf_v1_k] <- b_v1_k$parametres$valeur[cf_v1_k] * 1e200
+x_v1_k <- x_v1
+x_v1_k$vue <- ns$vue_a_date(b_v1_k, x_v1$plan$arrete, x_v1$plan$donnees, x_v1$plan$conventions)
+r_v1_k <- cm(x_v1_k, "2025")
+verifier_egal("(C.15, 6) point 8, V1, capitaux x 1e200 : calculé, parts NA, motif montant_non_fini, cv NA, aucun NaN ; c̄ et coût de V1 x 1e200 (1e-10) (avant, 29daded : montant_non_fini, aucune unité)",
+              list(debord_cm(r_v1_k), r_v1_k$unites$capital_moyen / 1e200, r_v1_k$unites$valeur / 1e200),
+              list(att_debord(NA_real_), r_v1$unites$capital_moyen, r_v1$unites$valeur), tolerance = TOL)
 verifier_egal("composante cout_moyen : source S2 (D03g sous H sur EV1 de DO1, délai 0) : jugement_expert, D03g ; catalogue sans lectures de tardifs : approximation_numerique, sans code (S2 suit les colonnes lues)",
               lapply(list(cat_t, cat_sans), function(k) {
                 r <- cm_b2(b_87, declarations = canoniser_plan(plan_87(list(evenements = 0)))$donnees, catalogue = k)

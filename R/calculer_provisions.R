@@ -211,7 +211,9 @@ rejouer_fiche <- function(donnees, fiche, tables = list()) {
   list(resultat = resultat, signalements = controle$signalements)
 }
 
-# Décomptes du résultat (aucune somme : une somme est une quantité de `rapport`).
+# Décomptes du résultat (aucune somme : une somme est une quantité de `rapport`) ; `survenances` :
+# nombre de lignes du champ, sans décompte par unité ; `triangles` : « non restitués » pour NULL
+# (plan$restitution$triangles = aucun), sinon nombres de triangles et de lignes de motifs (#268).
 format.resultat_provie <- function(x, ...) {
   p <- x$provisions
   n <- function(d) if (is.null(d)) 0L else nrow(d)
@@ -225,6 +227,10 @@ format.resultat_provie <- function(x, ...) {
     paste0("  dossiers : ", n(x$dossiers), " ligne(s) ; \u00e9ch\u00e9anciers : ",
            if (is.null(x$echeanciers)) "non restitu\u00e9s" else paste0(n(x$echeanciers), " ligne(s)"),
            " ; indicateurs : ", n(x$indicateurs), " ligne(s)"),
+    paste0("  survenances : ", n(x$survenances), " ligne(s)"),
+    paste0("  triangles : ",
+           if (is.null(x$triangles)) "non restitu\u00e9s" else
+             paste0(length(x$triangles$triangles), " triangle(s), ", n(x$triangles$motifs), " ligne(s) de motifs")),
     paste0("  empreinte du r\u00e9sultat : ", f$empreintes$resultat))
 }
 
@@ -705,6 +711,7 @@ print.resultat_provie <- function(x, ...) {
 # « ; », statut de méthode `recommandee` si chaque composante l'est, `alternative` sinon,
 # nombre_dossiers 0 (Q16). Écart-type par unité (§ D.6) : N̂ != 0, ecart_type = sqrt(v² (P + E)
 # + N̂ s²_proc + (N̂² + E) s²_est), parts sqrt(v² P + N̂ s²_proc) et sqrt(v² E + (N̂² + E) s²_est) ;
+# invariant : motif de variance de N̂ NA => P et E déterminées, sinon erreur interne (#271) ;
 # N̂ = 0, 0 si P = E = 0 ; sinon NA, motif (premier applicable) : motif de l'écart-type de N̂,
 # variance du coût non définie, cout_non_demande, montant_non_fini ; un écart-type non déterminé
 # n'arrête jamais le poste (M905). Cellule arrêtée : forme de B2 (montant, nombre et statut NA,
@@ -772,6 +779,9 @@ print.resultat_provie <- function(x, ...) {
     N <- u1$valeur[i]
     if (!is.na(u1$motif_variance[i])) {
       motif_et[i] <- u1$motif_variance[i]
+    } else if (anyNA(c(P, E))) {
+      stop("erreur interne de provie : r\u00e8gle produit : variance de nombre non d\u00e9termin\u00e9e sous un motif de variance NA",
+           call. = FALSE)
     } else if (!nz[i]) {
       if (P == 0 && E == 0) {
         et[i] <- 0
