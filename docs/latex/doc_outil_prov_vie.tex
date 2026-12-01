@@ -9092,7 +9092,17 @@ connaissance de cause.
   triés, joints par «~;~». Elle n'est jamais la somme des postes calculés,
   et la règle vaut segment par segment, y compris pour un segment où le
   poste arrêté n'aurait eu aucune unité, son appartenance au segment étant
-  inconnue.
+  inconnue. C'est une convention déclarée, uniforme, qui ne dépend pas du
+  type d'unité des postes~: le total d'un segment est arrêté dès qu'un
+  poste de la garantie y a une cellule arrêtée, même quand le type d'unité
+  de ce poste ne peut pas produire le segment. Ainsi le segment
+  \code{nature\_contrat/non\_determine}, que seules les unités
+  \code{survenances} des tardifs produisent (M904), reçoit la cellule
+  arrêtée de la provision mathématique de la temporaire décès, d'unité
+  \code{contrats}, qui n'y a jamais d'unité, et son total est arrêté avec
+  elle (spécification de la branche B3b, §~D.18, errata~1.1.1 et~1.1.2\fsp;
+  décision du mainteneur M1000\fsp; issue~263). Le total
+  \code{ensemble} n'en dépend pas, puisqu'il est arrêté par le même poste.
 \item \textbf{Total arrêté sans poste arrêté.} Quand aucun poste de la
   garantie et du référentiel n'est arrêté mais que la somme des postes
   calculés d'une cellule \code{total} n'est pas finie, cette cellule seule
@@ -9170,8 +9180,10 @@ triangle~: à un arrêté qui n'est pas une fin de période, sa méthode rend
 \code{poste\_arrete:tardifs}), alors que les trois autres postes restent
 calculés. Ensuite, un poste arrêté reçoit une cellule \code{arrete} dans
 chaque segment où un autre poste de la garantie a une cellule, y compris un
-segment que son type d'unité ne peut produire (limite déclarée,
-spécification de la branche B3b, §~D.18, suivie par l'issue~263).
+segment que son type d'unité ne peut produire, et le total de ce segment
+est arrêté avec elle (convention déclarée, point «~Total arrêté~»
+ci-dessus\fsp; spécification de la branche B3b, §~D.18\fsp; M1000\fsp;
+issue~263).
 L'arrivée du poste a changé des totaux des références de non-régression,
 sous visa du mainteneur (ADR~0011, point~22, et son annotation du
 1er~décembre~2026\fsp; M900, M984)~; les valeurs sont celles des
@@ -9416,7 +9428,9 @@ clé est échappé, et les motifs sous \code{triangles/motifs/<colonne>}.
 \item Diagnostics du triangle calculés sur le triangle entier sous
   \code{retirer} (section~\ref{sec:triangle-chain-ladder}).
 \item Cellule arrêtée d'un poste dans un segment que son type d'unité ne
-  peut produire (issue~263, section~\ref{sec:totaux}).
+  peut produire, qui arrête aussi le total du segment~: convention
+  déclarée, uniforme quel que soit le type d'unité des postes
+  (erratum~1.1.2\fsp; M1000\fsp; issue~263, section~\ref{sec:totaux}).
 \item Restitution des triangles sous une clé sans période, poste,
   paramètres de méthode ni référentiel (erratum~1.1.1)~: deux postes ou
   deux référentiels qui liraient sous une même clé des triangles différents
