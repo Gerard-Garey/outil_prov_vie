@@ -49,7 +49,8 @@ chemin_couple <- function(i) {
 # Plans `recommandees` et `alternatives` de la base construite (spécification de B2, § 7.8.2,
 # forme exacte ; `tables` : b2_tables(), indexées par usage) ; poste des tardifs déclaré par
 # b2_avec_tardifs(), cout_moyen_capital ou cout_moyen_capital_reglement, et libellé
-# `non_determine` de la segmentation nature_contrat (M904 ; spécification de B3b, § D.13, Q21).
+# `non_determine` de la segmentation nature_contrat (M904 ; spécification de B3b, § D.13, Q21) ;
+# triangles restitués (`postes`, § D.16, #260).
 b2_plan_reference <- function(nom, arrete, tables) {
   stopifnot(nom %in% c("recommandees", "alternatives"))
   alt <- nom == "alternatives"
@@ -89,7 +90,7 @@ b2_plan_reference <- function(nom, arrete, tables) {
     donnees = list(seuils = list(
       d02c_age_min = list(assures_sinistre = 16, assures_affiliation = 16, famille = 0),
       d02c_age_max = list(assures_sinistre = 75, assures_affiliation = 70, famille = 110))),
-    restitution = list(echeanciers = "tous", triangles = "aucun"), liens = list(), graine = 1L),
+    restitution = list(echeanciers = "tous", triangles = "postes"), liens = list(), graine = 1L),
     if (alt) "cout_moyen_capital_reglement" else "cout_moyen_capital")
 }
 

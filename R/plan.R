@@ -294,7 +294,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   .v_decompte_tardifs(res$donnees, postes, catalogue)
   res$restitution <- .v_noeud(list(
     echeanciers = .v_echeanciers(),
-    triangles = .v_chaine("aucun", "seule valeur admise avant B3 : aucun")))(x[["restitution"]], "restitution")
+    triangles = .v_chaine(c("aucun", "postes"))))(x[["restitution"]], "restitution")
   res$liens <- .v_liens(catalogue, garanties)(x[["liens"]], "liens")
   res$graine <- .v_entier()(x[["graine"]], "graine")
   res

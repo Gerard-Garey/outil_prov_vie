@@ -11,10 +11,10 @@ r <- calculer_provisions(b2_base_construite_deces_02(), b2_plan_reference("recom
 
 section("rapport : representation_resultat()")
 rep <- ns$representation_resultat(r)
-verifier_egal("champs hors fiche, dans l'ordre de l'ADR 0010, point 6 (survenances après dossiers, ADR 0013, point 15) ; champs absents NULL",
-              list(names(rep), is.null(rep$triangles), is.null(rep$passage), "triangles" %in% names(rep)),
-              list(c("provisions", "dossiers", "survenances", "echeanciers", "triangles", "passage", "indicateurs", "donnees"), TRUE,
-                   TRUE, TRUE))
+verifier_egal("champs hors fiche, dans l'ordre de l'ADR 0010, point 6 (survenances après dossiers, ADR 0013, point 15) ; champ absent NULL (passage) ; triangles restitués (plan de référence : postes, #260)",
+              list(names(rep), names(rep$triangles), is.null(rep$passage), "passage" %in% names(rep)),
+              list(c("provisions", "dossiers", "survenances", "echeanciers", "triangles", "passage", "indicateurs", "donnees"),
+                   c("triangles", "motifs"), TRUE, TRUE))
 verifier_egal("un data.frame y est la liste nommée de ses colonnes, sans classe ni noms de lignes",
               rep$provisions, stats::setNames(lapply(names(r$provisions), function(n) r$provisions[[n]]), names(r$provisions)))
 verifier("bilan : data.frame imbriqués réduits à leurs colonnes (vue$visibilite_non_determinee), vecteurs sans noms",

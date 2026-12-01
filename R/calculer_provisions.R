@@ -106,8 +106,9 @@ COLONNES_SURVENANCES <- c(
 # (cellule `arrete`, ADR 0010, point 11). Rend un objet resultat_provie (CHAMPS_RESULTAT de
 # `rapport`) : provisions et dossiers triés par leurs clés, survenances (unités des postes
 # combinés, ADR 0013, point 15), échéanciers selon
-# plan$restitution$echeanciers (NULL pour `aucun`), triangles et passage NULL en B2,
-# indicateurs, bilan du module donnees complété, fiche de calcul.
+# plan$restitution$echeanciers (NULL pour `aucun`), triangles selon plan$restitution$triangles
+# (NULL pour `aucun` ; triangles lus par les postes combinés pour `postes`, .triangles_restitues()),
+# passage NULL, indicateurs, bilan du module donnees complété, fiche de calcul.
 calculer_provisions <- function(donnees, plan, tables = list(), provenance = NULL) {
   catalogue <- catalogue_garanties()
   # plan
@@ -133,13 +134,16 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
                                                 postes_plan$poste[i]))
   }
   # composante_triangle, composante_engagement, combinaison : postes combinés (ADR 0013, points 5
-  # à 9), règle de combinaison du catalogue
+  # à 9), règle de combinaison du catalogue ; triangles et motifs lus par chaque poste gardés pour
+  # la restitution (`lus`, rang 5a), poste arrêté compris
+  lus <- vector("list", nrow(postes_plan))
   for (i in which(postes_plan$famille == "combinaison")) {
     pp <- postes_plan[i, , drop = FALSE]
     comp <- .composantes_combinees(catalogue, pp)
     sorties[i] <- list(switch(attr(comp, "regle"),
       produit = {
         s1 <- composante_triangle(vue, cp, rt$tables, catalogue, pp$garantie, pp$poste, comp$nom[1L])
+        lus[i] <- list(.triangles_lus(cp, pp, comp$nom[1L], s1))
         demande <- .unites_demandees(s1, arrets, pp)
         s2 <- if (is.null(demande)) NULL else
           composante_engagement(vue, cp, rt$tables, catalogue, pp$garantie, pp$poste, comp$nom[2L], demande, s1$population)
@@ -183,7 +187,7 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
     dossiers = dossiers,
     survenances = survenances,
     echeanciers = .echeanciers_restitues(sorties, cp$restitution$echeanciers),
-    triangles = NULL,
+    triangles = .triangles_restitues(lus, cp$restitution$triangles),
     passage = NULL,
     indicateurs = indicateurs,
     donnees = bilan,
@@ -829,6 +833,75 @@ print.resultat_provie <- function(x, ...) {
   rownames(sv) <- NULL
   sortie(somme$montant, 0L, statut_le_plus_faible(statut), NA_character_, NA_character_, expose, sv, s1$segments,
          if (is.null(s2)) .indicateurs_vides_cp() else s2$indicateurs)
+}
+
+# Triangles et motifs lus par la composante `composante` (famille triangle) du poste combiné `pp`
+# (ligne de .postes_plan()), sortie `s1` de composante_triangle() (spécification de B3b, § D.4,
+# point 2) : list(triangles, motifs) tels quels, avec la garantie, la segmentation (maille de la
+# déclaration, ou "ensemble") et la grandeur de la méthode (METHODES_TRIANGLE), qui préfixent les
+# lignes de `motifs` à la restitution (§ D.16).
+.triangles_lus <- function(cp, pp, composante, s1) {
+  decl <- cp$postes[[pp$garantie]][[pp$poste]][[composante]]
+  list(garantie = pp$garantie, segmentation = decl$parametres$maille,
+       grandeur = METHODES_TRIANGLE$grandeur[METHODES_TRIANGLE$code == decl$methode],
+       triangles = s1$triangles, motifs = s1$motifs)
+}
+
+# Champ `triangles` de l'objet retourné (ADR 0010, point 6 ; spécification de B3b, § D.16 ; M948,
+# M942) selon plan$restitution$triangles : NULL pour `aucun` ; pour `postes`, list(triangles,
+# motifs) des éléments `lus` (.triangles_lus(), un par poste combiné et référentiel, NULL pour
+# les autres postes ; poste arrêté compris, sous l'arrêt du bilan aussi, Q19) : `triangles`, les
+# objets rendus par composante_triangle() (diagnostics et méthodes compris), réunis sous leur clé
+# « garantie/segmentation/segment/grandeur », en tri radix des clés ; `motifs`, garantie,
+# segmentation et grandeur, puis les colonnes de `motifs` de la reconstitution, par bloc
+# (garantie, segmentation, grandeur) en tri radix, l'ordre des lignes d'un bloc conservé (sa
+# première ligne est le motif publié, § D.7). Une même clé, ou un même bloc, lus par deux
+# référentiels portent des objets identiques ; sinon, erreur interne. Erreur interne aussi si les
+# colonnes (noms, ordre) ou les types d'un `motifs` lu diffèrent de motifs_vides_triangle().
+# Aucun calcul.
+.triangles_restitues <- function(lus, restitution) {
+  if (identical(restitution, "aucun")) return(NULL)
+  if (!identical(restitution, "postes")) {
+    stop("erreur interne de provie : restitution des triangles ", restitution, " sans branche", call. = FALSE)
+  }
+  interne <- function(cle) {
+    stop("erreur interne de provie : restitution des triangles : ", cle,
+         " lu deux fois (postes ou r\u00e9f\u00e9rentiels) avec des objets diff\u00e9rents", call. = FALSE)
+  }
+  triangles <- stats::setNames(list(), character(0))
+  blocs <- stats::setNames(list(), character(0))
+  for (l in lus) {
+    if (is.null(l)) next
+    for (k in names(l$triangles)) {
+      if (k %in% names(triangles)) {
+        if (!identical(triangles[[k]], l$triangles[[k]])) interne(k)
+      } else {
+        triangles[k] <- list(l$triangles[[k]])
+      }
+    }
+    if (!identical(names(l$motifs), COLONNES_MOTIFS_TRIANGLE) ||
+        !identical(lapply(l$motifs, class), lapply(motifs_vides_triangle(), class))) {
+      stop("erreur interne de provie : restitution des triangles : colonnes ou types de `motifs` hors de ",
+           "COLONNES_MOTIFS_TRIANGLE", call. = FALSE)
+    }
+    n <- nrow(l$motifs)
+    m <- data.frame(garantie = rep(l$garantie, n), segmentation = rep(l$segmentation, n), grandeur = rep(l$grandeur, n),
+                    l$motifs, stringsAsFactors = FALSE)
+    b <- paste(l$garantie, l$segmentation, l$grandeur, sep = "/")
+    if (b %in% names(blocs)) {
+      if (!identical(blocs[[b]], m)) interne(b)
+    } else {
+      blocs[b] <- list(m)
+    }
+  }
+  # modèle : les trois colonnes de préfixe, puis motifs_vides_triangle() (module triangle, seule
+  # définition des colonnes et des types du § A.5) ; rbind() ne fixe pas les colonnes d'après un
+  # argument sans ligne, d'où la garde sur les noms et les types de chaque `motifs` lu
+  vide <- data.frame(garantie = character(0), segmentation = character(0), grandeur = character(0),
+                     motifs_vides_triangle(), stringsAsFactors = FALSE)
+  motifs <- do.call(rbind, c(list(vide), unname(blocs[order(names(blocs), method = "radix")])))
+  rownames(motifs) <- NULL
+  list(triangles = triangles[order(names(triangles), method = "radix")], motifs = motifs)
 }
 
 # Champ `survenances` de l'objet retourné (ADR 0013, point 15 ; spécification de B3b, § D.10) :

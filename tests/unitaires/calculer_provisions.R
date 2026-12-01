@@ -64,10 +64,10 @@ verifier("chaque fonction de ETAPES est définie dans le module qu'elle nomme",
          }, NA)))
 
 section("objet resultat_provie : champs, classe, invariants (ADR 0010, points 6 et 7)")
-verifier_egal("classe resultat_provie, neuf champs dans l'ordre du point 6 (survenances après dossiers, ADR 0013, point 15) ; triangles et passage NULL en B2",
-              list(class(r_c1), names(r_c1), is.null(r_c1$triangles), is.null(r_c1$passage), class(r_c1$fiche)),
+verifier_egal("classe resultat_provie, neuf champs dans l'ordre du point 6 (survenances après dossiers, ADR 0013, point 15) ; triangles restitués (plan de référence : postes, § D.16 de B3b, #260) ; passage NULL",
+              list(class(r_c1), names(r_c1), names(r_c1$triangles), is.null(r_c1$passage), class(r_c1$fiche)),
               list("resultat_provie", c("provisions", "dossiers", "survenances", "echeanciers", "triangles", "passage", "indicateurs",
-                                        "donnees", "fiche"), TRUE, TRUE, "fiche_calcul"))
+                                        "donnees", "fiche"), c("triangles", "motifs"), TRUE, "fiche_calcul"))
 verifier_egal("colonnes de provisions, dossiers, échéanciers et indicateurs (formes du point 6, annoté)",
               list(names(r_c1$provisions), names(r_c1$dossiers), names(r_c1$echeanciers), names(r_c1$indicateurs)),
               list(ns$COLONNES_CELLULES, ns$COLONNES_DOSSIERS, ns$COLONNES_ECHEANCIERS, ns$COLONNES_INDICATEURS))
@@ -3368,3 +3368,131 @@ verifier_egal("collision du libellé (M904) : contrat de libellé CTI1, ligne_ac
                    coll(list(la = list(regle = "ligne_activite", correspondance = list(deces = "ldec"), segment_non_determine = "ldec"))),
                    coll(list(ct = list(regle = "contrat", segment_non_determine = "sans_contrat")))),
               list(c("plan_invalide", "donnees", "CTI1"), c("plan_invalide", "donnees", "ldec"), "aucun"))
+
+section("restitution des triangles (plan$restitution$triangles ; spécification de B3b, § D.16 et § D.17, rang 5a ; M948, M942 ; #260)")
+
+# Les plans de référence déclarent `postes` (§ D.16) : couples_175 porte les triangles restitués.
+# À c4724f5, `postes` est refusé (plan_invalide) et le champ vaut NULL : chaque test ci-dessous y
+# échoue. (1) `aucun` : NULL ; (3) aucun recalcul : sous `aucun`, chaque champ hors `triangles`
+# et `fiche` est identical() à celui de `postes`, et la fiche ne diffère que par le plan
+# (restitution$triangles) et l'empreinte du résultat
+couples_aucun <- lapply(seq_len(nrow(COUPLES_REFERENCE)), function(i) {
+  e <- entrees_couple(i)
+  e$plan$restitution$triangles <- "aucun"
+  calculer_couple(e)
+})
+names(couples_aucun) <- COUPLES_REFERENCE$couple
+sans_triangles <- function(r) unclass(r)[setdiff(names(r), c("triangles", "fiche"))]
+fiche_comparee <- function(f) {
+  f$plan$restitution$triangles <- NULL
+  f$empreintes$resultat <- NULL
+  f
+}
+verifier_egal("§ D.17, rang 5a, critères 1 et 3 : dix couples, `aucun` : triangles NULL ; provisions, dossiers, survenances, échéanciers, indicateurs, donnees identical() à ceux de `postes` ; fiche identique hors plan$restitution$triangles et empreinte du résultat",
+              lapply(names(couples_aucun), function(k) {
+                a <- couples_aucun[[k]]
+                p <- couples_175[[k]]
+                list(is.null(a$triangles), identical(sans_triangles(a), sans_triangles(p)),
+                     identical(fiche_comparee(a$fiche), fiche_comparee(p$fiche)),
+                     c(a$fiche$plan$restitution$triangles, p$fiche$plan$restitution$triangles))
+              }),
+              rep(list(list(TRUE, TRUE, TRUE, c("aucun", "postes"))), 10L))
+# (5) feuilles du § D.16 (mesuré, prototype d6.R) : un triangle deces/ensemble/ensemble/nombres et
+# 0 ligne de motifs par couple ; colonnes de motifs : garantie, segmentation, grandeur, puis
+# celles du § A.5 ; lignes de texte du champ dans la représentation (resultat.txt)
+lignes_triangles <- function(r) {
+  l <- strsplit(rawToChar(ecrire_liste_resultat(r)), "\n", fixed = TRUE)[[1L]]
+  sum(startsWith(l, "triangles"))
+}
+verifier_egal("§ D.16, feuilles nouvelles des dix couples : clés, lignes de motifs, colonnes de motifs, lignes de texte (J1 et J3 128, J2 et J4 121, C1 et C3 135, C2 et C4 112, V1 142, V2 135)",
+              lapply(couples_175, function(r) list(names(r$triangles), names(r$triangles$triangles), nrow(r$triangles$motifs),
+                                                   names(r$triangles$motifs), lignes_triangles(r))),
+              lapply(c(J1 = 128L, J2 = 121L, J3 = 128L, J4 = 121L, C1 = 135L, C2 = 112L, C3 = 135L, C4 = 112L, V1 = 142L,
+                       V2 = 135L),
+                     function(n) list(c("triangles", "motifs"), "deces/ensemble/ensemble/nombres", 0L,
+                                      c("garantie", "segmentation", "grandeur", "motif", "table", "colonne", "segment", "nombre",
+                                        "identifiants"), n)))
+# (2) objets identical() à ceux qu'a lus le poste (sortie de composante_triangle(), diagnostics et
+# méthode compris) : V1 (calculé) ; C2 (arrêté diagonale_partielle par la méthode) ; Q19, V1
+# arrêté type_incompatible par le bilan (r_q19, plus haut) ; cause de la reconstitution (C83-2,
+# r_83c, plus haut : tardifs arrêté garantie_non_determinee), motifs préfixés de garantie,
+# segmentation et grandeur
+s1_de <- function(b, plan, tables) {
+  cp <- canoniser_plan(plan)
+  v <- ns$vue_a_date(b, cp$arrete, cp$donnees, cp$conventions)
+  ns$composante_triangle(v, cp, tables, catalogue_garanties(), "deces", "tardifs", "nombre")
+}
+e_c2 <- entrees_couple(match("C2", COUPLES_REFERENCE$couple))
+s1_c2 <- s1_de(e_c2$base, e_c2$plan, tb)
+s1_q19 <- s1_de(b_q19, e_v1$plan, tb_v1)
+p_83c <- plan_d10b(d10b("conserver", "conserver", "conserver", "conserver"))
+s1_83c <- s1_de(b_ge, p_83c, tb)
+prefixe <- function(m) data.frame(garantie = rep("deces", nrow(m)), segmentation = rep("ensemble", nrow(m)),
+                                  grandeur = rep("nombres", nrow(m)), m, stringsAsFactors = FALSE)
+verifier_egal("§ D.17, rang 5a, critère 2 : triangles et motifs restitués identical() à la sortie de composante_triangle() : V1 calculé, C2 arrêté par la méthode, V1 arrêté par le bilan (Q19), cause de la reconstitution (C83-2 : motifs non vides, préfixés)",
+              list(identical(couples_175$V1$triangles$triangles, s1_v1$triangles),
+                   identical(couples_175$V1$triangles$motifs, prefixe(s1_v1$motifs)),
+                   cel_t(couples_175$C2, "tardifs")$motif_arret, identical(couples_175$C2$triangles$triangles, s1_c2$triangles),
+                   cel_t(r_q19, "tardifs")$motif_arret, identical(r_q19$triangles$triangles, s1_q19$triangles),
+                   identical(r_q19$triangles$motifs, prefixe(s1_q19$motifs)),
+                   cel_t(r_83c, "tardifs")$motif_arret, nrow(r_83c$triangles$motifs) > 0L,
+                   identical(r_83c$triangles$motifs, prefixe(s1_83c$motifs)), identical(r_83c$triangles$triangles, s1_83c$triangles)),
+              list(TRUE, TRUE, "diagonale_partielle", TRUE, "type_incompatible", TRUE, TRUE, "garantie_non_determinee", TRUE, TRUE,
+                   TRUE))
+# réunion sur les postes et les référentiels (.triangles_restitues() ; aucun cas en v1 : un seul
+# référentiel admis avant B6) : éléments construits ; une même clé, ou un même bloc de motifs,
+# lus deux fois avec des objets identical() : rendus une fois ; objets différents : erreur
+# interne ; clés et blocs en tri radix, ordre des lignes d'un bloc conservé
+lu_v1 <- ns$.triangles_lus(cp_v1, pp_v1, "nombre", s1_v1)
+lu_b <- list(garantie = "arret_travail", segmentation = "ensemble", grandeur = "nombres",
+             triangles = list(`arret_travail/ensemble/ensemble/nombres` = s1_v1$triangles[[1L]]),
+             motifs = data.frame(motif = c("m2", "m1"), table = "t", colonne = "c", segment = NA_character_, nombre = 1:2,
+                                 identifiants = "", stringsAsFactors = FALSE))
+lu_alt <- lu_v1
+lu_alt$triangles[[1L]]$cumule[1L, 1L] <- 99L
+lu_mot <- lu_v1
+lu_mot$motifs <- lu_b$motifs
+interne_de <- function(expr) tryCatch({ expr; "aucune" }, error = function(e) conditionMessage(e))
+tr <- ns$.triangles_restitues(list(NULL, lu_v1, lu_b, lu_v1), "postes")
+verifier_egal(".triangles_restitues() : NULL sous aucun ; même clé lue deux fois (deux référentiels) rendue une fois ; clés et blocs en tri radix (arret_travail avant deces), lignes d'un bloc dans leur ordre ; objets différents sous une même clé, ou motifs différents d'un même bloc : erreur interne",
+              list(ns$.triangles_restitues(list(lu_v1), "aucun"), names(tr$triangles), tr$motifs$garantie, tr$motifs$motif,
+                   identical(ns$.triangles_restitues(list(lu_v1, lu_v1), "postes"), ns$.triangles_restitues(list(lu_v1), "postes")),
+                   startsWith(interne_de(ns$.triangles_restitues(list(lu_v1, lu_alt), "postes")), "erreur interne de provie"),
+                   startsWith(interne_de(ns$.triangles_restitues(list(lu_v1, lu_mot), "postes")), "erreur interne de provie")),
+              list(NULL, c("arret_travail/ensemble/ensemble/nombres", "deces/ensemble/ensemble/nombres"),
+                   c("arret_travail", "arret_travail"), c("m2", "m1"), TRUE, TRUE, TRUE))
+# garde des colonnes de `motifs` (COLONNES_MOTIFS_TRIANGLE, motifs_vides_triangle()) : rbind() ne
+# fixe pas les colonnes d'après un argument sans ligne ; colonne en trop (sans ligne ou avec une
+# ligne), colonnes permutées, type différent (nombre double) : erreur interne ; le modèle rend les
+# trois colonnes de préfixe puis COLONNES_MOTIFS_TRIANGLE, avec les types de motifs_vides_triangle()
+avec_motifs <- function(m) { x <- lu_b; x$motifs <- m; x }
+m_trop0 <- cbind(ns$motifs_vides_triangle(), extra = character(0), stringsAsFactors = FALSE)
+m_trop1 <- cbind(lu_b$motifs, extra = "x", stringsAsFactors = FALSE)
+m_perm <- lu_b$motifs[c(2L, 1L, 3:6)]
+m_type <- lu_b$motifs
+m_type$nombre <- as.double(m_type$nombre)
+tr0 <- ns$.triangles_restitues(list(avec_motifs(ns$motifs_vides_triangle())), "postes")
+msg_garde <- "erreur interne de provie : restitution des triangles : colonnes ou types de `motifs` hors de COLONNES_MOTIFS_TRIANGLE"
+verifier_egal(".triangles_restitues() : garde des colonnes de motifs : colonne en trop (0 ou 1 ligne), colonnes permutées, nombre double : erreur interne ; motifs vides : préfixe puis COLONNES_MOTIFS_TRIANGLE, types de motifs_vides_triangle()",
+              list(interne_de(ns$.triangles_restitues(list(avec_motifs(m_trop0)), "postes")),
+                   interne_de(ns$.triangles_restitues(list(avec_motifs(m_trop1)), "postes")),
+                   interne_de(ns$.triangles_restitues(list(avec_motifs(m_perm)), "postes")),
+                   interne_de(ns$.triangles_restitues(list(avec_motifs(m_type)), "postes")),
+                   names(tr0$motifs), nrow(tr0$motifs), lapply(tr0$motifs[-(1:3)], class)),
+              list(msg_garde, msg_garde, msg_garde, msg_garde,
+                   c("garantie", "segmentation", "grandeur", ns$COLONNES_MOTIFS_TRIANGLE), 0L,
+                   lapply(ns$motifs_vides_triangle(), class)))
+# (4) représentation et fiche (§ D.11) : aller-retour lire_liste(ecrire_liste()) identical() de la
+# représentation, matrices comprises (cumule, increments) ; fiche écrite puis relue rejouée :
+# même objet, même empreinte du résultat, deux fois
+rt_ok <- vapply(couples_175, function(r) {
+  rep <- ns$representation_resultat(r)
+  identical(ns$lire_liste(ns$ecrire_liste(rep)), rep) && is.matrix(r$triangles$triangles[[1L]]$cumule)
+}, NA)
+rj_v1 <- rejouer_fiche(e_v1$base, lire_fiche(ecrire_fiche(couples_175$V1$fiche)), e_v1$tables)$resultat
+rj_c2 <- rejouer_fiche(e_c2$base, lire_fiche(ecrire_fiche(couples_175$C2$fiche)), e_c2$tables)$resultat
+verifier_egal("§ D.17, rang 5a, critère 4 : représentation des dix couples, aller-retour identical() (triangle matriciel) ; fiche de V1 et de C2 écrite, relue et rejouée : même objet, empreinte du résultat stable",
+              list(rt_ok, identical(rj_v1, couples_175$V1), identical(rj_c2, couples_175$C2),
+                   identical(ns$empreinte_resultat(rj_v1), couples_175$V1$fiche$empreintes$resultat),
+                   identical(rj_c2$fiche$empreintes$resultat, couples_175$C2$fiche$empreintes$resultat)),
+              list(stats::setNames(rep(TRUE, 10L), COUPLES_REFERENCE$couple), TRUE, TRUE, TRUE, TRUE))

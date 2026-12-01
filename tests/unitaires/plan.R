@@ -888,5 +888,14 @@ for (po in c("tardifs", "tous")) {
 verifier("Q24 : D05 decompte=compte pour tardifs, et decompte=non_compte pour P1 : admises",
          inherits(valider_plan(d05("motif=sans_suite;decompte=compte", "tardifs")), "plan_calcul") &&
            inherits(valider_plan(d05("motif=refus;decompte=non_compte", "sinistres_declares_non_regles")), "plan_calcul"))
-verifier("restitution$triangles : aucun seul au rang 4b (la liste fermée entre au rang 5a)",
-         identical(refus_de(valider_plan(avec(plan_min(), c("restitution", "triangles"), "postes")))$motif, "plan_invalide"))
+# restitution$triangles, liste fermée {aucun, postes} (spécification de B3b, § D.16, Q22, M976 ;
+# #260) : à c4724f5, « postes » refusé (aucun seul au rang 4b) ; hors liste (tous, plus haut),
+# vecteur de deux valeurs, non chaîne, NA : plan_invalide qui nomme le chemin
+verifier_egal("restitution$triangles : aucun et postes admis, canonisés tels quels (Q22)",
+              list(canoniser_plan(plan_min())$restitution$triangles,
+                   canoniser_plan(avec(plan_min(), c("restitution", "triangles"), "postes"))$restitution$triangles),
+              list("aucun", "postes"))
+invalide("restitution$triangles : deux valeurs (aucun, postes)", avec(plan_min(), c("restitution", "triangles"), c("aucun", "postes")),
+         "restitution$triangles")
+invalide("restitution$triangles : non chaîne (1L)", avec(plan_min(), c("restitution", "triangles"), 1L), "restitution$triangles")
+invalide("restitution$triangles : NA", avec(plan_min(), c("restitution", "triangles"), NA_character_), "restitution$triangles")

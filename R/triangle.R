@@ -36,7 +36,9 @@ LECTURES_TRIANGLE <- data.frame(
 .REGLES_EXCLUES_TRIANGLE <- "annee_survenance"
 # Dates de développement d'une unité (axe max3, § A.2), sans la survenance.
 .DATES_DEV_TRIANGLE <- c("date_declaration", "date_saisie", "date_ouverture")
-.COLONNES_MOTIFS_TRIANGLE <- c("motif", "table", "colonne", "segment", "nombre", "identifiants")
+# Colonnes de `motifs` de la reconstitution, dans l'ordre (§ A.5) : seule liste, lue aussi par
+# l'orchestration (.triangles_restitues(), champ `triangles` de l'objet retourné, § D.16).
+COLONNES_MOTIFS_TRIANGLE <- c("motif", "table", "colonne", "segment", "nombre", "identifiants")
 # Statut de chaque grandeur de methodes$chain_ladder, fixé par la spécification de B3, § B.8
 # (F6, M896 : jamais déduit par le code). `sigma2` : σ² estimés ; `sigma2_extrapole` : dernier
 # terme (règle de Mack 1993, p. 217) ; `ecart_type` et `ecart_type_total` couvrent leurs parts
@@ -101,7 +103,7 @@ METHODES_TRIANGLE <- data.frame(code = "chain_ladder_nombres", estimateur = "cha
 # motifs) : `triangles`, liste nommée d'objets triangle_reconstitue (clé
 # "<garantie>/<segmentation>/<segment>/<grandeur>", un par segment présent parmi les unités,
 # segments en tri radix ; "ensemble" a toujours son triangle) ; `motifs`, data.frame
-# (.COLONNES_MOTIFS_TRIANGLE) de chaque cause, son nombre et ses dix premiers identifiants en
+# (COLONNES_MOTIFS_TRIANGLE) de chaque cause, son nombre et ses dix premiers identifiants en
 # tri radix joints par « ; ». Le résultat ne dépend pas de l'ordre des lignes de la base.
 # Précondition : aucune déclaration requise dans le bilan (l'orchestration refuse
 # declaration_manquante avant toute famille) ; sa violation, une garantie, une grandeur, une
@@ -132,9 +134,9 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   }
   ids10 <- function(x) paste(utils::head(sort(unique(x), method = "radix"), 10L), collapse = ";")
   rendre <- function(triangles) {
-    m <- do.call(rbind, c(list(.motifs_vides_triangle()), motifs))
+    m <- do.call(rbind, c(list(motifs_vides_triangle()), motifs))
     rownames(m) <- NULL
-    list(triangles = triangles, motifs = m[.COLONNES_MOTIFS_TRIANGLE])
+    list(triangles = triangles, motifs = m[COLONNES_MOTIFS_TRIANGLE])
   }
   maille_vide <- stats::setNames(list(), character(0))
 
@@ -407,8 +409,10 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
        hors = !is.na(idx_surv) & !refus_surv & idx_surv < premier)
 }
 
-# Motifs de non-détermination vides (colonnes .COLONNES_MOTIFS_TRIANGLE).
-.motifs_vides_triangle <- function() {
+# Motifs de non-détermination vides (COLONNES_MOTIFS_TRIANGLE, dans l'ordre), colonnes typées :
+# seul modèle des colonnes et des types de `motifs`. Sans point : lue par l'orchestration
+# (.triangles_restitues()) ; non exportée.
+motifs_vides_triangle <- function() {
   data.frame(motif = character(0), table = character(0), colonne = character(0), segment = character(0),
              nombre = integer(0), identifiants = character(0), stringsAsFactors = FALSE)
 }

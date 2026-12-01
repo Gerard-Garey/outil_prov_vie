@@ -672,7 +672,7 @@ verifier_egal("V2, maille nature_contrat : individuel = DO0218, DO0219 ; C1 à C
 # ensemble garde son triangle à 0 unité
 v_vide <- vue_k(K, D("2022-12-31"))
 gest <- list(g = list(regle = "gestionnaire", segment_non_determine = "inconnu"))
-vide <- list(triangles = stats::setNames(list(), character(0)), motifs = ns$.motifs_vides_triangle())
+vide <- list(triangles = stats::setNames(list(), character(0)), motifs = ns$motifs_vides_triangle())
 r0 <- reconstituer(v_vide, "an")
 verifier_egal("maille sans unité possible (C1) : K au 2022-12-31 sous nature_contrat et gestionnaire, et K sous D03i exclure sur CTC1 au 2026-03-31 sous nature_contrat : triangles vide, motifs vides, sans erreur ; ensemble : triangle reconstitué à 0 unité, matrice nulle 2017 à 2022",
               list(reconstituer(v_vide, "an", nat), reconstituer(v_vide, "an", gest), reconstituer(v_cou, "an", nat),

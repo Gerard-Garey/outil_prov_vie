@@ -92,7 +92,8 @@ b2_avec_tardifs <- function(plan, methode_cout = "cout_moyen_capital") {
 
 # Plan `recommandees` des jeux v1-modeste-01 à 03 (spécification de B2, § 7.9.6, couples J1 à
 # J4, V1, V2) : seuls changent l'arrêté et `donnees` / `conventions`, repris de
-# declarations.txt du jeu `jeu` (objet jeu_simule) ; `tables` : b2_tables_v1_03().
+# declarations.txt du jeu `jeu` (objet jeu_simule) ; `tables` : b2_tables_v1_03() ; triangles
+# restitués (`postes`, spécification de B3b, § D.16, #260).
 plan_reference_jeu <- function(jeu, arrete, tables) {
   reconst <- list(taux_sans_suite = 0, probabilite_reconnaissance_iad = 1,
                   structure_familiale = list(taux_conjoint = 0.55, nombre_enfants = 0),
@@ -123,7 +124,7 @@ plan_reference_jeu <- function(jeu, arrete, tables) {
         individuel = list(methode = "prospective_prime_pure", parametres = list(pas = "an", paiement_capital = "fin_pas", plancher = "par_contrat")),
         collectif = list(methode = "prorata_cotisation", parametres = list())))),
     donnees = jeu$declarations$declarations,
-    restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L))
+    restitution = list(echeanciers = "aucun", triangles = "postes"), liens = list(), graine = 1L))
 }
 
 # Plan minimal de B2 (spécification de B2, § 7.5), empreintes des tables fictives ; poste des
