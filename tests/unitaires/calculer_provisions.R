@@ -29,6 +29,14 @@ couple <- function(nom) {
 j3 <- couple("J3")
 v1 <- couple("V1")
 CLES <- c("garantie", "referentiel", "poste", "segmentation", "segment")
+# Cellules hors du poste des tardifs (#259) et du libellé « non_determine » de ses unités sous
+# une segmentation qui n'est pas sa maille (M904) : les tests de B2 qui énumèrent les cellules
+# les lisent ainsi ; les cellules des tardifs sont testées à part.
+hors_tardifs <- function(q) {
+  q <- q[q$poste != "tardifs" & q$segment != "non_determine", , drop = FALSE]
+  rownames(q) <- NULL
+  q
+}
 
 section("calculer_provisions : signature, exports, table ETAPES (ADR 0010, points 4 et 5)")
 verifier_egal("signature à quatre arguments : calculer_provisions(donnees, plan, tables = list(), provenance = NULL)",
@@ -41,8 +49,9 @@ verifier("calculer_provisions et rejouer_fiche exportées ; representation_resul
 verifier_egal("ETAPES : quatre colonnes (etape, module, fonction, condition), étapes du § 7.7 dans l'ordre",
               list(names(ns$ETAPES), ns$ETAPES$etape),
               list(c("etape", "module", "fonction", "condition"),
-                   c("plan", "tables", "vue", "declarations", "arrets", "engagement", "risque_en_cours", "segments", "agregats",
-                     "enjeu", "fiche", "empreinte_resultat", "empreinte_code")))
+                   c("plan", "tables", "vue", "declarations", "arrets", "engagement", "risque_en_cours", "composante_triangle",
+                     "composante_engagement", "combinaison", "segments", "agregats", "enjeu", "fiche", "empreinte_resultat",
+                     "empreinte_code")))
 corps <- paste(deparse(body(calculer_provisions)), collapse = "\n")
 positions <- vapply(ns$ETAPES$fonction, function(f) regexpr(paste0(f, "("), corps, fixed = TRUE)[[1L]], 0L)
 verifier("calculer_provisions() appelle chaque fonction de ETAPES, dans l'ordre de la table (séquence explicite)",
@@ -55,10 +64,10 @@ verifier("chaque fonction de ETAPES est définie dans le module qu'elle nomme",
          }, NA)))
 
 section("objet resultat_provie : champs, classe, invariants (ADR 0010, points 6 et 7)")
-verifier_egal("classe resultat_provie, huit champs dans l'ordre du point 6 ; triangles et passage NULL en B2",
-              list(class(r_c1), names(r_c1), is.null(r_c1$triangles), is.null(r_c1$passage), class(r_c1$fiche)),
-              list("resultat_provie", c("provisions", "dossiers", "echeanciers", "triangles", "passage", "indicateurs", "donnees",
-                                        "fiche"), TRUE, TRUE, "fiche_calcul"))
+verifier_egal("classe resultat_provie, neuf champs dans l'ordre du point 6 (survenances après dossiers, ADR 0013, point 15) ; triangles restitués (plan de référence : postes, § D.16 de B3b, #260) ; passage NULL",
+              list(class(r_c1), names(r_c1), names(r_c1$triangles), is.null(r_c1$passage), class(r_c1$fiche)),
+              list("resultat_provie", c("provisions", "dossiers", "survenances", "echeanciers", "triangles", "passage", "indicateurs",
+                                        "donnees", "fiche"), c("triangles", "motifs"), TRUE, "fiche_calcul"))
 verifier_egal("colonnes de provisions, dossiers, échéanciers et indicateurs (formes du point 6, annoté)",
               list(names(r_c1$provisions), names(r_c1$dossiers), names(r_c1$echeanciers), names(r_c1$indicateurs)),
               list(ns$COLONNES_CELLULES, ns$COLONNES_DOSSIERS, ns$COLONNES_ECHEANCIERS, ns$COLONNES_INDICATEURS))
@@ -93,11 +102,11 @@ for (x in list(list("C1", r_c1), list("J3", j3$r), list("V1", v1$r))) {
   inv <- invariants(x[[2L]])
   verifier(paste0(x[[1L]], " : invariants (a) à (f) de l'ADR 0010, point 7 (", paste(names(inv)[!inv], collapse = ", "), ")"), all(inv))
 }
-verifier("V1 : total deces = P1 + P2 + P3 (mesures m24 : 541 440,13 + 552 375,52 + 559 589,67), calculé, statut approximation_numerique",
+verifier("V1 : total deces = P1 + P2 + P3 + tardifs (mesures m24 : 541 440,13 + 552 375,52 + 559 589,67 ; tardifs 43 723,22, spécification de B3b, § D.14), calculé, statut approximation_numerique",
          local({
            p <- v1$r$provisions
            t <- p[p$poste == "total" & p$segmentation == "ensemble", ]
-           t$statut_calcul == "calcule" && abs(t$montant - (541440.13 + 552375.52 + 559589.67)) < 0.02 &&
+           t$statut_calcul == "calcule" && abs(t$montant - (541440.13 + 552375.52 + 559589.67 + 43723.22)) < 0.02 &&
              t$statut_resultat == "approximation_numerique"
          }))
 
@@ -125,21 +134,22 @@ p_af$donnees$exclusions <- lapply(ns$FAMILLES_CALCUL, function(f) list(motif = "
 r_af <- calculer_provisions(sans_af, p_af, tid)
 pa <- r_af$provisions
 pr_af <- r_af$fiche$parametres_retenus$postes
-verifier_egal("arrêt né d'une famille : cellule P1 arrêtée (affiliation_non_determinee), total arrêté, aucune cellule de segment ; premier dossier en cause (DO1) dans fiche$parametres_retenus$postes$parametres",
+verifier_egal("arrêt né d'une famille : cellule P1 arrêtée (affiliation_non_determinee), total arrêté ; seul segment restitué : nature_contrat/non_determine, celui des unités des tardifs (M904, #259) ; premier dossier en cause (DO1) dans fiche$parametres_retenus$postes$parametres",
               list(pa$motif_arret[pa$poste == "sinistres_declares_non_regles"], pa$motif_arret[pa$poste == "total"],
                    unique(pa$segmentation), ns$lire_liste(charToRaw(pr_af$parametres[pr_af$poste == "sinistres_declares_non_regles"]))$identifiant_arret,
                    ns$lire_liste(charToRaw(pr_af$parametres[pr_af$poste == "capitaux_non_reclames"]))$identifiant_arret),
-              list("affiliation_non_determinee", "poste_arrete:sinistres_declares_non_regles", "ensemble", "DO1", NULL))
+              list(rep("affiliation_non_determinee", 2L), rep("poste_arrete:sinistres_declares_non_regles", 2L),
+                   c("ensemble", "nature_contrat"), "DO1", NULL))
 b_ar <- base
 b_ar$garanties_souscrites$taux_technique_tarif[2L] <- -1   # hors domaine : refus de valeur sur une colonne lue par P3 seul
 r_ar <- calculer_provisions(b_ar, p_c1, tid)
 pr <- r_ar$provisions
-verifier_egal("refus de valeur sur une colonne lue par P3 seul : P3 arrêté (ensemble et segments de P1 et P2), totaux arrêtés, P1 et P2 calculés",
+verifier_egal("refus de valeur sur une colonne lue par P3 seul : P3 arrêté (ensemble et segments de P1, P2 et des tardifs), totaux arrêtés, P1 et P2 calculés",
               list(pr$statut_calcul[pr$poste == "provision_mathematique_temporaire_deces"],
                    pr$segment[pr$poste == "provision_mathematique_temporaire_deces"],
                    unique(pr$statut_calcul[pr$poste == "total"]), unique(pr$motif_arret[pr$poste == "total"]),
                    unique(pr$statut_calcul[pr$poste %in% c("sinistres_declares_non_regles", "capitaux_non_reclames")])),
-              list(rep("arrete", 2L), c("ensemble", "collectif_obligatoire"), "arrete",
+              list(rep("arrete", 3L), c("ensemble", "collectif_obligatoire", "non_determine"), "arrete",
                    "poste_arrete:provision_mathematique_temporaire_deces", "calcule"))
 
 section("refus d'appel (ADR 0010, point 11 (a)) : aucun objet rendu")
@@ -163,7 +173,7 @@ verifier_egal("segmentation de règle adherent (#89) : sans segment_non_determin
                    motif_de(calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(
                      a = list(regle = "adherent", segment_non_determine = "sans_adherent"))), tid)),
                    motif_de(calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(
-                     l = list(regle = "ligne_activite", correspondance = list(deces = "ldec")), c = list(regle = "contrat"),
+                     l = list(regle = "ligne_activite", correspondance = list(deces = "ldec"), segment_non_determine = "non_determine"), c = list(regle = "contrat", segment_non_determine = "non_determine"),
                      s = list(regle = "annee_survenance"))), tid))),
               list("plan_incomplet", "plan_incomplet", "plan", "aucun", "aucun"))
 verifier("declarations_requises vide et aucune action non_declaree dans le bilan du résultat (C1, J3, V1)",
@@ -175,6 +185,8 @@ section("segments (segments_vue(), module donnees) et cellules par segment")
 # types d'unités des postes du plan de C1, comme les passe calculer_provisions() (colonne `unite`
 # du catalogue, #85)
 unites_c1 <- ns$.postes_plan(canoniser_plan(p_c1), catalogue_garanties())[c("garantie", "famille", "unite")]
+# unités lignes de la vue seules (ADR 0013, point 12) : le poste des tardifs (survenances) n'est pas passé
+unites_c1 <- unites_c1[unites_c1$unite %in% c("dossiers", "contrats"), , drop = FALSE]
 s <- r_c1$donnees$segments
 verifier_egal("C1 : segments nature_contrat : cinq dossiers (CTC1) et trois contrats",
               list(names(s), s$id_contrat, s$id_dossier, s$segment),
@@ -182,11 +194,12 @@ verifier_egal("C1 : segments nature_contrat : cinq dossiers (CTC1) et trois cont
                    c("CTC1", rep("CTC1", 5L), "CTI1", "CTI3"), c(NA, "DOR1", "DOR3", "DOR4", "DOR5A", "DOR5B", NA, NA),
                    c(rep("collectif_obligatoire", 6L), "individuel", "individuel")))
 r_seg <- calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(
-  ct = list(regle = "contrat"), la = list(regle = "ligne_activite", correspondance = list(deces = "ldec")))), tid)
+  ct = list(regle = "contrat", segment_non_determine = "non_determine"), la = list(regle = "ligne_activite", correspondance = list(deces = "ldec"), segment_non_determine = "non_determine"))), tid)
 q <- r_seg$provisions
-verifier("segmentations contrat et ligne_activite : total par contrat = somme des postes du contrat ; ligne d'activité unique = total ensemble",
+verifier("segmentations contrat et ligne_activite : total par contrat = somme des postes du contrat ; ligne d'activité ldec + segment non_determine des tardifs (M904, 0 sur C1) = total ensemble",
          egal_mixte(q$montant[q$poste == "total" & q$segmentation == "ct" & q$segment == "CTI1"], 3046.4321195552) &&
-           egal_mixte(q$montant[q$poste == "total" & q$segmentation == "la"], q$montant[q$poste == "total" & q$segmentation == "ensemble"]) &&
+           identical(q$segment[q$poste == "total" & q$segmentation == "la"], c("ldec", "non_determine")) &&
+           egal_mixte(sum(q$montant[q$poste == "total" & q$segmentation == "la"]), q$montant[q$poste == "total" & q$segmentation == "ensemble"]) &&
            egal_mixte(sum(q$montant[q$poste == "total" & q$segmentation == "ct"]),
                       q$montant[q$poste == "total" & q$segmentation == "ensemble"]))
 # annee_survenance (§ 2.2 et § 5.5, erratum v1.0.12) : P1 et P2, année de survenance du sinistre
@@ -194,6 +207,15 @@ verifier("segmentations contrat et ligne_activite : total par contrat = somme de
 r_an <- calculer_provisions(base, within(p_c1, perimetre$segmentations <- list(an = list(regle = "annee_survenance"))), tid)
 q_an <- r_an$provisions[r_an$provisions$segmentation == "an", ]
 q_en <- r_an$provisions[r_an$provisions$segmentation == "ensemble", ]
+# tardifs (#259) : une unité par année de survenance 2017 à 2025 (année de début de la période,
+# règle U2), toutes à 0 exact sur C1 ; totaux des années sans autre poste : 0
+q_tard <- q_an[q_an$poste == "tardifs", ]
+q_tot <- q_an[q_an$poste == "total" & !(q_an$segment %in% c("2024", "hors_survenance")), ]
+verifier_egal("annee_survenance (C1), tardifs (#259) : segments 2017 à 2025 (année de début de la période), 0 exact, nombre_dossiers 0 ; totaux des années hors 2024 : 0 exact",
+              list(q_tard$segment, unique(q_tard$montant), unique(q_tard$statut_resultat), unique(q_tard$nombre_dossiers),
+                   q_tot$segment, unique(q_tot$montant), unique(q_tot$statut_resultat)),
+              list(as.character(2017:2025), 0, "exact", 0L, as.character(c(2017:2023, 2025)), 0, "exact"))
+q_an <- q_an[q_an$poste != "tardifs" & !(q_an$poste == "total" & !(q_an$segment %in% c("2024", "hors_survenance"))), ]
 verifier_egal("annee_survenance (C1) : P1 et P2 au segment 2024 (survenances 2024-07-01), P3 au segment hors_survenance ; montants, dossiers et statuts des cellules ensemble ; totaux 2024 = P1 + P2, hors_survenance = P3",
               list(paste(q_an$poste, q_an$segment), q_an$montant[q_an$poste != "total"], q_an$nombre_dossiers,
                    q_an$statut_resultat, q_an$montant[q_an$poste == "total"]),
@@ -294,13 +316,13 @@ gsc2 <- function(college) {
 }
 b_co <- gsc2("cadres")
 r_co <- calc89(b_co, "college")
-temoin89("C89-2, college, GSC2 (copie de GSC1, collège cadres) : dossiers au collège de leur garantie souscrite (ensemble), CTC1 à la réunion triée « cadres;ensemble », contrats individuels à ensemble",
+temoin89("C89-2, college, GSC2 (copie de GSC1, collège cadres) : dossiers au collège de leur garantie souscrite (ensemble), CTC1 à la réunion triée « cadres;ensemble », contrats individuels à ensemble ; total du libellé nd : unités des tardifs (0, #259)",
          r_co, list(list(segment = "ensemble", montant = 337225.95910136978, nombre = 4L),
                     list(segment = "ensemble", montant = 103935.99999999999, nombre = 1L),
                     list(segment = c("cadres;ensemble", "ensemble"), montant = c(565.31506849315065, 3710.6709819939083),
                          nombre = c(0L, 0L)),
-                    list(segment = c("cadres;ensemble", "ensemble"), montant = c(565.31506849315065, 444872.63008336368),
-                         nombre = c(0L, 5L))))
+                    list(segment = c("cadres;ensemble", "ensemble", "nd"), montant = c(565.31506849315065, 444872.63008336368, 0),
+                         nombre = c(0L, 5L, 0L))))
 verifier_egal("C89-2, college, GSC2 : aucun refus, cellules ensemble identiques à C1",
               list(nrow(r_co$donnees$refus_tables), ensemble89(r_co)),
               list(0L, ensemble89(r_c1)))
@@ -405,13 +427,13 @@ verifier_egal("D4 (ii) : refus manquant_obligatoire de portée ligne sur contrat
 # « B » ; segment restitué tel quel, trié par octets
 b_nb <- gsc2("cadres\u00a0B")
 r_nb <- calc89(b_nb, "college")
-# segments dans l'ordre des cellules (P2 : ensemble ; P3 : CTC1, puis ensemble)
+# segments dans l'ordre des cellules (P2 : ensemble ; P3 : CTC1, puis ensemble ; tardifs : libellé nd, #259)
 s_nb <- unique(r_nb$provisions$segment[r_nb$provisions$segmentation == "s"])
 verifier_egal("C89-7 : collège à espace insécable : admis (0 refus), total ensemble 445 437,94515185681 inchangé, segment de CTC1 égal aux octets lus joints (63 61 64 72 65 73 c2 a0 42 ; « ; » ; ensemble)",
               list(nrow(r_nb$donnees$refus_tables), lapply(s_nb, charToRaw),
                    identical(ensemble89(r_nb), ensemble89(r_c1))),
               list(0L, list(charToRaw("ensemble"), as.raw(c(0x63, 0x61, 0x64, 0x72, 0x65, 0x73, 0xc2, 0xa0, 0x42, 0x3b, 0x65, 0x6e,
-                                                             0x73, 0x65, 0x6d, 0x62, 0x6c, 0x65))), TRUE))
+                                                             0x73, 0x65, 0x6d, 0x62, 0x6c, 0x65)), charToRaw("nd")), TRUE))
 # C89-8 : une seule liste de règles, dans `donnees` ; ses huit règles dérivées de la table des
 # lectures (F2), dont les colonnes sont des colonnes du dictionnaire et hors de lectures.csv pour
 # les règles à segment désigné (sauf garanties_souscrites.college, lue par P1 et P2)
@@ -456,6 +478,9 @@ section("#85 : unité de calcul déclarée par le catalogue (spécification de B
 cp85 <- canoniser_plan(p_c1)
 cat85 <- catalogue_garanties()
 pp85 <- ns$.postes_plan(cp85, cat85)
+# postes de B2 seuls (le poste combiné des tardifs, #259, n'a pas de sortie de famille ici)
+pp85 <- pp85[pp85$famille != "combinaison", , drop = FALSE]
+rownames(pp85) <- NULL
 rt85 <- ns$resoudre_tables(cp85$tables, tid, ns$.usages_exiges(pp85, cp85, cat85))
 vue85 <- ns$vue_a_date(base, cp85$arrete, cp85$donnees, cp85$conventions)
 sorties85 <- lapply(seq_len(nrow(pp85)), function(i) {
@@ -469,8 +494,15 @@ agreger85 <- function(pp, segments = ns$segments_vue(vue85, cp85$perimetre$segme
                       sorties = sorties85) {
   ns$.agreger(pp, sorties, segments, names(cp85$perimetre$segmentations), cp85, cat85)
 }
-verifier("#85 : .agreger() sur les sorties assemblées : cellules identiques à celles de calculer_provisions() (C1)",
-         identical(agreger85(pp85), r_c1$provisions))
+# cellules de C1 hors du poste des tardifs (#259) : ses cellules (0) et le segment
+# nature_contrat/non_determine de ses unités, que les sorties assemblées ici ne portent pas
+sans_tardifs85 <- function(q) {
+  q <- q[q$poste != "tardifs" & !(q$segmentation == "nature_contrat" & q$segment == "non_determine"), , drop = FALSE]
+  rownames(q) <- NULL
+  q
+}
+verifier("#85 : .agreger() sur les sorties assemblées : cellules identiques à celles de calculer_provisions() (C1, hors tardifs)",
+         identical(agreger85(pp85), sans_tardifs85(r_c1$provisions)))
 # C85-2 : P3 en famille engagement, unité contrats. Avant (#85, unité déduite de la famille) :
 # .unites() lisait l'élément `dossiers` (vide) de la sortie de P3, 0 unité, sans erreur, aucune
 # cellule de segment de P3 (avis 0b-1, m7.R, (1)).
@@ -481,7 +513,7 @@ c3 <- q_f[q_f$poste == p3, , drop = FALSE]
 verifier("C85-2 : P3 en famille engagement, unité contrats : segments nature_contrat déterminés (collectif_obligatoire, individuel), somme des cellules de segment = cellule ensemble ; cellules identiques à celles de C1",
          identical(c3$segment[c3$segmentation != "ensemble"], c("collectif_obligatoire", "individuel")) &&
            egal_mixte(sum(c3$montant[c3$segmentation != "ensemble"]), c3$montant[c3$segmentation == "ensemble"]) &&
-           identical(q_f, r_c1$provisions))
+           identical(q_f, sans_tardifs85(r_c1$provisions)))
 # C85-3 : CTI1 exclu (D02a, date_debut_gestion avant date_effet) pour une famille ; population
 # d'un type d'unité = réunion sur les familles qui le valorisent. Avant (#85) : un poste
 # d'engagement qui valorise CTI1, exclu pour risque_en_cours seulement, finissait en erreur
@@ -525,8 +557,8 @@ verifier_egal("C85-3 : segments des dossiers inchangés par l'exclusion de CTI1 
 # contrats » de .postes_plan(), constat 2 de l'audit léger, m4.R)
 cat_fictif <- cat85
 cat_fictif$postes$famille[cat_fictif$postes$poste == p3] <- "engagement"
-verifier_egal("#85 : .postes_plan() sur un catalogue fictif (P3 en famille engagement) : unité du catalogue (dossiers, dossiers, contrats)",
-              ns$.postes_plan(cp85, cat_fictif)$unite, c("dossiers", "dossiers", "contrats"))
+verifier_egal("#85 : .postes_plan() sur un catalogue fictif (P3 en famille engagement) : unité du catalogue (dossiers, dossiers, contrats ; survenances pour les tardifs)",
+              ns$.postes_plan(cp85, cat_fictif)$unite, c("dossiers", "dossiers", "contrats", "survenances"))
 # C85-4 : contrôles des unités d'un poste calculé dans .agreger(), une fois par poste, par
 # sorties construites (avant #85 : contrôles absents). Les lettres accentuées des messages
 # d'erreur sont lues par « .{1,8} » : sous une locale C, stop() les rend en <U+00E9>.
@@ -621,7 +653,7 @@ en_mf <- r_mf$donnees$enjeu
 co_mf <- en_mf[en_mf$poste != "ensemble", ]
 pr_mf <- r_mf$provisions[r_mf$provisions$segmentation == "ensemble" & r_mf$provisions$poste != "total", ]
 r_mf1 <- mf("AFR1")
-verifier_egal("refus de portée ligne sur affiliations.motif_fin de AFR5A (capital reconstitué de DOR5A, P1) : P1 arrêté (hors_domaine, DOR5A), P2 et P3 calculés ; postes_arretes = P1 ; chaque rangée deces de la table copiée vers P1 seul ; témoin AFR1 (capital fixé) : aucun arrêt, postes_arretes NA, aucune copie",
+verifier_egal("refus de portée ligne sur affiliations.motif_fin de AFR5A (capital reconstitué de DOR5A, P1) : P1 arrêté (hors_domaine, DOR5A), P2, P3 et tardifs (aucune unité à valoriser) calculés ; postes_arretes = P1 ; chaque rangée deces de la table copiée vers P1 seul ; témoin AFR1 (capital fixé) : aucun arrêt, postes_arretes NA, aucune copie",
               list(r_mf$donnees$refus_tables$portee, r_mf$donnees$refus_tables$postes_arretes,
                    any(catalogue_garanties()$lectures$table == "affiliations" & catalogue_garanties()$lectures$colonne %in% "motif_fin"),
                    pr_mf$motif_arret, pr_mf$statut_calcul,
@@ -633,7 +665,7 @@ verifier_egal("refus de portée ligne sur affiliations.motif_fin de AFR5A (capit
                    r_mf1$donnees$refus_tables$postes_arretes, unique(r_mf1$provisions$statut_calcul),
                    sum(r_mf1$donnees$enjeu$poste != "ensemble" & r_mf1$donnees$enjeu$table %in% "affiliations")),
               list("ligne", "deces/sinistres_declares_non_regles", FALSE,
-                   c(NA, NA, "hors_domaine"), c("calcule", "calcule", "arrete"), "DOR5A",
+                   c(NA, NA, "hors_domaine", NA), c("calcule", "calcule", "arrete", "calcule"), "DOR5A",
                    data.frame(table = "affiliations", colonne = "motif_fin", motif = "hors_domaine", garantie = "deces",
                               stringsAsFactors = FALSE),
                    "sinistres_declares_non_regles", TRUE, NA_character_, "calcule", 0L))
@@ -644,16 +676,18 @@ section("fiche de calcul, empreintes, graine (ADR 0010, points 10, 21 et 22)")
 f <- r_c1$fiche
 verifier_egal("fiche : plan canonique, représentation, graine et générateur consignés, empreintes des tables reçues",
               list(f$plan, f$empreintes$representation, f$graine, f$empreintes$tables),
-              list(canoniser_plan(p_c1), "provie-resultat-1", list(valeur = 1L, generateur = c("Mersenne-Twister", "Inversion", "Rejection")),
+              list(canoniser_plan(p_c1), "provie-resultat-2", list(valeur = 1L, generateur = c("Mersenne-Twister", "Inversion", "Rejection")),
                    list(mortalite_fictive_b2 = tb$mortalite_tarif$origine$empreinte, tme_fictive_b2 = tb$serie_tme$origine$empreinte)))
 verifier("empreinte du résultat = MD5 de ecrire_liste(representation_resultat()) (octets de resultat.txt) ; empreinte du code : 32 hexadécimaux",
          identical(f$empreintes$resultat, ns$empreinte(ecrire_liste_resultat(r_c1))) && grepl("^[0-9a-f]{32}$", f$empreintes$code))
-verifier_egal("fiche$parametres_retenus$postes : trois postes et le total ; usages des tables ; texte des paramètres relu par lire_liste()",
+verifier_egal("fiche$parametres_retenus$postes : quatre postes (tardifs, #259) et le total ; usages des tables ; texte des paramètres relu par lire_liste()",
               list(f$parametres_retenus$postes$poste, f$parametres_retenus$postes$usages_tables,
-                   ns$lire_liste(charToRaw(f$parametres_retenus$postes$parametres[4L]))),
-              list(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "total"),
-                   c("tme_fictive_b2", "tme_fictive_b2", "mortalite_fictive_b2;tme_fictive_b2", ""),
-                   list(postes = c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces"))))
+                   ns$lire_liste(charToRaw(f$parametres_retenus$postes$parametres[5L]))),
+              list(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs",
+                     "total"),
+                   c("tme_fictive_b2", "tme_fictive_b2", "mortalite_fictive_b2;tme_fictive_b2", "tme_fictive_b2", ""),
+                   list(postes = c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces",
+                                   "tardifs"))))
 verifier("fiche relue : ecrire_fiche() / lire_fiche() aller-retour octet pour octet",
          identical(ecrire_fiche(lire_fiche(ecrire_fiche(f))), ecrire_fiche(f)))
 prov <- list(base = list(contrats.csv = strrep("a", 32L)))
@@ -718,7 +752,7 @@ verifier("format.resultat_provie() : quatre lignes de décomptes ; print() rend 
          length(format(r_c1)) == 4L && local({ sortie <- utils::capture.output(v <- withVisible(print(r_c1)))
                                                identical(v$visible, FALSE) && identical(v$value, r_c1) &&
                                                  length(sortie) == 4L }) &&
-           grepl("10 cellule\\(s\\), dont 0", format(r_c1)[2L]))
+           grepl("13 cellule\\(s\\), dont 0", format(r_c1)[2L]))
 
 # --- Base construite construite-deces-02 : critères R.5 et R.7 (spécification de B2, § 7.8.4 et
 # § 7.8.6), et unités de P3 (élément `contrats` de calculer_risque_en_cours()). Valeurs en dur du
@@ -765,8 +799,26 @@ for (j in seq_along(COUPLES_C)) {
   cle <- paste(pr$poste, pr$segmentation, pr$segment)
   att <- vapply(ATTENDU_784, function(a) as.numeric(a[3L + j]), 0)
   cles_att <- vapply(ATTENDU_784, function(a) paste(a[1:3], collapse = " "), "")
-  verifier(paste0("(R.5) ", k, " : dix cellules du § 7.8.4, et aucune autre, à 1e-10 (mixte)"),
-           setequal(cle, cles_att) && length(cle) == 10L && egal_mixte(pr$montant[match(cles_att, cle)], att))
+  # poste des tardifs (#259 ; spécification de B3b, § D.14) : C1 et C3, 0 (aucun tardif estimé),
+  # unités sous le libellé non_determine de nature_contrat (M904), totaux du § 7.8.4 inchangés ;
+  # C2 et C4, poste arrêté (diagonale_partielle, arrêté au 2025-01-01, M894), cellules arrêtées
+  # pour les segments des autres postes, totaux arrêtés (poste_arrete:tardifs)
+  tard_calcule <- k %in% c("C1", "C3")
+  cles_tard <- if (tard_calcule) c("tardifs ensemble ensemble", "tardifs nature_contrat non_determine",
+                                   "total nature_contrat non_determine") else
+    c("tardifs ensemble ensemble", "tardifs nature_contrat collectif_obligatoire", "tardifs nature_contrat individuel")
+  calc_att <- if (tard_calcule) seq_along(ATTENDU_784) else 1:7
+  verifier(paste0("(R.5) ", k, " : dix cellules du § 7.8.4 (totaux arrêtés poste_arrete:tardifs pour C2 et C4) et les trois cellules des tardifs (#259), et aucune autre, à 1e-10 (mixte)"),
+           setequal(cle, c(cles_att, cles_tard)) && length(cle) == 13L &&
+             egal_mixte(pr$montant[match(cles_att[calc_att], cle)], att[calc_att]) &&
+             if (tard_calcule) {
+               identical(pr$montant[match(cles_tard, cle)], c(0, 0, 0)) &&
+                 identical(pr$statut_resultat[match(cles_tard, cle)], rep("exact", 3L))
+             } else {
+               i_ar <- match(c(cles_att[8:10], cles_tard), cle)
+               all(is.na(pr$montant[i_ar])) && all(pr$statut_calcul[i_ar] == "arrete") &&
+                 identical(pr$motif_arret[i_ar], c(rep("poste_arrete:tardifs", 3L), rep("diagonale_partielle", 3L)))
+             })
   alt <- k %in% c("C3", "C4")
   sm <- if (alt) "alternative" else "recommandee"
   # « Détail des cellules » du § 7.8.4 (erratum v1.0.12) : une ligne par cellule de ATTENDU_784,
@@ -776,16 +828,16 @@ for (j in seq_along(COUPLES_C)) {
                  list(0L, sm, "approximation_numerique"), list(0L, sm, "exact"), list(0L, "recommandee", "approximation_numerique"),
                  list(5L, NA_character_, "jugement_expert"), list(0L, NA_character_, "exact"),
                  list(5L, NA_character_, "jugement_expert"))
-  verifier_egal(paste0("(R.5) ", k, " : nombre de dossiers, statut de méthode et statut de résultat des dix cellules, segments et totaux compris (§ 7.8.4, détail des cellules)"),
-                lapply(match(cles_att, cle), function(i) list(pr$nombre_dossiers[i], pr$statut_methode[i], pr$statut_resultat[i])),
-                detail)
+  verifier_egal(paste0("(R.5) ", k, " : nombre de dossiers, statut de méthode et statut de résultat des dix cellules (sept pour C2 et C4, totaux arrêtés), segments et totaux compris (§ 7.8.4, détail des cellules)"),
+                lapply(match(cles_att[calc_att], cle), function(i) list(pr$nombre_dossiers[i], pr$statut_methode[i], pr$statut_resultat[i])),
+                detail[calc_att])
   x <- pr[pr$poste == P3 & pr$segment == "individuel", ]
   verifier_egal(paste0("(R.5) ", k, " : P3 segment individuel : méthode du seul champ individuel, statut exact"),
                 list(x$methode, x$statut_resultat),
                 list(paste0("individuel:", if (alt) "prospective_prime_declaree" else "prospective_prime_pure"), "exact"))
   # invariant (a) de l'ADR 0010, point 7 : cellule agregat = somme des cellules calcul de même segmentation et segment
-  ag <- pr[pr$niveau == "agregat", ]
-  verifier(paste0("(R.5) ", k, " : invariant (a) : chaque total = somme des cellules calcul de son segment ; dossiers = cellules ",
+  ag <- pr[pr$niveau == "agregat" & pr$statut_calcul == "calcule", ]
+  verifier(paste0("(R.5) ", k, " : invariant (a) : chaque total calculé = somme des cellules calcul de son segment ; dossiers = cellules ",
                   "ensemble de P1 et de P2"),
            all(vapply(seq_len(nrow(ag)), function(i) {
              c1 <- pr[pr$niveau == "calcul" & pr$segmentation == ag$segmentation[i] & pr$segment == ag$segment[i], ]
@@ -834,8 +886,8 @@ excl_x <- function(motifs, famille) {
                                                        action = ifelse(ns$FAMILLES_CALCUL == famille, "exclure", "conserver"),
                                                        stringsAsFactors = FALSE)))
 }
-segs_x <- list(nc = list(regle = "nature_contrat"), ct = list(regle = "contrat"), an = list(regle = "annee_survenance"),
-               la = list(regle = "ligne_activite", correspondance = list(deces = "ldec")))
+segs_x <- list(nc = list(regle = "nature_contrat", segment_non_determine = "non_determine"), ct = list(regle = "contrat", segment_non_determine = "non_determine"), an = list(regle = "annee_survenance"),
+               la = list(regle = "ligne_activite", correspondance = list(deces = "ldec"), segment_non_determine = "non_determine"))
 b_ct <- base   # CTC1 : date de fin antérieure à l'effet (D02a sur contrats), fin saisie avant l'arrêté
 b_ct$contrats$date_fin[1L] <- D("2019-06-01")
 b_ct$contrats$date_saisie_fin[1L] <- D("2025-06-02")
@@ -860,7 +912,7 @@ for (sc in scenarios) {
 section("population sous couverture exclue (critère (4.1), § 5.3, § 5.5, § 5.6, erratum v1.0.13)")
 # Valeurs en dur de (a), (b) et (c) : § 7.7, critère (4.1) ; (a) et (c) constatées à la reprise
 # (P1 = P2 = 0) ; (b) : valeurs de la reprise de #67 (P3 sans CTC1).
-seg_nc_ct <- list(nc = list(regle = "nature_contrat"), ct = list(regle = "contrat"))
+seg_nc_ct <- list(nc = list(regle = "nature_contrat", segment_non_determine = "non_determine"), ct = list(regle = "contrat", segment_non_determine = "non_determine"))
 calc_x <- function(b, ex) {
   p_x <- within(p_c1, perimetre$segmentations <- seg_nc_ct)
   p_x$donnees$exclusions <- ex
@@ -888,10 +940,12 @@ verifier_egal("(4.1) (a) CTC1 exclu pour engagement (D02a) : P1 = P2 = 0 (ensemb
               list(data.frame(montant = 0, nombre_dossiers = 0L, statut_resultat = "exact", stringsAsFactors = FALSE),
                    data.frame(montant = 0, nombre_dossiers = 0L, statut_resultat = "exact", stringsAsFactors = FALSE),
                    0L, TRUE, 0L, list(motif = "D02a", famille = "engagement", nombre_lignes = 1L, nombre_dossiers = 5L)))
-verifier_egal("(4.1) (a) segments : aucune ligne de dossier (aucune colonne de la ligne de contrats exclue n'est lue pour une unité de P1 ou P2) ; enjeu : rangée contrats D02a engagement exclure copiée vers P1 et P2, risque_en_cours conserver vers P3 seul",
+verifier_egal("(4.1) (a) segments : aucune ligne de dossier (aucune colonne de la ligne de contrats exclue n'est lue pour une unité de P1 ou P2) ; enjeu : rangée contrats D02a engagement exclure copiée vers P1, P2 et tardifs (composante cout_moyen, famille engagement, ADR 0013, point 23), risque_en_cours conserver vers P3 seul",
               list(sum(!is.na(r_a$donnees$segments$id_dossier)), copies_x(r_a)),
-              list(0L, data.frame(table = "contrats", motif = "D02a", famille = c("engagement", "engagement", "risque_en_cours"),
-                                  action = c("exclure", "exclure", "conserver"), poste = c(P1, P2, P3), stringsAsFactors = FALSE)))
+              list(0L, data.frame(table = "contrats", motif = "D02a",
+                                  famille = c("engagement", "engagement", "engagement", "risque_en_cours"),
+                                  action = c("exclure", "exclure", "exclure", "conserver"), poste = c(P1, P2, "tardifs", P3),
+                                  stringsAsFactors = FALSE)))
 r_b <- calc_x(b_ct, excl_x("D02a", "risque_en_cours"))
 verifier("(4.1) (b) CTC1 exclu pour risque_en_cours : P3 = 3 710,6710 (sans CTC1) ; P1 337 225,9591013698 et P2 103 936 inchangés",
          egal_mixte(c(cel_x(r_b, P3)$montant, cel_x(r_b, P1)$montant, cel_x(r_b, P2)$montant),
@@ -993,9 +1047,9 @@ verifier_egal("(4.1) (f3), C84-1, C84-2 (#84) : sous (f2), exclusion pour risque
               list(50L, 18L, copies_deces("contrats", "date_debut_gestion", c(0, 0), c(0L, 0L), c(0L, 0L))))
 # C84-3, contre-témoin : provisions inchangées sous (f2) (mesuré : identical() entre 9faf54d et
 # ce commit) ; toutes les cellules, valeurs en dur.
-verifier("C84-3 (#84) : sous (f2), exclusion pour risque_en_cours, les seize cellules des provisions sont inchangées (P1 337 225,95910136978, P2 103 935,99999999999, P3 1 229,5539309318906, total 442 391,51303230168 ; segments ct et nc)",
+verifier("C84-3 (#84) : sous (f2), exclusion pour risque_en_cours, les seize cellules des provisions hors tardifs (#259) sont inchangées (P1 337 225,95910136978, P2 103 935,99999999999, P3 1 229,5539309318906, total 442 391,51303230168 ; segments ct et nc)",
          local({
-           p <- r_dg$provisions
+           p <- hors_tardifs(r_dg$provisions)
            att <- data.frame(
              poste = rep(c(P2, P3, P1, "total"), c(3L, 5L, 3L, 5L)),
              segment = c("CTC1", "ensemble", "collectif_obligatoire", "CTC1", "CTI3", "ensemble", "collectif_obligatoire",
@@ -1061,10 +1115,10 @@ b_v4 <- b_dg
 b_v4$garanties_souscrites$date_effet[gsi1] <- NA
 r_v4 <- calc_x(b_v4, rbind(excl_x("D02a", "risque_en_cours"),
                            data.frame(motif = "D03i", famille = ns$FAMILLES_CALCUL, action = "exclure", stringsAsFactors = FALSE)))
-verifier_egal("#84, filtre de visibilité (a)4 : GSI1 de date d'effet manquante (visibilité non déterminée, D03i exclure), CTI1 exclu pour risque_en_cours : garantie souscrite gardée, 98 rangées, garanties deces et ensemble, 4 copies vers P3",
+verifier_egal("#84, filtre de visibilité (a)4 : GSI1 de date d'effet manquante (visibilité non déterminée, D03i exclure), CTI1 exclu pour risque_en_cours : garantie souscrite gardée, 102 rangées (98 et 4 copies vers tardifs, #259), garanties deces et ensemble, 4 copies vers P3",
               list(nrow(r_v4$donnees$enjeu), sort(unique(r_v4$donnees$enjeu$garantie), method = "radix"),
-                   sum(r_v4$donnees$enjeu$poste == P3)),
-              list(98L, c("deces", "ensemble"), 4L))
+                   sum(r_v4$donnees$enjeu$poste == P3), sum(r_v4$donnees$enjeu$poste == "tardifs")),
+              list(102L, c("deces", "ensemble"), 4L, 4L))
 # (a)2 et (a)3 : CTI1 d'effet postérieur à l'arrêté (invisible), motif_fin « zzz » (refus
 # hors_domaine de la ligne) ; GSI1 invisible par son effet (a)2, ou par son contrat seul (a)3,
 # règle 1.
@@ -1353,7 +1407,7 @@ plan_45 <- function(seg, ex = NULL, h = NULL) {
   if (!is.null(h)) q$donnees$hypotheses <- h
   q
 }
-segs_45 <- list(sans = list(), avec = list(nc = list(regle = "nature_contrat"), ct = list(regle = "contrat")))
+segs_45 <- list(sans = list(), avec = list(nc = list(regle = "nature_contrat", segment_non_determine = "non_determine"), ct = list(regle = "contrat", segment_non_determine = "non_determine")))
 b_cf <- base   # fin_periode de COC1 manquante
 b_cf$cotisations$fin_periode[b_cf$cotisations$id_cotisation == "COC1"] <- as.Date(NA)
 b_cf2 <- base  # debut_periode de COC1 manquante, mouvement au 2025-08-20
@@ -1959,8 +2013,9 @@ verifier_egal("#112 et #171 C112-8 : `lues` non vide pour tout élément S2 qui 
                    length(Filter(Negate(is.null), l1_112)), non_vide_112(l2_112), length(Filter(Negate(is.null), l2_112)),
                    any(vapply(c(l1_112, l2_112), is.null, NA))),
               list(TRUE, 4L, TRUE, 9L, TRUE, 9L, FALSE))
-verifier_egal("#112 C112-8 (statique) : catalogue$lectures lu par .valider_catalogue(), colonnes_lues() et postes_a_arreter() seules (seule dérivation des colonnes lues par un poste)",
-              lisent_lectures_112, c(".valider_catalogue", "colonnes_lues", "postes_a_arreter"))
+verifier_egal("#112 C112-8 (statique) : catalogue$lectures lu par .valider_catalogue(), colonnes_lues() et postes_a_arreter() seules (seule dérivation des colonnes lues par un poste), et par la seconde dérivation par famille lectrice (.familles_lectures(), colonnes_lues_famille() ; ADR 0013, point 21, #259)",
+              lisent_lectures_112, c(".familles_lectures", ".valider_catalogue", "colonnes_lues", "colonnes_lues_famille",
+                                     "postes_a_arreter"))
 
 section("garde par colonnes de S2 étendue à toutes les lignes lues de P1 et P2 (#171 ; spécification de B2, § 5.8, erratum v1.0.24)")
 # Spécification de B2, § 5.8, erratum v1.0.24, « Colonnes lues » (visa M780, V6 (b), V8 (a)) : la
@@ -2203,12 +2258,13 @@ cel_83 <- function(r) {
 }
 r_83c <- calculer_provisions(b_ge, plan_d10b(d10b("conserver", "conserver", "conserver", "conserver")), tid)
 r_83x <- calculer_provisions(b_ge, plan_d10b(d10b("exclure", "conserver", "conserver", "conserver")), tid)
-verifier_egal("C83-2, conserver : P1 et P2 arrêtés parametre_non_determine (identifiant DOR1), total arrêté ; P3 calculé, 3 710,67098199391 (inchangé)",
+verifier_egal("C83-2, conserver : P1 et P2 arrêtés parametre_non_determine (identifiant DOR1), total arrêté ; P3 calculé, 3 710,67098199391 (inchangé) ; tardifs arrêté garantie_non_determinee (DOR1, garantie invisible : cause de la reconstitution, § A.7 de B3, #259)",
               list(cel_83(r_83c), r_83c$provisions$montant[r_83c$provisions$poste == P3 & r_83c$provisions$segmentation == "ensemble"]),
               list(c("capitaux_non_reclames arrete parametre_non_determine DOR1",
                      paste("provision_mathematique_temporaire_deces calcule NA -"),
                      "sinistres_declares_non_regles arrete parametre_non_determine DOR1",
-                     "total arrete poste_arrete:capitaux_non_reclames;sinistres_declares_non_regles -"), 3710.67098199391),
+                     "tardifs arrete garantie_non_determinee DOR1",
+                     "total arrete poste_arrete:capitaux_non_reclames;sinistres_declares_non_regles;tardifs -"), 3710.67098199391),
               tolerance = EPS)
 verifier_egal("C83-2, exclure pour engagement : P1 = P2 = 0 calculés, aucun dossier ; exclusion D10b (engagement, exclure) de cinq lignes et cinq dossiers ; enjeu D10b de engagement non nul sur les cinq dossiers (capital_fixe 300 000, ensemble)",
               { pv <- r_83x$provisions[r_83x$provisions$segmentation == "ensemble", ]
@@ -2436,18 +2492,20 @@ bR_175 <- b2_base_capital(capital = NA, paiements = data.frame(date = D("2024-10
 # montant, D09, prestations_ecartees) ; arrêts inchangés
 r_175_1 <- calculer_provisions(within(b0_175, { affiliations$salaire_reference <- as.character(affiliations$salaire_reference)
                                                 prestations$montant[1L] <- -10000 }), p_c1, tid)
-verifier_egal("#175 C175-1 : ligne D09 de PR1 : postes_arretes deces/sinistres_declares_non_regles ; cinq copies refus ; P1 et P2 arrêtés type_incompatible, P3 calculé",
+verifier_egal("#175 C175-1 : ligne D09 de PR1 : postes_arretes deces/sinistres_declares_non_regles ; sept copies refus (deux vers tardifs : arrêt du bilan sur une colonne lue par la composante cout_moyen, limite du § D.7, (i), #259) ; P1, P2 et tardifs arrêtés type_incompatible, P3 calculé",
               list(rt_175(r_175_1), cop_175(r_175_1), arr_175(r_175_1)),
-              list(c("affiliations salaire_reference type_incompatible deces/capitaux_non_reclames;deces/sinistres_declares_non_regles",
+              list(c("affiliations salaire_reference type_incompatible deces/capitaux_non_reclames;deces/sinistres_declares_non_regles;deces/tardifs",
                      "prestations montant D09 deces/sinistres_declares_non_regles"),
                    c("sinistres_declares_non_regles affiliations salaire_reference type_incompatible paiements_cumules",
                      "capitaux_non_reclames affiliations salaire_reference type_incompatible paiements_cumules",
+                     "tardifs affiliations salaire_reference type_incompatible paiements_cumules",
                      "sinistres_declares_non_regles affiliations salaire_reference type_incompatible capital_fixe",
                      "capitaux_non_reclames affiliations salaire_reference type_incompatible capital_fixe",
+                     "tardifs affiliations salaire_reference type_incompatible capital_fixe",
                      "sinistres_declares_non_regles prestations montant D09 prestations_ecartees"),
                    c("capitaux_non_reclames arrete type_incompatible", "provision_mathematique_temporaire_deces calcule NA",
-                     "sinistres_declares_non_regles arrete type_incompatible",
-                     "total arrete poste_arrete:capitaux_non_reclames;sinistres_declares_non_regles")))
+                     "sinistres_declares_non_regles arrete type_incompatible", "tardifs arrete type_incompatible",
+                     "total arrete poste_arrete:capitaux_non_reclames;sinistres_declares_non_regles;tardifs")))
 # C175-2 (constat M1 de l'audit de #72) : capital reconstitué, salaire de AF1 négatif et PR1
 # négatif (D09 tous deux) : la ligne d'affiliations liste P1 (NA avant) ; copies 1 -> 3 ; P1
 # arrêté D09 (PR1, phase 1), P2 et P3 calculés
@@ -2461,7 +2519,8 @@ verifier_egal("#175 C175-2 : ligne D09 d'AF1 : postes_arretes deces/sinistres_de
                      "sinistres_declares_non_regles affiliations salaire_reference D09 capital_fixe",
                      "sinistres_declares_non_regles prestations montant D09 prestations_ecartees"),
                    c("capitaux_non_reclames calcule NA", "provision_mathematique_temporaire_deces calcule NA",
-                     "sinistres_declares_non_regles arrete D09", "total arrete poste_arrete:sinistres_declares_non_regles")))
+                     "sinistres_declares_non_regles arrete D09", "tardifs calcule NA",
+                     "total arrete poste_arrete:sinistres_declares_non_regles")))
 # C175-3 (invariance) : quatre causes, nature_contrat de type integer (type_incompatible, arrêt du
 # bilan sur contrats, qui ne décide pas de la population de P1), PR1 négatif (D09, prestations,
 # phase 1), salaire de AF1 négatif (D09, affiliations, table différée), ligne de parametres de GS1
@@ -2518,15 +2577,15 @@ kr_175 <- function(b) { r <- calculer_provisions(b, p_c1, tid)
   list(rt_175(r), grep(" affiliations ", cop_175(r), value = TRUE), arr_175(r)[3L]) }
 af1_cop_175 <- c("sinistres_declares_non_regles affiliations salaire_reference D09 paiements_cumules",
                  "sinistres_declares_non_regles affiliations salaire_reference D09 capital_fixe")
-verifier_egal("#175 C175-3 bis : table parametres refusée (hors_domaine, D04b) : ligne D09 d'AF1 à P1, deux copies refus ; parametres vide (témoin) : NA, aucune copie, P1 arrêté parametre_non_determine",
+verifier_egal("#175 C175-3 bis : table parametres refusée (hors_domaine, D04b) : ligne D09 d'AF1 à P1, deux copies refus ; parametres vide (témoin) : NA, aucune copie, P1 arrêté parametre_non_determine ; la ligne de portée table liste aussi tardifs (composante cout_moyen, lectrice de parametres, #259)",
               list(kr_175(within(k_175, parametres <- rbind(parametres, b2_tab("parametres", id_garantie_souscrite = "GS1",
                                                                                parametre = "capital_forfaitair", valeur = 1)))),
                    kr_175(within(k_175, parametres <- rbind(parametres, b2_tab("parametres", id_garantie_souscrite = "GSX",
                                                                                parametre = "capital_forfaitaire", valeur = 1)))),
                    kr_175(within(k_175, parametres <- parametres[0L, ]))),
-              list(list(c("parametres parametre hors_domaine deces/capitaux_non_reclames;deces/provision_mathematique_temporaire_deces;deces/sinistres_declares_non_regles",
+              list(list(c("parametres parametre hors_domaine deces/capitaux_non_reclames;deces/provision_mathematique_temporaire_deces;deces/sinistres_declares_non_regles;deces/tardifs",
                           paste("affiliations salaire_reference D09", p1_175)), af1_cop_175, "sinistres_declares_non_regles arrete hors_domaine"),
-                   list(c("parametres id_garantie_souscrite D04b deces/capitaux_non_reclames;deces/provision_mathematique_temporaire_deces;deces/sinistres_declares_non_regles",
+                   list(c("parametres id_garantie_souscrite D04b deces/capitaux_non_reclames;deces/provision_mathematique_temporaire_deces;deces/sinistres_declares_non_regles;deces/tardifs",
                           paste("affiliations salaire_reference D09", p1_175)), af1_cop_175, "sinistres_declares_non_regles arrete D04b"),
                    list("affiliations salaire_reference D09 NA", character(0), "sinistres_declares_non_regles arrete parametre_non_determine")))
 # C175-3 ter (non-régression de P3, témoin) : base de P3 à cotisation (b2_base_p3()), nature du
@@ -2594,12 +2653,12 @@ excl_175 <- function(m, action) { p <- p_c1; p$donnees$exclusions <- c(p$donnees
 b_t1_175 <- af_175(evr1b_175(base), "AFR1")
 b_t2_175 <- within(b_t1_175, evenements$montant[evenements$id_evenement == "EVR1B"] <- -1e5)
 r_175_t <- list(calculer_provisions(b_t1_175, excl_175("D01b", "exclure"), tid), calculer_provisions(b_t2_175, excl_175("D01b", "exclure"), tid))
-verifier_egal("#175 1.9.6 (i) T1 et T2 : événement exclu (D01b) : état déterminé, affiliations non lues : postes_arretes NA (affiliations ; evenements) ; P1 337 225,95910136978, P2 103 936, P3 4 275,98605048706, total 445 437,94515185681, calculés",
+verifier_egal("#175 1.9.6 (i) T1 et T2 : événement exclu (D01b) : état déterminé, affiliations non lues : postes_arretes NA (affiliations ; evenements) ; P1 337 225,95910136978, P2 103 936, P3 4 275,98605048706, tardifs 0 (#259), total 445 437,94515185681, calculés",
               lapply(r_175_t, function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble", ]
                 list(r$donnees$refus_tables$postes_arretes, x$statut_calcul, x$montant) }),
-              list(list(NA_character_, rep("calcule", 4L), c(103936, 4275.98605048706, 337225.95910136978, 445437.94515185681)),
-                   list(c(NA_character_, NA_character_), rep("calcule", 4L),
-                        c(103936, 4275.98605048706, 337225.95910136978, 445437.94515185681))), tolerance = EPS)
+              list(list(NA_character_, rep("calcule", 5L), c(103936, 4275.98605048706, 337225.95910136978, 0, 445437.94515185681)),
+                   list(c(NA_character_, NA_character_), rep("calcule", 5L),
+                        c(103936, 4275.98605048706, 337225.95910136978, 0, 445437.94515185681))), tolerance = EPS)
 # (ii) cas (c), garantie GSC1 d'effet au 2026-03-01 (D10b conserver) : une unité dont la
 # garantie est hors de la vue ne lit ni garanties_souscrites ni parametres, et seulement les
 # affiliations de l'assuré de son sinistre. (a) capital_forfaitaire de GSI1 (contrat individuel)
@@ -2637,12 +2696,19 @@ r_175_w <- list(calculer_provisions(af_175(b_w_175, "AFR5A"), excl_175("D03i", "
 p12_175 <- "deces/capitaux_non_reclames;deces/sinistres_declares_non_regles"
 d03i_175 <- c("capitaux_non_reclames arrete D03i", "provision_mathematique_temporaire_deces arrete D03i",
               "sinistres_declares_non_regles arrete D03i")
-verifier_egal("#175 1.9.6 (iii) W1 à W4 : AFR5A, AFR3, PRR3 refusées sous D03i conserver : P2 et P1, trois postes arrêtés D03i ; AFR5A sous exclure : NA, P1 = P2 = 0, P3 3 710,67098199391",
+# tardifs (#259) : sous conserver, arrêté D03i par le bilan, règle générale du § D.7, (i) : la
+# ligne de CTC1, de visibilité non déterminée, est lue par la composante nombre (contrats.id_contrat,
+# LECTURES_TRIANGLE ; famille triangle, qui n'exclut pas D03i), la population des survenances est
+# donc indéterminée ; ce n'est pas la limite du § D.7, (i) (refus sur une colonne lue par cout_moyen
+# seule, sans unité valorisée) ; calculé (0) sous exclure
+d03i_tard_175 <- c(d03i_175, "tardifs arrete D03i")
+verifier_egal("#175 1.9.6 (iii) W1 à W4 : AFR5A, AFR3, PRR3 refusées sous D03i conserver : P2 et P1, quatre postes arrêtés D03i (tardifs, #259 : règle générale du § D.7, (i), contrats.id_contrat de CTC1 lu par la composante nombre, population des survenances indéterminée) ; AFR5A sous exclure : NA, P1 = P2 = tardifs = 0, P3 3 710,67098199391",
               lapply(r_175_w, function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble" & r$provisions$poste != "total", ]
                 list(r$donnees$refus_tables$postes_arretes, paste(x$poste, x$statut_calcul, x$motif_arret), x$montant) }),
-              c(rep(list(list(p12_175, d03i_175, rep(NA_real_, 3L))), 3L),
+              c(rep(list(list(p12_175, d03i_tard_175, rep(NA_real_, 4L))), 3L),
                 list(list(NA_character_, c("capitaux_non_reclames calcule NA", "provision_mathematique_temporaire_deces calcule NA",
-                                           "sinistres_declares_non_regles calcule NA"), c(0, 3710.67098199391, 0)))), tolerance = EPS)
+                                           "sinistres_declares_non_regles calcule NA", "tardifs calcule NA"),
+                          c(0, 3710.67098199391, 0, 0)))), tolerance = EPS)
 # D1 (audit, constat A ; actuary) : la ligne refusée masquée est reconnue par son statut de
 # visibilité (lignes_visibilite_nd_vue()), non par les identifiants publiés (dix au plus) : onze
 # affiliations de plus sous CTC1 (AFA01 à AFA11, seize lignes masquées), D03i conserver : AFR5A
@@ -2738,6 +2804,11 @@ cellules_m15 <- c(paste(P3_190, "ensemble ensemble arrete montant_non_fini"),
                   paste("sinistres_declares_non_regles", c("ensemble ensemble", "nature_contrat collectif_obligatoire"), "calcule NA"),
                   paste("total", c("ensemble ensemble", "nature_contrat collectif_obligatoire"), "arrete", paste0("poste_arrete:", P3_190)))
 cellules_m15 <- cellules_m15[c(3L, 4L, 1L, 2L, 5L, 6L, 7L, 8L)]
+# tardifs (#259) : cellules ensemble et nature_contrat/non_determine (0, calculées) ; P3 arrêté
+# et total arrêtés aussi pour ce segment
+cellules_m15 <- c(cellules_m15[1:4], paste(P3_190, "nature_contrat non_determine arrete montant_non_fini"), cellules_m15[5:6],
+                  paste("tardifs", c("ensemble ensemble", "nature_contrat non_determine"), "calcule NA"), cellules_m15[7:8],
+                  paste("total nature_contrat non_determine arrete", paste0("poste_arrete:", P3_190)))
 verifier_egal("C190-4 et C190-5 : COC1 = 1,6e308 (P3 Inf), puis avec une annulation de -1,6e308 (P3 NaN) : P3 arrêté montant_non_fini, sans identifiant publié, ses cellules de segment comprises ; totaux arrêtés poste_arrete ; P1 et P2 inchangés (avant, 50c170d : P3 et totaux Inf, calculés ; avec l'annulation : erreur interne « montant NA dans le total de P3 »)",
               list(cellules_190(r_m15), cellules_190(r_m15n), cel_190(r_m15, P3_190), cel_190(r_m15n, P3_190),
                    cel_190(r_m15n, "sinistres_declares_non_regles")[[1L]],
@@ -2768,7 +2839,7 @@ for (k in 1:3) {
                                                           nature_mouvement = c("emission", "emission", "annulation")[k]))
 }
 r_seg_nc <- essai_190(b_seg, p_c1)
-r_seg_ct <- essai_190(b_seg, within(p_c1, perimetre$segmentations <- list(ct = list(regle = "contrat"))))
+r_seg_ct <- essai_190(b_seg, within(p_c1, perimetre$segmentations <- list(ct = list(regle = "contrat", segment_non_determine = "non_determine"))))
 verifier_egal("C190-6 : segment collectif_obligatoire de P3 non fini (9,5e307 + 9,5e307), P3 fini (9,4999999999999993e307) : P3 arrêté entier montant_non_fini (cellule ensemble et cellule de segment), sans identifiant publié, aucun indicateur de P3 ; totaux arrêtés poste_arrete ; témoin, segmentation contrat (segments d'une unité, finis) : P3 calculé, 9,4999999999999993e307 (avant, 50c170d : segment Inf, calculé ; P3 et total ensemble 9,4999999999999993e307, calculés)",
               list(cel_190(r_seg_nc, P3_190), cel_190(r_seg_nc, P3_190, "collectif_obligatoire"),
                    if (is.character(r_seg_nc)) r_seg_nc else
@@ -3045,3 +3116,383 @@ pos_244 <- vapply(c("calculer_risque_en_cours(", ".controler_sorties_familles(",
 verifier("#244 : calculer_provisions() appelle la garde une fois, après la boucle de la dernière famille et avant .arreter_segments_non_finis(), .agreger() et .parametres_retenus()",
          all(pos_244 > 0L) && !is.unsorted(pos_244, strictly = TRUE) &&
            lengths(regmatches(corps, gregexpr(".controler_sorties_familles(", corps, fixed = TRUE))) == 1L)
+
+section("poste combiné des tardifs : orchestration, règle produit, champ survenances (spécification de B3b, § D.5 à § D.15 ; ADR 0013 ; #259)")
+
+# Tableau du § D.14 remesuré (visa M980) sur les dix couples (couples_175, plus haut) : provisions
+# totales deces, cellules tardifs/ensemble, champ survenances, écarts-types d'unité, indicateurs.
+# Valeurs en dur du § D.14 ; à d19492a, le poste n'existe pas (cellule absente, totaux d'avant).
+names(couples_175) <- COUPLES_REFERENCE$couple
+cel_t <- function(r, po) {
+  p <- r$provisions
+  x <- p[p$poste == po & p$segmentation == "ensemble", c("montant", "statut_resultat", "statut_calcul", "motif_arret", "nombre_dossiers")]
+  rownames(x) <- NULL
+  as.list(x)
+}
+att_t <- function(m, s, n = 0L) list(montant = m, statut_resultat = s, statut_calcul = "calcule", motif_arret = NA_character_,
+                                     nombre_dossiers = n)
+att_ar <- function(motif) list(montant = NA_real_, statut_resultat = NA_character_, statut_calcul = "arrete", motif_arret = motif,
+                               nombre_dossiers = NA_integer_)
+verifier_egal("§ D.14 : cellule tardifs/ensemble des dix couples : 0 exact (J1, J3, C1, C3), 183 296,82 (J2, J4), 43 723,217710175486 (V1), 50 003,244507575735 (V2), approximation_numerique ; C2, C4 arrêtés diagonale_partielle ; nombre_dossiers 0 (Q16), NA arrêté (1e-10)",
+              lapply(couples_175, cel_t, "tardifs"),
+              list(J1 = att_t(0, "exact"), J2 = att_t(183296.81999999998, "approximation_numerique"), J3 = att_t(0, "exact"),
+                   J4 = att_t(183296.81999999998, "approximation_numerique"), C1 = att_t(0, "exact"), C2 = att_ar("diagonale_partielle"),
+                   C3 = att_t(0, "exact"), C4 = att_ar("diagonale_partielle"), V1 = att_t(43723.217710175486, "approximation_numerique"),
+                   V2 = att_t(50003.244507575735, "approximation_numerique")), tolerance = 1e-10)
+verifier_egal("§ D.14 (visa M980) : provisions totales deces, comptes_sociaux, ensemble : J2, J4 183 296,81999999998 ; C1 445 437,94515185681 et C3 469 931,43956946838 inchangés ; C2, C4 arrêtés poste_arrete:tardifs ; V1 1 697 128,5409129704 ; V2 1 253 441,8002023592 (1e-10)",
+              lapply(couples_175, function(r) cel_t(r, "total")[c("montant", "statut_calcul", "motif_arret")]),
+              lapply(list(J1 = 0, J2 = 183296.81999999998, J3 = 0, J4 = 183296.81999999998, C1 = 445437.94515185681, C2 = NA,
+                          C3 = 469931.43956946838, C4 = NA, V1 = 1697128.5409129704, V2 = 1253441.8002023592),
+                     function(m) list(montant = as.double(m), statut_calcul = if (is.na(m)) "arrete" else "calcule",
+                                      motif_arret = if (is.na(m)) "poste_arrete:tardifs" else NA_character_)), tolerance = 1e-10)
+verifier_egal("§ D.14 : lignes de provisions (J, V : 5 ; C : 13) et du champ survenances (J1 8, J2 7, J3 8, J4 7, C1 9, C2 0, C3 9, C4 0, V1 10, V2 9)",
+              list(vapply(couples_175, function(r) nrow(r$provisions), 0L), vapply(couples_175, function(r) nrow(r$survenances), 0L)),
+              list(c(J1 = 5L, J2 = 5L, J3 = 5L, J4 = 5L, C1 = 13L, C2 = 13L, C3 = 13L, C4 = 13L, V1 = 5L, V2 = 5L),
+                   c(J1 = 8L, J2 = 7L, J3 = 8L, J4 = 7L, C1 = 9L, C2 = 0L, C3 = 9L, C4 = 0L, V1 = 10L, V2 = 9L)))
+et_u <- function(r) {
+  s <- r$survenances[r$survenances$nombre_valeur != 0, , drop = FALSE]
+  list(s$survenance, s$ecart_type, s$ecart_type_processus, s$ecart_type_estimation, s$motif_ecart_type)
+}
+verifier_egal("§ D.14 : écart-type d'unité (§ D.6) : V1 2025 81 794,599863502619 (processus 74 907,479203238137, estimation 32 851,577226169036) ; V2 2024 75 877,525606922485 (67 661,548244597609 ; 34 341,138323782565) ; J2, J4 2024 : NA, hypothese_mack_contredite (1e-10)",
+              list(et_u(couples_175$V1), et_u(couples_175$V2), et_u(couples_175$J2), et_u(couples_175$J4)),
+              list(list("2025", 81794.599863502619, 74907.479203238137, 32851.577226169036, NA_character_),
+                   list("2024", 75877.525606922485, 67661.548244597609, 34341.138323782565, NA_character_),
+                   list("2024", NA_real_, NA_real_, NA_real_, "hypothese_mack_contredite"),
+                   list("2024", NA_real_, NA_real_, NA_real_, "hypothese_mack_contredite")), tolerance = 1e-10)
+verifier_egal("§ D.14 : écarts-types des unités à N̂ = 0 : J1, J3 NA (motif 7, hypothese_mack_contredite) ; C1, C3, et les autres unités de V1 et V2 : 0",
+              lapply(couples_175[c("J1", "J3", "C1", "C3", "V1", "V2")], function(r) {
+                s <- r$survenances[r$survenances$nombre_valeur == 0, , drop = FALSE]
+                list(unique(s$ecart_type), unique(s$motif_ecart_type))
+              }),
+              list(J1 = list(NA_real_, "hypothese_mack_contredite"), J3 = list(NA_real_, "hypothese_mack_contredite"),
+                   C1 = list(0, NA_character_), C3 = list(0, NA_character_), V1 = list(0, NA_character_), V2 = list(0, NA_character_)))
+verifier_egal("§ D.14 : indicateurs R132_3_1 du poste tardifs : une ligne pour J2, J4 (2024), V1 (2025), V2 (2024), aucune ailleurs",
+              lapply(couples_175, function(r) {
+                i <- r$indicateurs[r$indicateurs$poste == "tardifs", , drop = FALSE]
+                paste(i$regle, sub(";.*$", "", i$detail))
+              }),
+              list(J1 = character(0), J2 = "R132_3_1 annee=2024", J3 = character(0), J4 = "R132_3_1 annee=2024", C1 = character(0),
+                   C2 = character(0), C3 = character(0), C4 = character(0), V1 = "R132_3_1 annee=2025", V2 = "R132_3_1 annee=2024"))
+verifier_egal("§ D.14 : C1 et C3, segment nature_contrat/non_determine des unités des tardifs (M904) : tardifs et total à 0, exact, nombre_dossiers 0",
+              lapply(couples_175[c("C1", "C3")], function(r) {
+                p <- r$provisions[r$provisions$segment == "non_determine", c("poste", "montant", "statut_resultat", "nombre_dossiers")]
+                rownames(p) <- NULL
+                p
+              }),
+              stats::setNames(rep(list(data.frame(poste = c("tardifs", "total"), montant = 0, statut_resultat = "exact",
+                                                  nombre_dossiers = 0L, stringsAsFactors = FALSE)), 2L), c("C1", "C3")))
+# invariants du champ survenances (§ D.10)
+inv_sv <- function(r) {
+  s <- r$survenances
+  nz <- s$nombre_valeur != 0
+  p <- r$provisions
+  calc <- p[p$segmentation == "ensemble" & p$poste %in% unique(s$poste), , drop = FALSE]
+  c(colonnes = identical(names(s), ns$COLONNES_SURVENANCES),
+    tri = !is.unsorted(do.call(order, c(unname(as.list(s[CLES_SURVENANCES])), list(method = "radix")))),
+    montant = identical(s$montant[nz], s$nombre_valeur[nz] * s$cout_moyen_valeur[nz]) && identical(s$montant[!nz], rep(0, sum(!nz))),
+    zero_sans_cout = all(is.na(s$cout_moyen_valeur[!nz])),
+    produit_cout = identical(s$cout_moyen_valeur[nz], s$cout_moyen_capital_moyen[nz] * s$cout_moyen_facteur_revalorisation[nz] *
+                               s$cout_moyen_facteur_issue[nz] * s$cout_moyen_facteur_frais[nz]),
+    somme = all(vapply(seq_len(nrow(calc)), function(i) {
+      identical(ns$somme_montants(s$montant[s$poste == calc$poste[i] & s$referentiel == calc$referentiel[i]])$montant, calc$montant[i])
+    }, NA)),
+    arrete = !any(paste(s$referentiel, s$poste) %in% paste(p$referentiel, p$poste)[p$statut_calcul == "arrete"]),
+    dossiers = !any(r$dossiers$poste == "tardifs"),
+    statut = all(s$statut_resultat[!nz] == "exact") && all(s$statut_resultat[nz] %in% c("approximation_numerique", "jugement_expert")))
+}
+for (k in names(couples_175)) {
+  inv <- inv_sv(couples_175[[k]])
+  verifier(paste0(k, " : invariants du champ survenances (§ D.10 : colonnes, tri, montant = N̂ x coût ou 0 exact, coût non lu si N̂ = 0, coût = produit des quatre facteurs, somme commune = cellule ensemble, aucune ligne d'un poste arrêté, aucune ligne de dossiers pour tardifs, statuts) (",
+                  paste(names(inv)[!inv], collapse = ", "), ")"), all(inv))
+}
+e_v1 <- entrees_couple(match("V1", COUPLES_REFERENCE$couple))
+e_perm <- e_v1
+e_perm$base <- lapply(e_v1$base, function(t) t[rev(seq_len(nrow(t))), , drop = FALSE])
+r_perm <- calculer_couple(e_perm)
+verifier("§ D.10 : invariance par permutation des lignes de la base (V1, chaque table en ordre inverse) : provisions et survenances identical()",
+         identical(r_perm$provisions, couples_175$V1$provisions) && identical(r_perm$survenances, couples_175$V1$survenances))
+# zéro exact (§ D.17, rang 4b, critère 2) : une unité à N̂ = 0 d'une année absente de
+# taux_par_annee n'est pas lue (J2 : taux 2024 et 2025 seuls ; unités 2018 à 2023 à N̂ = 0)
+e_j2 <- entrees_couple(match("J2", COUPLES_REFERENCE$couple))
+e_j2$plan$revalorisation$capital_deces$taux_par_annee <- c(`2024` = 0.03, `2025` = 0.03)
+verifier_egal("zéro exact : J2 avec taux_par_annee 2024 et 2025 seuls : aucun refus ; tardifs 183 296,81999999998, identique au couple J2",
+              { r <- calculer_couple(e_j2); cel_t(r, "tardifs") }, cel_t(couples_175$J2, "tardifs"))
+# fiche, étapes, usages (§ D.12)
+pr_t <- couples_175$V1$fiche$parametres_retenus$postes
+lu_t <- ns$lire_liste(charToRaw(pr_t$parametres[pr_t$poste == "tardifs"]))
+verifier_egal("§ D.12 : ligne tardifs des paramètres retenus : famille combinaison, méthode nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital recommandee, usage serie_tme ; parametres = list(declaration, identifiant_arret, regle_combinaison = produit, composantes = nombre:triangle;cout_moyen:engagement)",
+              list(as.list(pr_t[pr_t$poste == "tardifs", c("famille", "methode", "statut_methode", "usages_tables")]), names(lu_t),
+                   identical(lu_t$declaration, canoniser_plan(e_v1$plan)$postes$deces$tardifs), lu_t$regle_combinaison, lu_t$composantes,
+                   ns$.USAGES_POSTES[ns$.USAGES_POSTES$poste == "tardifs", c("garantie", "champ", "methodes", "usage")]),
+              list(list(famille = "combinaison", methode = "nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital",
+                        statut_methode = "recommandee", usages_tables = "tme_fictive_v1_03"),
+                   c("declaration", "identifiant_arret", "regle_combinaison", "composantes"), TRUE, "produit",
+                   "nombre:triangle;cout_moyen:engagement",
+                   structure(list(garantie = "deces", champ = "", methodes = "", usage = "serie_tme"), row.names = 5L,
+                             class = "data.frame")))
+# arrêt par la composante cout_moyen (§ D.7, (ii′)) : V1, survenances_cout 11 > 10 unités
+e_k11 <- e_v1
+e_k11$plan$postes$deces$tardifs$cout_moyen$parametres$survenances_cout <- 11L
+r_k11 <- calculer_couple(e_k11)
+pr_k11 <- r_k11$fiche$parametres_retenus$postes
+verifier_egal("arrêt par cout_moyen : V1, survenances_cout 11 : tardifs arrêté fenetre_cout_incomplete, identifiant ensemble (fiche), total arrêté poste_arrete:tardifs ; aucune ligne du champ survenances ; aucun indicateur du poste",
+              list(cel_t(r_k11, "tardifs"), cel_t(r_k11, "total")$motif_arret,
+                   ns$lire_liste(charToRaw(pr_k11$parametres[pr_k11$poste == "tardifs"]))$identifiant_arret, nrow(r_k11$survenances),
+                   sum(r_k11$indicateurs$poste == "tardifs")),
+              list(att_ar("fenetre_cout_incomplete"), "poste_arrete:tardifs", "ensemble", 0L, 0L))
+# couverture de cout_moyen_capital_reglement (Q20 (a), M974 ; échec attendu de la batterie de
+# reproductibilité, #262) : base de V1 sous la méthode « règlement », délai 30 jours, taux_futur 0,03
+e_rg <- e_v1
+e_rg$plan <- b2_avec_tardifs(e_rg$plan, "cout_moyen_capital_reglement")
+e_rg$plan$revalorisation$capital_deces$taux_futur <- 0.03
+r_rg <- calculer_couple(e_rg)
+verifier_egal("Q20 (a) : V1 sous cout_moyen_capital_reglement (30 jours, taux_futur 0,03) : tardifs 0,43478260869565233 x 100 811,36528315718 = 43 831,0283839814 (§ D.15), jugement_expert, alternative ; coût et facteur de revalorisation de l'unité 2025 (§ C.14) (1e-10)",
+              list(cel_t(r_rg, "tardifs")$montant, cel_t(r_rg, "tardifs")$statut_resultat,
+                   r_rg$provisions$statut_methode[r_rg$provisions$poste == "tardifs"],
+                   unlist(r_rg$survenances[r_rg$survenances$nombre_valeur != 0, c("cout_moyen_valeur", "cout_moyen_facteur_revalorisation")])),
+              list(43831.0283839814, "jugement_expert", "alternative",
+                   c(cout_moyen_valeur = 100811.36528315718, cout_moyen_facteur_revalorisation = 1.0175439369487709)), tolerance = 1e-10)
+# montant_non_fini de cout_moyen (§ C.11, point 8 ; audit M-1) : V1 sous la méthode « règlement »,
+# délai 2 000 000 000 jours, taux_futur 0,03 : facteur de revalorisation non fini, donc coût non fini
+r_rg_nf <- calculer_couple(within(e_rg, plan$postes$deces$tardifs$cout_moyen$parametres$delai_reglement_jours <- 2000000000L))
+verifier_egal("montant_non_fini de cout_moyen : V1 sous cout_moyen_capital_reglement, délai 2e9 jours, taux_futur 0,03 : tardifs NA arrêté montant_non_fini ; total arrêté poste_arrete:tardifs",
+              list(cel_t(r_rg_nf, "tardifs"), cel_t(r_rg_nf, "total")[c("statut_calcul", "motif_arret")]),
+              list(att_ar("montant_non_fini"), list(statut_calcul = "arrete", motif_arret = "poste_arrete:tardifs")))
+# nombre appelée sous l'arrêt du bilan (Q19 (a)) : V1, salaire_reference de type character (refus
+# de portée colonne, lu par cout_moyen : tardifs arrêté par le bilan) et nature hors domaine d'un
+# sinistre de décès (portée ligne, lue par nombre) : motif publié du bilan ; la ligne de nature
+# liste tardifs (exposition de nombre, calculée sous l'arrêt)
+b_q19 <- e_v1$base
+b_q19$affiliations$salaire_reference <- as.character(b_q19$affiliations$salaire_reference)
+b_q19$sinistres$nature_sinistre[which(b_q19$sinistres$nature_sinistre == "deces")[1L]] <- "zzz"
+r_q19 <- calculer_provisions(b_q19, e_v1$plan, e_v1$tables)
+verifier_egal("Q19 : composante nombre appelée sous l'arrêt du bilan : tardifs arrêté type_incompatible (bilan) ; ligne sinistres.nature_sinistre (hors_domaine, portée ligne) : postes_arretes P1 et tardifs",
+              list(cel_t(r_q19, "tardifs")$motif_arret,
+                   with(r_q19$donnees$refus_tables, postes_arretes[table == "sinistres" & colonne == "nature_sinistre"])),
+              list("type_incompatible", "deces/sinistres_declares_non_regles;deces/tardifs"))
+# limite déclarée (§ D.8, point 3 ; Q18 (a), M972 ; #261) : une composante non calculée parce que
+# le poste est arrêté par une source antérieure n'expose rien. C2 (arrêté diagonale_partielle par
+# nombre), salaire de AFR5A négatif (D09, portée ligne, lu pour le capital reconstitué de DOR5A,
+# lu aussi par cout_moyen) : la ligne ne liste que P1 ; tardifs absent de postes_arretes
+b_lim <- base
+b_lim$affiliations$salaire_reference[b_lim$affiliations$id_affiliation == "AFR5A"] <- -30000
+r_lim <- calculer_provisions(b_lim, b2_plan_reference("recommandees", D("2025-01-01"), tb), tid)
+verifier_egal("limite du § D.8 (#261) : C2, salaire de AFR5A négatif (D09) : tardifs arrêté diagonale_partielle par nombre, cout_moyen non calculée : la ligne d'affiliations liste P1 seul (tardifs absent : limite déclarée)",
+              list(cel_t(r_lim, "tardifs")$motif_arret,
+                   with(r_lim$donnees$refus_tables, postes_arretes[table == "affiliations" & colonne == "salaire_reference"])),
+              list("diagonale_partielle", "deces/sinistres_declares_non_regles"))
+# règle produit sur des sorties construites (.combiner_produit() ; § D.6 et § D.7, (iii)) : sorties
+# réelles de V1, valeurs altérées
+cp_v1 <- canoniser_plan(e_v1$plan)
+cat_v1 <- catalogue_garanties()
+vue_v1 <- ns$vue_a_date(e_v1$base, cp_v1$arrete, cp_v1$donnees, cp_v1$conventions)
+pp_v1 <- ns$.postes_plan(cp_v1, cat_v1)
+pp_v1 <- pp_v1[pp_v1$poste == "tardifs", , drop = FALSE]
+comp_v1 <- ns$.composantes_combinees(cat_v1, pp_v1)
+arr_v1 <- ns$postes_a_arreter(cat_v1, vue_v1$bilan, cp_v1$postes, ns$parties_ligne())
+tb_v1 <- tables_reference("v1-modeste-06")
+s1_v1 <- ns$composante_triangle(vue_v1, cp_v1, tb_v1, cat_v1, "deces", "tardifs", "nombre")
+s2_v1 <- ns$composante_engagement(vue_v1, cp_v1, tb_v1, cat_v1, "deces", "tardifs", "cout_moyen",
+                                  ns$.unites_demandees(s1_v1, arr_v1, pp_v1), s1_v1$population)
+combiner <- function(s1 = s1_v1, s2 = s2_v1) ns$.combiner_produit(cp_v1, cat_v1, arr_v1, pp_v1, comp_v1, s1, s2)
+sv_c <- function(o) o$survenances[c("survenance", "montant", "ecart_type", "motif_ecart_type")]
+verifier("règle produit, sorties de V1 inchangées : cellule et survenances identical() à celles de calculer_provisions()",
+         identical(combiner()$survenances, couples_175$V1$survenances) &&
+           identical(combiner()$cellules$montant, cel_t(couples_175$V1, "tardifs")$montant))
+s1_nf <- s1_v1
+s1_nf$unites$valeur[10L] <- 1e300
+s2_nf <- s2_v1
+s2_nf$unites$valeur <- 1e10
+verifier_egal("montant_non_fini du produit (§ D.7, (iii)) : N̂ 1e300 x coût 1e10 : poste arrêté montant_non_fini, sans identifiant, aucune ligne de survenances",
+              { o <- combiner(s1_nf, s2_nf); list(o$cellules$statut_calcul, o$cellules$motif_arret, attr(o$cellules, "identifiant_arret"),
+                                                  nrow(o$survenances)) },
+              list("arrete", "montant_non_fini", NA_character_, 0L))
+s2_n1 <- s2_v1
+s2_n1$unites$variance_processus <- NA_real_
+s2_n1$unites$variance_estimation <- NA_real_
+s2_n1$unites$motif_variance <- "variance_capitaux_non_definie"
+s1_cnd <- s1_v1
+s1_cnd$unites$variance_processus[1L] <- 0.5
+s1_m89 <- s1_v1
+s1_m89$unites[c(9L, 10L), c("variance_processus", "variance_estimation")] <- NA_real_
+s1_m89$unites$motif_variance[c(9L, 10L)] <- c("extrapolation_impossible", "variance_non_definie")
+s2_inf <- s2_v1
+s2_inf$unites$valeur <- 1e200   # v² déborde : msep non finie, montant N̂ x v fini
+verifier_egal("écart-type du produit (§ D.6) : n_f = 1 avec Mack déterminé : NA, variance_capitaux_non_definie ; N̂ = 0 avec P > 0 : NA, cout_non_demande ; motifs 8 et 9 de nombre : NA, sans arrêt ; msep non finie : NA, montant_non_fini, sans arrêt ; montants inchangés",
+              list(sv_c(combiner(s2 = s2_n1))[10L, ], sv_c(combiner(s1 = s1_cnd))[1L, ], sv_c(combiner(s1 = s1_m89))[9:10, ],
+                   sv_c(combiner(s2 = s2_inf))[10L, ], combiner(s2 = s2_inf)$cellules$statut_calcul),
+              list(data.frame(survenance = "2025", montant = 43723.217710175486, ecart_type = NA_real_,
+                              motif_ecart_type = "variance_capitaux_non_definie", stringsAsFactors = FALSE, row.names = 10L),
+                   data.frame(survenance = "2016", montant = 0, ecart_type = NA_real_, motif_ecart_type = "cout_non_demande",
+                              stringsAsFactors = FALSE),
+                   data.frame(survenance = c("2024", "2025"), montant = c(0, 43723.217710175486), ecart_type = NA_real_,
+                              motif_ecart_type = c("extrapolation_impossible", "variance_non_definie"), stringsAsFactors = FALSE,
+                              row.names = 9:10),
+                   data.frame(survenance = "2025", montant = 0.43478260869565233 * 1e200, ecart_type = NA_real_,
+                              motif_ecart_type = "montant_non_fini", stringsAsFactors = FALSE, row.names = 10L),
+                   "calcule"), tolerance = 1e-10)
+# forme (§ D.17, rang 4b, critère 11 ; ADR 0013, conséquences) : aucun nom de garantie ni de
+# composante dans .unites(), .segment_unites(), .agreger() et segments_vue() ; aucun service de
+# `donnees` appelé avec le code « combinaison » (la valeur n'apparaît dans R/ qu'au catalogue des
+# familles de poste et dans la boucle des postes combinés de calculer_provisions())
+noms_interdits <- c("deces", "tardifs", "nombre", "cout_moyen", "sinistres_declares_non_regles", "capitaux_non_reclames",
+                    "provision_mathematique_temporaire_deces")
+chaines_de <- function(f) {
+  x <- character(0)
+  parcourir <- function(e) {
+    if (is.character(e)) x <<- c(x, e)
+    if (is.call(e) || is.pairlist(e) || is.expression(e)) for (k in as.list(e)) if (!missing(k)) parcourir(k)
+  }
+  parcourir(body(f))
+  x
+}
+lignes_combinaison <- unlist(lapply(list.files(file.path(racine, "R"), pattern = "\\.R$", full.names = TRUE), function(f) {
+  l <- readLines(f, warn = FALSE)
+  k <- grep("\"combinaison\"", l, fixed = TRUE)
+  if (length(k)) paste0(basename(f), ":", trimws(l[k])) else character(0)
+}))
+verifier_egal("forme : aucun nom de garantie ni de composante (chaîne littérale) dans .unites(), .segment_unites(), .agreger(), segments_vue() ; « combinaison » écrit dans garanties.R (.FAMILLES_POSTE, validation) et dans la boucle de calculer_provisions() seulement, jamais passé à un service de donnees",
+              list(lapply(list(ns$.unites, ns$.segment_unites, ns$.agreger, ns$segments_vue), function(f) intersect(chaines_de(f), noms_interdits)),
+                   sort(unique(sub(":.*$", "", lignes_combinaison)), method = "radix"),
+                   any(grepl("(etats_a_date|garanties_couverture_exclue|dossiers_garantie_invisible|segments_vue)\\([^)]*\"combinaison\"",
+                             lignes_combinaison))),
+              list(rep(list(character(0)), 4L), c("calculer_provisions.R", "garanties.R"), FALSE))
+# refus de collision étendu à toute segmentation qui porte un libellé (ADR 0013, point 13 ; M904) :
+# contrat de libellé CTI1 (identifiant d'un contrat de C1), ligne_activite de libellé égal à sa
+# correspondance : plan_invalide né de segments_vue() (module donnees) ; à d19492a, refus du
+# module plan (entrée inconnue du schéma)
+coll <- function(segs) tryCatch({ calculer_provisions(base, within(p_c1, perimetre$segmentations <- segs), tid); "aucun" },
+                                refus_provie = function(e) c(e$motif, e$module, e$recu))
+verifier_egal("collision du libellé (M904) : contrat de libellé CTI1, ligne_activite de libellé ldec : plan_invalide (donnees), libellé reçu ; libellé distinct : calculé",
+              list(coll(list(ct = list(regle = "contrat", segment_non_determine = "CTI1"))),
+                   coll(list(la = list(regle = "ligne_activite", correspondance = list(deces = "ldec"), segment_non_determine = "ldec"))),
+                   coll(list(ct = list(regle = "contrat", segment_non_determine = "sans_contrat")))),
+              list(c("plan_invalide", "donnees", "CTI1"), c("plan_invalide", "donnees", "ldec"), "aucun"))
+
+section("restitution des triangles (plan$restitution$triangles ; spécification de B3b, § D.16 et § D.17, rang 5a ; M948, M942 ; #260)")
+
+# Les plans de référence déclarent `postes` (§ D.16) : couples_175 porte les triangles restitués.
+# À c4724f5, `postes` est refusé (plan_invalide) et le champ vaut NULL : chaque test ci-dessous y
+# échoue. (1) `aucun` : NULL ; (3) aucun recalcul : sous `aucun`, chaque champ hors `triangles`
+# et `fiche` est identical() à celui de `postes`, et la fiche ne diffère que par le plan
+# (restitution$triangles) et l'empreinte du résultat
+couples_aucun <- lapply(seq_len(nrow(COUPLES_REFERENCE)), function(i) {
+  e <- entrees_couple(i)
+  e$plan$restitution$triangles <- "aucun"
+  calculer_couple(e)
+})
+names(couples_aucun) <- COUPLES_REFERENCE$couple
+sans_triangles <- function(r) unclass(r)[setdiff(names(r), c("triangles", "fiche"))]
+fiche_comparee <- function(f) {
+  f$plan$restitution$triangles <- NULL
+  f$empreintes$resultat <- NULL
+  f
+}
+verifier_egal("§ D.17, rang 5a, critères 1 et 3 : dix couples, `aucun` : triangles NULL ; provisions, dossiers, survenances, échéanciers, indicateurs, donnees identical() à ceux de `postes` ; fiche identique hors plan$restitution$triangles et empreinte du résultat",
+              lapply(names(couples_aucun), function(k) {
+                a <- couples_aucun[[k]]
+                p <- couples_175[[k]]
+                list(is.null(a$triangles), identical(sans_triangles(a), sans_triangles(p)),
+                     identical(fiche_comparee(a$fiche), fiche_comparee(p$fiche)),
+                     c(a$fiche$plan$restitution$triangles, p$fiche$plan$restitution$triangles))
+              }),
+              rep(list(list(TRUE, TRUE, TRUE, c("aucun", "postes"))), 10L))
+# (5) feuilles du § D.16 (mesuré, prototype d6.R) : un triangle deces/ensemble/ensemble/nombres et
+# 0 ligne de motifs par couple ; colonnes de motifs : garantie, segmentation, grandeur, puis
+# celles du § A.5 ; lignes de texte du champ dans la représentation (resultat.txt)
+lignes_triangles <- function(r) {
+  l <- strsplit(rawToChar(ecrire_liste_resultat(r)), "\n", fixed = TRUE)[[1L]]
+  sum(startsWith(l, "triangles"))
+}
+verifier_egal("§ D.16, feuilles nouvelles des dix couples : clés, lignes de motifs, colonnes de motifs, lignes de texte (J1 et J3 128, J2 et J4 121, C1 et C3 135, C2 et C4 112, V1 142, V2 135)",
+              lapply(couples_175, function(r) list(names(r$triangles), names(r$triangles$triangles), nrow(r$triangles$motifs),
+                                                   names(r$triangles$motifs), lignes_triangles(r))),
+              lapply(c(J1 = 128L, J2 = 121L, J3 = 128L, J4 = 121L, C1 = 135L, C2 = 112L, C3 = 135L, C4 = 112L, V1 = 142L,
+                       V2 = 135L),
+                     function(n) list(c("triangles", "motifs"), "deces/ensemble/ensemble/nombres", 0L,
+                                      c("garantie", "segmentation", "grandeur", "motif", "table", "colonne", "segment", "nombre",
+                                        "identifiants"), n)))
+# (2) objets identical() à ceux qu'a lus le poste (sortie de composante_triangle(), diagnostics et
+# méthode compris) : V1 (calculé) ; C2 (arrêté diagonale_partielle par la méthode) ; Q19, V1
+# arrêté type_incompatible par le bilan (r_q19, plus haut) ; cause de la reconstitution (C83-2,
+# r_83c, plus haut : tardifs arrêté garantie_non_determinee), motifs préfixés de garantie,
+# segmentation et grandeur
+s1_de <- function(b, plan, tables) {
+  cp <- canoniser_plan(plan)
+  v <- ns$vue_a_date(b, cp$arrete, cp$donnees, cp$conventions)
+  ns$composante_triangle(v, cp, tables, catalogue_garanties(), "deces", "tardifs", "nombre")
+}
+e_c2 <- entrees_couple(match("C2", COUPLES_REFERENCE$couple))
+s1_c2 <- s1_de(e_c2$base, e_c2$plan, tb)
+s1_q19 <- s1_de(b_q19, e_v1$plan, tb_v1)
+p_83c <- plan_d10b(d10b("conserver", "conserver", "conserver", "conserver"))
+s1_83c <- s1_de(b_ge, p_83c, tb)
+prefixe <- function(m) data.frame(garantie = rep("deces", nrow(m)), segmentation = rep("ensemble", nrow(m)),
+                                  grandeur = rep("nombres", nrow(m)), m, stringsAsFactors = FALSE)
+verifier_egal("§ D.17, rang 5a, critère 2 : triangles et motifs restitués identical() à la sortie de composante_triangle() : V1 calculé, C2 arrêté par la méthode, V1 arrêté par le bilan (Q19), cause de la reconstitution (C83-2 : motifs non vides, préfixés)",
+              list(identical(couples_175$V1$triangles$triangles, s1_v1$triangles),
+                   identical(couples_175$V1$triangles$motifs, prefixe(s1_v1$motifs)),
+                   cel_t(couples_175$C2, "tardifs")$motif_arret, identical(couples_175$C2$triangles$triangles, s1_c2$triangles),
+                   cel_t(r_q19, "tardifs")$motif_arret, identical(r_q19$triangles$triangles, s1_q19$triangles),
+                   identical(r_q19$triangles$motifs, prefixe(s1_q19$motifs)),
+                   cel_t(r_83c, "tardifs")$motif_arret, nrow(r_83c$triangles$motifs) > 0L,
+                   identical(r_83c$triangles$motifs, prefixe(s1_83c$motifs)), identical(r_83c$triangles$triangles, s1_83c$triangles)),
+              list(TRUE, TRUE, "diagonale_partielle", TRUE, "type_incompatible", TRUE, TRUE, "garantie_non_determinee", TRUE, TRUE,
+                   TRUE))
+# réunion sur les postes et les référentiels (.triangles_restitues() ; aucun cas en v1 : un seul
+# référentiel admis avant B6) : éléments construits ; une même clé, ou un même bloc de motifs,
+# lus deux fois avec des objets identical() : rendus une fois ; objets différents : erreur
+# interne ; clés et blocs en tri radix, ordre des lignes d'un bloc conservé
+lu_v1 <- ns$.triangles_lus(cp_v1, pp_v1, "nombre", s1_v1)
+lu_b <- list(garantie = "arret_travail", segmentation = "ensemble", grandeur = "nombres",
+             triangles = list(`arret_travail/ensemble/ensemble/nombres` = s1_v1$triangles[[1L]]),
+             motifs = data.frame(motif = c("m2", "m1"), table = "t", colonne = "c", segment = NA_character_, nombre = 1:2,
+                                 identifiants = "", stringsAsFactors = FALSE))
+lu_alt <- lu_v1
+lu_alt$triangles[[1L]]$cumule[1L, 1L] <- 99L
+lu_mot <- lu_v1
+lu_mot$motifs <- lu_b$motifs
+interne_de <- function(expr) tryCatch({ expr; "aucune" }, error = function(e) conditionMessage(e))
+tr <- ns$.triangles_restitues(list(NULL, lu_v1, lu_b, lu_v1), "postes")
+verifier_egal(".triangles_restitues() : NULL sous aucun ; même clé lue deux fois (deux référentiels) rendue une fois ; clés et blocs en tri radix (arret_travail avant deces), lignes d'un bloc dans leur ordre ; objets différents sous une même clé, ou motifs différents d'un même bloc : erreur interne",
+              list(ns$.triangles_restitues(list(lu_v1), "aucun"), names(tr$triangles), tr$motifs$garantie, tr$motifs$motif,
+                   identical(ns$.triangles_restitues(list(lu_v1, lu_v1), "postes"), ns$.triangles_restitues(list(lu_v1), "postes")),
+                   startsWith(interne_de(ns$.triangles_restitues(list(lu_v1, lu_alt), "postes")), "erreur interne de provie"),
+                   startsWith(interne_de(ns$.triangles_restitues(list(lu_v1, lu_mot), "postes")), "erreur interne de provie")),
+              list(NULL, c("arret_travail/ensemble/ensemble/nombres", "deces/ensemble/ensemble/nombres"),
+                   c("arret_travail", "arret_travail"), c("m2", "m1"), TRUE, TRUE, TRUE))
+# garde des colonnes de `motifs` (COLONNES_MOTIFS_TRIANGLE, motifs_vides_triangle()) : rbind() ne
+# fixe pas les colonnes d'après un argument sans ligne ; colonne en trop (sans ligne ou avec une
+# ligne), colonnes permutées, type différent (nombre double) : erreur interne ; le modèle rend les
+# trois colonnes de préfixe puis COLONNES_MOTIFS_TRIANGLE, avec les types de motifs_vides_triangle()
+avec_motifs <- function(m) { x <- lu_b; x$motifs <- m; x }
+m_trop0 <- cbind(ns$motifs_vides_triangle(), extra = character(0), stringsAsFactors = FALSE)
+m_trop1 <- cbind(lu_b$motifs, extra = "x", stringsAsFactors = FALSE)
+m_perm <- lu_b$motifs[c(2L, 1L, 3:6)]
+m_type <- lu_b$motifs
+m_type$nombre <- as.double(m_type$nombre)
+tr0 <- ns$.triangles_restitues(list(avec_motifs(ns$motifs_vides_triangle())), "postes")
+msg_garde <- "erreur interne de provie : restitution des triangles : colonnes ou types de `motifs` hors de COLONNES_MOTIFS_TRIANGLE"
+verifier_egal(".triangles_restitues() : garde des colonnes de motifs : colonne en trop (0 ou 1 ligne), colonnes permutées, nombre double : erreur interne ; motifs vides : préfixe puis COLONNES_MOTIFS_TRIANGLE, types de motifs_vides_triangle()",
+              list(interne_de(ns$.triangles_restitues(list(avec_motifs(m_trop0)), "postes")),
+                   interne_de(ns$.triangles_restitues(list(avec_motifs(m_trop1)), "postes")),
+                   interne_de(ns$.triangles_restitues(list(avec_motifs(m_perm)), "postes")),
+                   interne_de(ns$.triangles_restitues(list(avec_motifs(m_type)), "postes")),
+                   names(tr0$motifs), nrow(tr0$motifs), lapply(tr0$motifs[-(1:3)], class)),
+              list(msg_garde, msg_garde, msg_garde, msg_garde,
+                   c("garantie", "segmentation", "grandeur", ns$COLONNES_MOTIFS_TRIANGLE), 0L,
+                   lapply(ns$motifs_vides_triangle(), class)))
+# (4) représentation et fiche (§ D.11) : aller-retour lire_liste(ecrire_liste()) identical() de la
+# représentation, matrices comprises (cumule, increments) ; fiche écrite puis relue rejouée :
+# même objet, même empreinte du résultat, deux fois
+rt_ok <- vapply(couples_175, function(r) {
+  rep <- ns$representation_resultat(r)
+  identical(ns$lire_liste(ns$ecrire_liste(rep)), rep) && is.matrix(r$triangles$triangles[[1L]]$cumule)
+}, NA)
+rj_v1 <- rejouer_fiche(e_v1$base, lire_fiche(ecrire_fiche(couples_175$V1$fiche)), e_v1$tables)$resultat
+rj_c2 <- rejouer_fiche(e_c2$base, lire_fiche(ecrire_fiche(couples_175$C2$fiche)), e_c2$tables)$resultat
+verifier_egal("§ D.17, rang 5a, critère 4 : représentation des dix couples, aller-retour identical() (triangle matriciel) ; fiche de V1 et de C2 écrite, relue et rejouée : même objet, empreinte du résultat stable",
+              list(rt_ok, identical(rj_v1, couples_175$V1), identical(rj_c2, couples_175$C2),
+                   identical(ns$empreinte_resultat(rj_v1), couples_175$V1$fiche$empreintes$resultat),
+                   identical(rj_c2$fiche$empreintes$resultat, couples_175$C2$fiche$empreintes$resultat)),
+              list(stats::setNames(rep(TRUE, 10L), COUPLES_REFERENCE$couple), TRUE, TRUE, TRUE, TRUE))

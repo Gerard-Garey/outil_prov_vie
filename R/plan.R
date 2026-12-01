@@ -56,7 +56,25 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # (indicateurs R132_3_1 et A132_1, M124, M128 ; spécification de B2, § 2.3).
 .GARANTIES_SERIE_TME <- "deces"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
-.METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement")
+.METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement")
+# Paramètres de la composante nombre du poste des tardifs (spécification de B3b, § D.3) : périodes
+# civiles et traitement des survenances de tête sans unité (listes fermées de `triangle`, que
+# `plan` ne peut pas lire, graphe de l'ADR 0010, point 1 : égalité gardée par
+# tests/unitaires/plan.R) ; règle exclue de la maille (M889) ; date de décès conventionnelle de
+# la composante cout_moyen (§ C.2, liste fermée en B3b).
+.PERIODES_TRIANGLE_PLAN <- c("an", "trimestre", "mois")
+.TETES_SANS_UNITE_PLAN <- c("retirer", "arreter")
+.REGLE_ANNEE_SURVENANCE <- "annee_survenance"
+.DATES_DECES_COUT_MOYEN <- "milieu_periode"
+# Paramètres de reconstitution du capital de la composante cout_moyen, égaux à ceux de P1 (§ C.2,
+# Q9 (a)).
+.PARAMETRES_RECONSTITUTION <- c("structure_familiale", "age_limite_enfant_majoration", "liens_conjoint_majoration")
+# Description de `sigma` de la queue (#253, point 1 ; spécification de B3b, § D.3, Q23), reprise
+# par le message de refus.
+.DESCRIPTION_SIGMA_QUEUE <- paste0(
+  "sigma : \u03c3_ult, param\u00e8tre de processus de la queue au sens de Var(C_ult | C_{n-1}) = \u03c3\u00b2_ult \u00b7 ",
+  "C_{n-1} (Mack 1999, p. 364) ; \u03c3\u00b2_ult a la dimension d'un nombre de dossiers compt\u00e9s, comme les \u03c3\u00b2_d ; ",
+  "ce n'est pas l'\u00e9cart-type d'estimation du facteur (ecart_type_estimation, s_ult, sans dimension)")
 .LIENS_CONJOINT <- c("conjoint", "partenaire_pacs", "concubin")
 .CRITERES_NON_RECLAMES <- c("beneficiaire_non_identifie", "sans_evenement")
 
@@ -263,7 +281,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   res$perimetre <- .v_perimetre(catalogue)(x[["perimetre"]], "perimetre")
   garanties <- res$perimetre$garanties
   referentiels <- res$perimetre$referentiels
-  postes <- .v_postes(catalogue, garanties)(x[["postes"]], "postes")
+  postes <- .v_postes(catalogue, garanties, res$perimetre$segmentations)(x[["postes"]], "postes")
+  .v_postes_combines(postes, catalogue, garanties, res$perimetre$segmentations)
   methodes <- .methodes_declarees(postes)
   res$tables <- .v_tables(catalogue, garanties, referentiels, methodes)(x[["tables"]], "tables")
   res$taux <- .v_taux(catalogue, garanties, methodes)(x[["taux"]], "taux")
@@ -272,9 +291,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   res$conventions <- .v_conventions()(x[["conventions"]], "conventions")
   res$postes <- postes
   res$donnees <- .v_donnees(dico, catalogue)(x[["donnees"]], "donnees")
+  .v_decompte_tardifs(res$donnees, postes, catalogue)
   res$restitution <- .v_noeud(list(
     echeanciers = .v_echeanciers(),
-    triangles = .v_chaine("aucun", "seule valeur admise avant B3 : aucun")))(x[["restitution"]], "restitution")
+    triangles = .v_chaine(c("aucun", "postes"))))(x[["restitution"]], "restitution")
   res$liens <- .v_liens(catalogue, garanties)(x[["liens"]], "liens")
   res$graine <- .v_entier()(x[["graine"]], "graine")
   res
@@ -305,12 +325,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       regle <- .v_chaine(REGLES_SEGMENTATION)(x[["regle"]], .sous_chemin(chemin, "regle"))
       enfants <- list(regle = .v_chaine(REGLES_SEGMENTATION))
       if (regle == "ligne_activite") {
-        enfants$correspondance <- .v_libre(catalogue$garanties$code_garantie, garanties, function(g) .v_chaine())
+        enfants$correspondance <- .v_libre(catalogue$garanties$code_garantie, garanties, function(g) .v_libelle_non_determine)
       }
-      if (regle %in% LECTURES_SEGMENTATION$regle[LECTURES_SEGMENTATION$segment_non_determine]) {
-        enfants$segment_non_determine <- .v_libelle_non_determine
-      }
-      .v_noeud(enfants)(x, chemin)
+      libelle <- regle %in% LECTURES_SEGMENTATION$regle[LECTURES_SEGMENTATION$segment_non_determine]
+      if (libelle || regle != .REGLE_ANNEE_SURVENANCE) enfants$segment_non_determine <- .v_libelle_non_determine
+      # règle sans libellé désigné (hors annee_survenance) : libellé admis ici, exigé ou refusé
+      # selon les mailles des postes d'unité survenances (.v_postes_combines(), M904)
+      .v_noeud(enfants, if (libelle) names(enfants) else setdiff(names(enfants), "segment_non_determine"))(x, chemin)
     }
   }
   .v_libre(NULL, character(0), segmentation,
@@ -322,6 +343,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # d'une segmentation de règle `adherent`, `secteur_activite`, `college` ou `gestionnaire` ;
 # spécification de B2, § 2.2 et § 6.4, point 10, erratum v1.0.26, #89) : chaîne unique, ni vide
 # ni faite seulement de blancs (cle_renseignee() de `donnees`, classe fermée des blancs).
+# Valide aussi chaque valeur de `correspondance` d'une segmentation `ligne_activite` (spécification
+# de B2, § 2.2, erratum v1.0.32 ; #256, M952, M953) : une seule implémentation, sans retrait des
+# blancs (" prev" reste admis).
 .v_libelle_non_determine <- function(x, chemin) {
   x <- .v_chaine()(x, chemin)
   if (!cle_renseignee(x)) .refus_invalide(chemin, "cha\u00eene non blanche attendue")
@@ -331,18 +355,23 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # Section `postes` : garantie -> poste -> list(methode, parametres) ; pour un poste à champs
 # (préfixe `champ:` du catalogue), poste -> champ -> list(methode, parametres). Chaque poste
 # du catalogue d'une garantie du périmètre est exigé (spécification de B2, § 2.3).
-.v_postes <- function(catalogue, garanties) {
+.v_postes <- function(catalogue, garanties, segmentations) {
   .v_libre(catalogue$garanties$code_garantie, garanties, function(g) {
     lignes <- catalogue$postes[catalogue$postes$code_garantie == g, , drop = FALSE]
     exigees <- if (g %in% garanties) lignes$poste else character(0)
-    .v_libre(lignes$poste, exigees, function(p) .v_poste(catalogue, lignes[lignes$poste == p, , drop = FALSE]))
+    .v_libre(lignes$poste, exigees, function(p) .v_poste(catalogue, lignes[lignes$poste == p, , drop = FALSE], segmentations))
   })
 }
 
-.v_poste <- function(catalogue, ligne) {
-  methodes <- methodes_poste(ligne$methodes, ligne$poste, "methodes")
-  temoins <- methodes_poste(ligne$temoins, ligne$poste, "temoins")
-  tous_temoins <- unlist(lapply(catalogue$postes$temoins, function(t) methodes_poste(t, "", "temoins")$methode))
+# Poste : list(methode, parametres), ou un noeud par champ (poste à champs) ou par composante
+# (poste combiné, ADR 0013, point 18 : préfixe de `methodes` du catalogue ; chaque composante
+# est exigée, sans valeur par défaut).
+.v_poste <- function(catalogue, ligne, segmentations) {
+  methodes <- methodes_poste(ligne$methodes, ligne$poste, "methodes", ligne$composantes)
+  temoins <- methodes_poste(ligne$temoins, ligne$poste, "temoins", ligne$composantes)
+  tous_temoins <- unlist(lapply(seq_len(nrow(catalogue$postes)), function(i) {
+    methodes_poste(catalogue$postes$temoins[i], catalogue$postes$poste[i], "temoins", catalogue$postes$composantes[i])$methode
+  }))
   champ <- function(nom_champ) {
     options <- methodes$methode[methodes$champ == nom_champ]
     function(x, chemin) {
@@ -355,7 +384,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                                                              paste(options, collapse = ", "), ")"))
       }
       .v_noeud(list(methode = .v_chaine(options),
-                    parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m)))(x, chemin)
+                    parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m, segmentations)))(x, chemin)
     }
   }
   champs <- unique(methodes$champ)
@@ -363,8 +392,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   .v_noeud(stats::setNames(lapply(champs, champ), champs))
 }
 
-# Paramètres d'un poste (spécification de B2, § 2.7) ; le schéma est celui de B2.
-.v_parametres <- function(garantie, poste, champ, methode) {
+# Paramètres d'un poste (spécification de B2, § 2.7) ; le schéma est celui de B2. Composantes du
+# poste des tardifs (spécification de B3b, § C.2 et § D.3, sans valeur par défaut) : `nombre`
+# (periode, maille : "ensemble" ou le nom d'une segmentation de `segmentations` de règle autre
+# qu'annee_survenance, M889 ; queue : facteur réel fini >= 1, écarts-types réels finis >= 0, Q23 ;
+# tete_sans_unite) ; `cout_moyen` (§ C.2 ; probabilite_reconnaissance_iad hors schéma, Q4 (a) ;
+# delai_reglement_jours exigé sous cout_moyen_capital_reglement, admis sinon).
+.v_parametres <- function(garantie, poste, champ, methode, segmentations) {
   familiaux <- list(
     taux_sans_suite = .v_reel(0, 1),
     probabilite_reconnaissance_iad = .v_reel(0, 1),
@@ -394,8 +428,110 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   if (cle == "deces/provision_mathematique_temporaire_deces/collectif") {
     return(.v_vide("prorata_cotisation ne prend aucun param\u00e8tre"))
   }
+  if (cle == "deces/tardifs/nombre") {
+    maille <- function(x, chemin) {
+      x <- .v_chaine()(x, chemin)
+      admises <- names(segmentations)[vapply(segmentations, function(sg) !identical(sg$regle, .REGLE_ANNEE_SURVENANCE), NA)]
+      if (!identical(x, "ensemble") && !(x %in% admises)) {
+        .refus_invalide(chemin, paste0("maille \u00ab ", x, " \u00bb : ensemble, ou le nom d'une segmentation de ",
+                                       "perimetre$segmentations de r\u00e8gle autre que ", .REGLE_ANNEE_SURVENANCE,
+                                       " (segmentations admises : ", if (length(admises)) paste(admises, collapse = ", ") else
+                                         "aucune", ")"))
+      }
+      x
+    }
+    sigma <- function(x, chemin) {
+      if (!(is.double(x) && .scalaire(x) && is.finite(x) && x >= 0)) {
+        .refus_invalide(chemin, paste0("r\u00e9el (double) unique, fini et >= 0 attendu (", .DESCRIPTION_SIGMA_QUEUE, ")"))
+      }
+      x
+    }
+    return(.v_noeud(list(periode = .v_chaine(.PERIODES_TRIANGLE_PLAN), maille = maille,
+                         queue = .v_noeud(list(facteur = .v_reel(1), ecart_type_estimation = .v_reel(0), sigma = sigma)),
+                         tete_sans_unite = .v_chaine(.TETES_SANS_UNITE_PLAN))))
+  }
+  if (cle == "deces/tardifs/cout_moyen") {
+    evolution <- function(x, chemin) {
+      if (!(is.double(x) && .scalaire(x) && is.finite(x))) .refus_invalide(chemin, "r\u00e9el (double) unique et fini attendu")
+      if (x <= -1) .refus_invalide(chemin, "r\u00e9el hors du domaine ]-1 ; Inf[")
+      x
+    }
+    enfants <- c(familiaux[names(familiaux) != "probabilite_reconnaissance_iad"],
+                 list(survenances_cout = .v_entier(1L), date_deces = .v_chaine(.DATES_DECES_COUT_MOYEN),
+                      taux_evolution_capitaux = evolution, delai_reglement_jours = .v_entier(0L)))
+    exigees <- c(setdiff(names(enfants), "delai_reglement_jours"),
+                 if (methode == "cout_moyen_capital_reglement") "delai_reglement_jours")
+    return(.v_noeud(enfants, exigees))
+  }
   refuser(paste0("plan : poste ", cle, " sans sch\u00e9ma de param\u00e8tres dans le module plan"), "catalogue_invalide",
           module = "plan")
+}
+
+# Mailles des postes d'unité `survenances` du périmètre (ADR 0013, point 13) : paramètre
+# `maille` de leurs composantes de la famille triangle (postes canoniques) ; composantes lues
+# par composantes_catalogue() de `garanties`.
+.mailles_survenances <- function(postes, catalogue, garanties) {
+  cp <- catalogue$postes
+  res <- character(0)
+  for (i in which(cp$code_garantie %in% garanties & cp$unite == "survenances")) {
+    comp <- composantes_catalogue(cp$composantes[i], cp$poste[i])
+    for (k in comp$nom[comp$famille == "triangle"]) {
+      res <- c(res, postes[[cp$code_garantie[i]]][[cp$poste[i]]][[k]]$parametres$maille)
+    }
+  }
+  unique(res)
+}
+
+# Contrôles croisés des postes combinés et des segmentations (postes et segmentations
+# canoniques) :
+#   - paramètres de reconstitution de la composante cout_moyen égaux à ceux de P1
+#     (.PARAMETRES_RECONSTITUTION ; spécification de B3b, § C.2, Q9 (a)) : sinon plan_invalide ;
+#   - libellé segment_non_determine d'une segmentation de règle sans libellé désigné (contrat,
+#     nature_contrat, ligne_activite) : exigé si et seulement si la segmentation n'est la maille
+#     d'aucun poste d'unité survenances du périmètre (M904 ; ADR 0013, point 13 ; § D.3) ; exigé et
+#     absent, plan_incomplet ; présent et non exigé, plan_invalide (entrée inconnue du schéma).
+.v_postes_combines <- function(postes, catalogue, garanties, segmentations) {
+  p1 <- postes$deces$sinistres_declares_non_regles$parametres
+  cm <- postes$deces$tardifs$cout_moyen$parametres
+  if (!is.null(p1) && !is.null(cm)) {
+    for (n in .PARAMETRES_RECONSTITUTION) {
+      if (!identical(cm[[n]], p1[[n]])) {
+        .refus_invalide(paste0("postes$deces$tardifs$cout_moyen$parametres$", n),
+                        "param\u00e8tre de reconstitution diff\u00e9rent de celui de postes$deces$sinistres_declares_non_regles (Q9)")
+      }
+    }
+  }
+  mailles <- .mailles_survenances(postes, catalogue, garanties)
+  libelles <- LECTURES_SEGMENTATION$regle[LECTURES_SEGMENTATION$segment_non_determine]
+  for (nom in names(segmentations)) {
+    regle <- segmentations[[nom]]$regle
+    if (regle %in% libelles || regle == .REGLE_ANNEE_SURVENANCE) next
+    chemin <- paste0("perimetre$segmentations$", nom, "$segment_non_determine")
+    exige <- !(nom %in% mailles)
+    present <- !is.null(segmentations[[nom]]$segment_non_determine)
+    if (exige && !present) .refus_incomplet(chemin)
+    if (!exige && present) .refus_invalide(chemin, "entr\u00e9e inconnue du sch\u00e9ma (segmentation maille d'un poste d'unit\u00e9 survenances)")
+  }
+  invisible(NULL)
+}
+
+# Hypothèse D05 sous H de clé decompte=non_compte déclarée pour un poste d'unité survenances du
+# périmètre ou pour `tous` (M884 ; spécification de B3b, § D.3, Q24) : refus plan_invalide (la
+# règle S1 compte tout dossier, sans suite compris ; la part sans suite est au coût d'un tardif).
+.v_decompte_tardifs <- function(donnees, postes, catalogue) {
+  cp <- catalogue$postes
+  survenances <- cp$poste[cp$unite == "survenances" & cp$code_garantie %in% names(postes)]
+  if (length(survenances) == 0L) return(invisible(NULL))
+  for (h in donnees$hypotheses) {
+    if (!identical(h$motif, "D05") || !(h$poste %in% c("tous", survenances))) next
+    el <- strsplit(h$valeur, ";", fixed = TRUE)[[1L]]
+    if ("decompte=non_compte" %in% el) {
+      .refus_invalide("donnees$hypotheses", paste0("D05 (", h$referentiel, ", ", h$poste, ") : decompte=non_compte refus\u00e9 ",
+                                                   "pour le poste ", paste(survenances, collapse = ", "),
+                                                   " et pour tous (r\u00e8gle S1 : tout dossier est compt\u00e9, M884)"))
+    }
+  }
+  invisible(NULL)
 }
 
 # Méthodes déclarées, par clé « garantie/poste » ou « garantie/poste/champ » (postes
@@ -447,7 +583,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   })
 }
 
-# Section `frais` (spécification de B2, § 2.4) ; postes triés comme dans `postes` (§ 2.8).
+# Section `frais` (spécification de B2, § 2.4 ; poste des tardifs, spécification de B3b, § D.3) ;
+# postes triés comme dans `postes` (§ 2.8).
 .v_frais <- function(catalogue, garanties, methodes) {
   au_perimetre <- "deces" %in% garanties
   ind <- .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel")
@@ -460,19 +597,21 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     taux_chargement_gestion = .v_reel(0), taux_chargement_acquisition = .v_reel(0, 1),
     taux_chargement_cotisation = .v_reel(0, 1, max_exclu = TRUE)), p3_exigees)))
   enfants <- list(sinistres_declares_non_regles = psap(), capitaux_non_reclames = psap(),
-                  provision_mathematique_temporaire_deces = p3)
+                  provision_mathematique_temporaire_deces = p3, tardifs = psap())
   exigees <- if (au_perimetre) names(enfants) else character(0)
   .v_libre(intersect("deces", catalogue$garanties$code_garantie), if (au_perimetre) "deces" else character(0),
            function(g) .v_libre(names(enfants), exigees, function(poste) enfants[[poste]]))
 }
 
-# Section `revalorisation` (spécification de B2, § 2.5).
+# Section `revalorisation` (spécification de B2, § 2.5 ; taux_futur exigé aussi sous
+# cout_moyen_capital_reglement, spécification de B3b, § C.2).
 .v_revalorisation <- function(garanties, methodes) {
   p1 <- .methode(methodes, "deces/sinistres_declares_non_regles")
   p2 <- .methode(methodes, "deces/capitaux_non_reclames")
+  cm <- .methode(methodes, "deces/tardifs/cout_moyen")
   exige <- "deces" %in% garanties
   exigees <- c("taux_par_annee", "prorata",
-               if (any(c(p1, p2) %in% .METHODES_REGLEMENT)) "taux_futur",
+               if (any(c(p1, p2, cm) %in% .METHODES_REGLEMENT)) "taux_futur",
                if (identical(p2, "capital_revalorise_reglement")) "duree_sans_depot_annees")
   capital <- .v_noeud(list(taux_par_annee = .v_taux_par_annee(), prorata = .v_chaine(PRORATAS_REVALORISATION),
                            taux_futur = .v_reel(.BORNES_TAUX[1L], .BORNES_TAUX[2L]),

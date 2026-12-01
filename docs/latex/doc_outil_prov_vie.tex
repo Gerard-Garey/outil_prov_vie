@@ -969,7 +969,7 @@ Les constantes sont citées d'après le code (\code{R/outils.R}).
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur}} & \textcolor{financeblue}{\textbf{Objet}} \\
 \code{VERSION\_FICHE} & entier \code{1} & Version du format de la fiche de calcul, écrite dans la fiche par \code{construire\_fiche()} et contrôlée la première au rejeu (section~\ref{sec:plan-fiche}). \\
 \code{VERSION\_DICTIONNAIRE\_ATTENDUE} & \code{"1.6"} & Version du dictionnaire de la base attendue par le moteur (dictionnaire de la base, version~1.6). Lue par \code{dictionnaire()}, qui refuse un dictionnaire embarqué d'une autre version, et par \code{controler\_version\_extraction()}, qui refuse une base d'une autre version (section~\ref{sec:dictionnaire}). \\
-\code{REPRESENTATION\_CANONIQUE} & \code{"provie-resultat-1"} & Identifiant de la représentation canonique du résultat, dont \code{empreinte\_resultat()} calcule le MD5, écrit dans la fiche de calcul par \code{construire\_fiche()} (sections~\ref{sec:plan-fiche} et~\ref{sec:rapport-empreintes}). \\
+\code{REPRESENTATION\_CANONIQUE} & \code{"provie-resultat-2"} & Identifiant de la représentation canonique du résultat, dont \code{empreinte\_resultat()} calcule le MD5, écrit dans la fiche de calcul par \code{construire\_fiche()} (sections~\ref{sec:plan-fiche} et~\ref{sec:rapport-empreintes}). \\
 \code{VERSION\_LISTE} & entier \code{1} & Version du format de sérialisation des listes (section~\ref{sec:format-liste}). \\
 \code{MOTIFS\_REFUS} & dix-neuf motifs & Liste fermée des motifs de refus d'appel (ci-dessous). \\
 \code{CONVENTIONS\_AGE} & quatre chaînes & Liste fermée des conventions de calcul de l'âge~: \code{revolu}, \code{millesime}, \code{plus\_proche}, \code{naissance\_31\_decembre} (section~\ref{sec:age}). \\
@@ -1009,7 +1009,7 @@ documentera avec eux.
 \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Levé, dans l'état du code, par}} \\
 \endhead
 \code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
-\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
+\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous} (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
 \code{liste\_invalide} & \code{ecrire\_valeurs()}, \code{ecrire\_liste()} et \code{lire\_liste()}~: valeur, liste ou texte que l'écriture canonique ou le format de liste n'admet pas (sections~\ref{sec:ecriture} et~\ref{sec:format-liste})\fsp; \code{controler\_types()}, \code{constater\_forme()} et \code{controler\_base()}~: base qui n'est pas une liste nommée de \code{data.frame} aux tables connues\fsp; \code{ecrire\_base()}~: valeur que le CSV ne relirait pas à l'identique\fsp; \code{construire\_fiche()}, \code{ecrire\_fiche()}, \code{lire\_fiche()} et les contrôles du rejeu~: objet ou liste qui n'a pas la forme d'une fiche de calcul. \\
 \code{fichier\_invalide} & \code{lire\_base()}, \code{ecrire\_base()}, \code{ecrire\_jeu()} et \code{lire\_jeu()}~: chemin qui n'est pas une chaîne unique, dossier introuvable, non vide ou impossible à créer, fichier inconnu du dictionnaire, fichier dont la lecture ne rendrait pas le texte exact (section~\ref{sec:lecture-base})\fsp; pour \code{lire\_jeu()}, disposition d'un jeu, liste d'empreintes, volumétrie ou tables de vérité non conformes (section~\ref{sec:lecture-jeu}). \\
 \code{table\_base\_absente} & \code{controler\_base()}~: table obligatoire absente. \\
@@ -1023,7 +1023,7 @@ documentera avec eux.
 \code{empreinte\_discordante} & \code{lire\_jeu()}~: fichier d'un jeu dont le MD5 diffère de celui de \code{empreintes.md5}, avec l'empreinte attendue et l'empreinte reçue\fsp; \code{resoudre\_tables()}~: table reçue dont l'empreinte diffère de celle du plan\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table de la base ou table importée dont l'empreinte diffère de celle de la fiche (section~\ref{sec:plan-fiche}). \\
 \code{version\_discordante} & \code{lire\_liste()}, et par elle \code{lire\_plan()} et \code{lire\_fiche()}~: en-tête d'une autre version du format de liste, avec la version attendue (\code{attendu}) et la version reçue (\code{recu})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu (module \code{plan})~: fiche d'une autre version que \code{VERSION\_FICHE} (section~\ref{sec:plan-fiche}). \\
 \code{lien\_non\_declare} & \code{valider\_plan()}~: lien du catalogue entre deux garanties du périmètre absent de la section \code{liens} du plan (sans objet tant que le catalogue ne porte que la garantie \code{deces}). \\
-\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue\fsp; \code{methodes\_poste()}~: champ ou méthode inconnus, méthode en double\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
+\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue\fsp; \code{methodes\_poste()}~: préfixe (champ ou composante) ou méthode inconnus, méthode en double\fsp; \code{composantes\_catalogue()}~: composantes d'un poste combiné mal formées\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
 \code{dictionnaire\_invalide} & \code{dictionnaire()}, et par elle toute fonction qui lit le dictionnaire~: dictionnaire embarqué incohérent (par exemple d'une autre version, d'une empreinte discordante ou d'une référence interne invalide). \\
 \code{format\_table\_inconnu} & \code{construire\_table()}, et par elle \code{lire\_table()}~: contenu qui ne respecte pas son format\fsp; \code{lire\_table()}~: format hors de \code{formats\_tables()}, colonnes autres que celles du format (section~\ref{sec:tables-indicateurs}). \\
 \code{jeu\_invalide} & \code{simuler\_base()}~: argument qui ne définit pas un jeu simulé (loi vraie, graines, date d'extraction, nom, description, date de visa, déclarations) ou contraire aux contrôles d'entrée (section~\ref{sec:simulation-tirage})\fsp; \code{ecrire\_jeu()}~: objet qui n'a pas la forme d'un jeu simulé ou que \code{lire\_jeu()} ne relirait pas identique. \\
@@ -1707,7 +1707,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c) et D14) et les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. \\
 \code{apparier\_cles()} & \code{x}, \code{table} & Rend la position de chaque clé de \code{x} dans \code{table} (première occurrence, comme \code{match()}), \code{NA} pour une clé manquante ou vide de l'un ou l'autre côté~: une clé manquante ou vide ne s'apparie à rien (point «~Clé vide~» de la section~\ref{sec:donnees-bilan}, issue~154)\fsp; une appartenance s'écrit \code{!is.na(apparier\_cles())}. Seule implémentation de l'appariement sous la règle (issue~158)~: appelée par \code{garanties\_couverture\_exclue()}, \code{etats\_a\_date()}, \code{segments\_vue()}, les jointures, entrées existentielles, règles~V, visibilité et cascade d'exclusion du module, et par les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. Non exportée. \\
 \code{periode\_cotisation\_regle()} & \code{date\_mouvement}, \code{periodicite} & Rend la période couverte d'une cotisation sous l'hypothèse par défaut de D03f (dictionnaire de la base, §~9)~: du premier jour du mois du mouvement à ce jour plus $p$~mois moins un jour, $p = 12$, 6, 3 ou 1 pour une périodicité annuelle, semestrielle, trimestrielle ou mensuelle\fsp; \code{NA} pour la périodicité \code{unique}, une valeur illisible ou un mouvement manquant\fsp; seule implémentation de la règle, appelée par la famille \code{risque\_en\_cours} (section~\ref{sec:risque-en-cours-p3}). Non exportée. \\
-\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles de \code{REGLES\_SEGMENTATION}, toutes admises, contrôlées par \code{valider\_plan()}\fsp; sous \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, clés lues dans les seules colonnes de \code{LECTURES\_SEGMENTATION}, unité de clé indéterminée rangée sous le libellé \code{segment\_non\_determine} de la segmentation, refus \code{plan\_invalide} si ce libellé est égal à une valeur de clé lue ou à une valeur de segment déterminée\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
+\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles de \code{REGLES\_SEGMENTATION}, toutes admises, contrôlées par \code{valider\_plan()}\fsp; sous \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, clés lues dans les seules colonnes de \code{LECTURES\_SEGMENTATION}, unité de clé indéterminée rangée sous le libellé \code{segment\_non\_determine} de la segmentation, refus \code{plan\_invalide} si ce libellé est égal à une valeur de clé lue ou à une valeur de segment déterminée, refus étendu à toute segmentation qui porte le libellé, y compris de règle sans segment désigné (M904)\fsp; ne reçoit que les postes dont l'unité est une ligne de la vue (\code{dossiers}, \code{contrats}), les unités \code{survenances} ayant leurs segments dans la sortie de leur poste (ADR~0013, point~12)\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
 \code{parties\_ligne()} & Aucun & Rend les parties de ligne (table, colonnes)\fsp; une colonne d'une partie vaut pour toute la partie. Non exportée, passée par les familles de calcul à \code{postes\_a\_arreter()}. \\
 \end{longtable}
 }
@@ -4744,7 +4744,13 @@ ligne qui ne porte aucune unité. Motif du test de la valeur de segment~:
 sans lui, un libellé égal à une réunion «~a;b~» confondrait dans une même
 cellule des contrats de clé indéterminée et des contrats de clé
 déterminée (M862, D1, décision de session revalidée par le
-mainteneur le 29~novembre~2026, M868). Ce refus naît à l'exécution et dépend des données~: un même
+mainteneur le 29~novembre~2026, M868). Le même refus, par la même
+fonction, vaut pour une segmentation de règle \code{contrat},
+\code{nature\_contrat} ou \code{ligne\_activite} qui porte le libellé
+parce qu'elle n'est pas la maille d'un poste d'unité \code{survenances}
+(M904\fsp; ADR~0013, point~13, section~\ref{sec:plan-schema})~: ses
+unités \code{dossiers} et \code{contrats} gardent leur clé brute, et le
+libellé ne range que les périodes de survenance des tardifs. Ce refus naît à l'exécution et dépend des données~: un même
 plan peut passer sur une base et être refusé sur une autre~; le remède est
 dans le plan (changer le libellé). Le segment \code{college} restitue la
 valeur telle quelle~: deux collèges qui ne diffèrent que par une espace
@@ -4980,13 +4986,15 @@ ne peut appeler que \code{dictionnaire} et \code{outils}. Sa fonction
 \small
 \rowcolors{2}{tablerow}{white}
 % concordance-fonctions : garanties
-\begin{tabular}{@{}p{3.9cm}>{\raggedright\arraybackslash}p{3.0cm}p{8.2cm}@{}}
+\begin{tabular}{@{}p{4.3cm}>{\raggedright\arraybackslash}p{3.0cm}p{7.8cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \code{catalogue\_garanties()} & Aucun & Lit et valide, à chaque appel, le catalogue des garanties du package installé (\code{inst/extdata/garanties/})\fsp; rend une liste nommée d'un \code{data.frame} par fichier (\code{garanties}, \code{etats}, \code{transitions}, \code{flux}, \code{usages\_tables}, \code{postes}, \code{liens}, \code{lectures})\fsp; refus \code{catalogue\_invalide} si la forme lue n'est pas celle attendue. \\
 \code{colonnes\_lues()} & \code{catalogue}, \code{garantie}, \code{poste}, \code{table}, \code{parties} & Rend les colonnes que le poste lit dans la table (\code{lectures.csv}), complétées des colonnes de toute partie de ligne dont il lit une colonne\fsp; vide si le poste ne lit pas la table. Seule dérivation des colonnes lues par un poste (issue~112), lue par la condition~(1) de l'arrêt (\code{postes\_a\_arreter()}), par la détection S2 des familles (grain de S2, spécification de B2, §~5.8, erratum~v1.0.24), par l'enjeu par poste (à la colonne près, sans les parties de ligne) et par \code{plan} (poste d'une hypothèse, issue~192). Non exportée. \\
-\code{methodes\_poste()} & \code{x}, \code{poste}, \code{colonne} & Lit le champ \code{methodes} ou \code{temoins} d'un poste de \code{postes.csv} et rend un \code{data.frame} (\code{champ}, \code{methode})\fsp; refus \code{catalogue\_invalide} pour un champ ou une méthode inconnus, ou une méthode en double. Non exportée, appelée aussi par \code{plan}. \\
-\code{postes\_a\_arreter()} & \code{catalogue}, \code{bilan}, \code{postes}, \code{parties} & Détermine les postes du plan arrêtés par le bilan (refus de tables, visibilité non déterminée et constats D03i), d'après les colonnes que lit chaque poste (\code{colonnes\_lues()})\fsp; rend chaque poste avec le motif de la première ligne qui l'arrête, les refus de tables complétés des postes arrêtés, et, pour chaque ligne de portée \code{ligne}, les postes candidats de l'arrêt par unité (issue~72). Non exportée. \\
+\code{colonnes\_lues\_famille()} & \code{catalogue}, \code{garantie}, \code{poste}, \code{famille}, \code{table}, \code{parties} & Rend les colonnes que les lecteurs de la famille \code{famille} du poste lisent dans la table (ADR~0013, point~21, seconde dérivation)\fsp; pour un poste qui n'est pas combiné, \code{colonnes\_lues()} si la famille est la sienne, vide sinon\fsp; pour un poste combiné, ce que lisent ses composantes de cette famille. Lue par l'arrêt (\code{postes\_a\_arreter()}), l'enjeu par poste et la composante \code{cout\_moyen} (issue~259). Non exportée. \\
+\code{composantes\_catalogue()} & \code{x}, \code{poste} & Découpe la colonne \code{composantes} de \code{postes.csv} («~nom:famille~» joints par «~;~», ADR~0013, points~1 et~17) et rend un \code{data.frame} (\code{nom}, \code{famille}), sans ligne pour une colonne vide\fsp; refus \code{catalogue\_invalide} pour un élément mal formé, un nom en double ou de \code{CHAMPS\_POSTE}, ou une famille inconnue. Seule implémentation du découpage, appelée aussi par \code{plan} et \code{calculer\_provisions} (issue~259). Non exportée. \\
+\code{methodes\_poste()} & \code{x}, \code{poste}, \code{colonne}, \code{composantes} & Lit le champ \code{methodes} ou \code{temoins} d'un poste de \code{postes.csv} et rend un \code{data.frame} (\code{champ}, \code{methode})\fsp; le préfixe est un champ, ou une composante pour un poste combiné (ADR~0013, point~16)\fsp; refus \code{catalogue\_invalide} pour un préfixe ou une méthode inconnus, ou une méthode en double. Non exportée, appelée aussi par \code{plan}. \\
+\code{postes\_a\_arreter()} & \code{catalogue}, \code{bilan}, \code{postes}, \code{parties} & Détermine les postes du plan arrêtés par le bilan (refus de tables, visibilité non déterminée et constats D03i), d'après les colonnes que lit chaque poste (\code{colonnes\_lues()}), et la famille de chaque lecteur pour un motif traité~X (\code{colonnes\_lues\_famille()})\fsp; rend chaque poste avec le motif de la première ligne qui l'arrête, les refus de tables complétés des postes arrêtés, et, pour chaque ligne de portée \code{ligne}, les postes candidats de l'arrêt par unité (issue~72). Non exportée. \\
 \end{tabular}
 \end{center}
 
@@ -5002,17 +5010,18 @@ branche B2, §~4.1)~: \code{garanties}, \code{etats}, \code{transitions},
 \code{flux}, \code{usages\_tables}, \code{postes}, \code{liens} et
 \code{lectures}. Une garantie entre au catalogue avec la branche qui
 l'implémente, et une méthode non implémentée n'y figure jamais. Dans l'état
-du code, il ne porte que la garantie \code{deces} et ses trois postes~:
+du code, il ne porte que la garantie \code{deces} et ses quatre postes~:
 
 \begin{center}
 \small
 \rowcolors{2}{tablerow}{white}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{5.3cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Poste}} & \textcolor{financeblue}{\textbf{Famille}} & \textcolor{financeblue}{\textbf{Unité}} & \textcolor{financeblue}{\textbf{Méthodes (recommandée en tête) et témoins}} \\
 \code{sinistres\_declares\_non\_regles} & engagement & \code{dossiers} & \code{capital\_dossier}, \code{capital\_dossier\_reglement} \\
 \code{capitaux\_non\_reclames} & engagement & \code{dossiers} & \code{capital\_revalorise}, \code{capital\_revalorise\_reglement} \\
 \code{provision\_mathematique\_\allowbreak temporaire\_deces} & risque en cours & \code{contrats} & individuel~: \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}\fsp; collectif~: \code{prorata\_cotisation}\fsp; témoin individuel~: \code{retrospective} \\
+\code{tardifs} & combinaison & \code{survenances} & nombre~: \code{chain\_ladder\_nombres}\fsp; coût~: \code{cout\_moyen\_capital}, \code{cout\_moyen\_capital\_reglement} \\
 \end{tabular}
 \end{center}
 
@@ -5021,7 +5030,10 @@ placée après \code{famille}, déclare le type des unités de calcul que le
 poste valorise une à une et que la restitution range par segment~:
 \code{dossiers} pour les sinistres déclarés non réglés et les capitaux non
 réclamés, \code{contrats} pour la provision mathématique de la temporaire
-décès (une unité par contrat et par champ). Ses valeurs forment une liste
+décès (une unité par contrat et par champ), \code{survenances} pour les
+tardifs (une unité par période de survenance d'un triangle de la maille,
+de clé (segment de la maille, période de survenance)\fsp; M875, M904).
+Ses valeurs forment une liste
 fermée du module (\code{.UNITES\_POSTE}, interne), qu'étend la branche qui
 valorise un type nouveau~; chaque type nomme l'élément de même nom de la
 sortie d'une famille. Une valeur manquante ou hors de la liste est refusée
@@ -5041,19 +5053,53 @@ M843\fsp; ADR~0005, point~2, et ADR~0010, point~16, annotations du
 \textbf{Lecture des méthodes.} Dans le champ \code{methodes} d'un poste, la
 première méthode de chaque champ est la méthode \textbf{recommandée}, les
 suivantes sont \textbf{alternatives}~; le préfixe \code{individuel:} ou
-\code{collectif:} désigne le champ d'un poste à champs. Le champ
+\code{collectif:} désigne le champ d'un poste à champs, et, pour un poste
+combiné, le préfixe désigne une composante (\code{nombre:},
+\code{cout\_moyen:})~: deux espaces de noms, jamais mêlés, la famille du
+poste disant ce qu'est le préfixe (ADR~0013, point~16). Le champ
 \code{temoins} porte les témoins, qui ne sont jamais des options du plan
 (section~\ref{sec:plan-schema}). \code{methodes\_poste()} rend cette
 lecture et \code{statut\_methode\_catalogue()} (module \code{engagement})
 en tire le statut d'une méthode.
 
 \textbf{Table des lectures.} \code{lectures.csv} porte une ligne par
-(garantie, poste, table, colonne) que le poste lit~: c'est la table de
-couverture qui sert à l'arrêt de poste (section~\ref{sec:garanties-arrets}),
-au grain de la détection S2 (section~\ref{sec:statut-unite}) et à l'enjeu
-par poste (section~\ref{sec:enjeu}), par la seule \code{colonnes\_lues()}.
+(garantie, poste, composante, table, colonne) que le poste lit~: c'est la
+table de couverture qui sert à l'arrêt de poste
+(section~\ref{sec:garanties-arrets}), au grain de la détection S2
+(section~\ref{sec:statut-unite}) et à l'enjeu par poste
+(section~\ref{sec:enjeu}), par la seule \code{colonnes\_lues()}.
 Elle est transcrite du dictionnaire de la base, restreinte à ce que les
-postes lisent réellement.
+postes lisent réellement. La colonne \code{composante}, placée après
+\code{poste}, est vide pour un poste qui n'est pas combiné et nomme une
+composante déclarée du poste sinon (M946)~; une autre valeur est refusée
+(\code{catalogue\_invalide}). Les lignes du poste \code{tardifs} sont
+celles de ses deux composantes~: pour \code{nombre}, les quatorze
+colonnes de \code{LECTURES\_TRIANGLE}, l'égalité étant testée, et pour
+\code{cout\_moyen}, les 45 de la
+section~\ref{sec:engagement-cout-moyen}~; \code{colonnes\_lues()} rend
+pour le poste leur réunion, 46 colonnes, les clés de maille
+restant hors de la table (ADR~0013, point~22). La seconde dérivation,
+\code{colonnes\_lues\_famille()}, rend ce que lisent les lecteurs d'une
+famille donnée~: la famille d'une ligne sans composante est celle du
+poste, celle d'une ligne de composante est celle de la composante
+(ADR~0013, point~21).
+
+\textbf{Poste combiné} (ADR~0013, points~1, 16 et~17\fsp; spécification
+de la branche B3b, §~D.2). Un poste dont la famille vaut
+\code{combinaison} déclare ses composantes dans la colonne
+\code{composantes} («~nom:famille~» joints par «~;~», familles de la
+liste fermée interne \code{triangle}, \code{engagement}) et sa règle dans
+la colonne \code{regle\_combinaison} (liste fermée interne~:
+\code{produit})~; \code{combinaison} n'est pas une famille de calcul.
+Le découpage a une seule implémentation,
+\code{composantes\_\allowbreak catalogue()}.
+Sont refusés (\code{catalogue\_invalide})~: un poste combiné sans l'une
+des deux colonnes, ou un poste non combiné qui en porte une\fsp; une règle
+hors liste\fsp; un élément mal formé, un nom de composante en double ou
+égal à un champ, une famille hors liste\fsp; un préfixe de méthode hors
+des composantes, une composante sans méthode\fsp; une ligne de
+\code{lectures.csv} de composante inconnue du poste. Un poste combiné à
+champs n'est donc pas admis.
 
 Les constantes du module sont citées d'après le code
 (\code{R/garanties.R})~:
@@ -5066,7 +5112,7 @@ Les constantes du module sont citées d'après le code
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \code{COLONNES\_CATALOGUE} & Colonnes de chacun des huit CSV du catalogue, dans leur ordre. \\
 \code{TYPES\_FLUX} & \code{capital\_unique}, \code{prime\_periodique}, \code{frais}~: types de flux admis. \\
-\code{METHODES\_CATALOGUE} & \code{capital\_dossier}, \code{capital\_dossier\_reglement}, \code{capital\_revalorise}, \code{capital\_revalorise\_reglement}, \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}, \code{prorata\_cotisation}, \code{retrospective}~: méthodes et témoins implémentés. \\
+\code{METHODES\_CATALOGUE} & \code{capital\_dossier}, \code{capital\_dossier\_reglement}, \code{capital\_revalorise}, \code{capital\_revalorise\_reglement}, \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}, \code{prorata\_cotisation}, \code{retrospective}, \code{chain\_ladder\_nombres}, \code{cout\_moyen\_capital}, \code{cout\_moyen\_capital\_reglement}~: méthodes et témoins implémentés (les trois dernières, méthodes des composantes du poste combiné \code{tardifs}, issue~259). \\
 \code{CHAMPS\_POSTE} & \code{individuel}, \code{collectif}~: champs d'un poste à champs. \\
 \code{USAGE\_SERIE\_TME} & \code{"serie\_tme"}~: usage commun de la série des taux, connu du plan et du module \code{tables} sans ligne de catalogue. \\
 \end{tabular}
@@ -5119,6 +5165,22 @@ le poste (\code{lectures.csv}) et les clés étrangères du dictionnaire~:
   détachée vers l'issue~225 (décision du mainteneur du 27~novembre~2026,
   M826).
 \end{itemize}
+
+\noindent \textbf{Poste combiné} (ADR~0013, points~8 et~21\fsp;
+spécification de la branche B3b, §~D.7,~(i), erratum~1.1.1). Les règles
+s'appliquent au poste \code{tardifs} sur la réunion des colonnes lues par
+ses composantes. Pour un motif traité~X (règles~(iii) et~(iv)), le poste
+est arrêté si l'un des lecteurs de la colonne, ou de la table, appartient à
+une famille qui n'exclut pas le motif~: pour un poste combiné, chaque
+composante qui lit la colonne compte sous sa propre famille
+(\code{colonnes\_lues\_famille()}). Ainsi D03i sur un contrat arrête
+\code{tardifs} sous la conservation~: \code{contrats.id\_contrat} est lu
+par la composante \code{nombre}, dont la famille n'exclut pas le motif,
+et la population des périodes de survenance est indéterminée. Limite
+déclarée~: l'arrêt du bilan ne connaît pas les unités, de sorte qu'un
+refus de portée table ou colonne sur une colonne que seule la composante
+\code{cout\_moyen} lit arrête le poste même si aucune période n'a de
+tardif à valoriser (précédent de la branche B2).
 
 \noindent Les parties de ligne sont la fin d'un contrat ou d'une
 affiliation (\code{date\_fin}, \code{motif\_fin}, \code{date\_saisie\_fin})
@@ -5384,7 +5446,10 @@ leur valeur actuelle probable sous le modèle multi-états. Il ne peut
 appeler que \code{tables}, \code{garanties}, \code{donnees} et
 \code{outils}. Dans l'état du code, il calcule en comptes sociaux les
 sinistres déclarés non réglés et les capitaux non réclamés du capital
-décès (section~\ref{sec:engagement-capital})\fsp; aucune de ses fonctions
+décès (section~\ref{sec:engagement-capital}), et la composante
+\code{cout\_moyen} du poste combiné \code{tardifs}, le coût d'un tardif,
+par unité \code{survenances} et non dossier par dossier
+(section~\ref{sec:engagement-cout-moyen})\fsp; aucune de ses fonctions
 n'est exportée.
 
 {\small
@@ -5397,8 +5462,9 @@ n'est exportée.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \endhead
-\code{calculer\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste} & Point d'appel d'un poste de la famille «~engagement~» (sinistres déclarés non réglés ou capitaux non réclamés)\fsp; rend les cellules, les dossiers (dont les unités restituées à montant nul), les échéanciers et les indicateurs\fsp; un poste arrêté rend une cellule \code{arrete} sans montant, avec l'identifiant en cause\fsp; toute cellule rendue, arrêtée ou non, porte dans l'attribut \code{refus\_ligne} les lignes de portée ligne de \code{refus\_tables} auxquelles le poste est exposé, évaluées avant tout retour sans tenir compte des autres causes d'arrêt (issues~72 et~175)\fsp; refus \code{plan\_invalide} d'un dossier lu sous D03c dont le capital, le solde ou le montant n'est pas fini, levé après les arrêts du poste (issue~113)\fsp; refus de lecture de D03c, \code{declaration\_manquante} puis \code{plan\_incomplet}, levés après tous les arrêts du poste et avant ce refus \code{plan\_invalide} (issue~108). \\
-\code{capital\_deces\_dossier()} & \code{vue}, \code{plan}, \code{etats}, \code{methode}, \code{parametres}, \code{prestations}, \code{poste} & Calcule, sous l'une des quatre méthodes, le capital, le solde revalorisé à l'arrêté, le montant à l'horizon de la méthode et la date du flux de chaque dossier\fsp; signale le salaire déclaré sous l'hypothèse D03c du poste (colonne \code{d03c}) et le capital reconstitué (colonne \code{reconstitue}, qui décide des lignes lues pour la détection S2)\fsp; marque, sans le lever, le refus de lecture de D03c né du dossier (colonne \code{refus}~: \code{declaration\_manquante} ou \code{plan\_incomplet}\fsp; colonnes \code{refus\_ligne}, affiliation en cause, \code{refus\_valeur} et \code{refus\_college}), le capital restant alors manquant. \\
+\code{calculer\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste} & Point d'appel d'un poste de la famille «~engagement~» (sinistres déclarés non réglés ou capitaux non réclamés)\fsp; rend les cellules, les dossiers (dont les unités restituées à montant nul), les échéanciers et les indicateurs\fsp; un poste arrêté rend une cellule \code{arrete} sans montant, avec l'identifiant en cause\fsp; toute cellule rendue, arrêtée ou non, porte dans l'attribut \code{refus\_ligne} les lignes de portée ligne de \code{refus\_tables} auxquelles le poste est exposé, évaluées avant tout retour sans tenir compte des autres causes d'arrêt (issues~72 et~175)\fsp; refus \code{plan\_invalide} d'un dossier lu sous D03c dont le capital, le solde ou le montant n'est pas fini, levé après les arrêts du poste (issue~113)\fsp; refus de lecture de D03c, \code{declaration\_manquante} puis \code{plan\_incomplet}, levés après tous les arrêts du poste et avant ce refus \code{plan\_invalide} (issue~108)\fsp; l'exposition aux lignes de portée ligne est évaluée par \code{.exposition\_refus\_ligne()}, seule implémentation, partagée avec la composante \code{cout\_moyen}. \\
+\code{composante\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante}, \code{unites}, \code{population} & Point d'appel d'une composante de la famille «~engagement~» (ADR~0013)\fsp; composante \code{cout\_moyen} (coût d'un tardif) du poste \code{tardifs} du capital décès, méthodes \code{cout\_moyen\_capital} et \code{cout\_moyen\_capital\_reglement}, une seule implémentation (\code{.cout\_moyen\_capital()}) qui ne reçoit que l'horizon de revalorisation\fsp; lit la seule déclaration de sa composante\fsp; reçoit de l'orchestration les unités de la maille et la population des triangles\fsp; rend les unités à valoriser, l'arrêt, les lignes de portée ligne et les indicateurs\fsp; une méthode sans branche est une erreur interne (issue~258\fsp; section~\ref{sec:engagement-cout-moyen}). \\
+\code{capital\_deces\_dossier()} & \code{vue}, \code{plan}, \code{etats}, \code{methode}, \code{parametres}, \code{prestations}, \code{poste} & Calcule, sous l'une des quatre méthodes, le capital, le solde revalorisé à l'arrêté, le montant à l'horizon de la méthode et la date du flux de chaque dossier\fsp; signale le salaire déclaré sous l'hypothèse D03c du poste (colonne \code{d03c}) et le capital reconstitué (colonne \code{reconstitue}, qui décide des lignes lues pour la détection S2)\fsp; marque, sans le lever, le refus de lecture de D03c né du dossier (colonne \code{refus}~: \code{declaration\_manquante} ou \code{plan\_incomplet}\fsp; colonnes \code{refus\_ligne}, affiliation en cause, \code{refus\_valeur} et \code{refus\_college}), le capital restant alors manquant. Le capital est lu par \code{.capital\_dossiers()}, seule lecture du capital d'un dossier de la famille, partagée avec la composante \code{cout\_moyen} (section~\ref{sec:engagement-cout-moyen}). \\
 \code{facteur\_revalorisation()} & \code{debut}, \code{fin}, \code{taux\_par\_annee}, \code{prorata}, \code{conventions}, \code{arrete}, \code{taux\_futur} & Facteur de revalorisation légale entre deux dates, produit sur les années civiles, au prorata simple ou composé\fsp; refus \code{plan\_incomplet} pour une année sans taux. Seule implémentation du package. \\
 \code{valeur\_actuelle\_probable()} & \code{echeancier}, \code{actualisation}, \code{conventions} & Seule fonction de valeur actuelle probable du package~: flux $\times$ probabilité $\times$ facteur d'actualisation, sommés par clé\fsp; un type d'actualisation admis sans branche de calcul est une erreur interne, jamais un facteur~1. Lue aussi par \code{risque\_en\_cours}. \\
 \code{duree\_annees()} & \code{debut}, \code{fin}, \code{conventions} & Durée en années entre deux dates selon la convention de décompte des jours (\code{exact\_exact} ou \code{exact\_365}). \\
@@ -5578,8 +5644,9 @@ unité est une erreur interne (section~\ref{sec:garanties-arrets}). Une
 partition qui reste
 non déterminée arrête ensuite les deux postes
 (\code{parametre\_non\_determine}, plus petit dossier en cause). Les décès que l'organisme ne connaît
-pas sont des sinistres tardifs, qui ne relèvent d'aucun de ces postes
-(section~\ref{sec:totaux}).
+pas sont des sinistres tardifs, qui ne relèvent d'aucun de ces postes~:
+ils sont valorisés par le poste combiné \code{tardifs}, dont le coût d'un
+tardif est décrit à la section~\ref{sec:engagement-cout-moyen}.
 
 \textbf{Clé manquante ou vide dans la famille} (spécification du module
 \code{donnees}, version~1.8, §~2.2, B.4, «~Clé manquante~» et «~Clé
@@ -5932,10 +5999,24 @@ des hypothèses de la vue, uniques, triés et joints par «~;~»
 
 \textbf{Indicateurs.} Chaque poste émet une ligne \code{R132\_3\_1} par
 année de taux de revalorisation employée, années postérieures à l'arrêté
-comprises (section~\ref{sec:tables-indicateurs}). Un plan qui déclare une
-méthode à l'horizon de l'arrêté sur l'un des deux postes et une méthode
-«~règlement~» sur l'autre est admis, avec une ligne
-\code{methode\_revalorisation\_mixte}.
+comprises (section~\ref{sec:tables-indicateurs}). Un plan qui mêle, parmi
+les méthodes déclarées des deux postes et de la composante
+\code{cout\_moyen} du poste \code{tardifs}, l'horizon de l'arrêté et un
+autre horizon («~règlement~» ou dépôt) est admis, avec une seule ligne
+\code{methode\_revalorisation\_mixte}, de poste \code{ensemble}, émise
+avec les indicateurs des sinistres déclarés non réglés (spécification de
+la branche B2, §~5.4\fsp; étendue à la composante par la spécification de
+la branche B3b, §~C.12, erratum~1.1.1, décision du mainteneur M982). Son
+détail joint par «~;~» les couples «~poste=méthode~» des deux postes,
+suivis de «~\code{tardifs=}<méthode>~» si la composante est déclarée~;
+sans elle, la chaîne à deux postes est inchangée. Un plan homogène, ou qui
+ne déclare pas les deux postes, n'a pas de ligne. Les horizons des
+méthodes sont lus dans une seule table interne (\code{.HORIZONS})~:
+\code{arrete} pour \code{capital\_dossier}, \code{capital\_revalorise} et
+\code{cout\_moyen\_capital}, \code{reglement} pour
+\code{capital\_dossier\_\allowbreak reglement} et
+\code{cout\_moyen\_capital\_reglement}, \code{depot} pour
+\code{capital\_revalorise\_reglement}.
 
 % =============================================================================
 \section{Statut d'une unité sous hypothèse et unité à montant nul}
@@ -5952,7 +6033,11 @@ montant (spécification de la branche B2, version~1.0.16, §~5.8~;
 décisions du mainteneur du 12~novembre~2026, M310 et M311~; issues~87,
 91 et~92 du dépôt). La règle s'ajoute aux autres causes de
 \code{jugement\_expert} propres à chaque poste (méthode «~règlement~»,
-structure familiale du plan, facteur d'issue). Trois sources, et elles
+structure familiale du plan, facteur d'issue). La composante
+\code{cout\_moyen} du poste \code{tardifs} lit les sources S1 et S2 des
+dossiers retenus de sa fenêtre par les mêmes fonctions, et les reporte
+sur le coût d'un tardif de chaque unité
+(section~\ref{sec:engagement-cout-moyen}). Trois sources, et elles
 seules~:
 
 \begin{itemize}[itemsep=2pt]
@@ -6232,6 +6317,437 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
 \end{itemize}
 
 
+% =============================================================================
+\section{Capital décès~: coût d'un tardif (composante cout\_moyen)}
+\label{sec:engagement-cout-moyen}
+% =============================================================================
+
+Le poste \code{tardifs} du capital décès est un poste combiné (ADR~0013,
+décision du mainteneur M955)~: le montant de chacune de ses unités
+\code{survenances}, période de survenance d'un triangle de sa maille de
+calcul, de clé (segment de la maille, période de survenance), est le
+produit du nombre de tardifs, composante \code{nombre} calculée par la
+famille «~triangle~» (section~\ref{sec:triangle}), et du \textbf{coût
+d'un tardif}, composante \code{cout\_moyen} calculée par la famille
+«~engagement~». La présente section décrit cette seconde composante,
+d'après la spécification de la branche B3b (partie~C, version~1.1.1\fsp;
+décisions du mainteneur M903, M947, M956 à M966 et M982\fsp;
+issue~258)~; la règle de combinaison, le nombre de tardifs et la
+restitution du poste relèvent de l'orchestration
+(section~\ref{sec:poste-combine}). Les tardifs sont les décès
+survenus au plus tard à l'arrêté et inconnus de la vue à cette date~:
+aucun dossier ne les porte, et leur coût s'infère des dossiers connus des
+dernières périodes de survenance.
+
+\textbf{Point d'appel.} \code{composante\_engagement()} est le seul point
+d'appel de composante de la famille (ADR~0013, point~2). Elle lit la seule
+déclaration de sa composante dans le plan
+(\code{postes\$deces\$\allowbreak tardifs\$\allowbreak cout\_moyen}~: méthode et paramètres) et,
+comme pour tout poste de la famille, les sections \code{frais},
+\code{revalorisation} et \code{conventions}\fsp; elle ne lit ni la
+période, ni la maille, ni la queue du triangle, déclarées dans la seule
+composante \code{nombre} (ADR~0013, point~18). Les deux méthodes ont une
+seule implémentation, \code{.cout\_moyen\_capital()}, choisie par un
+aiguillage à branches explicites qui ne lui transmet que l'horizon de
+revalorisation (\code{arrete} ou \code{reglement})\fsp; toute autre
+méthode est une erreur interne. Aucune famille n'en appelle une autre~:
+ce que la composante doit au triangle lui est passé par l'orchestration,
+en données (ADR~0013, point~24, et son annotation du 1er~décembre~2026,
+(a) et~(g))~:
+
+\begin{itemize}[itemsep=2pt]
+\item \code{unites}~: toutes les unités de la maille, périodes vides et
+  unités au nombre de tardifs nul comprises, avec les bornes \code{debut}
+  et \code{fin} de leur période et un drapeau \code{a\_valoriser} (nombre
+  de tardifs non nul)\fsp; la fenêtre lit les bornes des périodes non
+  valorisées, et seules les unités à valoriser sont calculées et
+  rendues\fsp;
+\item \code{population}~: les dossiers des triangles de la maille, avec le
+  segment et la période de survenance de chacun\fsp;
+\item \code{tables}~: les tables importées, lues pour le seul indicateur
+  \code{R132\_3\_1}.
+\end{itemize}
+
+\noindent Une clé (segment, survenance) en double dans \code{unites}, une
+clé de \code{population} absente de \code{unites}, un dossier en double
+dans \code{population}, un début de période postérieur à sa fin ou
+l'absence de toute unité à valoriser sont des erreurs internes~:
+l'orchestration n'appelle pas la composante sans unité à valoriser
+(ADR~0013, point~6). La composante rend une liste de quatre éléments~:
+\code{unites} (une ligne par unité à valoriser, triée par segment en tri
+radix puis par début de période), \code{arret} (motif et identifiant en
+cause, ou \code{NA}), \code{refus\_ligne} et \code{indicateurs}\fsp; une
+composante arrêtée ne rend aucune unité.
+
+\textbf{Paramètres} (spécification, §~C.2). Aucun n'a de valeur par
+défaut~; leur forme est contrôlée au plan par \code{valider\_plan()}
+(section~\ref{sec:plan-schema}).
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Paramètre}} & \textcolor{financeblue}{\textbf{Domaine}} & \textcolor{financeblue}{\textbf{Rôle}} \\
+\code{taux\_sans\_suite} ($\tau$) & réel dans $[0\,;1]$ & Facteur d'issue $1 - \tau$. \\
+\code{structure\_familiale} & \code{taux\_conjoint} dans $[0\,;1]$, \code{nombre\_enfants} $\ge 0$ & Reconstitution d'un capital, comme pour les sinistres déclarés non réglés. \\
+\code{age\_limite\_enfant\_majoration} & entier dans $[0\,;30]$ & Idem. \\
+\code{liens\_conjoint\_majoration} & sous-ensemble des liens de conjoint admis & Idem. \\
+\code{survenances\_cout} ($K$) & entier $\ge 1$ & Nombre de périodes de la fenêtre. \\
+\code{date\_deces} & \code{milieu\_periode} (liste fermée) & Règle de la date de décès conventionnelle. \\
+\code{taux\_evolution\_capitaux} ($e$) & réel fini, $> -1$ (0 admis) & Évolution annuelle des capitaux jusqu'à la date conventionnelle. \\
+\code{delai\_reglement\_jours} & entier $\ge 0$ & Exigé sous \code{cout\_moyen\_capital\_reglement}, admis sinon. \\
+\end{tabular}
+\end{center}
+
+\noindent La composante lit aussi le taux de chargement $g$ du poste
+(\code{frais\$deces\$\allowbreak tardifs\$\allowbreak comptes\_sociaux\$\allowbreak taux\_chargement\_psap},
+réel positif ou nul), les taux de revalorisation du capital décès
+(\code{taux\_par\_annee} et \code{prorata}, et \code{taux\_futur} sous la
+méthode «~règlement~») et les conventions de décompte des jours. La
+probabilité de reconnaissance d'une invalidité absolue et définitive
+n'est pas un paramètre de la composante~: déclarée, elle est refusée comme
+entrée inconnue (décision M959). Les trois paramètres de reconstitution
+doivent être égaux à ceux du poste des sinistres déclarés non réglés, sous
+peine de refus \code{plan\_invalide} (décision M964). Les plans de
+référence déclarent $\tau = 0$, $g = 0{,}01$, $K = 3$ et $e = 0$.
+
+\textbf{Méthodes.} Elles ne diffèrent que par l'horizon de la
+revalorisation, au catalogue du poste~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{7.8cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Méthode}} & \textcolor{financeblue}{\textbf{Statut}} & \textcolor{financeblue}{\textbf{Horizon}} \\
+\code{cout\_moyen\_capital} & recommandée & L'arrêté. \\
+\code{cout\_moyen\_capital\_reglement} & alternative & L'arrêté plus le délai de règlement déclaré (point prudent). \\
+\end{tabular}
+\end{center}
+
+\textbf{Fenêtre et dossiers retenus} (spécification, §~C.3). Seuls sont
+traités les segments qui ont au moins une unité à valoriser. La fenêtre
+d'un segment est formée de ses $K$ unités de plus grand début de période,
+le départage se faisant par la clé de survenance en tri radix, de sorte
+que le résultat ne dépend pas de l'ordre des lignes. Un segment qui a
+moins de $K$ unités arrête la composante (\code{fenetre\_cout\_incomplete},
+identifiant le premier segment en cause)~: la fenêtre n'est jamais
+tronquée (décision M961). Les dossiers de la fenêtre sont les lignes de
+\code{population} du segment dont la période est dans la fenêtre. Un
+dossier exclu pour la famille «~engagement~» (ligne de \code{dossiers}
+exclue, ou garantie souscrite de \code{garanties\_couverture\_exclue()},
+les deux filtres des sinistres déclarés non réglés) sort du capital
+moyen\fsp; il n'est jamais retiré en silence~: il est décompté par segment
+(colonne \code{exclus\_engagement\_fenetre}) et restitué par une ligne
+d'indicateur \code{dossier\_fenetre\_exclu} (décision M957\fsp; ADR~0013,
+points~20 et~24). Un segment sans dossier retenu arrête la composante
+(\code{cout\_moyen\_non\_determine}, identifiant le segment). Chaque
+dossier retenu lit sa ligne d'\code{etats\_a\_date()} sous la famille
+«~engagement~», appariée par son identifiant~: c'est une lecture, non un
+second comptage, le comptage des dossiers restant celui du triangle
+(section~\ref{sec:triangle-reconstitution}).
+
+\textbf{Capital d'un dossier} (spécification, §~C.4\fsp; décision M958).
+Le capital est lu par \code{.capital\_\allowbreak dossiers()}, extraite de
+\code{capital\_deces\_dossier()} sans changement de résultat et seule
+lecture du capital d'un dossier de la famille~: un dossier
+\code{capital\_du}, ou \code{clos} avec un montant en vigueur, prend ce
+montant\fsp; un dossier \code{ouvert}, ou \code{clos} sans montant en
+vigueur, prend le capital reconstitué selon les règles de la
+section~\ref{sec:engagement-capital} (forfait, ou assiette avec la
+famille réelle ou la structure familiale du plan), et ses lignes
+d'\code{affiliations}, de \code{famille} et de \code{parametres} sont lues
+comme pour un dossier ouvert. La reconstitution d'un dossier clos sans
+capital est propre à la composante~: les sinistres déclarés non réglés ne
+calculent pas un dossier clos, et leur fonction rend pour lui un capital
+manquant (spécification, §~C.4). Elle garde dans le capital moyen, à leur capital potentiel, les dossiers
+clos sans capital fixé, dont les dossiers clos sans suite~: le nombre de
+tardifs compte aussi les dossiers sans suite (règle~S1, ADR~0013,
+point~4), et la probabilité de suite est portée par le seul facteur
+d'issue $1 - \tau$~; les retenir à un capital nul compterait deux fois
+l'absence de suite. Le capital moyen suppose ainsi que le capital d'un
+dossier ne dépend pas de son issue (hypothèse de méthode, qu'aucun
+diagnostic de l'outil ne mesure). Un dossier \code{capital\_du} sans montant est une erreur
+interne. Le poste du calcul, pour l'hypothèse D03c, est \code{tardifs}.
+Ni le facteur d'issue du dossier, ni ses prestations, ni son solde ne
+sont lus~: aucun tardif n'est payé, et le coût porte sur le capital
+entier.
+
+\textbf{Capital moyen} (spécification, §~C.5\fsp; décision M966). Pour une
+unité $u$ de date de décès conventionnelle $t_u$, chaque dossier
+retenu~$d$ du segment, de capital $C_d$ et de date de survenance $s_d$,
+donne
+\[
+X_{d,u} = C_d\,(1 + e)^{\delta(s_d,\, t_u)},\qquad
+\bar c_u = \frac{1}{n_f} \sum_d X_{d,u},\qquad
+s^2_u = \frac{1}{n_f - 1} \sum_d \bigl(X_{d,u} - \bar c_u\bigr)^2
+\quad (n_f \ge 2),
+\]
+où $n_f$ est le nombre de dossiers retenus du segment et $\delta$ la
+durée en années de \code{duree\_annees()}, signée (négative pour un décès
+postérieur à $t_u$). Pour $e = 0$, $X_{d,u} = C_d$ exactement. La somme
+de $\bar c_u$ est la somme commune des montants (\code{somme\_montants()},
+section~\ref{sec:outils-constantes}), celle de $s^2_u$ porte sur les
+termes triés~: le résultat ne dépend pas de l'ordre de la population.
+Le capital moyen est la moyenne exacte des $X_{d,u}$ de la fenêtre sous
+le taux $e$ déclaré~; la tenir pour l'espérance du capital d'un tardif
+est une approximation (paragraphe «~Statut~»), et un $e$ non nul est un
+jugement d'expert. Le capital moyen n'est pas le coût d'un tardif, qui
+lui applique les facteurs ci-dessous.
+
+\textbf{Date de décès conventionnelle} (spécification, §~C.6\fsp;
+décision M965). Sous \code{milieu\_periode}, pour une période de bornes
+$[\text{début}\,;\text{fin}]$ de $L = \text{fin} - \text{début} + 1$
+jours, dates en fin de journée,
+\[
+t_u = \min\bigl((\text{début} - 1) + \lfloor L/2 \rfloor,\ A\bigr)~:
+\]
+la période se coupe en $\lfloor L/2 \rfloor$ jours avant $t_u$ et
+$\lceil L/2 \rceil$ jours après (le 1er~juillet pour une année civile, le
+15~novembre pour le quatrième trimestre). L'arrondi vers la date
+antérieure est prudent~: la revalorisation court au plus un demi-jour de
+plus, soit un effet relatif d'au plus $r/(2J)$ pour un taux $r$ et une
+année de $J$ jours (environ $4{,}1 \cdot 10^{-5}$ à 3\,\%). La borne $A$
+n'est atteinte que si l'arrêté n'est pas une fin de période, cas où le
+poste est déjà arrêté par la méthode du triangle
+(\code{diagonale\_partielle}, section~\ref{sec:triangle-chain-ladder}).
+
+\textbf{Facteur de revalorisation} (spécification, §~C.7). Avec la
+fonction $F$ de \code{facteur\_revalorisation()}
+(section~\ref{sec:engagement-capital}, paragraphe «~Solde revalorisé~»),
+$F_u = F(t_u, A)$ sous \code{cout\_moyen\_capital}, et
+$F_u = F(t_u, A) \times F(A, A + \text{délai})$, dans cet ordre, sous
+\code{cout\_moyen\_capital\_reglement}~: c'est l'ordre des sinistres
+déclarés non réglés, solde à l'arrêté puis prolongation jusqu'à
+l'horizon. Ce produit n'est pas $F(t_u, A + \text{délai})$ en général~:
+sous le prorata \code{simple}, les deux diffèrent dès que l'arrêté n'est
+pas un 31~décembre, l'année de l'arrêté étant coupée en deux facteurs.
+Une année sans taux que \code{taux\_futur} ne couvre pas fait refuser
+l'appel (\code{plan\_incomplet}, le message nommant l'année)\fsp; seules
+les unités à valoriser sont lues, de sorte qu'une période ancienne non
+valorisée ne demande aucun taux.
+
+\textbf{Coût d'un tardif} (spécification, §~C.8\fsp; ADR~0013, point~4).
+\[
+v_u = \bar c_u \times F_u \times (1 - \tau) \times (1 + g),
+\]
+multipliés de gauche à droite~; chaque facteur est une colonne de la
+sortie, et la valeur rendue est identique au bit près à leur produit
+dans cet ordre. Le chemin de calcul des sinistres déclarés non réglés
+(montant $\times$ issue $+$ (chargement $\times$ montant) $\times$ issue)
+n'est pas identique au bit près à ce produit en général~: les deux
+coïncident à l'arrondi près. Sous la méthode «~règlement~», le recoupement
+avec ce poste se fait donc à tolérance, la composante associant
+$\bar c_u \times (F_1 \times F_2)$ là où le poste associe
+$(C \times F_1) \times F_2$ (spécification, §~C.15, point~10, erratum
+1.1.1, constat d'un écart d'au plus une unité du dernier chiffre en
+double précision). Le facteur d'issue $1 - \tau$ s'applique à tout
+tardif, invalidités absolues et définitives comprises (décision M959)~;
+la colonne \code{dossiers\_iad\_fenetre} restitue leur nombre dans la
+fenêtre. Seule la colonne du facteur de frais est rendue~: aucun flux de
+frais n'est séparé, une unité \code{survenances} n'ayant pas
+d'échéancier (décision M960\fsp; ADR~0013, point~9).
+
+\textbf{Parts de variance} (spécification, §~C.9). Avec
+$\varphi_u = F_u \,(1 + g)$,
+\[
+V^{\text{proc}}_u = \varphi_u^2 \bigl((1 - \tau)\, s^2_u + \tau (1 - \tau)\, \bar c_u^2\bigr),
+\qquad
+V^{\text{est}}_u = \varphi_u^2\, (1 - \tau)^2\, \frac{s^2_u}{n_f},
+\]
+en euros au carré. $V^{\text{proc}}_u$ (colonne
+\code{variance\_processus}) est la variance du coût d'un tardif,
+$\varphi_u B X$, où $B$ suit une loi de Bernoulli de paramètre $1 - \tau$
+(la suite) et $X$ est le capital~: c'est l'aléa de processus.
+$V^{\text{est}}_u$ (colonne \code{variance\_estimation}) est la variance
+de $\varphi_u (1 - \tau)\, \bar c_u$, $\tau$ et $\varphi_u$ étant tenus
+pour connus~: c'est l'erreur d'estimation du capital moyen par la
+fenêtre. Ni l'erreur de modèle (représentativité de la fenêtre, date de décès
+conventionnelle) ni l'incertitude sur les paramètres déclarés ($\tau$,
+$e$, $g$, taux de revalorisation) n'y figurent~; $V^{\text{est}}_u$
+suppose en outre les capitaux de la fenêtre indépendants et de même loi. Pour $n_f < 2$, les
+deux parts sont posées à \code{NA}, avec le motif
+\code{variance\_capitaux\_non\_definie}, sans arrêt du poste (M905)~;
+elles ne sont jamais tirées de la propagation d'une valeur manquante ou
+indéterminée. Leur statut est celui d'une approximation numérique~; la
+formule de l'écart-type du produit qui les emploie relève de
+l'orchestration.
+
+\textbf{Statut} (spécification, §~C.10\fsp; décision M956). Le coût
+d'un tardif est \code{jugement\_expert} si l'une de ces conditions est
+vraie~: méthode «~règlement~»\fsp; un capital de la fenêtre reconstitué
+sous la structure familiale du plan\fsp; une source S1 (D03c) ou S2
+(hypothèse de la vue) touche un dossier retenu de la fenêtre, détectée par
+les fonctions des sinistres déclarés non réglés
+(section~\ref{sec:statut-unite})\fsp; $\tau > 0$\fsp; $e \ne 0$. Il est
+\code{approximation\_numerique} sinon~: la date de décès est
+conventionnelle, et la moyenne de la fenêtre tient lieu d'espérance du
+capital d'un tardif. Il n'est jamais \code{exact}~: le zéro exact ne vaut
+que pour un nombre de tardifs nul, unité que la composante ne reçoit pas
+à valoriser, et un coût nul tiré de $\tau = 1$ est
+\code{jugement\_expert}. La colonne \code{hypotheses\_defaut} réunit les
+codes S1 et S2 des dossiers retenus du segment, uniques, triés et joints
+par «~;~» (\code{joindre\_codes()}).
+
+\textbf{Arrêts et refus}, dans cet ordre, qui est celui des sinistres
+déclarés non réglés (spécification, §~C.11\fsp; spécification de la
+branche B2, §~6.2). L'arrêt du poste par le bilan est évalué par
+l'orchestration, sur les lectures réunies de ses composantes
+(section~\ref{sec:garanties-arrets})~; les unités de lecture de la
+composante sont les dossiers retenus des fenêtres. Un arrêt rend le motif
+et l'identifiant en cause~; le plus petit dossier s'entend en tri radix.
+
+\begin{enumerate}[itemsep=2pt]
+\item \code{fenetre\_cout\_incomplete}, puis
+  \code{cout\_moyen\_non\_determine}, identifiant le segment.
+\item Garantie invisible d'un dossier retenu, au sens du service
+  \code{dossiers\_\allowbreak garantie\_\allowbreak invisible()} du module
+  \code{donnees} (section~\ref{sec:donnees-etats})~:
+  \code{parametre\_non\_\allowbreak determine}, plus petit dossier. C'est une garde~: la composante \code{nombre} arrête
+  d'abord la maille par le même service.
+\item Ligne refusée de portée ligne lue pour un dossier retenu, hors
+  \code{affiliations} et \code{famille}~: motif du refus, plus petit
+  dossier en cause.
+\item Date de survenance tenue pour inconnue (D02a sous l'hypothèse par
+  défaut)~: \code{parametre\_non\_\allowbreak determine}, plus petit dossier.
+\item Refus \code{plan\_incomplet} d'une année sans taux de
+  revalorisation (ci-dessus).
+\item Capital, puis ligne refusée de portée ligne
+  d'\code{affiliations} ou de \code{famille} lue pour un capital
+  reconstitué, puis arrêts nés du capital
+  (\code{affiliation\_non\_determinee}, \code{parametre\_non\_determine},
+  \code{assiette\_non\_determinee}, \code{famille\_non\_determinee}), plus
+  petit dossier.
+\item Refus de lecture de D03c, dans l'ordre R2, R1, R3
+  (section~\ref{sec:engagement-capital}, paragraphe «~Rang des refus nés à
+  la lecture~»).
+\item En dernier, \code{montant\_non\_fini}, sans identifiant (décision
+  M963)~: une colonne numérique réelle de la sortie n'est pas finie
+  (capital moyen, coût, parts de variance, coefficient de variation,
+  capital maximal, part sans suite observée). Une valeur indéterminée
+  (\code{NaN}) n'est jamais admise, et \code{NA} ne l'est que là où une
+  règle le pose~: parts de variance et coefficient de variation pour
+  $n_f < 2$, coefficient de variation pour $\bar c_u = 0$, part sans suite
+  sans dossier clos retenu. Les facteurs ne sont pas contrôlés à part~:
+  ceux d'issue et de frais sont finis par le domaine du plan, et un
+  facteur de revalorisation non fini rend le coût non fini. Les colonnes
+  entières n'ont pas de contrôle de finitude.
+\end{enumerate}
+
+\noindent Une valeur non finie ne sort donc jamais de la famille. Les
+lignes de portée ligne auxquelles la composante est exposée (élément
+\code{refus\_ligne}) sont évaluées avant tout retour, sur les dossiers
+retenus et ceux de garantie invisible, par \code{.exposition\_refus\_ligne()},
+seule implémentation, partagée avec les sinistres déclarés non réglés
+(issue~175).
+
+\textbf{Lectures.} Les colonnes lues par la composante sont les lignes de
+\code{lectures.csv} de composante \code{cout\_moyen} (seconde dérivation,
+\code{colonnes\_lues\_famille()}, section~\ref{sec:garanties-catalogue}\fsp;
+ADR~0013, point~21)~: 45 lignes, celles des sinistres déclarés non réglés
+moins les lignes de \code{beneficiaires} (partition entre les deux postes
+de la famille), de \code{prestations} (solde) et
+\code{contrats.nature\_contrat} (clé de maille, lue par le triangle)
+(spécification, §~C.13). Une colonne lue en trop arrêterait le poste à
+tort, une colonne manquante laisserait lire une valeur refusée~: la liste
+va du côté sûr.
+
+\textbf{Sortie.} Chaque unité à valoriser a une ligne de vingt colonnes,
+dans cet ordre~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{9.5cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Colonne}} & \textcolor{financeblue}{\textbf{Contenu}} \\
+\code{segment}, \code{survenance} & Clé de l'unité. \\
+\code{valeur} & Coût d'un tardif $v_u$. \\
+\code{capital\_moyen} & Capital moyen $\bar c_u$. \\
+\code{facteur\_revalorisation} & $F_u$. \\
+\code{facteur\_issue} & $1 - \tau$. \\
+\code{facteur\_frais} & $1 + g$. \\
+\code{date\_deces\_conventionnelle} & $t_u$ (date). \\
+\code{dossiers\_fenetre} & $n_f$ (entier). \\
+\code{variance\_processus}, \code{variance\_estimation} & Parts de variance~; \code{NA} pour $n_f < 2$. \\
+\code{motif\_variance} & \code{variance\_capitaux\_non\_definie} pour $n_f < 2$, \code{NA} sinon. \\
+\code{statut\_resultat}, \code{hypotheses\_defaut} & Statut du coût et codes des hypothèses. \\
+\code{capitaux\_reconstitues\_fenetre} & Diagnostic~: nombre de capitaux reconstitués. \\
+\code{part\_sans\_suite\_observee} & Diagnostic~: part des dossiers clos retenus dont le motif de clôture est \code{sans\_suite} ou \code{refus}~; \code{NA} sans dossier clos retenu. \\
+\code{cv\_capitaux\_fenetre} & Diagnostic~: $\sqrt{s^2_u}/\bar c_u$, sur les $X_{d,u}$~; \code{NA} pour $n_f < 2$ ou $\bar c_u = 0$. \\
+\code{capital\_max\_fenetre} & Diagnostic~: plus grand capital $C_d$, non revalorisé. \\
+\code{exclus\_engagement\_fenetre} & Diagnostic~: nombre de dossiers exclus pour la famille. \\
+\code{dossiers\_iad\_fenetre} & Diagnostic~: nombre de dossiers d'invalidité absolue et définitive. \\
+\end{tabular}
+\end{center}
+
+\noindent Les six colonnes de diagnostic portent sur les dossiers retenus
+de la fenêtre du segment, et sont donc égales sur les unités d'un même
+segment. Les motifs de clôture comptés comme sans suite forment une
+constante interne, \code{.MOTIFS\_SANS\_SUITE} (\code{sans\_suite},
+\code{refus}). La part sans suite observée est un constat sur la fenêtre, sans effet sur
+le coût, que le relecteur peut rapprocher du taux $\tau$ déclaré sans la
+tenir pour un estimateur de $\tau$~: elle ne porte que sur les dossiers
+clos des $K$ dernières périodes, dont la clôture peut dépendre de
+l'issue. En comptes sociaux, $\tau = 0$ est une règle déclarée
+(recensement des méthodes, décision Q6 du mainteneur du
+7~novembre~2026), non une estimation. Dans l'objet retourné, l'orchestration restitue ces colonnes
+dans le champ \code{survenances}, préfixées par le nom de la composante
+(\code{cout\_moyen\_valeur}, \code{cout\_moyen\_capital\_moyen}\dots\fsp;
+constante \code{COLONNES\_SURVENANCES},
+section~\ref{sec:calculer-provisions}).
+
+\textbf{Indicateurs} (spécification, §~C.12\fsp; décision M962). La
+composante rend une ligne \code{R132\_3\_1}, de poste \code{tardifs}, par
+année de \code{taux\_par\_annee} employée par ses facteurs (années qui
+coupent $(t_u, A]$ et, sous la méthode «~règlement~»,
+$(A, A + \text{délai}]$), par \code{indicateur\_r132\_3\_1()}, la fonction
+qu'emploient aussi les sinistres déclarés non réglés
+(section~\ref{sec:tables-indicateurs}), puis une ligne
+\code{dossier\_fenetre\_exclu} par dossier exclu pour la famille, au
+dépassement vrai, de détail \code{id\_dossier=}<dossier>\code{;segment=}<segment>,
+triées par segment puis par dossier. La ligne de plan mixte
+\code{methode\_revalorisation\_mixte}, qui lit aussi la méthode de la
+composante, n'est pas rendue par elle mais avec les indicateurs des
+sinistres déclarés non réglés (section~\ref{sec:engagement-capital},
+paragraphe «~Indicateurs~»).
+
+\textbf{Limites déclarées} (spécification, §~C.16).
+
+\begin{itemize}[itemsep=2pt]
+\item Le facteur d'issue $1 - \tau$ s'applique aux invalidités absolues et
+  définitives, dont la probabilité de reconnaissance n'est pas lue (M959)~;
+  l'écart est nul quand $\tau = 0$ et que cette probabilité vaut~1 pour
+  les sinistres déclarés non réglés, ce que déclarent les plans de
+  référence.
+\item Les frais ne sont pas séparés du principal (M960)~; la séparation
+  relève d'une branche ultérieure (spécification, §~C.8).
+\item Aucun écrêtement des capitaux atypiques~: un capital élevé de la
+  fenêtre pèse sur $\bar c_u$, et le diagnostic
+  \code{capital\_max\_fenetre} le signale.
+\item Les décès sont supposés indépendants et de même loi, et le capital
+  d'un décès indépendant de son délai de déclaration et de son issue~: le
+  capital moyen des dossiers connus de la fenêtre tient alors lieu de
+  celui des tardifs, et le nombre de tardifs est indépendant de leurs
+  capitaux, de sorte que l'espérance de leur charge est le produit de
+  l'espérance de leur nombre par celle du coût d'un tardif (identité de
+  Wald). L'identité est exacte sous cette hypothèse, qu'aucun diagnostic
+  de l'outil ne mesure~; un capital qui croîtrait avec le délai de
+  déclaration ferait sous-estimer la charge.
+\item La date de décès conventionnelle est une approximation, choisie
+  prudente.
+\item La composante catastrophe est absente (M902).
+\item Les capitaux de la fenêtre sont positifs ou nuls, par une
+  précondition garantie en amont, sans garde propre (erratum 1.1.1)~: un
+  capital fixé négatif est refusé par D09, ce qui arrête le poste
+  (point~3 des arrêts)\fsp; un capital reconstitué est positif ou nul,
+  un paramètre ou un salaire négatif étant refusé par D09 et le salaire
+  déclaré sous D03c contrôlé au plan. Seul un appel direct sur une vue modifiée
+  hors du bilan peut produire $\bar c_u = 0$ avec $s^2_u > 0$.
+\end{itemize}
+
+
 \partie{Partie X}{Module triangle}
 
 % =============================================================================
@@ -6239,14 +6755,16 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
 \label{sec:triangle}
 % =============================================================================
 
-% concordance-decomptes : triangle fonctions=5
+% concordance-decomptes : triangle fonctions=8
 Le module \code{triangle} porte la famille de calcul «~triangle~»~:
 reconstitution des triangles à partir de la base sinistres, estimateurs,
 diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
 \code{outils}. Dans l'état du code, il reconstitue le triangle des nombres
 (issue~246, section~\ref{sec:triangle-reconstitution}) et en calcule Chain Ladder, l'écart-type de Mack et les
 diagnostics (issue~247, section~\ref{sec:triangle-chain-ladder})\fsp;
-l'orchestration ne l'appelle pas encore.
+l'orchestration l'appelle par la composante \code{nombre} du poste combiné
+\code{tardifs}, le nombre de tardifs (issue~259,
+section~\ref{sec:triangle-composante}).
 
 \begin{center}
 \small
@@ -6256,10 +6774,13 @@ l'orchestration ne l'appelle pas encore.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \code{reconstituer\_triangles()} & \code{vue}, \code{garantie}, \code{grandeur}, \code{periode}, \code{maille} & Reconstitue de la vue à l'arrêté les triangles d'une grandeur (en~v1~: \code{nombres} de la garantie \code{deces}), par période civile (\code{an}, \code{trimestre}, \code{mois}) et par maille (\code{ensemble} ou une segmentation)\fsp; rend les objets \code{triangle\_reconstitue} et les motifs de non-détermination, sans valeur de repli (issue~246). \\
-\code{chain\_ladder()} & \code{triangle}, \code{queue} & Calcule sur un triangle reconstitué Chain Ladder (facteurs, base des facteurs, $\sigma^2$, ultimes, provisions par période de survenance et totale) et l'écart-type de Mack (par période de survenance et total, parts processus et estimation), sous le facteur de queue déclaré, sans valeur par défaut\fsp; rend le triangle avec \code{methodes\$chain\_ladder}, chaque grandeur non déterminée valant \code{NA} avec un seul motif, jamais une valeur de repli\fsp; ne lit pas la vue (issue~247). \\
+\code{chain\_ladder()} & \code{triangle}, \code{queue}, \code{tete\_sans\_unite} & Calcule sur un triangle reconstitué Chain Ladder (facteurs, base des facteurs, $\sigma^2$, ultimes, provisions par période de survenance et totale) et l'écart-type de Mack (par période de survenance et total, parts processus et estimation), sous le facteur de queue et le sort des têtes sans unité déclarés, sans valeur par défaut\fsp; rend le triangle avec \code{methodes\$chain\_ladder}, chaque grandeur non déterminée valant \code{NA} avec un seul motif, jamais une valeur de repli\fsp; ne lit pas la vue (issues~247 et~259). \\
 \code{diagnostiquer\_triangle()} & \code{triangle} & Rend le triangle avec \code{facteurs\_individuels} et \code{diagnostics}~: résidus, test de corrélation des facteurs successifs et test calendaire de Mack (1994), avec leurs motifs, sans verdict\fsp; ne dépend pas du facteur de queue, et lit les facteurs et les $\sigma^2$ par le même calcul que \code{chain\_ladder()} (issue~247). \\
 \code{format.triangle\_reconstitue()} & \code{x}, \code{...} & Décrit un triangle reconstitué en lignes de texte, par des décomptes seuls~: garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de périodes de survenance, nombre d'unités et nombre hors fenêtre (non déterminés pour un triangle non déterminé)\fsp; puis, par méthode exécutée, nombre de provisions et d'écarts-types de période de survenance déterminés, provision totale et écart-type total déterminés ou non, nombre de lignes de motifs (issue~247). \\
 \code{print.triangle\_reconstitue()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le triangle, invisible. \\
+\code{composante\_triangle()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante} & Point d'appel de la composante \code{nombre} (ADR~0013)~: reconstitution, diagnostics, méthode de \code{METHODES\_TRIANGLE}\fsp; rend unités, arrêt, exposition, population, segments et triangles (issue~259, section~\ref{sec:triangle-composante}). \\
+\code{segments\_survenances()} & \code{unites}, \code{segmentations}, \code{maille} & Segment de chaque unité \code{survenances} par segmentation (règle~U2, seule implémentation\fsp; issue~259). \\
+\code{motifs\_vides\_triangle()} & Aucun & Motifs vides typés (colonnes \code{COLONNES\_MOTIFS\_TRIANGLE})\fsp; seul modèle, lu par la restitution (issue~260). \\
 \end{tabular}
 \end{center}
 
@@ -6272,7 +6793,9 @@ Les constantes du module sont citées d'après le code
 \begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
-\code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; source des lignes de \code{lectures.csv} du futur poste, avec, pour une règle sans libellé de segment non déterminé, les colonnes de clé de la maille de calcul, lues dans \code{LECTURES\_SEGMENTATION} (section~\ref{sec:triangle-reconstitution}). \\
+\code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; égale, par un test, aux lignes de \code{lectures.csv} de la composante \code{nombre} du poste \code{tardifs}\fsp; pour une règle sans libellé de segment non déterminé, les colonnes de clé de la maille de calcul sont lues dans \code{LECTURES\_SEGMENTATION}, hors de \code{lectures.csv} (section~\ref{sec:triangle-reconstitution}). \\
+\code{COLONNES\_MOTIFS\_TRIANGLE} & \code{motif}, \code{table}, \code{colonne}, \code{segment}, \code{nombre}, \code{identifiants}~: colonnes des motifs de non-détermination d'une reconstitution, dans cet ordre (spécification de B3, §~A.5)\fsp; seule liste, lue aussi par la restitution des triangles (issue~260). \\
+\code{METHODES\_TRIANGLE} & Table de correspondance des méthodes de la famille «~triangle~» (ADR~0013, point~25)\fsp; une ligne~: code \code{chain\_ladder\_nombres}, estimateur \code{chain\_ladder}, grandeur \code{nombres} (issue~259). \\
 \end{tabular}
 \end{center}
 
@@ -6295,8 +6818,9 @@ admise est \code{deces} et la grandeur \code{nombres}\fsp; la période est
 segmenté par année de survenance n'aurait qu'une ligne non vide). Toute
 autre valeur est une erreur interne, comme une déclaration requise restée
 dans le bilan de la vue, puisque l'orchestration refuse
-\code{declaration\_manquante} avant toute famille~: la validation du plan
-de la famille relève de la branche B3b. Aucun texte qui fait foi ne
+\code{declaration\_manquante} avant toute famille~: la période et la
+maille déclarées pour la composante \code{nombre} sont validées par
+\code{valider\_plan()} (section~\ref{sec:plan-schema}). Aucun texte qui fait foi ne
 prescrit l'unité, l'axe ni la fenêtre d'un triangle~: ce sont des
 conventions de méthode, de statut \textbf{jugement d'expert} quand le
 texte ne dit pas autre chose (spécification, §~A.0 et §~A.13). La
@@ -6313,18 +6837,19 @@ garantie souscrite n'est pas à couverture exclue pour cette famille
 comprise, décision antérieure du recensement des méthodes, §~4,
 point~3). Un tel dossier est compté quel que soit son état à l'arrêté,
 sans suite compris (règle S1, M884)~: la part sans suite relève du coût
-moyen. Le dossier est préféré au sinistre pour trois motifs. La
+d'un tardif (section~\ref{sec:engagement-cout-moyen}). Le dossier est préféré au sinistre pour trois motifs. La
 population des dossiers \code{deces} retenus est celle du poste des
 sinistres déclarés non réglés, dont l'unité de calcul est le dossier~: un
 décès saisi dont le dossier n'est pas encore ouvert devient un
 développement futur, donc un tardif, au lieu de n'être valorisé par aucun
-poste. Le coût moyen recommandé est un capital moyen des dossiers
-déclarés, et le produit d'un nombre par un coût moyen exige la même
+poste. Le coût d'un tardif repose sur le capital moyen des dossiers
+déclarés, et le produit d'un nombre par un coût exige la même
 unité. Enfin, un dossier n'a qu'un contrat, donc qu'un segment, quand un
 sinistre couvert par deux contrats en aurait deux. Alternative écartée~:
 le sinistre de nature \code{deces} ou \code{iad}. L'unité comptée n'est
-pas l'unité de calcul du futur poste des tardifs, qui relève de la
-branche B3b.
+pas l'unité de calcul du poste des tardifs, qui est la période de
+survenance d'un triangle (unité \code{survenances},
+section~\ref{sec:poste-combine}).
 
 \textbf{Périodes et placement} (§~A.2, M882). Les périodes sont civiles
 (année, trimestre, mois civils), conformément à la définition de l'année de
@@ -6555,9 +7080,11 @@ les colonnes lues par la reconstitution~:
 
 Les clés de maille sont dans \code{LECTURES\_SEGMENTATION}, hors de la
 constante (M849)\fsp; pour une règle sans libellé de segment non
-déterminé, leurs refus sont lus (ci-dessus, M933), et les lignes de
-\code{lectures.csv} du futur poste comprendront donc les colonnes de clé
-de la maille de calcul déclarée. \code{etats\_a\_date()} lit aussi
+déterminé, leurs refus sont lus (ci-dessus, M933). Elles restent hors de
+\code{lectures.csv}, parce qu'elles dépendent du plan et que le catalogue
+est statique (ADR~0013, point~22)~: leur refus est lu par la famille, qui
+arrête la maille, donc le poste (section~\ref{sec:triangle-composante}).
+\code{etats\_a\_date()} lit aussi
 \code{evenements} et \code{sinistres.date\_instruction} pour l'automate
 des états\fsp; la reconstitution n'en utilise pas les sorties, et ces
 lectures ne figurent pas dans la constante. Ni \code{prestations}, ni
@@ -6586,9 +7113,13 @@ l'hypothèse appliquée par la vue, la date à laquelle la vue retient le
 dossier est celle que \code{max3} retient. D12 et D10h ne touchent pas
 les colonnes lues.
 
-\textbf{Effet sur l'objet retourné.} Aucun~: l'orchestration n'appelle
-pas encore la reconstitution, et le champ \code{triangles} de l'objet
-retourné reste \code{NULL}.
+\textbf{Appel par l'orchestration.} La reconstitution est appelée par la
+composante \code{nombre} du poste \code{tardifs}
+(section~\ref{sec:triangle-composante}), sous la période et la maille
+que déclare cette composante. Les triangles qu'elle a lus sont restitués
+dans le champ \code{triangles} de l'objet retourné sous la déclaration
+\code{postes} (section~\ref{sec:poste-combine}, paragraphe
+«~Restitution des triangles~»\fsp; issue~260).
 
 % =============================================================================
 \section{Chain Ladder, écart-type de Mack et diagnostics}
@@ -6598,7 +7129,9 @@ retourné reste \code{NULL}.
 Deux fonctions pures calculent sur un objet \code{triangle\_reconstitue},
 sans lire la vue, d'après la spécification de la branche B3, partie~B,
 version~1.1.7 (issue~247\fsp; décisions du mainteneur M890 à M898, M911,
-M915 à M929, M931 et M934). La fonction \code{chain\_ladder(triangle, queue)} remplit
+M915 à M929, M931 et M934), complétée par la spécification de la branche
+B3b, §~D.1 (rang~4a, issue~259). La fonction
+\code{chain\_ladder(triangle, queue, tete\_sans\_unite)} remplit
 \code{methodes\$chain\_ladder}\fsp; \code{diagnostiquer\_triangle(triangle)}
 remplit \code{facteurs\_individuels} et \code{diagnostics}, et ne dépend
 pas du facteur de queue. Leur nom ne porte ni grandeur ni garantie, et
@@ -6725,7 +7258,9 @@ p.~365). Les trois éléments sont obligatoires, sans valeur par
 défaut~: $f_{\mathrm{ult}}$ fini et strictement positif,
 $s_{\mathrm{ult}}$ et $\sigma_{\mathrm{ult}}$ finis et positifs ou
 nuls\fsp; toute autre valeur est une
-erreur interne, la validation du plan relevant de la branche B3b. Leur
+erreur interne. Le plan restreint davantage le facteur déclaré pour le
+poste \code{tardifs}~: $f_{\mathrm{ult}} \ge 1$ (section~\ref{sec:plan-schema},
+paragraphe «~Poste combiné \code{tardifs}~»). Leur
 statut est le jugement d'expert (Mack 1999, p.~362~: «~the final tail
 factor is the result of the personal assessment of the future development
 by the actuary~»). Déclarer $s_{\mathrm{ult}} = \sigma_{\mathrm{ult}} = 0$
@@ -6841,9 +7376,60 @@ part (\code{signalements})~: \code{diagonale\_nulle} et
 rapport observé). Un triangle à une seule période de survenance est
 défini~: son ultime est la valeur observée multipliée par le facteur de
 queue, et son erreur ne comprend que les termes de queue. Les périodes de
-survenance de tête sans unité donnent des facteurs non définis~: le motif
-est strict, sans troncature automatique, et le remède du poste relève de
-la branche B3b (M891).
+survenance de tête sans unité donnent des facteurs non définis~; leur sort
+est déclaré par l'argument \code{tete\_sans\_unite} (paragraphe
+suivant).
+
+\textbf{Têtes sans unité} (spécification de la branche B3b, §~D.1,
+erratum~1.1.1\fsp; décisions du mainteneur M891, M899, M967 et M983\fsp;
+issue~259). Le troisième argument de \code{chain\_ladder()} est
+obligatoire, sans valeur par défaut, et vaut \code{arreter} ou
+\code{retirer}~; toute autre valeur est une erreur interne, sa validation
+relevant du plan.
+\begin{itemize}[itemsep=2pt]
+\item \code{arreter} est le motif strict de M891~: l'objet est celui que
+  rendait la fonction à deux arguments, au champ \code{tete\_sans\_unite}
+  près. Les colonnes de développement que seules des têtes sans unité
+  observent ont alors une somme nulle (motif~3), et les périodes de
+  survenance de diagonale positive qui les lisent ont une provision non
+  déterminée (motifs~4 et~5), ce qui arrête le poste
+  (section~\ref{sec:triangle-composante}).
+\item \code{retirer} calcule sur le sous-triangle des lignes $h$ à
+  $n - 1$, où $h$ est l'indice de la première période de survenance qui
+  porte une unité (cumulé non nul sur une cellule observée), soit
+  $n' = n - h$ périodes~; la queue s'applique à l'âge $n' - 1$. Si aucune
+  ligne ne porte d'unité, rien n'est retiré. Les grandeurs sont replacées
+  dans l'objet de $n$ périodes, sans en changer la forme~: les facteurs
+  retenus et leur base, et les $\sigma^2_d$ pour $d \le n' - 3$, sont ceux
+  du triangle entier, une ligne nulle n'entrant dans aucun facteur défini
+  (résultat exact)\fsp; pour $d \ge n' - 1$, facteur et $\sigma^2$ restent
+  non définis (motif~3)\fsp; $\sigma^2_{n'-2}$, dernier terme du
+  sous-triangle, est extrapolé par la règle de Mack
+  (jugement d'expert) si $n' \ge 4$ et si $\sigma^2_{n'-3}$ et
+  $\sigma^2_{n'-4}$ sont estimés, et vaut \code{NA} sinon, sous le
+  motif~9\fsp; c'est la seule différence de facteur entre les deux modes.
+  Les lignes retirées reçoivent les grandeurs d'une diagonale nulle
+  (ultime, provision, écart-type et parts nuls, sauf si une cellule
+  contredit le modèle, motif~7, qui rend tous les écarts-types
+  \code{NA})~; les totaux sont ceux du sous-triangle.
+\item Sous les deux modes, \code{methodes\$chain\_ladder} porte le champ
+  \code{tete\_sans\_unite}, placé après \code{queue}, avec la valeur
+  déclarée, y compris sous un motif global où rien n'est calculé ni retiré
+  (M983).
+\end{itemize}
+
+\noindent Sous \code{retirer}, un troisième signalement,
+\code{tete\_retiree} (portée \code{survenance}), nomme les périodes
+retirées, et \code{diagonale\_nulle} s'étend à elles, leurs libellés
+précédant ceux du sous-triangle~; les signalements se suivent dans l'ordre
+\code{diagonale\_nulle}, \code{facteur\_sur\_une\_survenance},
+\code{tete\_retiree}. Les diagnostics décrivent toujours le triangle
+entier et ne dépendent pas de \code{tete\_sans\_unite}~: sous
+\code{retirer}, la cause du résidu de la colonne $n' - 2$ est
+\code{variance\_non\_definie} dans les diagnostics alors que la méthode
+extrapole le $\sigma^2$, écart sans effet numérique, aucun résidu n'étant
+standardisé par un $\sigma^2$ extrapolé (limite déclarée, spécification,
+§~D.18).
 
 Sur un triangle de nombres, un débordement n'est jamais une erreur
 interne~: un triangle de nombres valide peut l'atteindre (M923, M928),
@@ -6859,8 +7445,8 @@ survenance, l'écart-type total étant alors en motif~10 (constat mesuré par
 la batterie unitaire sur ce triangle construit).
 Sur un cumulé réel, que le domaine admet pour la future grandeur
 \code{paiements}, un $S_d$, un $\hat f_d$ ou un $\hat\sigma^2_d$ non fini
-reste aujourd'hui une erreur interne\fsp; son traitement déclaré relève
-de la branche B3b (issue~254, M934).
+reste aujourd'hui une erreur interne\fsp; son traitement déclaré relève de la branche B3c, avec la grandeur
+\code{paiements} (issue~254, M934 et M943).
 
 \textbf{Diagnostics} (§~B.6\fsp; M895, M897, M915, M920). Aucun ne rend
 de verdict~: l'outil rend les statistiques et leurs bornes.
@@ -6929,9 +7515,102 @@ asymptotiques (champs \code{statut} des diagnostics).
 \textbf{Vérification et effet.} Chain Ladder et l'écart-type sont
 contre-vérifiés hors de l'intégration continue sur trois triangles
 publiés, et les provisions recoupées dans la batterie unitaire par un
-modèle de Poisson surdispersé (section~\ref{sec:batteries}).
-L'orchestration n'appelle pas encore ces fonctions~: l'objet retourné est
-inchangé.
+modèle de Poisson surdispersé (section~\ref{sec:batteries}). Ces
+fonctions sont appelées par la composante \code{nombre} du poste
+\code{tardifs} (section suivante).
+
+
+% =============================================================================
+\section{Composante nombre du poste tardifs}
+\label{sec:triangle-composante}
+% =============================================================================
+
+La composante \code{nombre} du poste combiné \code{tardifs} rend, pour
+chaque période de survenance d'un triangle de la maille, le nombre de
+tardifs $\hat N_i$, provision de la méthode du triangle des nombres, dossiers
+sans suite compris (règle~S1, ADR~0013, point~4). Elle est décrite d'après
+la spécification de la branche B3b (§~D.4, D.7 et D.8, version~1.1.1\fsp;
+issue~259)~; la règle de combinaison et le poste sont à la
+section~\ref{sec:poste-combine}.
+
+\textbf{Point d'appel.} \code{composante\_triangle()} lit la seule
+déclaration de sa composante (méthode et paramètres \code{periode},
+\code{maille}, \code{queue}, \code{tete\_sans\_unite}). La maille,
+\code{ensemble} ou le nom d'une segmentation du plan, est passée à
+\code{reconstituer\_triangles()} sous sa forme canonique~; pour chaque
+triangle, en tri radix des segments, elle appelle
+\code{diagnostiquer\_triangle()} puis la méthode. La méthode est choisie
+par un aiguillage à branches explicites sur l'estimateur que donne
+\code{METHODES\_TRIANGLE} pour le code du catalogue
+(\code{chain\_ladder\_nombres} donne l'estimateur \code{chain\_ladder} et
+la grandeur \code{nombres}), et la grandeur du triangle est contrôlée~;
+une méthode hors de la table ou une grandeur discordante sont des erreurs
+internes. La clé de l'objet reste \code{methodes\$chain\_ladder}~: une
+fonction ne porte ni grandeur ni garantie (ADR~0013, point~25). Le module
+n'appelle pas \code{engagement}~: le graphe des modules est inchangé.
+
+\textbf{Sortie.} Une liste de huit éléments~:
+\begin{itemize}[itemsep=2pt]
+\item \code{unites}~: une ligne par période de survenance de chaque
+  triangle, lignes vides comprises (règle~U1), triée par segment puis par
+  début de période~: \code{segment} (segment de la maille),
+  \code{survenance}, \code{debut} et \code{fin} (bornes de la période, par
+  la seule arithmétique des périodes du module), \code{valeur}
+  ($\hat N_i$), \code{statut\_resultat} (\code{exact}),
+  \code{variance\_processus} et \code{variance\_estimation} (carrés des
+  parts de l'écart-type de Mack), \code{motif\_variance} (motif de
+  l'écart-type de la période, ou \code{NA}), \code{diagonale},
+  \code{ultime} et \code{retiree} (période du signalement
+  \code{tete\_retiree})\fsp; la valeur est identique au bit près à l'ultime
+  diminué de la diagonale\fsp;
+\item \code{arret}~: motif et identifiant, ou \code{NA}\fsp;
+\item \code{refus\_ligne}~: l'exposition (ci-dessous)\fsp;
+\item \code{indicateurs}~: aucun\fsp;
+\item \code{population}~: segment, période de survenance, dossier et
+  sinistre des unités comptées des triangles, passée par l'orchestration à
+  la composante \code{cout\_moyen} (section~\ref{sec:engagement-cout-moyen})\fsp;
+\item \code{segments}~: le segment de chaque unité pour chaque
+  segmentation déclarée, par \code{segments\_\allowbreak survenances()}
+  (règle~U2, seule implémentation, ADR~0013, point~12)~: le segment de la
+  maille pour la maille, l'année civile du début de période pour
+  \code{annee\_\allowbreak survenance}, et sinon le libellé
+  \code{segment\_non\_\allowbreak determine} de la segmentation, y compris pour une
+  segmentation de même règle que la maille (aucun emboîtement)\fsp;
+\item \code{triangles} et \code{motifs}~: la valeur de la reconstitution,
+  triangles complétés de leurs diagnostics et de leur méthode, source de la
+  restitution (issue~260).
+\end{itemize}
+
+\textbf{Arrêts}, dans cet ordre (spécification, §~D.7, (ii)\fsp; décisions
+M968 et M971). (a)~Causes de la reconstitution~: si \code{motifs} n'est
+pas vide, la composante est arrêtée sous le motif de sa première ligne,
+dans l'ordre des étapes de la reconstitution (les causes de portée maille
+précédant celles de portée segment), avec pour identifiant le premier de
+ses identifiants, sinon son segment, sinon \code{NA}~; toutes les causes
+restent lisibles dans \code{motifs}. (b)~Méthode~: la composante est
+arrêtée si et seulement si une ligne des motifs de la méthode porte sur la
+grandeur \code{tout}, \code{ultimes}, \code{provision} ou
+\code{provision\_totale}~; le motif publié est le premier dans l'ordre de
+la liste fermée de la section~\ref{sec:triangle-chain-ladder}, avec pour
+identifiant «~<segment>/<premier élément>~», ou le segment pour une
+portée \code{triangle}. Le motif~3 seul, sur une colonne qu'aucune période
+ne lit, le motif~6 sur l'écart-type et les motifs~7 à~10, qui ne
+portent que sur les $\sigma^2$ et les écarts-types, n'arrêtent pas~: la
+provision est déterminée, et un écart-type non déterminé n'arrête jamais
+le poste (M905). Une composante arrêtée ne rend aucune unité.
+
+\textbf{Exposition} (spécification, §~D.8, point~1, erratum~1.1.1\fsp;
+issue~175). L'élément \code{refus\_ligne} porte les lignes de portée ligne
+de \code{refus\_tables}, sur une colonne de \code{LECTURES\_TRIANGLE} ou,
+pour une maille de règle sans libellé, sur une clé de maille, dont une
+ligne refusée est lue pour une unité possible de la maille, hors fenêtre
+comprise, sauf les dates de développement d'une unité hors fenêtre, que la
+reconstitution ne lit pas (M910)~; la survenance et les clés de maille
+d'une telle unité restent lues (M933). Le prédicat «~hors fenêtre~» a une
+seule implémentation, partagée avec la reconstitution. L'exposition est
+calculée que la maille soit arrêtée ou non, dès que la population est
+lue~; elle est vide si la reconstitution s'arrête sur un refus de portée
+table ou colonne.
 
 
 \partie{Partie XI}{Module risque\_en\_cours}
@@ -7537,15 +8216,15 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \textcolor{financeblue}{\textbf{Section}} & \textcolor{financeblue}{\textbf{Contenu dans l'état du code}} \\
 \code{version\_plan} & Entier égal à \code{VERSION\_PLAN}. \\
 \code{arrete} & Date d'arrêté, au plus la date d'extraction (contrôlée à l'exécution par \code{controler\_base()}). \\
-\code{perimetre} & Garanties (sous-ensemble non vide du catalogue~; \code{deces} seule), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION}, avec la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}, et le libellé \code{segment\_non\_determine} pour les règles \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}). \\
+\code{perimetre} & Garanties (sous-ensemble non vide du catalogue~; \code{deces} seule), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION}, avec la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}, et le libellé \code{segment\_non\_determine} pour les règles \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, et pour une segmentation de règle \code{contrat}, \code{nature\_contrat} ou \code{ligne\_activite} qui n'est pas la maille d'un poste d'unité \code{survenances}). \\
 \code{tables} & Une entrée par usage de table~: identifiant, empreinte (exigée, aucune table n'étant embarquée), statut, comportement hors des axes\fsp; pour l'usage commun \code{serie\_tme}, en plus, le décalage de publication en mois, et le comportement hors des axes \code{refus} seul (\code{derniere\_valeur}~: \code{plan\_invalide}). \\
 \code{taux} & Taux technique retenu par garantie, poste et référentiel, réel dans $[-0{,}05\,;\,0{,}20]$ ou chaîne \code{taux\_tarif} (taux du tarif de chaque contrat). \\
-\code{frais} & Chargements par garantie, poste et référentiel (chargement de gestion des sinistres déclarés et des capitaux non réclamés, chargements de gestion, d'acquisition et de cotisation de la provision mathématique). \\
+\code{frais} & Chargements par garantie, poste et référentiel (chargement de gestion des sinistres déclarés, des capitaux non réclamés et des tardifs, chargements de gestion, d'acquisition et de cotisation de la provision mathématique). \\
 \code{revalorisation} & Revalorisation légale du capital décès~: taux retenu par année civile, prorata (\code{simple} ou \code{compose}), et, selon les méthodes déclarées, taux futur et durée sans dépôt. \\
 \code{conventions} & Conventions d'âge, d'instant de date, de répartition dans l'année, de fractionnement, de décompte des jours et, admise sans être lue dans l'état du code, de limite d'âge. \\
-\code{postes} & Pour chaque poste de chaque garantie du périmètre, la méthode et ses paramètres\fsp; pour un poste à champs, une déclaration par champ (\code{individuel}, \code{collectif}). \\
+\code{postes} & Pour chaque poste de chaque garantie du périmètre, la méthode et ses paramètres\fsp; pour un poste à champs, une déclaration par champ (\code{individuel}, \code{collectif})\fsp; pour un poste combiné, une déclaration par composante (\code{nombre}, \code{cout\_moyen}). \\
 \code{donnees} & Sous-schéma du module \code{donnees} (exclusions, hypothèses, seuils, évaluations de gestion), validé par la fonction de ce module qui le lit (\code{lire\_declarations()}), puis, au plan seul, pour le poste de chaque hypothèse (ci-dessous, «~Poste d'une hypothèse~»). \\
-\code{restitution} & Échéanciers restitués (\code{tous}, \code{aucun} ou liste d'identifiants) et triangles (\code{aucun}, seule valeur admise). \\
+\code{restitution} & Échéanciers restitués (\code{tous}, \code{aucun} ou liste d'identifiants) et triangles (\code{aucun} ou \code{postes}, liste fermée~; section~\ref{sec:poste-combine}, paragraphe «~Restitution des triangles~»). \\
 \code{liens} & Liens déclarés entre garanties du périmètre (\code{list()} tant que le catalogue ne porte que \code{deces}). \\
 \code{graine} & Entier fini, consigné dans la fiche de calcul. \\
 \end{tabular}
@@ -7565,9 +8244,9 @@ autres exigences propres au capital décès sont~: la série des taux
 (indicateurs \code{R132\_3\_1} et \code{A132\_1})\fsp; la table
 \code{mortalite\_tarif} et le taux technique retenu, si le champ individuel
 de la provision mathématique déclare une méthode prospective\fsp; la
-revalorisation, dès que les sinistres déclarés non réglés ou les capitaux
-non réclamés sont au périmètre, avec le taux futur pour une méthode
-«~règlement~» et ses paramètres propres. Seule la couverture des années par
+revalorisation, dès que \code{deces} est au périmètre, avec le taux futur
+pour une méthode «~règlement~» d'un des deux postes ou de la composante
+\code{cout\_moyen}, et ses paramètres propres. Seule la couverture des années par
 le taux de revalorisation, qui dépend des données, est contrôlée à
 l'exécution. Un témoin n'est jamais une option~: un plan qui déclare une
 méthode témoin est refusé (\code{plan\_invalide}, «~méthode témoin, non
@@ -7612,6 +8291,43 @@ un plan accepté avant l'issue~192 avec un poste hors du catalogue, ou qui
 ne lit aucune table du motif, est refusé au plan, et une fiche de calcul
 produite avec un tel plan ne se rejoue plus.
 
+\textbf{Poste combiné \code{tardifs}} (spécification de la branche B3b,
+§~C.2 et §~D.3\fsp; ADR~0013, points~13 et~18\fsp; décisions M904, M964,
+M977 et M978). Le poste se déclare par composante, chacune exigée, sans
+valeur par défaut~:
+\code{postes\$deces\$tardifs\$nombre}, de méthode
+\code{chain\_ladder\_nombres} et de paramètres \code{periode}
+(\code{an}, \code{trimestre} ou \code{mois}), \code{maille}
+(\code{ensemble}, ou le nom d'une segmentation de
+\code{perimetre\$segmentations} dont la règle n'est pas
+\code{annee\_survenance}), \code{queue} (\code{facteur},
+\code{ecart\_type\_\allowbreak estimation}, \code{sigma}) et
+\code{tete\_sans\_\allowbreak unite} (\code{retirer} ou
+\code{arreter})\fsp;
+\code{postes\$deces\$tardifs\$cout\_moyen}, dont le schéma est celui de
+la section~\ref{sec:engagement-cout-moyen}. Les paramètres d'un triangle
+se déclarent une fois, dans la seule composante \code{nombre}~; la
+composante \code{cout\_moyen} ne les lit pas. Le chargement du poste
+(\code{frais\$deces\$tardifs\$comptes\_sociaux}) est exigé. Le facteur
+de queue est un réel fini au moins égal à~1~: sous la règle~S1, le cumulé
+des nombres ne décroît pas, et un facteur inférieur à~1 donnerait des
+tardifs négatifs\fsp; les deux écarts-types sont des réels finis positifs
+ou nuls. La description de \code{sigma}, reprise dans les messages de
+refus, dit son unité~: $\sigma_{\mathrm{ult}}$ est le paramètre de
+processus de la queue au sens de
+$\mathrm{Var}(C_{\mathrm{ult}} \mid C_{n-1}) = \sigma^2_{\mathrm{ult}}\, C_{n-1}$
+(Mack 1999, p.~364), de la dimension d'un nombre de dossiers comptés,
+distinct de l'écart-type d'estimation du facteur, sans dimension. Refus
+propres au poste~: une composante, un paramètre ou le chargement absents
+(\code{plan\_incomplet})\fsp; une valeur hors domaine, une maille hors des
+segmentations ou de règle \code{annee\_survenance}, des paramètres de
+reconstitution de \code{cout\_moyen} différents de ceux des sinistres
+déclarés non réglés, et une hypothèse D05 sous l'hypothèse par défaut de
+clé \code{decompte=non\_compte} déclarée pour \code{tardifs} ou pour
+\code{tous} (\code{plan\_invalide})~: la règle~S1 compte tout dossier,
+sans suite compris, et la part sans suite relève du coût d'un tardif
+(M884).
+
 \textbf{Segmentations admises.} Les huit règles de segmentation du schéma
 de la première version (\code{REGLES\_\allowbreak SEGMENTATION}, seule
 liste, tenue par le module \code{donnees}, qui calcule la clé de segment,
@@ -7641,6 +8357,17 @@ ou à une valeur de segment déterminée naît à l'exécution, dans le module \
 \code{valider\_plan()}, parce qu'il dépend des données
 (section~\ref{sec:donnees-etats}). Aucune fiche antérieure ne devient
 injouable~: aucun plan admis auparavant ne déclarait ces quatre règles.
+Depuis la branche B3b (M904\fsp; ADR~0013, point~13), le libellé est aussi
+exigé pour une segmentation de règle \code{contrat}, \code{nature\_contrat}
+ou \code{ligne\_activite} qui n'est pas la maille d'un poste d'unité
+\code{survenances} du périmètre~: les périodes de survenance d'une maille
+y prennent ce segment (règle~U2, section~\ref{sec:triangle-composante}).
+Pour ces trois règles, il est admis si et seulement s'il est exigé
+(absent et exigé, \code{plan\_incomplet}\fsp; présent sans être exigé,
+\code{plan\_invalide}, entrée inconnue du schéma). Les unités
+\code{dossiers} et \code{contrats} de ces règles gardent leur clé brute~;
+seul le refus de collision s'étend à elles
+(section~\ref{sec:donnees-etats}).
 
 \textbf{Canonisation et sérialisation.} \code{canoniser\_plan()} valide le
 plan, puis le rend sous forme canonique~: sections dans l'ordre de
@@ -7746,7 +8473,7 @@ fonctions n'est exportée.
 \begin{tabular}{@{}p{5.6cm}>{\raggedright\arraybackslash}p{3.0cm}p{6.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
-\code{representation\_resultat()} & \code{resultat} & Rend la représentation du résultat~: les champs hors \code{fiche}, chaque \code{data.frame} réduit à la liste de ses colonnes. Non exportée. \\
+\code{representation\_resultat()} & \code{resultat} & Rend la représentation du résultat~: les champs hors \code{fiche}, chaque \code{data.frame} et chaque matrice réduits à la liste de leurs colonnes. Non exportée. \\
 \code{empreinte\_resultat()} & \code{resultat} & Rend l'empreinte du résultat, MD5 des octets de la représentation écrite par le sérialiseur. Non exportée. \\
 \code{empreinte\_code()} & Aucun & Rend l'empreinte du code, MD5 de la sérialisation (version~2) des objets de l'espace de noms du package, fonctions réduites à leurs arguments et à leur corps, constantes comprises. Non exportée. \\
 \end{tabular}
@@ -7761,8 +8488,16 @@ fonctions n'est exportée.
 rend la liste nommée des champs de l'objet \code{resultat\_provie} hors de
 la fiche de calcul, dans l'ordre de \code{CHAMPS\_RESULTAT}~; un
 \code{data.frame} y est la liste de ses colonnes, dans leur ordre, sans
-classe ni noms de lignes, et un champ absent y est \code{NULL} (ADR~0011,
-point~4). C'est la seule fonction de parcours~: l'empreinte du résultat et
+classe ni noms de lignes, une matrice la liste nommée de ses colonnes, dans
+leur ordre, sans ses noms de lignes (les libellés de période sont dans le
+champ \code{survenance} du triangle), et un champ absent y est \code{NULL}
+(ADR~0011, point~4\fsp; ADR~0013, point~29, décision M949). La règle des
+matrices permet d'écrire les triangles restitués (matrices du cumulé, des
+incréments, des facteurs individuels et des résidus), que le sérialiseur
+refusait. Avec elle et le champ \code{survenances}, la représentation a
+changé une fois de nom, de \code{provie-resultat-1} à
+\code{provie-resultat-2} (\code{REPRESENTATION\_CANONIQUE}, module
+\code{outils}), nom consigné dans la fiche de calcul. C'est la seule fonction de parcours~: l'empreinte du résultat et
 la référence de non-régression \code{resultat.txt} en sortent toutes deux,
 si bien que ce qui est empreint et ce qui est référencé ne peuvent pas
 diverger.
@@ -7799,7 +8534,7 @@ Les constantes du module sont citées d'après le code (\code{R/rapport.R})~:
 \begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
-\code{CHAMPS\_RESULTAT} & \code{provisions}, \code{dossiers}, \code{echeanciers}, \code{triangles}, \code{passage}, \code{indicateurs}, \code{donnees}, \code{fiche}~: champs de l'objet \code{resultat\_provie}, dans l'ordre. \\
+\code{CHAMPS\_RESULTAT} & \code{provisions}, \code{dossiers}, \code{survenances}, \code{echeanciers}, \code{triangles}, \code{passage}, \code{indicateurs}, \code{donnees}, \code{fiche}~: champs de l'objet \code{resultat\_provie}, dans l'ordre. \\
 \end{tabular}
 \end{center}
 
@@ -8204,8 +8939,9 @@ Le module \code{calculer\_provisions} est l'orchestration~: il porte le
 point d'entrée unique (section~\ref{sec:package}), la table des étapes, la
 combinaison des postes à deux familles de calcul et le rejeu d'une fiche de
 calcul. Il ne calcule aucun poste~: il assemble les sorties des familles,
-les somme par segment et par garantie, attribue l'enjeu aux postes et écrit
-la fiche. Il peut appeler tous les modules, sauf \code{lecture} et
+applique la règle de combinaison d'un poste combiné aux valeurs de ses
+composantes (section~\ref{sec:poste-combine}), somme par segment et par
+garantie, attribue l'enjeu aux postes et écrit la fiche. Il peut appeler tous les modules, sauf \code{lecture} et
 \code{simulation}. Ses fonctions \code{calculer\_provisions()} et
 \code{rejouer\_fiche()}, et les deux méthodes de la classe
 \code{resultat\_provie}, sont exportées.
@@ -8234,9 +8970,15 @@ L'ordre du calcul est fixé par un tableau constant du module,
 \code{fonction}, \code{condition}). L'orchestration le suit dans l'ordre,
 par une séquence d'appels explicite, sans appel dynamique d'une fonction
 désignée par son nom. Le tableau ci-dessous reproduit \code{ETAPES}~;
-l'ordre entre les familles (aucun lien croisé dans l'état du code,
-«~engagement~» avant «~risque en cours~») est fixé par la spécification de
-la branche B2 (§~7.7).
+l'ordre entre les familles («~engagement~» avant «~risque en cours~»)
+est fixé par la spécification de la branche B2 (§~7.7). Les postes
+combinés viennent ensuite, par trois étapes fixes~: une par point d'appel
+de famille, non une par composante de chaque poste, et une pour la
+combinaison (ADR~0013, point~9, et son annotation du 1er~décembre~2026,
+(d))~; une branche qui ajoute une famille de composante ajoute sa ligne.
+Le seul lien entre familles est celui du poste combiné, porté par
+l'orchestration en données~: la population et les unités de la composante
+\code{nombre} sont passées à la composante \code{cout\_moyen}.
 
 \begin{center}
 \small
@@ -8251,6 +8993,9 @@ la branche B2 (§~7.7).
 \code{arrets} & \code{garanties} & \code{postes\_a\_arreter} & toujours \\
 \code{engagement} & \code{engagement} & \code{calculer\_engagement} & chaque poste de la famille engagement au périmètre \\
 \code{risque\_en\_cours} & \code{risque\_en\_cours} & \code{calculer\_risque\_en\_cours} & chaque poste de la famille risque\_en\_cours au périmètre \\
+\code{composante\_\allowbreak triangle} & \code{triangle} & \code{composante\_triangle} & chaque poste combiné au périmètre \\
+\code{composante\_\allowbreak engagement} & \code{engagement} & \code{composante\_engagement} & chaque poste combiné au périmètre \\
+\code{combinaison} & \code{calculer\_provisions} & \code{.combiner\_produit} & chaque poste combiné au périmètre \\
 \code{segments} & \code{donnees} & \code{segments\_vue} & toujours (vide sans segmentation déclarée) \\
 \code{agregats} & \code{calculer\_provisions} & \code{.agreger} & toujours \\
 \code{enjeu} & \code{calculer\_provisions} & \code{.enjeu\_par\_poste} & toujours \\
@@ -8268,9 +9013,13 @@ la branche B2 (§~7.7).
 \textbf{Objet rendu.} Le point d'entrée rend un objet
 \code{resultat\_\allowbreak provie} aux champs de \code{CHAMPS\_RESULTAT}
 (section~\ref{sec:rapport-empreintes})~: les cellules de provision
-(\code{provisions}), les dossiers valorisés, les échéanciers selon la
+(\code{provisions}), les dossiers valorisés, les périodes de survenance
+des postes combinés (\code{survenances}, section~\ref{sec:poste-combine}),
+les échéanciers selon la
 déclaration \code{restitution} du plan (aucun pour \code{aucun}), les
-triangles et le tableau de passage (\code{NULL} dans l'état du code), les
+triangles lus par les postes combinés selon la même déclaration
+(\code{NULL} pour \code{aucun}, section~\ref{sec:poste-combine}), le
+tableau de passage (\code{NULL} dans l'état du code), les
 indicateurs, le bilan du module \code{donnees} complété (refus de tables
 avec leurs postes arrêtés, enjeu par poste, segments) et la fiche de
 calcul, dont les empreintes du résultat et du code sont remplies en dernier.
@@ -8288,7 +9037,8 @@ connaissance de cause.
   une unité de calcul dans le segment, du type que la colonne \code{unite}
   du catalogue déclare pour le poste (dossier pour les sinistres déclarés
   non réglés et les capitaux non réclamés, contrat pour la provision
-  mathématique, section~\ref{sec:garanties-catalogue})~: une cellule de
+  mathématique, période de survenance pour les tardifs,
+  section~\ref{sec:garanties-catalogue})~: une cellule de
   segment absente se lit «~aucune unité, montant nul~». La
   cellule \code{ensemble} d'un poste calculé est toujours restituée, même
   sans unité. L'orchestration lit les unités dans l'élément de la sortie de
@@ -8298,7 +9048,8 @@ connaissance de cause.
   segmentations soient déclarées ou non, l'agrégation vérifie une fois
   que la sortie de la famille ne porte aucune ligne sous un autre
   type d'unité du catalogue que celui du poste, qu'aucune unité
-  (dossier, ou contrat et champ) n'y figure deux fois, de sorte que chaque
+  (dossier, contrat et champ, ou segment de la maille et période de
+  survenance) n'y figure deux fois, de sorte que chaque
   unité valorisée est restituée une fois par segmentation, et que la
   somme commune des montants des unités (\code{somme\_montants()}, module
   \code{outils}) est identique, sans tolérance, au montant de la cellule
@@ -8365,7 +9116,7 @@ connaissance de cause.
 \item \textbf{Cellule \code{total}.} Sa famille, sa provision, sa méthode et
   son statut de méthode sont manquants~; son montant est la somme des
   montants des postes, son nombre de dossiers la somme de leurs nombres (la
-  provision mathématique compte zéro), son statut de résultat le plus
+  provision mathématique et les tardifs comptent zéro), son statut de résultat le plus
   faible des leurs (\code{jugement\_expert}, puis
   \code{approximation\_numerique}, puis \code{exact}). Les sommes se font
   sur les montants triés, dans un ordre fixé, par la somme commune
@@ -8379,33 +9130,39 @@ connaissance de cause.
   hypothèse.
 \end{itemize}
 
-\textbf{Périmètre du total.} Le total \code{deces} de l'état du code est
-\textbf{partiel}~: il somme les trois postes du catalogue (sinistres
-déclarés non réglés, capitaux non réclamés, provision mathématique de la
-temporaire décès), et ne comprend pas les \textbf{tardifs} du capital
-décès, sinistres survenus et non encore connus de la gestion à l'arrêté
-(non déclarés, ou déclarés et non encore visibles dans la base). Ce poste
-combine un nombre de tardifs, estimé par la famille «~triangle~», et un
-coût moyen (recensement des méthodes, §~8.5)\fsp; la famille
-«~triangle~» a ses premières fonctions (section~\ref{sec:triangle}), mais
-l'orchestration ne l'appelle pas encore, et le poste n'entre au catalogue
-qu'avec la branche B3b (décision du mainteneur M876, qui reporte en B3b
-le poste que la spécification de la branche B2, §~2.3 et §~10.2, point
-d'attention A2, annonçait pour la branche B3). La fiche de calcul dit quels
-postes le total somme (paramètres retenus des postes, ligne \code{total})~;
-un relecteur ne doit donc pas lire ce total comme la provision complète
-de la garantie~: la provision pour sinistres à payer qu'il comprend
-n'inclut pas la part des tardifs. L'arrivée des tardifs changera
-le total \code{deces} de références de non-régression, sous visa
-du mainteneur (ADR~0011, point~22, et son annotation du
-30~novembre~2026)\fsp; l'effet sur chaque couple sera mesuré dans la
-branche B3b.
+\textbf{Périmètre du total.} Le total \code{deces} somme les quatre postes
+du catalogue~: sinistres déclarés non réglés, capitaux non réclamés,
+provision mathématique de la temporaire décès et, depuis la branche B3b,
+\textbf{tardifs}, sinistres survenus et non encore connus de la gestion à
+l'arrêté (section~\ref{sec:poste-combine}). La limite A2 de la
+spécification de la branche B2 (§~10.2, «~total sans tardifs~»), que la
+décision M876 avait reportée en B3b, est donc levée, hors de la composante
+catastrophe du poste, absente dans l'état du code (M902, mise en œuvre prévue
+en B3c)~: la fiche le dit
+par la liste des composantes du poste, où elle ne figure pas.
+Deux conséquences sont à connaître du relecteur. D'abord, le poste lit un
+triangle~: à un arrêté qui n'est pas une fin de période, sa méthode rend
+\code{diagonale\_partielle}, le poste est arrêté et la cellule
+\code{total} de la garantie l'est aussi (motif
+\code{poste\_arrete:tardifs}), alors que les trois autres postes restent
+calculés. Ensuite, un poste arrêté reçoit une cellule \code{arrete} dans
+chaque segment où un autre poste de la garantie a une cellule, y compris un
+segment que son type d'unité ne peut produire (limite déclarée,
+spécification de la branche B3b, §~D.18, suivie par l'issue~263).
+L'arrivée du poste a changé des totaux des références de non-régression,
+sous visa du mainteneur (ADR~0011, point~22, et son annotation du
+1er~décembre~2026\fsp; M900, M984)~; les valeurs sont celles des
+références, non de ce document.
 
 \textbf{Fiche et rejeu.} Les paramètres retenus de la fiche portent une
 ligne par poste (méthode, statut de méthode, déclaration du poste au plan,
 identifiant en cause d'un arrêt né de la famille, le plus petit en tri
 radix, section~\ref{sec:garanties-arrets}, tables
-lues),
+lues), celle d'un poste combiné portant la famille \code{combinaison} et,
+dans son texte de paramètres, la déclaration de ses composantes, la règle
+de combinaison et les composantes avec leur famille
+(\code{nombre:triangle;cout\_moyen:engagement}), où se lit l'absence de la
+composante catastrophe (M902),
 puis une ligne \code{total} par garantie et par référentiel, qui nomme les
 postes sommés. \code{rejouer\_fiche(donnees, fiche, tables)} applique les
 contrôles du rejeu (section~\ref{sec:plan-fiche}), puis appelle
@@ -8413,6 +9170,241 @@ contrôles du rejeu (section~\ref{sec:plan-fiche}), puis appelle
 reçues et la provenance de la fiche~; elle rend le résultat et les
 signalements des versions de R et du package qui diffèrent de celles de la
 fiche.
+
+% =============================================================================
+\section{Poste combiné tardifs et champ survenances}
+\label{sec:poste-combine}
+% =============================================================================
+
+Le poste \code{tardifs} du capital décès valorise les sinistres survenus au
+plus tard à l'arrêté et inconnus de la vue à cette date. C'est le premier
+\textbf{poste combiné}~: sa famille, au catalogue, vaut
+\code{combinaison}, et son montant, par période de survenance, est le
+produit du nombre de tardifs, composante \code{nombre} de la famille
+«~triangle~» (section~\ref{sec:triangle-composante}), et du coût d'un
+tardif, composante \code{cout\_moyen} de la famille «~engagement~»
+(section~\ref{sec:engagement-cout-moyen}). Il est rattaché à la provision
+pour sinistres à payer vie des comptes sociaux (\code{psap\_vie}). Chaque
+famille calcule sa composante~; l'orchestration applique la règle de
+combinaison déclarée par le catalogue (\code{produit}), et rien d'autre~:
+elle ne lit aucun paramètre propre au poste, ne connaît ni table ni date et
+n'écrit le nom d'aucune garantie (ADR~0013, point~5). La section suit la
+spécification de la branche B3b (§~D.5 à D.12, version~1.1.1\fsp;
+décisions M899 à M905, M945 à M949, M955 et M967 à M981\fsp; issue~259).
+
+\textbf{Séquence.} Pour chaque poste combiné du périmètre, dans l'ordre
+des étapes~: (1)~arrêt par le bilan, évalué avec les autres postes
+(section~\ref{sec:garanties-arrets})\fsp; (2)~composante \code{nombre},
+appelée même si le bilan arrête le poste (décision M973), pour son
+exposition et pour la restitution de son triangle, sans effet sur le motif
+publié\fsp; (3)~composante \code{cout\_moyen}, appelée seulement si le
+poste n'est pas arrêté et qu'une unité au moins a un nombre de tardifs non
+nul, sur toutes les unités de la maille, marquées à valoriser ou non, et sur
+la population des triangles\fsp; (4)~combinaison (\code{.combiner\_produit()}).
+
+\textbf{Montant d'une unité.} Pour une unité $i$ de nombre de tardifs
+$\hat N_i$ et de coût d'un tardif $v_i$, le montant est
+$\hat N_i \times v_i$, une seule multiplication, dans l'ordre des
+composantes. Une unité où $\hat N_i = 0$ vaut exactement~0 sans que son
+coût soit demandé (zéro exact, ADR~0013, point~6)~: une période ancienne
+sans tardif ne demande donc aucun taux de revalorisation, et ne peut pas
+faire refuser l'appel. Le montant du poste est la somme commune
+(\code{somme\_montants()}) de ses unités.
+
+\textbf{Statut.} Une unité à $\hat N_i = 0$ est \code{exact}. Sinon, son
+statut est le plus faible de ceux du nombre (\code{exact}), du coût
+(section~\ref{sec:engagement-cout-moyen}) et
+d'\code{approximation\_numerique}~: ce plancher est le statut du produit, qui tient l'espérance de la charge
+des tardifs pour le produit des espérances du nombre et du coût (identité
+de Wald, exacte sous l'indépendance du capital et du délai de
+déclaration, qui est supposée~; section~\ref{sec:engagement-cout-moyen},
+«~Limites déclarées~»). Le coût n'étant jamais \code{exact}, le plancher
+est sans effet sur le statut dans l'état du code. Un coût nul tiré de $\tau = 1$ donne un montant nul au statut
+\code{jugement\_expert}. La cellule \code{ensemble} porte la famille
+\code{combinaison}, le statut le plus faible de ses unités, la méthode
+«~\code{nombre:}<méthode>\code{;cout\_moyen:}<méthode>~» et le statut de
+méthode \code{recommandee} si chaque composante l'est, \code{alternative}
+sinon (ADR~0013, point~18). Son nombre de dossiers vaut~0 (décision
+M970)~: le nombre de tardifs n'est pas un nombre de dossiers, et il se lit
+dans le champ \code{survenances}~; une cellule arrêtée garde un nombre
+manquant, et la règle de la cellule \code{total} est inchangée.
+
+\textbf{Écart-type d'une unité} (spécification, §~D.6\fsp; ADR~0013,
+point~7\fsp; décision M969). Avec $P_i$ et $E_i$, parts de variance du
+nombre (processus et estimation, sous le modèle de Mack), et
+$s^2_{\mathrm{proc},i}$ et $s^2_{\mathrm{est},i}$, parts de variance du coût
+(section~\ref{sec:engagement-cout-moyen}), pour $\hat N_i \ne 0$~:
+\[
+\sigma^2_i = v_i^2 (P_i + E_i) + \hat N_i\, s^2_{\mathrm{proc},i}
+  + (\hat N_i^2 + E_i)\, s^2_{\mathrm{est},i},
+\]
+de part de processus $v_i^2 P_i + \hat N_i\, s^2_{\mathrm{proc},i}$ et de
+part d'estimation $v_i^2 E_i + (\hat N_i^2 + E_i)\, s^2_{\mathrm{est},i}$~;
+les colonnes rendues sont les racines de ces trois quantités. La formule
+n'est pas symétrique~: le premier facteur est un nombre, le second un coût
+par unité comptée. Pour $\hat N_i = 0$, l'écart-type vaut~0 si
+$P_i = E_i = 0$, et \code{NA} sinon, avec le motif
+\code{cout\_non\_demande}~: le coût n'est pas lu, puisque le lire
+exposerait l'appel au refus d'une année sans taux, que le zéro exact
+écarte. Le motif d'un écart-type non déterminé est le premier
+applicable~: motif de l'écart-type du nombre, puis
+\code{variance\_capitaux\_non\_definie} (coût sur moins de deux dossiers),
+\code{cout\_non\_demande}, \code{montant\_non\_fini}. Un écart-type non
+déterminé n'arrête jamais le poste (M905). Statut~: approximation
+numérique, sous le modèle de Mack et celui du coût d'un tardif\fsp; il ne
+mesure pas l'erreur de modèle. L'écart-type du poste et des segments
+n'est pas restitué (décision M969)~: la variance de la somme comprend les
+covariances d'estimation entre périodes de survenance, du nombre (Mack 1993)
+comme du coût (fenêtre commune d'un segment), qui ne sont pas des sorties
+des composantes et sont positives ou nulles, comme le terme croisé de
+leurs produits, de sorte que la somme des variances des unités ne peut
+que sous-estimer l'erreur. Aucune colonne d'incertitude n'est
+ajoutée à \code{provisions}.
+
+\textbf{Arrêts} (spécification, §~D.7\fsp; ADR~0013, point~8). Un poste
+combiné a un seul motif publié, pris dans cet ordre~: (i)~bilan, motif de
+l'arrêt de poste, sans identifiant\fsp; (ii)~composante \code{nombre}
+(section~\ref{sec:triangle-composante})\fsp; (ii$'$)~composante
+\code{cout\_moyen}, dans l'ordre de la
+section~\ref{sec:engagement-cout-moyen}\fsp; (iii)~en dernier,
+\code{montant\_non\_fini}, sans identifiant, si un montant d'unité ou la
+somme du poste n'est pas fini. La règle commune d'un segment non fini
+s'applique ensuite (section~\ref{sec:totaux}). La cellule arrêtée a la
+forme commune~: montant, nombre de dossiers et statut manquants, aucune
+unité, aucune ligne du champ \code{survenances}, aucun indicateur, et
+l'identifiant en cause dans la fiche. L'exposition du poste aux lignes de
+portée ligne (attribut \code{refus\_ligne}) est la réunion de celles des
+composantes calculées~; une composante non calculée n'expose rien (limite
+déclarée, section~\ref{sec:enjeu}).
+
+\textbf{Champ \code{survenances}} (ADR~0013, points~10, 11 et~15, et son
+annotation du 1er~décembre~2026, (e) et~(f)\fsp; décisions M945 et M979).
+L'objet retourné porte, après \code{dossiers}, un \code{data.frame} d'une
+ligne par unité, par référentiel et par poste combiné calculé, lignes vides
+comprises, trié en tri radix par garantie, référentiel, poste,
+segmentation, segment et période de survenance (les libellés de période se
+trient chronologiquement). Il est rendu quelle que soit la déclaration
+\code{restitution} du plan, comme \code{dossiers}~; sans poste combiné, il
+a zéro ligne et les mêmes colonnes. Ses colonnes, dans l'ordre de
+\code{COLONNES\_SURVENANCES}, sont d'abord celles de l'orchestration
+(\code{garantie}, \code{referentiel}, \code{poste}, \code{segmentation},
+qui est le nom de la maille ou \code{ensemble}, \code{segment},
+\code{survenance}, \code{debut}, \code{fin}, \code{methode},
+\code{montant}, \code{statut\_resultat}, \code{ecart\_type},
+\code{ecart\_type\_processus}, \code{ecart\_type\_estimation},
+\code{motif\_ecart\_type}), puis celles de chaque composante, sous le
+préfixe «~<composante>\code{\_}~»~: les colonnes de la sortie de
+\code{nombre} (\code{nombre\_valeur} à \code{nombre\_retiree}) et celles
+de \code{cout\_moyen} (\code{cout\_moyen\_valeur} à
+\code{cout\_moyen\_dossiers\_iad\_fenetre}), qui valent \code{NA} pour une
+unité dont le coût n'a pas été demandé. Invariants testés~: le montant est
+identique au bit près à \code{nombre\_valeur} $\times$
+\code{cout\_moyen\_valeur} si le nombre n'est pas nul, et vaut~0 sinon\fsp;
+\code{cout\_moyen\_valeur} est identique au produit de ses quatre
+facteurs\fsp; la somme commune des montants d'un poste est identique à sa
+cellule \code{ensemble}\fsp; aucune ligne pour un poste arrêté, aucune
+ligne de \code{dossiers} pour le poste\fsp; le résultat ne dépend pas de
+l'ordre des lignes de la base.
+
+\textbf{Segments et agrégation.} Dans l'agrégation, une unité
+\code{survenances} a pour clé (\code{segment\_maille}, \code{survenance}),
+deux colonnes ajoutées à toutes les unités (\code{NA} pour les dossiers et
+les contrats)~; le contrôle des doublons et l'identité entre la somme des
+unités et la cellule \code{ensemble} portent sur elle sans changement de
+règle. Son segment de restitution pour chaque segmentation déclarée est lu
+dans l'élément \code{segments} de la composante \code{nombre} (règle~U2,
+écrite dans le seul module \code{triangle}), sans règle écrite dans
+l'orchestration~; \code{segments\_vue()} ne reçoit que les postes dont
+l'unité est une ligne de la vue (section~\ref{sec:donnees-etats}). Le
+segment de la maille est celui de la période~; pour
+\code{annee\_survenance}, c'est l'année civile de la période~; pour toute
+autre segmentation déclarée, c'est le libellé
+\code{segment\_non\_determine} qu'exige le plan
+(section~\ref{sec:plan-schema}).
+
+\textbf{Indicateurs et tables.} Les indicateurs du poste sont ceux de la
+composante \code{cout\_moyen} (\code{R132\_3\_1} et
+\code{dossier\_fenetre\_exclu})~; la ligne de plan mixte reste dans ceux
+des sinistres déclarés non réglés (section~\ref{sec:engagement-capital}).
+L'usage \code{serie\_tme} du poste, lu par cet indicateur, est déclaré dans
+la table interne des usages des postes, de sorte que la série est exigée et
+inscrite dans la fiche.
+
+\textbf{Restitution des triangles} (spécification de la branche B3b,
+§~D.16, erratum~1.1.1\fsp; ADR~0013, points~26 à~28\fsp; décisions M942,
+M948 et M976\fsp; issue~260). La déclaration
+\code{plan\$\allowbreak restitution\$\allowbreak triangles} prend une
+valeur d'une liste fermée, \code{aucun} ou \code{postes}\fsp; toute autre valeur fait refuser le plan
+(\code{plan\_invalide}, le message nommant le chemin). La valeur
+\code{tous} est écartée~: les triangles de diagnostic et les témoins en
+changeraient le sens (ADR~0013, point~26). Sous \code{aucun}, le champ
+\code{triangles} de l'objet retourné vaut \code{NULL}. Sous
+\code{postes}, il vaut \code{list(triangles, motifs)}~:
+\begin{itemize}[itemsep=2pt]
+\item \code{triangles}~: les objets \code{triangle\_reconstitue} rendus
+  par la composante \code{nombre} de chaque poste combiné, tels quels,
+  diagnostics et méthode compris, réunis sous la clé
+  «~garantie/\allowbreak segmentation/\allowbreak segment/\allowbreak grandeur~»
+  (par exemple \code{deces/ensemble/ensemble/nombres}) et rangés en tri
+  radix des clés\fsp;
+\item \code{motifs}~: les motifs de non-détermination de la
+  reconstitution, préfixés des colonnes \code{garantie},
+  \code{segmentation} (nom de la maille déclarée, ou \code{ensemble}) et
+  \code{grandeur}, suivies des six colonnes de
+  \code{COLONNES\_MOTIFS\_TRIANGLE}, soit neuf colonnes~; les blocs
+  (garantie, segmentation, grandeur) sont rangés en tri radix, l'ordre des
+  lignes d'un bloc étant conservé, de sorte que sa première ligne est le
+  motif publié (section~\ref{sec:triangle-composante})\fsp; sans motif, le
+  champ a zéro ligne et ces neuf colonnes.
+\end{itemize}
+\noindent Les colonnes et les types des motifs ont une seule définition,
+dans le module \code{triangle} (\code{COLONNES\_MOTIFS\_\allowbreak TRIANGLE}
+et \code{motifs\_vides\_\allowbreak triangle()})~: un \code{motifs} lu d'autres noms,
+d'un autre ordre ou d'autres types est une erreur interne. Une même clé, ou
+un même bloc de motifs, lus deux fois (par deux postes combinés ou deux
+référentiels) doivent porter des objets identiques, et sont rendus une
+fois~; sinon, c'est une erreur interne, inatteignable dans l'état du code
+(un seul poste combiné, un seul référentiel). Les triangles d'un poste
+arrêté sont rendus, y compris sous l'arrêt du bilan, puisque la composante
+\code{nombre} est appelée dans tous les cas (décision M973)~: le relecteur
+y lit la reconstitution et ses motifs. \textbf{Aucun recalcul}~: la restitution choisit
+ce qui est rendu, sans rien recalculer, et deux plans qui ne diffèrent que
+par cette déclaration rendent des champs \code{provisions} et
+\code{survenances} identiques (ADR~0013, point~28). Dans la représentation
+du résultat, chaque triangle est une liste dont les matrices (cumulé,
+incréments, facteurs individuels, résidus) sont écrites colonne par
+colonne (section~\ref{sec:rapport-empreintes})~; ses feuilles, dans
+\code{resultat.txt}, ont pour chemin
+\code{triangles/triangles/<clé>/<champ>}, où le séparateur «~/~» de la
+clé est échappé, et les motifs sous \code{triangles/motifs/<colonne>}.
+
+\textbf{Limites déclarées} (spécification, §~D.18).
+\begin{itemize}[itemsep=2pt]
+\item Composante catastrophe absente (M902).
+\item Écart-type du poste et des segments non restitué (ci-dessus).
+\item Exposition d'une composante non calculée (issue~261,
+  section~\ref{sec:enjeu}).
+\item Arrêt par le bilan sur une colonne lue par la seule composante
+  \code{cout\_moyen}, même sans unité à valoriser
+  (section~\ref{sec:garanties-arrets}).
+\item Diagnostics du triangle calculés sur le triangle entier sous
+  \code{retirer} (section~\ref{sec:triangle-chain-ladder}).
+\item Cellule arrêtée d'un poste dans un segment que son type d'unité ne
+  peut produire (issue~263, section~\ref{sec:totaux}).
+\item Restitution des triangles sous une clé sans période, poste,
+  paramètres de méthode ni référentiel (erratum~1.1.1)~: deux postes ou
+  deux référentiels qui liraient sous une même clé des triangles différents
+  (autre période, autre queue, autre traitement des têtes) feraient lever
+  une erreur interne, inatteignable avec un seul poste combiné et un seul
+  référentiel.
+\item Sur les couples de référence des jeux \code{v1-modeste-04} et
+  \code{v1-modeste-07} arrêtés au 31~décembre~2024, le nombre de tardifs
+  repose sur un premier facteur de développement, $\hat f_0 = 3$, estimé
+sur une base d'un seul dossier (somme de la colonne de développement~0
+des périodes qui l'estiment), avec une cellule qui contredit le modèle
+de Mack (période 2020, nulle en développement~0 puis positive) (constat de la
+  spécification, §~D.18)~: son écart-type est alors non déterminé.
+\end{itemize}
 
 % =============================================================================
 \section{Enjeu par poste}
@@ -8487,6 +9479,19 @@ une colonne. Ainsi, les sinistres déclarés non réglés lisent
 de portée colonne sur cette colonne les arrête. Les deux grains ne sont
 pas alignés dans l'état du code.
 
+\noindent \textbf{Poste combiné} (ADR~0013, points~20, 21 et~23). Les
+exclusions vont par composante~: une rangée \code{exclure} ou
+\code{conserver} d'une famille est copiée sous le poste \code{tardifs} si
+l'une de ses composantes de cette famille lit la table (et la colonne,
+selon l'action), par la seconde dérivation
+\code{colonnes\_lues\_famille()}~; aucune colonne n'est ajoutée à
+l'enjeu. Une rangée \code{refus} suit la règle commune, par
+\code{postes\_arretes}. Limite déclarée (spécification de la branche B3b,
+§~D.8, décision M972, issue~261)~: une composante que le poste n'a pas
+calculée, parce qu'une source antérieure l'a arrêté, n'expose rien, de
+sorte que la copie de refus d'une ligne que les dossiers de sa fenêtre
+liraient peut manquer.
+
 \noindent Une rangée n'est jamais attribuée à un poste d'une autre
 garantie. La copie porte toute la rangée, sans partage entre postes~: elle
 dit qu'un poste est exposé, non de combien, et \textbf{les montants et les
@@ -8508,7 +9513,8 @@ Les constantes du module sont citées d'après le code
 \begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
-\code{ETAPES} & Table des étapes (section~\ref{sec:etapes}), treize lignes. \\
+\code{ETAPES} & Table des étapes (section~\ref{sec:etapes}), seize lignes. \\
+\code{COLONNES\_SURVENANCES} & Colonnes, dans cet ordre, du champ \code{survenances} de l'objet retourné (ADR~0013, point~15)~: quinze colonnes génériques (\code{garantie} à \code{motif\_ecart\_type}), puis les colonnes de chaque composante, préfixées par son nom (\code{nombre\_}, huit colonnes~; \code{cout\_moyen\_}, dix-huit colonnes)\fsp; quarante et une colonnes (issue~259). \\
 \code{PREFIXE\_TOTAL\_ARRETE} & \code{"poste\_arrete:"}~: préfixe du motif d'arrêt d'un total arrêté. \\
 \code{POSTE\_TOTAL} & \code{"total"}~: poste des totaux par garantie et par référentiel. \\
 \end{tabular}
@@ -8851,10 +9857,29 @@ graine, pour porter des cas à valeur attendue connue (ce n'est pas un jeu).
 Les plans de référence sont écrits en R dans \code{tests/references.R}~:
 \code{recommandees} déclare la méthode recommandée de chaque poste et de
 chaque champ, \code{alternatives} la méthode alternative là où il en existe
-une. Pour chaque méthode recommandée ou alternative du catalogue, un couple
-au moins doit rendre une cellule calculée de montant non nul de cette
-méthode~; la batterie de reproductibilité le contrôle (couverture des
-méthodes).
+une~; pour le poste \code{tardifs}, les deux plans déclarent le nombre
+de tardifs sur des triangles annuels de maille \code{ensemble}, sous une
+queue $(1\,;0\,;0)$ et \code{retirer}, et le coût sous
+\code{cout\_moyen\_capital} (\code{recommandees}) ou
+\code{cout\_moyen\_capital\_reglement} (\code{alternatives})~; les deux
+déclarent \code{restitution\$triangles = "postes"}, de sorte que le
+résultat de chacun des dix couples, et donc sa référence, porte le champ
+\code{triangles}~: le triangle lu par le poste \code{tardifs}, poste
+arrêté compris, et ses motifs (section~\ref{sec:poste-combine}). Pour chaque
+méthode recommandée ou alternative du catalogue, un couple au moins doit
+rendre une cellule calculée de montant non nul de cette méthode~; pour un
+poste combiné, la méthode d'une composante est couverte quand son jeton
+«~composante:méthode~» figure dans la méthode de la cellule~; la batterie
+de reproductibilité le contrôle (couverture des méthodes). La méthode
+\code{cout\_moyen:\allowbreak cout\_moyen\_capital\_reglement} n'est couverte par
+aucun couple~: sous les plans \code{alternatives}, l'un des couples n'a
+aucune période à valoriser et l'autre est arrêté. Ce défaut connu est codé
+en échec attendu, avec renvoi à l'issue~262, et la méthode est vérifiée par
+un test d'orchestration de la batterie unitaire (spécification de la
+branche B3b, §~D.15, décision M974). Les lignes du champ
+\code{survenances} sont alignées par leurs clés (garantie, référentiel,
+poste, segmentation, segment, période de survenance) avant la
+comparaison.
 
 \textbf{Format et comparaison.} Une référence est un dossier de
 \code{tests/reference/} à deux fichiers de texte écrits par le sérialiseur
@@ -8910,8 +9935,9 @@ passant le couple à l'état \code{produit} (ADR~0011, point~25)~; la pull
 request ne sort pas du brouillon dans cet état. Dans l'état du code, les
 dix couples sont à l'état \code{produit}~: le premier commit de référence a
 écrit l'arbre \code{tests/\allowbreak reference/} (un répertoire par couple,
-la provenance et les empreintes à sa racine), et la batterie de reproductibilité ne
-rend plus aucun échec attendu.
+la provenance et les empreintes à sa racine), et la batterie de
+reproductibilité ne rend plus d'échec attendu au titre des couples~; seul
+reste celui de la couverture de l'issue~262 (ci-dessus).
 
 % =============================================================================
 \section{Harnais}

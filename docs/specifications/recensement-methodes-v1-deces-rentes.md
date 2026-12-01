@@ -14,7 +14,9 @@
 >
 > *Révision 5 du 29 novembre 2026 (actuary-approfondi, consultation 0b-3 de la branche `claude/triangles-tardifs`, PR #245, issue #248 ; mesures sur `2a31797`) : complément du recensement des tardifs du capital décès (§ 3.4 bis, § 6, § 8.5, § 12), annoncé au visa M131. Ce qui est visé n'est pas réécrit. **Visée par le mainteneur le 29/11/2026 (visa 0d-3, M899 à M907)**, option (a) aux neuf points Q-R1 à Q-R9 ; versée par la session. Résultats modifiés : aucun (document) ; les changements de résultats annoncés (§ 3.4 bis, « Effet attendu ») relèvent de B3b, sous visa.*
 >
-> *Note : la spécification de B2 (§ 1.1, M247) annonçait une « révision 5 » pour l'alternative de P1. Elle n'a jamais été versée dans ce document : le tableau du § 3.1 ne porte pas `capital_dossier_reglement`, alors que `postes.csv` la porte. Le numéro est repris ici ; le report du § 3.1 reste à faire.*
+> *Note : la spécification de B2 (§ 1.1, M247) annonçait une « révision 5 » pour l'alternative de P1. Elle n'a jamais été versée dans ce document : le tableau du § 3.1 ne porte pas `capital_dossier_reglement`, alors que `postes.csv` la porte. Le numéro est repris ici ; le report du § 3.1 reste à faire.* *Fait en révision 6.*
+>
+> *Révision 6 du 30 novembre 2026 (actuary-approfondi, consultation 0b-2 de la branche `claude/tardifs-capital-deces`, PR #257, issue #258 ; mesures sur `f5d54c5`) : report de M247 au § 3.1 ; § 3.4 bis (ii), (iv) et (v) mis à la forme de l'ADR 0013 (accepté, M955) et de M947 (coût d'un tardif, facteurs compris ; formule d'incertitude complétée ; coût moyen mesuré sous la famille `engagement` ; règle U3 sans lecture croisée) ; notation K (périodes) et n_f (dossiers) ; § 3.7, § 5 et § 8.5 complétés. Ce qui est visé n'est pas réécrit : les passages remplacés sont annotés. **Visée par le mainteneur le 30/11/2026 (visa 0d-2, M956 à M966).** Résultats modifiés : aucun (document).*
 >
 > *Statut : **visé par le mainteneur le 8 novembre 2026** (E2.16, M131) ; les branches B2 (capital décès), B3 (tardifs) et B4 (rentes) en partent. Le recensement des tardifs sera complété en B3 (`docs/feuille-de-route.md`, § 2, ligne B3).*
 >
@@ -151,9 +153,13 @@ Les capitaux exigibles et non réclamés sont un sous-ensemble, restitué à par
 | Méthode | Statut | Ce qu'elle calcule | Conditions d'usage | Statut ; incertitude |
 |---|---|---|---|---|
 | `capital_dossier` | **recommandée** (deux référentiels) | Capital : `fixation_capital` s'il existe ; sinon capital contractuel reconstitué (`taux_capital` × `salaire_reference`, majorations familiales, ou `capital_forfaitaire`). Moins les paiements `capital`. Plus la **revalorisation acquise à l'arrêté** : de la date du décès à celle de sa connaissance, la clause contractuelle si elle revalorise net de frais, sinon le taux légal ; de la connaissance du décès à l'arrêté, au moins le taux légal (R132-3-1, 1° à 3°, vérifié). Comptes sociaux : valeur nominale, taux de sans-suite nul (Q6). Meilleure estimation : flux à la date de paiement attendue, revalorisation à courir comprise, × (1 − taux de sans-suite), actualisés, plus les frais (règlement délégué, art. 31). | Tout dossier connu. Famille non instruite : majorations selon la structure familiale par défaut (E2.20). Taux de revalorisation légale : voir l'encadré « Revalorisation légale » ci-dessous. | **Exact** pour un capital fixé sous le taux déclaré ; **jugement d'expert** pour un capital reconstitué sous hypothèse par défaut, et pour le sans-suite et le délai en meilleure estimation. Sensibilités (différences exactes). |
+| `capital_dossier_reglement` | **alternative** (comptes sociaux), point prudent (M247 ; spécification de B2, § 1.1, I1, tranché le 10/11/2026, avis Fable, validation a posteriori du mainteneur) | Même population et même solde que `capital_dossier` ; revalorisation prolongée de l'arrêté au règlement attendu : solde revalorisé à l'arrêté × F(A, A + `delai_reglement_jours`), non actualisé ; frais au même taux. | Le texte fixe un minimum par année civile, non une règle de provisionnement (comme au § 3.2) : choix = jugement d'expert déclaré au plan ; `delai_reglement_jours` et `taux_futur` exigés. | **Jugement d'expert** (date de règlement, taux futur) ; sensibilité = second plan qui ne diffère que par la méthode (E2.24). Cas en dur de B2 (§ 7.4, R1 et R6) : délai de 30 jours, 104 141,02 € (+0,20 %). |
+| (b) actualisée à un taux prudent déclaré | **écartée** (P1, P2), sans témoin | — | — | À taux d'actualisation égal au taux de revalorisation, elle redonne `capital_dossier` (spécification de B2, critère 3.13) ; elle n'en diffère que par un taux pour lequel aucune règle n'est établie en PSAP vie. |
 | `chain_ladder_charges_recalculees` | **témoin** | Chain Ladder sur les charges recalculées (M65) : insuffisance des provisions dossier par dossier (IBNER). | Volume. | Écartée comme option : les montants connus seraient remplacés par une moyenne. |
 | `chain_ladder_paiements` | **témoin** | Charge ultime totale (déclarés et tardifs), comparée à P1 + P4. | Cadence de règlement stable. | Même motif. |
 | Évaluation de gestion (T18) | **hors méthode** | Diagnostic seulement (M68). | — | Jamais lue par le calcul. |
+
+*Révision 6* : *lignes `capital_dossier_reglement` et (b) ajoutées au tableau (report de M247 ; visa 0d-2).*
 
 **Revalorisation légale** (vaut pour P1, P2, P4) :
 - R132-3-1 (vérifié) fixe un **minimum par année civile, net de frais** : le moins élevé de deux taux, (a) la moyenne sur douze mois du taux moyen des emprunts de l'État au 1er novembre de l'année précédente, (b) le dernier taux moyen disponible à cette date.
@@ -289,25 +295,45 @@ Tous sont vérifiés (`regulatory`, 07/11), sauf le décret de taux des institut
 **(ii) Forme de la combinaison et statut du produit (Q-R7 (a), M905, pour l'incertitude).**
 - Par unité (segment de la maille, période de survenance i) :
 
-  `montant_i = N̂_i × c̄ × F_i × (1 − taux_sans_suite) × (1 + taux_chargement_psap)`
+  ~~`montant_i = N̂_i × c̄ × F_i × (1 − taux_sans_suite) × (1 + taux_chargement_psap)`~~
+
+  *Révision 6* : *par unité : `montant_i = N̂_i × v_i`, où `v_i = c̄_i × F_i × (1 − τ) × (1 + g)` est le **coût d'un tardif**. Il est rendu par la composante `cout_moyen`, ses quatre facteurs en colonnes, et multiplié dans cet ordre, celui de P1 (ADR 0013, point 4 ; M947). τ = `taux_sans_suite`, g = `taux_chargement_psap`. L'orchestration ne fait que N̂_i × v_i (point 5).*
 
   - N̂_i : tardifs de la survenance, par Chain Ladder ;
   - c̄ : coût moyen ;
   - F_i : facteur de revalorisation légale ;
   - le total du poste est la somme commune des unités (F3).
 - Une unité où N̂_i = 0 vaut exactement 0 : ni c̄ ni F_i ne sont lus, comme pour une diagonale nulle en B.1. Ainsi une base comme C, dont la revalorisation ne déclare que 2024 et 2025, n'est pas refusée `plan_incomplet` pour les survenances 2017 à 2023.
+  - *Révision 6* : *une unité où N̂_i = 0 vaut exactement 0, au statut `exact`, sans lecture de c̄_i ni d'aucun facteur (point 6). Un coût nul (τ = 1) donne un montant 0 au statut du coût, `jugement_expert`.*
 - Statut du produit : **approximation**, code `approximation_numerique` faute d'un statut plus juste dans la liste fermée.
   - Par l'identité de Wald, E[Σ_{j≤N} X_j] = E[N]·E[X] est exacte si le capital est indépendant du délai et distribué comme dans la fenêtre. L'approximation est dans ces hypothèses.
   - Une unité est `jugement_expert` si un capital reconstitué sous une hypothèse par défaut entre dans c̄ (règle de provenance de la spécification de B2, § 5.8). Une unité à N̂_i = 0 est `exact`.
-- Mesure d'incertitude (B3b ; à valider par le constat de B3c) :
+- ~~Mesure d'incertitude (B3b ; à valider par le constat de B3c) :~~
 
-  `msep_i ≈ c̄²(P_i + E_i) + σ̂_X²·(N̂_i + (N̂_i² + E_i)/k)`
+  ~~`msep_i ≈ c̄²(P_i + E_i) + σ̂_X²·(N̂_i + (N̂_i² + E_i)/k)`~~
 
-  - P_i et E_i : parts processus et estimation de Mack (B.1) ;
-  - σ̂_X² : variance des capitaux de la fenêtre ; k : nombre de dossiers de la fenêtre.
-  - La formule est dérivée de l'identité de Wald et de la variance d'un produit de variables indépendantes, celle qu'emploie Mack (2008, p. 95). Elle n'est pas publiée sous cette forme dans les références relues.
-  - Statut : approximation.
-  - Elle est non déterminée quand l'écart-type de Mack l'est (motifs 7 à 10 de B.5). Un écart-type non déterminé **n'arrête pas** le poste ; seuls les motifs 1 à 6 de B.5 l'arrêtent.
+  - ~~P_i et E_i : parts processus et estimation de Mack (B.1) ;~~
+  - ~~σ̂_X² : variance des capitaux de la fenêtre ; k : nombre de dossiers de la fenêtre.~~
+  - ~~La formule est dérivée de l'identité de Wald et de la variance d'un produit de variables indépendantes, celle qu'emploie Mack (2008, p. 95). Elle n'est pas publiée sous cette forme dans les références relues.~~
+  - ~~Statut : approximation.~~
+  - ~~Elle est non déterminée quand l'écart-type de Mack l'est (motifs 7 à 10 de B.5). Un écart-type non déterminé **n'arrête pas** le poste ; seuls les motifs 1 à 6 de B.5 l'arrêtent.~~
+- *Révision 6* : *la puce barrée ci-dessus est remplacée par les deux suivantes (visa 0d-2).*
+- ***Mesure d'incertitude.***
+
+  *`msep_i ≈ v_i²(P_i + E_i) + N̂_i·s²_proc,i + (N̂_i² + E_i)·s²_est,i`*
+
+  *avec φ_i = F_i(1 + g), s²_proc,i = φ_i²[(1 − τ)s_i² + τ(1 − τ)c̄_i²] et s²_est,i = φ_i²(1 − τ)²s_i²/n_f.*
+  - ***Modèle.** Coût d'un tardif Y = φ·B·X, avec B de loi de Bernoulli de paramètre 1 − τ et X le capital. N (vrai), N̂ et ĉ sont indépendants ; les capitaux des tardifs et de la fenêtre sont indépendants et de même loi ; τ, g et F_i sont déclarés.*
+  - ***Dérivation**, exacte sous ce modèle aux vraies valeurs des paramètres :*
+    - *variance totale d'une somme composée : Var(Σ Y) = E[N]·Var(Y) + Var(N)·E[Y]² ;*
+    - *variance d'un produit de facteurs indépendants : Var(N̂v̂) = E[N̂]²Var(v̂) + E[v̂]²Var(N̂) + Var(N̂)Var(v̂).*
+  - *Pour τ = 0 et φ = 1, on retrouve la formule de la révision 5, dont le k est n_f.*
+  - ***Statut** : approximation (code `approximation_numerique`), une fois substitués N̂_i, P_i et E_i (Mack, eux-mêmes approximations), c̄_i et s_i². La substitution est au premier ordre : E[c̄²] = μ² + σ²/n_f n'est pas corrigé.*
+  - ***Ce qu'elle ne mesure pas** : l'erreur de modèle (date conventionnelle, évolution des capitaux, dépendance entre capital et délai), ni l'incertitude de τ, g et e, qui sont déclarés.*
+  - ***Constat de simulation** (consultation 0b-2, hors CI, 400 000 réplications par tirage, Mersenne-Twister, graines 1 à 4 ; λ = 2, E = 1, n_f = 13, φ = 1,02515, capital lognormal de moyenne 98 000 et de coefficient de variation 0,44). Écart de la formule à la msep empirique, dans l'unité de l'erreur de simulation : −1,22 et −0,00 (τ = 0,2), −0,25 (τ = 0), +1,37 (τ = 0,5). Le simple facteur d'échelle [φ(1 − τ)]² appliqué à la formule de la révision 5 est à −57,6, −56,9 et −140,5. Le modèle simulé est celui où la formule est exacte : le constat vérifie l'algèbre, pas l'effet de la substitution.*
+  - ***Répartition des rôles.** `cout_moyen` rend v_i, s²_proc,i (`variance_processus`) et s²_est,i (`variance_estimation`) (spécification de B3b, § C.9). Le produit applique la formule (partie D, 0b-3).*
+  - ***Non-détermination.** L'écart-type est non déterminé si P_i ou E_i l'est (motifs 7 à 10 de B.5), ou si n_f < 2. Il n'arrête pas le poste (M905).*
+- ***Statut du coût** (G4) : règle du § C.10 de la spécification de B3b (Q1 du visa 0d-2). Le statut de l'unité, qui combine produit et coût, est fixé en 0b-3.*
 - En B3c : Poisson surdispersé analytique en mesure alternative (vii) et Mack (2008) pour Bornhuetter-Ferguson, après lecture de sa note de correction.
 
 **(iii) Composante catastrophe (Q-R4 (a), M902).**
@@ -319,26 +345,31 @@ Tous sont vérifiés (`regulatory`, 07/11), sauf le décret de taux des institut
 - Alternative écartée : un poste à part, d'unité `victimes` (rouvrirait Q12).
 
 **(iv) Paramètres du coût moyen (`cout_moyen_capital` ; Q-R5 (a), M903).**
+- *Révision 6* : ***Notation.** K = `survenances_cout` (périodes) ; n_f = nombre de dossiers retenus de la fenêtre. Le « k » du (ii) de la révision 5 est n_f.*
 - **Population** : les dossiers comptés par le triangle (A.1, règle S1, sans suite compris) des k dernières périodes de survenance de la maille, `survenances_cout` déclaré sans valeur par défaut.
+  - *Révision 6* : *elle est passée par l'orchestration à partir des unités des triangles (ADR 0013, point 24). La fenêtre est formée des K dernières périodes du segment, dans l'ordre des bornes. Un dossier exclu pour `engagement` sort du capital moyen ; il est décompté et restitué (Q2).*
 - **Capital** : celui de P1, par une seule implémentation : capital en vigueur s'il est fixé, sinon capital reconstitué. Un dossier clos sans capital fixé est reconstitué. Un capital non déterminé arrête le poste, comme en P1.
+  - *Révision 6* : *il est lu sous la famille `engagement`, par l'auxiliaire commun avec P1. Un dossier clos sans capital fixé est reconstitué : `capital_deces_dossier()` le laissait à `NA` (mesure 0b-2).*
 - **Part sans suite** : par le facteur (1 − `taux_sans_suite`), même paramètre que P1. Il vaut 0 en comptes sociaux (Q6), central en meilleure estimation. La part observée parmi les dossiers clos de la fenêtre est rendue comme constat empirique.
   - Effet sur les dix couples : nul (aucun dossier sans suite, A.8 ; `taux_sans_suite = 0` dans les plans de référence).
 - **Évolution des capitaux** entre la fenêtre et la survenance : `taux_evolution_capitaux`, déclaré (0 admis, jugement d'expert). La formule « ramené au niveau de l'arrêté » du § 3.4 est remplacée par « ramené au niveau de la période de survenance » : un capital se fixe au décès, puis ne suit que la revalorisation légale.
+  - *Révision 6* : *X = C × (1 + e)^durée(décès du dossier → t_i).*
 - **Revalorisation légale** (M247) : facteur de la date de décès conventionnelle à l'arrêté (`cout_moyen_capital`, recommandée), ou à A + `delai_reglement_jours` (`cout_moyen_capital_reglement`, alternative, point prudent). Elle passe par `facteur_revalorisation()`, seule implémentation.
 - **Date de décès conventionnelle** : le **milieu de la période de survenance**, borné par l'arrêté (`date_deces = "milieu_periode"`).
+  - *Révision 6* : *t_i = (début − 1) + ⌊L/2⌋, bornée par A : arrondi vers la date antérieure, prudent.*
   - C'est un point prudent en comptes sociaux. Si l'intensité est uniforme dans la période, la densité de la date de décès d'un tardif est proportionnelle à P(D > A − t), croissante en t : la date vraie est en moyenne postérieure au milieu, et le facteur réel est plus petit. Résultat exact sous intensité uniforme.
   - Observation sur un jeu, non un constat : A − t moyen des tardifs de 2025 = 69 jours, contre 183 jours sous la convention.
   - Alternative : date pondérée par la cadence (meilleure estimation, B6).
 - **Capitaux atypiques** : aucun écrêtement en v1 (méthode écartée : aucun seuil défendable sur des triangles maigres). Le coefficient de variation et le maximum de la fenêtre sont rendus comme diagnostic (témoin).
 
-Mesures (*mesuré*, `capital_deces_dossier()` sur les lignes de `etats_a_date(vue, "deces", "triangle")`) :
+Mesures (*mesuré*, `capital_deces_dossier()` sur les lignes de ~~`etats_a_date(vue, "deces", "triangle")`~~ *Révision 6* : *`etats_a_date(vue, "deces", "engagement")` ; mesuré sur les dix couples : lignes d'état `identical()` sous les deux familles, aucun dossier exclu pour `engagement`, valeurs inchangées*) :
 
-| Couple | Coût moyen (k = 3) | Dossiers de la fenêtre | Coût moyen de la seule dernière survenance |
-|---|---|---|---|
-| J | 89 400 | 1 | — |
-| C | 92 100 | 5 (dont 2 capitaux reconstitués) | — |
-| V1 (2023-2025) | 98 092,3076923077 | 13 | 112 365 |
-| V2 (2022-2024) | 87 797,7272727273 | 11 | 97 250 |
+| Couple | Coût moyen (k = 3) | Dossiers de la fenêtre | Coût moyen de la seule dernière survenance | Coût d'un tardif (*révision 6*) |
+|---|---|---|---|---|
+| J | 89 400 | 1 | — | 91 648,41 (J2 et J4) |
+| C | 92 100 | 5 (dont 2 capitaux reconstitués) | — | — |
+| V1 (2023-2025) | 98 092,3076923077 | 13 | 112 365 | 100 563,400733404 |
+| V2 (2022-2024) | 87 797,7272727273 | 11 | 97 250 | 90 005,8401136364 |
 
 Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans de référence, du milieu de période à l'arrêté) : J2 et V2 : 1,015 ; V1 : 1,01504109589041.
 
@@ -348,7 +379,7 @@ Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans
   - (1) Le segment `annee_survenance` est déterminé quelle que soit la période (périodes civiles, emboîtées dans l'année).
   - (2) Pour une règle sans libellé désigné (`contrat`, `nature_contrat`, `ligne_activite`), une unité hors de sa maille n'a pas de segment. L'entrée `segment_non_determine` devient donc exigée pour **toute** segmentation du plan qui n'est ni la maille d'un poste `survenances` ni `annee_survenance` (extension de M849, test de collision compris). C1 à C4 déclarent `nature_contrat` : leur plan doit porter ce libellé, ou une maille `nature_contrat`.
   - Écarté pour B3b : déduire le segment par emboîtement (maille `contrat`, segmentation `nature_contrat`). C'est exact, mais plus de code pour aucun couple concerné.
-- **U3 confirmée.** La maille et la période se déclarent une seule fois, dans les paramètres de la composante `nombre`, sans valeur par défaut (F2). La composante `cout_moyen` les lit, de sorte que le produit se fait sur la même unité.
+- **U3 confirmée.** La maille et la période se déclarent une seule fois, dans les paramètres de la composante `nombre`, sans valeur par défaut (F2). ~~La composante `cout_moyen` les lit, de sorte que le produit se fait sur la même unité.~~ *Révision 6* : *« La composante `cout_moyen` ne les lit pas : elle reçoit de l'orchestration les unités (segment, période, bornes) et la population (ADR 0013, points 18 et 24). La même unité est ainsi garantie sans lecture croisée. »*
 - `nombre_dossiers` d'une cellule de tardifs : `NA` recommandé (les dossiers n'existent pas). À trancher au plan de B3b.
 
 **(vi) Maille, période, conditions d'usage mesurables (Q-R1 (a), M899 ; Q-R9 (a), M907).**
@@ -492,6 +523,11 @@ La table unique de A132-18-1 est une faculté de **tarif** pour les contrats de 
 | `bornhuetter_ferguson_nombres` (nombre) | **alternative** | Comme P4, sur le triangle des décès. | Survenances récentes. | Jugement d'expert. |
 | `chain_ladder_dossiers_rentes` | **témoin** | Triangle des dossiers de rente (décès × ouverture). | — | Mêle les délais de déclaration et d'instruction ; compte deux fois les décès non instruits de P6. |
 
+**Complément de la révision 6 (30/11/2026 ; visa 0d-2, M956 à M966).**
+- *La forme de P4 vaut pour P7 : coût par unité rendu par la composante, facteurs compris ; orchestration sous `produit` ; population passée par l'orchestration.*
+- *La date de décès conventionnelle et la fenêtre suivent les règles de P4, avec une seule implémentation.*
+- *Les parts de variance de `vap_moyenne_ouverture` sont à définir en B4, pour la même formule du produit.*
+
 ## 4. Invalidité absolue et définitive (Q1 décidée)
 
 `iad` et `option_iad` sont conservés, sans poste propre ; aucune nouvelle version du dictionnaire.
@@ -512,13 +548,15 @@ Mêmes méthodes, hypothèses différentes. Lignes propres à ces postes, dans u
 |---|---|---|---|
 | Table de mortalité | P3, P5 à P7 | table du tarif (P3) ; tables de 142-4 (rentes viagères) | table réaliste |
 | Taux | P3, P5 à P7 ; actualisation de P1, P2, P4 | taux ≤ taux du tarif ; capitaux non actualisés | courbe des taux sans risque, sans correction pour volatilité |
-| Revalorisation légale | P1, P2, P4 | acquise à l'arrêté (Q5 décidée ; revalorisation à courir en sensibilité) | jusqu'au règlement ou au dépôt |
+| Revalorisation légale | P1, P2, P4 (*révision 6* : *P4 : depuis la date de décès conventionnelle*) | acquise à l'arrêté (Q5 décidée ; revalorisation à courir en sensibilité) | jusqu'au règlement ou au dépôt |
 | Revalorisation des rentes | P5 à P7 | garantie par le contrat ; contrats résiliés : figée sauf clause (D6) | attendue (revalorisation non garantie : futures décisions de gestion, règlement délégué (UE) 2015/35, art. 23 ; au moins la revalorisation garantie, art. 23, § 1, d) : hypothèse déclarée) |
-| Sans-suite, reconnaissance de l'IAD | P1, § 4 | 0 (Q6) | central |
+| Sans-suite, reconnaissance de l'IAD | P1, § 4 ; *révision 6* : *P4 (τ porté par le coût d'un tardif ; IAD sous (1 − τ), limite)* | 0 (Q6) | central |
 | Poursuite d'études, remariage, origine de la survie | P5 à P7 | points prudents | centraux |
 | Hypothèses par défaut | tous | prudentes | centrales |
 | Frais | tous | chargement déclaré (PSAP vie) ; chargements de gestion tarifaires (provision mathématique, R343-3, 1°) | frais de l'art. 31 du règlement délégué |
 | Provision mathématique de la temporaire → limites du contrat | P3 | provision mathématique | risque en cours (B6) |
+| *Date de décès d'un tardif* (*révision 6*) | *P4, P7* | *milieu de période (prudent)* | *pondérée par la cadence (B6)* |
+| *Évolution des capitaux* (*révision 6*) | *P4* | *déclarée* | *centrale* |
 
 ## 6. Témoins et constats de simulation (E2.23)
 
@@ -705,6 +743,11 @@ restitution$triangles             (au-delà de "aucun")
 ```
 
 Valeurs proposées pour les plans de référence : `an`, `ensemble`, queue (1, 0, 0), `retirer`, k = 3, taux d'évolution 0, frais 0,01.
+
+*Révision 6* : *sur le schéma ci-dessus (visa 0d-2) :*
+- *« <paramètres familiaux de P1> » est remplacé par la liste du § C.2 de la spécification de B3b (`taux_sans_suite`, `structure_familiale`, `age_limite_enfant_majoration`, `liens_conjoint_majoration`) : sans `probabilite_reconnaissance_iad` ; paramètres de reconstitution égaux à ceux de P1 (Q9).*
+- *`taux_futur` est exigé avec `cout_moyen_capital_reglement`.*
+- *`tables$serie_tme` sert aussi à l'indicateur `R132_3_1` du poste.*
 
 ### 8.6 `liens.csv`
 

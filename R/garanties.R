@@ -20,7 +20,7 @@ COLONNES_CATALOGUE <- list(
   postes.csv = c("code_garantie", "poste", "famille", "unite", "composantes", "regle_combinaison",
                  "provision_comptes_sociaux", "meilleure_estimation", "methodes", "temoins"),
   liens.csv = c("garantie", "garantie_liee", "lien"),
-  lectures.csv = c("code_garantie", "poste", "table", "colonne")
+  lectures.csv = c("code_garantie", "poste", "composante", "table", "colonne")
 )
 
 # Listes fermées du catalogue. Types de flux de B2 (A2 du recensement ; spécification de B2,
@@ -28,10 +28,14 @@ COLONNES_CATALOGUE <- list(
 TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais")
 # Méthodes et témoins implémentés ou implémentés dans la branche (une ligne de méthode non
 # implémentée n'est jamais au catalogue, spécification de B2, § 4.1) ; champs d'un poste à
-# champs (préfixe `champ:` de `methodes` et `temoins`, A1 du recensement).
+# champs (préfixe `champ:` de `methodes` et `temoins`, A1 du recensement). Méthodes des
+# composantes du poste des tardifs (ADR 0013, point 17 ; spécification de B3b, § D.2) :
+# chain_ladder_nombres (`triangle`), cout_moyen_capital et cout_moyen_capital_reglement
+# (`engagement`).
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
-                        "prospective_prime_declaree", "prorata_cotisation", "retrospective")
+                        "prospective_prime_declaree", "prorata_cotisation", "retrospective",
+                        "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement")
 CHAMPS_POSTE <- c("individuel", "collectif")
 # Usage commun du plan, connu de `plan` et de `tables` sans ligne de catalogue (recensement,
 # § 8.4) : réservé, il ne peut pas être un usage du catalogue.
@@ -48,7 +52,13 @@ USAGE_SERIE_TME <- "serie_tme"
 # postes.csv ; spécification de B2, § 4.1, erratum v1.0.26 ; M843) : liste fermée, étendue par
 # la branche qui valorise un type nouveau ; chaque type est l'élément de même nom de la sortie
 # d'une famille.
-.UNITES_POSTE <- c("dossiers", "contrats")
+.UNITES_POSTE <- c("dossiers", "contrats", "survenances")
+# Poste combiné (ADR 0013, points 1, 5, 16 et 17 ; spécification de B3b, § D.2) : familles de
+# calcul qu'une composante peut déclarer (colonne `composantes`, « nom:famille ») et règles de
+# combinaison (colonne `regle_combinaison`) ; listes fermées, étendues par la branche qui
+# implémente une famille de composante ou une règle.
+.FAMILLES_COMPOSANTE <- c("triangle", "engagement")
+.REGLES_COMBINAISON <- "produit"
 .LIENS <- c("maintien_garantie_deces", "passage", "double_effet")
 
 # --- Lecture du catalogue ----------------------------------------------------------
@@ -175,10 +185,23 @@ catalogue_garanties <- function() {
   exiger(jeton(p$provision_comptes_sociaux), "postes.csv : provision_comptes_sociaux mal form\u00e9e")
   exiger(p$famille != "combinaison" | (nzchar(p$composantes) & nzchar(p$regle_combinaison)),
          "postes.csv : un poste de la famille combinaison porte composantes et regle_combinaison")
+  # poste combin\u00e9 (ADR 0013, points 16 et 17) : un poste qui n'est pas combin\u00e9 laisse les deux
+  # colonnes vides ; r\u00e8gle dans sa liste ferm\u00e9e ; composantes \u00ab nom:famille \u00bb bien form\u00e9es
+  exiger(p$famille == "combinaison" | (!nzchar(p$composantes) & !nzchar(p$regle_combinaison)),
+         "postes.csv : un poste qui n'est pas de la famille combinaison laisse composantes et regle_combinaison vides")
+  exiger(p$famille != "combinaison" | p$regle_combinaison %in% .REGLES_COMBINAISON,
+         paste0("postes.csv : regle_combinaison hors liste (", paste(.REGLES_COMBINAISON, collapse = ", "), ")"),
+         colonne = "regle_combinaison")
   for (i in seq_len(nrow(p))) {
-    methodes <- methodes_poste(p$methodes[i], p$poste[i], "methodes")
-    temoins <- methodes_poste(p$temoins[i], p$poste[i], "temoins")
+    comp <- composantes_catalogue(p$composantes[i], p$poste[i])
+    methodes <- methodes_poste(p$methodes[i], p$poste[i], "methodes", p$composantes[i])
+    temoins <- methodes_poste(p$temoins[i], p$poste[i], "temoins", p$composantes[i])
     exiger(nrow(methodes) > 0L, paste0("postes.csv : poste ", p$poste[i], " sans m\u00e9thode"))
+    if (nrow(comp) > 0L) {
+      exiger(comp$nom %in% methodes$champ,
+             paste0("postes.csv : poste ", p$poste[i], " : composante sans m\u00e9thode (",
+                    paste(setdiff(comp$nom, methodes$champ), collapse = ", "), ")"))
+    }
     exiger(!any(paste(temoins$champ, temoins$methode) %in% paste(methodes$champ, methodes$methode)),
            paste0("postes.csv : poste ", p$poste[i], " : une m\u00e9thode est \u00e0 la fois option et t\u00e9moin"))
     champs <- unique(c(methodes$champ, temoins$champ))
@@ -199,22 +222,57 @@ catalogue_garanties <- function() {
          paste0("lectures.csv : colonne(s) absente(s) du dictionnaire (", paste(inconnues, collapse = ", "), ")"),
          colonne = "colonne", identifiants = inconnues)
   exiger(!anyDuplicated(r), "lectures.csv : ligne en double")
+  # composante d'une ligne (ADR 0013, point 21 ; M946) : vide pour un poste qui n'est pas
+  # combiné, une composante déclarée du poste sinon
+  comp_r <- p$composantes[match(paste(r$code_garantie, r$poste), paste(p$code_garantie, p$poste))]
+  admise <- vapply(seq_len(nrow(r)), function(j) {
+    noms <- composantes_catalogue(comp_r[j], r$poste[j])$nom
+    if (length(noms) == 0L) identical(r$composante[j], "") else r$composante[j] %in% noms
+  }, NA)
+  exiger(admise, "lectures.csv : composante inconnue du poste (vide pour un poste qui n'est pas combin\u00e9)",
+         colonne = "composante")
   exiger(paste(p$code_garantie, p$poste) %in% paste(r$code_garantie, r$poste),
          "lectures.csv : un poste de postes.csv n'a aucune colonne lue")
   invisible(NULL)
 }
 
+# Composantes d'un poste combiné (colonne `composantes` de postes.csv, « nom:famille » joints
+# par « ; » ; ADR 0013, points 1 et 17) : data.frame (nom, famille), aucune ligne pour une
+# colonne vide ; refus catalogue_invalide si un élément est mal formé, si un nom est en double ou
+# est un champ de CHAMPS_POSTE, ou si une famille est hors de .FAMILLES_COMPOSANTE. Seule
+# implémentation du découpage de la colonne. Sans point : appelée aussi par
+# `plan` et `calculer_provisions` ; non exportée.
+composantes_catalogue <- function(x, poste) {
+  el <- .eclater_catalogue(x)
+  ok <- grepl("^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$", el)
+  nom <- sub(":.*$", "", el)
+  famille <- sub("^[^:]*:", "", el)
+  if (!all(ok) || anyDuplicated(nom) || any(nom %in% CHAMPS_POSTE) || !all(famille %in% .FAMILLES_COMPOSANTE)) {
+    .refus_catalogue(paste0("postes.csv, composantes du poste ", poste, " : nom:famille attendu, noms distincts hors des ",
+                            "champs (", paste(CHAMPS_POSTE, collapse = ", "), "), famille parmi ",
+                            paste(.FAMILLES_COMPOSANTE, collapse = ", ")), colonne = "composantes")
+  }
+  data.frame(nom = nom, famille = famille, stringsAsFactors = FALSE)
+}
+
 # Méthodes ou témoins d'un poste (`methodes` ou `temoins` de postes.csv) : data.frame
-# (champ, methode), champ "" sans préfixe ; refus si un champ ou une méthode est inconnu.
-# Sans point : appelée aussi par `plan` (ADR 0010, quatrième série, (c)), non exportée.
-methodes_poste <- function(x, poste, colonne) {
+# (champ, methode), champ "" sans préfixe ; refus si un préfixe ou une méthode est inconnu.
+# `composantes` : colonne `composantes` du poste (ADR 0013, point 16) ; vide, le préfixe est un
+# champ de CHAMPS_POSTE ou absent ; renseignée (poste combiné), toute entrée est préfixée par
+# une composante déclarée, et la colonne `champ` rendue porte la composante (un poste combiné à
+# champs n'est pas admis). Sans point : appelée aussi par `plan` (ADR 0010, quatrième série,
+# (c)), non exportée.
+methodes_poste <- function(x, poste, colonne, composantes) {
   entrees <- .eclater_catalogue(x)
   champ <- sub(":.*$", "", entrees)
   champ[!grepl(":", entrees, fixed = TRUE)] <- ""
   methode <- sub("^[^:]*:", "", entrees)
-  if (!all(champ %in% c("", CHAMPS_POSTE))) {
-    .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste, " : champ inconnu (",
-                            paste(setdiff(champ, c("", CHAMPS_POSTE)), collapse = ", "), ")"), colonne = colonne)
+  noms <- composantes_catalogue(composantes, poste)$nom
+  admis <- if (length(noms) > 0L) noms else c("", CHAMPS_POSTE)
+  if (!all(champ %in% admis)) {
+    .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste,
+                            if (length(noms) > 0L) " : pr\u00e9fixe hors des composantes du poste (" else " : champ inconnu (",
+                            paste(setdiff(champ, admis), collapse = ", "), ")"), colonne = colonne)
   }
   if (!all(methode %in% METHODES_CATALOGUE)) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste, " : m\u00e9thode inconnue (",
@@ -254,6 +312,41 @@ methodes_poste <- function(x, poste, colonne) {
 colonnes_lues <- function(catalogue, garantie, poste, table, parties) {
   lec <- catalogue$lectures
   res <- unique(lec$colonne[lec$code_garantie == garantie & lec$poste == poste & lec$table == table])
+  for (q in parties) if (identical(q$table, table) && any(res %in% q$colonnes)) res <- union(res, q$colonnes)
+  res
+}
+
+# Famille de calcul qui lit chaque ligne de lectures.csv (ADR 0013, point 21, seconde
+# dérivation ; M946) : celle du poste (colonne `famille` de postes.csv) pour une ligne sans
+# composante, celle de la composante (colonne `composantes` du poste) sinon. Vecteur aligné sur
+# catalogue$lectures.
+.familles_lectures <- function(catalogue) {
+  lec <- catalogue$lectures
+  p <- catalogue$postes
+  j <- match(paste(lec$code_garantie, lec$poste, sep = "/"), paste(p$code_garantie, p$poste, sep = "/"))
+  res <- p$famille[j]
+  avec <- nzchar(lec$composante)
+  for (jp in unique(j[avec])) {
+    k <- which(avec & j == jp)
+    comp <- composantes_catalogue(p$composantes[jp], p$poste[jp])
+    res[k] <- comp$famille[match(lec$composante[k], comp$nom)]
+  }
+  res
+}
+
+# Colonnes que les lecteurs de la famille `famille` du poste `poste` de la garantie `garantie`
+# lisent dans la table `table` (ADR 0013, point 21, seconde dérivation) : lignes de
+# lectures.csv du poste dont la famille lectrice (.familles_lectures()) est `famille`, dans
+# l'ordre du catalogue, puis les colonnes de toute partie de ligne de la table dont une colonne
+# est lue (`parties`, règle de colonnes_lues()). Pour un poste qui n'est pas combiné, rend
+# colonnes_lues() si `famille` est la sienne, character(0) sinon ; pour un poste combiné, ce que
+# lisent ses composantes de cette famille. Lue par l'arrêt sous un motif traité X
+# (postes_a_arreter()), l'enjeu par poste (`calculer_provisions`) et le grain de lecture d'une
+# composante dans sa famille (composante `cout_moyen`, `engagement`) ; non exportée.
+colonnes_lues_famille <- function(catalogue, garantie, poste, famille, table, parties) {
+  lec <- catalogue$lectures
+  f <- .familles_lectures(catalogue)
+  res <- unique(lec$colonne[lec$code_garantie == garantie & lec$poste == poste & lec$table == table & f %in% famille])
   for (q in parties) if (identical(q$table, table) && any(res %in% q$colonnes)) res <- union(res, q$colonnes)
   res
 }
@@ -333,14 +426,25 @@ postes_a_arreter <- function(catalogue, bilan, postes, parties) {
   }
   rt <- bilan$refus_tables
   nd <- bilan$vue$visibilite_non_determinee
-  # famille de chaque poste du plan ; postes (parmi `touches`) des familles qui n'excluent pas un
-  # motif traité X (D03i ; sans déclaration, la ligne reste dans la famille, M703)
-  famille_poste <- catalogue$postes$famille[match(cles, paste(catalogue$postes$code_garantie, catalogue$postes$poste,
-                                                              sep = "/"))]
+  # postes (parmi `touches`) dont une famille lectrice de la colonne `c1` de l'une des tables
+  # `tables` (de la table seule, c1 NA) n'exclut pas un motif traité X (D03i ; sans déclaration,
+  # la ligne reste dans la famille, M703) : famille du poste, ou de chacune de ses composantes qui
+  # lit (T, c) pour un poste combiné (seconde dérivation, colonnes_lues_famille() ; ADR 0013,
+  # point 21)
   ex <- bilan$exclusions
-  hors_exclusion <- function(touches, m) {
+  familles_lec <- unique(.familles_lectures(catalogue))
+  hors_exclusion <- function(touches, m, tables, c1) {
     f <- if (is.null(ex)) character(0) else ex$famille[ex$motif == m & ex$action == "exclure"]
-    touches[!(famille_poste[match(touches, cles)] %in% f)]
+    touches[vapply(touches, function(k) {
+      gp <- strsplit(k, "/", fixed = TRUE)[[1L]]
+      lectrices <- Filter(function(fam) {
+        any(vapply(tables, function(t) {
+          cl <- colonnes_lues_famille(catalogue, gp[1L], gp[2L], fam, t, parties)
+          if (is.na(c1)) length(cl) > 0L else c1 %in% cl
+        }, NA))
+      }, familles_lec)
+      any(!(lectrices %in% f))
+    }, NA, USE.NAMES = FALSE)]
   }
   motif <- stats::setNames(rep(NA_character_, length(cles)), cles)
   porte <- vector("list", nrow(rt))
@@ -364,15 +468,17 @@ postes_a_arreter <- function(catalogue, bilan, postes, parties) {
     arret_x <- nd$motif[i] %in% .MOTIFS_ND_ARRET_X
     if (!motif_r(nd$motif[i]) && !arret_x) next
     t <- nd$table[i]
-    touches <- if (is.na(nd$colonne[i])) lit_table(descendance(t)) else lit_colonne(t, nd$colonne[i])
-    if (arret_x) touches <- hors_exclusion(touches, nd$motif[i])
+    tables_lues <- if (is.na(nd$colonne[i])) descendance(t) else t
+    touches <- if (is.na(nd$colonne[i])) lit_table(tables_lues) else lit_colonne(t, nd$colonne[i])
+    if (arret_x) touches <- hors_exclusion(touches, nd$motif[i], tables_lues, nd$colonne[i])
     colonne_origine <- if (is.na(nd$origine[i])) NA_character_ else sub("^[^.]*\\.", "", nd$origine[i])
     j <- which(rt$table == t & rt$colonne %in% colonne_origine & rt$motif == nd$motif[i])[1L]
     arreter(touches, nd$motif[i], j)
   }
   co <- bilan$controles
   for (i in which(co$code %in% .MOTIFS_ND_ARRET_X)) {
-    arreter(hors_exclusion(lit_colonne(co$table[i], co$colonne[i]), co$code[i]), co$code[i], NA_integer_)
+    arreter(hors_exclusion(lit_colonne(co$table[i], co$colonne[i]), co$code[i], co$table[i], co$colonne[i]), co$code[i],
+            NA_integer_)
   }
   rt$postes_arretes <- vapply(porte, function(x) {
     if (length(x) == 0L) NA_character_ else paste(sort(unique(x), method = "radix"), collapse = ";")

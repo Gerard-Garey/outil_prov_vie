@@ -66,14 +66,39 @@ b2_tables_v1_03 <- function() {
   list(mortalite_tarif = mort, serie_tme = tme)
 }
 
+# Déclaration du poste des tardifs du capital décès et de ses frais, ajoutée à un plan de test
+# (spécification de B3b, § D.13 ; #259) : seul auxiliaire, lu par les plans de B2, les plans des
+# jeux et les plans de référence. Composante nombre : chain_ladder_nombres, période `an`,
+# maille `ensemble`, queue (1, 0, 0), têtes sans unité retirées ; composante cout_moyen :
+# `methode_cout` (cout_moyen_capital, ou cout_moyen_capital_reglement avec delai_reglement_jours
+# 30), taux_sans_suite 0, survenances_cout 3, milieu_periode, taux_evolution_capitaux 0,
+# paramètres de reconstitution égaux à ceux de P1 du plan (Q9) ; frais du poste 0,01.
+b2_avec_tardifs <- function(plan, methode_cout = "cout_moyen_capital") {
+  p1 <- plan$postes$deces$sinistres_declares_non_regles$parametres
+  par <- list(taux_sans_suite = 0, structure_familiale = p1$structure_familiale,
+              age_limite_enfant_majoration = p1$age_limite_enfant_majoration,
+              liens_conjoint_majoration = p1$liens_conjoint_majoration, survenances_cout = 3L,
+              date_deces = "milieu_periode", taux_evolution_capitaux = 0)
+  if (identical(methode_cout, "cout_moyen_capital_reglement")) par$delai_reglement_jours <- 30L
+  plan$postes$deces$tardifs <- list(
+    nombre = list(methode = "chain_ladder_nombres",
+                  parametres = list(periode = "an", maille = "ensemble",
+                                    queue = list(facteur = 1, ecart_type_estimation = 0, sigma = 0),
+                                    tete_sans_unite = "retirer")),
+    cout_moyen = list(methode = methode_cout, parametres = par))
+  plan$frais$deces$tardifs <- list(comptes_sociaux = list(taux_chargement_psap = 0.01))
+  plan
+}
+
 # Plan `recommandees` des jeux v1-modeste-01 à 03 (spécification de B2, § 7.9.6, couples J1 à
 # J4, V1, V2) : seuls changent l'arrêté et `donnees` / `conventions`, repris de
-# declarations.txt du jeu `jeu` (objet jeu_simule) ; `tables` : b2_tables_v1_03().
+# declarations.txt du jeu `jeu` (objet jeu_simule) ; `tables` : b2_tables_v1_03() ; triangles
+# restitués (`postes`, spécification de B3b, § D.16, #260).
 plan_reference_jeu <- function(jeu, arrete, tables) {
   reconst <- list(taux_sans_suite = 0, probabilite_reconnaissance_iad = 1,
                   structure_familiale = list(taux_conjoint = 0.55, nombre_enfants = 0),
                   age_limite_enfant_majoration = 26L, liens_conjoint_majoration = c("concubin", "conjoint", "partenaire_pacs"))
-  list(version_plan = 1L, arrete = arrete,
+  b2_avec_tardifs(list(version_plan = 1L, arrete = arrete,
     perimetre = list(garanties = "deces", referentiels = "comptes_sociaux", segmentations = list()),
     tables = list(
       mortalite_tarif = list(identifiant = "mortalite_fictive_v1_03", empreinte = tables$mortalite_tarif$origine$empreinte,
@@ -99,12 +124,13 @@ plan_reference_jeu <- function(jeu, arrete, tables) {
         individuel = list(methode = "prospective_prime_pure", parametres = list(pas = "an", paiement_capital = "fin_pas", plancher = "par_contrat")),
         collectif = list(methode = "prorata_cotisation", parametres = list())))),
     donnees = jeu$declarations$declarations,
-    restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L)
+    restitution = list(echeanciers = "aucun", triangles = "postes"), liens = list(), graine = 1L))
 }
 
-# Plan minimal de B2 (spécification de B2, § 7.5), empreintes des tables fictives.
+# Plan minimal de B2 (spécification de B2, § 7.5), empreintes des tables fictives ; poste des
+# tardifs déclaré par b2_avec_tardifs() (#259).
 b2_plan <- function(tables = b2_tables(), arrete = D("2025-12-31")) {
-  list(
+  b2_avec_tardifs(list(
     version_plan = 1L, arrete = arrete,
     perimetre = list(garanties = "deces", referentiels = "comptes_sociaux", segmentations = list()),
     tables = list(
@@ -134,7 +160,7 @@ b2_plan <- function(tables = b2_tables(), arrete = D("2025-12-31")) {
         individuel = list(methode = "prospective_prime_pure", parametres = list(pas = "an", paiement_capital = "fin_pas",
                                                                                 plancher = "par_contrat")),
         collectif = list(methode = "prorata_cotisation", parametres = list())))),
-    donnees = list(), restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L)
+    donnees = list(), restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L))
 }
 
 # Base du capital décès (cas R1 à R7 du § 7.4) : contrat collectif CT1, garantie deces GS1

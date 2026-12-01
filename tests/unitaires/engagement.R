@@ -221,9 +221,30 @@ verifier_egal("(3.12) plan mixte (capital_dossier sur P1, capital_revalorise_reg
                    sum(r1$indicateurs$regle == "methode_revalorisation_mixte"),
                    sum(eng(non_reclame, p_depot(p_reglement()), P2)$indicateurs$regle == "methode_revalorisation_mixte"),
                    eng(non_reclame, p_depot(), P2)$indicateurs$regle),
-              list(c("calcule", "sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise_reglement"),
-                   "sinistres_declares_non_regles=capital_dossier_reglement;capitaux_non_reclames=capital_revalorise",
+              list(c("calcule", "sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise_reglement;tardifs=cout_moyen_capital"),
+                   "sinistres_declares_non_regles=capital_dossier_reglement;capitaux_non_reclames=capital_revalorise;tardifs=cout_moyen_capital",
                    0L, 0L, c("R132_3_1", "R132_3_1")))
+# M982 (Q-154 (a)) : indicateur étendu à la composante cout_moyen des tardifs ; une seule ligne
+# dès que P1, P2 et tardifs/cout_moyen mêlent l'horizon arrete et un autre ; « ;tardifs=<méthode> »
+# seulement si la composante est déclarée. Valeurs en dur ; à d19492a, la composante n'est pas
+# lue : les cas (b) et (c) ne rendent aucune ligne, (e) rend la chaîne à deux postes.
+mixte <- function(m1, m2, m3) {
+  q <- list(postes = list(deces = list(sinistres_declares_non_regles = list(methode = m1), capitaux_non_reclames = list(methode = m2))))
+  if (!is.null(m3)) q$postes$deces$tardifs <- list(cout_moyen = list(methode = m3))
+  x <- ns$.indicateur_mixte(q, "deces")
+  if (nrow(x) == 0L) "aucune" else paste(x$regle, x$poste, x$detail)
+}
+verifier_egal("M982 : indicateur de plan mixte à trois postes : (a) trois horizons arrete : aucune ligne ; (b) P1 et P2 arrete, tardifs règlement : une ligne ; (c) P1 règlement, P2 dépôt, tardifs arrete : une ligne ; (d) trois horizons autres qu'arrete : aucune ; (e) tardifs non déclaré, P1 et P2 mêlés : chaîne à deux postes inchangée",
+              list(mixte("capital_dossier", "capital_revalorise", "cout_moyen_capital"),
+                   mixte("capital_dossier", "capital_revalorise", "cout_moyen_capital_reglement"),
+                   mixte("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital"),
+                   mixte("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement"),
+                   mixte("capital_dossier", "capital_revalorise_reglement", NULL)),
+              list("aucune",
+                   "methode_revalorisation_mixte ensemble sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise;tardifs=cout_moyen_capital_reglement",
+                   "methode_revalorisation_mixte ensemble sinistres_declares_non_regles=capital_dossier_reglement;capitaux_non_reclames=capital_revalorise_reglement;tardifs=cout_moyen_capital",
+                   "aucune",
+                   "methode_revalorisation_mixte ensemble sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise_reglement"))
 verifier_egal("capital_revalorise_reglement : décès antérieur au 1er janvier 2015, horizon A + duree_sans_depot_annees (5 ans : 2030-12-31) ; horizon de dépôt échu à l'arrêté (décès le 2015-01-01, connu le 2015-01-02 : H = 2025-01-02) : facteur 1, flux au lendemain de l'arrêté, ligne depot_cdc_echu",
               { b <- non_reclame; b$sinistres$date_survenance <- D("2014-06-01")
                 b$sinistres$date_declaration <- D("2014-07-01")
@@ -293,13 +314,14 @@ af_fin <- function(saisie_fin) {
 }
 v_d02c <- b2_vue(af_fin("2027-01-01"), A)
 pa_d02c <- ns$postes_a_arreter(cat_g, v_d02c$bilan, p$postes, ns$parties_ligne())$refus_tables
-verifier_egal("partie de ligne : date_saisie_fin d'affiliation refusée (D02c) : P1 et P2 arrêtés (D02c), postes_arretes sur la ligne affiliations date_saisie_fin D02c ; témoin (fin saisie le 2024-04-10) : affiliation_non_determinee, inchangé",
+verifier_egal("partie de ligne : date_saisie_fin d'affiliation refusée (D02c) : P1 et P2 arrêtés (D02c), postes_arretes sur la ligne affiliations date_saisie_fin D02c (et tardifs, composante cout_moyen lectrice de la partie de fin des affiliations, #259) ; témoin (fin saisie le 2024-04-10) : affiliation_non_determinee, inchangé",
               list(ns$calculer_engagement(v_d02c, p, tb, cat_g, "deces", P1)$cellules$motif_arret,
                    ns$calculer_engagement(v_d02c, p, tb, cat_g, "deces", P2)$cellules$motif_arret,
                    pa_d02c$postes_arretes[pa_d02c$table == "affiliations" & pa_d02c$colonne %in% "date_saisie_fin" &
                                             pa_d02c$motif == "D02c"],
                    eng(af_fin("2024-04-10"), p)$cellules$motif_arret),
-              list("D02c", "D02c", "deces/capitaux_non_reclames;deces/sinistres_declares_non_regles", "affiliation_non_determinee"))
+              list("D02c", "D02c", "deces/capitaux_non_reclames;deces/sinistres_declares_non_regles;deces/tardifs",
+                   "affiliation_non_determinee"))
 # Q-a (erratum v1.0.5, § 4.2) : ouvert -> clos -> fixation 100 000 -> réouverture : capital_du
 b_qa <- b2_base_capital(capital = NA)
 b_qa$evenements <- b2_tab("evenements", id_evenement = c("EV1", "EV2", "EV3"), id_sinistre = "SI1", id_dossier = "DO1",
@@ -1470,7 +1492,8 @@ section("engagement : constructeur unique des lignes lues par unité, voie du ca
 # .lectures_contrats() (P3), et par l'exception nommée .lignes_sous_hypothese() (unités : les
 # lignes de la table, sinistres ou contrats ; nommée .sinistres_sous_hypothese() en 1/2) ; chaque constructeur est appelé une fois par fonction de sa famille, avant
 # le premier retour de calculer_engagement() et de calculer_risque_en_cours() ; la population de P3
-# n'est lue que par .population_p3() et la voie du capital que par .voie_capital(). Avant (f387e10) :
+# n'est lue que par .population_p3() et la voie du capital que par .voie_capital() ; la composante
+# cout_moyen (.cout_moyen_capital(), #258) lit les deux mêmes fonctions de la famille. Avant (f387e10) :
 # lecture_unites() appelée aussi par calculer_risque_en_cours(), provisions_individuelles() et
 # provisions_collectives() ; .lectures_contrats(), .population_p3() et .voie_capital() absentes.
 appelants_174 <- function(f) {
@@ -1482,16 +1505,18 @@ avant_retour_174 <- function(f, g) {
   length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers() et l'exception .lignes_sous_hypothese() seules ; .lectures_dossiers() par calculer_engagement() seule, une fois, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital() et calculer_engagement()",
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers() et l'exception .lignes_sous_hypothese() seules ; .lectures_dossiers() par calculer_engagement() et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), calculer_engagement() et .cout_moyen_capital() (#258)",
               list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", "calculer_engagement"),
                    avant_retour_174(".lectures_dossiers", "calculer_engagement"),
+                   appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
                    appelants_174(".lectures_contrats"), vapply(famille_p3_174, function(g) appels_174(".lectures_contrats", g), 0L),
                    appelants_174(".population_p3"), vapply(famille_p3_174, function(g) appels_174(".population_p3", g), 0L),
                    avant_retour_174(".lectures_contrats", "calculer_risque_en_cours"), appelants_174(".voie_capital")),
-              list(c(".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese"), "calculer_engagement", 1L, TRUE,
+              list(c(".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese"),
+                   c(".cout_moyen_capital", "calculer_engagement"), 1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174), TRUE,
-                   c(".reconstituer_capital", "calculer_engagement")))
+                   c(".cout_moyen_capital", ".reconstituer_capital", "calculer_engagement")))
 # (2) une ligne rattache la même unité pour S2 et pour l'arrêt par unité (une seule liste, lue par
 # hypotheses_vue_unites() et par refus_ligne_unites()) : base R1 de (4.7) (EV1 de SI1 et DO1, date
 # de saisie manquante, D03g sous H, délai 0 : ligne placée, visible), plus un dossier DO0 (sinistre
@@ -1743,3 +1768,394 @@ verifier_egal("#175 .voie_capital() : table parametres refusée en portée table
                    vc_175(within(b2_base_capital(capital = NA), parametres <- parametres[0L, ])),
                    vc_175(b2_base_capital(capital = NA))),
               list(list(NA_character_, TRUE), list(NA_character_, TRUE), list("aucune", FALSE), list("reconstitution", TRUE)))
+
+section("engagement : composante cout_moyen du poste tardifs, coût d'un tardif (#258 ; spécification de B3b, partie C)")
+
+# Point d'appel composante_engagement() (§ C.1), appelé directement au rang 3 : la population et
+# les unités sont construites ici comme l'orchestration les passera (rang 4b, #259), à partir des
+# triangles annuels de maille ensemble (reconstituer_triangles(), lu par les tests seuls).
+# Valeurs en dur : § C.14 (calcul indépendant de la consultation 0b-2, c4.R et c5.R), tolérance
+# mixte 1e-10 ; identical() pour les identités (§ C.15, points 2, 8 et 10). Paramètres des plans
+# de référence : taux_sans_suite 0, taux_chargement_psap 0,01, survenances_cout 3,
+# taux_evolution_capitaux 0 ; paramètres de reconstitution égaux à ceux de P1 (Q9).
+source(file.path(racine, "tests", "references.R"))
+TARD <- "tardifs"
+# Catalogue de test : lignes de lectures du poste tardifs (§ C.13 : celles de P1, moins les 4
+# lignes de beneficiaires, les 7 de prestations et contrats.nature_contrat, soit 45) ; le catalogue
+# du package ne porte le poste qu'au rang 4b (#259). Sans elles, ni S2 ni l'arrêt par unité ne
+# lisent de ligne pour le poste (colonnes_lues() vide).
+# Depuis le rang 4b (#259), le catalogue du package porte ces lignes (composante cout_moyen) :
+# cat_t est le catalogue du package ; cat_sans, le même sans les lignes du poste (témoin).
+cat_t <- cat_g
+cat_sans <- cat_g
+cat_sans$lectures <- cat_g$lectures[cat_g$lectures$poste != TARD, ]
+rownames(cat_sans$lectures) <- NULL
+# Plan : composante cout_moyen déclarée sous postes$deces$tardifs, frais du poste ; `...`
+# remplace des paramètres de la composante.
+cm_plan <- function(plan, methode = "cout_moyen_capital", ...) {
+  p1 <- plan$postes$deces$sinistres_declares_non_regles$parametres
+  par <- list(taux_sans_suite = 0, structure_familiale = p1$structure_familiale,
+              age_limite_enfant_majoration = p1$age_limite_enfant_majoration,
+              liens_conjoint_majoration = p1$liens_conjoint_majoration, survenances_cout = 3L,
+              date_deces = "milieu_periode", taux_evolution_capitaux = 0)
+  par[names(list(...))] <- list(...)
+  plan$postes$deces$tardifs <- list(cout_moyen = list(methode = methode, parametres = par))
+  plan$frais$deces$tardifs <- list(comptes_sociaux = list(taux_chargement_psap = 0.01))
+  plan
+}
+# Entrées d'un couple de référence : vue, plan canonique, tables par usage, unités (périodes
+# annuelles du triangle, aucune à valoriser) et population (unités du triangle).
+cm_couple <- function(couple) {
+  i <- match(couple, COUPLES_REFERENCE$couple)
+  e <- entrees_couple(i)
+  cp <- canoniser_plan(e$plan)
+  v <- ns$vue_a_date(e$base, cp$arrete, cp$donnees, cp$conventions)
+  t <- ns$reconstituer_triangles(v, "deces", "nombres", "an", "ensemble")$triangles[[1L]]
+  an <- as.integer(t$survenance)
+  list(vue = v, plan = cp, tables = tables_reference(COUPLES_REFERENCE$donnees[i]),
+       unites = data.frame(segment = "ensemble", survenance = t$survenance, debut = as.Date(sprintf("%d-01-01", an)),
+                           fin = as.Date(sprintf("%d-12-31", an)), a_valoriser = FALSE, stringsAsFactors = FALSE),
+       pop = data.frame(segment = "ensemble", survenance = t$unites$survenance, id_dossier = t$unites$id_dossier,
+                        id_sinistre = t$unites$id_sinistre, stringsAsFactors = FALSE))
+}
+cm <- function(x, valoriser, plan = cm_plan(x$plan), unites = x$unites, pop = x$pop, vue = x$vue, catalogue = cat_g) {
+  unites$a_valoriser <- unites$survenance %in% valoriser
+  ns$composante_engagement(vue, plan, x$tables, catalogue, "deces", TARD, "cout_moyen", unites, pop)
+}
+# Base de B2 (b2_base_capital(), DO1 décédé le 2024-07-01, A = 2025-12-31) : unités 2023 à 2025,
+# 2025 à valoriser ; population {DO1} en 2024 ; catalogue de test.
+u_b2 <- data.frame(segment = "ensemble", survenance = c("2023", "2024", "2025"),
+                   debut = D(c("2023-01-01", "2024-01-01", "2025-01-01")), fin = D(c("2023-12-31", "2024-12-31", "2025-12-31")),
+                   a_valoriser = c(FALSE, FALSE, TRUE), stringsAsFactors = FALSE)
+pop_b2 <- data.frame(segment = "ensemble", survenance = "2024", id_dossier = "DO1", id_sinistre = "SI1", stringsAsFactors = FALSE)
+cm_b2 <- function(base, plan = cm_plan(p), declarations = NULL, catalogue = cat_t, vue = b2_vue(base, A, declarations)) {
+  ns$composante_engagement(vue, plan, tb, catalogue, "deces", TARD, "cout_moyen", u_b2, pop_b2)
+}
+# arrêt (motif, identifiant) et exposition ; colonnes du coût et de son détail
+arret_cm <- function(r) list(if (identical(r$arret, NA)) NA else unlist(r$arret, use.names = FALSE), r$refus_ligne)
+COLS_C14 <- c("survenance", "date_deces_conventionnelle", "dossiers_fenetre", "capital_moyen", "facteur_revalorisation", "valeur",
+              "variance_processus", "variance_estimation", "motif_variance", "statut_resultat", "part_sans_suite_observee",
+              "cv_capitaux_fenetre", "capital_max_fenetre", "capitaux_reconstitues_fenetre")
+c14 <- function(r) as.list(r$unites[COLS_C14])
+produit_cm <- function(r) identical(r$unites$valeur, r$unites$capital_moyen * r$unites$facteur_revalorisation *
+                                      r$unites$facteur_issue * r$unites$facteur_frais)
+x_j2 <- cm_couple("J2")
+x_j4 <- cm_couple("J4")
+x_v1 <- cm_couple("V1")
+x_v2 <- cm_couple("V2")
+x_c1 <- cm_couple("C1")
+r_j2 <- cm(x_j2, "2024")
+r_j4 <- cm(x_j4, "2024")
+r_v1 <- cm(x_v1, "2025")
+r_v2 <- cm(x_v2, "2024")
+r_c1 <- cm(x_c1, "2025")
+r_v1e <- cm(x_v1, "2025", cm_plan(x_v1$plan, taux_evolution_capitaux = 0.02))
+p_v1r <- cm_plan(x_v1$plan, "cout_moyen_capital_reglement", delai_reglement_jours = 30L)
+p_v1r$revalorisation$capital_deces$taux_futur <- 0.03
+r_v1r <- cm(x_v1, "2025", p_v1r)
+r_v1t <- cm(x_v1, "2025", cm_plan(x_v1$plan, taux_sans_suite = 0.2))
+
+verifier_egal("composante cout_moyen : catalogue du package, 45 lignes de lectures de la composante cout_moyen (§ C.13)",
+              sum(cat_t$lectures$poste == TARD & cat_t$lectures$composante == "cout_moyen"), 45L)
+verifier_egal("(C.15, 1) § C.14, J2 et J4 : 2024, t = 2024-07-01, n_f 1, c̄ 89 400, F 1,015, coût 91 648,41, variances NA (variance_capitaux_non_definie), approximation_numerique, sans suite 0, cv NA, max 89 400, reconstitués 0 ; sans arrêt",
+              list(c14(r_j2), c14(r_j4), r_j2$arret, r_j4$arret),
+              c(rep(list(list(survenance = "2024", date_deces_conventionnelle = D("2024-07-01"), dossiers_fenetre = 1L,
+                              capital_moyen = 89400, facteur_revalorisation = 1.0149999999999999, valeur = 91648.409999999989,
+                              variance_processus = NA_real_, variance_estimation = NA_real_,
+                              motif_variance = "variance_capitaux_non_definie", statut_resultat = "approximation_numerique",
+                              part_sans_suite_observee = 0, cv_capitaux_fenetre = NA_real_, capital_max_fenetre = 89400,
+                              capitaux_reconstitues_fenetre = 0L)), 2L), list(NA, NA)), tolerance = TOL)
+verifier_egal("(C.15, 1) § C.14, V1 : 2025, t = 2025-07-01, n_f 13, c̄ 98 092,307692307688, F 1,015041095890411, coût 100 563,40073340359, variances 1 949 852 649,0194595 et 149 988 665,3091892, approximation_numerique, sans suite 0 (5 clos), cv 0,43909748036335017, max 200 000, reconstitués 5",
+              c14(r_v1),
+              list(survenance = "2025", date_deces_conventionnelle = D("2025-07-01"), dossiers_fenetre = 13L,
+                   capital_moyen = 98092.307692307688, facteur_revalorisation = 1.015041095890411, valeur = 100563.40073340359,
+                   variance_processus = 1949852649.0194595, variance_estimation = 149988665.3091892, motif_variance = NA_character_,
+                   statut_resultat = "approximation_numerique", part_sans_suite_observee = 0,
+                   cv_capitaux_fenetre = 0.43909748036335017, capital_max_fenetre = 200000, capitaux_reconstitues_fenetre = 5L),
+              tolerance = TOL)
+verifier_egal("(C.15, 1) § C.14, V2 : 2024, n_f 11, c̄ 87 797,727272727279, F 1,015, coût 90 005,840113636354, variances 814 589 549,52613783 et 74 053 595,411467075, approximation_numerique, sans suite 0 (4 clos), cv 0,31710181449752006, max 126 675, reconstitués 4",
+              c14(r_v2),
+              list(survenance = "2024", date_deces_conventionnelle = D("2024-07-01"), dossiers_fenetre = 11L,
+                   capital_moyen = 87797.727272727279, facteur_revalorisation = 1.0149999999999999, valeur = 90005.840113636354,
+                   variance_processus = 814589549.52613783, variance_estimation = 74053595.411467075, motif_variance = NA_character_,
+                   statut_resultat = "approximation_numerique", part_sans_suite_observee = 0,
+                   cv_capitaux_fenetre = 0.31710181449752006, capital_max_fenetre = 126675, capitaux_reconstitues_fenetre = 4L),
+              tolerance = TOL)
+verifier_egal("(C.15, 1) § C.14, C1 en appel direct : 2025, n_f 5, c̄ 92 100, F 1,0120328767123288, coût 94 140,310224657529, variances 124 905 502,32766789 et 24 981 100,465533577, jugement_expert (DOR5B, structure familiale), sans suite NA, cv 0,11871761413828572, max 100 000, reconstitués 2",
+              c14(r_c1),
+              list(survenance = "2025", date_deces_conventionnelle = D("2025-07-01"), dossiers_fenetre = 5L,
+                   capital_moyen = 92100, facteur_revalorisation = 1.0120328767123288, valeur = 94140.310224657529,
+                   variance_processus = 124905502.32766789, variance_estimation = 24981100.465533577, motif_variance = NA_character_,
+                   statut_resultat = "jugement_expert", part_sans_suite_observee = NA_real_,
+                   cv_capitaux_fenetre = 0.11871761413828572, capital_max_fenetre = 100000, capitaux_reconstitues_fenetre = 2L),
+              tolerance = TOL)
+verifier_egal("(C.15, 1) § C.14, V1 sous e = 0,02 : c̄ 99 538,579443613271, F idem V1, coût 102 046,10624943815, jugement_expert ; V1 « règlement » (30 jours, taux_futur 0,03) : c̄ idem V1, F 1,015041095890411 x 1,0024657534246575 = 1,0175439369487709, coût 100 811,36528315718, jugement_expert ; V1 sous τ = 0,2 : coût 80 450,720586722877, variances 3 177 961 729,9463067 et 95 992 745,797881112, jugement_expert",
+              list(as.list(r_v1e$unites[c("capital_moyen", "facteur_revalorisation", "valeur", "statut_resultat")]),
+                   as.list(r_v1r$unites[c("capital_moyen", "facteur_revalorisation", "valeur", "statut_resultat")]),
+                   as.list(r_v1t$unites[c("capital_moyen", "facteur_revalorisation", "valeur", "variance_processus",
+                                          "variance_estimation", "facteur_issue", "statut_resultat")])),
+              list(list(capital_moyen = 99538.579443613271, facteur_revalorisation = 1.015041095890411, valeur = 102046.10624943815,
+                        statut_resultat = "jugement_expert"),
+                   list(capital_moyen = 98092.307692307688, facteur_revalorisation = 1.0175439369487709, valeur = 100811.36528315718,
+                        statut_resultat = "jugement_expert"),
+                   list(capital_moyen = 98092.307692307688, facteur_revalorisation = 1.015041095890411, valeur = 80450.720586722877,
+                        variance_processus = 3177961729.9463067, variance_estimation = 95992745.797881112, facteur_issue = 0.8,
+                        statut_resultat = "jugement_expert")),
+              tolerance = TOL)
+verifier("(C.15, 1) § C.14, V1 « règlement » : F_u identical() au produit facteur_revalorisation(t_u, A) x facteur_revalorisation(A, A + 30), dans cet ordre (ordre de P1)",
+         { rv <- p_v1r$revalorisation$capital_deces
+           f <- function(d, fin) ns$facteur_revalorisation(d, fin, unlist(rv$taux_par_annee), rv$prorata, p_v1r$conventions,
+                                                           D("2025-12-31"), rv$taux_futur)
+           identical(r_v1r$unites$facteur_revalorisation, f(D("2025-07-01"), D("2025-12-31")) * f(D("2025-12-31"), D("2026-01-30"))) })
+verifier("(C.15, 2) valeur identical() au produit capital_moyen x facteur_revalorisation x facteur_issue x facteur_frais, dans cet ordre, sur les cas du § C.14",
+         all(vapply(list(r_j2, r_j4, r_v1, r_v2, r_c1, r_v1e, r_v1r, r_v1t), produit_cm, NA)))
+verifier_egal("(C.15, 1) § C.14, C1, unité 2023 demandée : refus plan_incomplet qui nomme l'année 2023 (facteur_revalorisation())",
+              tryCatch({ cm(x_c1, c("2023", "2025")); "aucun refus" },
+                       refus_provie = function(e) list(e$motif, grepl("taux_par_annee ne couvre pas", conditionMessage(e), fixed = TRUE) &&
+                                                         endsWith(conditionMessage(e), " 2023"))),
+              list("plan_incomplet", TRUE))
+# recoupement avec P1 (§ C.14, dernière ligne ; § C.15, point 10) : population {DOR1}, unité 2024
+pop_dor1 <- x_c1$pop[x_c1$pop$id_dossier == "DOR1", , drop = FALSE]
+r_dor1 <- cm(x_c1, "2024", pop = pop_dor1)
+res_c1 <- calculer_couple(entrees_couple(match("C1", COUPLES_REFERENCE$couple)))
+verifier_egal("(C.15, 10) recoupement C1 / DOR1 : c̄ 100 000, t = 2024-07-01, F 1,03936, coût 104 975,36 identical() au montant de DOR1 dans P1 (calculer_provisions()), F_u identical() à facteur_revalorisation(t_u, A)",
+              list(r_dor1$unites$capital_moyen, r_dor1$unites$date_deces_conventionnelle,
+                   identical(r_dor1$unites$valeur, res_c1$dossiers$montant[res_c1$dossiers$id_dossier == "DOR1" & res_c1$dossiers$poste == P1]),
+                   identical(r_dor1$unites$facteur_revalorisation,
+                             ns$facteur_revalorisation(D("2024-07-01"), D("2025-12-31"), c(`2024` = 0.03, `2025` = 0.024), "simple",
+                                                       x_c1$plan$conventions, D("2025-12-31"), NULL)),
+                   r_dor1$unites$valeur),
+              list(100000, D("2024-07-01"), TRUE, TRUE, 104975.36), tolerance = TOL)
+verifier_egal("(C.15, 9) seules les unités à valoriser sont lues et rendues : C1, unité 2023 non demandée, sans refus ; 2024 et 2025 demandées : deux lignes, triées par début (dates 2024-07-01 et 2025-07-01, même c̄)",
+              list(r_c1$unites$survenance,
+                   { r <- cm(x_c1, c("2025", "2024")); list(r$unites$survenance, r$unites$date_deces_conventionnelle, r$unites$capital_moyen) }),
+              list("2025", list(c("2024", "2025"), D(c("2024-07-01", "2025-07-01")), c(92100, 92100))))
+# date de décès conventionnelle (§ C.6, Q10 (a)) : quatrième trimestre 2025 (unités trimestrielles
+# de 2024-T3 à 2025-T4, K = 6, DO1 en 2024-T3) : t = 2025-11-15 (46 jours avant A), F = 1 + 0,024 x
+# 46 / 365 ; C2 (A = 2025-01-01, pas une fin de période) : t borné par A, F = 1
+u_tri <- data.frame(segment = "ensemble", survenance = c("2024-T3", "2024-T4", "2025-T1", "2025-T2", "2025-T3", "2025-T4"),
+                    debut = D(c("2024-07-01", "2024-10-01", "2025-01-01", "2025-04-01", "2025-07-01", "2025-10-01")),
+                    fin = D(c("2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31")),
+                    a_valoriser = c(rep(FALSE, 5L), TRUE), stringsAsFactors = FALSE)
+x_c2 <- cm_couple("C2")
+verifier_egal("(§ C.6) date conventionnelle : 2025-T4, t = 2025-11-15, F = 1 + 0,024 x 46 / 365 ; C2 (A = 2025-01-01), unité 2025 : t = A, F = 1",
+              list({ r <- ns$composante_engagement(b2_vue(b2_base_capital(), A), cm_plan(p, survenances_cout = 6L), tb, cat_t, "deces", TARD,
+                                                   "cout_moyen", u_tri, transform(pop_b2, survenance = "2024-T3"))
+                     list(r$unites$date_deces_conventionnelle, r$unites$facteur_revalorisation) },
+                   { r <- cm(x_c2, "2025"); list(r$unites$date_deces_conventionnelle, r$unites$facteur_revalorisation) }),
+              list(list(D("2025-11-15"), 1 + 0.024 * 46 / 365), list(D("2025-01-01"), 1)), tolerance = TOL)
+verifier_egal("(C.15, 8) permutation des lignes de `population` et de `unites` (V1, 2024 et 2025 demandées) : sortie identical()",
+              cm(x_v1, c("2024", "2025"), unites = x_v1$unites[rev(seq_len(nrow(x_v1$unites))), ],
+                 pop = x_v1$pop[rev(seq_len(nrow(x_v1$pop))), ]),
+              cm(x_v1, c("2024", "2025")))
+verifier_egal("(C.15, 11) n_f < 2 (J2) : variances NA, motif variance_capitaux_non_definie, sans arrêt (vérifié ci-dessus) ; τ = 1 (b2_base_capital()) : valeur 0 exactement, jugement_expert",
+              { r <- cm_b2(b2_base_capital(), cm_plan(p, taux_sans_suite = 1)); list(r$unites$valeur, r$unites$statut_resultat, r$arret) },
+              list(0, "jugement_expert", NA))
+# V1 « règlement » avec un taux 2026 déclaré : l'intervalle (A, A + 30] coupe 2026, employée par F_u
+p_v1r26 <- p_v1r
+p_v1r26$revalorisation$capital_deces$taux_par_annee[["2026"]] <- 0.024
+r_v1r26 <- cm(x_v1, "2025", p_v1r26)
+verifier_egal("composante cout_moyen : indicateurs R132_3_1 (poste tardifs, années employées par F_u) : J2 2024 ; V1 2025 ; V1 « règlement » 2025 seule (2026 hors de taux_par_annee) ; V1 « règlement », taux 2026 déclaré : 2025 et 2026 ((A, A + délai] lu) ; aucun dossier_fenetre_exclu",
+              lapply(list(r_j2, r_v1, r_v1r, r_v1r26), function(r) list(r$indicateurs$regle, r$indicateurs$poste, r$indicateurs$detail)),
+              list(list("R132_3_1", TARD, "annee=2024;minimum;ip_renvoi_L932-23_incertain"), list("R132_3_1", TARD, "annee=2025;minimum"),
+                   list("R132_3_1", TARD, "annee=2025;minimum"), list(rep("R132_3_1", 2L), rep(TARD, 2L), c("annee=2025;minimum", "annee=2026;minimum"))))
+
+# (C.15, 5) dossier clos sans capital fixé : DOR5A de C1 clos (motif sans_suite, sans fixation),
+# DOR3 clos (motif regle, capital fixé, paiement PRR3), DOR4 clos (motif refus, capital fixé) :
+# DOR5A reconstitué (82 500, comme ouvert, c6.R), c̄ inchangé (92 100) ; part sans suite
+# observée 2 / 3 (sans_suite et refus, .MOTIFS_SANS_SUITE ; 1 / 3 si refus n'y était pas)
+b_clos <- entrees_couple(match("C1", COUPLES_REFERENCE$couple))$base
+b_clos$evenements <- rbind(b_clos$evenements, b2_tab("evenements", id_evenement = c("EVC5A", "EVC3", "EVC4"),
+                                                     id_sinistre = c("SIR5A", "SIR3", "SIR4"),
+                                                     id_dossier = c("DOR5A", "DOR3", "DOR4"), type_evenement = "cloture_dossier",
+                                                     date_effet = D("2025-02-01"), date_saisie = D("2025-02-02"),
+                                                     motif = c("sans_suite", "regle", "refus")))
+x_clos <- x_c1
+x_clos$vue <- ns$vue_a_date(b_clos, x_c1$plan$arrete, x_c1$plan$donnees, x_c1$plan$conventions)
+et_clos <- ns$etats_a_date(x_clos$vue, "deces", "engagement")
+verifier_egal("(C.15, 5) DOR5A clos sans_suite sans montant, DOR3 clos regle, DOR4 clos refus : .capital_dossiers() reconstitue DOR5A (82 500) ; c̄ 92 100 ; reconstitués 2 ; part_sans_suite_observee 2 / 3 ; témoin capital_deces_dossier() (P1) : DOR5A clos, capital NA (non reconstitué)",
+              { e5 <- et_clos[et_clos$id_dossier == "DOR5A", , drop = FALSE]
+                par <- cm_plan(x_c1$plan)$postes$deces$tardifs$cout_moyen$parametres
+                r <- cm(x_clos, "2025")
+                list(e5$etat_dossier, ns$.capital_dossiers(x_clos$vue, e5, TRUE, par, x_c1$plan$conventions, TARD)$capital,
+                     r$unites$capital_moyen, r$unites$capitaux_reconstitues_fenetre, r$unites$part_sans_suite_observee,
+                     ns$capital_deces_dossier(x_clos$vue, x_c1$plan, e5, "capital_dossier",
+                                              x_c1$plan$postes$deces$sinistres_declares_non_regles$parametres, integer(0), P1)$capital) },
+              list("clos", 82500, 92100, 2L, 2 / 3, NA_real_))
+# DO1 de B2 clos sans_suite sans fixation (capital reconstitué 82 500, famille réelle) : lu comme un
+# dossier ouvert, il lit aussi les paramètres du capital ; majoration_conjoint négative (D09,
+# portée ligne) : D09, DO1, exposé à la ligne 1 (témoin sans refus : calculé, part sans suite 1)
+b_clos1 <- within(b2_base_capital(capital = NA), {
+  evenements <- b2_tab("evenements", id_evenement = "EVC1", id_sinistre = "SI1", id_dossier = "DO1", type_evenement = "cloture_dossier",
+                       date_effet = D("2025-02-01"), date_saisie = D("2025-02-02"), motif = "sans_suite")
+})
+verifier_egal("(C.15, 5) DO1 clos sans_suite sans fixation : c̄ 82 500, part_sans_suite_observee 1 ; majoration_conjoint de GS1 refusée (D09, portée ligne), lue pour le capital reconstitué du clos : D09, DO1, ligne 1",
+              list({ r <- cm_b2(b_clos1); list(r$unites$capital_moyen, r$unites$part_sans_suite_observee, r$arret) },
+                   arret_cm(cm_b2(within(b_clos1, parametres$valeur[parametres$parametre == "majoration_conjoint"] <- -0.5)))),
+              list(list(82500, 1, NA), list(c("D09", "DO1"), 1L)))
+
+# (C.15, 7) dossier de la fenêtre exclu pour engagement (vue altérée) : exclusion du dossier
+# (DOR5A de C1 : c̄ = (3 x 100 000 + 78 000) / 4 = 94 500) ; couverture exclue (GS007 de V1, seule
+# garantie de DO0199, capital 87 525 : c̄ = (13 x c̄ de V1 - 87 525) / 12 = 1 187 675 / 12)
+v_ex <- x_c1$vue
+v_ex$exclu$engagement$dossiers[match("DOR5A", ns$valeurs_vue(v_ex, "dossiers", "id_dossier"))] <- TRUE
+r_ex <- cm(x_c1, "2025", vue = v_ex)
+v_gs <- x_v1$vue
+v_gs$exclu$engagement$garanties_souscrites[match("GS007", ns$valeurs_vue(v_gs, "garanties_souscrites", "id_garantie_souscrite"))] <- TRUE
+r_gs <- cm(x_v1, "2025", vue = v_gs)
+verifier_egal("(C.15, 7) dossier exclu pour engagement (DOR5A de C1) : retiré de c̄ (94 500), n_f 4, décompté (1), une ligne dossier_fenetre_exclu ; couverture exclue (GS007 de V1, DO0199) : c̄ 1 187 675 / 12, n_f 12, décompté (1), une ligne",
+              list(as.list(r_ex$unites[c("capital_moyen", "dossiers_fenetre", "exclus_engagement_fenetre")]),
+                   as.list(r_ex$indicateurs[r_ex$indicateurs$regle == "dossier_fenetre_exclu", c("poste", "depassement", "detail")]),
+                   as.list(r_gs$unites[c("capital_moyen", "dossiers_fenetre", "exclus_engagement_fenetre")]),
+                   r_gs$indicateurs$detail[r_gs$indicateurs$regle == "dossier_fenetre_exclu"]),
+              list(list(capital_moyen = 94500, dossiers_fenetre = 4L, exclus_engagement_fenetre = 1L),
+                   list(poste = TARD, depassement = TRUE, detail = "id_dossier=DOR5A;segment=ensemble"),
+                   list(capital_moyen = 1187675 / 12, dossiers_fenetre = 12L, exclus_engagement_fenetre = 1L),
+                   "id_dossier=DO0199;segment=ensemble"), tolerance = TOL)
+# exclusion par déclaration réelle (Q2 (a), ADR 0013, point 20) : date de déclaration de SIR5A
+# portée au 2024-06-01, antérieure à la survenance (2024-07-01 : D02a), D02a déclaré `exclure` pour
+# engagement et `conserver` pour les autres familles ; population tirée de reconstituer_triangles()
+# sur la vue déclarée (le triangle conserve DOR5A) ; même sortie que la vue altérée à la main
+b_d02a <- entrees_couple(match("C1", COUPLES_REFERENCE$couple))$base
+b_d02a$sinistres$date_declaration[b_d02a$sinistres$id_sinistre == "SIR5A"] <- D("2024-06-01")
+donnees_d02a <- x_c1$plan$donnees
+donnees_d02a$exclusions <- excl_fam("D02a", "engagement")$exclusions
+v_d02a <- ns$vue_a_date(b_d02a, x_c1$plan$arrete, donnees_d02a, x_c1$plan$conventions)
+t_d02a <- ns$reconstituer_triangles(v_d02a, "deces", "nombres", "an", "ensemble")$triangles[[1L]]
+pop_d02a <- data.frame(segment = "ensemble", survenance = t_d02a$unites$survenance, id_dossier = t_d02a$unites$id_dossier,
+                       id_sinistre = t_d02a$unites$id_sinistre, stringsAsFactors = FALSE)
+r_d02a <- cm(x_c1, "2025", vue = v_d02a, pop = pop_d02a)
+verifier_egal("(C.15, 7) exclusion déclarée (D02a sur SIR5A, exclure pour engagement, conserver ailleurs) : DOR5A dans la population du triangle ; c̄ 94 500, n_f 4, décompté (1), une ligne dossier_fenetre_exclu (DOR5A) ; valeur identical() à la vue altérée à la main",
+              list("DOR5A" %in% pop_d02a$id_dossier,
+                   as.list(r_d02a$unites[c("capital_moyen", "dossiers_fenetre", "exclus_engagement_fenetre")]),
+                   r_d02a$indicateurs$detail[r_d02a$indicateurs$regle == "dossier_fenetre_exclu"],
+                   identical(r_d02a$unites$valeur, r_ex$unites$valeur)),
+              list(TRUE, list(capital_moyen = 94500, dossiers_fenetre = 4L, exclus_engagement_fenetre = 1L),
+                   "id_dossier=DOR5A;segment=ensemble", TRUE), tolerance = TOL)
+
+# (C.15, 6) arrêts et refus du § C.11, un par motif, sur la base de B2 (b2_base_capital(), DO1 ;
+# catalogue de test). Témoins : P1 (calculer_engagement()) sur la même base, même motif et même
+# dossier (ordre de P1) ; capital fixé : c̄ 100 000, coût 100 000 x 1,0120328767123288 x 1,01.
+b_sal <- within(b2_base_capital(capital = NA), affiliations$salaire_reference <- NA_real_)
+decl_d03c <- function(valeur, poste = "tous") { q <- p49; q$donnees$hypotheses <- hyp_d("D03c", valeur, poste); canoniser_plan(q)$donnees }
+v_dos <- b2_vue(b2_base_capital(), A)
+v_dos$exclu$engagement$dossiers[1L] <- TRUE
+v_cou <- b2_vue(b2_base_capital(), A)
+v_cou$exclu$engagement$contrats[1L] <- TRUE
+hyp_d02a_cm <- data.frame(motif = "D02a", referentiel = ns$REFERENTIELS, poste = "tous", valeur = "regle", stringsAsFactors = FALSE)
+excl_d03a_cm <- data.frame(motif = "D03a", famille = setdiff(ns$FAMILLES_CALCUL, "triangle"), action = "exclure", stringsAsFactors = FALSE)
+b_r8_cm <- within(b2_base_capital(), assures$date_naissance[1L] <- D("2025-02-01"))
+b_inv_cm <- within(b2_base_capital(), garanties_souscrites$date_effet[1L] <- D("2026-03-01"))
+d10b_cm <- list(exclusions = data.frame(motif = "D10b", famille = ns$FAMILLES_CALCUL, action = "conserver", stringsAsFactors = FALSE))
+verifier_egal("(C.15, 6) témoin : capital fixé de DO1, sans arrêt, coût 100 000 x 1,0120328767123288 x 1 x 1,01",
+              { r <- cm_b2(b2_base_capital()); list(r$arret, r$unites$valeur, r$refus_ligne) },
+              list(NA, 100000 * 1.0120328767123288 * 1.01, integer(0)), tolerance = TOL)
+verifier_egal("(C.15, 6) point 1 : fenetre_cout_incomplete (K = 4 sur 3 unités ; C1, K = 10 sur 9), identifiant le segment ; cout_moyen_non_determine, tous les dossiers exclus (DO1 exclu pour engagement ; contrat CT1 exclu, couverture exclue), identifiant le segment",
+              list(arret_cm(cm_b2(b2_base_capital(), cm_plan(p, survenances_cout = 4L))),
+                   arret_cm(cm(x_c1, "2025", cm_plan(x_c1$plan, survenances_cout = 10L))),
+                   arret_cm(cm_b2(vue = v_dos)), arret_cm(cm_b2(vue = v_cou))),
+              list(list(c("fenetre_cout_incomplete", "ensemble"), integer(0)), list(c("fenetre_cout_incomplete", "ensemble"), integer(0)),
+                   list(c("cout_moyen_non_determine", "ensemble"), integer(0)), list(c("cout_moyen_non_determine", "ensemble"), integer(0))))
+verifier_egal("(C.15, 6) point 2 : garantie GS1 d'effet postérieur à l'arrêté (D10b conserver) : parametre_non_determine, DO1 (garde, appel direct) ; P1 : même arrêt",
+              list(arret_cm(cm_b2(b_inv_cm, declarations = d10b_cm))[[1L]],
+                   { r <- eng(b_inv_cm, p, declarations = d10b_cm); c(r$cellules$motif_arret, attr(r$cellules, "identifiant_arret")) }),
+              list(c("parametre_non_determine", "DO1"), c("parametre_non_determine", "DO1")))
+verifier_egal("(C.15, 6) point 3 : type_assiette de GS1 refusé (portée ligne) : hors_domaine, DO1, exposé à la ligne 1 (comme P1) ; catalogue sans lectures de tardifs : calculé (témoin) ; paiement PR1 négatif (D09), prestations non lues par la composante (§ C.13) : calculé, sans exposition (P1 arrêté D09)",
+              list(arret_cm(cm_b2(within(b72, garanties_souscrites$type_assiette[1L] <- "autre"))),
+                   arret_cm(cm_b2(within(b72, garanties_souscrites$type_assiette[1L] <- "autre"), catalogue = cat_sans)),
+                   arret_cm(cm_b2(within(b72, prestations$montant[1L] <- -10000))),
+                   eng(within(b72, prestations$montant[1L] <- -10000), p)$cellules$motif_arret),
+              list(list(c("hors_domaine", "DO1"), 1L), list(NA, integer(0)), list(NA, integer(0)), "D09"))
+verifier_egal("(C.15, 6) ordre : fenêtre incomplète (K = 4) et type_assiette refusé : fenetre_cout_incomplete (point 1 avant le point 3), exposition à la ligne 1 évaluée avant tout retour",
+              arret_cm(cm_b2(within(b72, garanties_souscrites$type_assiette[1L] <- "autre"), cm_plan(p, survenances_cout = 4L))),
+              list(c("fenetre_cout_incomplete", "ensemble"), 1L))
+verifier_egal("(C.15, 6) point 4 : survenance de SI1 tenue pour inconnue (D02a sous H, R8) : parametre_non_determine, DO1 (comme P1)",
+              list(arret_cm(cm_b2(b_r8_cm, declarations = list(hypotheses = hyp_d02a_cm, exclusions = excl_d03a_cm)))[[1L]],
+                   eng(b_r8_cm, p, declarations = list(hypotheses = hyp_d02a_cm, exclusions = excl_d03a_cm))$cellules$motif_arret),
+              list(c("parametre_non_determine", "DO1"), "parametre_non_determine"))
+verifier_egal("(C.15, 6) point 6 : salaire de AF1 négatif (D09), capital reconstitué : D09, DO1, exposé à la ligne 1 ; arrêts nés du capital (DO1) : sans affiliation, affiliation_non_determinee ; sans taux_capital, parametre_non_determine ; salaire manquant sans D03c, assiette_non_determinee ; ME2 sans date de naissance (D03a conserver), famille_non_determinee",
+              list(arret_cm(cm_b2(b72f)),
+                   arret_cm(cm_b2(within(b2_base_capital(capital = NA), affiliations <- affiliations[0L, ])))[[1L]],
+                   arret_cm(cm_b2(within(b2_base_capital(capital = NA), parametres <- parametres[parametres$parametre != "taux_capital", ])))[[1L]],
+                   arret_cm(cm_b2(b_sal))[[1L]],
+                   arret_cm(cm_b2(within(b2_base_capital(capital = NA), famille$date_naissance[2L] <- NA),
+                                  declarations = excl_fam("D03a", character(0), F3)))[[1L]]),
+              list(list(c("D09", "DO1"), 1L), c("affiliation_non_determinee", "DO1"), c("parametre_non_determine", "DO1"),
+                   c("assiette_non_determinee", "DO1"), c("famille_non_determinee", "DO1")))
+verifier_egal("(C.15, 6) point 7 : D03c pour capitaux_non_reclames seul (R2) : declaration_manquante ; cadres=40000 (R1) : plan_incomplet ; ensemble= suivi de 308 « 9 » (R3) : plan_invalide ; ensemble=30000 : calculé, c̄ 82 500, jugement_expert, D03c (source S1)",
+              list(motif_de(cm_b2(b_sal, declarations = decl_d03c("ensemble=30000", P2))),
+                   motif_de(cm_b2(b_sal, declarations = decl_d03c("cadres=40000"))),
+                   motif_de(cm_b2(b_sal, declarations = decl_d03c(paste0("ensemble=", strrep("9", 308L))))),
+                   { r <- cm_b2(b_sal, declarations = decl_d03c("ensemble=30000"))
+                     list(r$unites$capital_moyen, r$unites$statut_resultat, r$unites$hypotheses_defaut) }),
+              list("declaration_manquante", "plan_incomplet", "plan_invalide", list(82500, "jugement_expert", "D03c")))
+verifier_egal("(C.15, 6) point 8 : capital fixé de 1,79e308 (coût non fini) : montant_non_fini, sans identifiant, aucune unité ; 1,7e308 (fini) : calculé",
+              list(arret_cm(cm_b2(b2_base_capital(capital = 1.79e308))), nrow(cm_b2(b2_base_capital(capital = 1.79e308))$unites),
+                   is.finite(cm_b2(b2_base_capital(capital = 1.7e308))$unites$valeur)),
+              list(list(c("montant_non_fini", NA), integer(0)), 0L, TRUE))
+# point 8 sur toute colonne numérique de la sortie (§ C.11, point 8 : une valeur non finie ne sort
+# jamais de la famille) : capital fixé de DOR1 de C1 (EVR1) porté à 1,5e154 (c̄ et coût finis, somme
+# des carrés des écarts non finie : variances et cv Inf) puis à 1e200 (carré de c̄ non fini :
+# variance_processus NaN sous tau = 0) : montant_non_fini, sans identifiant, aucune unité ; 1,3e154 :
+# calculé, toutes les colonnes numériques finies ; n_f = 1 (DO1 de B2), capital 1,5e154 (carré de c̄
+# non fini) : calculé, variances NA posées (§ C.9), jamais NaN
+cm_c1_dor1 <- function(montant) {
+  b <- entrees_couple(match("C1", COUPLES_REFERENCE$couple))$base
+  b$evenements$montant[b$evenements$id_dossier == "DOR1"] <- montant
+  x <- x_c1
+  x$vue <- ns$vue_a_date(b, x_c1$plan$arrete, x_c1$plan$donnees, x_c1$plan$conventions)
+  cm(x, "2025")
+}
+r_154 <- cm_c1_dor1(1.5e154)
+r_200 <- cm_c1_dor1(1e200)
+r_13 <- cm_c1_dor1(1.3e154)
+r_nf1 <- cm_b2(b2_base_capital(capital = 1.5e154))
+# colonnes doubles de la sortie, hors date et part sans suite (NA par règle sur C1 : aucun clos)
+numeriques_cm <- function(r) {
+  unlist(r$unites[vapply(r$unites, is.double, NA) & !(names(r$unites) %in% c("date_deces_conventionnelle", "part_sans_suite_observee"))])
+}
+verifier_egal("(C.15, 6) point 8, toute colonne numérique : DOR1 de C1 à 1,5e154 puis 1e200 : montant_non_fini, sans identifiant, aucune unité ; 1,3e154 : calculé, colonnes numériques finies (part sans suite NA, aucun clos) ; n_f = 1, capital 1,5e154 : calculé, variances NA et non NaN, cv NA",
+              list(r_154$arret, nrow(r_154$unites), r_200$arret, nrow(r_200$unites),
+                   list(r_13$arret, length(numeriques_cm(r_13)), all(is.finite(numeriques_cm(r_13))), r_13$unites$dossiers_fenetre,
+                        r_13$unites$part_sans_suite_observee),
+                   list(r_nf1$arret, r_nf1$unites$variance_processus, r_nf1$unites$variance_estimation,
+                        is.nan(c(r_nf1$unites$variance_processus, r_nf1$unites$variance_estimation)), r_nf1$unites$cv_capitaux_fenetre,
+                        is.finite(r_nf1$unites$valeur))),
+              list(list(motif = "montant_non_fini", identifiant = NA_character_), 0L, list(motif = "montant_non_fini", identifiant = NA_character_), 0L,
+                   list(NA, 9L, TRUE, 5L, NA_real_), list(NA, NA_real_, NA_real_, c(FALSE, FALSE), NA_real_, TRUE)))
+verifier_egal("composante cout_moyen : source S2 (D03g sous H sur EV1 de DO1, délai 0) : jugement_expert, D03g ; catalogue sans lectures de tardifs : approximation_numerique, sans code (S2 suit les colonnes lues)",
+              lapply(list(cat_t, cat_sans), function(k) {
+                r <- cm_b2(b_87, declarations = canoniser_plan(plan_87(list(evenements = 0)))$donnees, catalogue = k)
+                list(r$unites$capital_moyen, r$unites$statut_resultat, r$unites$hypotheses_defaut) }),
+              list(list(100000, "jugement_expert", "D03g"), list(100000, "approximation_numerique", "")))
+# (C.15, 12) aucun paramètre par défaut : une entrée absente en appel direct est une erreur
+# interne (refus plan_incomplet de valider_plan() au rang 4b, #259) ; probabilite_reconnaissance_iad
+# n'est pas lue (Q4 (a)) : une valeur quelconque est sans effet
+exiges_cm <- c("taux_sans_suite", "structure_familiale", "age_limite_enfant_majoration", "liens_conjoint_majoration",
+               "survenances_cout", "date_deces", "taux_evolution_capitaux")
+sans_cm <- function(plan, nom) { plan$postes$deces$tardifs$cout_moyen$parametres[[nom]] <- NULL; plan }
+interne_cm <- function(expr) tryCatch({ expr; "aucune erreur" }, error = function(e) startsWith(conditionMessage(e), "erreur interne de provie"))
+verifier_egal("(C.15, 12) paramètre absent (chacun des sept ; delai_reglement_jours sous « règlement » ; taux_chargement_psap) : erreur interne ; probabilite_reconnaissance_iad = \"x\" : sortie identical()",
+              list(vapply(exiges_cm, function(nm) isTRUE(interne_cm(cm_b2(b2_base_capital(), sans_cm(cm_plan(p), nm)))), NA),
+                   interne_cm(cm_b2(b2_base_capital(), { q <- cm_plan(p, "cout_moyen_capital_reglement"); q$revalorisation$capital_deces$taux_futur <- 0.024; q })),
+                   interne_cm(cm_b2(b2_base_capital(), { q <- cm_plan(p); q$frais$deces$tardifs <- NULL; q })),
+                   identical(cm_b2(b2_base_capital(), cm_plan(p, probabilite_reconnaissance_iad = "x")), cm_b2(b2_base_capital()))),
+              list(stats::setNames(rep(TRUE, 7L), exiges_cm), TRUE, TRUE, TRUE))
+verifier_egal("composante_engagement() : méthode hors des deux branches, composante non déclarée, date_deces hors liste ou non chaîne (1 : jamais une branche choisie par sa position) : erreurs internes",
+              list(interne_cm(cm_b2(b2_base_capital(), cm_plan(p, "capital_dossier"))),
+                   interne_cm(cm_b2(b2_base_capital(), cm_plan(p, date_deces = "debut_periode"))),
+                   interne_cm(cm_b2(b2_base_capital(), cm_plan(p, date_deces = 1))),
+                   interne_cm(ns$composante_engagement(b2_vue(b2_base_capital(), A), { q <- p; q$postes$deces$tardifs <- NULL; q },
+                                                       tb, cat_t, "deces", TARD, "cout_moyen", u_b2, pop_b2))),
+              list(TRUE, TRUE, TRUE, TRUE))
+# (C.15, 3 et 4) statique : une seule lecture du capital et une seule revalorisation
+appelants_cm <- function(f) {
+  Filter(function(n) is.function(ns[[n]]) && f %in% all.names(body(ns[[n]])), sort(ls(ns, all.names = TRUE), method = "radix"))
+}
+verifier_egal("(C.15, 3 et 4) .reconstituer_capital() appelée par .capital_dossiers() seule ; .capital_dossiers() par capital_deces_dossier() et .cout_moyen_capital() ; .cout_moyen_capital() lit facteur_revalorisation() et duree_annees(), ni capital_deces_dossier() ni .reconstituer_capital(), ni fonction du module triangle ; composante_engagement() appelle .cout_moyen_capital()",
+              list(appelants_cm(".reconstituer_capital"), appelants_cm(".capital_dossiers"),
+                   c("facteur_revalorisation", "duree_annees", "capital_deces_dossier", ".reconstituer_capital", "reconstituer_triangles",
+                     "chain_ladder", "diagnostiquer_triangle") %in% all.names(body(ns$.cout_moyen_capital)),
+                   appelants_cm(".cout_moyen_capital")),
+              list(".capital_dossiers", c(".cout_moyen_capital", "capital_deces_dossier"),
+                   c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE), "composante_engagement"))

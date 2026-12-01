@@ -37,6 +37,8 @@ EXCLUSIONS_FICHE <- c("versions/provie", "versions/r", "plateforme", "empreintes
 # Clés d'alignement des lignes (invariant (d) de l'ADR 0010, point 7).
 CLES_PROVISIONS <- c("garantie", "referentiel", "poste", "segmentation", "segment")
 CLES_DOSSIERS <- c("garantie", "referentiel", "poste", "id_dossier")
+# Clés du champ survenances (spécification de B3b, § D.10 et § D.13 ; ADR 0013, point 15).
+CLES_SURVENANCES <- c("garantie", "referentiel", "poste", "segmentation", "segment", "survenance")
 
 chemin_couple <- function(i) {
   file.path(COUPLES_REFERENCE$donnees[i], COUPLES_REFERENCE$plan[i], COUPLES_REFERENCE$arrete[i])
@@ -45,7 +47,10 @@ chemin_couple <- function(i) {
 # --- Plans de référence (ADR 0011, point 12) ---------------------------------------------------
 
 # Plans `recommandees` et `alternatives` de la base construite (spécification de B2, § 7.8.2,
-# forme exacte ; `tables` : b2_tables(), indexées par usage).
+# forme exacte ; `tables` : b2_tables(), indexées par usage) ; poste des tardifs déclaré par
+# b2_avec_tardifs(), cout_moyen_capital ou cout_moyen_capital_reglement, et libellé
+# `non_determine` de la segmentation nature_contrat (M904 ; spécification de B3b, § D.13, Q21) ;
+# triangles restitués (`postes`, § D.16, #260).
 b2_plan_reference <- function(nom, arrete, tables) {
   stopifnot(nom %in% c("recommandees", "alternatives"))
   alt <- nom == "alternatives"
@@ -56,10 +61,10 @@ b2_plan_reference <- function(nom, arrete, tables) {
   if (alt) p1$delai_reglement_jours <- 30L
   rv <- list(taux_par_annee = c(`2024` = 0.03, `2025` = 0.024), prorata = "simple")
   if (alt) { rv$taux_futur <- 0.024; rv$duree_sans_depot_annees <- 10L }
-  list(
+  b2_avec_tardifs(list(
     version_plan = 1L, arrete = arrete,
     perimetre = list(garanties = "deces", referentiels = "comptes_sociaux",
-                     segmentations = list(nature_contrat = list(regle = "nature_contrat"))),
+                     segmentations = list(nature_contrat = list(regle = "nature_contrat", segment_non_determine = "non_determine"))),
     tables = list(
       mortalite_tarif = list(identifiant = "mortalite_fictive_b2", empreinte = tables$mortalite_tarif$origine$empreinte,
                              statut = "fictive", hors_axes = "refus"),
@@ -85,7 +90,8 @@ b2_plan_reference <- function(nom, arrete, tables) {
     donnees = list(seuils = list(
       d02c_age_min = list(assures_sinistre = 16, assures_affiliation = 16, famille = 0),
       d02c_age_max = list(assures_sinistre = 75, assures_affiliation = 70, famille = 110))),
-    restitution = list(echeanciers = "tous", triangles = "aucun"), liens = list(), graine = 1L)
+    restitution = list(echeanciers = "tous", triangles = "postes"), liens = list(), graine = 1L),
+    if (alt) "cout_moyen_capital_reglement" else "cout_moyen_capital")
 }
 
 # Tables d'un couple, indexées par usage (forme des plans de référence).
@@ -171,7 +177,7 @@ visa_requis <- function(ecarts) {
 comparer_couple <- function(resultat, octets_resultat, octets_fiche) {
   lire <- asNamespace("provie")$lire_liste
   e1 <- comparer_feuilles(liste_resultat(resultat), lire(octets_resultat),
-                          tables = list(provisions = CLES_PROVISIONS, dossiers = CLES_DOSSIERS))
+                          tables = list(provisions = CLES_PROVISIONS, dossiers = CLES_DOSSIERS, survenances = CLES_SURVENANCES))
   e2 <- comparer_feuilles(liste_fiche(resultat$fiche), lire(octets_fiche), exclusions = EXCLUSIONS_FICHE)
   if (nrow(e2) > 0L) e2$chemin <- paste0("fiche/", e2$chemin)
   e <- rbind(e1, e2)
@@ -193,22 +199,25 @@ totaux_resultat <- function(resultat) {
 # méthode recommandée ou alternative du catalogue (témoins exclus) d'une garantie au moins
 # déclarée par un couple, les couples dont une cellule de niveau `calcul`, `calcule`, de
 # montant non nul porte cette méthode seule (pour un poste à champs, la méthode du champ seule,
-# « champ:méthode », cellule d'un segment qui ne contient que ce champ). Rend un data.frame
-# (garantie, poste, methode, couples : noms joints par « , », vide si aucun).
+# « champ:méthode », cellule d'un segment qui ne contient que ce champ ; pour un poste combiné, le
+# jeton « composante:méthode » parmi ceux de la méthode de la cellule, ADR 0013, conséquences ;
+# spécification de B3b, § D.13). Rend un data.frame (garantie, poste, methode, couples : noms
+# joints par « , », vide si aucun).
 couverture_methodes <- function(resultats) {
   cat_g <- catalogue_garanties()
   garanties <- unique(unlist(lapply(resultats, function(r) unique(r$provisions$garantie))))
   lignes <- list()
   for (i in which(cat_g$postes$code_garantie %in% garanties)) {
     l <- cat_g$postes[i, ]
-    m <- asNamespace("provie")$methodes_poste(l$methodes, l$poste, "methodes")
+    m <- asNamespace("provie")$methodes_poste(l$methodes, l$poste, "methodes", l$composantes)
     jetons <- ifelse(nzchar(m$champ), paste0(m$champ, ":", m$methode), m$methode)
+    combine <- nzchar(l$composantes)
     for (j in jetons) {
       couples <- names(resultats)[vapply(resultats, function(r) {
         p <- r$provisions
         c1 <- p[p$garantie == l$code_garantie & p$poste == l$poste & p$niveau == "calcul" & p$statut_calcul == "calcule" &
                   !is.na(p$montant) & p$montant != 0, , drop = FALSE]
-        any(c1$methode == j)
+        if (combine) any(vapply(strsplit(c1$methode, ";", fixed = TRUE), function(x) j %in% x, NA)) else any(c1$methode == j)
       }, NA)]
       lignes[[length(lignes) + 1L]] <- data.frame(garantie = l$code_garantie, poste = l$poste, methode = j,
                                                   couples = paste(couples, collapse = ","), stringsAsFactors = FALSE)

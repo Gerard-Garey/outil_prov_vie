@@ -332,3 +332,13 @@ Critère du jugement d'expert de M358 et forme de la marque (M725) inchangés : 
   - L'annonce relative à B6 (second référentiel) est inchangée.
 
 **Effet sur les résultats** : aucun (annotation ; B3 ne régénère rien). **Contrat partagé touché** : aucun. Issues : #246, #247, #248 ; PR #245. Décisions : M735, M876, M878, M894, M899, M900, M904.
+
+## Annotation du 1er décembre 2026 — points 4, 15, 16 et 22 : régénération du rang 4c de B3b, effet constaté sur les totaux, délai du workflow (#259, #260)
+
+*Rédigée par `architect` (fiche de base) le 1er décembre 2026, branche `claude/tardifs-capital-deces` (PR brouillon #257, tête `1686bba`), à la fin de branche, sous le mandat M987. Sources : spécification de B3b, § D.13 à § D.15 ; commits `27c61e4`, `2c49669`, `1686bba`. Le texte ci-dessus n'est pas réécrit.*
+
+- **(a) Point 22, annonce de l'effet sur les totaux** (§ D.14, § D.19). L'annonce, lue B3b par l'annotation du 30 novembre 2026, est **confirmée par la mesure** : le total `deces` augmente sur quatre couples (J2 et J4 0 → 183 296,82 ; V1 1 653 405,32 → 1 697 128,54 ; V2 1 203 438,56 → 1 253 441,80), passe à `arrete` sur C2 et C4 (`poste_arrete:tardifs`), reste inchangé sur J1, J3, C1 et C3. Visa du mainteneur : **M984**. Régénération d'un seul run sur un seul commit : `1686bba`, candidat du run 46534651433 (tentative 1) calculé sur `71ba8ed`, son unique parent (*vérifié* : `provenance.txt`, `git log -1 --format=%P`). La seconde régénération (rang 5b, champ `triangles`, visa d'`actuary`) reste à faire.
+- **(b) Points 4 et 15.** Représentation `provie-resultat-2` (règle des matrices) : ADR 0010, annotation du 1er décembre 2026. Couverture par composante : `cout_moyen:cout_moyen_capital_reglement` non couverte, en échec attendu avec renvoi à **#262** (Q20 (a), M974).
+- **(c) Point 16, délai du job.** Le point 16 ne fixe pas de délai ; le job « Candidat de références » avait `timeout-minutes: 30`. Le premier run du rang 4c (46529463092) a été annulé à 30 minutes pendant la batterie unitaire (environ 44 minutes sur la CI depuis le rang 4b) ; **`2c49669`** porte le délai à **90 minutes**, comme les jobs R de `ci.yml`. Commit `repo:` **hors du périmètre fermé** de B3b, **à valider par le mainteneur**.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #259, #260, #262 ; décisions M900, M974, M980, M984, M987.

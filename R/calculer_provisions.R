@@ -16,19 +16,25 @@
 # Table des étapes (ADR 0010, point 4 ; spécification de B2, § 7.7) : calculer_provisions() la
 # suit dans l'ordre, par une séquence d'appels explicite (aucun appel dynamique). Ordre entre
 # familles fixé par `actuary` (§ 7.7) : aucun lien croisé en B2, `engagement` avant
-# `risque_en_cours`.
+# `risque_en_cours`. Poste combiné (ADR 0013, point 9 ; spécification de B3b, § D.12) : trois
+# lignes après `risque_en_cours`, une par appel de composante et une pour la combinaison.
 ETAPES <- data.frame(
-  etape = c("plan", "tables", "vue", "declarations", "arrets", "engagement", "risque_en_cours", "segments",
-            "agregats", "enjeu", "fiche", "empreinte_resultat", "empreinte_code"),
-  module = c("plan", "tables", "donnees", "calculer_provisions", "garanties", "engagement", "risque_en_cours",
-             "donnees", "calculer_provisions", "calculer_provisions", "plan", "rapport", "rapport"),
+  etape = c("plan", "tables", "vue", "declarations", "arrets", "engagement", "risque_en_cours", "composante_triangle",
+            "composante_engagement", "combinaison", "segments", "agregats", "enjeu", "fiche", "empreinte_resultat",
+            "empreinte_code"),
+  module = c("plan", "tables", "donnees", "calculer_provisions", "garanties", "engagement", "risque_en_cours", "triangle",
+             "engagement", "calculer_provisions", "donnees", "calculer_provisions", "calculer_provisions", "plan",
+             "rapport", "rapport"),
   fonction = c("canoniser_plan", "resoudre_tables", "vue_a_date", ".controler_declarations", "postes_a_arreter",
-               "calculer_engagement", "calculer_risque_en_cours", "segments_vue", ".agreger", ".enjeu_par_poste",
-               "construire_fiche", "empreinte_resultat", "empreinte_code"),
+               "calculer_engagement", "calculer_risque_en_cours", "composante_triangle", "composante_engagement",
+               ".combiner_produit", "segments_vue", ".agreger", ".enjeu_par_poste", "construire_fiche",
+               "empreinte_resultat", "empreinte_code"),
   condition = c("toujours", "toujours", "toujours",
                 "toujours ; refus declaration_manquante si declarations_requises n'est pas vide",
                 "toujours", "chaque poste de la famille engagement au p\u00e9rim\u00e8tre",
                 "chaque poste de la famille risque_en_cours au p\u00e9rim\u00e8tre",
+                "chaque poste combin\u00e9 au p\u00e9rim\u00e8tre", "chaque poste combin\u00e9 au p\u00e9rim\u00e8tre",
+                "chaque poste combin\u00e9 au p\u00e9rim\u00e8tre",
                 "toujours (vide sans segmentation d\u00e9clar\u00e9e)", "toujours", "toujours", "toujours", "toujours",
                 "toujours"),
   stringsAsFactors = FALSE)
@@ -48,19 +54,38 @@ POSTE_TOTAL <- "total"
 # Usages de tables lus par chaque poste (fiche$parametres_retenus$postes$usages_tables et
 # tables exigées) : série TME par les trois postes du capital décès en comptes sociaux
 # (indicateurs R132_3_1 de P1 et P2, A132_1 de P3, spécification de B2, § 3.5) ; table de
-# mortalité du tarif par P3 individuel sous une méthode prospective (§ 2.3). `methodes` vide :
-# toute méthode du champ.
+# mortalité du tarif par P3 individuel sous une méthode prospective (§ 2.3) ; série TME par le
+# poste des tardifs (indicateur R132_3_1 de sa composante cout_moyen, spécification de B3b,
+# § C.12 et § D.12). `methodes` vide : toute méthode du champ.
 .USAGES_POSTES <- data.frame(
-  garantie = c("deces", "deces", "deces", "deces"),
+  garantie = c("deces", "deces", "deces", "deces", "deces"),
   poste = c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces",
-            "provision_mathematique_temporaire_deces"),
-  champ = c("", "", "", "individuel"),
-  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree"),
-  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif"),
+            "provision_mathematique_temporaire_deces", "tardifs"),
+  champ = c("", "", "", "individuel", ""),
+  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree", ""),
+  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif", "serie_tme"),
   stringsAsFactors = FALSE)
 # Colonnes des paramètres retenus fixées en (4) (spécification de B2, § 2.8 : « celles des cinq
 # autres sont fixées en (4) ») pour les deux qui n'ont pas de source dans le bilan en B2.
 .COLONNES_PLAFONDS <- c("regle", "garantie", "poste", "valeur")
+# Colonnes du champ `survenances` de l'objet retourné (ADR 0013, point 15 ; M945 ; spécification
+# de B3b, § D.10), dans cet ordre : colonnes génériques de l'orchestration, puis colonnes de
+# chaque composante, préfixées par « <composante>_ » (Q-surv, M979) : nombre (§ D.4, point 2),
+# cout_moyen (§ C.12, 12 colonnes par unité et 6 de diagnostic). Étendue par la branche qui
+# ajoute une composante.
+COLONNES_SURVENANCES <- c(
+  "garantie", "referentiel", "poste", "segmentation", "segment", "survenance", "debut", "fin", "methode", "montant",
+  "statut_resultat", "ecart_type", "ecart_type_processus", "ecart_type_estimation", "motif_ecart_type",
+  "nombre_valeur", "nombre_statut_resultat", "nombre_variance_processus", "nombre_variance_estimation",
+  "nombre_motif_variance", "nombre_diagonale", "nombre_ultime", "nombre_retiree",
+  "cout_moyen_valeur", "cout_moyen_capital_moyen", "cout_moyen_facteur_revalorisation", "cout_moyen_facteur_issue",
+  "cout_moyen_facteur_frais", "cout_moyen_date_deces_conventionnelle", "cout_moyen_dossiers_fenetre",
+  "cout_moyen_variance_processus", "cout_moyen_variance_estimation", "cout_moyen_motif_variance",
+  "cout_moyen_statut_resultat", "cout_moyen_hypotheses_defaut", "cout_moyen_capitaux_reconstitues_fenetre",
+  "cout_moyen_part_sans_suite_observee", "cout_moyen_cv_capitaux_fenetre", "cout_moyen_capital_max_fenetre",
+  "cout_moyen_exclus_engagement_fenetre", "cout_moyen_dossiers_iad_fenetre")
+# Colonnes génériques du champ `survenances` (les 15 premières de COLONNES_SURVENANCES).
+.COLONNES_SURVENANCES_GENERIQUES <- COLONNES_SURVENANCES[seq_len(15L)]
 .COLONNES_COLONNES_ECRASEES <- c("table", "colonne")
 
 # --- Point d'entrée --------------------------------------------------------------
@@ -73,14 +98,17 @@ POSTE_TOTAL <- "total"
 # contrôlées ; vue à l'arrêté et bilan ; refus declaration_manquante si une déclaration est
 # requise ; postes arrêtés par le bilan (postes_arretes des lignes de refus_tables) ; postes de
 # la famille engagement, puis risque_en_cours (une ligne de portée ligne n'arrête que les postes
-# dont une unité la lit : postes_arretes complété par .postes_arretes_ligne(), #72) ; segments ;
+# dont une unité la lit : postes_arretes complété par .postes_arretes_ligne(), #72) ; postes
+# combinés (composantes et règle de combinaison, ADR 0013) ; segments ;
 # poste dont une cellule de segment n'est pas finie arrêté entier (montant_non_fini, #190) ;
 # cellules par segment et totaux ; enjeu par poste ; fiche ; empreintes du résultat et du code. Refus d'appel (refus_provie) :
 # ceux du plan, des tables, de la vue et declaration_manquante ; un poste arrêté ne refuse rien
 # (cellule `arrete`, ADR 0010, point 11). Rend un objet resultat_provie (CHAMPS_RESULTAT de
-# `rapport`) : provisions et dossiers triés par leurs clés, échéanciers selon
-# plan$restitution$echeanciers (NULL pour `aucun`), triangles et passage NULL en B2,
-# indicateurs, bilan du module donnees complété, fiche de calcul.
+# `rapport`) : provisions et dossiers triés par leurs clés, survenances (unités des postes
+# combinés, ADR 0013, point 15), échéanciers selon
+# plan$restitution$echeanciers (NULL pour `aucun`), triangles selon plan$restitution$triangles
+# (NULL pour `aucun` ; triangles lus par les postes combinés pour `postes`, .triangles_restitues()),
+# passage NULL, indicateurs, bilan du module donnees complété, fiche de calcul.
 calculer_provisions <- function(donnees, plan, tables = list(), provenance = NULL) {
   catalogue <- catalogue_garanties()
   # plan
@@ -105,10 +133,31 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
     sorties[i] <- list(calculer_risque_en_cours(vue, cp, rt$tables, catalogue, postes_plan$garantie[i],
                                                 postes_plan$poste[i]))
   }
+  # composante_triangle, composante_engagement, combinaison : postes combinés (ADR 0013, points 5
+  # à 9), règle de combinaison du catalogue ; triangles et motifs lus par chaque poste gardés pour
+  # la restitution (`lus`, rang 5a), poste arrêté compris
+  lus <- vector("list", nrow(postes_plan))
+  for (i in which(postes_plan$famille == "combinaison")) {
+    pp <- postes_plan[i, , drop = FALSE]
+    comp <- .composantes_combinees(catalogue, pp)
+    sorties[i] <- list(switch(attr(comp, "regle"),
+      produit = {
+        s1 <- composante_triangle(vue, cp, rt$tables, catalogue, pp$garantie, pp$poste, comp$nom[1L])
+        lus[i] <- list(.triangles_lus(cp, pp, comp$nom[1L], s1))
+        demande <- .unites_demandees(s1, arrets, pp)
+        s2 <- if (is.null(demande)) NULL else
+          composante_engagement(vue, cp, rt$tables, catalogue, pp$garantie, pp$poste, comp$nom[2L], demande, s1$population)
+        .combiner_produit(cp, catalogue, arrets, pp, comp, s1, s2)
+      },
+      stop("erreur interne de provie : r\u00e8gle de combinaison ", attr(comp, "regle"), " sans branche", call. = FALSE)))
+  }
   # garde : chaque poste a la sortie de sa famille (#244)
   .controler_sorties_familles(postes_plan, sorties)
   # segments
-  segments <- segments_vue(vue, cp$perimetre$segmentations, postes_plan[c("garantie", "famille", "unite")])
+  # unités lignes de la vue seules (ADR 0013, point 12) : les unités `survenances` ont leurs
+  # segments dans la sortie de leur poste
+  pv <- postes_plan[postes_plan$unite %in% c("dossiers", "contrats"), c("garantie", "famille", "unite"), drop = FALSE]
+  segments <- segments_vue(vue, cp$perimetre$segmentations, pv)
   # agregats : poste dont une cellule de segment n'est pas finie arrêté entier (#190), puis cellules
   sorties <- .arreter_segments_non_finis(postes_plan, sorties, segments, names(cp$perimetre$segmentations))
   provisions <- .agreger(postes_plan, sorties, segments, names(cp$perimetre$segmentations), cp, catalogue)
@@ -127,15 +176,18 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   rownames(dossiers) <- NULL
   indicateurs <- do.call(rbind, c(list(.indicateurs_vides_cp()), lapply(sorties, function(s) s$indicateurs)))
   rownames(indicateurs) <- NULL
+  survenances <- .survenances_restituees(sorties)
   # fiche
   identifiants <- vapply(rt$tables, function(t) t$identifiant, "", USE.NAMES = FALSE)
   tables_fiche <- stats::setNames(rt$tables, identifiants)[!duplicated(identifiants)]
-  fiche <- construire_fiche(cp, donnees, .parametres_retenus(postes_plan, sorties, rt, bilan, cp), tables_fiche, provenance)
+  fiche <- construire_fiche(cp, donnees, .parametres_retenus(postes_plan, sorties, rt, bilan, cp, catalogue), tables_fiche,
+                            provenance)
   resultat <- structure(list(
     provisions = provisions,
     dossiers = dossiers,
+    survenances = survenances,
     echeanciers = .echeanciers_restitues(sorties, cp$restitution$echeanciers),
-    triangles = NULL,
+    triangles = .triangles_restitues(lus, cp$restitution$triangles),
     passage = NULL,
     indicateurs = indicateurs,
     donnees = bilan,
@@ -299,29 +351,40 @@ print.resultat_provie <- function(x, ...) {
 
 # Unités de calcul d'une sortie de famille, du type `unite` déclaré par le catalogue (colonne
 # `unite` de postes.csv, spécification de B2, § 4.1 et § 6.4, point 1, erratum v1.0.26) :
-# data.frame (id_dossier, id_contrat, champ, montant, statut_resultat), une ligne par ligne de
-# l'élément de même nom de la sortie ; `dossiers` : id_contrat lu dans les segments ;
-# `contrats` : id_dossier NA. Un élément absent de la sortie ou un type hors de la liste du
-# catalogue est une erreur de programmation (le catalogue est validé à la lecture).
+# data.frame (id_dossier, id_contrat, champ, montant, statut_resultat, segment_maille,
+# survenance), une ligne par ligne de l'élément de même nom de la sortie ; `dossiers` :
+# id_contrat lu dans les segments ; `contrats` : id_dossier NA ; `survenances` (ADR 0013,
+# point 11) : id_dossier et id_contrat NA, champ "", clé (segment de la maille, période de
+# survenance), attribut `segments` (élément `segments` de la sortie, lu par .segment_unites()) ;
+# segment_maille et survenance NA pour les deux autres types. Un élément absent de la sortie ou un
+# type hors de la liste du catalogue est une erreur de programmation (le catalogue est validé à
+# la lecture).
 .unites <- function(sortie, unite, segments) {
   x <- sortie[[unite]]
   if (is.null(x)) {
     stop("erreur interne de provie : sortie sans \u00e9l\u00e9ment ", unite, " (unit\u00e9 du poste)", call. = FALSE)
   }
+  sans_cle <- rep(NA_character_, nrow(x))
   switch(unite,
     dossiers = {
       lignes_d <- segments[!is.na(segments$id_dossier), , drop = FALSE]
       data.frame(id_dossier = x$id_dossier, id_contrat = lignes_d$id_contrat[match(x$id_dossier, lignes_d$id_dossier)],
                  champ = rep("", nrow(x)), montant = x$montant, statut_resultat = x$statut_resultat,
-                 stringsAsFactors = FALSE)
+                 segment_maille = sans_cle, survenance = sans_cle, stringsAsFactors = FALSE)
     },
-    contrats = data.frame(id_dossier = rep(NA_character_, nrow(x)), id_contrat = x$id_contrat, champ = x$champ,
-                          montant = x$montant, statut_resultat = x$statut_resultat, stringsAsFactors = FALSE),
+    contrats = data.frame(id_dossier = sans_cle, id_contrat = x$id_contrat, champ = x$champ,
+                          montant = x$montant, statut_resultat = x$statut_resultat, segment_maille = sans_cle,
+                          survenance = sans_cle, stringsAsFactors = FALSE),
+    survenances = structure(data.frame(id_dossier = sans_cle, id_contrat = sans_cle, champ = rep("", nrow(x)),
+                                       montant = x$montant, statut_resultat = x$statut_resultat, segment_maille = x$segment,
+                                       survenance = x$survenance, stringsAsFactors = FALSE),
+                            segments = sortie$segments),
     stop("erreur interne de provie : type d'unit\u00e9 inconnu (", unite, ")", call. = FALSE))
 }
 
 # Segment de chaque unité pour la segmentation `nom` : dossier par id_dossier, contrat par
-# id_contrat (lignes de contrat des segments, id_dossier NA). Un segment indéterminé d'une
+# id_contrat (lignes de contrat des segments, id_dossier NA), unité `survenances` par sa clé
+# (segment de la maille, survenance) dans l'attribut `segments` de .unites(). Un segment indéterminé d'une
 # unité valorisée est une erreur de programmation : unité absente des segments (la population
 # des segments est la réunion sur les familles qui valorisent le type d'unité, segments_vue()),
 # ou clé NA d'une règle sans segment désigné (les postes de B2 lisent sa clé : un refus l'aurait
@@ -332,6 +395,15 @@ print.resultat_provie <- function(x, ...) {
   sc <- s[is.na(s$id_dossier), , drop = FALSE]
   res <- ifelse(is.na(unites$id_dossier), sc$segment[match(unites$id_contrat, sc$id_contrat)],
                 sd$segment[match(unites$id_dossier, sd$id_dossier)])
+  # unités `survenances` : segment lu dans l'attribut `segments` de .unites() (règle U2, écrite
+  # dans `triangle` seule ; ADR 0013, point 12)
+  sv <- !is.na(unites$survenance)
+  if (any(sv)) {
+    ss <- attr(unites, "segments")
+    ss <- ss[ss$segmentation == nom, , drop = FALSE]
+    res[sv] <- ss$segment[match(paste(unites$segment_maille[sv], unites$survenance[sv], sep = "\r"),
+                                paste(ss$segment_maille, ss$survenance, sep = "\r"))]
+  }
   if (anyNA(res)) {
     stop("erreur interne de provie : segment ind\u00e9termin\u00e9 d'une unit\u00e9 valoris\u00e9e (segmentation ", nom, ")",
          call. = FALSE)
@@ -438,7 +510,8 @@ print.resultat_provie <- function(x, ...) {
     # programmation :
     #   (i) exclusivité : la sortie ne porte aucune ligne sous un autre type d'unité du catalogue
     #       que celui du poste (élément absent toléré) ;
-    #   (iii) aucune unité en double (dossier ; contrat et champ) : chaque unité valorisée est
+    #   (iii) aucune unité en double (dossier ; contrat et champ ; segment de la maille et
+    #       survenance, ADR 0013, point 11) : chaque unité valorisée est
     #       restituée une fois par segmentation ;
     #   (ii) identité du montant : la somme commune des montants des unités (somme_montants())
     #       est identique, sans tolérance, au montant de la cellule `ensemble` rendue par la
@@ -456,7 +529,7 @@ print.resultat_provie <- function(x, ...) {
                " dans la sortie du poste ", postes_plan$poste[i], " d'unit\u00e9 ", postes_plan$unite[i], call. = FALSE)
         }
       }
-      if (anyDuplicated(paste(u$id_dossier, u$id_contrat, u$champ, sep = "\r"))) {
+      if (anyDuplicated(paste(u$id_dossier, u$id_contrat, u$champ, u$segment_maille, u$survenance, sep = "\r"))) {
         stop("erreur interne de provie : unit\u00e9 en double dans la sortie du poste ", postes_plan$poste[i],
              call. = FALSE)
       }
@@ -556,6 +629,293 @@ print.resultat_provie <- function(x, ...) {
   res
 }
 
+# --- Postes combinés (ADR 0013, points 5 à 11 ; spécification de B3b, § D.5 à § D.10) ---
+
+.echeanciers_vides_cp <- function() {
+  data.frame(cle = character(0), referentiel = character(0), poste = character(0),
+             date = structure(numeric(0), class = "Date"), etat = character(0), type_flux = character(0),
+             flux = numeric(0), probabilite = numeric(0), actualisation = numeric(0), valeur_actuelle = numeric(0),
+             stringsAsFactors = FALSE)
+}
+
+# Champ `survenances` vide (COLONNES_SURVENANCES, dans l'ordre), colonnes typées : génériques,
+# puis celles des composantes (types de leurs sorties, § D.4 et § C.12) ; une ligne indexée par
+# NA y donne les valeurs manquantes typées d'une composante non demandée.
+.survenances_vides <- function() {
+  ch <- character(0)
+  nu <- numeric(0)
+  en <- integer(0)
+  da <- structure(numeric(0), class = "Date")
+  data.frame(garantie = ch, referentiel = ch, poste = ch, segmentation = ch, segment = ch, survenance = ch, debut = da,
+             fin = da, methode = ch, montant = nu, statut_resultat = ch, ecart_type = nu, ecart_type_processus = nu,
+             ecart_type_estimation = nu, motif_ecart_type = ch,
+             nombre_valeur = nu, nombre_statut_resultat = ch, nombre_variance_processus = nu,
+             nombre_variance_estimation = nu, nombre_motif_variance = ch, nombre_diagonale = en, nombre_ultime = nu,
+             nombre_retiree = logical(0),
+             cout_moyen_valeur = nu, cout_moyen_capital_moyen = nu, cout_moyen_facteur_revalorisation = nu,
+             cout_moyen_facteur_issue = nu, cout_moyen_facteur_frais = nu, cout_moyen_date_deces_conventionnelle = da,
+             cout_moyen_dossiers_fenetre = en, cout_moyen_variance_processus = nu, cout_moyen_variance_estimation = nu,
+             cout_moyen_motif_variance = ch, cout_moyen_statut_resultat = ch, cout_moyen_hypotheses_defaut = ch,
+             cout_moyen_capitaux_reconstitues_fenetre = en, cout_moyen_part_sans_suite_observee = nu,
+             cout_moyen_cv_capitaux_fenetre = nu, cout_moyen_capital_max_fenetre = nu,
+             cout_moyen_exclus_engagement_fenetre = en, cout_moyen_dossiers_iad_fenetre = en,
+             stringsAsFactors = FALSE)[COLONNES_SURVENANCES]
+}
+
+# Composantes du poste combiné `pp` (ligne de .postes_plan(), famille `combinaison`) : colonne
+# `composantes` du catalogue (« nom:famille », validée à la lecture du catalogue), découpée par
+# composantes_catalogue() de `garanties`, data.frame (nom, famille), attribut `regle` (colonne `regle_combinaison`), lu par le switch() à branches
+# explicites de calculer_provisions() (ADR 0013, point 5 ; ADR 0010, point 16) ; règle `produit`
+# en B3b : deux composantes, un nombre de la famille `triangle` puis un coût de la famille
+# `engagement` (toute autre forme est une erreur interne).
+.composantes_combinees <- function(catalogue, pp) {
+  ligne <- catalogue$postes[catalogue$postes$code_garantie == pp$garantie & catalogue$postes$poste == pp$poste, ,
+                            drop = FALSE]
+  comp <- composantes_catalogue(ligne$composantes, ligne$poste)
+  if (identical(ligne$regle_combinaison, "produit") && !identical(comp$famille, c("triangle", "engagement"))) {
+    stop("erreur interne de provie : r\u00e8gle produit : composantes de familles triangle puis engagement attendues",
+         call. = FALSE)
+  }
+  structure(comp, regle = ligne$regle_combinaison)
+}
+
+# Unités demandées à la composante de coût sous la règle `produit` (ADR 0013, point 6 ;
+# spécification de B3b, § D.5, point 1, (3)) : NULL si le poste est arrêté par le bilan ou par la
+# composante nombre `s1`, ou si aucune unité n'a N̂ != 0 (la composante n'est pas appelée) ;
+# sinon les unités de `s1` (segment, survenance, debut, fin) et a_valoriser = N̂ != 0.
+.unites_demandees <- function(s1, arrets, pp) {
+  motif_bilan <- arrets$postes$motif_arret[arrets$postes$garantie == pp$garantie & arrets$postes$poste == pp$poste]
+  if (length(motif_bilan) == 1L && !is.na(motif_bilan)) return(NULL)
+  if (!identical(s1$arret, NA)) return(NULL)
+  nz <- s1$unites$valeur != 0
+  if (!any(nz)) return(NULL)
+  data.frame(s1$unites[c("segment", "survenance", "debut", "fin")], a_valoriser = nz, stringsAsFactors = FALSE)
+}
+
+# Règle `produit` (ADR 0013, points 5 à 8 ; spécification de B3b, § D.5 à § D.10), sur les
+# sorties `s1` de composante_triangle() et `s2` de composante_engagement() (NULL si elle n'est
+# pas appelée, .unites_demandees()), appelées par calculer_provisions(). Ordre des arrêts : (1)
+# bilan (motif de postes_a_arreter(), identifiant NA) ; (2) composante nombre (appelée même sous
+# l'arrêt du bilan, Q19 : motif et identifiant rendus) ; (3) composante de coût ; (4)
+# combinaison : montant d'une unité = N̂ x coût, une multiplication, 0 exactement si N̂ = 0 (le
+# coût n'est pas lu, zéro exact, point 6) ; total = somme_montants() des unités ; en dernier,
+# montant_non_fini (produit ou somme non fini, sans identifiant). Statut d'une unité : `exact`
+# si N̂ = 0, sinon statut_le_plus_faible() de N̂, du coût et d'approximation_numerique ;
+# cellule : statut le plus faible des unités, méthode « <composante>:<méthode> » joints par
+# « ; », statut de méthode `recommandee` si chaque composante l'est, `alternative` sinon,
+# nombre_dossiers 0 (Q16). Écart-type par unité (§ D.6) : N̂ != 0, ecart_type = sqrt(v² (P + E)
+# + N̂ s²_proc + (N̂² + E) s²_est), parts sqrt(v² P + N̂ s²_proc) et sqrt(v² E + (N̂² + E) s²_est) ;
+# N̂ = 0, 0 si P = E = 0 ; sinon NA, motif (premier applicable) : motif de l'écart-type de N̂,
+# variance du coût non définie, cout_non_demande, montant_non_fini ; un écart-type non déterminé
+# n'arrête jamais le poste (M905). Cellule arrêtée : forme de B2 (montant, nombre et statut NA,
+# aucune unité ni ligne de `survenances`, aucun indicateur). Attribut `refus_ligne` : réunion des
+# expositions des composantes calculées (§ D.8). Indicateurs : ceux de la composante de coût.
+# Rend la sortie du poste, de la forme d'une sortie de famille (ADR 0013, point 9), avec les
+# éléments `survenances` (champ du § D.10) et `segments` (de `s1`, lu par .segment_unites()).
+.combiner_produit <- function(cp, catalogue, arrets, pp, comp, s1, s2) {
+  g <- pp$garantie
+  p <- pp$poste
+  decl <- cp$postes[[g]][[p]]
+  m <- vapply(comp$nom, function(k) decl[[k]]$methode, "", USE.NAMES = FALSE)
+  methode <- paste(paste0(comp$nom, ":", m), collapse = ";")
+  st <- vapply(seq_len(nrow(comp)), function(h) statut_methode_catalogue(catalogue, g, p, comp$nom[h], m[h]), "")
+  statut_methode <- if (all(st == "recommandee")) "recommandee" else "alternative"
+  sortie <- function(montant, nombre, statut_resultat, motif, identifiant, expose, survenances, segments, indicateurs) {
+    cel <- data.frame(garantie = g, referentiel = pp$referentiel, poste = p, famille = pp$famille, provision = pp$provision,
+                      segmentation = "ensemble", segment = "ensemble", niveau = "calcul", montant = as.double(montant),
+                      nombre_dossiers = as.integer(nombre), methode = methode, statut_methode = statut_methode,
+                      statut_resultat = statut_resultat, statut_calcul = if (is.na(motif)) "calcule" else "arrete",
+                      motif_arret = motif, stringsAsFactors = FALSE)[COLONNES_CELLULES]
+    attr(cel, "identifiant_arret") <- identifiant
+    if (length(expose)) attr(cel, "refus_ligne") <- expose
+    list(cellules = cel, dossiers = .dossiers_vides_cp(), echeanciers = .echeanciers_vides_cp(), indicateurs = indicateurs,
+         survenances = survenances, segments = segments)
+  }
+  arreter <- function(motif, identifiant, expose) {
+    sortie(NA_real_, NA_integer_, NA_character_, motif, identifiant, expose, .survenances_vides(),
+           data.frame(segment_maille = character(0), survenance = character(0), segmentation = character(0),
+                      segment = character(0), stringsAsFactors = FALSE), .indicateurs_vides_cp())
+  }
+  # (1) bilan, (2) composante nombre (appelée sous l'arrêt du bilan, Q19)
+  motif_bilan <- arrets$postes$motif_arret[arrets$postes$garantie == g & arrets$postes$poste == p]
+  if (length(motif_bilan) == 1L && !is.na(motif_bilan)) return(arreter(motif_bilan, NA_character_, s1$refus_ligne))
+  if (!identical(s1$arret, NA)) return(arreter(s1$arret$motif, s1$arret$identifiant, s1$refus_ligne))
+  u1 <- s1$unites
+  n <- nrow(u1)
+  nz <- u1$valeur != 0
+  if (any(nz) != !is.null(s2)) {
+    stop("erreur interne de provie : r\u00e8gle produit : composante de co\u00fbt appel\u00e9e ssi une unit\u00e9 a un nombre non nul",
+         call. = FALSE)
+  }
+  # (3) composante de coût, appelée sur les seules unités à N̂ != 0 (zéro exact, point 6)
+  expose <- sort(unique(c(s1$refus_ligne, s2$refus_ligne)))
+  if (!is.null(s2) && !identical(s2$arret, NA)) return(arreter(s2$arret$motif, s2$arret$identifiant, expose))
+  u2 <- if (is.null(s2)) NULL else s2$unites
+  j <- if (is.null(u2)) rep(NA_integer_, n) else
+    match(paste(u1$segment, u1$survenance, sep = "\r"), paste(u2$segment, u2$survenance, sep = "\r"))
+  if (anyNA(j[nz]) || (!is.null(u2) && (nrow(u2) != sum(nz) || anyNA(match(seq_len(nrow(u2)), j))))) {
+    stop("erreur interne de provie : r\u00e8gle produit : unit\u00e9s du co\u00fbt diff\u00e9rentes des unit\u00e9s demand\u00e9es",
+         call. = FALSE)
+  }
+  # (4) combinaison : montant et statut par unité
+  montant <- rep(0, n)
+  montant[nz] <- u1$valeur[nz] * u2$valeur[j[nz]]
+  statut <- rep("exact", n)
+  for (i in which(nz)) statut[i] <- statut_le_plus_faible(c(u1$statut_resultat[i], u2$statut_resultat[j[i]],
+                                                            "approximation_numerique"))
+  # écart-type par unité (§ D.6)
+  et <- etp <- ete <- rep(NA_real_, n)
+  motif_et <- rep(NA_character_, n)
+  for (i in seq_len(n)) {
+    P <- u1$variance_processus[i]
+    E <- u1$variance_estimation[i]
+    N <- u1$valeur[i]
+    if (!is.na(u1$motif_variance[i])) {
+      motif_et[i] <- u1$motif_variance[i]
+    } else if (!nz[i]) {
+      if (P == 0 && E == 0) {
+        et[i] <- 0
+        etp[i] <- 0
+        ete[i] <- 0
+      } else {
+        motif_et[i] <- "cout_non_demande"
+      }
+    } else if (!is.na(u2$motif_variance[j[i]])) {
+      motif_et[i] <- u2$motif_variance[j[i]]
+    } else {
+      v <- u2$valeur[j[i]]
+      s2p <- u2$variance_processus[j[i]]
+      s2e <- u2$variance_estimation[j[i]]
+      processus <- v^2 * P + N * s2p
+      estimation <- v^2 * E + (N^2 + E) * s2e
+      total <- v^2 * (P + E) + N * s2p + (N^2 + E) * s2e
+      if (all(is.finite(c(processus, estimation, total)))) {
+        et[i] <- sqrt(total)
+        etp[i] <- sqrt(processus)
+        ete[i] <- sqrt(estimation)
+      } else {
+        motif_et[i] <- "montant_non_fini"
+      }
+    }
+  }
+  # en dernier, montant_non_fini (§ D.7, (iii))
+  somme <- somme_montants(montant)
+  if (!all(is.finite(montant)) || somme$non_fini) return(arreter(.MOTIF_MONTANT_NON_FINI, NA_character_, expose))
+  # champ `survenances` : colonnes génériques, puis colonnes de chaque composante préfixées
+  sv <- .survenances_vides()[rep(NA_integer_, n), , drop = FALSE]
+  sv$garantie <- rep(g, n)
+  sv$referentiel <- rep(pp$referentiel, n)
+  sv$poste <- rep(p, n)
+  sv$segmentation <- rep(if (length(s1$triangles)) s1$triangles[[1L]]$segmentation else "ensemble", n)
+  sv$segment <- u1$segment
+  sv$survenance <- u1$survenance
+  sv$debut <- u1$debut
+  sv$fin <- u1$fin
+  sv$methode <- rep(methode, n)
+  sv$montant <- montant
+  sv$statut_resultat <- statut
+  sv$ecart_type <- et
+  sv$ecart_type_processus <- etp
+  sv$ecart_type_estimation <- ete
+  sv$motif_ecart_type <- motif_et
+  remplir <- function(sv, u, nom, lignes, sources) {
+    for (col in setdiff(names(u), c("segment", "survenance", "debut", "fin"))) {
+      cible <- paste0(nom, "_", col)
+      if (!(cible %in% names(sv))) {
+        stop("erreur interne de provie : colonne ", cible, " absente de COLONNES_SURVENANCES", call. = FALSE)
+      }
+      sv[[cible]][lignes] <- u[[col]][sources]
+    }
+    sv
+  }
+  sv <- remplir(sv, u1, comp$nom[1L], seq_len(n), seq_len(n))
+  if (!is.null(u2)) sv <- remplir(sv, u2, comp$nom[2L], which(nz), j[nz])
+  rownames(sv) <- NULL
+  sortie(somme$montant, 0L, statut_le_plus_faible(statut), NA_character_, NA_character_, expose, sv, s1$segments,
+         if (is.null(s2)) .indicateurs_vides_cp() else s2$indicateurs)
+}
+
+# Triangles et motifs lus par la composante `composante` (famille triangle) du poste combiné `pp`
+# (ligne de .postes_plan()), sortie `s1` de composante_triangle() (spécification de B3b, § D.4,
+# point 2) : list(triangles, motifs) tels quels, avec la garantie, la segmentation (maille de la
+# déclaration, ou "ensemble") et la grandeur de la méthode (METHODES_TRIANGLE), qui préfixent les
+# lignes de `motifs` à la restitution (§ D.16).
+.triangles_lus <- function(cp, pp, composante, s1) {
+  decl <- cp$postes[[pp$garantie]][[pp$poste]][[composante]]
+  list(garantie = pp$garantie, segmentation = decl$parametres$maille,
+       grandeur = METHODES_TRIANGLE$grandeur[METHODES_TRIANGLE$code == decl$methode],
+       triangles = s1$triangles, motifs = s1$motifs)
+}
+
+# Champ `triangles` de l'objet retourné (ADR 0010, point 6 ; spécification de B3b, § D.16 ; M948,
+# M942) selon plan$restitution$triangles : NULL pour `aucun` ; pour `postes`, list(triangles,
+# motifs) des éléments `lus` (.triangles_lus(), un par poste combiné et référentiel, NULL pour
+# les autres postes ; poste arrêté compris, sous l'arrêt du bilan aussi, Q19) : `triangles`, les
+# objets rendus par composante_triangle() (diagnostics et méthodes compris), réunis sous leur clé
+# « garantie/segmentation/segment/grandeur », en tri radix des clés ; `motifs`, garantie,
+# segmentation et grandeur, puis les colonnes de `motifs` de la reconstitution, par bloc
+# (garantie, segmentation, grandeur) en tri radix, l'ordre des lignes d'un bloc conservé (sa
+# première ligne est le motif publié, § D.7). Une même clé, ou un même bloc, lus par deux
+# référentiels portent des objets identiques ; sinon, erreur interne. Erreur interne aussi si les
+# colonnes (noms, ordre) ou les types d'un `motifs` lu diffèrent de motifs_vides_triangle().
+# Aucun calcul.
+.triangles_restitues <- function(lus, restitution) {
+  if (identical(restitution, "aucun")) return(NULL)
+  if (!identical(restitution, "postes")) {
+    stop("erreur interne de provie : restitution des triangles ", restitution, " sans branche", call. = FALSE)
+  }
+  interne <- function(cle) {
+    stop("erreur interne de provie : restitution des triangles : ", cle,
+         " lu deux fois (postes ou r\u00e9f\u00e9rentiels) avec des objets diff\u00e9rents", call. = FALSE)
+  }
+  triangles <- stats::setNames(list(), character(0))
+  blocs <- stats::setNames(list(), character(0))
+  for (l in lus) {
+    if (is.null(l)) next
+    for (k in names(l$triangles)) {
+      if (k %in% names(triangles)) {
+        if (!identical(triangles[[k]], l$triangles[[k]])) interne(k)
+      } else {
+        triangles[k] <- list(l$triangles[[k]])
+      }
+    }
+    if (!identical(names(l$motifs), COLONNES_MOTIFS_TRIANGLE) ||
+        !identical(lapply(l$motifs, class), lapply(motifs_vides_triangle(), class))) {
+      stop("erreur interne de provie : restitution des triangles : colonnes ou types de `motifs` hors de ",
+           "COLONNES_MOTIFS_TRIANGLE", call. = FALSE)
+    }
+    n <- nrow(l$motifs)
+    m <- data.frame(garantie = rep(l$garantie, n), segmentation = rep(l$segmentation, n), grandeur = rep(l$grandeur, n),
+                    l$motifs, stringsAsFactors = FALSE)
+    b <- paste(l$garantie, l$segmentation, l$grandeur, sep = "/")
+    if (b %in% names(blocs)) {
+      if (!identical(blocs[[b]], m)) interne(b)
+    } else {
+      blocs[b] <- list(m)
+    }
+  }
+  # modèle : les trois colonnes de préfixe, puis motifs_vides_triangle() (module triangle, seule
+  # définition des colonnes et des types du § A.5) ; rbind() ne fixe pas les colonnes d'après un
+  # argument sans ligne, d'où la garde sur les noms et les types de chaque `motifs` lu
+  vide <- data.frame(garantie = character(0), segmentation = character(0), grandeur = character(0),
+                     motifs_vides_triangle(), stringsAsFactors = FALSE)
+  motifs <- do.call(rbind, c(list(vide), unname(blocs[order(names(blocs), method = "radix")])))
+  rownames(motifs) <- NULL
+  list(triangles = triangles[order(names(triangles), method = "radix")], motifs = motifs)
+}
+
+# Champ `survenances` de l'objet retourné (ADR 0013, point 15 ; spécification de B3b, § D.10) :
+# réunion des éléments `survenances` des sorties (postes combinés calculés ; aucune ligne d'un
+# poste arrêté), COLONNES_SURVENANCES, triée par garantie, référentiel, poste, segmentation,
+# segment, survenance (tri radix) ; zéro ligne, mêmes colonnes, sans poste combiné.
+.survenances_restituees <- function(sorties) {
+  s <- do.call(rbind, c(list(.survenances_vides()), lapply(sorties, function(x) x$survenances)))
+  s <- s[order(s$garantie, s$referentiel, s$poste, s$segmentation, s$segment, s$survenance, method = "radix"),
+         COLONNES_SURVENANCES, drop = FALSE]
+  rownames(s) <- NULL
+  s
+}
+
 # postes_arretes des lignes de portée ligne de refus_tables (spécification `donnees` v1.9,
 # § 9.2, erratum 1.9.4, (iii) ; erratum du projet de dictionnaire 1.6, § 11.5, #72, #175) :
 # postes arrêtés par la règle (iii) (postes_a_arreter()) et postes exposés à la ligne (attribut
@@ -591,6 +951,9 @@ print.resultat_provie <- function(x, ...) {
 #     l'exclusion écarte la ligne entière ;
 #   - `conserver` (et toute autre action) : postes de la famille de la rangée (toute famille
 #     pour `ensemble`) qui lisent la table de la rangée et, quand elle est renseignée, sa colonne.
+# Un poste combiné est de la famille de la rangée si l'une de ses composantes l'est et lit la
+# table (et la colonne, selon l'action) : seconde dérivation colonnes_lues_famille() (ADR 0013,
+# point 23).
 .enjeu_par_poste <- function(enjeu, postes_plan, catalogue, refus_tables) {
   if (nrow(enjeu) == 0L) return(enjeu)
   pp <- unique(postes_plan[c("garantie", "poste", "famille")])
@@ -610,12 +973,18 @@ print.resultat_provie <- function(x, ...) {
       lit <- if (identical(enjeu$action[i], "refus")) {
         paste(pp$garantie[j], pp$poste[j], sep = "/") %in% arretes
       } else {
-        # colonnes lues par le poste (colonnes_lues(), seule dérivation, #112), à la colonne près :
-        # sans les parties de ligne (`parties` vide), règle de l'enjeu inchangée
-        lues <- colonnes_lues(catalogue, pp$garantie[j], pp$poste[j], enjeu$table[i], list())
+        # colonnes lues par le poste (colonnes_lues(), seule dérivation, #112), à la colonne près,
+        # pour la famille `ensemble` ; pour une autre famille, colonnes lues par ses lecteurs de
+        # cette famille (le poste, ou ses composantes de la famille pour un poste combiné :
+        # colonnes_lues_famille(), ADR 0013, points 21 et 23) ; sans les parties de ligne
+        # (`parties` vide), règle de l'enjeu inchangée
+        lues <- if (identical(enjeu$famille[i], "ensemble")) {
+          colonnes_lues(catalogue, pp$garantie[j], pp$poste[j], enjeu$table[i], list())
+        } else {
+          colonnes_lues_famille(catalogue, pp$garantie[j], pp$poste[j], enjeu$famille[i], enjeu$table[i], list())
+        }
         regle_table <- identical(enjeu$action[i], "exclure")
-        enjeu$famille[i] %in% c(pp$famille[j], "ensemble") && length(lues) > 0L &&
-          (regle_table || is.na(enjeu$colonne[i]) || enjeu$colonne[i] %in% lues)
+        length(lues) > 0L && (regle_table || is.na(enjeu$colonne[i]) || enjeu$colonne[i] %in% lues)
       }
       if (lit) {
         idx <- c(idx, i)
@@ -653,7 +1022,8 @@ print.resultat_provie <- function(x, ...) {
 #   postes : une ligne par poste du plan (garantie, referentiel, poste, famille, methode,
 #     statut_methode de la cellule `ensemble` ; parametres : texte canonique de
 #     list(declaration = déclaration du poste au plan, identifiant_arret = plus petit dossier ou
-#     contrat en cause d'un arrêt né de la famille, NULL sinon) ; usages_tables : identifiants
+#     contrat en cause d'un arrêt né de la famille, NULL sinon), complétée pour un poste combiné
+#     de regle_combinaison et composantes (colonnes du catalogue, spécification de B3b, § D.12) ; usages_tables : identifiants
 #     des tables lues, triés, joints par « ; »), puis une ligne `total` par garantie et
 #     référentiel (famille, méthode et statut NA ; parametres : texte canonique de
 #     list(postes = postes sommés)) ;
@@ -662,7 +1032,7 @@ print.resultat_provie <- function(x, ...) {
 #   plafonds : aucun plafond appliqué en B2 (regle, garantie, poste, valeur) ;
 #   colonnes_ecrasees : aucune en B2 (table, colonne) ;
 #   tables_absentes : tables facultatives absentes (table).
-.parametres_retenus <- function(postes_plan, sorties, rt, bilan, cp) {
+.parametres_retenus <- function(postes_plan, sorties, rt, bilan, cp, catalogue) {
   ident <- stats::setNames(rt$parametres$identifiant, rt$parametres$usage)
   lignes <- lapply(seq_len(nrow(postes_plan)), function(i) {
     cel <- sorties[[i]]$cellules
@@ -670,10 +1040,17 @@ print.resultat_provie <- function(x, ...) {
     p <- postes_plan$poste[i]
     id_arret <- attr(cel, "identifiant_arret")
     usages <- .usages_poste(cp, g, p)
+    parametres <- list(declaration = cp$postes[[g]][[p]],
+                       identifiant_arret = if (is.null(id_arret) || is.na(id_arret)) NULL else id_arret)
+    if (postes_plan$famille[i] == "combinaison") {
+      # poste combiné (ADR 0013, point 9 ; spécification de B3b, § D.12) : règle de combinaison et
+      # composantes avec leur famille, colonnes du catalogue
+      ligne <- catalogue$postes[catalogue$postes$code_garantie == g & catalogue$postes$poste == p, , drop = FALSE]
+      parametres <- c(parametres, list(regle_combinaison = ligne$regle_combinaison, composantes = ligne$composantes))
+    }
     data.frame(garantie = g, referentiel = postes_plan$referentiel[i], poste = p, famille = postes_plan$famille[i],
                methode = cel$methode, statut_methode = cel$statut_methode,
-               parametres = .texte_liste(list(declaration = cp$postes[[g]][[p]],
-                                              identifiant_arret = if (is.null(id_arret) || is.na(id_arret)) NULL else id_arret)),
+               parametres = .texte_liste(parametres),
                usages_tables = paste(sort(unique(unname(ident[usages])), method = "radix"), collapse = ";"),
                stringsAsFactors = FALSE)
   })

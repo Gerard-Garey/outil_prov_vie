@@ -12,8 +12,10 @@ verifier_chemin <- function(nom, expr, motif, chemin) {
 }
 
 # Plan minimal de B2 (spécification de B2, § 7.5) ; empreintes de forme valide (aucune table
-# n'est lue par le module plan). Les valeurs familiales sont des valeurs de test.
-plan_min <- function() list(
+# n'est lue par le module plan). Les valeurs familiales sont des valeurs de test. Poste des
+# tardifs déclaré par b2_avec_tardifs() (tests/b2_bases.R, spécification de B3b, § D.13).
+source(file.path(racine, "tests", "b2_bases.R"))
+plan_min <- function() b2_avec_tardifs(list(
   version_plan = 1L, arrete = as.Date("2025-12-31"),
   perimetre = list(garanties = "deces", referentiels = "comptes_sociaux", segmentations = list()),
   tables = list(
@@ -43,7 +45,7 @@ plan_min <- function() list(
       individuel = list(methode = "prospective_prime_pure",
                         parametres = list(pas = "an", paiement_capital = "fin_pas", plancher = "par_contrat")),
       collectif = list(methode = "prorata_cotisation", parametres = list())))),
-  donnees = list(), restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L)
+  donnees = list(), restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L))
 
 # Altère le plan minimal : `f` reçoit le plan et le rend modifié.
 alt <- function(f) f(plan_min())
@@ -78,8 +80,10 @@ verifier("prospective_prime_declaree admise", inherits(valider_plan(avec(plan_mi
                                                                          "prospective_prime_declaree")), "plan_calcul"))
 verifier("segmentations des quatre règles admises en B2 (contrat, nature_contrat, ligne_activite avec correspondance couvrant le périmètre, annee_survenance) : admises (critère 1.4, erratum v1.0.12)",
          inherits(valider_plan(avec(plan_min(), c("perimetre", "segmentations"),
-                                    list(lob = list(regle = "ligne_activite", correspondance = list(deces = "32")),
-                                         par_contrat = list(regle = "contrat"), nc = list(regle = "nature_contrat"),
+                                    list(lob = list(regle = "ligne_activite", correspondance = list(deces = "32"),
+                                                    segment_non_determine = "nd"),
+                                         par_contrat = list(regle = "contrat", segment_non_determine = "nd"),
+                                         nc = list(regle = "nature_contrat", segment_non_determine = "nd"),
                                          an = list(regle = "annee_survenance")))), "plan_calcul"))
 # C89-1 (#89, erratum v1.0.26, M849 ; avant : plan_invalide, « règle de segmentation reportée
 # après B2 ») : les quatre règles admises avec leur entrée segment_non_determine, canonisée
@@ -221,11 +225,27 @@ for (regle in c("adherent", "secteur_activite", "college", "gestionnaire")) {
              "perimetre$segmentations$s1$segment_non_determine")
   }
 }
-for (regle in c("contrat", "nature_contrat", "annee_survenance")) {
-  invalide(paste0("C89-1 : segment_non_determine déclaré pour la règle ", regle, " (entrée inconnue)"),
-           avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = regle, segment_non_determine = "nd"))),
-           "perimetre$segmentations$s1$segment_non_determine")
+# C256 (#256 ; spécification de B2, § 2.2 et critère (1.4), erratum v1.0.32, M952, M953) : un
+# libellé de correspondance d'une segmentation ligne_activite passe par le validateur de
+# segment_non_determine. Vide ou blanc : plan_invalide qui nomme le chemin, message « chaîne non
+# blanche attendue » pour les blancs ; aucun retrait des blancs (" prev" admis). Avant (mesuré sur
+# bf4d7d3) : "  ", "\t" et "\n" admis par .v_chaine()
+p_la <- function(lib) avec(plan_min(), c("perimetre", "segmentations"),
+                           list(la = list(regle = "ligne_activite", correspondance = list(deces = lib), segment_non_determine = "nd")))
+CHEMIN_LA <- "perimetre$segmentations$la$correspondance$deces"
+for (lib in c("  ", "\t", "\n")) {
+  r <- refus_de(valider_plan(p_la(lib)))
+  verifier_egal(paste0("C256 : correspondance ", deparse(lib), " d'une segmentation ligne_activite : plan_invalide, chemin de la garantie, chaîne non blanche attendue"),
+                if (is.null(r)) NULL else list(r$motif, r$attendu, grepl("cha\u00eene non blanche attendue", conditionMessage(r), fixed = TRUE)),
+                list("plan_invalide", CHEMIN_LA, TRUE))
 }
+invalide("C256 : correspondance \"\" d'une segmentation ligne_activite (refus inchangé)", p_la(""), CHEMIN_LA)
+verifier("C256 : correspondance \"prev\" et \" prev\" admises, libellé gardé sans retrait des blancs",
+         identical(lapply(c("prev", " prev"), function(lib) valider_plan(p_la(lib))$perimetre$segmentations$la$correspondance$deces),
+                   list("prev", " prev")))
+invalide("C89-1 : segment_non_determine déclaré pour la règle annee_survenance (entrée inconnue)",
+         avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = "annee_survenance", segment_non_determine = "nd"))),
+         "perimetre$segmentations$s1$segment_non_determine")
 invalide("règle de segmentation hors du schéma", avec(plan_min(), c("perimetre", "segmentations"), list(s1 = list(regle = "inconnue"))),
          "perimetre$segmentations$s1$regle")
 r <- refus_de(valider_plan(avec(plan_min(), c("perimetre", "referentiels"), c("comptes_sociaux", "solvabilite_2"))))
@@ -365,7 +385,7 @@ verifier_egal("restitution$echeanciers : ensemble trié (radix), mêmes octets q
 verifier_egal("restitution$echeanciers canonique", canoniser_plan(avec(plan_min(), c("restitution", "echeanciers"),
                                                                        c("DO2", "DO10", "DO1")))$restitution$echeanciers,
               c("DO1", "DO10", "DO2"))
-pf <- plan_min(); pf$frais$deces <- pf$frais$deces[c(3L, 1L, 2L)]
+pf <- plan_min(); pf$frais$deces <- pf$frais$deces[c(4L, 3L, 1L, 2L)]
 verifier_egal("frais : postes permutés, mêmes octets", ecrire_plan(pf), o)
 verifier_egal("frais : postes triés comme dans postes", names(canoniser_plan(pf)$frais$deces), names(cp$postes$deces))
 oq <- ecrire_plan(avec(pf, c("restitution", "echeanciers"), c("DO2", "DO1")))
@@ -418,9 +438,9 @@ verifier_egal("fiche : une empreinte par table de la base, dans l'ordre du dicti
 verifier("fiche : empreintes MD5", all(grepl("^[0-9a-f]{32}$", unlist(fiche$empreintes$donnees))))
 verifier_egal("fiche : empreintes des tables reçues, triées par identifiant", fiche$empreintes$tables,
               list(mortalite_fictive_b2 = strrep("a", 32), tme_fictive_b2 = strrep("b", 32)))
-verifier("fiche : provenance reprise ; résultat et code non remplis (issue 4) ; représentation canonique",
+verifier("fiche : provenance reprise ; résultat et code non remplis (issue 4) ; représentation canonique (provie-resultat-2, relevée au rang 4b de B3b, M949)",
          identical(fiche$empreintes$fichiers, provenance) && is.na(fiche$empreintes$resultat) && is.na(fiche$empreintes$code) &&
-           identical(fiche$empreintes$representation, "provie-resultat-1"))
+           identical(fiche$empreintes$representation, "provie-resultat-2"))
 verifier("fiche : versions de R, de provie, du dictionnaire",
          identical(fiche$versions$r, paste(R.version$major, R.version$minor, sep = ".")) &&
            identical(fiche$versions$provie, as.character(utils::packageVersion("provie"))) &&
@@ -628,7 +648,8 @@ msg192 <- function(motif, poste, tables, admis) {
   paste0("plan : donnees$hypotheses : ", motif, " (comptes_sociaux, ", poste,
          ") : poste inconnu du catalogue ou qui ne lit aucune table du motif (", tables, ") ; postes admis : ", admis)
 }
-admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames"
+# postes qui lisent affiliations et evenements : P1, P2 et, depuis #259, tardifs (composante cout_moyen)
+admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardifs"
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -655,9 +676,10 @@ verifier_egal("C192-3 D05 déclarée pour P3 (qui ne lit pas evenements) : plan_
 # vaut pour toute ligne de `hypotheses`, signalement compris
 r <- refus_de(valider_plan(plan192(list(list(motif = "D13", referentiel = "comptes_sociaux", poste = "xx",
                                               valeur = "signalement")))))
-verifier_egal("C192-3 signalement de D13 déclaré pour un poste inconnu (xx) : plan_invalide, les trois postes de B2 admis",
+verifier_egal("C192-3 signalement de D13 déclaré pour un poste inconnu (xx) : plan_invalide, les trois postes de B2 et tardifs admis (ordre du catalogue)",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
-              list("plan_invalide", msg192("D13", "xx", "sinistres", paste0(admis_p1p2, ", provision_mathematique_temporaire_deces"))))
+              list("plan_invalide", msg192("D13", "xx", "sinistres", paste0("tous, sinistres_declares_non_regles, capitaux_non_reclames, ",
+                                                                          "provision_mathematique_temporaire_deces, tardifs"))))
 # contre-témoins (acceptés avant comme après) : tous ; D03c pour P2 (engagement.R, D03c lue par
 # P2) ; D03h et D03f pour P1 (tables lues, colonnes non lues : R2, spécification de B2, § 6.2) ;
 # D03f, D03a et D03d pour P3
@@ -714,7 +736,7 @@ verifier_egal("C192-3 D03d déclarée pour P1 (qui ne lit pas assures) : plan_in
 # plan de B2) qui lit affiliations : admis pour D03c (affiliations), refusé pour D05 (evenements)
 cat192 <- catalogue_garanties()
 cat192$postes <- rbind(cat192$postes, transform(cat192$postes[1L, ], code_garantie = "arret", poste = "pt"))
-cat192$lectures <- rbind(cat192$lectures, data.frame(code_garantie = "arret", poste = "pt", table = "affiliations",
+cat192$lectures <- rbind(cat192$lectures, data.frame(code_garantie = "arret", poste = "pt", composante = "", table = "affiliations",
                                                      colonne = "salaire_reference", stringsAsFactors = FALSE))
 hy192 <- function(motif, valeur) data.frame(motif = motif, referentiel = "comptes_sociaux", poste = "pt", valeur = valeur,
                                             stringsAsFactors = FALSE)
@@ -727,6 +749,17 @@ r <- tryCatch({ ns$.v_postes_hypotheses(hy192("D05", "motif=refus;decompte=compt
 verifier_egal("C192-3 catalogue à deux garanties : D05 déclarée pour le poste pt, qui ne lit pas evenements : plan_invalide",
               r,
               list("plan_invalide", msg192("D05", "pt", "evenements", admis_p1p2)))
+
+section("plan : libellé de correspondance blanc refusé par calculer_provisions() (C256, #256)")
+
+# critère 3 de #256 (spécification de B2, § 2.2, erratum v1.0.32, M952) : C1 plus une
+# segmentation ligne_activite de libellé blanc : plan_invalide avant tout calcul. Avant (mesuré
+# sur bf4d7d3) : plan admis, segment "  " calculé
+e256 <- entrees_couple(match("C1", COUPLES_REFERENCE$couple))
+e256$plan$perimetre$segmentations$la <- list(regle = "ligne_activite", correspondance = list(deces = "  "))
+r <- refus_de(calculer_provisions(e256$base, e256$plan, e256$tables))
+verifier_egal("C256 : calculer_provisions() sur C1 avec la = ligne_activite, correspondance deces = \"  \" : plan_invalide, chemin de la garantie",
+              if (is.null(r)) NULL else list(r$motif, r$attendu), list("plan_invalide", CHEMIN_LA))
 
 section("plan : exports (critère 1.9)")
 
@@ -747,3 +780,122 @@ sortie <- utils::capture.output(res <- print(fiche))
 verifier("print(fiche) : décomptes, rend la fiche invisible", identical(res, fiche) && identical(sortie, utils::capture.output(cat(format(fiche), sep = "\n"))) &&
            startsWith(format(fiche)[1L], "fiche de calcul (version 1) : R "))
 verifier("format(plan relu non validé) : sans erreur", is.character(format(lire_plan(ns$ecrire_liste(list(graine = 1L))))))
+
+section("plan : poste des tardifs, schéma et refus (spécification de B3b, § C.2 et § D.3 ; M904, Q9, Q23, Q24 ; #259)")
+
+# Chaque refus est un témoin du rang 4b : à d19492a, postes$deces$tardifs est une entrée inconnue
+# du schéma (plan_invalide), et le plan de B2 sans le poste est valide.
+TARD <- c("postes", "deces", "tardifs")
+NB <- c(TARD, "nombre", "parametres")
+CM <- c(TARD, "cout_moyen", "parametres")
+chemin_de <- function(x) paste(x, collapse = "$")
+verifier("plan minimal avec le poste des tardifs : valide ; composantes canonisées dans l'ordre du catalogue (nombre, cout_moyen)",
+         inherits(valider_plan(plan_min()), "plan_calcul") && identical(names(canoniser_plan(plan_min())$postes$deces$tardifs),
+                                                                        c("nombre", "cout_moyen")))
+verifier_egal("listes fermées de plan égales à celles de triangle (périodes, têtes sans unité)",
+              list(ns$.PERIODES_TRIANGLE_PLAN, ns$.TETES_SANS_UNITE_PLAN), list(ns$.PERIODES_TRIANGLE, ns$.TETES_SANS_UNITE))
+# plan_incomplet (§ D.3, « Refus »)
+incomplet("tardifs : poste absent", sans(plan_min(), TARD), chemin_de(TARD))
+for (k in c("nombre", "cout_moyen")) incomplet(paste("tardifs : composante absente :", k), sans(plan_min(), c(TARD, k)), chemin_de(c(TARD, k)))
+for (k in c("periode", "maille", "queue", "tete_sans_unite")) {
+  incomplet(paste("tardifs, nombre : paramètre absent :", k), sans(plan_min(), c(NB, k)), chemin_de(c(NB, k)))
+}
+for (k in c("facteur", "ecart_type_estimation", "sigma")) {
+  incomplet(paste("tardifs, nombre : élément de la queue absent :", k), sans(plan_min(), c(NB, "queue", k)), chemin_de(c(NB, "queue", k)))
+}
+for (k in c("taux_sans_suite", "structure_familiale", "age_limite_enfant_majoration", "liens_conjoint_majoration",
+            "survenances_cout", "date_deces", "taux_evolution_capitaux")) {
+  incomplet(paste("tardifs, cout_moyen : paramètre absent :", k), sans(plan_min(), c(CM, k)), chemin_de(c(CM, k)))
+}
+p_regl <- avec(plan_min(), c(TARD, "cout_moyen", "methode"), "cout_moyen_capital_reglement")
+incomplet("tardifs, cout_moyen_capital_reglement : delai_reglement_jours absent", p_regl, chemin_de(c(CM, "delai_reglement_jours")))
+incomplet("tardifs, cout_moyen_capital_reglement : revalorisation$capital_deces$taux_futur absent",
+          avec(p_regl, c(CM, "delai_reglement_jours"), 30L), "revalorisation$capital_deces$taux_futur")
+verifier("tardifs, cout_moyen_capital_reglement avec delai_reglement_jours et taux_futur : valide ; delai_reglement_jours admis sous cout_moyen_capital",
+         inherits(valider_plan(avec(avec(p_regl, c(CM, "delai_reglement_jours"), 30L), c("revalorisation", "capital_deces", "taux_futur"), 0.03)),
+                  "plan_calcul") && inherits(valider_plan(avec(plan_min(), c(CM, "delai_reglement_jours"), 30L)), "plan_calcul"))
+incomplet("tardifs : frais du poste absents", sans(plan_min(), c("frais", "deces", "tardifs")), "frais$deces$tardifs")
+incomplet("tardifs : taux_chargement_psap absent", sans(plan_min(), c("frais", "deces", "tardifs", "comptes_sociaux", "taux_chargement_psap")),
+          "frais$deces$tardifs$comptes_sociaux$taux_chargement_psap")
+# plan_invalide : hors domaine (Q23 pour la queue)
+invalide("tardifs, nombre : période hors liste (semaine)", avec(plan_min(), c(NB, "periode"), "semaine"), chemin_de(c(NB, "periode")))
+invalide("tardifs, nombre : tete_sans_unite hors liste (garder)", avec(plan_min(), c(NB, "tete_sans_unite"), "garder"),
+         chemin_de(c(NB, "tete_sans_unite")))
+invalide("tardifs, nombre : facteur de queue < 1 (0,99 ; Q23)", avec(plan_min(), c(NB, "queue", "facteur"), 0.99), chemin_de(c(NB, "queue", "facteur")))
+invalide("tardifs, nombre : facteur de queue entier (1L, non double)", avec(plan_min(), c(NB, "queue", "facteur"), 1L),
+         chemin_de(c(NB, "queue", "facteur")))
+invalide("tardifs, nombre : écart-type d'estimation de la queue négatif", avec(plan_min(), c(NB, "queue", "ecart_type_estimation"), -0.1),
+         chemin_de(c(NB, "queue", "ecart_type_estimation")))
+r <- refus_de(valider_plan(avec(plan_min(), c(NB, "queue", "sigma"), -1)))
+verifier("tardifs, nombre : sigma négatif : plan_invalide, message qui décrit σ_ult et son unité (#253, point 1 ; Q23)",
+         !is.null(r) && r$motif == "plan_invalide" && identical(r$attendu, chemin_de(c(NB, "queue", "sigma"))) &&
+           grepl("Mack 1999, p. 364", conditionMessage(r), fixed = TRUE) &&
+           grepl("dimension d'un nombre de dossiers", conditionMessage(r), fixed = TRUE) &&
+           grepl("ecart_type_estimation, s_ult, sans dimension", conditionMessage(r), fixed = TRUE))
+invalide("tardifs, nombre : sigma infini", avec(plan_min(), c(NB, "queue", "sigma"), Inf), chemin_de(c(NB, "queue", "sigma")))
+invalide("tardifs, nombre : méthode hors des options de la composante (cout_moyen_capital)",
+         avec(plan_min(), c(TARD, "nombre", "methode"), "cout_moyen_capital"), chemin_de(c(TARD, "nombre", "methode")))
+invalide("tardifs, cout_moyen : survenances_cout 0", avec(plan_min(), c(CM, "survenances_cout"), 0L), chemin_de(c(CM, "survenances_cout")))
+invalide("tardifs, cout_moyen : date_deces hors liste (debut_periode)", avec(plan_min(), c(CM, "date_deces"), "debut_periode"),
+         chemin_de(c(CM, "date_deces")))
+invalide("tardifs, cout_moyen : taux_evolution_capitaux -1 (domaine ]-1 ; Inf[)", avec(plan_min(), c(CM, "taux_evolution_capitaux"), -1),
+         chemin_de(c(CM, "taux_evolution_capitaux")))
+invalide("tardifs, cout_moyen : taux_sans_suite 1,5", avec(plan_min(), c(CM, "taux_sans_suite"), 1.5), chemin_de(c(CM, "taux_sans_suite")))
+invalide("tardifs, cout_moyen : probabilite_reconnaissance_iad déclarée (entrée inconnue, Q4)",
+         avec(plan_min(), c(CM, "probabilite_reconnaissance_iad"), 1), chemin_de(c(CM, "probabilite_reconnaissance_iad")))
+r <- refus_de(valider_plan(avec(plan_min(), c(CM, "probabilite_reconnaissance_iad"), 1)))
+verifier("tardifs, cout_moyen : probabilite_reconnaissance_iad : message « entrée inconnue du schéma »",
+         !is.null(r) && grepl("inconnue du sch", conditionMessage(r), fixed = TRUE))
+# Q9 : paramètres de reconstitution égaux à ceux de P1
+for (x in list(list("structure_familiale", list(taux_conjoint = 0.5, nombre_enfants = 2)),
+               list("age_limite_enfant_majoration", 25L), list("liens_conjoint_majoration", "conjoint"))) {
+  invalide(paste0("tardifs, cout_moyen : ", x[[1L]], " différent de celui de P1 (Q9)"), avec(plan_min(), c(CM, x[[1L]]), x[[2L]]),
+           chemin_de(c(CM, x[[1L]])))
+}
+verifier("tardifs, cout_moyen : liens_conjoint_majoration de P1 dans un autre ordre : admis (égalité des valeurs canoniques)",
+         inherits(valider_plan(avec(plan_min(), c(CM, "liens_conjoint_majoration"), c("partenaire_pacs", "concubin", "conjoint"))),
+                  "plan_calcul"))
+# maille (M889 ; ADR 0013, point 13)
+seg_t <- function(p, segs, maille = "ensemble") avec(avec(p, c("perimetre", "segmentations"), segs), c(NB, "maille"), maille)
+invalide("tardifs, nombre : maille absente de perimetre$segmentations", seg_t(plan_min(), list(), "nc"), chemin_de(c(NB, "maille")))
+invalide("tardifs, nombre : maille de règle annee_survenance (M889)",
+         seg_t(plan_min(), list(an = list(regle = "annee_survenance")), "an"), chemin_de(c(NB, "maille")))
+verifier("tardifs, nombre : maille nature_contrat (sans segment_non_determine, M904) et maille adherent (avec son libellé) : admises",
+         inherits(valider_plan(seg_t(plan_min(), list(nc = list(regle = "nature_contrat")), "nc")), "plan_calcul") &&
+           inherits(valider_plan(seg_t(plan_min(), list(ad = list(regle = "adherent", segment_non_determine = "nd")), "ad")), "plan_calcul"))
+# M904 : segment_non_determine d'une règle sans libellé désigné, exigé ssi la segmentation n'est
+# pas la maille d'un poste d'unité survenances (à d19492a : entrée inconnue du schéma)
+for (regle in c("contrat", "nature_contrat")) {
+  incomplet(paste0("M904 : segmentation ", regle, " qui n'est pas la maille : segment_non_determine exigé"),
+            seg_t(plan_min(), list(s1 = list(regle = regle))), "perimetre$segmentations$s1$segment_non_determine")
+  invalide(paste0("M904 : segmentation ", regle, " maille des tardifs : segment_non_determine refusé (entrée inconnue)"),
+           seg_t(plan_min(), list(s1 = list(regle = regle, segment_non_determine = "nd")), "s1"),
+           "perimetre$segmentations$s1$segment_non_determine")
+}
+incomplet("M904 : segmentation ligne_activite qui n'est pas la maille : segment_non_determine exigé",
+          seg_t(plan_min(), list(s1 = list(regle = "ligne_activite", correspondance = list(deces = "32")))),
+          "perimetre$segmentations$s1$segment_non_determine")
+verifier("M904 : segmentation contrat qui n'est pas la maille, avec segment_non_determine : admise et canonisée (regle, segment_non_determine)",
+         identical(names(canoniser_plan(seg_t(plan_min(), list(s1 = list(segment_non_determine = "nd", regle = "contrat"))))$perimetre$segmentations$s1),
+                   c("regle", "segment_non_determine")))
+# Q24 (M884) : D05 sous H de clé decompte=non_compte, poste tardifs ou tous : plan_invalide ;
+# decompte=compte, ou poste P1 : admis
+d05 <- function(valeur, poste) plan192(hyp192("D05", valeur, poste))
+for (po in c("tardifs", "tous")) {
+  invalide(paste0("Q24 : D05 decompte=non_compte déclarée pour le poste ", po), d05("motif=sans_suite;decompte=non_compte", po),
+           "donnees$hypotheses")
+}
+verifier("Q24 : D05 decompte=compte pour tardifs, et decompte=non_compte pour P1 : admises",
+         inherits(valider_plan(d05("motif=sans_suite;decompte=compte", "tardifs")), "plan_calcul") &&
+           inherits(valider_plan(d05("motif=refus;decompte=non_compte", "sinistres_declares_non_regles")), "plan_calcul"))
+# restitution$triangles, liste fermée {aucun, postes} (spécification de B3b, § D.16, Q22, M976 ;
+# #260) : à c4724f5, « postes » refusé (aucun seul au rang 4b) ; hors liste (tous, plus haut),
+# vecteur de deux valeurs, non chaîne, NA : plan_invalide qui nomme le chemin
+verifier_egal("restitution$triangles : aucun et postes admis, canonisés tels quels (Q22)",
+              list(canoniser_plan(plan_min())$restitution$triangles,
+                   canoniser_plan(avec(plan_min(), c("restitution", "triangles"), "postes"))$restitution$triangles),
+              list("aucun", "postes"))
+invalide("restitution$triangles : deux valeurs (aucun, postes)", avec(plan_min(), c("restitution", "triangles"), c("aucun", "postes")),
+         "restitution$triangles")
+invalide("restitution$triangles : non chaîne (1L)", avec(plan_min(), c("restitution", "triangles"), 1L), "restitution$triangles")
+invalide("restitution$triangles : NA", avec(plan_min(), c("restitution", "triangles"), NA_character_), "restitution$triangles")

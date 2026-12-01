@@ -24,7 +24,7 @@ motif_de <- function(expr) {
 section("outils : constantes")
 verifier_egal("VERSION_FICHE", outils$VERSION_FICHE, 1L)
 verifier_egal("VERSION_DICTIONNAIRE_ATTENDUE", outils$VERSION_DICTIONNAIRE_ATTENDUE, "1.6")
-verifier_egal("REPRESENTATION_CANONIQUE", outils$REPRESENTATION_CANONIQUE, "provie-resultat-1")
+verifier_egal("REPRESENTATION_CANONIQUE (relevée au rang 4b de B3b, M949)", outils$REPRESENTATION_CANONIQUE, "provie-resultat-2")
 verifier_egal("VERSION_LISTE", outils$VERSION_LISTE, 1L)
 verifier("MOTIFS_REFUS : dix-neuf motifs distincts en minuscules et soulignés",
          length(outils$MOTIFS_REFUS) == 19L && !anyDuplicated(outils$MOTIFS_REFUS) &&
