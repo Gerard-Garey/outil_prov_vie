@@ -3153,9 +3153,9 @@ et_u <- function(r) {
   s <- r$survenances[r$survenances$nombre_valeur != 0, , drop = FALSE]
   list(s$survenance, s$ecart_type, s$ecart_type_processus, s$ecart_type_estimation, s$motif_ecart_type)
 }
-verifier_egal("§ D.14 : écart-type d'unité (§ D.6) : V1 2025 81 794,599863502619 (processus 74 907,479203238137, estimation 32 851,577226169044) ; V2 2024 75 877,525606922485 (67 661,548244597609 ; 34 341,138323782565) ; J2, J4 2024 : NA, hypothese_mack_contredite (1e-10)",
+verifier_egal("§ D.14 : écart-type d'unité (§ D.6) : V1 2025 81 794,599863502619 (processus 74 907,479203238137, estimation 32 851,577226169036) ; V2 2024 75 877,525606922485 (67 661,548244597609 ; 34 341,138323782565) ; J2, J4 2024 : NA, hypothese_mack_contredite (1e-10)",
               list(et_u(couples_175$V1), et_u(couples_175$V2), et_u(couples_175$J2), et_u(couples_175$J4)),
-              list(list("2025", 81794.599863502619, 74907.479203238137, 32851.577226169044, NA_character_),
+              list(list("2025", 81794.599863502619, 74907.479203238137, 32851.577226169036, NA_character_),
                    list("2024", 75877.525606922485, 67661.548244597609, 34341.138323782565, NA_character_),
                    list("2024", NA_real_, NA_real_, NA_real_, "hypothese_mack_contredite"),
                    list("2024", NA_real_, NA_real_, NA_real_, "hypothese_mack_contredite")), tolerance = 1e-10)
