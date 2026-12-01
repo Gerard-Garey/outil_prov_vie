@@ -211,7 +211,9 @@ rejouer_fiche <- function(donnees, fiche, tables = list()) {
   list(resultat = resultat, signalements = controle$signalements)
 }
 
-# Décomptes du résultat (aucune somme : une somme est une quantité de `rapport`).
+# Décomptes du résultat (aucune somme : une somme est une quantité de `rapport`) ; `survenances` :
+# nombre de lignes du champ, sans décompte par unité ; `triangles` : « non restitués » pour NULL
+# (plan$restitution$triangles = aucun), sinon nombres de triangles et de lignes de motifs (#268).
 format.resultat_provie <- function(x, ...) {
   p <- x$provisions
   n <- function(d) if (is.null(d)) 0L else nrow(d)
@@ -225,6 +227,10 @@ format.resultat_provie <- function(x, ...) {
     paste0("  dossiers : ", n(x$dossiers), " ligne(s) ; \u00e9ch\u00e9anciers : ",
            if (is.null(x$echeanciers)) "non restitu\u00e9s" else paste0(n(x$echeanciers), " ligne(s)"),
            " ; indicateurs : ", n(x$indicateurs), " ligne(s)"),
+    paste0("  survenances : ", n(x$survenances), " ligne(s)"),
+    paste0("  triangles : ",
+           if (is.null(x$triangles)) "non restitu\u00e9s" else
+             paste0(length(x$triangles$triangles), " triangle(s), ", n(x$triangles$motifs), " ligne(s) de motifs")),
     paste0("  empreinte du r\u00e9sultat : ", f$empreintes$resultat))
 }
 

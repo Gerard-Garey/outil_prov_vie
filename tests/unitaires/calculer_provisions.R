@@ -748,10 +748,10 @@ verifier_egal("rejeu : version de fiche différente (version_discordante) ; base
               list("version_discordante", "empreinte_discordante", "table_absente", "provie"))
 
 section("méthodes print et format (décomptes seuls)")
-verifier("format.resultat_provie() : quatre lignes de décomptes ; print() rend l'objet, invisible",
-         length(format(r_c1)) == 4L && local({ sortie <- utils::capture.output(v <- withVisible(print(r_c1)))
+verifier("format.resultat_provie() : six lignes de décomptes (dont survenances et triangles, #268) ; print() rend l'objet, invisible",
+         length(format(r_c1)) == 6L && local({ sortie <- utils::capture.output(v <- withVisible(print(r_c1)))
                                                identical(v$visible, FALSE) && identical(v$value, r_c1) &&
-                                                 length(sortie) == 4L }) &&
+                                                 length(sortie) == 6L }) &&
            grepl("13 cellule\\(s\\), dont 0", format(r_c1)[2L]))
 
 # --- Base construite construite-deces-02 : critères R.5 et R.7 (spécification de B2, § 7.8.4 et
@@ -3466,6 +3466,22 @@ verifier_egal("§ D.16, feuilles nouvelles des dix couples : clés, lignes de mo
                      function(n) list(c("triangles", "motifs"), "deces/ensemble/ensemble/nombres", 0L,
                                       c("garantie", "segmentation", "grandeur", "motif", "table", "colonne", "segment", "nombre",
                                         "identifiants"), n)))
+# (6) format() annonce les survenances et les triangles (#268) : « non restitués » sous `aucun`,
+# sinon nombres de triangles et de lignes de motifs ; survenances : nombre de lignes du champ (0 si
+# NULL) ; aucune somme ni décompte par unité. À b519acf, format() rend quatre lignes, sans
+# survenances ni triangles : ce test et celui des méthodes print et format échouent.
+ligne_de <- function(r, debut) grep(paste0("^  ", debut, " : "), format(r), value = TRUE)
+r_sans_surv <- unclass(couples_175$V1)
+r_sans_surv$survenances <- NULL
+r_sans_surv <- structure(r_sans_surv, class = class(couples_175$V1))
+verifier_egal("#268 : V1 sous `postes` : 10 lignes de survenances, 1 triangle, 0 ligne de motifs ; sous `aucun` : triangles non restitués, survenances inchangées ; survenances NULL : 0 ligne ; six lignes",
+              list(ligne_de(couples_175$V1, "survenances"), ligne_de(couples_175$V1, "triangles"),
+                   ligne_de(couples_aucun$V1, "survenances"), ligne_de(couples_aucun$V1, "triangles"),
+                   ligne_de(r_sans_surv, "survenances"), length(format(couples_175$V1)), length(format(couples_aucun$V1)),
+                   ligne_de(r_83c, "triangles")),
+              list("  survenances : 10 ligne(s)", "  triangles : 1 triangle(s), 0 ligne(s) de motifs",
+                   "  survenances : 10 ligne(s)", "  triangles : non restitu\u00e9s", "  survenances : 0 ligne(s)", 6L, 6L,
+                   "  triangles : 0 triangle(s), 1 ligne(s) de motifs"))
 # (2) objets identical() à ceux qu'a lus le poste (sortie de composante_triangle(), diagnostics et
 # méthode compris) : V1 (calculé) ; C2 (arrêté diagonale_partielle par la méthode) ; Q19, V1
 # arrêté type_incompatible par le bilan (r_q19, plus haut) ; cause de la reconstitution (C83-2,
