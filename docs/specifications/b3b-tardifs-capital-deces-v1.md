@@ -6,7 +6,7 @@
 >
 > *Les lettres des parties font suite aux parties A et B de la spécification de B3 (`b3-famille-triangle-v1.md`) : un renvoi « § C.n » ou « § D.n » n'est jamais ambigu entre les deux documents.*
 >
-> *Version `1.1.0`.*
+> *Version `1.1.1` (erratum de fin de branche du 1er décembre 2026 ; voir l'historique).*
 
 ## C. Composante `cout_moyen` : coût d'un tardif (#258 ; M903, M947, M955 ; visa 0d-2)
 
@@ -167,7 +167,7 @@ variance_estimation_u = phi_u^2 * (1 - tau)^2 * s2_u / n_f
   - `variance_processus` est la variance du coût **d'un** tardif, φ·B·X, où B suit une loi de Bernoulli de paramètre 1 − τ (la suite) et X est le capital.
   - `variance_estimation` est la variance de v̂ = φ(1 − τ)ĉ, avec τ et φ déclarés.
   - Unités : euros².
-- **Non-détermination.** Si n_f < 2, les deux parts valent `NA` et `motif_variance` vaut `variance_capitaux_non_definie`. Le poste n'est pas arrêté (M905). C'est le cas de J1 à J4 (n_f = 1).
+- **Non-détermination.** Si n_f < 2, les deux parts sont posées à `NA_real_`, comme `cv_capitaux_fenetre`, et `motif_variance` vaut `variance_capitaux_non_definie`. *(erratum 1.1.1)* Elles ne sont jamais tirées de la propagation d'un `NA` ou d'un NaN : sous τ = 0, un c̄ dont le carré déborde donnerait 0 × Inf = NaN. Le poste n'est pas arrêté (M905). C'est le cas de J1 à J4 (n_f = 1).
 - **Statut** : `approximation_numerique` (§ C.10). La formule du produit qui les emploie relève de 0b-3 (révision 6, § 3.4 bis (ii)).
 
 ### C.10 Statut du coût (G4 ; Q1 (a))
@@ -194,7 +194,7 @@ L'arrêt par le bilan est fait par l'orchestration, sur les lectures réunies (p
 5. Refus `plan_incomplet` des taux (§ C.7).
 6. Capital ; puis refus de portée ligne de `affiliations` et `famille` ; puis arrêts nés du capital (`affiliation_non_determinee`, `parametre_non_determine`, `assiette_non_determinee`, `famille_non_determinee`), plus petit dossier en tri radix.
 7. Refus R2, R1, puis R3 de D03c (`.refuser_lecture_d03c()`, `.refuser_debordement_d03c()`).
-8. En dernier, `montant_non_fini`, sans identifiant (Q8 (a)), quand c̄_u ou `valeur` n'est pas fini.
+8. En dernier, `montant_non_fini`, sans identifiant (Q8 (a)), quand une colonne numérique de la sortie n'est pas finie *(erratum 1.1.1)* : c̄_u (`capital_moyen`), `valeur`, `variance_processus`, `variance_estimation`, `cv_capitaux_fenetre`, `capital_max_fenetre` et `part_sans_suite_observee`, contrôlées par `fini(v, na_admis)`. NaN n'est jamais admis. `NA` n'est admis que là où une règle le pose : variances et cv si n_f < 2, cv si c̄_u = 0, part sans suite sans dossier clos retenu (§ C.9, § C.12). Les facteurs ne sont pas contrôlés à part. Les facteurs d'issue et de frais sont finis par le domaine du plan (§ C.2 : réels finis). Le facteur de revalorisation est couvert par `valeur` : ce produit IEEE est non fini dès que F_u l'est (Inf × 0 = NaN, `NA` propagé), et la colonne `facteur_revalorisation` ne sort qu'avec lui (motif écrit au rang 4b, `27c61e4`). Les colonnes entières (n_f, décomptes) n'ont pas de contrôle de finitude.
 
 C'est l'ordre de P1 (spécification de B2, § 6.2). Une valeur non finie ne sort jamais de la famille.
 
@@ -217,14 +217,14 @@ C'est l'ordre de P1 (spécification de B2, § 6.2). Une valeur non finie ne sort
 | `statut_resultat` | § C.10 |
 | `hypotheses_defaut` | § C.10 |
 
-**Colonnes de diagnostic**, par segment, répétées sur ses unités :
+**Colonnes de diagnostic**, par segment, répétées sur ses unités. *(erratum 1.1.1)* Elles sont calculées unité par unité, sur les dossiers retenus de la fenêtre du segment de l'unité (hors exclus pour `engagement`, § C.3, point 3) ; elles sont donc égales sur les unités d'un même segment. Le nombre de dossiers clos retenus est un champ interne par unité (`clos`), non restitué. Il sert à la règle du `NA` de `part_sans_suite_observee` et au contrôle `montant_non_fini` (§ C.11, point 8).
 
 | Colonne | Contenu |
 |---|---|
 | `capitaux_reconstitues_fenetre` | nombre de capitaux reconstitués |
-| `part_sans_suite_observee` | clos de motif `sans_suite` ou `refus` / clos de la fenêtre ; `NA` sans clos ; constat empirique, témoin |
-| `cv_capitaux_fenetre` | √s²/c̄, sur X ; `NA` si n_f < 2 |
-| `capital_max_fenetre` | maximum de la fenêtre |
+| `part_sans_suite_observee` | clos retenus de motif `sans_suite` ou `refus` (`.MOTIFS_SANS_SUITE`) / clos retenus de la fenêtre ; `NA` sans clos retenu ; constat empirique, témoin *(erratum 1.1.1)* |
+| `cv_capitaux_fenetre` | √s²/c̄, sur X ; `NA` si n_f < 2 ou si c̄ = 0 *(erratum 1.1.1)* |
+| `capital_max_fenetre` | maximum des capitaux C des dossiers retenus, non revalorisés (le cv porte sur X) *(erratum 1.1.1)* |
 | `exclus_engagement_fenetre` | nombre de dossiers exclus pour `engagement` |
 | `dossiers_iad_fenetre` | nombre de dossiers IAD |
 
@@ -233,6 +233,7 @@ La place de ces colonnes dans le champ `survenances` (préfixe éventuel, colonn
 **Indicateurs** (Q7 (a)) :
 - une ligne `R132_3_1` par année de `taux_par_annee` employée par les F_u, avec `poste = "tardifs"` (même fonction que P1) ;
 - une ligne `dossier_fenetre_exclu` par dossier exclu : `depassement = TRUE`, `detail = "id_dossier=…;segment=…"` (précédent : `depot_cdc_echu`).
+- *(erratum 1.1.1)* **Indicateur de plan mixte (M962, mis en œuvre au rang 4b sous M982).** La ligne `methode_revalorisation_mixte` de P1 (spécification de B2, § 5.4) est étendue à la composante. `.HORIZONS` reçoit `cout_moyen_capital = "arrete"` et `cout_moyen_capital_reglement = "reglement"`. Une seule ligne, de poste `ensemble`, est rendue dès que les méthodes déclarées parmi P1, P2 et `tardifs/cout_moyen` mêlent l'horizon `arrete` et un autre (« règlement » ou dépôt). Aucune ligne pour un plan homogène, ni sans P1 ou P2 déclaré. Détail : « poste=méthode » de P1 et de P2 joints par « ; », suivi de « ;tardifs=<méthode> » si la composante est déclarée ; sans elle, la chaîne à deux postes est inchangée. La ligne n'est pas rendue par `composante_engagement()` : elle reste dans les indicateurs de P1. Effet : aucun sur les dix couples (plans `recommandees` tous d'horizon `arrete`, plans `alternatives` sans horizon `arrete`).
 
 ### C.13 Lectures de la composante (`lectures.csv`, `composante = cout_moyen` ; entrent au rang 4b)
 
@@ -273,12 +274,12 @@ Pour J2 et J4, n_f = 1 : l'écart-type du produit sera non déterminé. C'est un
 2. Pour chaque unité, `valeur` est `identical()` au produit des quatre colonnes, dans l'ordre du § C.8, sur les cas du § C.14.
 3. `.capital_dossiers()` est extrait, et `capital_deces_dossier()` l'appelle. P1 et P2 restent `identical()` sur les dix couples, et les trois batteries sont inchangées.
 4. Une seule lecture du capital (`.capital_dossiers()`) et une seule revalorisation (`facteur_revalorisation()`), vérifiées par `grep`. Aucun appel à `triangle` : graphe des modules inchangé, témoin `triangle -> engagement` refusé.
-5. Cas construit d'un dossier `clos` (motif `sans_suite`) sans capital fixé dans la fenêtre : capital reconstitué, et `part_sans_suite_observee` correcte. Avec DOR5A de C1, l'attendu est 82 500 et le c̄ reste 92 100 (*hypothèse* tirée de `c6.R`, à remesurer).
+5. Cas construit d'un dossier `clos` (motif `sans_suite`) sans capital fixé dans la fenêtre : capital reconstitué, et `part_sans_suite_observee` correcte. Avec DOR5A de C1, l'attendu est 82 500 et le c̄ reste 92 100. *(erratum 1.1.1)* *Mesuré* dans le package : le cas comprend aussi DOR3, clos de motif `regle` avec capital fixé, et DOR4, clos de motif `refus` avec capital fixé. On obtient `capitaux_reconstitues_fenetre` = 2 et `part_sans_suite_observee` = 2/3, le motif `refus` comptant comme sans suite (`.MOTIFS_SANS_SUITE`). Témoin : `capital_deces_dossier()` (P1) rend `NA` pour DOR5A clos. Second cas : DO1 de B2 clos sans fixation donne c̄ 82 500 et une part 1 ; un paramètre refusé (D09) qui est lu pour ce capital reconstitué arrête la composante.
 6. Un test par motif d'arrêt et par refus du § C.11, dont `fenetre_cout_incomplete`, `cout_moyen_non_determine` (tous les dossiers exclus) et `montant_non_fini` (capital de l'ordre de `.Machine$double.xmax`).
 7. Dossier de fenêtre exclu pour `engagement` (exclusion du dossier, puis couverture exclue) : retiré de c̄, décompté, une ligne `dossier_fenetre_exclu`.
 8. Une permutation des lignes de `population` et de `unites` donne une sortie `identical()`.
 9. Seules les unités `a_valoriser` sont lues et rendues. Une unité 2023 non demandée sur C1 ne provoque pas de refus.
-10. Recoupement C1 / DOR1 `identical()` (§ C.14), et F_u `identical()` au facteur que P1 applique à un décès à t_u. Aucun critère `identical()` général avec P1 (§ C.8).
+10. Recoupement C1 / DOR1 `identical()` (§ C.14), et F_u `identical()` au facteur que P1 applique à un décès à t_u. Aucun critère `identical()` général avec P1 (§ C.8). *(erratum 1.1.1)* Sous la méthode « règlement », le recoupement avec P1 (`capital_dossier_reglement`) se fait à tolérance. La composante calcule c̄ × (F₁ × F₂) × (1 − τ) × (1 + g), alors que P1 associe (C × F₁) × F₂. *Constat* (mesure hors batterie, `m3.R`) sur DOR1 de C1, pour neuf jeux de paramètres (délais de 30, 90 et 200 jours ; `taux_futur` 0,024, 0,03 et 0,0317) : 5 cas sur 9 ne sont pas `identical()`, avec un écart relatif d'au plus 1,38e-16, soit 1 ulp. La batterie vérifie que F_u est `identical()` à F₁ × F₂, dans cet ordre.
 11. n_f < 2 donne des variances `NA` avec motif, sans arrêt. τ = 1 donne `valeur` 0 au statut `jugement_expert`.
 12. Aucun paramètre par défaut. Au rang 3, un paramètre absent en appel direct est une erreur interne. `probabilite_reconnaissance_iad` est hors schéma ; son refus de plan entre au rang 4b avec #259.
 13. Aucun avertissement (`options(warn = 2)`). Chaque test nouveau échoue sur le commit parent ou porte une valeur en dur (G6).
@@ -292,10 +293,11 @@ Pour J2 et J4, n_f = 1 : l'écart-type du produit sera non déterminé. C'est un
 - Indépendance du capital et du délai supposée (identité de Wald).
 - Date conventionnelle prudente.
 - Composante catastrophe absente (M902, restituée par 0b-3).
+- *(erratum 1.1.1)* Capitaux de la fenêtre positifs ou nuls : la précondition est garantie en amont, sans garde propre à la composante. Un capital fixé négatif est refusé par D09 (`evenements.montant` ≥ 0, refus de portée ligne), ce qui arrête le poste (§ C.11, point 3). Un capital reconstitué est positif ou nul : `parametres.valeur` et `affiliations.salaire_reference` sont refusés par D09 s'ils sont négatifs, et le salaire D03c est positif ou nul, contrôlé au plan. Seul un appel direct sur une vue modifiée à la main, hors du bilan, peut produire c̄ = 0 avec s² > 0.
 
 ### C.17 Écarts
 
-- ADR 0013, point 2 : argument `tables` (Q7). Point 24 : `unites` complète, avec drapeau `a_valoriser` (§ C.1). Les deux sont à annoter en fin de branche.
+- ADR 0013, point 2 : argument `tables` (Q7). Point 24 : `unites` complète, avec drapeau `a_valoriser` (§ C.1). *(erratum 1.1.1)* Annotés en fin de branche par `architect` en `18c8d2f` (ADR 0013, annotation du 1er décembre 2026, (a) et (g)).
 - #258, corps : « facteur de revalorisation et leurs statuts » est remplacé par le coût et son détail (commentaire 7275029348, M947).
 - `METHODES_CATALOGUE` et `lectures.csv` entrent au rang 4b (#259), pas au rang 3.
 
@@ -333,7 +335,7 @@ Sources :
 - Le troisième argument est obligatoire, sans valeur par défaut (M899). Il vaut `"retirer"` ou `"arreter"` ; toute autre valeur est une erreur interne. La validation au plan entre au rang 4b.
 - `diagnostiquer_triangle()` est inchangée (voir le point 5).
 
-**2. `arreter`** : c'est le motif strict de M891. La sortie est `identical()` à celle de `chain_ladder(triangle, queue)` à `d01bf39`, sur tous les triangles des tests de B3 et sur les dix couples.
+**2. `arreter`** : c'est le motif strict de M891. La sortie est `identical()` à celle de `chain_ladder(triangle, queue)` à `d01bf39`, **hors du champ `tete_sans_unite`, qui vaut `"arreter"`** *(erratum 1.1.1)*, sur tous les triangles des tests de B3 et sur les dix couples.
 
 **3. `retirer`.**
 - *Lignes retirées.* Soit h l'indice de la première ligne qui porte une unité (cumulé non nul sur une cellule observée). Les lignes 0 à h − 1 sont les survenances de tête sans unité. Si aucune ligne ne porte d'unité, h = 0 et rien n'est retiré : toute diagonale est nulle et la provision vaut 0 (§ B.1).
@@ -342,11 +344,16 @@ Sources :
   - (a) d ≤ n′ − 2 : `facteurs_retenus` et `base_facteurs` du sous-triangle. Ils sont `identical()` à ceux du triangle entier (mesuré, `d5.R`, sur J1, J2, C1, V1 et V2) : une ligne nulle n'entre dans aucun facteur défini d'E1. C'est un résultat exact.
   - (b) d ≥ n′ − 1 : facteur et σ² à `NA`, motif `somme_colonne_nulle`, base (0, 0, 0). Ce sont les valeurs du triangle entier (mesuré).
   - (c) σ²_d pour d ≤ n′ − 3 : identiques au triangle entier (mesuré).
-  - (d) σ²_{n′−2} : c'est le dernier terme du sous-triangle, donc la règle de Mack (1993, p. 217, § B.1, M893), d'origine `extrapole`, au statut `jugement_expert` (§ B.8). Le triangle entier le rendrait `variance_non_definie` (m = 1). C'est la seule différence de facteur entre les deux modes. Mesuré : 0, d'origine `extrapole`, sur J1, J2, V1 et V2.
+  - (d) σ²_{n′−2} : c'est le dernier terme du sous-triangle, donc la règle de Mack (1993, p. 217, § B.1, M893), d'origine `extrapole`, au statut `jugement_expert` (§ B.8). Le triangle entier le rendrait `variance_non_definie` (m = 1). C'est la seule différence de facteur entre les deux modes. Mesuré : 0, d'origine `extrapole`, sur J1, J2, V1 et V2. *(erratum 1.1.1)* La règle de Mack ne s'applique que si n′ ≥ 4 et si σ²_{n′−3} et σ²_{n′−4} sont tous deux estimés. Sinon, σ²_{n′−2} vaut `NA`, avec le motif 9 `extrapolation_impossible` (grandeur `sigma2`, portée `colonne`). *Mesuré* (`m4.R`, `m5.R`, triangles reconstitués des cinq bases J1, J2, C1, V1 et V2 sous `retirer`) :
+    - C1 annuel : n′ = 2 < 4 ;
+    - tous les triangles trimestriels et mensuels avec retrait : n′ ≥ 4 (de 6 à 108), mais σ²_{n′−3} est non défini ;
+    - aucun triangle annuel de J1, J2, V1 ni V2 n'est concerné.
+
+    La mesure « 0, d'origine `extrapole` » ci-dessus porte sur les triangles annuels.
   - (e) Les lignes retirées reçoivent les grandeurs d'une diagonale nulle (§ B.1) : ultime 0, provision 0, et écart-type et ses parts à 0. Si une cellule contredit le modèle (§ B.2), tous les écarts-types valent `NA`, ceux des lignes retirées compris (« toutes les survenances »).
   - (f) Totaux : ceux du sous-triangle (les lignes retirées y apportent 0).
-  - (g) Signalement nouveau `tete_retiree`, de portée `survenance`, dont les éléments sont les libellés retirés.
-  - (h) Champ `tete_sans_unite` ajouté à `methodes$chain_ladder`, après `queue`.
+  - (g) Signalement nouveau `tete_retiree`, de portée `survenance`, dont les éléments sont les libellés retirés. *(erratum 1.1.1)* Le signalement `diagonale_nulle` s'étend aux lignes retirées, dont la diagonale est nulle : leurs libellés précèdent ceux du sous-triangle dans ses éléments. Les lignes de `signalements` se suivent dans cet ordre : `diagonale_nulle`, `facteur_sur_une_survenance` (s'il existe), `tete_retiree`. *Mesuré* (J2) : `diagonale_nulle` = `2018;2019;2022;2023`, `tete_retiree` = `2018;2019`.
+  - (h) Champ `tete_sans_unite` ajouté à `methodes$chain_ladder`, après `queue`. *(erratum 1.1.1)* Il figure **sous les deux modes** (`"retirer"` et `"arreter"`) et porte la valeur déclarée, y compris sous un motif global (triangle non déterminé, diagonale partielle), où rien n'est calculé ni retiré (M983, Q-155 (a)).
 
 **4. Table de correspondance (ADR 0013, point 25).**
 - Constante sans point du module `triangle`, `METHODES_TRIANGLE <- data.frame(code = "chain_ladder_nombres", estimateur = "chain_ladder", grandeur = "nombres")`.
@@ -470,7 +477,7 @@ revalorisation$capital_deces$taux_futur                              # exigé av
 
 **4. Assemblage** (ADR 0013, point 9).
 - Cellule `ensemble` : famille `combinaison`, niveau `calcul`, `nombre_dossiers` selon le § D.9, attributs `identifiant_arret` et `refus_ligne`.
-- `dossiers` et `echeanciers` vides ; `indicateurs` = ceux de `cout_moyen` ; élément `survenances`.
+- `dossiers` et `echeanciers` vides ; `indicateurs` = ceux de `cout_moyen` ; élément `survenances`. *(erratum 1.1.1)* La ligne `methode_revalorisation_mixte`, étendue à `tardifs` par M982 (§ C.12), ne figure pas parmi ces indicateurs : elle reste dans ceux de P1.
 - `.unites()` reçoit une branche `survenances` : `id_dossier` et `id_contrat` à `NA`, `champ` `""`, `montant`, `statut_resultat`, et la clé (`segment_maille`, `survenance`) ajoutée à la clé commune du contrôle des doublons.
 - `.segment_unites()` lit `segments` de la sortie de `nombre`, sans écrire de règle.
 
@@ -510,7 +517,7 @@ Un écart-type non déterminé n'arrête jamais le poste (M905).
 **(i) Bilan.**
 - `postes_a_arreter()` sur `colonnes_lues(tardifs)` (les 46 colonnes).
 - Pour un motif traité X (D03i), le poste est arrêté si une composante d'une famille qui n'exclut pas le motif lit (T, c) (seconde dérivation, point 21).
-- Limite : un refus de portée table ou colonne sur une colonne que seule `cout_moyen` lit arrête le poste même si aucune unité n'est à valoriser. L'arrêt du bilan ne connaît pas les unités ; c'est le précédent de B2.
+- Limite : un refus de portée table ou colonne sur une colonne que seule `cout_moyen` lit arrête le poste même si aucune unité n'est à valoriser. L'arrêt du bilan ne connaît pas les unités ; c'est le précédent de B2. *(erratum 1.1.1)* L'arrêt de `tardifs` par D03i (traité X, visibilité non déterminée) sur un contrat relève de la règle générale ci-dessus, et non de cette limite. En effet, `contrats.id_contrat` est lu par `nombre`, dont la famille n'exclut pas D03i : la population des survenances est donc indéterminée. Cas W1 à W3 : CTC1 sans date d'effet, D03i sous `conserver`, `tardifs` arrêté D03i ; W4 sous `exclure` : calculé, 0.
 
 **(ii) Composante `nombre`**, dans cet ordre.
 - **a. Causes de la reconstitution** (§ A.7) : poste arrêté si `motifs` n'est pas vide.
@@ -530,7 +537,7 @@ Un écart-type non déterminé n'arrête jamais le poste (M905).
 
 ### D.8 Exposition aux refus de portée ligne (#175) et appel sous arrêt
 
-**1. `refus_ligne` de `nombre`** : indices des lignes de portée ligne de `refus_tables` dont une ligne refusée est lue pour une unité possible de la maille, hors fenêtre comprise.
+**1. `refus_ligne` de `nombre`** : indices des lignes de portée ligne de `refus_tables` dont une ligne refusée est lue pour une unité possible de la maille, hors fenêtre comprise, **sauf les dates de développement d'une unité hors fenêtre, qui ne sont pas lues** (M910) *(erratum 1.1.1)*. La survenance et les clés de maille d'une telle unité restent lues (M933, erratum 1.1.7 de la spécification de B3).
 - Colonnes concernées : celles de `LECTURES_TRIANGLE` et, pour une règle sans libellé, les clés de maille, par `lignes_refus_ligne_vue()` comme la reconstitution.
 - Calcul fait que la maille soit arrêtée ou non, dès que la population d'`etats_a_date()` est lue (étape 2 de la reconstitution). Si la reconstitution s'arrête à l'étape 1 (refus de portée table ou colonne), l'exposition est vide.
 
@@ -635,9 +642,9 @@ L'écart d'un total diffère de la cellule de tardifs au dernier chiffre : le to
 | `total`, `nature_contrat` (deux segments) | C2, C4 | `calcule` → `arrete` | règle du total arrêté |
 | lignes de `provisions` | J, V : 4 → 5 ; C : 10 → 13 | — | ci-dessus |
 | champ `survenances` (nouveau) | J1 8, J2 7, J3 8, J4 7, C1 9, C3 9, V1 10, V2 9, C2 et C4 0 lignes | — | U1 |
-| écart-type d'unité | V1 2025 : 81 794.599863502619 (processus 74 907.479203238137, estimation 32 851.577226169044) ; V2 2024 : 75 877.525606922485 (67 661.548244597609 ; 34 341.138323782565) ; J2, J4 : `NA` (`hypothese_mack_contredite`, n_f = 1 aussi) ; J1, J3 : `NA` (motif 7) ; C1, C3 : 0 | — | § D.6 ; coefficients de variation 1,87 (V1) et 1,52 (V2) |
+| écart-type d'unité | V1 2025 : 81 794.599863502619 (processus 74 907.479203238137, estimation 32 851.577226169036 *(erratum 1.1.1)*) ; V2 2024 : 75 877.525606922485 (67 661.548244597609 ; 34 341.138323782565) ; J2, J4 : `NA` (`hypothese_mack_contredite`, n_f = 1 aussi) ; J1, J3 : `NA` (motif 7) ; C1, C3 : 0 | — | § D.6 ; coefficients de variation 1,87 (V1) et 1,52 (V2). *(erratum 1.1.1)* L'estimation de V1 2025 est la valeur du package. Le prototype (`d1.R`) rendait …044, soit 1 ulp de plus : il lisait la variance de Mack avant la racine et le carré, alors que le package lit E_i = (`ecart_type_estimation`)² |
 | `indicateurs` | J2, J4, V1, V2 | +1 ligne `R132_3_1`, poste `tardifs` | une année de taux employée par F_u (2024, 2024, 2025, 2024) ; *hypothèse* sur le décompte de la fonction de P1, à remesurer |
-| `donnees$enjeu` | V2 | +9 copies sous `tardifs` | D12, `engagement`, `evenements.type_evenement`, `conserver`, lu par `cout_moyen` (point 23) ; *prévision* par la règle, à remesurer |
+| `donnees$enjeu` | V2 | 0 copie *(erratum 1.1.1)* | Les 9 rangées D12 (`engagement`, `evenements.type_evenement`, `conserver`) sont de garantie `incapacite` (2) ou `ensemble` (7), hors de la garantie `deces` : aucune copie vers un poste de `deces` (règle de l'enjeu par poste : spécification de B2, § 6.4, point 7, qui renvoie à la spécification `donnees`, § 4.5, point 3) ; *mesuré*. La prévision « +9 copies » est infirmée |
 | `fiche` | les dix | plan (poste, frais ; libellé pour C) ; ligne `tardifs` des paramètres retenus ; ligne `total` (« postes » + `tardifs`) ; `empreintes$representation` → `provie-resultat-2` | § D.12, D.11 |
 | `dossiers`, `echeanciers`, `bilan$segments` | les dix | inchangés | aucune unité `dossiers` ou `contrats` |
 
@@ -655,8 +662,8 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 - **`"aucun"`** : `NULL`.
 - **`"postes"`** : `list(triangles, motifs)`.
   - `triangles` : objets rendus par `composante_triangle()` (diagnostics et `methodes` compris, `identical()`), réunis sur les postes du plan, sous la clé `<garantie>/<segmentation>/<segment>/<grandeur>`, en tri radix.
-  - Sur deux référentiels, une même clé doit porter des objets `identical()`, sinon erreur interne (aucun cas en v1).
-  - `motifs` : `garantie`, `segmentation`, `grandeur`, puis les colonnes du § A.5.
+  - Une même clé lue deux fois (deux postes combinés ou deux référentiels) doit porter des objets `identical()` ; sinon, erreur interne (aucun cas en v1). *(erratum 1.1.1)* Il en va de même pour un bloc de `motifs` (garantie, segmentation, grandeur) : il doit être `identical()`, il est rendu une fois, sinon erreur interne (aucun cas en v1).
+  - `motifs` : `garantie`, `segmentation`, `grandeur`, puis les colonnes du § A.5. *(erratum 1.1.1)* Les blocs (garantie, segmentation, grandeur) suivent le tri radix ; l'ordre des lignes d'un bloc est conservé, et sa première ligne est le motif publié (§ D.7). Les colonnes du § A.5 et leurs types sont ceux de `COLONNES_MOTIFS_TRIANGLE` et de `motifs_vides_triangle()` (module `triangle`, seule définition) ; un `motifs` lu d'autres noms, d'un autre ordre ou d'autres types est une erreur interne. Sans motif, le champ a zéro ligne et ces neuf colonnes.
   - Les triangles d'un poste arrêté sont rendus, y compris sous l'arrêt du bilan (Q19).
 - **Aucun recalcul** : deux plans qui ne diffèrent que par cette valeur rendent `provisions` et `survenances` `identical()`.
 - **Plans de référence** : `restitution$triangles = "postes"`.
@@ -665,9 +672,9 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 ### D.17 Critères d'acceptation (`coder-approfondi`)
 
 **Rang 4a**
-1. `arreter` : sortie `identical()` à celle de `d01bf39`. Les tests de B3 passent avec `"arreter"` sans changer un attendu.
-2. `retirer` : J2 (provision 2024 = 2 ; f₀ = 3 ; σ²_{3-4} = 0 `extrapole` ; motif 7 seul ; `tete_retiree` = `2018;2019`).
-3. `retirer` : V1 (total 0.43478260869565233 ; écart-type total 0.75723770884713815 ; P 0.47101449275362334 ; E 0.10239445494643984) et V2 (0.55555555555555536 ; 0.80667227831942589). J1 = 0 ; C1 = 0 avec écarts-types 0 ; C2 : `diagonale_partielle`. Tolérance 1e-10.
+1. `arreter` : sortie `identical()` à celle de `d01bf39` **hors du champ `tete_sans_unite`, et champ = `"arreter"`** *(erratum 1.1.1)*. Les tests de B3 passent avec `"arreter"` sans changer un attendu.
+2. `retirer` : J2 (provision 2024 = 2 ; f₀ = 3 ; σ²_{3-4} = 0 `extrapole` ; motif 7 seul ; `tete_retiree` = `2018;2019`). *(erratum 1.1.1)* « Motif 7 seul » se lit : seul motif de l'écart-type (`hypothese_mack_contredite`, cellule `2020/0-1`, sur `sigma2`, `ecart_type` et `ecart_type_total`). La ligne `somme_colonne_nulle` (motif 3, colonnes `4-5;5-6`) n'arrête pas (§ D.7, (ii) b).
+3. `retirer` : V1 (total 0.43478260869565233 ; écart-type total 0.75723770884713815 ; TP_ult 0.47101449275362334 ; TE_ult 0.10239445494643984) et V2 (0.55555555555555536 ; 0.80667227831942589). J1 = 0 ; C1 = 0 avec écarts-types 0 ; C2 : `diagonale_partielle`. Tolérance 1e-10. *(erratum 1.1.1)* TP_ult et TE_ult sont des variances : les carrés de `ecart_type_total_processus` et de `ecart_type_total_estimation` (§ B.1).
 4. Identités du § D.1, point 3 (a) à (c), (e) et (f) ; triangle sans unité (rien retiré) ; n′ = 1.
 5. Valeur hors liste ou absente : erreur interne.
 6. `METHODES_TRIANGLE` et son test.
@@ -712,18 +719,24 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 - Arrêt du bilan sur une colonne lue par `cout_moyen` seule (§ D.7, (i)).
 - Diagnostics calculés sur le triangle entier sous `retirer` (§ D.1, point 5).
 - J2 et J4 reposent sur f₀ = 3, estimé sur quatre décès, avec une cellule qui contredit le modèle de Mack (§ B.2).
+- *(erratum 1.1.1)* Cellule arrêtée d'un poste dans un segment que son type d'unité ne peut produire. Un poste arrêté reçoit une cellule `arrete` pour chaque segment où un autre poste de la garantie a une cellule (spécification de B2, § 6.4, point 2). C'est vrai aussi du segment `nature_contrat/non_determine`, que seules les unités `survenances` de `tardifs` produisent (M904). P3, d'unité `contrats`, ne peut jamais y tomber, mais son arrêt y arrête aussi la cellule `total`. Aucun effet sur un total `ensemble` ni sur les dix couples. Suivi : #263 (M986).
+- *(erratum 1.1.1)* Restitution des triangles : clé sans période, poste, paramètres de méthode ni référentiel ; deux lectures différentes sous une même clé sont une erreur interne (inatteignable en v1 : un seul poste combiné, un seul référentiel).
 
 ### D.19 Écarts à annoter en fin de branche
 
-- ADR 0013 :
-  - point 2 : appel de `nombre` sous l'arrêt du bilan ;
-  - point 3 : `segments` et colonnes de détail de `nombre` ;
-  - point 9 : trois lignes de `ETAPES` ;
-  - point 11 : clé `segment_maille` ;
-  - point 15 : préfixe des colonnes.
-- #259, critère 5 : grandeur, et non numéro de motif.
-- Révision 5, (v) : `nombre_dossiers`.
-- ADR 0011, point 22 : annonce de l'effet sur les totaux.
+*(erratum 1.1.1)* Écarts aux ADR **portés** par `architect` en `18c8d2f` (*vérifié* : `git show 18c8d2f --stat`, quatre fichiers sous `docs/adr/`, 57 lignes ajoutées et 2 supprimées) :
+
+- ADR 0013 (annotation du 1er décembre 2026, « écarts de la spécification de B3b et du code des rangs 3 et 4b ») :
+  - point 2 : appel de `nombre` sous l'arrêt du bilan — porté, (b) ;
+  - point 3 : `segments` et colonnes de détail de `nombre` — porté, (c) ;
+  - point 9 : trois lignes de `ETAPES` — porté, (d) ;
+  - point 11 : clé `segment_maille` — porté, (e) ;
+  - point 15 : préfixe des colonnes — porté, (f).
+- ADR 0011, point 22 : annonce de l'effet sur les totaux — portée et confirmée par la mesure (annotation du 1er décembre 2026, (a)).
+- Même commit : ADR 0010 (points 1, 4, 6, 8, 16, 17 et 22) et ADR 0007 (points 1 et 2), annotations du poste combiné, du champ `survenances` et de la représentation `provie-resultat-2`.
+- Hors ADR, **restent à lever par leurs auteurs** (ADR 0013, même annotation, (i)) :
+  - #259, critère 5 : grandeur, et non numéro de motif ;
+  - révision 5 du recensement, (v) : `nombre_dossiers`.
 
 ## Historique
 
@@ -731,3 +744,4 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 |---|---|---|
 | `1.0.0` | 30/11/2026 | Partie C (composante `cout_moyen`, coût d'un tardif, #258), consultation 0b-2 d'`actuary-approfondi` ; visa 0d-2 du mainteneur (M956 à M966) ; versée par la session. |
 | `1.1.0` | 30/11/2026 | Partie D (poste `tardifs` du capital décès #259, restitution des triangles #260), consultation 0b-3 d'`actuary-approfondi` ; fin du visa 0d-2 du mainteneur (M967 à M981, dont le tableau prévisionnel des provisions totales, M980) ; issues #261 et #262 créées ; versée par la session. |
+| `1.1.1` | 01/12/2026 | Erratum de fin de branche, sans décision nouvelle, rédigé par `actuary-approfondi` et versé par la session sous le mandat M987 (visas a priori, validation a posteriori). Alignement sur M982 (indicateur de plan mixte à trois postes : § C.12, § D.5) et sur M983 (champ `tete_sans_unite` sous les deux modes : § D.1, point 2 et (h), § D.17, rang 4a, point 1). Réserves du rang 3 : § C.9, § C.11 point 8, § C.12, § C.15 points 5 et 10 ; précondition des capitaux, § C.16. Avis d'`actuary` des rangs 4a (§ D.1 (d) et (g), § D.17 points 2 et 3), 4b (§ D.7 (i), § D.8 point 1, § D.14, § D.18) et 5a (§ D.16, § D.18). Écarts portés en `18c8d2f` (§ C.17, § D.19). Code lu et mesuré à `edeee6c`. |
