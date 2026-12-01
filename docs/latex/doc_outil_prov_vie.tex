@@ -6461,10 +6461,14 @@ d'\code{affiliations}, de \code{famille} et de \code{parametres} sont lues
 comme pour un dossier ouvert. La reconstitution d'un dossier clos sans
 capital est propre à la composante~: les sinistres déclarés non réglés ne
 calculent pas un dossier clos, et leur fonction rend pour lui un capital
-manquant (spécification, §~C.4). Elle garde dans le capital moyen les
-dossiers clos sans suite, en cohérence avec le nombre de tardifs, qui les
-compte aussi (ADR~0013, point~4)~: la probabilité de suite est portée par
-le facteur d'issue. Un dossier \code{capital\_du} sans montant est une erreur
+manquant (spécification, §~C.4). Elle garde dans le capital moyen, à leur capital potentiel, les dossiers
+clos sans capital fixé, dont les dossiers clos sans suite~: le nombre de
+tardifs compte aussi les dossiers sans suite (règle~S1, ADR~0013,
+point~4), et la probabilité de suite est portée par le seul facteur
+d'issue $1 - \tau$~; les retenir à un capital nul compterait deux fois
+l'absence de suite. Le capital moyen suppose ainsi que le capital d'un
+dossier ne dépend pas de son issue (hypothèse de méthode, qu'aucun
+diagnostic de l'outil ne mesure). Un dossier \code{capital\_du} sans montant est une erreur
 interne. Le poste du calcul, pour l'hypothèse D03c, est \code{tardifs}.
 Ni le facteur d'issue du dossier, ni ses prestations, ni son solde ne
 sont lus~: aucun tardif n'est payé, et le coût porte sur le capital
@@ -6486,8 +6490,10 @@ postérieur à $t_u$). Pour $e = 0$, $X_{d,u} = C_d$ exactement. La somme
 de $\bar c_u$ est la somme commune des montants (\code{somme\_montants()},
 section~\ref{sec:outils-constantes}), celle de $s^2_u$ porte sur les
 termes triés~: le résultat ne dépend pas de l'ordre de la population.
-Le capital moyen est exact sous le taux $e$ déclaré~; un $e$ non nul est
-un jugement d'expert. Le capital moyen n'est pas le coût d'un tardif, qui
+Le capital moyen est la moyenne exacte des $X_{d,u}$ de la fenêtre sous
+le taux $e$ déclaré~; la tenir pour l'espérance du capital d'un tardif
+est une approximation (paragraphe «~Statut~»), et un $e$ non nul est un
+jugement d'expert. Le capital moyen n'est pas le coût d'un tardif, qui
 lui applique les facteurs ci-dessous.
 
 \textbf{Date de décès conventionnelle} (spécification, §~C.6\fsp;
@@ -6557,8 +6563,10 @@ $\varphi_u B X$, où $B$ suit une loi de Bernoulli de paramètre $1 - \tau$
 $V^{\text{est}}_u$ (colonne \code{variance\_estimation}) est la variance
 de $\varphi_u (1 - \tau)\, \bar c_u$, $\tau$ et $\varphi_u$ étant tenus
 pour connus~: c'est l'erreur d'estimation du capital moyen par la
-fenêtre. Ni l'erreur de modèle (représentativité de la fenêtre) ni
-l'incertitude sur $\tau$, $e$ ou $g$ n'y figurent. Pour $n_f < 2$, les
+fenêtre. Ni l'erreur de modèle (représentativité de la fenêtre, date de décès
+conventionnelle) ni l'incertitude sur les paramètres déclarés ($\tau$,
+$e$, $g$, taux de revalorisation) n'y figurent~; $V^{\text{est}}_u$
+suppose en outre les capitaux de la fenêtre indépendants et de même loi. Pour $n_f < 2$, les
 deux parts sont posées à \code{NA}, avec le motif
 \code{variance\_capitaux\_non\_definie}, sans arrêt du poste (M905)~;
 elles ne sont jamais tirées de la propagation d'une valeur manquante ou
@@ -6678,9 +6686,13 @@ dans cet ordre~:
 de la fenêtre du segment, et sont donc égales sur les unités d'un même
 segment. Les motifs de clôture comptés comme sans suite forment une
 constante interne, \code{.MOTIFS\_SANS\_SUITE} (\code{sans\_suite},
-\code{refus}). La part sans suite observée est un constat sur la fenêtre,
-sans effet sur le calcul, que le relecteur peut rapprocher du taux $\tau$
-déclaré. Dans l'objet retourné, l'orchestration restitue ces colonnes
+\code{refus}). La part sans suite observée est un constat sur la fenêtre, sans effet sur
+le coût, que le relecteur peut rapprocher du taux $\tau$ déclaré sans la
+tenir pour un estimateur de $\tau$~: elle ne porte que sur les dossiers
+clos des $K$ dernières périodes, dont la clôture peut dépendre de
+l'issue. En comptes sociaux, $\tau = 0$ est une règle déclarée
+(recensement des méthodes, décision Q6 du mainteneur du
+7~novembre~2026), non une estimation. Dans l'objet retourné, l'orchestration restitue ces colonnes
 dans le champ \code{survenances}, préfixées par le nom de la composante
 (\code{cout\_moyen\_valeur}, \code{cout\_moyen\_capital\_moyen}\dots\fsp;
 constante \code{COLONNES\_SURVENANCES},
@@ -6714,11 +6726,15 @@ paragraphe «~Indicateurs~»).
 \item Aucun écrêtement des capitaux atypiques~: un capital élevé de la
   fenêtre pèse sur $\bar c_u$, et le diagnostic
   \code{capital\_max\_fenetre} le signale.
-\item Le capital d'un décès est supposé indépendant de son délai de
-  déclaration~: le capital moyen des dossiers connus de la fenêtre tient
-  lieu de celui des tardifs, et l'espérance de la charge des tardifs est
-  le produit de l'espérance de leur nombre par le coût d'un tardif
-  (identité de Wald).
+\item Les décès sont supposés indépendants et de même loi, et le capital
+  d'un décès indépendant de son délai de déclaration et de son issue~: le
+  capital moyen des dossiers connus de la fenêtre tient alors lieu de
+  celui des tardifs, et le nombre de tardifs est indépendant de leurs
+  capitaux, de sorte que l'espérance de leur charge est le produit de
+  l'espérance de leur nombre par celle du coût d'un tardif (identité de
+  Wald). L'identité est exacte sous cette hypothèse, qu'aucun diagnostic
+  de l'outil ne mesure~; un capital qui croîtrait avec le délai de
+  déclaration ferait sous-estimer la charge.
 \item La date de décès conventionnelle est une approximation, choisie
   prudente.
 \item La composante catastrophe est absente (M902).
@@ -7429,8 +7445,8 @@ survenance, l'écart-type total étant alors en motif~10 (constat mesuré par
 la batterie unitaire sur ce triangle construit).
 Sur un cumulé réel, que le domaine admet pour la future grandeur
 \code{paiements}, un $S_d$, un $\hat f_d$ ou un $\hat\sigma^2_d$ non fini
-reste aujourd'hui une erreur interne\fsp; son traitement déclaré relève
-de la branche B3b (issue~254, M934).
+reste aujourd'hui une erreur interne\fsp; son traitement déclaré relève de la branche B3c, avec la grandeur
+\code{paiements} (issue~254, M934 et M943).
 
 \textbf{Diagnostics} (§~B.6\fsp; M895, M897, M915, M920). Aucun ne rend
 de verdict~: l'outil rend les statistiques et leurs bornes.
@@ -9198,10 +9214,12 @@ faire refuser l'appel. Le montant du poste est la somme commune
 \textbf{Statut.} Une unité à $\hat N_i = 0$ est \code{exact}. Sinon, son
 statut est le plus faible de ceux du nombre (\code{exact}), du coût
 (section~\ref{sec:engagement-cout-moyen}) et
-d'\code{approximation\_numerique}~: ce plancher est le statut du produit,
-qui tient l'espérance de la charge des tardifs pour le produit des
-espérances du nombre et du coût (identité de Wald, sous une indépendance
-supposée). Un coût nul tiré de $\tau = 1$ donne un montant nul au statut
+d'\code{approximation\_numerique}~: ce plancher est le statut du produit, qui tient l'espérance de la charge
+des tardifs pour le produit des espérances du nombre et du coût (identité
+de Wald, exacte sous l'indépendance du capital et du délai de
+déclaration, qui est supposée~; section~\ref{sec:engagement-cout-moyen},
+«~Limites déclarées~»). Le coût n'étant jamais \code{exact}, le plancher
+est sans effet sur le statut dans l'état du code. Un coût nul tiré de $\tau = 1$ donne un montant nul au statut
 \code{jugement\_expert}. La cellule \code{ensemble} porte la famille
 \code{combinaison}, le statut le plus faible de ses unités, la méthode
 «~\code{nombre:}<méthode>\code{;cout\_moyen:}<méthode>~» et le statut de
@@ -9238,8 +9256,9 @@ mesure pas l'erreur de modèle. L'écart-type du poste et des segments
 n'est pas restitué (décision M969)~: la variance de la somme comprend les
 covariances d'estimation entre périodes de survenance, du nombre (Mack 1993)
 comme du coût (fenêtre commune d'un segment), qui ne sont pas des sorties
-des composantes et sont positives, de sorte que la somme des variances des
-unités sous-estimerait l'erreur. Aucune colonne d'incertitude n'est
+des composantes et sont positives ou nulles, comme le terme croisé de
+leurs produits, de sorte que la somme des variances des unités ne peut
+que sous-estimer l'erreur. Aucune colonne d'incertitude n'est
 ajoutée à \code{provisions}.
 
 \textbf{Arrêts} (spécification, §~D.7\fsp; ADR~0013, point~8). Un poste
@@ -9380,8 +9399,10 @@ clé est échappé, et les motifs sous \code{triangles/motifs/<colonne>}.
   référentiel.
 \item Sur les couples de référence des jeux \code{v1-modeste-04} et
   \code{v1-modeste-07} arrêtés au 31~décembre~2024, le nombre de tardifs
-  repose sur un premier facteur de développement estimé sur une base très
-  étroite, avec une cellule qui contredit le modèle de Mack (constat de la
+  repose sur un premier facteur de développement, $\hat f_0 = 3$, estimé
+sur une base d'un seul dossier (somme de la colonne de développement~0
+des périodes qui l'estiment), avec une cellule qui contredit le modèle
+de Mack (période 2020, nulle en développement~0 puis positive) (constat de la
   spécification, §~D.18)~: son écart-type est alors non déterminé.
 \end{itemize}
 
