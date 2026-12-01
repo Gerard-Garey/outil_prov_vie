@@ -118,12 +118,12 @@ Issues : #4 (ADR de cadrage).
 
 **Effet sur les résultats** : aucun sur un plan admis auparavant. Les plans qui déclarent les quatre règles, refusés hier, sont admis avec l'entrée (tableau de `546a754` : refus devenus cellules sur des plans de test, aucun total `ensemble` modifié, dix couples `identical()` hors empreinte du code, selon son message). **Contrat partagé touché** : format du plan de calcul (section `perimetre$segmentations` ; ADR 0010, point 17, annotation du 28 novembre 2026). Issues : #89, #232, #240 ; PR #237 ; décisions M277, M849, M860 à M862, M867.
 
-## Annotation du 1er décembre 2026 — poste combiné au plan et à la fiche (points 1 et 2 ; #259, #260)
+## Annotation du 1er décembre 2026 — poste combiné au plan et à la fiche (points 1, 3 et 6 ; #259, #260)
 
-*Rédigée par `architect` (fiche de base) le 1er décembre 2026, branche `claude/tardifs-capital-deces` (B3b, PR brouillon #257, tête `1686bba`), à la fin de branche, sous le mandat M987. Sources : ADR 0013 (points 13, 18, 26) ; spécification de B3b, § D.3, § D.12, § D.16 ; commit `27c61e4`. Le texte ci-dessus n'est pas réécrit.*
+*Rédigée par `architect` (fiche de base) le 1er décembre 2026, branche `claude/tardifs-capital-deces` (B3b, PR brouillon #257, tête `1686bba`), à la fin de branche, sous le mandat M987. Sources : ADR 0013 (points 13, 18, 26) ; spécification de B3b, § D.3, § D.12, § D.16 ; commit `27c61e4`. Le texte ci-dessus n'est pas réécrit. Titre et mention du rang 5a corrigés le 1er décembre 2026 (validation d'`actuary-approfondi`, tête `75dc638`) : le titre annonçait « points 1 et 2 ».*
 
 - **Point 1 : le format du plan change.** `postes$deces$tardifs` se déclare par composante (`nombre`, `cout_moyen`), chacune `list(methode, parametres)`, sans valeur par défaut ; `frais$deces$tardifs$comptes_sociaux$taux_chargement_psap` est exigé. Le poste est **exigé dès que `deces` est au périmètre** : une fiche antérieure à `27c61e4` ne se rejoue plus (point 6), sans relèvement de `VERSION_PLAN` ; écart suivi par **#215**, laissé hors de B3b (M985, commentaire 7293231150). `segment_non_determine` est exigé pour toute segmentation qui n'est ni la maille d'un poste d'unité `survenances` ni de règle `annee_survenance`, admis si et seulement s'il est exigé pour une règle sans libellé désigné (extension de M849, M904).
 - **Point 3 : fiche.** La ligne du poste dans `fiche$parametres_retenus$postes` porte `famille = "combinaison"` et, dans `parametres`, la règle `produit` et les composantes avec leur famille (la composante catastrophe absente s'y lit, M902).
-- **Restitution** : `restitution$triangles` reçoit la valeur `postes` au rang 5a (#260, en reprise à la rédaction).
+- **Restitution** : `restitution$triangles` reçoit la valeur `postes` au rang 5a (#260, en reprise à la rédaction, commité en `9428022`).
 
 **Effet sur les résultats** : ceux du rang 4b (M984). Contrat partagé touché : format du plan et de la fiche. Issues : #215, #259, #260 ; décisions M904, M976, M984, M985, M987.
