@@ -6,7 +6,7 @@
 >
 > *Les lettres des parties font suite aux parties A et B de la spécification de B3 (`b3-famille-triangle-v1.md`) : un renvoi « § C.n » ou « § D.n » n'est jamais ambigu entre les deux documents.*
 >
-> *Version `1.1.1` (erratum de fin de branche du 1er décembre 2026 ; voir l'historique).*
+> *Version `1.1.2` (erratum du rang 0 de la branche `claude/reliquats-tardifs`, PR #272, du 1er décembre 2026 ; voir l'historique).*
 
 ## C. Composante `cout_moyen` : coût d'un tardif (#258 ; M903, M947, M955 ; visa 0d-2)
 
@@ -56,7 +56,7 @@ Sources :
 
 | Paramètre | Type, domaine | Exigé |
 |---|---|---|
-| `taux_sans_suite` | `double` dans [0 ; 1] | oui (M903 ; 0 en comptes sociaux, Q6) |
+| `taux_sans_suite` | `double` dans [0 ; 1] | oui (M903 ; 0 en comptes sociaux : recensement, Q6 (décisions du 7 novembre 2026) *(erratum 1.1.2)*) |
 | `structure_familiale` | `list(taux_conjoint` dans [0 ; 1], `nombre_enfants` ≥ 0`)` | oui |
 | `age_limite_enfant_majoration` | `integer` dans [0 ; 30] | oui |
 | `liens_conjoint_majoration` | sous-ensemble de `.LIENS_CONJOINT` | oui |
@@ -152,8 +152,8 @@ valeur = c_bar_u * F_u * facteur_issue * facteur_frais      # gauche à droite
 
 - `valeur` est `identical()` au produit des quatre colonnes de détail, dans cet ordre (ADR 0013, points 4 et 15).
 - Ce produit n'est pas `identical()` en général au chemin de calcul de P1, qui calcule montant × issue + (g × montant) × issue. *Mesuré* (`c2.R`) : 17 055 écarts de 1 ulp sur 100 000 tirages. Le recoupement avec P1 est au § C.15, point 10.
-- **IAD (Q4 (a)).** Le facteur d'issue (1 − τ) s'applique à tout tardif, IAD comprises. `probabilite_reconnaissance_iad` n'est pas lue. C'est une limite déclarée, sans effet en comptes sociaux (Q6 : τ = 0 et probabilité de reconnaissance 1), restituée par la colonne `dossiers_iad_fenetre`.
-- **Frais (Q5 (a)).** Seule la colonne du facteur est rendue ; aucun flux de frais n'est séparé (pas d'échéancier pour une unité `survenances`, ADR 0013, point 9). La séparation entre principal et frais (frais de l'art. 31 du règlement délégué) relève de B6.
+- **IAD (Q4 (a)).** Le facteur d'issue (1 − τ) s'applique à tout tardif, IAD comprises. `probabilite_reconnaissance_iad` n'est pas lue. C'est une limite déclarée, sans effet en comptes sociaux (recensement, Q6 (décisions du 7 novembre 2026) *(erratum 1.1.2)* : τ = 0 et probabilité de reconnaissance 1), restituée par la colonne `dossiers_iad_fenetre`.
+- **Frais (Q5 (a)).** Seule la colonne du facteur est rendue ; aucun flux de frais n'est séparé (pas d'échéancier pour une unité `survenances`, ADR 0013, point 9). La séparation entre principal et frais (frais de l'art. 31 du règlement délégué) relève de B7 *(erratum 1.1.2 ; la version 1.1.1 écrivait B6)*.
 
 ### C.9 Parts de variance du coût
 
@@ -167,7 +167,7 @@ variance_estimation_u = phi_u^2 * (1 - tau)^2 * s2_u / n_f
   - `variance_processus` est la variance du coût **d'un** tardif, φ·B·X, où B suit une loi de Bernoulli de paramètre 1 − τ (la suite) et X est le capital.
   - `variance_estimation` est la variance de v̂ = φ(1 − τ)ĉ, avec τ et φ déclarés.
   - Unités : euros².
-- **Non-détermination.** Si n_f < 2, les deux parts sont posées à `NA_real_`, comme `cv_capitaux_fenetre`, et `motif_variance` vaut `variance_capitaux_non_definie`. *(erratum 1.1.1)* Elles ne sont jamais tirées de la propagation d'un `NA` ou d'un NaN : sous τ = 0, un c̄ dont le carré déborde donnerait 0 × Inf = NaN. Le poste n'est pas arrêté (M905). C'est le cas de J1 à J4 (n_f = 1).
+- **Non-détermination.** Si n_f < 2, les deux parts sont posées à `NA_real_`, comme `cv_capitaux_fenetre`, et `motif_variance` vaut `variance_capitaux_non_definie`. *(erratum 1.1.1)* Elles ne sont jamais tirées de la propagation d'un `NA` ou d'un NaN : sous τ = 0, un c̄ dont le carré déborde donnerait 0 × Inf = NaN. Le poste n'est pas arrêté (M905). C'est le cas de J1 à J4 (n_f = 1). *(erratum 1.1.2)* Un débordement des parts quand n_f ≥ 2 suit le § C.11, point 8 : `NA` et motif `montant_non_fini`, sans arrêt.
 - **Statut** : `approximation_numerique` (§ C.10). La formule du produit qui les emploie relève de 0b-3 (révision 6, § 3.4 bis (ii)).
 
 ### C.10 Statut du coût (G4 ; Q1 (a))
@@ -194,7 +194,7 @@ L'arrêt par le bilan est fait par l'orchestration, sur les lectures réunies (p
 5. Refus `plan_incomplet` des taux (§ C.7).
 6. Capital ; puis refus de portée ligne de `affiliations` et `famille` ; puis arrêts nés du capital (`affiliation_non_determinee`, `parametre_non_determine`, `assiette_non_determinee`, `famille_non_determinee`), plus petit dossier en tri radix.
 7. Refus R2, R1, puis R3 de D03c (`.refuser_lecture_d03c()`, `.refuser_debordement_d03c()`).
-8. En dernier, `montant_non_fini`, sans identifiant (Q8 (a)), quand une colonne numérique de la sortie n'est pas finie *(erratum 1.1.1)* : c̄_u (`capital_moyen`), `valeur`, `variance_processus`, `variance_estimation`, `cv_capitaux_fenetre`, `capital_max_fenetre` et `part_sans_suite_observee`, contrôlées par `fini(v, na_admis)`. NaN n'est jamais admis. `NA` n'est admis que là où une règle le pose : variances et cv si n_f < 2, cv si c̄_u = 0, part sans suite sans dossier clos retenu (§ C.9, § C.12). Les facteurs ne sont pas contrôlés à part. Les facteurs d'issue et de frais sont finis par le domaine du plan (§ C.2 : réels finis). Le facteur de revalorisation est couvert par `valeur` : ce produit IEEE est non fini dès que F_u l'est (Inf × 0 = NaN, `NA` propagé), et la colonne `facteur_revalorisation` ne sort qu'avec lui (motif écrit au rang 4b, `27c61e4`). Les colonnes entières (n_f, décomptes) n'ont pas de contrôle de finitude.
+8. En dernier, `montant_non_fini`, sans identifiant (Q8 (a)), quand c̄_u (`capital_moyen`), `valeur`, `capital_max_fenetre` ou `part_sans_suite_observee` n'est pas fini, contrôlés par `fini(v, na_admis)`. *(erratum 1.1.2, M992, visa 0d de B3r, Q1 (a))* Les variances et le cv ne sont plus contrôlés par cet arrêt (la version 1.1.1 les y comprenait). Si `variance_processus` ou `variance_estimation` d'une unité n'est pas finie alors que c̄_u et `valeur` le sont, les deux parts de variance de l'unité sont posées à `NA_real_` et `motif_variance` vaut `montant_non_fini`, sans arrêt (M905) ; ce motif est repris sur l'écart-type du poste (§ D.6). Le cv n'est posé à `NA_real_` que s'il est lui-même non fini, sans arrêt. NaN n'est jamais rendu. `NA` n'est admis que là où une règle le pose : variances et cv si n_f < 2 (motif `variance_capitaux_non_definie`), variances sur débordement et cv non fini (ci-dessus), cv si c̄_u = 0, part sans suite sans dossier clos retenu (§ C.9, § C.12). Les facteurs ne sont pas contrôlés à part. Les facteurs d'issue et de frais sont finis par le domaine du plan (§ C.2 : réels finis). Le facteur de revalorisation est couvert par `valeur` : ce produit IEEE est non fini dès que F_u l'est (Inf × 0 = NaN, `NA` propagé), et la colonne `facteur_revalorisation` ne sort qu'avec lui (motif écrit au rang 4b, `27c61e4`). Les colonnes entières (n_f, décomptes) n'ont pas de contrôle de finitude.
 
 C'est l'ordre de P1 (spécification de B2, § 6.2). Une valeur non finie ne sort jamais de la famille.
 
@@ -718,8 +718,8 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 - Exposition d'une composante non calculée (§ D.8).
 - Arrêt du bilan sur une colonne lue par `cout_moyen` seule (§ D.7, (i)).
 - Diagnostics calculés sur le triangle entier sous `retirer` (§ D.1, point 5).
-- J2 et J4 reposent sur f₀ = 3, estimé sur quatre décès, avec une cellule qui contredit le modèle de Mack (§ B.2).
-- *(erratum 1.1.1)* Cellule arrêtée d'un poste dans un segment que son type d'unité ne peut produire. Un poste arrêté reçoit une cellule `arrete` pour chaque segment où un autre poste de la garantie a une cellule (spécification de B2, § 6.4, point 2). C'est vrai aussi du segment `nature_contrat/non_determine`, que seules les unités `survenances` de `tardifs` produisent (M904). P3, d'unité `contrats`, ne peut jamais y tomber, mais son arrêt y arrête aussi la cellule `total`. Aucun effet sur un total `ensemble` ni sur les dix couples. Suivi : #263 (M986).
+- J2 et J4 reposent sur f₀ = 3 *(erratum 1.1.2)* : f₀ = Σ C_{i,1} / Σ C_{i,0} = 3 / 1 sur le sous-triangle 2020 à 2023 (mode `retirer`). Le dénominateur est un seul décès, d'un seul dossier (DO0065, survenance 2021) ; le numérateur compte trois décès (deux de 2020, de base nulle au développement 0, et un de 2021). Une cellule contredit le modèle de Mack (§ B.2). La version 1.1.1 écrivait « estimé sur quatre décès » : c'est le nombre des unités du triangle (DO0060, DO0061, DO0064, DO0065), non la base du facteur. *Mesuré* (consultation 0b de B3r, `provie` à `0e71b05`) : `base_facteurs` 0-1, somme 1, positives 1, nulles puis positives 1 ; facteurs retenus 3, 1, 1, 1 ; provision 2024 = 2, identiques sur J2 et J4.
+- *(erratum 1.1.1)* Cellule arrêtée d'un poste dans un segment que son type d'unité ne peut produire. Un poste arrêté reçoit une cellule `arrete` pour chaque segment où un autre poste de la garantie a une cellule (spécification de B2, § 6.4, point 2). C'est vrai aussi du segment `nature_contrat/non_determine`, que seules les unités `survenances` de `tardifs` produisent (M904). P3, d'unité `contrats`, ne peut jamais y tomber, mais son arrêt y arrête aussi la cellule `total`. Aucun effet sur un total `ensemble` ni sur les dix couples. Suivi : #263 (M986). *(erratum 1.1.2, visa 0d de B3r, Q2 (a))* Convention déclarée : la règle de la spécification de B2, § 6.4, point 2, est uniforme et ne dépend pas du type d'unité des postes. Le total d'un segment est arrêté dès qu'un poste de la garantie y a une cellule arrêtée. #263 est soldée par cette limite.
 - *(erratum 1.1.1)* Restitution des triangles : clé sans période, poste, paramètres de méthode ni référentiel ; deux lectures différentes sous une même clé sont une erreur interne (inatteignable en v1 : un seul poste combiné, un seul référentiel).
 
 ### D.19 Écarts à annoter en fin de branche
@@ -745,3 +745,4 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 | `1.0.0` | 30/11/2026 | Partie C (composante `cout_moyen`, coût d'un tardif, #258), consultation 0b-2 d'`actuary-approfondi` ; visa 0d-2 du mainteneur (M956 à M966) ; versée par la session. |
 | `1.1.0` | 30/11/2026 | Partie D (poste `tardifs` du capital décès #259, restitution des triangles #260), consultation 0b-3 d'`actuary-approfondi` ; fin du visa 0d-2 du mainteneur (M967 à M981, dont le tableau prévisionnel des provisions totales, M980) ; issues #261 et #262 créées ; versée par la session. |
 | `1.1.1` | 01/12/2026 | Erratum de fin de branche, sans décision nouvelle, rédigé par `actuary-approfondi` et versé par la session sous le mandat M987 (visas a priori, validation a posteriori). Alignement sur M982 (indicateur de plan mixte à trois postes : § C.12, § D.5) et sur M983 (champ `tete_sans_unite` sous les deux modes : § D.1, point 2 et (h), § D.17, rang 4a, point 1). Réserves du rang 3 : § C.9, § C.11 point 8, § C.12, § C.15 points 5 et 10 ; précondition des capitaux, § C.16. Avis d'`actuary` des rangs 4a (§ D.1 (d) et (g), § D.17 points 2 et 3), 4b (§ D.7 (i), § D.8 point 1, § D.14, § D.18) et 5a (§ D.16, § D.18). Écarts portés en `18c8d2f` (§ C.17, § D.19). Code lu et mesuré à `edeee6c`. |
+| `1.1.2` | 01/12/2026 | Erratum du rang 0 de B3r (PR #272), rédigé par `actuary` (consultation 0b) et versé par la session après le visa 0d de B3r : renvois « Q6 » précisés (recensement, Q6, décisions du 7 novembre 2026 ; § C.2, § C.8) ; frais de l'art. 31 relevant de B7 (§ C.8) ; débordement des variances du coût aligné sur M905 (M992, #269 ; § C.9, § C.11 point 8), motif `montant_non_fini`, cv à `NA` seulement s'il est non fini (visa 0d, Q1 (a)) ; base de f₀ de J2 et J4 (§ D.18, mesurée à `0e71b05`) ; convention de #263 déclarée (§ D.18, visa 0d, Q2 (a)). Aucun résultat modifié (document). |
