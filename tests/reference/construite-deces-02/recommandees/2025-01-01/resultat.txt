@@ -1,19 +1,19 @@
 provie-liste 1
-provisions/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
-provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
-provisions/poste	character	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	sinistres_declares_non_regles	total	total	total
-provisions/famille	character	engagement	engagement	risque_en_cours	risque_en_cours	risque_en_cours	engagement	engagement	\N	\N	\N
-provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	provision_mathematique_vie	provision_mathematique_vie	psap_vie	psap_vie	\N	\N	\N
-provisions/segmentation	character	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat
-provisions/segment	character	ensemble	collectif_obligatoire	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	ensemble	collectif_obligatoire	individuel
-provisions/niveau	character	calcul	calcul	calcul	calcul	calcul	calcul	calcul	agregat	agregat	agregat
-provisions/montant	double	101506.67397260273	101506.67397260273	8038.5636343609849	562.19178082191786	7476.3718535390672	369590.87526794517	369590.87526794517	479136.1128749089	471659.74102136982	7476.3718535390672
-provisions/nombre_dossiers	integer	1	1	0	0	0	4	4	5	5	0
-provisions/methode	character	capital_revalorise	capital_revalorise	individuel:prospective_prime_pure;collectif:prorata_cotisation	collectif:prorata_cotisation	individuel:prospective_prime_pure	capital_dossier	capital_dossier	\N	\N	\N
-provisions/statut_methode	character	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	\N	\N	\N
-provisions/statut_resultat	character	exact	exact	approximation_numerique	approximation_numerique	exact	jugement_expert	jugement_expert	jugement_expert	jugement_expert	exact
-provisions/statut_calcul	character	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule
-provisions/motif_arret	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+provisions/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	sinistres_declares_non_regles	tardifs	tardifs	tardifs	total	total	total
+provisions/famille	character	engagement	engagement	risque_en_cours	risque_en_cours	risque_en_cours	engagement	engagement	combinaison	combinaison	combinaison	\N	\N	\N
+provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	provision_mathematique_vie	provision_mathematique_vie	psap_vie	psap_vie	psap_vie	psap_vie	psap_vie	\N	\N	\N
+provisions/segmentation	character	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	nature_contrat
+provisions/segment	character	ensemble	collectif_obligatoire	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	individuel
+provisions/niveau	character	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	agregat	agregat	agregat
+provisions/montant	double	101506.67397260273	101506.67397260273	8038.5636343609849	562.19178082191786	7476.3718535390672	369590.87526794517	369590.87526794517	NA	NA	NA	NA	NA	NA
+provisions/nombre_dossiers	integer	1	1	0	0	0	4	4	NA	NA	NA	NA	NA	NA
+provisions/methode	character	capital_revalorise	capital_revalorise	individuel:prospective_prime_pure;collectif:prorata_cotisation	collectif:prorata_cotisation	individuel:prospective_prime_pure	capital_dossier	capital_dossier	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	\N	\N	\N
+provisions/statut_methode	character	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	\N	\N	\N
+provisions/statut_resultat	character	exact	exact	approximation_numerique	approximation_numerique	exact	jugement_expert	jugement_expert	\N	\N	\N	\N	\N	\N
+provisions/statut_calcul	character	calcule	calcule	calcule	calcule	calcule	calcule	calcule	arrete	arrete	arrete	arrete	arrete	arrete
+provisions/motif_arret	character	\N	\N	\N	\N	\N	\N	\N	diagonale_partielle	diagonale_partielle	diagonale_partielle	poste_arrete:tardifs	poste_arrete:tardifs	poste_arrete:tardifs
 dossiers/id_dossier	character	DOR4	DOR1	DOR3	DOR5A	DOR5B
 dossiers/id_sinistre	character	SIR4	SIR1	SIR3	SIR5A	SIR5B
 dossiers/garantie	character	deces	deces	deces	deces	deces
@@ -25,6 +25,47 @@ dossiers/montant	double	101506.67397260273	102521.74071232876	102521.74071232876
 dossiers/methode	character	capital_revalorise	capital_dossier	capital_dossier	capital_dossier	capital_dossier
 dossiers/statut_resultat	character	exact	exact	exact	exact	jugement_expert
 dossiers/hypotheses_defaut	character					
+survenances/garantie	character
+survenances/referentiel	character
+survenances/poste	character
+survenances/segmentation	character
+survenances/segment	character
+survenances/survenance	character
+survenances/debut	date
+survenances/fin	date
+survenances/methode	character
+survenances/montant	double
+survenances/statut_resultat	character
+survenances/ecart_type	double
+survenances/ecart_type_processus	double
+survenances/ecart_type_estimation	double
+survenances/motif_ecart_type	character
+survenances/nombre_valeur	double
+survenances/nombre_statut_resultat	character
+survenances/nombre_variance_processus	double
+survenances/nombre_variance_estimation	double
+survenances/nombre_motif_variance	character
+survenances/nombre_diagonale	integer
+survenances/nombre_ultime	double
+survenances/nombre_retiree	logical
+survenances/cout_moyen_valeur	double
+survenances/cout_moyen_capital_moyen	double
+survenances/cout_moyen_facteur_revalorisation	double
+survenances/cout_moyen_facteur_issue	double
+survenances/cout_moyen_facteur_frais	double
+survenances/cout_moyen_date_deces_conventionnelle	date
+survenances/cout_moyen_dossiers_fenetre	integer
+survenances/cout_moyen_variance_processus	double
+survenances/cout_moyen_variance_estimation	double
+survenances/cout_moyen_motif_variance	character
+survenances/cout_moyen_statut_resultat	character
+survenances/cout_moyen_hypotheses_defaut	character
+survenances/cout_moyen_capitaux_reconstitues_fenetre	integer
+survenances/cout_moyen_part_sans_suite_observee	double
+survenances/cout_moyen_cv_capitaux_fenetre	double
+survenances/cout_moyen_capital_max_fenetre	double
+survenances/cout_moyen_exclus_engagement_fenetre	integer
+survenances/cout_moyen_dossiers_iad_fenetre	integer
 echeanciers/cle	character	DOR4	DOR4	CTI1	CTI1	CTI1	CTI3	CTI3	CTI3	DOR1	DOR1	DOR3	DOR3	DOR5A	DOR5A	DOR5B	DOR5B
 echeanciers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
 echeanciers/poste	character	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles

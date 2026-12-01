@@ -19,6 +19,7 @@ plan/frais/deces/provision_mathematique_temporaire_deces/comptes_sociaux/taux_ch
 plan/frais/deces/provision_mathematique_temporaire_deces/comptes_sociaux/taux_chargement_acquisition	double	0.01
 plan/frais/deces/provision_mathematique_temporaire_deces/comptes_sociaux/taux_chargement_cotisation	double	0.050000000000000003
 plan/frais/deces/sinistres_declares_non_regles/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/deces/tardifs/comptes_sociaux/taux_chargement_psap	double	0.01
 plan/revalorisation/capital_deces/taux_par_annee/2016	double	0.02
 plan/revalorisation/capital_deces/taux_par_annee/2017	double	0.02
 plan/revalorisation/capital_deces/taux_par_annee/2018	double	0.02
@@ -58,6 +59,22 @@ plan/postes/deces/sinistres_declares_non_regles/parametres/structure_familiale/t
 plan/postes/deces/sinistres_declares_non_regles/parametres/structure_familiale/nombre_enfants	double	0
 plan/postes/deces/sinistres_declares_non_regles/parametres/age_limite_enfant_majoration	integer	26
 plan/postes/deces/sinistres_declares_non_regles/parametres/liens_conjoint_majoration	character	concubin	conjoint	partenaire_pacs
+plan/postes/deces/tardifs/nombre/methode	character	chain_ladder_nombres
+plan/postes/deces/tardifs/nombre/parametres/periode	character	an
+plan/postes/deces/tardifs/nombre/parametres/maille	character	ensemble
+plan/postes/deces/tardifs/nombre/parametres/queue/facteur	double	1
+plan/postes/deces/tardifs/nombre/parametres/queue/ecart_type_estimation	double	0
+plan/postes/deces/tardifs/nombre/parametres/queue/sigma	double	0
+plan/postes/deces/tardifs/nombre/parametres/tete_sans_unite	character	retirer
+plan/postes/deces/tardifs/cout_moyen/methode	character	cout_moyen_capital
+plan/postes/deces/tardifs/cout_moyen/parametres/taux_sans_suite	double	0
+plan/postes/deces/tardifs/cout_moyen/parametres/structure_familiale/taux_conjoint	double	0.55000000000000004
+plan/postes/deces/tardifs/cout_moyen/parametres/structure_familiale/nombre_enfants	double	0
+plan/postes/deces/tardifs/cout_moyen/parametres/age_limite_enfant_majoration	integer	26
+plan/postes/deces/tardifs/cout_moyen/parametres/liens_conjoint_majoration	character	concubin	conjoint	partenaire_pacs
+plan/postes/deces/tardifs/cout_moyen/parametres/survenances_cout	integer	3
+plan/postes/deces/tardifs/cout_moyen/parametres/date_deces	character	milieu_periode
+plan/postes/deces/tardifs/cout_moyen/parametres/taux_evolution_capitaux	double	0
 plan/donnees/seuils/d02c_age_max/assures_affiliation	integer	70
 plan/donnees/seuils/d02c_age_max/assures_sinistre	integer	75
 plan/donnees/seuils/d02c_age_max/famille	integer	110
@@ -77,14 +94,14 @@ plan/restitution/echeanciers	character	aucun
 plan/restitution/triangles	character	aucun
 plan/liens	liste
 plan/graine	integer	1
-parametres_retenus/postes/garantie	character	deces	deces	deces	deces
-parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
-parametres_retenus/postes/poste	character	sinistres_declares_non_regles	capitaux_non_reclames	provision_mathematique_temporaire_deces	total
-parametres_retenus/postes/famille	character	engagement	engagement	risque_en_cours	\N
-parametres_retenus/postes/methode	character	capital_dossier	capital_revalorise	individuel:prospective_prime_pure;collectif:prorata_cotisation	\N
-parametres_retenus/postes/statut_methode	character	recommandee	recommandee	recommandee	\N
-parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tcapital_dossier\ndeclaration/parametres/taux_sans_suite\tdouble\t0\ndeclaration/parametres/probabilite_reconnaissance_iad\tdouble\t1\ndeclaration/parametres/structure_familiale/taux_conjoint\tdouble\t0.55000000000000004\ndeclaration/parametres/structure_familiale/nombre_enfants\tdouble\t0\ndeclaration/parametres/age_limite_enfant_majoration\tinteger\t26\ndeclaration/parametres/liens_conjoint_majoration\tcharacter\tconcubin\tconjoint\tpartenaire_pacs\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tcapital_revalorise\ndeclaration/parametres/critere\tcharacter\tbeneficiaire_non_identifie\ndeclaration/parametres/taux_sans_suite\tdouble\t0\ndeclaration/parametres/probabilite_reconnaissance_iad\tdouble\t1\ndeclaration/parametres/structure_familiale/taux_conjoint\tdouble\t0.55000000000000004\ndeclaration/parametres/structure_familiale/nombre_enfants\tdouble\t0\ndeclaration/parametres/age_limite_enfant_majoration\tinteger\t26\ndeclaration/parametres/liens_conjoint_majoration\tcharacter\tconcubin\tconjoint\tpartenaire_pacs\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/individuel/methode\tcharacter\tprospective_prime_pure\ndeclaration/individuel/parametres/pas\tcharacter\tan\ndeclaration/individuel/parametres/paiement_capital\tcharacter\tfin_pas\ndeclaration/individuel/parametres/plancher\tcharacter\tpar_contrat\ndeclaration/collectif/methode\tcharacter\tprorata_cotisation\ndeclaration/collectif/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\tsinistres_declares_non_regles\tcapitaux_non_reclames\tprovision_mathematique_temporaire_deces\n
-parametres_retenus/postes/usages_tables	character	tme_fictive_v1_03	tme_fictive_v1_03	mortalite_fictive_v1_03;tme_fictive_v1_03	
+parametres_retenus/postes/garantie	character	deces	deces	deces	deces	deces
+parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+parametres_retenus/postes/poste	character	sinistres_declares_non_regles	capitaux_non_reclames	provision_mathematique_temporaire_deces	tardifs	total
+parametres_retenus/postes/famille	character	engagement	engagement	risque_en_cours	combinaison	\N
+parametres_retenus/postes/methode	character	capital_dossier	capital_revalorise	individuel:prospective_prime_pure;collectif:prorata_cotisation	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	\N
+parametres_retenus/postes/statut_methode	character	recommandee	recommandee	recommandee	recommandee	\N
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tcapital_dossier\ndeclaration/parametres/taux_sans_suite\tdouble\t0\ndeclaration/parametres/probabilite_reconnaissance_iad\tdouble\t1\ndeclaration/parametres/structure_familiale/taux_conjoint\tdouble\t0.55000000000000004\ndeclaration/parametres/structure_familiale/nombre_enfants\tdouble\t0\ndeclaration/parametres/age_limite_enfant_majoration\tinteger\t26\ndeclaration/parametres/liens_conjoint_majoration\tcharacter\tconcubin\tconjoint\tpartenaire_pacs\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tcapital_revalorise\ndeclaration/parametres/critere\tcharacter\tbeneficiaire_non_identifie\ndeclaration/parametres/taux_sans_suite\tdouble\t0\ndeclaration/parametres/probabilite_reconnaissance_iad\tdouble\t1\ndeclaration/parametres/structure_familiale/taux_conjoint\tdouble\t0.55000000000000004\ndeclaration/parametres/structure_familiale/nombre_enfants\tdouble\t0\ndeclaration/parametres/age_limite_enfant_majoration\tinteger\t26\ndeclaration/parametres/liens_conjoint_majoration\tcharacter\tconcubin\tconjoint\tpartenaire_pacs\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/individuel/methode\tcharacter\tprospective_prime_pure\ndeclaration/individuel/parametres/pas\tcharacter\tan\ndeclaration/individuel/parametres/paiement_capital\tcharacter\tfin_pas\ndeclaration/individuel/parametres/plancher\tcharacter\tpar_contrat\ndeclaration/collectif/methode\tcharacter\tprorata_cotisation\ndeclaration/collectif/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/nombre/methode\tcharacter\tchain_ladder_nombres\ndeclaration/nombre/parametres/periode\tcharacter\tan\ndeclaration/nombre/parametres/maille\tcharacter\tensemble\ndeclaration/nombre/parametres/queue/facteur\tdouble\t1\ndeclaration/nombre/parametres/queue/ecart_type_estimation\tdouble\t0\ndeclaration/nombre/parametres/queue/sigma\tdouble\t0\ndeclaration/nombre/parametres/tete_sans_unite\tcharacter\tretirer\ndeclaration/cout_moyen/methode\tcharacter\tcout_moyen_capital\ndeclaration/cout_moyen/parametres/taux_sans_suite\tdouble\t0\ndeclaration/cout_moyen/parametres/structure_familiale/taux_conjoint\tdouble\t0.55000000000000004\ndeclaration/cout_moyen/parametres/structure_familiale/nombre_enfants\tdouble\t0\ndeclaration/cout_moyen/parametres/age_limite_enfant_majoration\tinteger\t26\ndeclaration/cout_moyen/parametres/liens_conjoint_majoration\tcharacter\tconcubin\tconjoint\tpartenaire_pacs\ndeclaration/cout_moyen/parametres/survenances_cout\tinteger\t3\ndeclaration/cout_moyen/parametres/date_deces\tcharacter\tmilieu_periode\ndeclaration/cout_moyen/parametres/taux_evolution_capitaux\tdouble\t0\nidentifiant_arret\tnull\nregle_combinaison\tcharacter\tproduit\ncomposantes\tcharacter\tnombre:triangle;cout_moyen:engagement\n	provie-liste 1\npostes\tcharacter\tsinistres_declares_non_regles\tcapitaux_non_reclames\tprovision_mathematique_temporaire_deces\ttardifs\n
+parametres_retenus/postes/usages_tables	character	tme_fictive_v1_03	tme_fictive_v1_03	mortalite_fictive_v1_03;tme_fictive_v1_03	tme_fictive_v1_03	
 parametres_retenus/tables/usage	character	mortalite_tarif	serie_tme
 parametres_retenus/tables/garantie	character	deces	deces
 parametres_retenus/tables/identifiant	character	mortalite_fictive_v1_03	tme_fictive_v1_03
@@ -128,17 +145,17 @@ empreintes/donnees/cotisations	character	8b6504db0a9ff78dd22d6e5801512bc3
 empreintes/fichiers	null
 empreintes/tables/mortalite_fictive_v1_03	character	4eb68f9af5835cad25255f14232f5df0
 empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
-empreintes/resultat	character	cd28174872d748fbbd3cc0bdba62adf8
-empreintes/code	character	c24b2fcd762867a5cb52d0d4e10f4cdf
-empreintes/representation	character	provie-resultat-1
+empreintes/resultat	character	9323a09480f0984d34d12db517d5ec11
+empreintes/code	character	37712f7b07af854de541a5729bd64fcd
+empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.19.0
+versions/provie	character	0.22.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)
 plateforme/plateforme	character	x86_64-pc-linux-gnu
 plateforme/systeme	character	Linux
-plateforme/version_systeme	character	7.0.0-1014-aws
+plateforme/version_systeme	character	7.0.0-1018-aws
 plateforme/machine	character	x86_64
 plateforme/boutisme	character	little
 plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3

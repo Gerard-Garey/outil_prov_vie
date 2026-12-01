@@ -1,19 +1,19 @@
 provie-liste 1
-provisions/garantie	character	deces	deces	deces	deces
-provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
-provisions/poste	character	capitaux_non_reclames	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	total
-provisions/famille	character	engagement	risque_en_cours	engagement	\N
-provisions/provision	character	psap_vie	provision_mathematique_vie	psap_vie	\N
-provisions/segmentation	character	ensemble	ensemble	ensemble	ensemble
-provisions/segment	character	ensemble	ensemble	ensemble	ensemble
-provisions/niveau	character	calcul	calcul	calcul	agregat
-provisions/montant	double	0	0	0	0
-provisions/nombre_dossiers	integer	0	0	0	0
-provisions/methode	character	capital_revalorise	individuel:prospective_prime_pure;collectif:prorata_cotisation	capital_dossier	\N
-provisions/statut_methode	character	recommandee	recommandee	recommandee	\N
-provisions/statut_resultat	character	exact	exact	exact	exact
-provisions/statut_calcul	character	calcule	calcule	calcule	calcule
-provisions/motif_arret	character	\N	\N	\N	\N
+provisions/garantie	character	deces	deces	deces	deces	deces
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	capitaux_non_reclames	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	tardifs	total
+provisions/famille	character	engagement	risque_en_cours	engagement	combinaison	\N
+provisions/provision	character	psap_vie	provision_mathematique_vie	psap_vie	psap_vie	\N
+provisions/segmentation	character	ensemble	ensemble	ensemble	ensemble	ensemble
+provisions/segment	character	ensemble	ensemble	ensemble	ensemble	ensemble
+provisions/niveau	character	calcul	calcul	calcul	calcul	agregat
+provisions/montant	double	0	0	0	183296.81999999998	183296.81999999998
+provisions/nombre_dossiers	integer	0	0	0	0	0
+provisions/methode	character	capital_revalorise	individuel:prospective_prime_pure;collectif:prorata_cotisation	capital_dossier	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	\N
+provisions/statut_methode	character	recommandee	recommandee	recommandee	recommandee	\N
+provisions/statut_resultat	character	exact	exact	exact	approximation_numerique	approximation_numerique
+provisions/statut_calcul	character	calcule	calcule	calcule	calcule	calcule
+provisions/motif_arret	character	\N	\N	\N	\N	\N
 dossiers/id_dossier	character
 dossiers/id_sinistre	character
 dossiers/garantie	character
@@ -25,16 +25,57 @@ dossiers/montant	double
 dossiers/methode	character
 dossiers/statut_resultat	character
 dossiers/hypotheses_defaut	character
+survenances/garantie	character	deces	deces	deces	deces	deces	deces	deces
+survenances/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+survenances/poste	character	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs
+survenances/segmentation	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+survenances/segment	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+survenances/survenance	character	2018	2019	2020	2021	2022	2023	2024
+survenances/debut	date	2018-01-01	2019-01-01	2020-01-01	2021-01-01	2022-01-01	2023-01-01	2024-01-01
+survenances/fin	date	2018-12-31	2019-12-31	2020-12-31	2021-12-31	2022-12-31	2023-12-31	2024-12-31
+survenances/methode	character	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital
+survenances/montant	double	0	0	0	0	0	0	183296.81999999998
+survenances/statut_resultat	character	exact	exact	exact	exact	exact	exact	approximation_numerique
+survenances/ecart_type	double	NA	NA	NA	NA	NA	NA	NA
+survenances/ecart_type_processus	double	NA	NA	NA	NA	NA	NA	NA
+survenances/ecart_type_estimation	double	NA	NA	NA	NA	NA	NA	NA
+survenances/motif_ecart_type	character	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite
+survenances/nombre_valeur	double	0	0	0	0	0	0	2
+survenances/nombre_statut_resultat	character	exact	exact	exact	exact	exact	exact	exact
+survenances/nombre_variance_processus	double	NA	NA	NA	NA	NA	NA	NA
+survenances/nombre_variance_estimation	double	NA	NA	NA	NA	NA	NA	NA
+survenances/nombre_motif_variance	character	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite	hypothese_mack_contredite
+survenances/nombre_diagonale	integer	0	0	2	1	0	0	1
+survenances/nombre_ultime	double	0	0	2	1	0	0	3
+survenances/nombre_retiree	logical	T	T	F	F	F	F	F
+survenances/cout_moyen_valeur	double	NA	NA	NA	NA	NA	NA	91648.409999999989
+survenances/cout_moyen_capital_moyen	double	NA	NA	NA	NA	NA	NA	89400
+survenances/cout_moyen_facteur_revalorisation	double	NA	NA	NA	NA	NA	NA	1.0149999999999999
+survenances/cout_moyen_facteur_issue	double	NA	NA	NA	NA	NA	NA	1
+survenances/cout_moyen_facteur_frais	double	NA	NA	NA	NA	NA	NA	1.01
+survenances/cout_moyen_date_deces_conventionnelle	date	NA	NA	NA	NA	NA	NA	2024-07-01
+survenances/cout_moyen_dossiers_fenetre	integer	NA	NA	NA	NA	NA	NA	1
+survenances/cout_moyen_variance_processus	double	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_variance_estimation	double	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_motif_variance	character	\N	\N	\N	\N	\N	\N	variance_capitaux_non_definie
+survenances/cout_moyen_statut_resultat	character	\N	\N	\N	\N	\N	\N	approximation_numerique
+survenances/cout_moyen_hypotheses_defaut	character	\N	\N	\N	\N	\N	\N	
+survenances/cout_moyen_capitaux_reconstitues_fenetre	integer	NA	NA	NA	NA	NA	NA	0
+survenances/cout_moyen_part_sans_suite_observee	double	NA	NA	NA	NA	NA	NA	0
+survenances/cout_moyen_cv_capitaux_fenetre	double	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_capital_max_fenetre	double	NA	NA	NA	NA	NA	NA	89400
+survenances/cout_moyen_exclus_engagement_fenetre	integer	NA	NA	NA	NA	NA	NA	0
+survenances/cout_moyen_dossiers_iad_fenetre	integer	NA	NA	NA	NA	NA	NA	0
 echeanciers	null
 triangles	null
 passage	null
-indicateurs/regle	character
-indicateurs/poste	character
-indicateurs/garantie	character
-indicateurs/valeur_regle	double
-indicateurs/valeur_retenue	double
-indicateurs/depassement	logical
-indicateurs/detail	character
+indicateurs/regle	character	R132_3_1
+indicateurs/poste	character	tardifs
+indicateurs/garantie	character	deces
+indicateurs/valeur_regle	double	0.029999999999999999
+indicateurs/valeur_retenue	double	0.029999999999999999
+indicateurs/depassement	logical	F
+indicateurs/detail	character	annee=2024;minimum;ip_renvoi_L932-23_incertain
 donnees/controles/code	character	D03b	D03a	D03a	D03c	D13	D02b	D05	D06	D02a	D09	D03g	D01b	D01b	D04b
 donnees/controles/table	character	assures	assures	assures	affiliations	sinistres	evenements	evenements	evenements	prestations	prestations	prestations	cotisations	cotisations	cotisations
 donnees/controles/colonne	character	sexe	date_naissance	date_naissance	salaire_reference	date_instruction	date_saisie	motif	justificatif	fin_periode	montant	date_saisie	\N	\N	id_garantie_souscrite
