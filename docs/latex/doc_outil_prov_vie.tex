@@ -6242,7 +6242,7 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
 \label{sec:triangle}
 % =============================================================================
 
-% concordance-decomptes : triangle fonctions=7
+% concordance-decomptes : triangle fonctions=8
 Le module \code{triangle} porte la famille de calcul «~triangle~»~:
 reconstitution des triangles à partir de la base sinistres, estimateurs,
 diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
@@ -6265,6 +6265,7 @@ l'orchestration ne l'appelle pas encore.
 \code{print.triangle\_reconstitue()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le triangle, invisible. \\
 \code{composante\_triangle()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante} & Point d'appel de la composante \code{nombre} (ADR~0013, points~2, 3, 24, 25)~: reconstitution, diagnostics, méthode de \code{METHODES\_TRIANGLE}\fsp; rend unités, arrêt, exposition et segments (issue~259). \\
 \code{segments\_survenances()} & \code{unites}, \code{segmentations}, \code{maille} & Segment de chaque unité \code{survenances} par segmentation (règle~U2, seule implémentation\fsp; issue~259). \\
+\code{motifs\_vides\_triangle()} & Aucun & Motifs vides typés (colonnes \code{COLONNES\_MOTIFS\_TRIANGLE})\fsp; seul modèle, lu par la restitution (issue~260). \\
 \end{tabular}
 \end{center}
 
@@ -6278,6 +6279,7 @@ Les constantes du module sont citées d'après le code
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; source des lignes de \code{lectures.csv} du futur poste, avec, pour une règle sans libellé de segment non déterminé, les colonnes de clé de la maille de calcul, lues dans \code{LECTURES\_SEGMENTATION} (section~\ref{sec:triangle-reconstitution}). \\
+\code{COLONNES\_MOTIFS\_TRIANGLE} & \code{motif}, \code{table}, \code{colonne}, \code{segment}, \code{nombre}, \code{identifiants}~: colonnes des motifs de non-détermination d'une reconstitution, dans cet ordre (spécification de B3, §~A.5)\fsp; seule liste, lue aussi par la restitution des triangles (issue~260). \\
 \code{METHODES\_TRIANGLE} & Table de correspondance des méthodes de la famille «~triangle~» (ADR~0013, point~25)\fsp; une ligne~: code \code{chain\_ladder\_nombres}, estimateur \code{chain\_ladder}, grandeur \code{nombres} (issue~259). \\
 \end{tabular}
 \end{center}
