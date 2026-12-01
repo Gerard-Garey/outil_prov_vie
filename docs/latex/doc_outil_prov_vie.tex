@@ -6330,7 +6330,7 @@ produit du nombre de tardifs, composante \code{nombre} calculée par la
 famille «~triangle~» (section~\ref{sec:triangle}), et du \textbf{coût
 d'un tardif}, composante \code{cout\_moyen} calculée par la famille
 «~engagement~». La présente section décrit cette seconde composante,
-d'après la spécification de la branche B3b (partie~C, version~1.1.3\fsp;
+d'après la spécification de la branche B3b (partie~C, version~1.1.4\fsp;
 décisions du mainteneur M903, M947, M956 à M966, M982, M992 et M999\fsp;
 issues~258 et~269)~; la règle de combinaison, le nombre de tardifs et la
 restitution du poste relèvent de l'orchestration
@@ -6576,14 +6576,28 @@ produit $0 \times \infty$) alors que le capital moyen et le coût le
 sont, les deux parts de l'unité sont posées à \code{NA}, avec le motif
 \code{montant\_non\_fini}, sans arrêt du poste (spécification, §~C.9
 et §~C.11, point~8, erratum~1.1.2\fsp; décisions M992 et M999\fsp;
-issue~269). Il en résulte une limite déclarée (erratum~1.1.3)~: sous
-$\tau = 1$ ou $\varphi_u = 0$, les parts valent exactement~0, mais un
-$s^2_u$ ou un $\bar c_u^2$ qui déborde donne le produit indéterminé
-$0 \times \infty$, et les parts sont alors posées à \code{NA}, motif
-\code{montant\_non\_fini}, au lieu de~0~; le coût, nul, et le montant
-du produit n'en sont pas affectés, et le cas $\tau = 1$ est hors
-d'atteinte en comptes sociaux ($\tau = 0$) comme sur les dix couples de
-référence, qui déclarent tous $\tau = 0$. Leur statut est celui d'une approximation numérique~; la
+issue~269). Il en résulte une limite déclarée (errata~1.1.3 et~1.1.4)~: quand un
+facteur nul multiplie un $s^2_u$ ou un $\bar c_u^2$ qui déborde, le
+produit $0 \times \infty$ est indéterminé, et les deux parts sont posées
+à \code{NA}, motif \code{montant\_non\_fini}, au lieu de la valeur finie
+du calcul exact. C'est le cas sous $\tau = 1$ et sous $\varphi_u^2$ nul
+en double précision (parts exactement nulles en exact), et aussi sous
+$\tau = 0$ dès que $\bar c_u^2$ déborde ($\bar c_u$ supérieur à
+$1{,}34 \cdot 10^{154}$ environ)~: le terme $\tau(1-\tau)\,\bar c_u^2$
+vaut alors $0 \times \infty$, alors que $V^{\text{proc}}_u = \varphi_u^2
+s^2_u$ et que $V^{\text{est}}_u$ est fini (constat du test «~(C.15, 6)
+point~8, cv fini conservé~», trois capitaux de $1{,}5 \cdot 10^{154}$).
+Le coût et le montant du produit n'en sont pas affectés. Le cas
+$\tau = 1$ est hors d'atteinte en comptes sociaux ($\tau = 0$) et sur
+les dix couples de référence, qui déclarent tous $\tau = 0$. Le facteur
+de frais vaut au moins~1 ($g \ge 0$), et $F_u$, produit de facteurs
+annuels de taux compris entre $-5$~\% et $20$~\%, n'annule
+$\varphi_u^2$ que par dépassement inférieur~: il faut pour cela la
+méthode «~règlement~», un taux futur négatif et un délai de règlement de
+plusieurs millénaires, que le domaine du plan n'exclut pas. Le cas
+$\tau = 0$ demande des capitaux hors de toute échelle monétaire.
+
+Le statut des deux parts est celui d'une approximation numérique~; la
 formule de l'écart-type du produit qui les emploie relève de
 l'orchestration.
 
@@ -6644,10 +6658,13 @@ et l'identifiant en cause~; le plus petit dossier s'entend en tri radix.
   coefficient de variation non fini est posé à \code{NA}, sans motif
   propre, le poste restant calculé. Sous la précondition des capitaux
   positifs ou nuls (ci-dessous, «~Limites déclarées~»), le coefficient de
-  variation est majoré par $n_f / \sqrt{n_f - 1}$ (résultat exact)~: il
+  variation est majoré par $\sqrt{n_f}$, borne atteinte quand un seul
+  capital de la fenêtre est non nul (résultat exact~: $\sum X^2 \le
+  (\sum X)^2$ pour des capitaux positifs ou nuls, d'où
+  $s^2_u \le n_f\, \bar c_u^2$)~: il
   n'est donc non fini qu'avec un $s^2_u$ non fini, c'est-à-dire avec des
   parts posées à \code{NA} sous le motif \code{montant\_non\_fini}, qui
-  vaut aussi pour lui (erratum~1.1.3). Une valeur indéterminée
+  vaut aussi pour lui (errata~1.1.3 et~1.1.4). Une valeur indéterminée
   (\code{NaN}) n'est jamais rendue, et \code{NA} ne l'est que là où une
   règle le pose~: parts de variance et coefficient de variation pour
   $n_f < 2$, parts de variance non finies et coefficient de variation non
@@ -7552,7 +7569,7 @@ La composante \code{nombre} du poste combiné \code{tardifs} rend, pour
 chaque période de survenance d'un triangle de la maille, le nombre de
 tardifs $\hat N_i$, provision de la méthode du triangle des nombres, dossiers
 sans suite compris (règle~S1, ADR~0013, point~4). Elle est décrite d'après
-la spécification de la branche B3b (§~D.4, D.7 et D.8, version~1.1.3\fsp;
+la spécification de la branche B3b (§~D.4, D.7 et D.8, version~1.1.4\fsp;
 issue~259)~; la règle de combinaison et le poste sont à la
 section~\ref{sec:poste-combine}.
 
@@ -9092,15 +9109,16 @@ connaissance de cause.
   triés, joints par «~;~». Elle n'est jamais la somme des postes calculés,
   et la règle vaut segment par segment, y compris pour un segment où le
   poste arrêté n'aurait eu aucune unité, son appartenance au segment étant
-  inconnue. C'est une convention déclarée, uniforme, qui ne dépend pas du
+  inconnue, et même pour un segment où il ne peut en avoir aucune. C'est
+  une convention déclarée, uniforme, qui ne dépend pas du
   type d'unité des postes~: le total d'un segment est arrêté dès qu'un
   poste de la garantie y a une cellule arrêtée, même quand le type d'unité
   de ce poste ne peut pas produire le segment. Ainsi le segment
   \code{nature\_contrat/non\_determine}, que seules les unités
-  \code{survenances} des tardifs produisent (M904), reçoit la cellule
-  arrêtée de la provision mathématique de la temporaire décès, d'unité
-  \code{contrats}, qui n'y a jamais d'unité, et son total est arrêté avec
-  elle (spécification de la branche B3b, §~D.18, errata~1.1.1 et~1.1.2\fsp;
+  \code{survenances} des tardifs produisent (M904), reçoit, quand la
+  provision mathématique de la temporaire décès (d'unité \code{contrats},
+  qui n'y a jamais d'unité) est arrêtée, sa cellule arrêtée, et son total
+  est arrêté avec elle (spécification de la branche B3b, §~D.18, errata~1.1.1 et~1.1.2\fsp;
   décision du mainteneur M1000\fsp; issue~263). Le total
   \code{ensemble} n'en dépend pas, puisqu'il est arrêté par le même poste.
 \item \textbf{Total arrêté sans poste arrêté.} Quand aucun poste de la
@@ -9224,7 +9242,7 @@ famille calcule sa composante~; l'orchestration applique la règle de
 combinaison déclarée par le catalogue (\code{produit}), et rien d'autre~:
 elle ne lit aucun paramètre propre au poste, ne connaît ni table ni date et
 n'écrit le nom d'aucune garantie (ADR~0013, point~5). La section suit la
-spécification de la branche B3b (§~D.5 à D.12, version~1.1.3\fsp;
+spécification de la branche B3b (§~D.5 à D.12, version~1.1.4\fsp;
 décisions M899 à M905, M945 à M949, M955 et M967 à M981\fsp; issue~259).
 
 \textbf{Séquence.} Pour chaque poste combiné du périmètre, dans l'ordre
