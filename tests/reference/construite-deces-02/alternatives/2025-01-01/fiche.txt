@@ -77,7 +77,7 @@ plan/donnees/seuils/d02c_age_min/assures_affiliation	integer	16
 plan/donnees/seuils/d02c_age_min/assures_sinistre	integer	16
 plan/donnees/seuils/d02c_age_min/famille	integer	0
 plan/restitution/echeanciers	character	tous
-plan/restitution/triangles	character	aucun
+plan/restitution/triangles	character	postes
 plan/liens	liste
 plan/graine	integer	1
 parametres_retenus/postes/garantie	character	deces	deces	deces	deces	deces
@@ -131,11 +131,11 @@ empreintes/donnees/cotisations	character	f48d48c9487ab8b9c273cbdcead78350
 empreintes/fichiers	null
 empreintes/tables/mortalite_fictive_b2	character	f369ecb1265f41af1a1f0a073c49f85a
 empreintes/tables/tme_fictive_b2	character	ea69e98196b4c00655e931bbaefbdbc6
-empreintes/resultat	character	5d85da64a0ed5f0e4834b7cb32c8d156
-empreintes/code	character	37712f7b07af854de541a5729bd64fcd
+empreintes/resultat	character	d221eb2f64922b8690291637726222f3
+empreintes/code	character	ed8d2ac02e123414b223faa2f7ac5176
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.22.0
+versions/provie	character	0.23.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)

@@ -76,7 +76,141 @@ echeanciers/flux	double	127666.83659653625	0	100000	100	100000	100000	-2185	1000
 echeanciers/probabilite	double	1	1	5.5909650005570022e-05	0.99994409034999443	0.029998322710499958	5.5909650005570022e-05	0.99994409034999443	0.029998322710499958	1	1	1	1	1	1	1	1
 echeanciers/actualisation	double	1	1	0.99994574769829514	0.99994574769829514	0.9803389683316619	0.99994574769829514	0.99994574769829514	0.9803389683316619	1	1	1	1	1	1	1	1
 echeanciers/valeur_actuelle	double	127666.83659653625	0	5.5906616778369704	99.988984108151683	2940.8524737691796	5.5906616778369704	-2184.7593027631142	2940.8524737691796	104141.02443835615	1041.4102443835616	63258.346142240553	632.58346142240555	85916.345161643811	859.16345161643812	81229.999061917799	812.29999061917806
-triangles	null
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/garantie	character	deces
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/segmentation	character	ensemble
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/segment	character	ensemble
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/grandeur	character	nombres
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/periode	character	an
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/survenance	character	2017	2018	2019	2020	2021	2022	2023	2024	2025
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/developpement	integer	0	1	2	3	4	5	6	7	8
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/0	integer	0	0	0	0	0	0	0	5	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/1	integer	0	0	0	0	0	0	0	5	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/2	integer	0	0	0	0	0	0	0	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/3	integer	0	0	0	0	0	0	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/4	integer	0	0	0	0	0	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/5	integer	0	0	0	0	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/6	integer	0	0	0	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/7	integer	0	0	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/cumule/8	integer	0	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/0	integer	0	0	0	0	0	0	0	5	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/1	integer	0	0	0	0	0	0	0	0	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/2	integer	0	0	0	0	0	0	0	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/3	integer	0	0	0	0	0	0	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/4	integer	0	0	0	0	0	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/5	integer	0	0	0	0	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/6	integer	0	0	0	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/7	integer	0	0	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/increments/8	integer	0	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/0-1	double	NA	NA	NA	NA	NA	NA	NA	1	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/1-2	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/2-3	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/3-4	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/4-5	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/5-6	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/6-7	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/0-1	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/1-2	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/2-3	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/3-4	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/4-5	character	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/5-6	character	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/6-7	character	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/7-8	character	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/statut	character	exact
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/0-1	double	NA	NA	NA	NA	NA	NA	NA	0	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/1-2	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/2-3	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/3-4	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/4-5	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/5-6	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/6-7	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/0-1	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/1-2	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/2-3	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/3-4	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/4-5	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/5-6	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/6-7	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/0-1	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	variance_non_definie	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/1-2	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/2-3	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/3-4	character	base_nulle	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/4-5	character	base_nulle	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/5-6	character	base_nulle	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/6-7	character	base_nulle	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/7-8	character	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/statut	character	exact
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/facteurs	character	0-1 / 1-2	1-2 / 2-3	2-3 / 3-4	3-4 / 4-5	4-5 / 5-6	5-6 / 6-7
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/paires	integer	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/T_d	double	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/T	double	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/variance	double	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/u	double	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/bornes	double	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/fausse_alarme	double	0.5
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/statut	character	asymptotique
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/diagonales	null
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/Z	double	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/esperance	double	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/variance	double	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/u	double	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/bornes	double	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/fausse_alarme	double	0.050000000000000003
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/statut	character	asymptotique
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/motif	character	aucune_paire_informative	aucune_diagonale_informative
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/grandeur	character	correlation	calendaire
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/portee	character	triangle	triangle
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/elements	character		
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/arrete	date	2025-12-31
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/arrete_fin_de_periode	logical	T
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/statut	character	reconstitue
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/hors_fenetre/nombre	integer	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/hors_fenetre/identifiants	character	
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/unites/id_dossier	character	DOR1	DOR3	DOR4	DOR5A	DOR5B
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/unites/id_sinistre	character	SIR1	SIR3	SIR4	SIR5A	SIR5B
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/unites/survenance	character	2024	2024	2024	2024	2024
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/unites/developpement	integer	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/facteurs_retenus	double	1	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/facteur	character	0-1	1-2	2-3	3-4	4-5	5-6	6-7	7-8
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/somme	double	5	0	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/positives	integer	1	0	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/nulles_puis_positives	integer	0	0	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/sigma2	double	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/origine_sigma2	character	non_defini	non_defini	non_defini	non_defini	non_defini	non_defini	non_defini	non_defini
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/facteur	double	1
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/ecart_type_estimation	double	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/sigma	double	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/tete_sans_unite	character	retirer
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ultimes	double	0	0	0	0	0	0	0	5	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/provision	double	0	0	0	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type	double	0	0	0	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_processus	double	0	0	0	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_estimation	double	0	0	0	0	0	0	0	0	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/provision_totale	double	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total	double	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total_processus	double	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total_estimation	double	0
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/motif	character	somme_colonne_nulle	somme_colonne_nulle	extrapolation_impossible
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/grandeur	character	facteurs_retenus	sigma2	sigma2
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/portee	character	colonne	colonne	colonne
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/elements	character	1-2;2-3;3-4;4-5;5-6;6-7;7-8	1-2;2-3;3-4;4-5;5-6;6-7;7-8	0-1
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/signalement	character	diagonale_nulle	facteur_sur_une_survenance	tete_retiree
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/portee	character	survenance	colonne	survenance
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/elements	character	2017;2018;2019;2020;2021;2022;2023;2025	0-1	2017;2018;2019;2020;2021;2022;2023
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/statuts	character	exact	exact	exact	jugement_expert	exact	exact	exact	jugement_expert	approximation_numerique	approximation_numerique
+triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/qualification_ecart_type	character	approximation sous le modèle de Mack
+triangles/motifs/garantie	character
+triangles/motifs/segmentation	character
+triangles/motifs/grandeur	character
+triangles/motifs/motif	character
+triangles/motifs/table	character
+triangles/motifs/colonne	character
+triangles/motifs/segment	character
+triangles/motifs/nombre	integer
+triangles/motifs/identifiants	character
 passage	null
 indicateurs/regle	character	R132_3_1	R132_3_1	R132_3_1	R132_3_1	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1
 indicateurs/poste	character	sinistres_declares_non_regles	sinistres_declares_non_regles	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces

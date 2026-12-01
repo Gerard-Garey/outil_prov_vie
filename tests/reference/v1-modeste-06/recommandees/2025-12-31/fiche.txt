@@ -91,7 +91,7 @@ plan/donnees/seuils/d03g_delai_jours/rentes	integer	2
 plan/donnees/seuils/d03g_delai_jours/sinistres	integer	5
 plan/donnees/seuils/d07b_mois	integer	6
 plan/restitution/echeanciers	character	aucun
-plan/restitution/triangles	character	aucun
+plan/restitution/triangles	character	postes
 plan/liens	liste
 plan/graine	integer	1
 parametres_retenus/postes/garantie	character	deces	deces	deces	deces	deces
@@ -145,11 +145,11 @@ empreintes/donnees/cotisations	character	8b6504db0a9ff78dd22d6e5801512bc3
 empreintes/fichiers	null
 empreintes/tables/mortalite_fictive_v1_03	character	4eb68f9af5835cad25255f14232f5df0
 empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
-empreintes/resultat	character	9323a09480f0984d34d12db517d5ec11
-empreintes/code	character	37712f7b07af854de541a5729bd64fcd
+empreintes/resultat	character	43968879483a1db5f5e732b141564168
+empreintes/code	character	ed8d2ac02e123414b223faa2f7ac5176
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.22.0
+versions/provie	character	0.23.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)
