@@ -8978,7 +8978,7 @@ garantie, attribue l'enjeu aux postes et écrit la fiche. Il peut appeler tous l
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \code{calculer\_provisions()} & \code{donnees}, \code{plan}, \code{tables = list()}, \code{provenance = NULL} & Point d'entrée unique~: exécute le plan de calcul selon \code{ETAPES} et rend un objet \code{resultat\_provie} (section~\ref{sec:totaux}). Exportée. \\
 \code{rejouer\_fiche()} & \code{donnees}, \code{fiche}, \code{tables = list()} & Contrôle les entrées du rejeu, puis appelle \code{calculer\_provisions()} sur le plan de la fiche\fsp; rend le résultat et les signalements de version. Exportée. \\
-\code{format.resultat\_provie()} & \code{x}, \code{...} & Décrit un résultat en lignes de texte, par des décomptes seuls (cellules, cellules arrêtées, totaux, lignes de dossiers, d'échéanciers et d'indicateurs) et l'empreinte du résultat, sans aucune somme. \\
+\code{format.resultat\_provie()} & \code{x}, \code{...} & Décrit un résultat en lignes de texte, par des décomptes seuls (cellules, cellules arrêtées, totaux, lignes de dossiers, d'échéanciers et d'indicateurs, lignes du champ \code{survenances}, nombre de triangles et de lignes de motifs\fsp; échéanciers ou triangles «~non restitués~» quand leur déclaration \code{restitution} vaut \code{aucun}) et l'empreinte du résultat, sans aucune somme ni décompte par unité (décision M1005\fsp; issue~268). \\
 \code{print.resultat\_provie()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le résultat, invisible. \\
 \end{tabular}
 \end{center}
