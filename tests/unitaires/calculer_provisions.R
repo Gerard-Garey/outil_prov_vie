@@ -3309,6 +3309,26 @@ vue_v1 <- ns$vue_a_date(e_v1$base, cp_v1$arrete, cp_v1$donnees, cp_v1$convention
 pp_v1 <- ns$.postes_plan(cp_v1, cat_v1)
 pp_v1 <- pp_v1[pp_v1$poste == "tardifs", , drop = FALSE]
 comp_v1 <- ns$.composantes_combinees(cat_v1, pp_v1)
+# garde interne de .composantes_combinees() (#265 ; constat m-2 de la revue finale de B3b) : la règle
+# `produit` exige deux composantes, de familles triangle puis engagement ; un catalogue qui s'en
+# écarte (la validation de composantes_catalogue() ne contrôle ni l'ordre ni le nombre) est une
+# erreur interne, non une règle appliquée à des composantes de mauvaise famille
+cat_comp <- function(composantes) {
+  ct <- cat_v1
+  ct$postes$composantes[ct$postes$code_garantie == "deces" & ct$postes$poste == "tardifs"] <- composantes
+  ct
+}
+# message attendu : « r.{1,8}gle » tolère le rendu du è selon la locale (comme les tests voisins)
+msg_garde_produit <- "^autre : erreur interne de provie : r.{1,8}gle produit : composantes de familles triangle puis engagement attendues$"
+cas_garde <- c("cout_moyen:engagement;nombre:triangle", "nombre:triangle", "cout_moyen:engagement",
+               "nombre:triangle;cout_moyen:triangle", "nombre:engagement;cout_moyen:engagement",
+               "nombre:triangle;cout_moyen:engagement;frais:engagement")
+verifier_egal("garde de .composantes_combinees() (#265) : catalogue embarqué (nombre:triangle;cout_moyen:engagement) : composantes (nom, famille) rendues, règle produit, pas d'erreur",
+              list(comp_v1$nom, comp_v1$famille, attr(comp_v1, "regle")),
+              list(c("nombre", "cout_moyen"), c("triangle", "engagement"), "produit"))
+verifier_egal("garde de .composantes_combinees() (#265) : composantes inversées (engagement puis triangle), une seule composante (triangle, engagement), familles autres (deux triangle, deux engagement), trois composantes : erreur interne « règle produit : composantes de familles triangle puis engagement attendues », message exact",
+              vapply(cas_garde, function(x) grepl(msg_garde_produit, motif_de(ns$.composantes_combinees(cat_comp(x), pp_v1))), NA),
+              setNames(rep(TRUE, length(cas_garde)), cas_garde))
 arr_v1 <- ns$postes_a_arreter(cat_v1, vue_v1$bilan, cp_v1$postes, ns$parties_ligne())
 tb_v1 <- tables_reference("v1-modeste-06")
 s1_v1 <- ns$composante_triangle(vue_v1, cp_v1, tb_v1, cat_v1, "deces", "tardifs", "nombre")
