@@ -888,6 +888,18 @@ for (po in c("tardifs", "tous")) {
 verifier("Q24 : D05 decompte=compte pour tardifs, et decompte=non_compte pour P1 : admises",
          inherits(valider_plan(d05("motif=sans_suite;decompte=compte", "tardifs")), "plan_calcul") &&
            inherits(valider_plan(d05("motif=refus;decompte=non_compte", "sinistres_declares_non_regles")), "plan_calcul"))
+# #273 (rang 6 de B3r) : les postes d'unité survenances sont ceux du périmètre, pas de names(postes) ;
+# à 1e88571, `tardifs` (deces) était lu dès qu'un poste deces était déclaré, hors périmètre compris.
+# Catalogue à deux garanties (cat192 : deces, plus arret/pt, hors de tout plan de B2) : D05
+# decompte=non_compte pour `tous`, appel direct de .v_decompte_tardifs()
+h273 <- list(list(motif = "D05", referentiel = "comptes_sociaux", poste = "tous", valeur = "motif=sans_suite;decompte=non_compte"))
+r273 <- function(garanties) tryCatch({ ns$.v_decompte_tardifs(list(hypotheses = h273), garanties, cat192); "admise" },
+                                     refus_provie = function(e) list(e$motif, e$attendu), error = function(e) conditionMessage(e))
+verifier_egal("#273 catalogue à deux garanties : D05 decompte=non_compte pour tous, tardifs hors du périmètre (arret) : admise",
+              r273("arret"), "admise")
+verifier_egal("#273 catalogue à deux garanties : D05 decompte=non_compte pour tous, tardifs au périmètre (deces, ou deces et arret) : plan_invalide",
+              list(r273("deces"), r273(c("deces", "arret"))),
+              list(list("plan_invalide", "donnees$hypotheses"), list("plan_invalide", "donnees$hypotheses")))
 # restitution$triangles, liste fermée {aucun, postes} (spécification de B3b, § D.16, Q22, M976 ;
 # #260) : à c4724f5, « postes » refusé (aucun seul au rang 4b) ; hors liste (tous, plus haut),
 # vecteur de deux valeurs, non chaîne, NA : plan_invalide qui nomme le chemin
