@@ -201,16 +201,19 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
                             usage = identifiant)
   if (anyNA(generation)) refus("g\u00e9n\u00e9ration manquante", which(is.na(generation))[1L])
   if (anyNA(age)) refus("\u00e2ge manquant", which(is.na(age))[1L])
-  saut <- which(!(diff(generation) %in% c(0L, 1L)))
+  # écarts en double : en entiers, diff() déborderait sur des générations extrêmes
+  # (±2147483647) et l'avertissement, sous warn = 2, masquerait le refus nommé (#279)
+  ecart <- diff(as.double(generation))
+  saut <- which(!(ecart %in% c(0, 1)))
   if (length(saut) > 0L) refus("g\u00e9n\u00e9rations enti\u00e8res cons\u00e9cutives croissantes attendues", saut[1L] + 1L)
   # premières lignes de chaque génération et effectif de chacune
-  debut <- c(TRUE, diff(generation) != 0L)
+  debut <- c(TRUE, ecart != 0)
   premieres <- which(debut)
   effectifs <- diff(c(premieres, n + 1L))
   if (any(effectifs < 2L)) refus("au moins deux \u00e2ges par g\u00e9n\u00e9ration", premieres[effectifs < 2L][1L])
   if (any(age < 0L)) refus("\u00e2ge n\u00e9gatif", which(age < 0L)[1L])
   suite <- which(!debut[-1L]) + 1L
-  saut <- suite[age[suite] - age[suite - 1L] != 1L]
+  saut <- suite[as.double(age[suite]) - as.double(age[suite - 1L]) != 1]
   if (length(saut) > 0L) refus("\u00e2ges entiers cons\u00e9cutifs croissants attendus (par g\u00e9n\u00e9ration)", saut[1L])
   if (any(!is.finite(lx))) refus("lx manquant ou non fini", which(!is.finite(lx))[1L])
   if (any(lx < 0)) refus("lx n\u00e9gatif", which(lx < 0)[1L])

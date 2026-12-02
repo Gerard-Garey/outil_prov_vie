@@ -704,6 +704,19 @@ refus_generation("4 : génération 1951 absente (ligne 6)", df_generation[-(6:11
                  "g\u00e9n\u00e9rations enti\u00e8res cons\u00e9cutives croissantes attendues", 6L)
 refus_generation("4 : générations décroissantes (ligne 6)", variante("generation", 6:11, 1949L),
                  "g\u00e9n\u00e9rations enti\u00e8res cons\u00e9cutives croissantes attendues", 6L)
+# générations extrêmes (réserve m1 de l'audit du rang 2, #279) : l'écart calculé en entiers
+# débordait (avertissement d'integer overflow, erreur ordinaire sous warn = 2) au lieu du refus
+# nommé ; une erreur ordinaire est rendue ici en texte, pour que le test échoue sans
+# interrompre le fichier
+extremes <- function(g) data.frame(generation = g, age = c(0L, 1L), lx = c(100, 90))
+for (g in list(c(-2147483647L, 2147483647L), c(2147483647L, -2147483647L))) {
+  r <- tryCatch({ ns$construire_table(extremes(g), "lx_generation", "g4", "fictive", "x"); "aucun refus" },
+                refus_provie = function(e) list(e$motif, conditionMessage(e)),
+                error = function(e) paste("erreur ordinaire :", conditionMessage(e)))
+  verifier_egal(paste0("lx_generation, refus 4 : générations ", g[1L], " puis ", g[2L], ", sans débordement entier (ligne 2)"),
+                r, list("format_table_inconnu", paste0("table g4 (format lx_generation) : g\u00e9n\u00e9rations enti\u00e8res ",
+                                                        "cons\u00e9cutives croissantes attendues, ligne 2")))
+}
 refus_generation("5 : génération 1951 réduite à un âge (ligne 6)", df_generation[-(7:11), ],
                  "au moins deux \u00e2ges par g\u00e9n\u00e9ration", 6L)
 refus_generation("6 : âge négatif (ligne 12, avant le saut d'âges de la ligne 13)", variante("age", 12L, -1L),
