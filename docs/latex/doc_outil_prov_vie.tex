@@ -8963,11 +8963,15 @@ Les constantes du module sont citées d'après le code
 \code{GRAINES\_SIMULATION} & Les quatre flux, puis \code{defauts}~: noms de l'argument \code{graines} pour une loi vraie de version~1. \\
 \code{FLUX\_SIMULATION\_V2} & \code{individuels}, \code{suites\_deces}~: flux ajoutés par une loi vraie de version~2, tirés après les précédents. \\
 \code{GRAINES\_SIMULATION\_V2} & \code{population}, \code{famille}, \code{sinistres}, \code{information}, \code{individuels}, \code{suites\_deces}, \code{defauts}~: noms de l'argument \code{graines} pour une loi vraie de version~2, dans l'ordre des tirages. \\
-\code{VERSION\_LOI\_VRAIE} & Entier \code{2}~: version du format de la loi vraie (la version~1 reste lue). \\
+\code{FLUX\_SIMULATION\_V3} & \code{enfants}, \code{stock\_rentes}, \code{rentes}~: flux ajoutés par une loi vraie de version~3, tirés après les précédents. \\
+\code{GRAINES\_SIMULATION\_V3} & \code{population}, \code{famille}, \code{sinistres}, \code{information}, \code{individuels}, \code{suites\_deces}, \code{enfants}, \code{stock\_rentes}, \code{rentes}, \code{defauts}~: noms de l'argument \code{graines} pour une loi vraie de version~3, dans l'ordre des tirages. \\
+\code{VERSION\_LOI\_VRAIE} & Entier \code{3}~: version du format de la loi vraie (les versions~1 et~2 restent lues). \\
 \code{VERSION\_SIMULATEUR} & Entier \code{2}~: version du simulateur, consignée au manifeste. \\
 \code{DEFAUTS\_SIMULES} & Catalogue des défauts injectables (rang, code, paramètre, table, lignes éligibles), douze lignes. \\
+\code{DEFAUTS\_SIMULES\_V3} & Défauts ajoutés par une loi vraie de version~3 (rangs 13 à 17, mêmes colonnes), cinq lignes. \\
 \code{COLONNES\_REGISTRE} & Colonnes du registre des défauts, dans leur ordre. \\
 \code{SCHEMA\_VERITE} & Tables de vérité, leurs colonnes et leurs types (types du dictionnaire). \\
+\code{SCHEMA\_VERITE\_V3} & Tables de vérité ajoutées par une loi vraie de version~3 (rentes vraies, flux futurs et flux espérés des rentes), leurs colonnes et leurs types. \\
 \end{tabular}
 \end{center}
 
