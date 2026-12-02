@@ -597,8 +597,8 @@ sim3 <- function(loi = lv3, graines = G3, date = A) simuler_base(loi, graines, d
 avec <- function(l, chemin, valeur) { l[[strsplit(chemin, "/", fixed = TRUE)[[1L]]]] <- valeur; l }
 # J.1 : version du simulateur inchangée, version 1 lue (identité des jeux 01 et 02 :
 # tests/test_reproductibilite.R)
-verifier("J.1 : VERSION_SIMULATEUR vaut 2 (dictionnaire 1.6, colonne maintien_deces, M678), VERSION_LOI_VRAIE vaut 2 ; une loi de version 1 est lue",
-         identical(ns$VERSION_SIMULATEUR, 2L) && identical(ns$VERSION_LOI_VRAIE, 2L) && inherits(j1, "jeu_simule") &&
+verifier("J.1 : VERSION_SIMULATEUR vaut 2 (dictionnaire 1.6, colonne maintien_deces, M678 ; inchangée en version 3 de la loi, M1013), VERSION_LOI_VRAIE vaut 3 (spécification de B4, § A.11) ; une loi de version 1 est lue",
+         identical(ns$VERSION_SIMULATEUR, 2L) && identical(ns$VERSION_LOI_VRAIE, 3L) && inherits(j1, "jeu_simule") &&
            identical(j1$loi_vraie$version, 1L))
 # J.2 : contrôles de la version 2, un témoin par refus
 chemins_v2 <- vapply(ns$.SCHEMA_LOI_VRAIE_V2, `[`, "", 1L)
@@ -742,7 +742,7 @@ verifier_egal("J.5 : lire_jeu(ecrire_jeu(v1-modeste-06)) identique", lire_jeu(ec
 # signe d'un paste() de chaînes d'encodages mêlés sous une locale C
 octets_clairs <- function(x) grepl("<[0-9a-f]{2}>", x)
 verifier("descriptions des jeux, de leurs lois vraies et statuts : aucun motif <xx> (octet écrit en clair)",
-         !any(vapply(names(JEUX_V1), function(n) {
+         !any(vapply(setdiff(names(JEUX_V1), "v1-modeste-08"), function(n) {   # -08 : section du jeu à rentes
            j <- if (n == "v1-modeste-06") j3 else if (n == "v1-modeste-04") j1 else j2
            any(octets_clairs(c(j$manifeste$description, j$loi_vraie$description, j$loi_vraie$statut)))
          }, NA)))
@@ -866,3 +866,279 @@ attendu3 <- capital3 * mapply(facteur3, d2$date_entree_etat, A) * 1.01
 verifier("V.7 : chaque dossier de P2 au 2025-12-31 = capital x F(survenance, A) x 1,01, recalculé par une voie indépendante (1e-10 relatif)",
          nrow(d2) >= 1L && isTRUE(all.equal(unname(d2$montant), unname(attendu3), tolerance = 1e-10)) &&
            max(abs(d2$montant / attendu3 - 1)) < 1e-10)
+
+section("simulation : loi vraie version 3 et jeu v1-modeste-08 (#280 ; spécification de B4, § A.11 à § A.17, critères 2 à 8 du § A.20)")
+lv8 <- LOI_VRAIE_V1_08
+G8 <- GRAINES_V1_08
+sim8 <- function(loi = lv8, graines = G8) simuler_base(loi, graines, A, nom = "v1-modeste-08", description = "essai")
+# Valeurs de contrôle de la mortalité vraie (§ A.12, calcul direct, %.15g)
+q8 <- function(sexe, g, h, x) ns$.qx_vrai_rentes(lv8, sexe, g, h)[x + 1L]
+verifier_egal("mortalité vraie des rentes : valeurs de contrôle du § A.12 (%.15g)",
+              sprintf("%.15g", c(q8("F", 1950L, FALSE, 70L), q8("M", 1960L, FALSE, 70L), q8("F", 2015L, FALSE, 0L),
+                                 q8("M", 1940L, FALSE, 109L), q8("F", 1980L, FALSE, 110L), q8("M", 2030L, TRUE, 110L),
+                                 q8("F", 2000L, TRUE, 25L))),
+              c("0.00806477337295963", "0.0143504629067953", "0.000109260037051148", "0.52853281002518", "1", "1",
+                "0.000559569250024619"))
+# Critère 4 : clés de la version 3 refusées en versions 1 et 2, exigées en version 3
+chemins_v3 <- vapply(ns$.schema_loi_vraie(lv8), `[`, "", 1L)
+chemins_v3 <- chemins_v3[!(chemins_v3 %in% vapply(c(ns$.SCHEMA_LOI_VRAIE, ns$.SCHEMA_LOI_VRAIE_V2), `[`, "", 1L))]
+absente8 <- vapply(chemins_v3, function(ch) {
+  l <- lv8
+  l[[strsplit(ch, "/", fixed = TRUE)[[1L]]]] <- NULL
+  motif_de(sim8(loi = l)) == "jeu_invalide"
+}, NA)
+verifier(paste0("critère 4 : chaque clé de la version 3 est exigée en version 3 (", length(chemins_v3),
+                " clés, dépendantes comprises : age_terme, age_limite_etudes) : jeu_invalide"),
+         length(chemins_v3) == 94L && all(c("garanties/rente_conjoint/cs2/age_terme", "garanties/rente_education/cs1/age_limite_etudes")
+                                          %in% chemins_v3) && all(absente8))
+cas_v3 <- list(
+  list("section rentes dans une loi de version 2", function() sim3(loi = c(lv3, list(rentes = lv8$rentes)))),
+  list("section stock dans une loi de version 1", function() sim(loi = c(lv, list(stock = lv8$stock)))),
+  list("garanties/rente_conjoint dans une loi de version 2",
+       function() sim3(loi = avec(lv3, "garanties/rente_conjoint", lv8$garanties$rente_conjoint))),
+  list("intensité d'un défaut de la version 3 dans une loi de version 2",
+       function() sim3(loi = avec(lv3, "defauts/manquant_taux_tarif", 0))),
+  list("loi de version 3 sans les intensités des rangs 13 à 17",
+       function() sim8(loi = avec(lv8, "defauts", lv3$defauts))),
+  list("graines de la version 2 pour une loi de version 3", function() sim8(graines = G3)),
+  list("graines de la version 3 pour une loi de version 2", function() sim3(graines = G8)),
+  list("age_terme sur une rente viagère (clé dépendante refusée)",
+       function() sim8(loi = avec(lv8, "garanties/rente_conjoint/cs1/age_terme", 65))),
+  list("age_limite_etudes sans poursuite d'études", function() sim8(loi = avec(lv8, "garanties/rente_education/cs2/age_limite_etudes", 26))),
+  list("critère 5 : rentes/remariage/taux_annuel non nul (M1024)", function() sim8(loi = avec(lv8, "rentes/remariage/taux_annuel", 0.01))),
+  list("mortalité de référence dont la dernière valeur n'est pas 1",
+       function() sim8(loi = avec(lv8, "rentes/mortalite/qx_ref_femmes", c(lv8$rentes$mortalite$qx_ref_femmes[-111L], 0.9)))),
+  list("répartition dans l'année hors liste fermée", function() sim8(loi = avec(lv8, "rentes/mortalite/repartition_annee", "constante"))),
+  list("nombre d'enfants : probabilités de somme différente de 1",
+       function() sim8(loi = avec(lv8, "rentes/enfants/nombre_probabilites", c(0.4, 0.25, 0.25, 0.2)))),
+  list("parts scolarisé et apprenti de somme supérieure à 1", function() sim8(loi = avec(lv8, "rentes/etudes/part_apprenti_16_25", 0.5))),
+  list("revalorisation : années non consécutives",
+       function() sim8(loi = avec(lv8, "rentes/revalorisation/annee", c(1996:2020, 2022:2026)))),
+  list("revalorisation : années n'allant pas jusqu'à l'extraction",
+       function() sim8(loi = { l <- avec(lv8, "rentes/revalorisation/annee", 1996:2024)
+                               avec(l, "rentes/revalorisation/taux", lv8$rentes$revalorisation$taux[-30L]) })),
+  list("stock : survenance au début de l'historique", function() sim8(loi = avec(lv8, "stock/fin_survenance", as.Date("2016-01-01")))),
+  list("stock : motif de fin hors liste", function() sim8(loi = avec(lv8, "stock/motif_fin_second", "deces_assure"))),
+  list("paliers d'âge non contigus", function() sim8(loi = avec(lv8, "garanties/rente_education/collectif/palier_age_min", c(0L, 13L, 18L)))),
+  list("type de rente de conjoint hors liste", function() sim8(loi = avec(lv8, "garanties/rente_conjoint/collectif/type_rente_conjoint", "mixte"))),
+  # domaines des âges, de l'amélioration et de la surmortalité (réserve m2 de l'audit du rang 3)
+  list("age_terme 18,5 (non entier)", function() sim8(loi = avec(lv8, "garanties/rente_conjoint/cs2/age_terme", 18.5))),
+  list("age_terme 200 (au-delà de 110)", function() sim8(loi = avec(lv8, "garanties/rente_conjoint/cs2/age_terme", 200))),
+  list("age_limite_etudes 18,5 (non entier)", function() sim8(loi = avec(lv8, "garanties/rente_education/cs1/age_limite_etudes", 18.5))),
+  list("age_limite_etudes 200 (au-delà de 110)", function() sim8(loi = avec(lv8, "garanties/rente_education/cs1/age_limite_etudes", 200))),
+  list("amelioration 0,5 (survie vraie nulle d'un bénéficiaire au conditionnement)",
+       function() sim8(loi = avec(lv8, "rentes/mortalite/amelioration", 0.5))),
+  list("amelioration négative", function() sim8(loi = avec(lv8, "rentes/mortalite/amelioration", -0.01))),
+  list("surmortalite_handicap inférieure à 1", function() sim8(loi = avec(lv8, "rentes/mortalite/surmortalite_handicap", 0.5))))
+for (k in cas_v3) verifier_egal(paste0("version 3 : ", k[[1L]], " : jeu_invalide"), motif_de(k[[2L]]()), "jeu_invalide")
+# Extraction alignée sur une fin de période de prestation (trimestrielle et mensuelle dans la loi
+# de -08 ; spécification de B4, § A.16 ; ADR 0014, point 21) : refus nommé sinon
+sim8_a <- function(date) simuler_base(lv8, G8, as.Date(date), nom = "v1-modeste-08", description = "essai")
+verifier_egal("extraction non alignée sur une fin de trimestre (2025-11-15, 2025-11-30) : jeu_invalide ; alignée (2025-09-30) : admise",
+              lapply(c("2025-11-15", "2025-11-30", "2025-09-30"), function(d) motif_de(sim8_a(d))),
+              list("jeu_invalide", "jeu_invalide", "aucun"))
+verifier("version 3 : borne des graines lue sur le catalogue de la version (17 défauts) ; une loi de version 2 garde la borne de 12",
+         motif_de(sim8(graines = { g <- G8; g$defauts <- .Machine$integer.max - 16L; g })) == "jeu_invalide" &&
+           identical(nrow(ns$.catalogue_defauts(3L)), 17L) && identical(ns$.catalogue_defauts(2L), ns$DEFAUTS_SIMULES))
+
+j8 <- simuler_jeu_v1("v1-modeste-08")
+b8 <- j8$base
+# Critère 2 : régénération à l'identique à graines fixées (le jeu versionné : tests/test_reproductibilite.R)
+verifier_egal("critère 2 : deux tirages de v1-modeste-08 : identiques", simuler_jeu_v1("v1-modeste-08"), j8)
+verifier("v1-modeste-08 : manifeste (version du simulateur 2, graines de la version 3, schéma de la vérité de la version 3)",
+         identical(j8$manifeste$version_simulateur, 2L) && identical(names(j8$manifeste$graines), ns$GRAINES_SIMULATION_V3) &&
+           identical(j8$manifeste$colonnes_verite, lapply(ns$.schema_verite(3L), as.list)) && identical(j8$loi_vraie$version, 3L))
+verifier("v1-modeste-08 : description, loi vraie et statut sans motif <xx> (octet écrit en clair)",
+         !any(octets_clairs(c(j8$manifeste$description, j8$loi_vraie$description, j8$loi_vraie$statut))))
+verifier("v1-modeste-08 : base conforme aux types du dictionnaire (controler_types)", { controler_types(b8); TRUE })
+# Critère 3 : surensemble de v1-modeste-06 (§ A.13), dans le même ordre, pour la base et la vérité de la version 2
+tete <- function(df, n) { x <- df[seq_len(n), , drop = FALSE]; rownames(x) <- NULL; x }
+verifier("critère 3 : chaque table de la base de v1-modeste-06 = premières lignes de la table de v1-modeste-08, même ordre",
+         all(vapply(names(b3), function(t) identical(tete(b8[[t]], nrow(b3[[t]])), b3[[t]]), NA)))
+verifier("critère 3 : tables de vérité de la version 2 identiques ; registre de -08 réduit aux rangs 13 à 17",
+         all(vapply(setdiff(names(j3$verite), "defauts"), function(t) identical(j8$verite[[t]], j3$verite[[t]]), NA)) &&
+           nrow(j8$verite$defauts) > 0L && all(j8$verite$defauts$rang %in% 13:17))
+verifier("v1-modeste-08 : rentes de conjoint et d'éducation, du stock et de la fenêtre, sur seize garanties de rente",
+         sum(b8$garanties_souscrites$code_garantie %in% c("rente_conjoint", "rente_education")) == 16L &&
+           all(c(TRUE, FALSE) %in% j8$verite$rentes_vraies$stock) &&
+           setequal(j8$verite$rentes_vraies$code_garantie, c("rente_conjoint", "rente_education")))
+# Critère 6 : vérité de la version 3 conforme au schéma ; flux_esperes_rentes recalculé (témoin)
+verifier("critère 6 : tables de vérité de la version 3 : noms, colonnes et types de .schema_verite(3L)",
+         identical(names(j8$verite), names(ns$.schema_verite(3L))) &&
+           all(vapply(names(ns$.schema_verite(3L)), function(t) {
+             identical(vapply(j8$verite[[t]], ns$.type_colonne, ""), ns$.schema_verite(3L)[[t]])
+           }, NA)))
+rv8 <- j8$verite$rentes_vraies
+fe8 <- j8$verite$flux_esperes_rentes
+verifier("vérité : flux espérés pour les seules rentes vraiment en service à l'extraction, périodes postérieures à l'extraction",
+         setequal(unique(fe8$id_rente), rv8$id_rente[rv8$date_debut_service <= A & rv8$date_fin_service > A & !is.na(rv8$id_rente)]) &&
+           all(fe8$debut_periode > A) && all(fe8$probabilite > 0 & fe8$probabilite <= 1))
+# Témoins indépendants (R de base, sans fonction de provie, ni .flux_esperes() ni survie interne),
+# recalculés des colonnes de rentes_vraies, de la base et des paramètres de la loi vraie : q de
+# Makeham par génération (amélioration 1 % par génération, x 3 si handicap), forcé à 1 à 110 ;
+# survie l(x + s) = l(x)(1 - s q_x) entre deux anniversaires ; P(mois m) = f(début(m)) x
+# l(début(m)) / l(A + 1) ; montant = taux (palier d'âge revolu au début du mois) x salaire de
+# l'affiliation x revalorisation au 1er janvier (table de la loi jusqu'à 2025, taux_futur
+# au-delà, aucune après la fin d'un contrat résilié), arrondi au centime ; périodes calendaires
+# commençant après A, omises si tous leurs mois sont nuls.
+gs_rente <- function(id_dossier) b8$dossiers$id_garantie_souscrite[match(id_dossier, b8$dossiers$id_dossier)]
+groupe_rente <- function(id_dossier) {
+  ct <- b8$garanties_souscrites$id_contrat[match(gs_rente(id_dossier), b8$garanties_souscrites$id_garantie_souscrite)]
+  ifelse(ct == "CS1", "cs1", ifelse(ct == "CS2", "cs2", "collectif"))
+}
+anniv_de <- function(nai) {
+  lt <- as.POSIXlt(nai)
+  as.numeric(as.Date(sprintf("%04d-%02d-%02d", lt$year + 1900L + 0:111, lt$mon + 1L, lt$mday)))
+}
+temoin_rente <- function(w, f_fun = NULL) {
+  g <- groupe_rente(w$id_dossier)
+  cfg <- lv8$garanties[[w$code_garantie]][[g]]
+  anniv <- anniv_de(w$date_naissance)
+  gen <- as.integer(format(w$date_naissance, "%Y"))
+  q <- pmin(1, (1 - exp(-(0.0002 + (if (w$sexe == "F") 0.00001 else 0.00002) * 1.1^(0:110)))) * 0.99^(gen - 1950L))
+  if (w$handicape) q <- pmin(1, 3 * q)
+  q[111L] <- 1
+  L <- c(1, cumprod(1 - q))
+  l <- function(t) { x <- findInterval(t, anniv); ifelse(x >= 112L, 0, L[x] * (1 - (t - anniv[x]) / (anniv[x + 1L] - anniv[x]) * q[x])) }
+  as_ <- b8$sinistres$id_assure[match(w$id_sinistre, b8$sinistres$id_sinistre)]
+  sal <- b8$affiliations$salaire_reference[match(as_, b8$affiliations$id_assure)]
+  fin_rv <- if (g == "cs2") 2021L else 9999L
+  ry <- function(y) if (y <= 2025L) lv8$rentes$revalorisation$taux[y - 1995L] else lv8$rentes$revalorisation$taux_futur
+  y0 <- as.integer(format(w$date_debut_service, "%Y"))
+  montant <- function(t) {
+    yt <- min(as.integer(format(as.Date(t, origin = "1970-01-01"), "%Y")), fin_rv)
+    fac <- if (yt > y0) prod(vapply((y0 + 1L):yt, ry, 0) + 1) else 1
+    taux <- if (w$code_garantie == "rente_conjoint") cfg$taux_rente else
+      cfg$palier_taux[findInterval(findInterval(t, anniv) - 1L, cfg$palier_age_min)]
+    round(taux * sal * fac, 2)
+  }
+  pm <- c(annuelle = 12L, semestrielle = 6L, trimestrielle = 3L, mensuelle = 1L)[[cfg$periodicite_prestation]]
+  mois <- seq(as.Date("2026-01-01"), by = "month", length.out = 12L * 112L)
+  mois <- mois[seq_len(pm * ceiling((sum(as.numeric(mois) < anniv[112L]) + 1L) / pm))]
+  js <- as.numeric(mois)
+  f <- if (is.null(f_fun)) rep(1, length(js)) else f_fun(js, anniv, cfg)
+  p <- f * l(js) / l(as.numeric(A) + 1)
+  a <- vapply(js, montant, 0) / 12
+  per <- (seq_along(js) - 1L) %/% pm
+  t <- data.frame(debut = vapply(split(js, per), min, 0), probabilite = as.vector(tapply(p, per, mean)),
+                  flux_espere = as.vector(tapply(p * a, per, sum)), tous_nuls = as.vector(tapply(p == 0, per, all)))
+  t$fin <- vapply(t$debut, function(d) as.numeric(seq(as.Date(d, origin = "1970-01-01"), by = paste(pm, "months"),
+                                                       length.out = 2L)[2L]) - 1, 0)
+  t <- t[!t$tous_nuls, ]
+  t$echeance <- if (cfg$terme_prestation == "echu") t$fin else t$debut
+  rownames(t) <- NULL
+  t
+}
+compare_temoin <- function(w, t) {
+  fe <- fe8[fe8$id_rente == w$id_rente, ]
+  nrow(fe) == nrow(t) && nrow(fe) > 0L && all(as.numeric(fe$date_echeance) == t$echeance) &&
+    all(abs(fe$probabilite - t$probabilite) <= 1e-10) &&
+    all(abs(fe$flux_espere - t$flux_espere) <= 1e-10 * pmax(1, abs(t$flux_espere)))
+}
+en_service <- rv8[!is.na(rv8$id_rente) & !is.na(rv8$montant_annuel_extraction) & format(rv8$date_naissance, "%m-%d") != "02-29", ]
+# (a) première rente de conjoint de la fenêtre ; (b) rente de CS1, revalorisations passées
+for (cas in list(list("de conjoint de la fenêtre", en_service[!en_service$stock & en_service$code_garantie == "rente_conjoint", ][1L, ]),
+                 list("de conjoint de CS1 (revalorisations depuis l'ouverture)",
+                      en_service[en_service$code_garantie == "rente_conjoint" & groupe_rente(en_service$id_dossier) == "cs1", ][1L, ]))) {
+  w <- cas[[2L]]
+  verifier(paste0("critère 6 : flux_esperes_rentes de la rente ", cas[[1L]], " ", w$id_rente, " = témoin indépendant (1e-10)"),
+           nrow(w) == 1L && !is.na(w$id_rente) && compare_temoin(w, temoin_rente(w)))
+}
+# (c) première rente de CS2 en service à A : mensuelle, à échoir, aucune revalorisation après la
+# résiliation, bornée par age_terme (f = 1{début(m) < anniversaire de 65 ans})
+w2 <- en_service[groupe_rente(en_service$id_dossier) == "cs2" & en_service$code_garantie == "rente_conjoint", ]
+if (nrow(w2) == 0L) {
+  informer("critère 6 : aucune rente de conjoint de CS2 en service à 2025-12-31 (constat)")
+} else {
+  w2 <- w2[1L, ]
+  verifier(paste0("critère 6 : flux_esperes_rentes de la rente de CS2 ", w2$id_rente,
+                  " (mensuelle, à échoir, bornée par age_terme) = témoin indépendant (1e-10)"),
+           compare_temoin(w2, temoin_rente(w2, function(js, anniv, cfg) as.numeric(js < anniv[cfg$age_terme + 1L]))))
+}
+# (d) rentes d'éducation exposées à la poursuite d'études (poursuite_etudes, non handicapées) :
+# une à charge, une en études à A ; f = 1 avant l'anniversaire de L ; pi m^(j + 1) / c si 0 <= j <
+# E - L ; 0 au-delà (pi, c : moins de 16 ans à l'instruction, situation à l'instruction, âge à A)
+m_ <- lv8$rentes$etudes$maintien_annuel
+f_etudes <- function(w) function(js, anniv, cfg) {
+  Lg <- cfg$age_limite
+  E <- cfg$age_limite_etudes
+  a_lim <- anniv[Lg + 1L]
+  instr <- as.numeric(b8$sinistres$date_instruction[match(w$id_sinistre, b8$sinistres$id_sinistre)])
+  situation <- b8$famille$situation[match(w$id_membre, b8$famille$id_membre)]
+  if (as.numeric(A) < a_lim) {
+    cc <- 1
+    pi_ <- if (findInterval(instr, anniv) - 1L < 16L) lv8$rentes$etudes$part_etudes_age_limite else as.numeric(situation != "autre")
+  } else {
+    pi_ <- 1
+    cc <- m_^(findInterval(as.numeric(A), anniv) - 1L - Lg + 1L)
+  }
+  j <- findInterval(js, anniv) - 1L - Lg
+  ifelse(js < a_lim, 1, ifelse(j < E - Lg, pi_ * m_^(j + 1L) / cc, 0))
+}
+expo <- en_service[en_service$code_garantie == "rente_education" & !en_service$handicape &
+                     groupe_rente(en_service$id_dossier) != "cs2" & !is.na(en_service$id_membre), ]
+for (etat in c("enfant_a_charge", "enfant_etudes")) {
+  w3 <- expo[expo$etat_vrai_extraction == etat, ][1L, ]
+  verifier(paste0("critère 6 : flux_esperes_rentes de la rente d'éducation ", w3$id_rente, " (", etat,
+                  " à A, poursuite d'études en loi) = témoin indépendant (1e-10)"),
+           nrow(w3) == 1L && !is.na(w3$id_rente) && compare_temoin(w3, temoin_rente(w3, f_etudes(w3))))
+}
+# Critère 7 : registre = diff entre -08 et le même tirage aux intensités des rangs 13 à 17 nulles :
+# chaque cellule effacée a sa ligne de registre (table, clé, colonne), et réciproquement ; chaque
+# fin de service retirée a sa ligne D07c, et réciproquement ; une clôture retirée se rattache à la
+# ligne D07c d'une fin de service de son dossier ; aucune autre ligne retirée ni ajoutée.
+lv0 <- lv8
+for (p in ns$DEFAUTS_SIMULES_V3$parametre) lv0$defauts[[p]] <- 0
+p8 <- sim8(loi = lv0)$base
+reg8 <- j8$verite$defauts
+cellules <- character(0)
+retirees <- character(0)
+ajoutees <- character(0)
+for (t in names(b8)) {
+  a <- p8[[t]]
+  b <- b8[[t]]
+  i <- if (nrow(a) == nrow(b)) seq_len(nrow(a)) else match(b[[1L]], a[[1L]])
+  retirees <- c(retirees, if (nrow(a) != nrow(b)) paste(t, setdiff(a[[1L]], b[[1L]])))
+  ajoutees <- c(ajoutees, if (anyNA(i)) paste(t, b[[1L]][is.na(i)]))
+  for (col in names(b)) {
+    va <- a[[col]][i]
+    vb <- b[[col]]
+    d <- (is.na(va) != is.na(vb)) | (!is.na(va) & !is.na(vb) & va != vb)
+    cellules <- c(cellules, if (any(d)) paste(t, b[[1L]][d], col))
+  }
+}
+reg_cel <- reg8[!is.na(reg8$colonne), ]
+reg_ret <- reg8[is.na(reg8$colonne), ]
+ev0 <- p8$evenements
+fins_ret <- paste("evenements", reg_ret$cle)
+clotures <- setdiff(retirees, fins_ret)
+cl_id <- sub("^evenements ", "", clotures)
+verifier_egal("critère 7 : cellules effacées (diff au tirage sans défauts des rangs 13 à 17) = lignes de registre à colonne, une à une",
+              sort(cellules, method = "radix"), sort(paste(reg_cel$table, reg_cel$cle, reg_cel$colonne), method = "radix"))
+verifier("critère 7 : chaque fin de service retirée a sa ligne D07c et réciproquement ; chaque clôture retirée suit une fin de service D07c de son dossier ; aucune ligne ajoutée",
+         length(ajoutees) == 0L && all(reg_ret$code == "D07c") && all(fins_ret %in% retirees) &&
+           all(startsWith(retirees, "evenements ")) &&
+           all(ev0$type_evenement[match(reg_ret$cle, ev0$id_evenement)] == "fin_service") &&
+           all(ev0$type_evenement[match(cl_id, ev0$id_evenement)] == "cloture_dossier") &&
+           all(ev0$id_dossier[match(cl_id, ev0$id_evenement)] %in% ev0$id_dossier[match(reg_ret$cle, ev0$id_evenement)]))
+# Critère 8 : controler_base() de -08 détecte chaque code injecté ; identifiants complets des
+# constats (lignes de la vue, sans la troncature à dix de controles$identifiants)
+cb8 <- controler_base(b8, A, j8$declarations$declarations, j8$declarations$conventions)
+vue8 <- ns$vue_a_date(b8, A, j8$declarations$declarations, j8$declarations$conventions)
+detectes <- function(code) {
+  unique(unlist(lapply(Filter(function(k) k$code == code, vue8$ctx$constats), function(k) b8[[k$table]][[1L]][k$lignes])))
+}
+cles_injectees <- function(code) {
+  x <- reg8$cle[reg8$code == code]
+  if (code == "D07c") ev0$id_rente[match(x, ev0$id_evenement)] else unique(x)
+}
+verifier("critère 8 : controler_base(v1-modeste-08) : aucune table refusée ; pour chaque code injecté, les identifiants détectés contiennent les clés injectées",
+         nrow(cb8$refus_tables) == 0L &&
+           all(vapply(unique(reg8$code), function(code) all(cles_injectees(code) %in% detectes(code)), NA)))
+ev8 <- b8$evenements
+cl_stock <- ev8$id_evenement[startsWith(ev8$id_evenement, "ER") & ev8$type_evenement == "cloture_dossier" &
+                               ev8$motif %in% "regle" & ev8$date_effet < as.Date("2016-01-01") &
+                               !(ev8$id_dossier %in% b8$prestations$id_dossier)]
+verifier_egal("critère 8 : D06 détecté exactement sur la clé du registre et les clôtures regle du stock antérieures au 2016-01-01 sans prestation (13)",
+              list(sort(detectes("D06"), method = "radix"), length(cl_stock)),
+              list(sort(c(cles_injectees("D06"), cl_stock), method = "radix"), 13L))
