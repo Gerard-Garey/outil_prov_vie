@@ -8,9 +8,9 @@
 >
 > *Les parties A et B de ce document ne se confondent pas avec celles de la spécification de B3 : un renvoi s'écrit « spécification de B4, § A.n ».*
 >
-> *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25.*
+> *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25 ; annotations du rang 4a : § B.21.*
 >
-> *Version `1.1.0` (parties A et B ; voir l'historique).*
+> *Version `1.1.1` (parties A et B ; voir l'historique).*
 
 ## A. Partie A : préalables (#107, #279, #280 ; visa 0d-1)
 
@@ -1120,9 +1120,28 @@ La ligne rendue est celle de la première ligne en défaut, `identifiants` compr
 | QB14 | Situation d'enfant `NA` qui décide de la prolongation | (a) arrêt `famille_non_determinee` (Kleene) ; (b) prolongation et statut JE | **(a)** |
 | QB15 | Q-A4 | voir l'ADR 0014, point 19 (option (a), cinq précisions) | **(a) précisée** |
 
+### B.21 Annotations du rang 4a (2 décembre 2026)
+
+*Annotations de type (a) (précisions sans changement de règle publiée), validées par `actuary` sur les mesures du rang 4a (commits `44ce1df`, `30640a0`, `69f717f`) ; décisions M1062 à M1071 (`docs/feuille-de-route.md`, § 4.9).*
+
+(a) **§ B.4, point 4 : survie avant l'origine.** S(o → t) = 1 pour t ≤ o : le bénéficiaire est tenu pour présent à l'origine. Un terme échu après A dont des mois ont commencé avant A est certain pour ces mois et actualisé de A à sa date. Le cas se présente pour tout terme dont la période contient A sans finir en A, dès que la périodicité dépasse un mois (résultat exact).
+
+(b) **§ B.4, point 4 : survie à l'origine nulle (M1067).** Quand L(o) = 0 (sous `force_constante`, q = 1 à l'âge de l'origine, origine à l'intérieur de l'année d'âge), la survie conditionnelle se calcule par la forme directe depuis l'année de l'origine, prolongement continu de L(t)/L(o) : elle vaut 1 en o et 0 au-delà. Aucun motif d'arrêt ni indicateur. Préconditions de `survie_conditionnelle()`, gardées par une erreur interne : origine dans [première date, dernière date) de la grille, dates dans [origine, dernière date].
+
+(c) **§ B.4, points 4 et 6 : trajectoire (M1068, M1069).** Les points (k, g) de la trajectoire sont ceux des instants de survie postérieurs à l'origine. Sous une fin déterministe, aucune loi n'est lue quand aucun mois dû n'a d'instant p_m − 1 strictement postérieur à o : S_m = 1, aucun motif `hors_domaine`, `hors_axes` ni `horizon_non_borne`, aucun indicateur. Sinon, l'âge le plus haut lu est l'âge au dernier mois dû, toutes tranches confondues, et non à la fin de la dernière tranche.
+
+(d) **§ B.4, point 2 : probabilité d'un terme (M1070).** La moyenne des S_m est exacte parce que les montants mensuels d'un groupe (tranche, période) sont égaux : la périodicité divise 12 et la revalorisation est au 1er janvier. Toute règle future qui fait varier le montant à l'intérieur d'une période apporte une moyenne pondérée ou un découpage de tranche (point de décision de la branche concernée). Côté adaptateur, un montant programmé crée une tranche (critère du rang 4b, M1071).
+
+(e) **§ B.4, point 5 : états payeurs à lois différentes (M1070).** La composition ne porte que sur les lois d'un même état. Une rente dont les états payeurs portent des lois différentes est une erreur interne : aucun cas en B4. La règle sera fixée par la branche qui en aura besoin (pour un changement d'état déterministe à D : S_lois1(o → D) · S_lois2(D → t)).
+
+(f) **§ B.4, point 7 : segment de revalorisation (M1064).** Le segment (taux en cours, puis taux résilié à partir du 1er janvier qui suit la fin du contrat) est résolu dans le noyau à partir de `date_fin_contrat` ; écart de lettre à l'ADR 0014, point 4, annoté sous M1064.
+
+(g) **§ B.17, limite ajoutée.** Sous `force_constante`, une loi avec q = 1 à l'âge de l'origine donne une survie nulle dès l'origine, alors que `uniforme` la fait décroître linéairement jusqu'à l'anniversaire. L'écart entre les deux est une erreur de modèle, mesurable par un plan variante (E2.24).
+
 ## Historique
 
 | Version | Date | Objet |
 |---|---|---|
 | `1.0.0` | 01/12/2026 | Partie A (#107, #279, #280), consultation 0b-1 d'`actuary-approfondi` (mesures sur `32beccf`) ; visa 0d-1 du mainteneur du 01/12/2026, option recommandée de chacune des questions QA1 à QA16 (numéros M à partir de M1025, consignés par `architect`) ; QA9 (a) amende M1014 ; versée par la session au rang 0, avec l'erratum `1.0.33` de la spécification de B2. |
 | `1.1.0` | 02/12/2026 | Partie B (#281, #282), consultation 0b-2 d'`actuary-approfondi` (mesures sur `e737da6`) ; visa 0d-2 du mainteneur du 02/12/2026, option (a) de QB1 à QB14, Q-A4 (a) précisée (QB15) ; erratum `1.0.1` du § A.4 (§ B.19) ; § A.25 : annotations du rang 3 (validées par `actuary`) et amendements des § A.16, A.17 et A.21 (acceptés par le mainteneur le 02/12/2026). |
+| `1.1.1` | 02/12/2026 | § B.21 : annotations du rang 4a (validées par `actuary` ; M1062 à M1071). |
