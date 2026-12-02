@@ -1083,6 +1083,16 @@ for (etat in c("enfant_a_charge", "enfant_etudes")) {
                   " à A, poursuite d'études en loi) = témoin indépendant (1e-10)"),
            nrow(w3) == 1L && !is.na(w3$id_rente) && compare_temoin(w3, temoin_rente(w3, f_etudes(w3))))
 }
+# (e) branche « 16 ans ou plus à l'instruction » (pi = 1{situation à l'instruction autre que
+# `autre`}), que (d) n'exerce pas (réserve m1' de l'audit du rang 3, reportée au rang 4a) :
+# RR0012, apprenti de 17 ans à l'instruction (2025-06-26), enfant à charge à A
+w4 <- expo[expo$id_rente %in% "RR0012", ]
+verifier("critère 6 : flux_esperes_rentes de la rente d'éducation RR0012 (apprenti de 17 ans à l'instruction, enfant à charge à A, pi = 1{situation autre que autre}) = témoin indépendant (1e-10)",
+         nrow(w4) == 1L && w4$etat_vrai_extraction == "enfant_a_charge" &&
+           findInterval(as.numeric(b8$sinistres$date_instruction[match(w4$id_sinistre, b8$sinistres$id_sinistre)]),
+                        anniv_de(w4$date_naissance)) - 1L >= 16L &&
+           identical(b8$famille$situation[match(w4$id_membre, b8$famille$id_membre)], "apprenti") &&
+           compare_temoin(w4, temoin_rente(w4, f_etudes(w4))))
 # Critère 7 : registre = diff entre -08 et le même tirage aux intensités des rangs 13 à 17 nulles :
 # chaque cellule effacée a sa ligne de registre (table, clé, colonne), et réciproquement ; chaque
 # fin de service retirée a sa ligne D07c, et réciproquement ; une clôture retirée se rattache à la
