@@ -8,7 +8,9 @@
 >
 > *Les parties A et B de ce document ne se confondent pas avec celles de la spécification de B3 : un renvoi s'écrit « spécification de B4, § A.n ».*
 >
-> *Version `1.0.0` (partie A ; voir l'historique).*
+> *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25.*
+>
+> *Version `1.1.0` (parties A et B ; voir l'historique).*
 
 ## A. Partie A : préalables (#107, #279, #280 ; visa 0d-1)
 
@@ -104,6 +106,8 @@ La puce **S3** du § 5.8 est remplacée par le texte suivant. Rien d'autre ne ch
 *Statut* : jugement d'expert sur une structure relevée par script, sans aucune valeur de table lue.
 
 ### A.4 Contrôles à la construction (refus `format_table_inconnu`)
+
+*Annotation du 02/12/2026 : voir le § A.25.*
 
 Le message suit la forme « table <id> (format lx_generation) : <contrainte>, ligne <k> ». On contrôle dans l'ordre suivant, et on refuse à la première ligne en défaut :
 
@@ -255,6 +259,8 @@ Le tirage d'une unité ne dépend ainsi d'aucune autre unité (point 19 de l'ADR
 
 ### A.12 Loi vraie des rentes (QA6 (a), QA7 (a) ; chaque valeur est un jugement d'expert déclaré, sans calibration)
 
+*Annotation du 02/12/2026 : voir le § A.25.*
+
 | Clé | Valeur pour `-08` | Sémantique, domaine |
 |---|---|---|
 | `rentes/mortalite/age` | `0:110` | âges consécutifs |
@@ -343,6 +349,8 @@ Conséquence : les lignes de la version 3 sont assemblées à part et ajoutées 
 
 ### A.15 Défauts : catalogue de la version 3 et défauts lus par P5 (QA12 (a))
 
+*Annotation du 02/12/2026 : voir le § A.25.*
+
 **Rangs 1 à 12 inchangés** : intensités nulles dans `-08`, comme dans `-06`.
 
 **Rangs ajoutés en version 3** (graine 190400 + rang). Les lignes éligibles sont des lignes de la version 3 seulement.
@@ -369,6 +377,8 @@ Les graines sont **déclarées sans sélection** (précédent du 11/11/2026, opt
 D10f reste une limite déclarée, renvoyée au lot Bdr-f (#128, point 2) et à P6.
 
 ### A.16 Vérité (E2.23 ; QA10 (a), QA11 (a))
+
+*Annotation du 02/12/2026 : voir le § A.25.*
 
 **Trois tables de vérité, ajoutées pour la version 3 seulement.**
 
@@ -408,6 +418,8 @@ D10f reste une limite déclarée, renvoyée au lot Bdr-f (#128, point 2) et à P
 **Taille estimée de `flux_esperes_rentes`.** De l'ordre de 10 000 lignes (*hypothèse*, sur environ 45 rentes de conjoint et une échéance trimestrielle jusqu'à 110 ans). À mesurer au rang 3.
 
 ### A.17 Jeu `v1-modeste-08`
+
+*Annotation du 02/12/2026 : voir le § A.25.*
 
 | Élément | Valeur |
 |---|---|
@@ -511,6 +523,8 @@ Compléments mesurés :
 
 ### A.21 Limites déclarées
 
+*Annotation du 02/12/2026 : voir le § A.25.*
+
 - Remariage absent (M1024, #283).
 - Aucune régularisation d'indu.
 - Enfants hors clause du capital décès ; aucun enfant à naître.
@@ -568,8 +582,547 @@ La recommandation est en gras. La colonne « Visa » porte la décision du maint
 - La table unique est une **variante déclarée et comparée**, jamais la référence, sauf si une lecture de `regulatory` montre qu'elle est « mentionnée » à A132-18.
 - Effet en B4 : aucun (aucune table embarquée, M1015 ; tables fictives).
 
+### A.25 Annotations et amendements du rang 3 (2 décembre 2026)
+
+*Rang 3 (#280), après l'audit léger, la reprise unique de `coder-approfondi` et la validation d'`actuary` (statut : conforme avec réserves). Les annotations (a) décrivent le code tel qu'il calcule et ne changent aucune règle visée ; elles sont validées par `actuary`. Les amendements (b) changent une règle ou une limite déclarée ; ils sont **acceptés par le mainteneur le 02/12/2026** (numéros M consignés par `architect`, § 4.9 de la feuille de route). Le texte visé des § A.4 à A.21 n'est pas réécrit : il se lit avec le présent paragraphe.*
+
+**(a) Annotations de clarification**
+
+- **§ A.4 (contrôles de `lx_generation`)** : erratum `1.0.1`, voir le § B.19 (forme générale « …, ligne <k> » ; le contrôle 1 ne rend pas de ligne). Le code n'est pas modifié.
+- **§ A.12, clé `rentes/etudes/part_etudes_age_limite`** : pour un enfant de 16 ans ou plus à l'instruction, la poursuite au-delà de l'âge limite est acquise si sa situation est scolarisé ou apprenti, exclue si elle est `autre` ; dans les deux branches, le nombre d'années N suit `maintien_annuel`, avec P(N ≥ n) = `maintien_annuel`^n.
+- **§ A.12, clé `garanties/rente_education/<groupe>/poursuite_etudes`** (logique) : TRUE pour les contrats collectifs et CS1, FALSE pour CS2 ; `age_limite_etudes` est requise si et seulement si elle vaut TRUE ; `age_terme` existe si et seulement si le type de rente de conjoint est `temporaire`.
+- **§ A.12, paiements** : un décès daté du 1er laisse ce mois dû ; une fin déterministe datée du 1er ne le laisse pas. Le palier d'âge s'applique à partir du premier mois commencé à l'anniversaire ou après (âge révolu au début du mois), avec une `modification_montant` datée de ce 1er. Le montant annuel vaut taux × salaire × facteur cumulé de revalorisation, arrondi au centime.
+- **§ A.12, domaines** : `age_terme`, `age_limite` et `age_limite_etudes` entiers dans [0 ; 110] ; `amelioration` dans [0 ; 1[ ; `surmortalite_handicap` ≥ 1 ; refus `jeu_invalide` si la survie vraie d'un bénéficiaire est nulle ou non définie à la date de conditionnement du tirage de son décès.
+- **§ A.15, D03a et D03b** : les membres éligibles sont les membres bénéficiaires d'une rente **sans ligne de la version 2** (surensemble, § A.13) ; les conjoints `ME` de la fenêtre en sont exclus.
+- **§ A.15, D07c** : une injection est une seule ligne de registre, la clôture retirée avec la fin de service comprise.
+- **§ A.15, D07b dans `-08`** : induit par D07c (11 rentes à 2025-12-31 et à 2024-12-31, toutes D07c ; mesure du rang 3). Aucun décès connu tard n'est présent à ces deux arrêtés : les deux décès de bénéficiaire antérieurs à l'extraction sont saisis avant chacun d'eux.
+- **§ A.15, D06 dans `-08`** : 1 injection sur les lignes éligibles ; D06 est aussi détecté sur 13 clôtures `regle` du stock antérieures au 2016-01-01, sans prestation dans la fenêtre. C'est un artefact de l'extraction du § A.13 (prestations de la fenêtre seulement), traité en signalement, non une anomalie du simulateur.
+- **§ A.16, `en_service_connu`** : calculé sur la base propre, avant injection des défauts ; l'effet des défauts se lit au registre.
+- **§ A.16, `etat_vrai_extraction`** : une fin déterministe (`age_terme`, `age_limite`) n'est pas une transition (recensement, § 8.1, A2) ; un conjoint vivant après le terme reste `conjoint_survivant`, montant NA. Une rente est en service si et seulement si `date_debut_service` ≤ A < `date_fin_service`.
+- **§ A.16, `probabilite`** : la poursuite d'études entre en loi, non par la trajectoire tirée. Avec L = `age_limite`, E = `age_limite_etudes`, m = `maintien_annuel` et j = âge révolu au début du mois − L, le facteur vaut 1 avant l'anniversaire de L, π·m^(j+1)/c pour 0 ≤ j < E − L, et 0 au-delà. Enfant à charge à l'extraction : c = 1, π = `part_etudes_age_limite` (moins de 16 ans à l'instruction) ou 1{situation ≠ `autre`} (16 ans ou plus). Enfant en études à l'extraction : π = 1, c = m^(k+1), k = âge révolu à l'extraction − L. Une période de probabilité nulle n'est pas écrite. La trajectoire tirée ne sert qu'à `flux_futurs_rentes` et à la fin vraie.
+- **§ A.16, volumétrie** : mesurée au rang 3, 7 924 lignes de `flux_esperes_rentes` pour 51 rentes en service.
+
+**(b) Amendements acceptés par le mainteneur (02/12/2026)**
+
+- **Amendement 1, § A.17 et § A.21 (capital non réclamé)** : aucune rente n'est ouverte pour un décès collectif dont le capital est non réclamé (bénéficiaires inconnus de l'organisme ; 5 décès collectifs sur 27 dans `-08`), ni pour une survenance postérieure à l'extraction. Jugement d'expert, sans effet sur P5 (ces droits relèvent des sinistres non déclarés). La description du jeu porte la limite « aucune rente pour un capital non réclamé » (`274cf09`).
+- **Amendement 2, § A.16 et § A.21 (extraction alignée)** : une loi de version 3 n'admet qu'une extraction alignée sur une fin de période de prestation de chaque périodicité des garanties de rente (lendemain de l'extraction = 1er d'un mois dont l'indice est multiple du nombre de mois de la période ; coupure par terme, ADR 0014, point 21) ; sinon `simuler_base()` refuse (`jeu_invalide`). Les jeux de version 3 sont donc extraits en fin de trimestre ; l'arrêté d'un couple reste libre. Ce refus pourra être levé quand la vérité des arrérages échus sera définie par `date_echeance` ≤ A, comme le § B.4, point 3 (à décider avec B7 ou une version ultérieure du simulateur).
+
+**(c) Réserve reportée**
+
+- Témoin indépendant de la branche « 16 ans ou plus à l'instruction » (RR0012, à 1e-10) : absent des tests du rang 3 (audit de la reprise, m1') ; à ajouter au rang 4a.
+
+## B. Partie B : rentes de conjoint et d'éducation en service (#281, #282 ; visa 0d-2)
+
+*Rédigée par `actuary-approfondi` (consultation 0b-2 du 2 décembre 2026, mesures sur `e737da6`). **Visée par le mainteneur le 02/12/2026** (visa 0d-2) : option (a) de chacune des questions QB1 à QB14, et Q-A4 de l'ADR 0014 (QB15) en option (a) avec les cinq précisions de la consultation ; ADR 0014 accepté le même jour ; numéros M consignés par `architect` (§ 4.9 de la feuille de route). QB8 amende le § A.17 pour les couples R1 à R3 (déclarations remplacées dans `tests/references.R` au rang 4b, sans nouveau jeu : § A.17).*
+
+### B.0 Objet, sources, mesures
+
+**Objet.** La partie B fixe la lettre de `vap_rente` (ADR 0014, *proposé*, amendé par M1019 à M1024) pour les postes `rentes_en_service` et `arrerages_echus` des garanties `rente_conjoint` (#281, rangs 4a et 4b) et `rente_education` (#282, rang 5a), en comptes sociaux seuls (M1016).
+
+**Sources lues.**
+- ADR 0014, en entier, et ADR 0005, points 1 à 4.
+- Spécification de B2 : § 2.2 à § 2.7, § 5.5, § 5.6, § 5.8.
+- Recensement, révision 7 : § 3.5 à § 3.7, § 5, § 6, § 8, § 10, § 11, § 14.
+- Dictionnaire : `colonnes.csv`, `defauts.csv`, `parametres.csv`, `types_evenements.csv`, § 8 et § 9 de `dictionnaire-base-v1.md`.
+- `docs/exigences.md` : E2.3, E2.11, E2.14, E2.15, E2.20, E2.23, E2.25.
+- Feuille de route : § 1.28, plan, et M1007 à M1041.
+- Commentaire 7322428914 sur #279 et handoff 7330324720 de la PR #278.
+- Code à `e737da6` :
+  - `R/engagement.R:129-231`, `:1190-1522` ;
+  - `R/risque_en_cours.R:294-365`, `:560-640`, `:1005-1020` ;
+  - `R/tables.R:59-354`, `:500-575`, `:693` ;
+  - `R/plan.R:24-90`, `:170-177`, `:554-631` ;
+  - `R/outils.R:554-722` ;
+  - `R/donnees.R:7030-7050`, `:7106-7151`, `:7524-7565` ;
+  - `R/garanties.R:20-60` ;
+  - `inst/extdata/garanties/*.csv`.
+
+**Mesures.**
+
+| Mesure | Script | Sortie citée |
+|---|---|---|
+| N : noyau sur des tranches écrites à la main | `v5_noyau.R`, `v6_noyau_pkg.R` | § B.13 |
+| R : rentes de `construite-rentes-01` | `v1_independant.R` (chemin 1) et `v2_package.R` (chemin 2) | § B.14 : les deux chemins concordent à 10 décimales sur les 11 rentes |
+| E : effets des hypothèses par défaut | `v3_effets.R` | § B.9 |
+| I : lignes `A132_1` | `v4_a132.R` | § B.8 |
+| C : contrôles de #279 | `q4.R` | § B.19 |
+
+### B.1 Catalogue (#281 au rang 4b, #282 au rang 5a)
+
+Le catalogue de B4 ne porte que des lois lues en comptes sociaux (ADR 0014, point 13 ; G3). La poursuite d'études et la mortalité des enfants ordinaires n'y entrent pas : en comptes sociaux, le service est certain jusqu'à la fin déterministe (E2.15). Elles entreront avec B7.
+
+```csv
+# garanties.csv
+rente_conjoint,deces,v1
+rente_education,deces,v1
+# etats.csv (individu beneficiaire)
+conjoint_survivant,beneficiaire,FALSE,Conjoint survivant bénéficiaire d'une rente de conjoint
+conjoint_decede,beneficiaire,TRUE,Conjoint survivant décédé
+conjoint_remarie,beneficiaire,TRUE,Conjoint survivant remarié (si non_remariage)
+enfant_a_charge,beneficiaire,FALSE,Enfant à charge avant la fin déterministe de la charge
+enfant_etudes,beneficiaire,FALSE,Enfant scolarisé ou apprenti entre age_limite et age_limite_etudes
+enfant_handicape,beneficiaire,FALSE,Enfant handicapé à charge sans limite d'âge (prolongation_handicap)
+enfant_fin_charge,beneficiaire,TRUE,Fin de la charge (fin déterministe atteinte)
+enfant_decede,beneficiaire,TRUE,Enfant décédé
+# transitions.csv
+conjoint_survivant,conjoint_decede,mortalite_conjoint_cs,an,generation,
+conjoint_survivant,conjoint_remarie,remariage,an,age_anciennete,lue seulement si non_remariage ; absence déclarée seule en B4 (M1024)
+enfant_handicape,enfant_decede,mortalite_handicape,an,age,
+# flux.csv
+rente_conjoint,arrerage,rente_periodique,conjoint_survivant,taux_rente;age_terme
+rente_conjoint,frais,frais,conjoint_survivant,
+rente_education,arrerage,rente_periodique,enfant_a_charge;enfant_etudes;enfant_handicape,taux_rente;age_limite;age_limite_etudes
+rente_education,frais,frais,enfant_a_charge;enfant_etudes;enfant_handicape,
+# usages_tables.csv (colonne d'absence admise, M1021 ; nom de la colonne fixé par coder)
+rente_conjoint,mortalite_conjoint_cs,mortalite,generation,FALSE
+rente_conjoint,remariage,incidence,age_anciennete,TRUE
+rente_education,mortalite_handicape,mortalite,age,FALSE
+# postes.csv
+rente_conjoint,rentes_en_service,engagement,dossiers,,,provision_mathematique_vie,TRUE,vap_rente,
+rente_conjoint,arrerages_echus,engagement,dossiers,,,psap_vie,TRUE,termes_echus_non_payes,
+rente_education,rentes_en_service,engagement,dossiers,,,provision_mathematique_vie,TRUE,vap_rente,
+rente_education,arrerages_echus,engagement,dossiers,,,psap_vie,TRUE,termes_echus_non_payes,
+```
+
+- **Méthode `<m>` du point 22 de l'ADR 0014 : `termes_echus_non_payes`.** Le nom ne porte ni garantie ni poste ni référentiel ; il entre dans `METHODES_CATALOGUE`.
+- **Témoins** : colonne vide. Le témoin n'entre au catalogue qu'avec son implémentation (§ B.11).
+- **Colonne `axes`** : informative ; le noyau lit les axes de la table (ADR 0014, point 15).
+- **Colonne `decomposition`** : un texte pour le lecteur. Aucune règle n'en est tirée.
+- **`lectures.csv`** : identique pour les deux postes et les deux garanties.
+  - `extraction.type_organisme` ;
+  - `contrats` : `id_contrat`, `date_terme`, `date_fin`, `motif_fin`, `date_saisie_fin` ;
+  - `garanties_souscrites` : `id_garantie_souscrite`, `id_contrat`, `code_garantie`, `date_effet`, `type_rente_conjoint`, `periodicite_prestation`, `terme_prestation`, `periodicite_cotisation`, `taux_technique_tarif`, `non_remariage`, `prolongation_handicap` ;
+  - `parametres` : `id_garantie_souscrite`, `parametre`, `age_min`, `age_max`, `valeur` ;
+  - `assures` : `id_assure`, `sexe`, `date_naissance` (lues pour D03a et D03b seulement) ;
+  - `famille` : `id_membre`, `id_assure`, `lien`, `sexe`, `date_naissance`, `situation`, `date_saisie` ;
+  - `sinistres` : `id_sinistre`, `id_assure`, `nature_sinistre`, `date_survenance`, `date_saisie` ;
+  - `dossiers` : `id_dossier`, `id_sinistre`, `id_garantie_souscrite`, `date_ouverture` ;
+  - `rentes` : `id_rente`, `id_dossier`, `id_membre`, `date_saisie` ;
+  - `evenements` : `id_evenement`, `id_sinistre`, `id_dossier`, `id_rente`, `type_evenement`, `date_effet`, `date_saisie`, `montant`, `motif`, `justificatif` ;
+  - `prestations` : `id_prestation`, `id_dossier`, `id_rente`, `type_prestation`, `nature_mouvement`, `date_reglement`, `debut_periode`, `fin_periode`, `date_saisie`.
+
+  P5 **ne lit pas `famille.date_deces`** (§ B.9, D07a) ni `prestations.montant` (§ B.17).
+- **Rang 5a** : seules les lignes `rente_education` s'ajoutent, sans aucun code propre à la garantie (G1).
+
+### B.2 Plan (exigences tirées de la méthode, ADR 0014, point 28)
+
+Pour toute garantie g du périmètre dont un poste déclare `vap_rente`, en `comptes_sociaux`. Le chemin entre en `plan_incomplet` s'il manque et en `plan_invalide` s'il est mal formé.
+
+| Chemin | Domaine | Exigence |
+|---|---|---|
+| `tables$<usage>` pour chaque usage de la dérivation flux → états payeurs → transitions | soit une entrée (`identifiant`, `empreinte`, `statut`, `hors_axes`) ; soit **`list(F = <entrée>, M = <entrée>)`** (table par sexe, QB6) ; soit la chaîne **`"aucun"`** si `usages_tables.csv` admet l'absence | toujours (`mortalite_handicape` comprise, QB7) |
+| `tables$serie_tme` | entrée existante, `refus` seul | dès qu'une garantie de rente est au périmètre en comptes sociaux (indicateur `A132_1`) : `.GARANTIES_SERIE_TME` s'étend |
+| `taux$<g>$rentes_en_service$comptes_sociaux` | double dans [−0,05 ; 0,20], ou `"taux_tarif"` | toujours |
+| `frais$<g>$rentes_en_service$comptes_sociaux$taux_chargement_gestion` | double ≥ 0, fraction de chaque arrérage futur | toujours |
+| `frais$<g>$arrerages_echus$comptes_sociaux$taux_chargement_psap` | double ≥ 0, fraction de chaque arrérage échu non payé | toujours |
+| `revalorisation$rentes$<g>$regle` | `"palier_1er_janvier"` (liste fermée, QB4) | toujours |
+| `revalorisation$rentes$<g>$contrat_en_cours$taux_futur`, `...$contrat_resilie$taux_futur` | double dans [−0,05 ; 0,20] | toujours (D6) |
+| `conventions$limite_age` | liste existante (`regle`, `age`) | dès qu'une garantie de rente est au périmètre (fins déterministes, QB13) |
+| `postes$<g>$rentes_en_service` | `list(methode = "vap_rente", parametres)` | toujours |
+| `...$parametres$origine_survie` | `"arrete"` (seule valeur en B4, QB2) | toujours |
+| `...$parametres$rente_suspendue` | `"reprise_certaine"` (seule valeur en B4) | toujours |
+| `...$parametres$ecart_age_conjoint` | entier dans [−30 ; 30], en années, positif pour un conjoint plus jeune | `rente_conjoint`, si une hypothèse D03a `regle` est déclarée pour `rentes_en_service` ou `tous` en comptes sociaux |
+| `...$parametres$poursuite_etudes` | `"certaine"` (seule valeur en B4 ; `loi` en B7) | `rente_education` |
+| `postes$<g>$arrerages_echus` | `list(methode = "termes_echus_non_payes", parametres = list())` | toujours |
+
+Quatre règles complètent le tableau :
+- Les postes de rente lisent les hypothèses de `plan$donnees$hypotheses` déclarées pour le poste `rentes_en_service` ou pour `tous`. Une ligne déclarée pour `arrerages_echus` est refusée (`plan_invalide`, QB12).
+- **Limite (B2, § 2.3, erratum v1.0.24)** : `hypotheses` ne porte pas de garantie. Une ligne `rentes_en_service` vaut donc pour les deux garanties. Les clés `conjoint` et `enfant` de D03b les distinguent.
+- **Fiche.** Une table par sexe donne deux lignes de `parametres_retenus$tables`, d'usage `<usage>/F` et `<usage>/M`, sans colonne nouvelle. Une absence déclarée donne une ligne d'`identifiant` `aucun` et `NA` partout ailleurs. `COLONNES_TABLES_RETENUES` est inchangé.
+- `solvabilite_2` reste refusé (G3).
+
+### B.3 Adaptateur des rentes en service : ce que la base dit d'une rente
+
+**Service de `donnees` (QB3).** Je propose une fonction sans point, `rentes_a_date(vue)` (nom à fixer par `coder`), qui rend une ligne par rente retenue. Elle s'appuie sur `.statut_service()` (`R/donnees.R:7119`), seule implémentation du statut de service, déjà lue par D07. Colonnes :
+- `id_rente`, `id_dossier`, `id_membre`, `id_sinistre`, `id_garantie_souscrite` ;
+- `classe` : `service`, `suspension`, `extinction` ou `non_ouvert` ; `NA` si le statut n'est pas déterminé (logique à trois valeurs) ;
+- `date_ouverture` (`ouverture_service`) ;
+- les événements de montant visibles à A : `date_effet`, `montant`, programmés compris ;
+- `fin_payee` : plus grande `fin_periode` des lignes `arrerage` de nature `paiement` de la rente, visibles à A ;
+- le dernier `fin_service`, avec `date_effet`, `motif` et `justificatif` ;
+- un `fin_service` programmé (date d'effet postérieure à A, visible).
+
+L'adaptateur, dans `engagement`, lit cette sortie, la vue et le plan, puis rend les tranches.
+
+**Population.**
+- Une rente est dans la population si elle remplit toutes les conditions suivantes :
+  - garantie `rente_conjoint` ou `rente_education` au périmètre ;
+  - rente retenue, non exclue pour `engagement` ;
+  - couverture non exclue (`garanties_couverture_exclue()`) ;
+  - `classe` vaut `service` ou `suspension`, ou `extinction` sous D06 `H` (§ B.9).
+- `non_ouvert` relève de P6 (B4b) : c'est une limite (§ B.17).
+- Une `classe` non déterminée arrête le poste : `parametre_non_determine`.
+- **Unités** : les dossiers qui ont au moins une rente dans la population.
+
+**Données d'une rente.**
+- **Bénéficiaire** : ligne valable de `famille` à A, par `rentes.id_membre`. Elle donne `date_naissance`, `sexe` et `situation`.
+- **Génération** : année civile de la date de naissance réelle, indépendante de `conventions$age`.
+- **Garantie souscrite** : la version du dossier (`dossiers.id_garantie_souscrite`, en vigueur à la survenance). Elle donne la périodicité, le terme, `type_rente_conjoint`, `non_remariage`, `prolongation_handicap` et `taux_technique_tarif`.
+- **Paramètres** :
+  - `taux_rente` ; les paliers (`age_min`, `age_max`) pour `rente_education` ;
+  - `age_terme` (temporaire), `age_limite`, `age_limite_etudes`.
+  - Un paramètre lu absent, à plusieurs valeurs ou exclu arrête le poste : `parametre_non_determine` (B2, § 5.5).
+- **Montant d'un mois m** : le montant du dernier événement de montant de date d'effet au plus p_m, où p_m est le premier jour du mois. Il est ensuite ajusté du palier (§ B.6) et revalorisé (§ B.4).
+- **Contrat résilié** : `contrats.date_fin` connue et visible à A. Une partie de fin non déterminée arrête le poste (`parametre_non_determine`).
+- **Fins déterministes** (QB13). Fin = `date_atteinte_age(naissance, L + (regle == "depassement"), conventions$limite_age$age)`, pour L = `age_terme`, `age_limite` ou `age_limite_etudes`. C'est l'arithmétique de D07c (`R/donnees.R:7042`), écrite une fois (G1). Je recommande une fonction sans point de `donnees`, partagée par D07c et par l'adaptateur. Un `fin_service` programmé visible à A borne la tranche s'il est antérieur à cette date.
+- **Premier mois non payé** : le mois qui suit `fin_payee`. Sans aucun paiement visible, c'est le premier mois de p_m ≥ `date_ouverture`.
+
+### B.4 Noyau `vap_rente()` : termes, coupure, survie, revalorisation, frais, actualisation
+
+Ces règles ont une seule implémentation chacune (ADR 0014, point 6).
+
+1. **Mois dû** (convention `fractionnement = "echeances_exactes"`, QB1).
+   - Un mois m est dû dans une tranche [début, fin) si début ≤ p_m < fin.
+   - Sa probabilité est la survie de l'origine à l'instant « début du mois », soit la fin de la journée p_m − 1 (`instant_date = "fin_journee"`) : S_m = S(A → p_m − 1). Un décès daté du 1er du mois laisse ce mois dû ; une fin déterministe datée du 1er ne le laisse pas. C'est la règle du § A.12 : « un mois est dû si le bénéficiaire est vivant à son début et dans un état payeur ; au décès, paiements jusqu'à la fin du mois ».
+2. **Terme.**
+   - Les périodes sont calendaires, de P mois (12, 6, 3, 1 ; même constante que `donnees`).
+   - Une ligne d'échéancier par terme et par tranche qui y a au moins un mois dû :
+     - `flux` = Σ des montants mensuels de la tranche dans la période ;
+     - `probabilite` = moyenne des S_m de ces mois.
+   - Date : dernier jour de la période pour un terme `echu`, premier jour pour un terme `a_echoir`.
+   - *Statut* : résultat exact. flux × probabilité = Σ_m montant_m S_m est l'espérance de la somme versée, par linéarité.
+3. **Coupure** (ADR 0014, point 21) : un terme de date ≤ A est **échu**, de probabilité 1, sans actualisation. Les autres sont futurs.
+4. **Survie sous une loi.**
+   - **Grille** : les dates d'atteinte des âges k0, k0 + 1, …, données par `date_atteinte_age(naissance, k, conventions$age)`, où k0 est l'âge à A (`calculer_age()`). C'est l'ancre des lois sur l'axe `age`. La génération reste fixe sur la trajectoire. Il n'y a donc pas de « deux axes mobiles » en B4 ; l'ancienneté entre avec B5.
+   - **Formule** : L(t) = Π_{k0 ≤ j < k}(1 − q_j) · p(s), où s = durée(D_k, t) / durée(D_k, D_{k+1}) (`decompte_jours`) et p(s) suit `repartition_annee`. On a S(A → t) = L(t) / L(A).
+   - **Implémentation** : `.survie_effet()`, déplacée (M1023), à laquelle j'ajoute un argument `grille`. P3 lui passe les anniversaires d'effet qu'elle calcule aujourd'hui, ses sorties restent `identical()`. C'est un écart de lettre (§ B.18).
+   - **Lecture des q** : par `probabilite()` seule, sur les points (k, g) de la trajectoire.
+5. **Composition** : le produit des survies des lois de l'état, dans l'ordre radix des usages (point 18).
+6. **Horizon** (point 9).
+   - Une loi borne la trajectoire si un q lu vaut 1 (ou si la valeur extrapolée sous `derniere_valeur` vaut 1). La survie est alors nulle à la fin de cet âge, et le noyau n'engendre aucun terme au-delà.
+   - Une tranche sans fin dont aucune loi ne borne est arrêtée : `horizon_non_borne`.
+   - Un point hors des axes sous `refus` arrête la rente : `hors_axes`.
+   - Un point hors domaine arrête la rente quelle que soit la déclaration : `hors_domaine`.
+7. **Revalorisation future** (QB4). Le montant mensuel est multiplié par Π (1 + r_y) sur les 1er janvier y de l'intervalle (ancre, p_m].
+   - ancre = max(A, date d'effet du montant en vigueur pour le mois) ;
+   - r_y = `taux_futur` du segment `contrat_resilie` si la date de fin du contrat est antérieure au 1er janvier y, celui de `contrat_en_cours` sinon.
+   - Implémentation : nouvelle valeur `prorata = "palier_1er_janvier"` de `facteur_revalorisation()` (point 8). La fonction admet un `taux_par_annee` vide et reçoit le chemin du plan de son refus.
+   - Un montant programmé au-delà de A n'est pas revalorisé une seconde fois à sa propre date (ancre).
+8. **Frais** : une ligne `frais` par ligne d'arrérage, de même date et de même probabilité, de flux `taux` × flux. Le taux vient de `taux_chargement_gestion` pour une ligne future et de `taux_chargement_psap` pour une ligne échue.
+   - **Écart** : le noyau reçoit deux taux par rente, non un seul (point 4).
+9. **Actualisation** : par `valeur_actuelle_probable()` seule.
+   - Lignes futures : type `taux`, origine A, taux de la rente (§ B.8), passé en scalaire rente par rente ou par groupe de taux. La fonction n'est pas modifiée, sauf l'ajout de `rente_periodique` à `TYPES_FLUX_ECHEANCIER`.
+   - Lignes échues : type `aucune`.
+10. **Tri** : par (`cle`, `id_rente`, `date`, rang de la tranche, `type_flux`), en tri radix. Le rang de la tranche est ajouté au point 5 de l'ADR : deux tranches peuvent donner deux lignes à la même date (cas N3, § B.13).
+
+### B.5 Rente de conjoint (#281)
+
+- **État payeur** : `conjoint_survivant`, une tranche.
+- **Viagère** : tranche sans fin, sous `mortalite_conjoint_cs`, lue avec la table du sexe du conjoint si le plan la déclare par sexe.
+- **Temporaire** : même tranche, finie à la date d'atteinte d'`age_terme`. Pour une temporaire, la mortalité avant le terme est la seule loi (D3, M123).
+- **Remariage** (P6) : la loi n'est lue que si `non_remariage` vaut `TRUE`. En B4, elle ne peut être que déclarée absente (M1024). C'est le point prudent des comptes sociaux (recensement, § 5) et le seul admis faute de format `incidence` (#283).
+- **Origine de la survie** (Q7, QB2). C'est la date à laquelle le bénéficiaire est tenu pour présent dans l'état payeur, celle qui conditionne la survie. En B4, seule `arrete` est admise : vivant à A, point prudent, cohérent avec la probabilité 1 des termes échus (point 21). `derniere_information` est la valeur centrale ; elle entre avec B7 et demandera d'amender le point 21.
+- **Rente suspendue** : valorisée comme en service sous `reprise_certaine` (recensement, § 3.5). Les mois suspendus échus sont des arrérages échus non payés, car le rappel est dû à la reprise. La rente garde le statut `exact` : c'est une hypothèse déclarée du plan, non une hypothèse par défaut.
+- **D10f à plusieurs rentes de conjoint** : limite déclarée (§ B.9).
+
+### B.6 Rente d'éducation (#282), même `vap_rente` (aucune fonction propre à la garantie)
+
+**Tranches**, `poursuite_etudes = "certaine"`, F1 et F2 étant les dates de fin d'`age_limite` et d'`age_limite_etudes` :
+- situation `handicape` et `prolongation_handicap` vrai : une tranche `enfant_handicape`, sans fin, sous `mortalite_handicape`, avec survie depuis A. L'enfant est en état handicapé dès A, quel que soit son âge ;
+- situation `scolarise` ou `apprenti` et `age_limite_etudes` présent : `enfant_a_charge` sur [début, F1), puis `enfant_etudes` sur [max(début, F1), F2), sans loi (service certain, E2.15) ;
+- autre situation : `enfant_a_charge` sur [début, F1), sans loi ;
+- situation `NA` pour un enfant dont la prolongation décide : arrêt `famille_non_determinee`, en lecture de Kleene, comme D07c (`non_defini`).
+
+**Âge inconnu** : arrêt `famille_non_determinee` du poste (plus petit dossier), jusqu'à #100 (B4b). C'est la décision de la fiche (P2, T4). Conséquence à mesurer au rang 5a : un enfant bénéficiaire de `-08` sans date de naissance (D03a injecté à 0,05) arrête le poste `rente_education` de R1 et R2, et donc le total de la garantie.
+
+**Paliers** (QB5). Le montant du mois m est m_ev × τ(palier(âge(p_m))) / τ(palier(âge(d_ev))), où m_ev et d_ev sont le montant et la date d'effet de l'événement en vigueur et l'âge suit `conventions$age`. Un palier s'applique donc à partir du premier mois commencé à son anniversaire ou après. Si palier(A) ≠ palier(d_ev), une ligne d'indicateur `palier_non_enregistre` est écrite (`id_rente`, palier de d_ev, palier de A), pour ne rien corriger en silence. Un âge que ne couvre aucun palier, sur un mois de probabilité positive, donne `parametre_non_determine`.
+
+### B.7 Arrérages échus non payés (poste `arrerages_echus`, ADR 0014, points 21 à 24)
+
+- **Montant** : la somme nominale des lignes échues de l'échéancier du noyau (arrérages et frais).
+- **Identité testée** : pour chaque rente, la réunion des lignes retenues par les deux postes est `identical()` à l'échéancier du noyau.
+- **Unités** : les dossiers qui ont au moins une ligne échue (le point 23 est confirmé), plus les dossiers restitués à 0 quand une hypothèse `H` du § B.9 décide qu'il n'y a pas de terme échu (règle de provenance de B2, § 5.8).
+- **Arrêts** : une rente arrêtée arrête les deux postes, puisque les deux postes lisent un seul échéancier.
+- **Hors de la règle** : les régularisations et les paiements partiels d'une période (limite, § B.17).
+
+### B.8 Taux retenu, `tarif_vie`, `A132_1` (M85 ; D4, M124)
+
+- **Taux de la rente** : la valeur déclarée, ou, sous `taux_tarif`, le `taux_technique_tarif` de la version du dossier. S'il manque, la valeur de D03h s'applique.
+- **Indicateurs**, écrits par `rentes_en_service` seul, par version (garantie souscrite) des dossiers valorisés, triés par `id_garantie_souscrite`. Comme P3 : toutes les lignes `tarif_vie` (détail `id_contrat=…;id_garantie_souscrite=…[;hypothese_D03h]`), puis les lignes `A132_1` à la date d'effet de la version, puis celles à l'arrêté (`approximation_arrete`), puis les lignes hors axes et `palier_non_enregistre`.
+- **`A132_1`** : par `indicateur_a132_1()` seule, avec :
+  - `nature_primes` tirée de `periodicite_cotisation` ;
+  - `date_terme` = `contrats.date_terme` (`terme_absent` pour un collectif) ;
+  - le taux du tarif après D03h.
+- **Mesure I.** Série `tme_fictive_b4` à 2,00 % de 2009-01 à 2025-12, 204 mois, empreinte `09918db9ef59ad2dbf86df4d32e73298`. GS2 et GS3 : `valeur_regle` 0.012, `valeur_retenue` 0.0125, `depassement NA` (bornes 0,01 et 0,0125), aux deux dates. GS4 (D03h, 0) : `depassement FALSE`.
+
+### B.9 Défauts lus et traitements (dictionnaire, § 9 ; P6)
+
+| Défaut | Traitement déclaré | Lecture par les deux postes de rente | Entre dans le statut de |
+|---|---|---|---|
+| D03a (naissance d'un bénéficiaire) | `X` (famille) : ligne exclue, date inconnue → arrêt `famille_non_determinee` ; `H` `regle` : conjoint, naissance = naissance de l'assuré + `ecart_age_conjoint` ans (`ajouter_mois(n, 12·e)`) ; naissance de l'assuré inconnue → arrêt `famille_non_determinee` ; enfant → arrêt `famille_non_determinee` (jusqu'à #100) | toujours | `rentes_en_service` ; `arrerages_echus` si la rente a une fin déterministe |
+| D03b (sexe) | `H` seul : lu si une loi de la rente est déclarée par sexe ; clés `conjoint`, `enfant` ; `oppose_assure` et `identique_assure` lisent `assures.sexe`, à défaut la clé `assure` de la même ligne ; clé absente → `plan_incomplet` à la lecture ; aucune hypothèse appliquée → `declaration_manquante` après tous les arrêts (B2, § 6.2) | seulement si une table par sexe est lue | `rentes_en_service` |
+| D03h (taux du tarif) | `H` décimal : taux du tarif = valeur ; sans hypothèse appliquée → `declaration_manquante` après tous les arrêts (comme P3) | si le taux vaut `taux_tarif`, et pour les indicateurs | `rentes_en_service`, si le taux vaut `taux_tarif` |
+| D06 (`fin_service` `deces_beneficiaire` sans justificatif) | `S` : clôture retenue, rente hors population ; `H` `regle` : clôture non retenue, rente valorisée comme en service depuis son premier mois non payé, au dernier montant connu (point prudent du dictionnaire) | rente | les deux |
+| D07a (décès connu ailleurs) | `H` `regle` : extinction à la date du décès connu (le plus ancien des cas (i) à (iii) de `.regle_v_extinctions()`) ; mois dus jusqu'au mois du décès inclus ; unité à 0 s'il ne reste rien ; `S` : rente valorisée en service | rente | les deux |
+| D07c (fin de charge) | `H` `regle` : extinction à la date de fin reconstituée (§ B.3) ; `S` : même montant (la fin déterministe s'applique toujours), statut inchangé | rente | les deux, sous `H` |
+| D10f (décès du conjoint partiel) | `H` `regle` : extinction de la rente de conjoint à la date du `second_deces` ; **plus d'une rente de conjoint non éteinte dans le sinistre : arrêt `famille_non_determinee`** (limite déclarée, #128, point 2, Bdr-f) ; `S` : rente lue telle quelle ; **non exercé en B4** (aucune garantie `double_effet`) : test unitaire sur une variante de la base (§ B.16) | rente | les deux |
+| D03f (période d'un arrérage manquante) | `X` : paiement exclu ; `H` : période de la périodicité contractuelle qui finit à `date_reglement` ; `conserver` : `fin_payee` inconnue si le paiement peut être le dernier → `parametre_non_determine` | `fin_payee` | les deux |
+| D07b, D02a, D02b, D03g, D09 sur `evenements.montant` | portés par la vue : `X` hors population avec enjeu, ou S2 (B2, § 5.8) | — | S2 |
+
+**Ajouts au recensement.** D03f et le rôle de la vue pour D07b s'ajoutent à la liste du recensement (révision 8, § 3.5).
+
+**D07a ne couvre pas `famille.date_deces`** : un décès saisi seulement dans `famille`, rente en service, n'est pas détecté. P5 ne lit pas la colonne, ce qui est prudent. L'issue I-1 est proposée au § B.20.
+
+**Effets chiffrés des hypothèses par défaut** (mesure E ; chaque valeur est un jugement d'expert, prudent en comptes sociaux).
+
+| Hypothèse | Valeur du plan R3 | Alternative écartée | Effet sur la rente |
+|---|---|---|---|
+| D03b, conjoint | `F` | `M` | RC4 : 435 199,5098729621 au lieu de 370 980,7663926722 (+64 218,74) |
+| D03a, écart d'âge | `+3` | `0` ; `−3` | RC5 : 129 310,5802730025 au lieu de 112 173,1226125311 ; 96 178,7528951772 |
+| D03h | `0` | `0.0125` | RC2 : 21 434,3123555805 au lieu de 20 987,1620728477 |
+| D06 | `H` | `S` | DC6 : +124 262,5909829879 (futurs) et +10 605 (échus) au lieu de 0 |
+| D07a | `H` | `S` | DC7 : 0 au lieu de 310 480,5764948913 et 2 227,05 |
+| D6, contrat résilié | `taux_futur` 0 | 0,01 | RC2 : 21 434,3123555805 au lieu de 21 927,3123130998 |
+
+### B.10 Statuts, arrêts, incertitude
+
+**Statut d'une rente.**
+- Le noyau rend le statut selon la règle de Q-A4 (ADR 0014, point 19, avec ses cinq précisions). En B4, toutes les rentes relèvent du premier cas : `exact`. C'est vérifié sur le catalogue du § B.1, qui porte au plus une loi par état payeur.
+- L'adaptateur abaisse le statut à `jugement_expert` par `statut_le_plus_faible()` dans trois cas, selon la règle de provenance de B2, § 5.8 :
+  - S1 : une hypothèse `H` du § B.9 entre dans le poste ;
+  - S2 : une ligne lue est sous une hypothèse de la vue ;
+  - S3 : un point est lu hors des axes sous `derniere_valeur`.
+- Le dossier prend le statut le plus faible de ses rentes, la cellule celui de ses dossiers.
+
+**Arrêts** (ADR 0010, point 11 ; B2, § 6.2).
+- Ordre :
+  1. arrêts du bilan ;
+  2. garanties invisibles ;
+  3. lignes refusées ;
+  4. arrêts nés du calcul : plus petit dossier (tri radix), avec son motif ;
+  5. refus nés à la lecture (`declaration_manquante`, `plan_incomplet` de D03b) ;
+  6. `montant_non_fini`.
+- Dans une rente, le premier motif selon l'ordre `parametre_non_determine`, `famille_non_determinee`, `hors_domaine`, `hors_axes`, `horizon_non_borne`. Cet ordre règle le rang de `hors_domaine` que laissait ouvert le § A.6.
+- **Motif nouveau : `horizon_non_borne`.** Avec `hors_domaine` (M1027), c'est un motif d'arrêt publié nouveau, donc un point sensible (ADR 0010, point 11).
+
+**Incertitude de P5** (QB10).
+- **Aléa de processus d'une rente** : avec T l'instant de sortie des états payeurs et c_m le montant actualisé du mois m (frais compris), X = Σ_m c_m 1{T > τ_m}.
+  - E[X] = Σ_m c_m S_m ;
+  - Var[X] = Σ_m Σ_n c_m c_n (S_{max(m,n)} − S_m S_n) = Σ_m c_m² S_m(1 − S_m) + 2 Σ_{m<n} c_m c_n S_n(1 − S_m) ;
+  - *statut* : résultat exact sous le modèle, puisque 1{T>τ_m}·1{T>τ_n} = 1{T>τ_{max}}.
+- **Poste** : somme des variances, sous l'hypothèse déclarée d'indépendance des bénéficiaires.
+- **Erreur de modèle** : sensibilités par plans variantes (E2.24).
+- **Erreur d'estimation** : aucune propre, les tables étant des entrées.
+- **Erreur de simulation** : sans objet.
+- **Recommandation** : la formule est fixée ici. L'implémentation et la restitution vont en B4c, qui en a besoin pour le produit de P7 (recensement, § 3.7). En B4, rien n'est restitué : aucun champ ni colonne nouvelle, conformément à M1022.
+
+### B.11 Témoin `vap_monte_carlo` (QB11)
+
+Je recommande B10 (3), non B4.
+- La justesse du noyau se recoupe en B4 par les valeurs en dur (deux chemins, § B.13 et § B.14) et par `flux_esperes_rentes` de `-08` : biais nul sans erreur de simulation quand le plan égale la loi vraie, au § A.16.
+- Le témoin n'ajouterait qu'un constat de simulation sur un calcul exact.
+
+### B.12 Restitution
+
+- `dossiers` : une ligne par dossier et par poste.
+  - `etat` est la classe de `.statut_service()` du dossier à A (`service`, `suspension`, `extinction` pour une unité à 0) ;
+  - `date_entree_etat` est la date d'effet du dernier événement porteur ;
+  - `hypotheses_defaut` porte les codes du § B.9.
+- `echeanciers` : `cle` = `id_dossier`, `etat` = état payeur de la tranche, types `rente_periodique` et `frais`. `id_rente`, `echu` et le rang de la tranche restent internes (M1022).
+- `nombre_dossiers` du total : chaque dossier compte une fois (M1020).
+- Segmentation : comme P1 (unité dossier ; `annee_survenance` = année de survenance du sinistre).
+
+### B.13 Valeurs en dur du noyau (tranches écrites à la main ; rang 4a)
+
+**Hypothèses communes.** A = 2025-12-31 ; `revolu`, `uniforme`, `exact_exact` ; aucun terme échu ; aucun frais.
+
+**Tables.**
+- `age_fictive_b4_1` (`lx_age`, 70:73 = 100000, 90000, 72000, 0 ; q = 0,1, 0,2, 1), empreinte `46f63d684cda53dd0f4f3aaf4f4157bc`.
+- `age_fictive_b4_2` (70:73 = 100000, 95000, 90250, 85737,5 ; q = 0,05), empreinte `4ce797b4dd2df4672e259b2701fcfec3`.
+- `generation_fictive_b4` du § A.9, empreinte `2c6e715fe06881fcef7668563250af76`, recontrôlée.
+
+| Cas | Rente | Valeur | Contrôles de lignes |
+|---|---|---|---|
+| N1, viagère, table par âge | née le 1955-01-01, 1 200 €/an, annuelle échue, i = 0, r = 0 | **1615.4252370349** | 3 termes : 2026-12-31 (12 mois, proba 0.9090180564008927) ; 2027-12-31 (0.4369875458346053) ; 2028-12-31 (1 mois, 100 €, 0.0021851435235079) ; survie nulle au 73e anniversaire (q72 = 1) |
+| N2, temporaire | N1, fin 2027-01-01 | **1090.8216676811** | 1 terme |
+| N3, deux tranches | service certain ; 1 200 jusqu'au 2026-05-15, 2 400 du 2026-05-15 au 2027-01-01 ; trimestrielle échue ; i = 0,02 | **1874.0439831857** | **deux lignes le 2026-06-30** : 200 (tranche 1, avril et mai) et 200 (tranche 2, juin) |
+| N4, deux lois | N1 sous `age_fictive_b4_1` × `age_fictive_b4_2` | **1557.6992521604** | 2026-12-31 : proba 0.8891089177830382 |
+| N5, table par génération, même usage que N1 | née le 1951-06-30, génération 1951, fin 2026-06-30, mensuelle échue | **594.3099039182** | probas 1 ; 0.9960888474825963 ; … ; 0.9809489022539368 |
+| N5b | N5 viagère, `refus` | arrêt `hors_axes` | âge 76 hors des axes (`attr hors_axes` = 3) |
+| N5c | N5 viagère, `derniere_valeur` | arrêt `horizon_non_borne` | q extrapolé 0.0540021614661179 < 1 |
+| N6 | A = 2021-12-31, née le 1950-06-30 | arrêt `hors_domaine` | (71, 1950) : `NA`, `hors_domaine` = 1 |
+
+*Statut* : résultat exact (arithmétique double ; tolérance relative 1e-10 recommandée). Les chemins 1 et 2 sont identiques à 10 décimales.
+
+### B.14 Valeurs en dur sur `construite-rentes-01` (couple R3, A = 2025-12-31)
+
+**Compléments au § A.18** (fixés ici ; ils ne contredisent rien du § A.18) :
+- AS4 : M, né le 1970-10-10 ; AS5 : F, née le 1950-04-04.
+- Ouvertures : RC4 2021-02-01 à 10 000 ; RC5 2017-08-01 à 7 000 ; RC6 2016-07-01 à 6 000, sans modification ; RE1 2020-06-01 à 4 000 ; RE2 2020-06-01 à 4 000 ; RE4 2021-02-01 à 10 000. Les montants 2025 sont ceux du § A.18, au 2025-01-01.
+- RC3 à RC7 sur GS2 (CT1) ; RE1 et RE2 `scolarise` ; GS3 : paliers du § A.13.
+
+**Tables du plan.**
+- `rentes_fictive_b4_f` et `rentes_fictive_b4_m` (`lx_generation`, statut `fictive`, provenance « table fictive, sans source (tests B4) ») :
+  - générations 1920:2025, âges 0:111 ;
+  - l_0 = 100000 et l_{x+1} = l_x (1 − q_x), avec q_x = 0,8 · min(1, q_ref,s(x) · 0,99^(g − 1950)) pour x ≤ 109 et q_110 = 1 ;
+  - q_ref du § A.12 ;
+  - écrites par formule dans le fichier de test.
+- Empreintes mesurées : `d7406477d43cd6ad391f8a4b7a649e2b` (F) et `e405a305fda04edf72e3c8467d2d87d5` (M). Elles valent sur la plateforme de mesure ; `exp()` peut différer d'un ulp ailleurs.
+- Contrôles : q_F(65, 1960) = 0.00368315421925391 ; q_M(61, 1964) = 0.0047780014597375.
+
+**Plan R3** (`recommandees`, comptes sociaux).
+- `mortalite_conjoint_cs` et `mortalite_handicape` = `list(F = rentes_fictive_b4_f, M = rentes_fictive_b4_m)`, `refus` ; `remariage = "aucun"` ; `serie_tme` = `tme_fictive_b4` (`refus`, décalage 1).
+- Taux `taux_tarif` ; frais : gestion 0,03, PSAP 0,01.
+- Revalorisation : `palier_1er_janvier`, en cours 0,01, résilié 0.
+- Conventions : `revolu`, `fin_journee`, `uniforme`, `echeances_exactes`, `exact_exact`, `limite_age = (atteinte, revolu)`.
+- Postes :
+  - conjoint : `origine_survie = "arrete"`, `rente_suspendue = "reprise_certaine"`, `ecart_age_conjoint = 3L` ;
+  - éducation : les mêmes, plus `poursuite_etudes = "certaine"`, sans `ecart_age_conjoint` ;
+  - `arrerages_echus` : `termes_echus_non_payes`.
+- Hypothèses (poste `rentes_en_service`, `comptes_sociaux`) : D03a `regle` ; D03b `assure=M;autre=F;conjoint=F;enfant=F` ; D03h `0` ; D06 `regle` ; D07a `regle` ; D07c `regle`.
+- Seuils : `d07b_mois` 6 ; D02c du § A.18.
+- `restitution$echeanciers = "tous"`.
+
+**Valeurs par rente** (« futurs » : poste `rentes_en_service` ; « échus » : poste `arrerages_echus`).
+
+| Rente | Cas | Futurs | Échus | Termes futurs | Statut (futurs / échus) |
+|---|---|---|---|---|---|
+| RC1 | viagère, terme T4 échu non payé | 246120.1411495622 | 2121 | 181 (dernier 2071-03-31) | exact / exact |
+| RC2 | temporaire, contrat résilié, D03h, mensuelle à échoir | 21434.3123555805 | — (pas une unité) | 42 (2026-01-01 à 2029-06-01) | JE / — |
+| RC3 | suspendue | 241688.9780371205 | 2272.5 | 171 | exact / exact |
+| RC4 | D03b → F | 435199.5098729621 | 2651.25 | 232 | JE / exact |
+| RC5 | D03a, naissance imputée 1953-04-04 | 129310.5802730025 | 1855.875 | 154 | JE / exact |
+| RC6 | D06 `H` | 124262.5909829879 | 10605 (7 termes) | 143 | JE / JE |
+| RC7 | D07a `H` | 0 | 0 | — | JE / JE |
+| RE1 | études (prolongation certaine), palier 0,20 au 2030-04-20 | 96112.5394921258 | 1590.75 | 51 lignes | exact / exact |
+| RE1, variante « âge limite » (situation `autre`) | fin 2030-04-20 | 28072.3200636436 | 1590.75 | 18 | — |
+| RE2 | en études jusqu'à 26 ans (2032-09-01) | 57413.9982647610 | 2121 | 27 | exact / exact |
+| RE3 | D07c `H` | 0 | 0 | — | JE / JE |
+| RE4 | handicap, viagère, `mortalite_handicape` | 710428.3589417583 | 2651.25 | 341 (dernier 2111-03-31) | exact / exact |
+
+**Lignes de contrôle** (`%.15g` ; mesure `v7_lignes.R`).
+
+| Rente | Date | Flux | Probabilité | Actualisation |
+|---|---|---|---|---|
+| RC1 | 2026-03-31 | 2121 | 0.999696383446149 | 0.996941599342191 |
+| RC1 | 2071-03-31 | 3318.96359487617 | 0.00998293064063092 | 0.570024186237578 |
+| RC2 | 2026-02-01 | 500 | 0.999593222682546 | 1 |
+| RC2 | 2029-06-01 | 500 | 0.980986216726531 | 1 |
+| RE1, tranche 1 | 2030-06-30 | 551.7802763025 (1 mois) | 1 | 0.945680704530498 |
+| RE1, tranche 2 | 2030-06-30 | 1471.41407014 (2 mois) | 1 | 0.945680704530498 |
+| RE4 | 2111-03-31 | 4117.90377459226 | 0.0132600026897516 | 0.346810316439212 |
+
+Le palier de RE1 vaut 6300 × 0,20 / 0,15 = 8400.
+
+**Dossiers et cellules.**
+- `rente_conjoint` :
+  - `rentes_en_service` : DC1 à DC7, 7 unités, cellule **1198016.1126712156**, JE ;
+  - `arrerages_echus` : DC1, DC3, DC4, DC5, DC6, DC7, 6 unités, **19505.625**, JE ;
+  - total de la garantie **1217521.7376712156**, `nombre_dossiers` 7.
+- `rente_education` :
+  - `rentes_en_service` : DE1 153526.5377568868 (exact) et DE4 710428.3589417583 (JE), cellule **863954.8966986451** ;
+  - `arrerages_echus` : DE1 3711.75 (exact), DE4 2651.25 (JE), cellule **6363** ;
+  - total **870317.8966986451**, `nombre_dossiers` 2.
+- Sommes par `somme_montants()`.
+- **Variante D06 `S` et D07a `S`** : `rentes_en_service` 1384234.0981831190 ; `arrerages_echus` 11127.675.
+- Aucune ligne hors axes ni `palier_non_enregistre` ; lignes `A132_1` et `tarif_vie` au § B.8.
+
+*Statut* : résultat exact sous le plan, par deux chemins indépendants (R base, et fonctions du package `construire_table`, `probabilite`, `.survie_effet`, `date_atteinte_age`, `valeur_actuelle_probable`), concordants à 10 décimales. Tolérance relative recommandée : 1e-9.
+
+### B.15 Tableau prévisionnel des provisions totales nouvelles
+
+| Couple | Rang | Garantie | Total en comptes sociaux | Statut | Provenance |
+|---|---|---|---|---|---|
+| R3 | 4b | `rente_conjoint` | 1 217 521,7376712156 | `jugement_expert` | appels directs aux fonctions du package (§ B.14) |
+| R3 | 5a | `rente_education` | 870 317,8966986451 | `jugement_expert` | idem |
+| R1, R2 | 4b, 5a | les deux | **non calculable à `e737da6`** : le jeu `v1-modeste-08` est en cours de production (rang 3) et aucun adaptateur n'existe | — | ordre de grandeur, *jugement d'expert non mesuré, à ne pas reporter* : quelques millions d'euros pour `rente_conjoint` (environ 45 conjoints × environ 7 500 €/an × ä ≈ 25), moins d'un million pour `rente_education` ; R1 et R2 peuvent être arrêtés pour `rente_education` (D03a enfant, § B.6) |
+| dix couples existants | 4b, 5a | `deces` | inchangés | — | *hypothèse* P0.6, à mesurer |
+
+Le tableau visé reste celui des rangs 4b et 5a, remesuré dans le package.
+
+### B.16 Critères d'acceptation
+
+**#281** (rangs 4a et 4b) :
+1. N1 à N6 (rang 4a), y compris les deux lignes de N3 et les trois arrêts ;
+2. valeurs du § B.14 pour RC1 à RC7, la variante (S, S) et les lignes de contrôle ;
+3. identités des points 5, 23 et 27, et total = somme des unités (`identical()`) ;
+4. `plan_incomplet` pour chaque entrée du § B.2 qui manque ; `plan_invalide` pour une absence déclarée sur `mortalite_conjoint_cs` et pour une hypothèse déclarée pour `arrerages_echus` ;
+5. D10f `H` sur une variante de la base (dossier `double_effet` de SI1 avec `second_deces`) : RC1 éteinte à la date du `second_deces` ; avec une seconde rente de conjoint dans SI1, arrêt `famille_non_determinee` ;
+6. P3 `identical()` après le déplacement de `.survie_effet()` ;
+7. graphe inchangé ;
+8. dix couples `identical()` ;
+9. tableau avant / après.
+
+**#282** (rang 5a) :
+1. valeurs du § B.14 pour RE1 à RE4 et la variante « âge limite » ;
+2. `grep` : aucune fonction propre à l'éducation ;
+3. `rente_conjoint` et les dix couples `identical()`.
+
+### B.17 Limites déclarées
+
+- P6 (rentes non ouvertes) absent jusqu'à B4b ; remariage absent (#283) ; origine `arrete` seule.
+- Le détail par rente n'est pas restitué (M1022) ; l'aléa de processus non plus (B4c).
+- Une hypothèse de poste vaut pour les deux garanties (§ B.2).
+- Régularisations et paiements partiels ignorés (`fin_payee` seule) ; `prestations.montant` non lu.
+- Sous D06 `H`, les revalorisations passées non saisies ne sont pas reconstituées.
+- D10f à plusieurs rentes de conjoint : arrêt (Bdr-f).
+- D07a sans `famille.date_deces` (I-1).
+- Enfant sans date de naissance : arrêt (jusqu'à #100).
+- Terme à échoir non mensuel : convention du § B.4, point 2 ; aucun cas dans les données de B4.
+
+### B.18 Écarts à annoter
+
+**ADR 0014** (lettre seule, sans changement de point de décision) :
+- point 4 : deux taux de frais par rente ;
+- point 5 : rang de tranche dans le tri ;
+- point 8 : `prorata = "palier_1er_janvier"` et `taux_par_annee` vide admis ;
+- point 17 : argument `grille` de la survie déplacée ;
+- point 22 : `<m>` = `termes_echus_non_payes` ;
+- point 23 : unités à 0 sous `H` ;
+- point 21 : à amender en B7 pour `derniere_information`.
+
+**§ A.17** : déclarations des couples (D06 `H`, D03b `conjoint=F`, QB8) ; seuil `d07b_mois` également pour R3.
+
+**Dictionnaire** : `age_terme` lu sous `conventions$limite_age` (QB13) ; la ligne P5 du § 8 cite `famille.date_deces`, que P5 ne lit pas.
+
+**`docs/exigences.md`, E2.14** (annotation à proposer, ADR 0014, « Conséquences ») :
+- « rentes de conjoint et d'éducation (rentes en service, **arrérages échus non payés, poste distinct en PSAP vie (D1, M121 ; ADR 0014, point 22)**, rentes à constituer, tardifs) ».
+- La phrase « les frais des autres postes de sinistres, rentes en service comprises, attendent un texte établi : issue #14 » contredit le recensement, § 3.5 (R343-3, 1°, vérifié). C'est à `regulatory`.
+
+**Simulateur (#280, en cours)** : les conventions des points 1, 2 et 7 du § B.4 et du § B.6 (fin déterministe au 1er du mois, palier au mois suivant l'anniversaire, revalorisation de janvier, `age_terme` à l'anniversaire) doivent être celles du simulateur. Sinon, le recoupement de `-08` montre un écart de modèle. Le § A.12 ne fixe pas la date d'application d'un palier : c'est un point à porter tout de suite à `coder-approfondi`.
+
+### B.19 Erratum `1.0.1` du § A.4 (questions de `coder` sur #279 ; mesure C)
+
+Texte proposé :
+
+« Le message suit la forme “table <id> (format lx_generation) : <contrainte>, ligne <k>”, **sauf le contrôle 1, qui ne nomme aucune ligne**. Les contraintes sont, mot pour mot :
+1. “au moins deux lignes attendues” ;
+2. “génération manquante” ;
+3. “âge manquant” ;
+4. “générations entières consécutives croissantes attendues” ;
+5. “au moins deux âges par génération” ;
+6. “âge négatif” ;
+7. “âges entiers consécutifs croissants attendus (par génération)” ;
+8. “lx manquant ou non fini” ;
+9. “lx négatif” ;
+10. “premier lx de la génération nul ; strictement positif attendu” ;
+11. “lx croissant ; non croissant attendu (par génération)”.
+
+La ligne rendue est celle de la première ligne en défaut, `identifiants` compris. Pour le contrôle 5, c'est la ligne unique de la génération. Pour le contrôle 7, c'est la ligne dont l'âge rompt la suite, seconde de la paire. Pour le contrôle 11, c'est la ligne où lx croît. »
+
+### B.20 Questions au visa 0d-2 (recommandation en gras)
+
+| Q | Objet | Options | Recommandation |
+|---|---|---|---|
+| QB1 | Mois dû et terme | (a) convention de la loi vraie (§ B.4, points 1 et 2) ; (b) terme entier si vivant à sa date ; (c) prorata au jour | **(a)** : recoupement exact avec `flux_esperes_rentes` |
+| QB2 | Origine de la survie | (a) `arrete` seule en B4, `derniere_information` en B7 ; (b) les deux en B4 | **(a)** |
+| QB3 | Trajectoire d'une rente | (a) service sans point de `donnees` sur `.statut_service()` ; (b) extension d'`etats_a_date()` ; (c) lecture dans `engagement` | **(a)** : une seule implémentation du statut de service |
+| QB4 | Revalorisation | (a) `palier_1er_janvier`, segments en cours et résilié, par garantie ; (b) taux unique | **(a)** (D6) |
+| QB5 | Paliers | (a) rapport des taux de palier, mois suivant l'anniversaire, indicateur `palier_non_enregistre` ; (b) reconstitution taux × salaire (méthode de B4b) | **(a)** |
+| QB6 | Table par sexe | (a) nœud `list(F, M)`, usage `<usage>/F` dans la fiche ; (b) colonne `sexe` dans la fiche | **(a)** : fiche inchangée |
+| QB7 | `mortalite_handicape` | (a) toujours exigée, sans absence ; (b) absence admise, arrêt si elle est lue | **(a)** ; contenu admissible en comptes sociaux (142-4) : `regulatory` |
+| QB8 | Déclarations des couples R1 à R3 | (a) D06 `H`, D03b `conjoint=F;enfant=F`, D07a et D07c `H` (amende le § A.17) ; (b) le § A.17 tel quel | **(a)** : prudent en comptes sociaux selon le dictionnaire |
+| QB9 | Nom de la méthode des arrérages échus | (a) `termes_echus_non_payes` ; (b) autre | **(a)** |
+| QB10 | Incertitude de P5 | (a) formule fixée, implémentation en B4c, rien restitué en B4 ; (b) calcul interne en B4 ; (c) champ nouveau | **(a)** |
+| QB11 | Témoin | (a) B10 (3) ; (b) B4 | **(a)** |
+| QB12 | Hypothèses des deux postes | (a) lues sous `rentes_en_service` ou `tous`, ligne `arrerages_echus` refusée ; (b) par poste | **(a)** : un échéancier |
+| QB13 | `age_terme` | (a) sous `conventions$limite_age`, comme `age_limite` ; (b) sous `conventions$age` | **(a)** : une règle, conforme au § A.12 |
+| QB14 | Situation d'enfant `NA` qui décide de la prolongation | (a) arrêt `famille_non_determinee` (Kleene) ; (b) prolongation et statut JE | **(a)** |
+| QB15 | Q-A4 | voir l'ADR 0014, point 19 (option (a), cinq précisions) | **(a) précisée** |
+
 ## Historique
 
 | Version | Date | Objet |
 |---|---|---|
 | `1.0.0` | 01/12/2026 | Partie A (#107, #279, #280), consultation 0b-1 d'`actuary-approfondi` (mesures sur `32beccf`) ; visa 0d-1 du mainteneur du 01/12/2026, option recommandée de chacune des questions QA1 à QA16 (numéros M à partir de M1025, consignés par `architect`) ; QA9 (a) amende M1014 ; versée par la session au rang 0, avec l'erratum `1.0.33` de la spécification de B2. |
+| `1.1.0` | 02/12/2026 | Partie B (#281, #282), consultation 0b-2 d'`actuary-approfondi` (mesures sur `e737da6`) ; visa 0d-2 du mainteneur du 02/12/2026, option (a) de QB1 à QB14, Q-A4 (a) précisée (QB15) ; erratum `1.0.1` du § A.4 (§ B.19) ; § A.25 : annotations du rang 3 (validées par `actuary`) et amendements des § A.16, A.17 et A.21 (acceptés par le mainteneur le 02/12/2026). |
