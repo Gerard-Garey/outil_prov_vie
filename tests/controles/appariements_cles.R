@@ -69,6 +69,14 @@ LISTE_BLANCHE <- c(
     "indice",
   "R/engagement.R | valeur_actuelle_probable | colonnes %in% names ( echeancier )" =
     "metadonnee",
+  "R/engagement.R | .lire_loi_rente | \"age\" %in% axes" =
+    "metadonnee",
+  "R/engagement.R | .controler_entrees_rente | tranches $ periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
+    "code",
+  "R/engagement.R | .controler_entrees_rente | tranches $ etat %in% names ( lois )" =
+    "code",
+  "R/engagement.R | .controler_entrees_rente | c ( \"garantie\" , \"poste\" , \"cle\" ) %in% names ( etiquettes )" =
+    "metadonnee",
   "R/engagement.R | parametre_vue | valeurs_vue ( vue , \"parametres\" , \"parametre\" ) %in% nom" =
     "code",
   "R/engagement.R | hypothese_vue | x $ poste %in% c ( poste , \"tous\" )" =
