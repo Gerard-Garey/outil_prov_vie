@@ -10,7 +10,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25 ; annotations du rang 4a : § B.21.*
 >
-> *Version `1.1.1` (parties A et B ; voir l'historique).*
+> *Version `1.1.2` (parties A et B ; voir l'historique).*
 
 ## A. Partie A : préalables (#107, #279, #280 ; visa 0d-1)
 
@@ -1138,6 +1138,29 @@ La ligne rendue est celle de la première ligne en défaut, `identifiants` compr
 
 (g) **§ B.17, limite ajoutée.** Sous `force_constante`, une loi avec q = 1 à l'âge de l'origine donne une survie nulle dès l'origine, alors que `uniforme` la fait décroître linéairement jusqu'à l'anniversaire. L'écart entre les deux est une erreur de modèle, mesurable par un plan variante (E2.24).
 
+### B.22 Annotations et amendements du rang 4b (2 décembre 2026)
+
+Rendus par `actuary-approfondi` au rang 4b (#281) ; visa du mainteneur accordé a priori pour la session du 02/12/2026, à valider a posteriori à la session suivante (M1072 à M1082). Ce qui est visé n'est pas réécrit : les valeurs ci-dessous remplacent celles des paragraphes cités.
+
+**(a) Amendements**
+
+- **§ B.14, compléments (M1072).** La base versionnée `construite-rentes-01` (`44384ef`) fait foi : AS4 né le 1970-01-10, AS5 née le 1965-04-04, RE2 ouverte à 6 000 (0,15 × 40 000 à 13 ans, paliers du § A.13). Les compléments du § B.14 avaient été fixés sur une copie de travail antérieure à la base (mesures sur `e737da6`). AS4 et RE2 sont sans effet (mesuré pour AS4 ; règle du § B.3 pour RE2 : montant en vigueur au 2025-01-01). « DC7 » se lit « DC8 » (RC7).
+- **§ B.14, RC5.** Naissance du conjoint imputée le 1968-04-04 ; futurs **227 245,2792017463** ; 214 termes futurs, dernier au 2079-06-30 ; échus 1 855,875 inchangés. Résultat exact, par deux chemins (R base sans `provie` ; package) concordants à 1e-10.
+- **§ B.14, cellules `rente_conjoint` de R3.** `rentes_en_service` **1 295 950,8115999594** (7 unités) ; `arrerages_echus` 19 505,625 (6) ; total **1 315 456,4365999594**, `nombre_dossiers` 7. Variante D06 `S` et D07a `S` : 1 482 168,7971118628 et 11 127,675.
+- **§ B.9, effet de D03a.** RC5 vaut 227 245,2792017463 sous un écart d'âge de `+3`, 206 481,4208931228 sous `0` et 186 176,8968611809 sous `−3`.
+- **§ B.15.** `rente_conjoint` : R3 1 315 456,4365999594 ; R1 9 945 417,3483968657 ; R2 9 120 019,8852128498 (mesurés au rang 4b, comptes sociaux). `rente_education` de R3 : attendu inchangé (870 317,8966986451), à remesurer au rang 5a.
+- **§ B.2 (M1078).** `ecart_age_conjoint` est exigé pour tout poste `vap_rente` dès qu'une hypothèse D03a `regle` s'applique au poste (une hypothèse ne porte pas de garantie). Au § B.14, le poste d'éducation de R3 porte `ecart_age_conjoint = 3L`, sans effet pour un enfant.
+- **§ B.9, D03f `conserver` (M1079).** `fin_payee` est non déterminée dès qu'un paiement retenu de la rente n'a pas de `fin_periode` : le poste s'arrête (`parametre_non_determine`).
+
+**(b) Annotations**
+
+- **§ B.1 (M1077, M1080).** Lectures des deux postes complétées de `contrats.nature_contrat`, `famille.id_assure_membre` et `famille.id_sinistre`. Colonne d'absence de `usages_tables.csv` : `absence_admise`. Axes de `remariage` : `age;anciennete`.
+- **§ B.3 (M1079, M1080).** Un événement exclu d'une rente donne `parametre_non_determine`. `taux_rente` est lu pour toute rente.
+- **§ B.8 (M1080).** Le détail de l'indicateur `A132_1` commence par `id_contrat=<contrat>;id_garantie_souscrite=<version>`.
+- **§ B.12 (M1076).** `etat` est la classe de `.statut_service()`. Une unité à 0 sous D07a ou D07c `H` garde la classe de la base (`service`) ; l'extinction supposée se lit dans `hypotheses_defaut`.
+- **§ A.17 et § A.19, couples R1 et R2 (M1073 à M1075).** Plan du § B.14 ; D07b en signalement dans les deux référentiels (11 rentes d'éducation de `-08`, induites par D07c, § A.25) ; exclusion D12 de V2 pour R2. Les lignes `solvabilite_2` de R3 sont celles de `-08` (D03b `conjoint=oppose_assure`, D03h 0,0125, D06, D07a et D07c en signalement).
+- **§ B.11 et § A.16, recoupement (M1082).** Le recoupement n'est pas exact : le noyau évalue S(A → p_m − 1), anniversaires lus en fin de journée ; la vérité du simulateur évalue l(p_m)/l(A + 1). Décalage d'un jour sur l'âge, mesuré sur R1 sous un plan égal à la loi vraie : de +1,7e-6 à +1,4e-4 par dossier, +522,86 sur environ 7,66 M€ (constat de mesure ; erreur de modèle de convention). Le « biais nul » annoncé est faux en l'état ; décision hors du rang 4b (issue dédiée).
+
 ## Historique
 
 | Version | Date | Objet |
@@ -1145,3 +1168,4 @@ La ligne rendue est celle de la première ligne en défaut, `identifiants` compr
 | `1.0.0` | 01/12/2026 | Partie A (#107, #279, #280), consultation 0b-1 d'`actuary-approfondi` (mesures sur `32beccf`) ; visa 0d-1 du mainteneur du 01/12/2026, option recommandée de chacune des questions QA1 à QA16 (numéros M à partir de M1025, consignés par `architect`) ; QA9 (a) amende M1014 ; versée par la session au rang 0, avec l'erratum `1.0.33` de la spécification de B2. |
 | `1.1.0` | 02/12/2026 | Partie B (#281, #282), consultation 0b-2 d'`actuary-approfondi` (mesures sur `e737da6`) ; visa 0d-2 du mainteneur du 02/12/2026, option (a) de QB1 à QB14, Q-A4 (a) précisée (QB15) ; erratum `1.0.1` du § A.4 (§ B.19) ; § A.25 : annotations du rang 3 (validées par `actuary`) et amendements des § A.16, A.17 et A.21 (acceptés par le mainteneur le 02/12/2026). |
 | `1.1.1` | 02/12/2026 | § B.21 : annotations du rang 4a (validées par `actuary` ; M1062 à M1071). |
+| `1.1.2` | 02/12/2026 | § B.22 : amendements et annotations du rang 4b (`actuary-approfondi` ; visa du mainteneur accordé a priori, à valider a posteriori ; M1072 à M1082). |
