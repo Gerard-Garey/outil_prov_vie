@@ -5005,7 +5005,20 @@ d'approximation, faute d'un calendrier de publication établi.
 pas tranchées). En
   primes périodiques, un terme absent n'empêche pas le calcul
   (\code{terme\_absent})~; en prime unique, la ligne est alors manquante,
-  sans hypothèse par défaut.
+  sans hypothèse par défaut. \textbf{Limite~: une seule règle pour les
+  trois types d'organisme.} L'indicateur applique la règle du Code des
+  assurances. Pour une institution de prévoyance, la règle propre est
+  celle du Code de la sécurité sociale, art.~A932-3-1, complété par
+  l'article~A932-3-2, auxquels renvoie l'article~A932-3-11,
+  1\textsuperscript{o}~: mêmes chiffres, avec trois différences de
+  lettre (date d'adhésion au lieu de la date de souscription, exclusion
+  des opérations de l'article~L932-24, taux d'émission «~ou~» de marché
+  secondaire). Pour une mutuelle, le Code de la mutualité,
+  art.~A223-8, 1\textsuperscript{o}, renvoie à un arrêté qui n'a pas été
+  trouvé~: le texte applicable n'est pas établi (lectures de l'agent
+  \code{regulatory} sur Légifrance du 3~décembre~2026). La ligne rendue
+  est la même pour les trois types d'organisme, à la seule mention
+  \code{type\_organisme} de \code{detail} près.
 \end{itemize}
 
 \textbf{Extrapolation hors des axes.} La ligne
@@ -5158,7 +5171,8 @@ trois états payeurs, \code{enfant\_a\_charge}, \code{enfant\_etudes} et
 ses deux flux, et deux états absorbants, \code{enfant\_fin\_charge} et
 \code{enfant\_decede}~; une transition, de \code{enfant\_handicape} vers
 \code{enfant\_decede} (usage \code{mortalite\_handicape}, nature
-\code{mortalite}, absence non admise), les états à charge et en études
+\code{mortalite}, absence non admise\fsp; cadre réglementaire,
+section~\ref{sec:engagement-rentes}), les états à charge et en études
 n'ayant aucune loi en comptes sociaux~; flux d'arrérage de paramètres
 \code{taux\_rente}, \code{age\_limite} et \code{age\_limite\_etudes}.
 Les deux postes d'une garantie de rente ont les mêmes lignes de
@@ -6942,7 +6956,7 @@ paragraphe «~Indicateurs~»).
 
 
 % =============================================================================
-\section{Rentes en service~: noyau vap\_rente, rente de conjoint et arrérages échus}
+\section{Rentes en service~: noyau vap\_rente, rentes de conjoint et d'éducation, arrérages échus}
 \label{sec:engagement-rentes}
 % =============================================================================
 
@@ -6967,6 +6981,33 @@ que des lois lues en comptes sociaux (ADR~0014, point~13)~;
 \code{solvabilite\_2} est refusé au plan pour tout le périmètre
 (section~\ref{sec:plan-schema}).
 
+\textbf{Cadre en comptes sociaux} (lectures de l'agent \code{regulatory}
+sur Légifrance, contrôle de conformité du 3~décembre~2026). Le
+rattachement de \code{rentes\_en\_service} à la provision mathématique vie
+repose sur le Code des assurances, art.~R343-3, 1\textsuperscript{o} (en
+vigueur depuis le 1er~janvier~2020), applicable aux institutions de
+prévoyance par le Code de la sécurité sociale, art.~R931-11-1, et aux
+mutuelles par le Code de la mutualité, art.~R212-11, qui renvoie au
+titre~IV du livre~III du Code des assurances, chapitre~IV excepté, et sur
+le règlement ANC 2015-11, art.~142-2 et~142-4. Le rattachement de
+\code{arrerages\_echus} à la PSAP vie n'a pas de texte vie exprès~: c'est
+une interprétation tranchée par le mainteneur (D1, M121, M1019).
+Pour les rentes viagères, l'article~142-4 du règlement ANC 2015-11 impose
+les tables appropriées mentionnées à l'article~A132-18 du Code des
+assurances (sociétés d'assurance), A223-8 du Code de la mutualité
+(mutuelles) et A932-3-11 du Code de la sécurité sociale (institutions de
+prévoyance)~: tables homologuées par sexe, ou table d'expérience
+certifiée. Sous une table d'expérience, la provision d'une rente viagère
+ne peut être inférieure à celle que donnent les tables homologuées~: les
+articles A223-8 et A932-3-11 le disent expressément des provisions
+techniques, l'article A132-18 ne le dit que du tarif, et son extension aux
+provisions des sociétés d'assurance par l'article~142-4 est une
+interprétation. Selon l'interprétation de l'agent \code{regulatory},
+la loi \code{mortalite\_handicape} de la rente d'éducation relève de ce
+cadre~; aucun texte propre à la mortalité des bénéficiaires handicapés
+n'a été trouvé (recherche non exhaustive). L'outil ne contrôle pas ce
+plancher.
+
 \textbf{Point d'appel.} \code{calculer\_engagement()} choisit sa branche
 par la méthode déclarée au plan pour le poste, par un \code{switch()} à
 branches explicites~: les méthodes du capital décès gardent le corps de la
@@ -6990,14 +7031,26 @@ déclare \code{vap\_rente}, en comptes sociaux, sont exigés~:
   admise) et \code{remariage}, qui ne peut être que déclaré absent en B4,
   aucun format de table de nature \code{incidence} n'existant (M1024,
   issue~283)\fsp; pour la rente d'éducation, \code{mortalite\_handicape}
-  (sans absence admise)\fsp;
+  (sans absence admise\fsp; cadre et plancher non contrôlé~: paragraphe
+  «~Cadre en comptes sociaux~» ci-dessus)\fsp;
 \item la série \code{serie\_tme} (\code{refus} seul), lue par
-  l'indicateur \code{A132\_1}\fsp;
+  l'indicateur \code{A132\_1}, qui applique la règle du Code des
+  assurances quel que soit le type d'organisme (limite décrite
+  section~\ref{sec:tables-indicateurs})\fsp;
 \item le taux technique du poste des rentes en service, réel ou
   \code{taux\_tarif}\fsp; les frais, réels positifs ou nuls, fractions de
   chaque arrérage futur (\code{taux\_chargement\_\allowbreak gestion}, poste
   des rentes en service) ou échu (\code{taux\_chargement\_\allowbreak psap},
-  poste des arrérages échus)\fsp;
+  poste des arrérages échus). Le Code des assurances, art.~R343-3,
+  1\textsuperscript{o}, prescrit d'inclure dans la provision mathématique
+  des contrats à table de mortalité une estimation des frais futurs de
+  gestion égale au montant des chargements de gestion prévus dans les
+  conditions tarifaires~; la fraction de chaque arrérage futur est une
+  forme possible de cette estimation, que le texte n'impose pas, et
+  l'outil ne contrôle pas que le taux déclaré est celui du tarif. Aucun
+  chargement n'est prescrit pour la PSAP vie (l'article~143-11 du
+  règlement ANC 2015-11 vise les autres opérations)~:
+  \code{taux\_chargement\_\allowbreak psap} est une hypothèse du plan\fsp;
 \item la revalorisation \code{revalorisation\$rentes\$<garantie>}~: règle
   \code{palier\_1er\_janvier} (liste fermée) et taux futurs des segments
   \code{contrat\_en\_cours} et \code{contrat\_resilie}\fsp;
@@ -7115,8 +7168,14 @@ indicateurs, et ne nomme ni garantie, ni poste, ni référentiel.
   fin déterministe, aucune loi n'est lue quand aucun mois dû n'a un
   instant postérieur à l'origine, et l'âge le plus haut lu est celui du
   dernier mois dû (M1068, M1069).
-\item \textbf{Composition}~: produit des survies des lois de l'état payeur,
-  sous l'hypothèse déclarée de leur indépendance (ADR~0014, point~18).
+\item \textbf{Composition}~: produit des survies des lois de l'état payeur
+  (ADR~0014, point~18). L'indépendance de ces lois est une hypothèse~;
+  l'ADR la prévoit déclarée au plan et restituée dans la fiche de calcul,
+  mais, dans l'état du code, aucune entrée du plan ne la déclare et la
+  fiche ne la restitue pas. Elle sera à déclarer au plan avec la première
+  composition effective~: en B4, il n'y en a aucune, chaque état payeur
+  ayant au plus une loi lue, le remariage ne pouvant être que déclaré
+  absent (M1042).
 \item \textbf{Horizon et arrêts d'une rente}~: une loi borne la
   trajectoire si un $q$ lu, ou extrapolé sous \code{derniere\_valeur},
   vaut~1. Trois motifs arrêtent la rente~: une tranche sans fin qu'aucune
@@ -7180,7 +7239,9 @@ limite d'âge que la rente temporaire), les tranches sont~:
 
 \begin{itemize}[itemsep=2pt]
 \item \code{handicap}~: une tranche \code{enfant\_handicape}, sans fin
-  déterministe, sous \code{mortalite\_handicape}, l'enfant étant en état
+  déterministe, sous \code{mortalite\_handicape} (table déclarée au
+  plan, plancher des tables homologuées non contrôlé, paragraphe
+  «~Cadre en comptes sociaux~»), l'enfant étant en état
   handicapé dès l'arrêté~; \code{age\_limite} n'est pas lu\fsp;
 \item \code{etudes}, si \code{age\_limite\_etudes} existe, sous
   \code{poursuite\_etudes = "certaine"}~: \code{enfant\_a\_charge} sur
@@ -7300,7 +7361,9 @@ taux du tarif à \code{TOLERANCE\_TARIF\_\allowbreak VIE} près, détail
 \code{hypothese\_D03h} sous D03h), puis les lignes \code{A132\_1} à la
 date d'effet de la garantie souscrite, puis à l'arrêté, par
 \code{indicateur\_a132\_1()} seule (détail commençant par l'identifiant du
-contrat et celui de la garantie souscrite\fsp; M1080), puis les lignes
+contrat et celui de la garantie souscrite\fsp; M1080\fsp; règle du Code
+des assurances pour les trois types d'organisme, limite décrite
+section~\ref{sec:tables-indicateurs}), puis les lignes
 hors axes, puis les lignes \code{palier\_non\_enregistre}, triées par
 dossier et par rente~: \code{valeur\_regle} le taux du palier de
 $d_{ev}$, \code{valeur\_retenue} celui de l'arrêté, \code{depassement}
@@ -7330,6 +7393,10 @@ spécification (§~B.23). Le taux de la rente est le taux déclaré, ou, sous
   et les paiements partiels d'une période ne sont pas traités~; un
   arrérage réellement impayé avant le début de l'historique n'est pas
   détecté (Q1~(a)).
+\item Seule la fin de la dernière période payée est lue (spécification,
+  §~B.17)~: le premier mois non payé est le mois qui suit cette fin, et
+  un terme impayé antérieur à cette fin, suivi d'un paiement plus tardif,
+  n'est pas détecté.
 \item L'aléa de processus d'une rente a une formule fixée par la
   spécification (§~B.10), sans restitution dans l'état du code~; aucun
   témoin n'est implémenté (§~B.11).
@@ -9511,6 +9578,14 @@ branche B4, §~A.16 et~A.25~; exigence E2.23). Trois tables~:
   suit\fsp;
 \item \code{flux\_futurs\_rentes}~: les paiements simulés réglés après
   l'extraction, sur la seule trajectoire tirée, jusqu'à l'extinction\fsp;
+  les mois dus vont jusqu'au mois du décès vrai inclus, aucun paiement
+  n'étant tiré pour un mois postérieur. La vérité du poste
+  \code{arrerages\_echus} se lit sur cette table, sans table propre~: ce
+  sont ses lignes dont la fin de période précède ou égale l'extraction
+  (spécification, §~A.16). Pour un bénéficiaire décédé à l'insu de
+  l'organisme, les termes postérieurs au mois du décès n'y figurent pas~:
+  leur vérité vaut~0, alors que la base montre des termes échus non
+  payés\fsp;
 \item \code{flux\_esperes\_rentes}~: pour chaque rente vraiment en service
   à l'extraction, une ligne par période future de prestation dont un mois
   au moins a une probabilité non nulle, avec la date d'échéance (fin de la
