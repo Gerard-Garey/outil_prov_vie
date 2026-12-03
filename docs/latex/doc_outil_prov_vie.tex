@@ -4801,12 +4801,12 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \endhead
-\code{formats\_tables()} & Aucun & Rend les formats de tables admis, en \code{data.frame} (format, nature, colonnes et types, description, conversion)\fsp; en B2~: \code{lx\_age} (mortalité) et \code{serie\_tme\_mensuelle} (taux). \\
-\code{construire\_table()} & \code{donnees}, \code{format}, \code{identifiant}, \code{statut}, \code{provenance} & Construit une \code{table\_provie} depuis le contenu d'une table au format natif, sans conversion de type, avec l'empreinte MD5 de l'écriture canonique de ce contenu\fsp; refus \code{liste\_invalide}, \code{format\_table\_inconnu} ou \code{type\_incompatible}. \\
+\code{formats\_tables()} & Aucun & Rend les formats de tables admis, en \code{data.frame} (format, nature, colonnes et types, description, conversion)\fsp; trois formats~: \code{lx\_age} (mortalité), \code{serie\_tme\_mensuelle} (taux) et \code{lx\_generation} (mortalité par génération). \\
+\code{construire\_table()} & \code{donnees}, \code{format}, \code{identifiant}, \code{statut}, \code{provenance} & Construit une \code{table\_provie} depuis le contenu d'une table au format natif, sans conversion de type, avec l'empreinte MD5 de l'écriture canonique de ce contenu, après les contrôles propres au format (onze, dans un ordre fixé, pour \code{lx\_generation})\fsp; refus \code{liste\_invalide}, \code{format\_table\_inconnu} ou \code{type\_incompatible}. \\
 \code{convertir\_lx\_qx()} & \code{age}, \code{lx} & Convertit le format \code{lx\_age}~: $q_x = 1 - l_{x+1}/l_x$ pour chaque âge sauf le dernier\fsp; un $l_x$ nul met hors des axes cet âge et les suivants. \\
-\code{convertir\_lx\_qx\_generation()} & \code{generation}, \code{age}, \code{lx} & Convertit le format \code{lx\_generation} en appelant \code{convertir\_lx\_qx()} génération par génération\fsp; rend une matrice âge $\times$ génération, dont une cellule \code{NA} est hors domaine. \\
+\code{convertir\_lx\_qx\_generation()} & \code{generation}, \code{age}, \code{lx} & Convertit le format \code{lx\_generation} en appelant \code{convertir\_lx\_qx()} génération par génération\fsp; rend les axes \code{age} puis \code{generation}, le pas annuel et une matrice âge $\times$ génération, dont une cellule \code{NA} est hors domaine. \\
 \code{convertir\_pourcent()} & \code{mois}, \code{taux\_pourcent} & Convertit le format \code{serie\_tme\_mensuelle}~: valeur divisée par 100, au pas mensuel. \\
-\code{probabilite()} & \code{table}, \code{...}, \code{hors\_axes} & Seul accès aux valeurs d'une \code{table\_provie}, vectorisé sur les axes\fsp; hors des axes, applique la déclaration \code{hors\_axes} (\code{refus}~: \code{NA}\fsp; \code{derniere\_valeur}), sans défaut, et rend les indices des points hors des axes en attribut. \\
+\code{probabilite()} & \code{table}, \code{...}, \code{hors\_axes} & Seul accès aux valeurs d'une \code{table\_provie}, vectorisé sur les axes\fsp; hors des axes, applique la déclaration \code{hors\_axes} (\code{refus}~: \code{NA}\fsp; \code{derniere\_valeur}~: valeur de la cellule ramenée dans les bornes), sans défaut, et rend les indices des points hors des axes en attribut\fsp; à plusieurs axes, un point dont la cellule ramenée est \code{NA} est hors domaine~: \code{NA} sous toute déclaration, sans erreur, indices en attribut \code{hors\_domaine}. \\
 \code{resoudre\_tables()} & \code{plan\_tables}, \code{tables\_recues}, \code{usages\_exiges} & Résout la table de chaque usage exigé et rend ces tables avec les lignes des paramètres retenus des tables\fsp; refus \code{table\_absente}, \code{liste\_invalide}, \code{empreinte\_discordante} ou \code{plan\_invalide}. \\
 \code{minimum\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage} & Minimum de l'article R132-3-1 pour des années civiles~: le moins élevé de la moyenne des douze derniers mois, lus comme les derniers disponibles, au 1er~novembre de l'année précédente et du dernier mois disponible\fsp; sans plancher\fsp; \code{NA} si un mois manque. \\
 \code{plafond\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{duree\_au\_plus\_\allowbreak 8\_ans}, \code{decalage} & Taux de référence de l'article A132-1 à des dates (75~\% du TME semestriel en prime unique sur huit ans au plus, sinon le minimum de 3,5~\% et de 60~\% de ce taux), bornes de l'échelle de l'article A132-1-1 (hors de la branche à 75~\%, sur 60~\% du TME non plafonné, puis plafonnées à 3,5~\%) et drapeau \code{reference\_plafonnee\_3\_5}. \\
@@ -4833,16 +4833,63 @@ table embarquée n'existe donc pas~; toute table est importée par
 passée au point d'entrée. Les tests et les jeux emploient des tables
 fictives déclarées, au statut \code{fictive}.
 
-\textbf{Formats admis.} \code{formats\_tables()} en rend deux~:
+\textbf{Formats admis.} \code{formats\_tables()} en rend trois~:
 \code{lx\_age} (mortalité~: âges entiers consécutifs croissants, $l_x$ fini,
 positif ou nul, non croissant, premier terme strictement positif), converti
 par \code{convertir\_lx\_qx()} en $q_x = 1 - l_{x+1}/l_x$ pour chaque âge
 sauf le dernier, un $l_x$ nul mettant hors des axes les âges suivants
 (résultat exact)\fsp; \code{serie\_tme\_mensuelle} (taux~: mois consécutifs
 \code{AAAA-MM} sans doublon, valeurs finies, négatives admises), converti
-par \code{convertir\_pourcent()} (valeur divisée par 100). Un contenu qui ne
-respecte pas son format, ou un format hors de la liste, est refusé
-(\code{format\_table\_inconnu}).
+par \code{convertir\_pourcent()} (valeur divisée par 100)\fsp;
+\code{lx\_generation} (mortalité par génération, décrit ci-dessous). Un
+contenu qui ne respecte pas son format, ou un format hors de la liste, est
+refusé (\code{format\_table\_inconnu}).
+
+\textbf{Format \code{lx\_generation}} (spécification de la branche B4,
+§~A.2 à~A.5, contrôles corrigés par son erratum~1.0.1, §~B.19~; décisions
+du visa 0d-1, QA2, QA4 et QA5~; issue~279 du dépôt). Le format est long~:
+une ligne par couple (génération, âge), colonnes
+\code{generation;age;lx} de types \code{integer;integer;numeric}, triées
+par génération puis par âge. Chaque génération a son propre premier âge
+et ses âges consécutifs jusqu'à son dernier âge~; une cellule absente de
+la table native s'écrit par l'absence de la ligne. Ce choix (domaine à
+premier âge propre à chaque génération, plutôt qu'une table rectangulaire
+tronquée) est un jugement d'expert~: il garde toutes les cellules
+présentes d'une table dont le premier âge décroît avec la génération,
+une table rectangulaire en étant un cas particulier. Le format ne porte
+pas le sexe~: une table par sexe est une table distincte. La transcription
+depuis la disposition native d'une table homologuée, qui n'a pas été
+relevée sur le fac-similé, se fait hors du moteur. \code{construire\_table()}
+contrôle, dans cet ordre, et refuse à la première ligne en défaut
+(\code{format\_table\_inconnu}, message
+«~table <identifiant> (format lx\_generation)~: <contrainte>, ligne <k>~»,
+sans ligne pour le premier contrôle)~:
+
+\begin{enumerate}[itemsep=2pt]
+\item au moins deux lignes~;
+\item génération manquante~;
+\item âge manquant~;
+\item générations entières consécutives croissantes (écart de 0 ou 1
+  entre deux lignes successives, calculé en double pour qu'une génération
+  extrême ne déborde pas l'entier)~;
+\item au moins deux âges par génération~;
+\item âge négatif~;
+\item âges entiers consécutifs croissants dans chaque génération~;
+\item $l_x$ manquant ou non fini~;
+\item $l_x$ négatif~;
+\item premier $l_x$ de chaque génération strictement positif~;
+\item $l_x$ non croissant dans chaque génération.
+\end{enumerate}
+
+\noindent \code{convertir\_lx\_qx\_generation()} appelle
+\code{convertir\_lx\_qx()} génération par génération, de sorte que
+$q_x = 1 - l_{x+1}/l_x$ n'a qu'une implémentation (résultat exact)~; un
+$l_x$ nul rend hors domaine cet âge et les âges suivants de sa génération.
+La table rendue a deux axes, \code{age} (du plus petit au plus grand âge
+défini d'une génération) puis \code{generation} (de la première à la
+dernière), au pas annuel, et une matrice âge $\times$ génération dont une
+cellule \code{NA} est \emph{hors domaine}. Une table à un axe n'a jamais
+de cellule \code{NA}.
 
 \textbf{Représentation commune.} Une table est un objet
 \code{table\_provie} (ADR~0010, point~15), dont le statut est pris dans
@@ -4851,11 +4898,32 @@ test, qui ne doit jamais se présenter comme une table d'expérience. Son
 empreinte est le MD5 de l'écriture canonique du contenu lu (colonnes du
 format, dans leur ordre, noms compris), indépendante de la mise en forme du
 fichier~: une même table lue d'un fichier ou construite en mémoire a la
-même empreinte. \code{probabilite()} est le seul accès aux valeurs~; hors
-des axes, elle applique la déclaration du plan (\code{refus}~: valeur
-manquante et indices des points hors des axes, que la famille de calcul
-traduit en arrêt du poste\fsp; \code{derniere\_valeur}~: valeur de l'axe la
-plus proche). Pour l'usage commun \code{serie\_tme}, le plan n'admet que
+même empreinte. \code{probabilite()} est le seul accès aux valeurs. Elle
+ramène chaque point dans les bornes de chaque axe et le classe
+(spécification de la branche B4, §~A.6, décision QA3 du visa 0d-1)~: à
+plusieurs axes, un point dont la cellule ramenée est \code{NA} est
+\emph{hors domaine}~; sinon, un point qui sortait d'un axe au moins est
+\emph{hors des axes}. Hors des axes, elle applique la déclaration du plan
+(\code{refus}~: valeur manquante et indices des points hors des axes, que
+la famille de calcul traduit en arrêt\fsp; \code{derniere\_valeur}~:
+valeur de la cellule ramenée, c'est-à-dire, à un axe, celle de l'extrémité
+la plus proche), et une erreur interne si aucune déclaration n'est
+passée. Un point hors domaine n'est jamais extrapolé~: il rend \code{NA}
+sous toute déclaration, sans erreur même sans déclaration, et ses indices
+forment l'attribut \code{hors\_domaine}, que la famille appelante lit pour
+arrêter l'unité. Cet attribut n'est posé que pour une table à plusieurs
+axes, si bien que le rendu sur une table à un axe est inchangé. La règle
+évite qu'une cellule manquante soit rendue en silence, et que
+\code{derniere\_valeur} prolonge une génération sous son premier âge, ce
+qui serait une extrapolation vers le passé~: un point placé sous le
+premier âge de sa génération tombe, une fois ramené, sur une cellule
+\code{NA}, donc hors domaine. Seule exception, la génération dont le
+premier âge est celui de l'axe \code{age}~: un point sous cet âge sort
+de l'axe et tombe sur une cellule définie, il est donc hors des axes et
+prolongé sous \code{derniere\_valeur}, comme pour une table à un axe
+(mesuré par appel direct sur la table d'essai de la spécification, §~A.9~: âge~69,
+génération~1952, valeur~0,02 et point hors des axes~; âge~69,
+génération~1950, point hors domaine). Pour l'usage commun \code{serie\_tme}, le plan n'admet que
 \code{refus}~: les indicateurs des articles R132-3-1 et A132-1 se
 calculent sur la série lue, sans aucune valeur supposée hors de la série,
 choix de l'outil et non prescription des articles (spécification de la
@@ -4966,9 +5034,9 @@ sans répétition. Un point hors de deux axes compte dans les deux lignes~:
 la somme des lignes d'une unité peut alors dépasser le nombre de ses
 points lus hors des axes. Seuls comptent les points que
 \code{probabilite()} désigne hors des axes (son attribut
-\code{hors\_axes})~; un point dont la cellule lue est manquante (point
-hors domaine d'une table à plusieurs axes, attribut \code{hors\_domaine}
-de \code{probabilite()}), jamais extrapolé, ne compte dans aucune ligne. Les valeurs d'un axe \code{date} (rang
+\code{hors\_axes})~; un point hors domaine (attribut \code{hors\_domaine} de
+\code{probabilite()}, paragraphe «~Représentation commune~» ci-dessus),
+jamais extrapolé, ne compte dans aucune ligne. Les valeurs d'un axe \code{date} (rang
 $r = 12 \times \text{année} + \text{mois} - 1$) s'écrivent \code{AAAA-MM}
 (par exemple \code{valeurs=2023-12,2025-01} pour une série de 2024 lue en
 décembre~2023 et en janvier~2025)~; aucun plan n'y conduit dans l'état du
