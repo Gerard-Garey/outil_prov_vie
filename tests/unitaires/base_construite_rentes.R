@@ -718,6 +718,26 @@ x_du <- noyau_b(b_dufp24)
 verifier_egal("m4 : tranche sans palier sans début de mois (RE1, 2037-04-20 au 2037-04-28, enfant_etudes, future) : aucun arrêt, identical() aux paliers complets ; sans fin_service : parametre_non_determine (DE1)",
               list(x_du$arret, identical(issue_b(x_du), issue_b(noyau_b(b_dufp))), sort(unique(x_du$echeancier$date), decreasing = TRUE)[1L], issue_b(noyau_b(b_du24))),
               list(NA_character_, TRUE, D("2037-06-30"), c("parametre_non_determine", "DE1")))
+# borne exclusive de la tranche (d <= p_m < f, § B.4, point 1 ; m-C de l'audit) : même montage,
+# palier 18-120 porté à 19-120, fin_service programmé au 2030-05-01 (motif fin_etudes) : la
+# tranche sans palier du 2030-04-20 (18 ans de ME2) au 2030-05-01 a son premier début de mois
+# égal à sa fin, aucun mois dû : aucun arrêt, rentes identical() aux paliers complets ; sans le
+# fin_service (tranche jusqu'au 2031-04-20) : parametre_non_determine (DE1). Dernier mois dû
+# avril 2030, comme la variante « âge limite » de RE1 du § B.14 (fin au 2030-04-20) : futurs
+# 28 072,3200636436, échus 1 590,75
+b_du19 <- b_du
+b_du19$parametres$age_min[k_gs3(b_du19, "taux_rente", 18L)] <- 19L
+ev_f <- ev_du
+ev_f[, c("id_evenement", "date_effet", "date_saisie", "motif")] <- list("EV26", D("2030-05-01"), D("2025-12-01"), "fin_etudes")
+b_dufe <- b_du
+b_dufe$evenements <- rbind(b_dufe$evenements, ev_f)
+b_dufe19 <- b_du19
+b_dufe19$evenements <- rbind(b_dufe19$evenements, ev_f)
+x_fe <- noyau_b(b_dufe19)
+verifier_egal("m-C : tranche sans palier dont le premier début de mois est la fin (RE1, 2030-04-20 au 2030-05-01, fin exclusive) : aucun arrêt, identical() aux paliers complets, valeurs du § B.14 (variante « âge limite ») ; sans fin_service : parametre_non_determine (DE1)",
+              list(x_fe$arret, identical(issue_b(x_fe), issue_b(noyau_b(b_dufe))), x_fe$rentes$valeur_futurs, x_fe$rentes$valeur_echus,
+                   issue_b(noyau_b(b_du19))),
+              list(NA_character_, TRUE, 28072.3200636436, 1590.75, c("parametre_non_determine", "DE1")), tolerance = TOL4)
 
 # m2 de l'audit : garde de l'âge sans palier à la date d'effet (palier 0-11 retiré, EV14 de RE1 au
 # 2024-01-01, 11 ans ; mois de 13 ans couverts) : parametre_non_determine
