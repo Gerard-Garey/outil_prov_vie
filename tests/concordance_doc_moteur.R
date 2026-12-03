@@ -282,7 +282,9 @@ lire_constantes <- function(chemin) {
         if (grepl(FIN_RANGEE, l)) {
           cel <- cellules_ligne(tampon)
           nom <- regmatches(cel[1L], regexec("^\\\\code\\{([^{}]*)\\}$", cel[1L]))[[1L]]
-          if (length(cel) > ncol) {
+          if (grepl("\\\\textbf\\{Constante\\}", cel[1L])) {
+            # En-tête répété d'un longtable (après \endfirsthead) : ni rangée ni anomalie.
+          } else if (length(cel) > ncol) {
             anomalies <- c(anomalies, sprintf(
               "ligne %d : rangée fusionnée ou \\\\ manquant (%d cellules, l'en-tête en a %d)", debut, length(cel), ncol))
           } else if (length(nom) != 2L) {
