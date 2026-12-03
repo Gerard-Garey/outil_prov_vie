@@ -91,15 +91,15 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | statut_methode_catalogue | methode %in% m" =
     "code",
-  "R/engagement.R | calculer_engagement | \"beneficiaire_non_identifie\" %in% p2 $ critere" =
+  "R/engagement.R | .engagement_capital | \"beneficiaire_non_identifie\" %in% p2 $ critere" =
     "code",
-  "R/engagement.R | calculer_engagement | \"sans_evenement\" %in% p2 $ critere" =
+  "R/engagement.R | .engagement_capital | \"sans_evenement\" %in% p2 $ critere" =
     "code",
-  "R/engagement.R | calculer_engagement | as.character ( y ) %in% names ( rv $ taux_par_annee )" =
+  "R/engagement.R | .engagement_capital | as.character ( y ) %in% names ( rv $ taux_par_annee )" =
     "code",
-  "R/engagement.R | calculer_engagement | l $ table %in% tables" =
+  "R/engagement.R | .engagement_capital | l $ table %in% tables" =
     "metadonnee",
-  "R/engagement.R | calculer_engagement | l $ table %in% differees" =
+  "R/engagement.R | .engagement_capital | l $ table %in% differees" =
     "metadonnee",
   "R/engagement.R | arret_refus_ligne | cle %in% pa $ candidats [[ i ] ]" =
     "metadonnee",
@@ -144,6 +144,14 @@ LISTE_BLANCHE <- c(
   "R/donnees.R | etats_a_date | code %in% garanties" =
     "code",
   "R/donnees.R | etats_a_date | match ( type [ i ] , te $ type_evenement )" =
+    "code",
+  "R/donnees.R | rentes_a_date | match ( type [ qm $ i ] , te $ type_evenement )" =
+    "code",
+  "R/donnees.R | rentes_a_date | .classe_service ( type_b [ st $ suivants [[ j ] ] ] ) %in% classe [ j ]" =
+    "code",
+  "R/donnees.R | rentes_a_date | seq_len ( n ) %in% pe $ j [ ex_ev [ pe $ i ] ]" =
+    "indice",
+  "R/engagement.R | .rentes_calcul | periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
     "code",
   "R/donnees.R | segments_vue | vv ( \"garanties_souscrites\" , \"code_garantie\" ) %in% unites $ garantie" =
     "code",

@@ -175,3 +175,83 @@ b4_declarations_mesure <- function() {
                      d02c_age_max = list(assures_sinistre = 80, assures_affiliation = 70, famille = 110)))
 }
 b4_conventions_mesure <- function(regle = "atteinte") list(age = "revolu", limite_age = list(regle = regle, age = "revolu"))
+
+# Tables et série fictives des couples R1 à R3 (spécification de B4, § B.14 et § A.19 ; statut
+# `fictive`, provenance « table fictive, sans source (tests B4) ») : rentes_fictive_b4_f et
+# rentes_fictive_b4_m (`lx_generation`, générations 1920 à 2025, âges 0 à 111), l_0 = 100000 et
+# l_{x+1} = l_x (1 - q_x), q_x = 0,8 min(1, q_ref,s(x) 0,99^(g - 1950)) pour x <= 109, q_110 = 1,
+# q_ref,s(x) = 1 - exp(-(2e-4 + b_s 1,1^x)), b_F = 1e-5, b_M = 2e-5 (§ A.12), écrites par formule
+# (empreintes du § B.14 : d7406477d43cd6ad391f8a4b7a649e2b et e405a305fda04edf72e3c8467d2d87d5, sur
+# la plateforme de mesure) ; tme_fictive_b4 (`serie_tme_mensuelle`), 2,00 % de 2009-01 à 2025-12,
+# 204 mois (§ B.8, mesure I : empreinte 09918db9ef59ad2dbf86df4d32e73298).
+B4_PROVENANCE <- "table fictive, sans source (tests B4)"
+b4_tables_rentes <- function() {
+  table_sexe <- function(b, identifiant) {
+    generations <- 1920:2025
+    lx <- unlist(lapply(generations, function(g) {
+      q <- c(0.8 * pmin(1, (1 - exp(-(2e-4 + b * 1.1^(0:109)))) * 0.99^(g - 1950)), 1)
+      cumprod(c(100000, 1 - q))
+    }), use.names = FALSE)
+    b2_ns$construire_table(data.frame(generation = rep(generations, each = 112L), age = rep(0:111, length(generations)), lx = lx),
+                           "lx_generation", identifiant, "fictive", B4_PROVENANCE)
+  }
+  mois <- sprintf("%04d-%02d", rep(2009:2025, each = 12L), rep(1:12, 17L))
+  tme <- b2_ns$construire_table(data.frame(mois = mois, taux_pourcent = rep(2, 204L), stringsAsFactors = FALSE),
+                                "serie_tme_mensuelle", "tme_fictive_b4", "fictive", "s\u00e9rie fictive, sans source (tests B4)")
+  list(mortalite_conjoint_cs_f = table_sexe(1e-5, "rentes_fictive_b4_f"), mortalite_conjoint_cs_m = table_sexe(2e-5, "rentes_fictive_b4_m"),
+       serie_tme = tme)
+}
+
+# Plan `recommandees` des couples de rentes (spécification de B4, § B.14 pour R3 ; mêmes valeurs
+# pour R1 et R2, § A.19) : périmètre `rente_conjoint` (rang 4b ; `rente_education` au rang 5a),
+# comptes sociaux ; mortalite_conjoint_cs par sexe (rentes_fictive_b4_f, rentes_fictive_b4_m,
+# `refus`), remariage déclaré absent (`aucun`, M1024), serie_tme = tme_fictive_b4 (`refus`,
+# décalage 1) ; taux `taux_tarif` ; frais de gestion 0,03, chargement des termes échus 0,01 ;
+# revalorisation `palier_1er_janvier`, 0,01 en cours, 0 résilié ; conventions `revolu`,
+# `fin_journee`, `uniforme`, `echeances_exactes`, `exact_exact`, limite d'âge (atteinte, revolu) ;
+# poste rentes_en_service : origine `arrete`, `reprise_certaine`, ecart_age_conjoint 3 ; poste
+# arrerages_echus : termes_echus_non_payes. `donnees` : sous-schéma donnees du plan ;
+# `echeanciers` : restitution des échéanciers.
+b4_plan_rentes <- function(arrete, tables, donnees, echeanciers) {
+  entree <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
+  list(version_plan = 1L, arrete = arrete,
+       perimetre = list(garanties = "rente_conjoint", referentiels = "comptes_sociaux", segmentations = list()),
+       tables = list(mortalite_conjoint_cs = list(F = entree(tables$mortalite_conjoint_cs_f), M = entree(tables$mortalite_conjoint_cs_m)),
+                     remariage = "aucun",
+                     serie_tme = c(entree(tables$serie_tme), list(decalage_publication_mois = 1L))),
+       taux = list(rente_conjoint = list(rentes_en_service = list(comptes_sociaux = "taux_tarif"))),
+       frais = list(rente_conjoint = list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.03)),
+                                          arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
+       revalorisation = list(rentes = list(rente_conjoint = list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = 0.01),
+                                                                 contrat_resilie = list(taux_futur = 0)))),
+       conventions = list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme",
+                          fractionnement = "echeances_exactes", decompte_jours = "exact_exact",
+                          limite_age = list(regle = "atteinte", age = "revolu")),
+       postes = list(rente_conjoint = list(
+         rentes_en_service = list(methode = "vap_rente", parametres = list(origine_survie = "arrete", rente_suspendue = "reprise_certaine",
+                                                                           ecart_age_conjoint = 3L)),
+         arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list()))),
+       donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = "aucun"), liens = list(), graine = 1L)
+}
+
+# Déclarations du couple R3 (spécification de B4, § B.14) : hypothèses du poste rentes_en_service
+# en comptes sociaux (D03a `regle`, D03b assure=M;autre=F;conjoint=F;enfant=F, D03h 0, D06, D07a et
+# D07c `regle`), seuils de b4_declarations_mesure() (d07b_mois 6, D02c du § A.18). Le bilan exige
+# aussi une déclaration pour solvabilite_2 (placement par référentiel, .placer() de `donnees`) :
+# lignes de poste `tous`, sans effet en comptes sociaux, celles de v1-modeste-08 (§ B.22, M1075 :
+# D03a `regle`, D03b assure=M;autre=F;conjoint=oppose_assure;enfant=F, D03h 0,0125, D06, D07a et
+# D07c en signalement).
+b4_declarations_rentes <- function() {
+  h <- function(m, r, p, v) list(motif = m, referentiel = r, poste = p, valeur = v)
+  cs <- "comptes_sociaux"
+  s2 <- "solvabilite_2"
+  d03b <- "assure=M;autre=F;conjoint=F;enfant=F"
+  c(b4_declarations_mesure(),
+    list(hypotheses = list(h("D03a", cs, "rentes_en_service", "regle"), h("D03b", cs, "rentes_en_service", d03b),
+                           h("D03h", cs, "rentes_en_service", "0"), h("D06", cs, "rentes_en_service", "regle"),
+                           h("D07a", cs, "rentes_en_service", "regle"), h("D07c", cs, "rentes_en_service", "regle"),
+                           h("D03a", s2, "tous", "regle"), h("D03b", s2, "tous", "assure=M;autre=F;conjoint=oppose_assure;enfant=F"),
+                           h("D03h", s2, "tous", "0.0125"),
+                           h("D06", s2, "tous", "signalement"), h("D07a", s2, "tous", "signalement"),
+                           h("D07c", s2, "tous", "signalement"))))
+}

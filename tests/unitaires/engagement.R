@@ -1145,13 +1145,14 @@ verifier_egal("(4.7) (l) cles_lignes_hypothese() : `lignes` d'un autre type ou h
                    ns$cles_lignes_hypothese(v_87, "evenements", 1, "id_sinistre"),
                    ns$cles_lignes_hypothese(v_87, "evenements", 1L, "id_sinistre")),
               list(rep(TRUE, 7L), "SI1", "SI1"))
-verifier("(4.7) une seule détection de S2 : hypotheses_vue_unites() définie une fois, dans R/engagement.R, appelée par calculer_engagement(), provisions_individuelles() et provisions_collectives() ; cles_lignes_hypothese() définie une fois, dans R/donnees.R, appelée par hypotheses_vue_unites() seule",
+verifier("(4.7) une seule détection de S2 : hypotheses_vue_unites() définie une fois, dans R/engagement.R, appelée par la branche du capital de calculer_engagement() (.engagement_capital()), la branche des rentes (.rentes_calcul(), #281), provisions_individuelles() et provisions_collectives() ; cles_lignes_hypothese() définie une fois, dans R/donnees.R, appelée par hypotheses_vue_unites() seule",
          { src <- unlist(lapply(list.files(file.path(racine, "R"), "\\.R$", full.names = TRUE), readLines, encoding = "UTF-8"))
            sum(grepl("^hypotheses_vue_unites <- function", src)) == 1L &&
              any(grepl("^hypotheses_vue_unites <- function", readLines(file.path(racine, "R", "engagement.R"), encoding = "UTF-8"))) &&
              sum(grepl("^cles_lignes_hypothese <- function", src)) == 1L &&
              any(grepl("^cles_lignes_hypothese <- function", readLines(file.path(racine, "R", "donnees.R"), encoding = "UTF-8"))) &&
-             "hypotheses_vue_unites" %in% all.names(body(ns$calculer_engagement)) &&
+             "hypotheses_vue_unites" %in% all.names(body(ns$.engagement_capital)) &&
+             "hypotheses_vue_unites" %in% all.names(body(ns$.rentes_calcul)) &&
              "hypotheses_vue_unites" %in% all.names(body(ns$provisions_individuelles)) &&
              "hypotheses_vue_unites" %in% all.names(body(ns$provisions_collectives)) &&
              identical(Filter(function(n) is.function(ns[[n]]) && "cles_lignes_hypothese" %in% all.names(body(ns[[n]])),
@@ -1507,18 +1508,18 @@ avant_retour_174 <- function(f, g) {
   length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers() et l'exception .lignes_sous_hypothese() seules ; .lectures_dossiers() par calculer_engagement() et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), calculer_engagement() et .cout_moyen_capital() (#258)",
-              list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", "calculer_engagement"),
-                   avant_retour_174(".lectures_dossiers", "calculer_engagement"),
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese() et la branche des rentes .rentes_calcul() (#281) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()) et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
+              list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".engagement_capital"),
+                   avant_retour_174(".lectures_dossiers", ".engagement_capital"),
                    appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
                    appelants_174(".lectures_contrats"), vapply(famille_p3_174, function(g) appels_174(".lectures_contrats", g), 0L),
                    appelants_174(".population_p3"), vapply(famille_p3_174, function(g) appels_174(".population_p3", g), 0L),
                    avant_retour_174(".lectures_contrats", "calculer_risque_en_cours"), appelants_174(".voie_capital")),
-              list(c(".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese"),
-                   c(".cout_moyen_capital", "calculer_engagement"), 1L, TRUE, 1L, TRUE,
+              list(c(".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese", ".rentes_calcul"),
+                   c(".cout_moyen_capital", ".engagement_capital"), 1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174), TRUE,
-                   c(".cout_moyen_capital", ".reconstituer_capital", "calculer_engagement")))
+                   c(".cout_moyen_capital", ".engagement_capital", ".reconstituer_capital")))
 # (2) une ligne rattache la même unité pour S2 et pour l'arrêt par unité (une seule liste, lue par
 # hypotheses_vue_unites() et par refus_ligne_unites()) : base R1 de (4.7) (EV1 de SI1 et DO1, date
 # de saisie manquante, D03g sous H, délai 0 : ligne placée, visible), plus un dossier DO0 (sinistre
@@ -2483,3 +2484,34 @@ verifier_egal("troncature avant l'origine : A = 2025-11-15 : probabilités 0,998
               q1a$probabilite, c(0.9984993997599040, 0.9701480592236895, 0.9214285714285715), tolerance = TOL)
 verifier_egal("troncature avant l'origine : A = 2025-11-30 : terme du 2025-12-31 futur (echu FALSE), probabilité exactement 1",
               list(q1b$date[1L], q1b$echu[1L], q1b$probabilite[1L]), list(D("2025-12-31"), FALSE, 1))
+
+# M1071 (b) (constat mineur M1 de l'audit du rang 4a, écart d'un jour de k_fin) : rentière née le
+# 1953-02-01 (73 ans le 2026-02-01), table t_nb, tranche du 2026-01-01 au 2026-02-02, mensuelle,
+# A = 2025-12-31, hors_axes = refus : janvier et février dus, instants 2025-12-31 et 2026-01-31,
+# âge le plus élevé lu 72 (veille du dernier mois dû) ; lire l'âge au premier jour du dernier mois
+# dû (73 ans) sortirait des axes. Valeurs du compte rendu de l'audit (M1071) : 198,80170081175106
+# (uniforme) et 198,87230445834018 (force_constante), sans arrêt. Couverture d'un code antérieur
+# juste (G7, M1063) : mutant max(max(dus$p), o) tué (mesure du rang 4b).
+kfin <- lapply(list(conv_r, modifyList(conv_r, list(repartition_annee = "force_constante"))), function(cv)
+  vr(tranche_r("K", "1953-02-01", "2026-01-01", "2026-02-02", 1200, "mensuelle"), list(E = list(loi_r("m1", t_nb))), conventions = cv)$rentes)
+verifier_egal("M1071 (b) : née le 1953-02-01, tranche du 2026-01-01 au 2026-02-02, t_nb sous refus : futurs 198,80170081175106 (uniforme) et 198,87230445834018 (force_constante), sans arrêt",
+              lapply(kfin, function(x) list(x$valeur_futurs, x$arret)),
+              list(list(198.80170081175106, NA_character_), list(198.87230445834018, NA_character_)), tolerance = TOL)
+
+section("engagement : branche des rentes en service (#281, rang 4b ; ADR 0014, points 10 et 22 à 29 ; spécification de B4, § B.3 à § B.12)")
+# forme (ADR 0014, point 10 ; G1) : la branche des rentes n'écrit le nom d'aucune garantie du
+# catalogue ; calculer_engagement() choisit la branche par la méthode, une méthode sans branche est
+# une erreur interne
+corps_rentes <- unlist(lapply(c(".engagement_rentes", ".rentes_calcul", ".sexe_d03b", ".poste_methode"),
+                              function(f) deparse(get(f, envir = ns))))
+verifier("ADR 0014, point 10 : aucun code de garantie du catalogue (deces, rente_conjoint ; dictionnaire : rente_education, double_effet, incapacite, invalidite) écrit dans la branche des rentes",
+         !any(vapply(c("\"deces\"", "\"rente_conjoint\"", "\"rente_education\"", "\"double_effet\"", "\"incapacite\"", "\"invalidite\""),
+                     function(g) any(grepl(g, corps_rentes, fixed = TRUE)), NA)))
+p_inc <- b2_plan()
+p_inc$postes$deces$sinistres_declares_non_regles$methode <- "methode_inconnue"
+verifier_egal("ADR 0014, point 10 : méthode sans branche : erreur interne de provie",
+              tryCatch({ ns$calculer_engagement(b2_vue(b2_base_capital(), A), p_inc, b2_tables(), catalogue_garanties(), "deces",
+                                                "sinistres_declares_non_regles"); "aucune" },
+                       error = function(e) startsWith(conditionMessage(e), "erreur interne de provie : calculer_engagement() : m") &&
+                         grepl("sans branche (garantie deces, poste sinistres_declares_non_regles)", conditionMessage(e), fixed = TRUE)),
+              TRUE)

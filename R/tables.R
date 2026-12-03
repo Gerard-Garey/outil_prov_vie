@@ -48,6 +48,9 @@ COLONNES_INDICATEURS <- c("regle", "poste", "garantie", "valeur_regle", "valeur_
 .ECART_BAS_A132_1_1 <- 0.0035
 .PAS_ECHELLE_A132_1_1 <- 0.0025
 .TOLERANCE_INDICATEURS <- 1e-12
+# Comparaison de tarif_vie (taux retenu > taux du tarif), à 1e-12 près, même seuil que les
+# indicateurs (approximation numérique) ; lue par `risque_en_cours` (P3) et `engagement` (rentes).
+TOLERANCE_TARIF_VIE <- 1e-12
 .NATURES_PRIMES <- c("unique", "periodique")
 
 # --- Formats admis ------------------------------------------------------------------

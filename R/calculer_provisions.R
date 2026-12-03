@@ -115,7 +115,8 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   cp <- canoniser_plan(plan)
   postes_plan <- .postes_plan(cp, catalogue)
   # tables
-  rt <- resoudre_tables(cp$tables, tables, .usages_exiges(postes_plan, cp, catalogue))
+  rt <- resoudre_tables(.tables_plan_eclatees(cp$tables), tables, .usages_exiges(postes_plan, cp, catalogue))
+  rt$parametres <- .absences_declarees(rt$parametres, cp, postes_plan, catalogue)
   # vue
   vue <- vue_a_date(donnees, cp$arrete, cp$donnees, cp$conventions)
   # declarations
@@ -264,8 +265,30 @@ print.resultat_provie <- function(x, ...) {
   res
 }
 
-# Usages lus par un poste du plan (.USAGES_POSTES), identifiés par leur nom d'usage.
-.usages_poste <- function(cp, garantie, poste) {
+# Méthodes des postes de rente (ADR 0014, points 13 et 22) : leurs usages sont ceux des lois de
+# sortie de la garantie (lois_garantie() de `garanties`, seule dérivation), non des lignes de
+# .USAGES_POSTES (constat 9 de l'ADR 0014) ; la série TME est lue par le poste vap_rente
+# (indicateurs A132_1, spécification de B4, § B.8).
+.METHODES_RENTE_CP <- c("vap_rente", "termes_echus_non_payes")
+# Absence déclarée d'une loi au plan (ADR 0014, point 14 ; M1021).
+.ABSENCE_LOI_CP <- "aucun"
+
+# Usages lus par un poste du plan (.USAGES_POSTES), identifiés par leur nom d'usage ; pour un
+# poste de rente, usages des lois de sortie déclarés par une table (une table par sexe : usages
+# « <usage>/F » et « <usage>/M » ; une absence déclarée n'est pas lue), plus serie_tme pour le
+# poste vap_rente.
+.usages_poste <- function(cp, garantie, poste, catalogue) {
+  m <- cp$postes[[garantie]][[poste]]$methode
+  if (!is.null(m) && m %in% .METHODES_RENTE_CP) {
+    res <- character(0)
+    for (us in unique(lois_garantie(catalogue, garantie)$usage)) {
+      x <- cp$tables[[us]]
+      if (identical(x, .ABSENCE_LOI_CP)) next
+      res <- c(res, if (is.list(x) && identical(names(x), c("F", "M"))) paste0(us, c("/F", "/M")) else us)
+    }
+    if (m == "vap_rente") res <- c(res, USAGE_SERIE_TME)
+    return(sort(unique(res), method = "radix"))
+  }
   u <- .USAGES_POSTES[.USAGES_POSTES$garantie == garantie & .USAGES_POSTES$poste == poste, , drop = FALSE]
   garde <- vapply(seq_len(nrow(u)), function(i) {
     if (!nzchar(u$methodes[i])) return(TRUE)
@@ -281,9 +304,11 @@ print.resultat_provie <- function(x, ...) {
   lignes <- list()
   for (i in seq_len(nrow(postes_plan))) {
     g <- postes_plan$garantie[i]
-    for (u in .usages_poste(cp, g, postes_plan$poste[i])) {
+    for (u in .usages_poste(cp, g, postes_plan$poste[i], catalogue)) {
+      # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature de l'usage
+      base <- sub("/[FM]$", "", u)
       nature <- if (u == USAGE_SERIE_TME) "taux" else
-        catalogue$usages_tables$nature[catalogue$usages_tables$code_garantie == g & catalogue$usages_tables$usage == u]
+        catalogue$usages_tables$nature[catalogue$usages_tables$code_garantie == g & catalogue$usages_tables$usage == base]
       lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, stringsAsFactors = FALSE)
     }
   }
@@ -293,6 +318,53 @@ print.resultat_provie <- function(x, ...) {
   res <- unique(do.call(rbind, lignes))
   rownames(res) <- NULL
   res
+}
+
+# Section `tables` du plan canonique, telle que la lit resoudre_tables() de `tables` (seule
+# résolution) : une entrée de table par sexe d'un usage de rente (list(F, M) ; spécification de
+# B4, § B.2, QB6) est éclatée sous les usages « <usage>/F » et « <usage>/M » ; une absence
+# déclarée (« aucun ») n'est pas résolue. Plan sans usage de rente : section inchangée.
+.tables_plan_eclatees <- function(pt) {
+  eclatees <- list()
+  for (nom in names(pt)) {
+    x <- pt[[nom]]
+    if (identical(x, .ABSENCE_LOI_CP)) next
+    if (is.list(x) && identical(names(x), c("F", "M"))) {
+      eclatees[[paste0(nom, "/F")]] <- x$F
+      eclatees[[paste0(nom, "/M")]] <- x$M
+    } else {
+      eclatees[[nom]] <- x
+    }
+  }
+  eclatees
+}
+
+# Lignes des absences déclarées ajoutées aux paramètres retenus `parametres` des tables (rendus
+# par resoudre_tables()) : une ligne d'identifiant « aucun », NA ailleurs (§ B.2, « Fiche »), par
+# usage déclaré absent et par garantie du périmètre dont un poste de rente lit l'usage ; trié par
+# usage puis garantie (ordre de resoudre_tables()). Sans absence déclarée : `parametres` inchangé.
+.absences_declarees <- function(parametres, cp, postes_plan, catalogue) {
+  pt <- cp$tables
+  absentes <- list()
+  for (i in seq_len(nrow(postes_plan))) {
+    g <- postes_plan$garantie[i]
+    m <- cp$postes[[g]][[postes_plan$poste[i]]]$methode
+    if (is.null(m) || !(m %in% .METHODES_RENTE_CP)) next
+    for (us in unique(lois_garantie(catalogue, g)$usage)) {
+      if (identical(pt[[us]], .ABSENCE_LOI_CP)) absentes[[length(absentes) + 1L]] <- c(us, g)
+    }
+  }
+  if (length(absentes)) {
+    ab <- unique(do.call(rbind, absentes))
+    na <- rep(NA_character_, nrow(ab))
+    p <- rbind(parametres, data.frame(usage = ab[, 1L], garantie = ab[, 2L], identifiant = rep(.ABSENCE_LOI_CP, nrow(ab)),
+                                      statut = na, format_natif = na, provenance = na, conversion = na, empreinte = na,
+                                      stringsAsFactors = FALSE))
+    p <- p[order(p$usage, p$garantie, method = "radix"), , drop = FALSE]
+    rownames(p) <- NULL
+    return(p)
+  }
+  parametres
 }
 
 # Garde « poste sans sortie de famille » (#244, M877) : chaque poste du plan a la sortie de sa
@@ -596,6 +668,22 @@ print.resultat_provie <- function(x, ...) {
     # totaux
     tout <- do.call(rbind, cellules)
     calc <- tout[tout$garantie == g & tout$referentiel == r & tout$niveau == "calcul", , drop = FALSE]
+    # nombre de dossiers d'une cellule `total` (ADR 0014, point 25 ; Q-A2 (b), M1020, M1062) :
+    # un dossier présent dans plusieurs postes d'unité `dossiers` de la garantie et du
+    # référentiel y est compté une fois (dossiers distincts des unités de ces postes dans le
+    # segment) ; les postes d'autres unités y contribuent par leur nombre de dossiers, comme
+    # avant. `nom` : segmentation (`ensemble` : toutes les unités), `s` : segment.
+    nombre_total <- function(c1, nom, s) {
+      unite <- postes_plan$unite[idx][match(c1$poste, postes_plan$poste[idx])]
+      ids <- character(0)
+      for (j in seq_along(idx)) {
+        if (arretes[j] || postes_plan$unite[idx[j]] != "dossiers" || is.null(unites_poste[[j]])) next
+        uj <- unites_poste[[j]]
+        if (nom != "ensemble" && nrow(uj) > 0L) uj <- uj[.segment_unites(uj, segments, nom) == s, , drop = FALSE]
+        ids <- c(ids, uj$id_dossier)
+      }
+      as.integer(length(unique(ids)) + sum(c1$nombre_dossiers[unite != "dossiers"]))
+    }
     motif_total <- if (any(arretes)) {
       paste0(PREFIXE_TOTAL_ARRETE, paste(sort(postes_plan$poste[idx][arretes], method = "radix"), collapse = ";"))
     } else NA_character_
@@ -612,7 +700,7 @@ print.resultat_provie <- function(x, ...) {
           garantie = g, referentiel = r, poste = POSTE_TOTAL, famille = NA_character_, provision = NA_character_,
           segmentation = nom, segment = s, niveau = "agregat",
           montant = if (arrete) NA_real_ else somme$montant,
-          nombre_dossiers = if (arrete) NA_integer_ else as.integer(sum(c1$nombre_dossiers)),
+          nombre_dossiers = if (arrete) NA_integer_ else nombre_total(c1, nom, s),
           methode = NA_character_, statut_methode = NA_character_,
           statut_resultat = if (arrete) NA_character_ else statut_le_plus_faible(c1$statut_resultat),
           statut_calcul = if (arrete) "arrete" else "calcule", motif_arret = motif,
@@ -1049,7 +1137,7 @@ print.resultat_provie <- function(x, ...) {
     g <- postes_plan$garantie[i]
     p <- postes_plan$poste[i]
     id_arret <- attr(cel, "identifiant_arret")
-    usages <- .usages_poste(cp, g, p)
+    usages <- .usages_poste(cp, g, p, catalogue)
     parametres <- list(declaration = cp$postes[[g]][[p]],
                        identifiant_arret = if (is.null(id_arret) || is.na(id_arret)) NULL else id_arret)
     if (postes_plan$famille[i] == "combinaison") {

@@ -16,7 +16,7 @@ COLONNES_CATALOGUE <- list(
   etats.csv = c("etat", "individu", "absorbant", "description"),
   transitions.csv = c("depuis", "vers", "usage", "pas", "axes", "decomposition"),
   flux.csv = c("code_garantie", "flux", "type_flux", "etat_payeur", "parametres"),
-  usages_tables.csv = c("code_garantie", "usage", "nature", "axes"),
+  usages_tables.csv = c("code_garantie", "usage", "nature", "axes", "absence_admise"),
   postes.csv = c("code_garantie", "poste", "famille", "unite", "composantes", "regle_combinaison",
                  "provision_comptes_sociaux", "meilleure_estimation", "methodes", "temoins"),
   liens.csv = c("garantie", "garantie_liee", "lien"),
@@ -24,18 +24,22 @@ COLONNES_CATALOGUE <- list(
 )
 
 # Listes fermées du catalogue. Types de flux de B2 (A2 du recensement ; spécification de B2,
-# § 4.1) : la liste s'étend avec la branche qui implémente un nouveau type.
-TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais")
+# § 4.1) : la liste s'étend avec la branche qui implémente un nouveau type ; rente_periodique :
+# arrérage d'une rente (ADR 0014, point 12 ; spécification de B4, § B.1).
+TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique")
 # Méthodes et témoins implémentés ou implémentés dans la branche (une ligne de méthode non
 # implémentée n'est jamais au catalogue, spécification de B2, § 4.1) ; champs d'un poste à
 # champs (préfixe `champ:` de `methodes` et `temoins`, A1 du recensement). Méthodes des
 # composantes du poste des tardifs (ADR 0013, point 17 ; spécification de B3b, § D.2) :
 # chain_ladder_nombres (`triangle`), cout_moyen_capital et cout_moyen_capital_reglement
-# (`engagement`).
+# (`engagement`). Méthodes des postes de rente en service (ADR 0014, points 2 et 22 ;
+# spécification de B4, § B.1) : vap_rente (rentes_en_service) et termes_echus_non_payes
+# (arrerages_echus).
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
-                        "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement")
+                        "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
+                        "vap_rente", "termes_echus_non_payes")
 CHAMPS_POSTE <- c("individuel", "collectif")
 # Usage commun du plan, connu de `plan` et de `tables` sans ligne de catalogue (recensement,
 # § 8.4) : réservé, il ne peut pas être un usage du catalogue.
@@ -66,7 +70,8 @@ USAGE_SERIE_TME <- "serie_tme"
 # Rend le catalogue des garanties, lu et validé à chaque appel depuis
 # inst/extdata/garanties/ du package installé : liste nommée `garanties`, `etats`,
 # `transitions`, `flux`, `usages_tables`, `postes`, `liens`, `lectures` (un data.frame par
-# CSV, colonnes de texte, sauf `etats$absorbant` et `postes$meilleure_estimation`, logiques).
+# CSV, colonnes de texte, sauf `etats$absorbant`, `usages_tables$absence_admise` (absence de loi
+# admise au plan, ADR 0014, point 14 ; M1021) et `postes$meilleure_estimation`, logiques).
 # Refus `catalogue_invalide` si la forme lue n'est pas celle attendue (colonnes, listes
 # fermées, codes et colonnes du dictionnaire, références internes).
 catalogue_garanties <- function() {
@@ -89,6 +94,8 @@ catalogue_garanties <- function() {
   lus <- lapply(names(COLONNES_CATALOGUE), function(f) .lire_csv_catalogue(file.path(dossier, f), f))
   names(lus) <- sub("\\.csv$", "", names(COLONNES_CATALOGUE))
   lus$etats$absorbant <- .logique_catalogue(lus$etats$absorbant, "etats.csv", "absorbant")
+  lus$usages_tables$absence_admise <- .logique_catalogue(lus$usages_tables$absence_admise, "usages_tables.csv",
+                                                         "absence_admise")
   lus$postes$meilleure_estimation <- .logique_catalogue(lus$postes$meilleure_estimation, "postes.csv",
                                                         "meilleure_estimation")
   .valider_catalogue(lus, dico)
@@ -165,7 +172,12 @@ catalogue_garanties <- function() {
   exiger(f$type_flux %in% TYPES_FLUX,
          paste0("flux.csv : type de flux hors liste (", paste(TYPES_FLUX, collapse = ", "), ")"),
          colonne = "type_flux")
-  exiger(f$etat_payeur %in% e$etat, "flux.csv : \u00e9tat payeur absent de etats.csv")
+  # états payeurs d'un flux : un ou plusieurs états joints par « ; » (ADR 0014, point 12), chacun
+  # dans etats.csv, sans élément vide ni en double
+  exiger(vapply(f$etat_payeur, function(x) {
+    ep <- .eclater_catalogue(x)
+    length(ep) > 0L && !grepl("^;|;;|;$", x) && all(ep %in% e$etat) && !anyDuplicated(ep)
+  }, NA, USE.NAMES = FALSE), "flux.csv : \u00e9tat payeur absent de etats.csv")
   for (i in seq_len(nrow(f))) {
     admis <- dico$parametres$parametre[dico$parametres$code_garantie %in% c(f$code_garantie[i], "toutes")]
     inconnus <- setdiff(.eclater_catalogue(f$parametres[i]), admis)
@@ -282,6 +294,51 @@ methodes_poste <- function(x, poste, colonne, composantes) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste, " : m\u00e9thode en double"), colonne = colonne)
   }
   data.frame(champ = champ, methode = methode, stringsAsFactors = FALSE)
+}
+
+# --- Lois de sortie des états payeurs (ADR 0014, point 13) ---------------------------------
+
+# États payeurs des flux de la garantie `garantie` (colonne `etat_payeur` de flux.csv, un ou
+# plusieurs états joints par « ; » ; ADR 0014, point 12), réduits aux flux de type `type_flux`
+# (NULL : tous les flux), uniques, dans l'ordre de première apparition dans flux.csv. Sans
+# point : lue par lois_garantie() et par la branche des rentes de `engagement` ; non exportée.
+etats_payeurs <- function(catalogue, garantie, type_flux = NULL) {
+  f <- catalogue$flux[catalogue$flux$code_garantie == garantie, , drop = FALSE]
+  if (!is.null(type_flux)) f <- f[f$type_flux == type_flux, , drop = FALSE]
+  unique(unlist(lapply(f$etat_payeur, .eclater_catalogue), use.names = FALSE))
+}
+
+# Lois de sortie des états payeurs de la garantie `garantie` (ADR 0014, point 13 : seule
+# dérivation, par le chemin flux -> états payeurs -> transitions -> usages ; lue par `plan`,
+# par l'orchestration et par la branche des rentes de `engagement`) : une ligne par état payeur
+# (etats_payeurs(), tous les flux) et par transition de transitions.csv qui en part, dans l'ordre
+# des états puis du fichier : etat, usage, pas, nature et absence_admise (ligne de
+# usages_tables.csv de la garantie et de l'usage ; ADR 0014, point 14), causes_multiples (vrai si
+# l'usage porte au moins deux transitions depuis le même état : loi qui ne décompose pas ses
+# sorties par cause, lue sur la structure du catalogue, jamais dans le texte de `decomposition`
+# ; ADR 0014, point 19, précision 2). Un usage sans ligne de usages_tables.csv pour la garantie
+# est une erreur interne (le catalogue validé relie chaque transition à un usage, non à une
+# garantie). Aucun suffixe d'usage n'est lu (point 13). Sans point ; non exportée.
+lois_garantie <- function(catalogue, garantie) {
+  tr <- catalogue$transitions
+  u <- catalogue$usages_tables[catalogue$usages_tables$code_garantie == garantie, , drop = FALSE]
+  lignes <- lapply(etats_payeurs(catalogue, garantie), function(e) {
+    t <- tr[tr$depuis == e, , drop = FALSE]
+    if (nrow(t) == 0L) return(NULL)
+    j <- match(t$usage, u$usage)
+    if (anyNA(j)) {
+      stop("erreur interne de provie : lois_garantie() : usage ", t$usage[is.na(j)][1L], " sans ligne de usages_tables.csv pour ",
+           garantie, call. = FALSE)
+    }
+    multiples <- vapply(t$usage, function(x) sum(t$usage == x) >= 2L, NA, USE.NAMES = FALSE)
+    data.frame(etat = e, usage = t$usage, pas = t$pas, nature = u$nature[j], absence_admise = u$absence_admise[j],
+               causes_multiples = multiples, stringsAsFactors = FALSE)
+  })
+  res <- do.call(rbind, c(list(data.frame(etat = character(0), usage = character(0), pas = character(0),
+                                          nature = character(0), absence_admise = logical(0),
+                                          causes_multiples = logical(0), stringsAsFactors = FALSE)), lignes))
+  rownames(res) <- NULL
+  res
 }
 
 # --- Arrêt de poste -------------------------------------------------------------------

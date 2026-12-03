@@ -3,3 +3,5 @@ deces,capital,capital_unique,deces,taux_capital;capital_forfaitaire;majoration_c
 deces,capital_iad,capital_unique,iad,taux_capital;capital_forfaitaire;majoration_conjoint;majoration_enfant
 deces,prime,prime_periodique,actif,prime_periodique;taux_cotisation;cotisation_forfaitaire
 deces,frais,frais,actif,
+rente_conjoint,arrerage,rente_periodique,conjoint_survivant,taux_rente;age_terme
+rente_conjoint,frais,frais,conjoint_survivant,

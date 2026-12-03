@@ -7039,7 +7039,7 @@ table_refusee_vue <- function(vue, table) {
   etudes_ok <- situation %in% c("scolarise", "apprenti")
   limite <- ifelse(etudes_ok & !is.na(l2$valeur), l2$valeur, l1$valeur)
   limite[etudes_ok & l2$ambigu] <- NA_real_
-  limite <- limite + (la$regle == "depassement")
+  limite <- age_limite_effectif(limite, la$regle)
   age <- calculer_age(naissance, date, la$age)
   handicap <- ph %in% TRUE & situation %in% "handicape"
   decide <- !is.na(age) & !handicap
@@ -7165,13 +7165,179 @@ table_refusee_vue <- function(vue, table) {
   list(tc = "evenements", valeurs = valeurs, inconnu = lengths(index) > 0L, index = index, domaine = c(TRUE, FALSE))
 }
 
+# Âge limite effectif d'une fin déterministe (spécification de B4, § B.3, QB13 ; arithmétique de
+# D07 (c)) : `limite` (âge, années), augmenté d'un an sous la règle `depassement` de
+# conventions$limite_age (`regle`). Seule implémentation, lue par .limite_enfant3() (D07 (c),
+# D14) et par l'adaptateur des rentes en service de `engagement` (date de fin
+# date_atteinte_age(naissance, age_limite_effectif(L, regle), conventions$limite_age$age)). Sans
+# point ; non exportée.
+age_limite_effectif <- function(limite, regle) limite + (regle == "depassement")
+
+# Rentes de la vue à l'arrêté (spécification de B4, § B.3, QB3 ; service de `donnees` lu par
+# l'adaptateur des rentes en service de `engagement`), pour la famille de calcul `famille` (code de
+# FAMILLES_CALCUL, sans valeur par défaut). Lignes retenues de rentes, événements et prestations
+# retenus et non exclus pour la famille (vue$exclu[[famille]]). Rend list(rentes, montants,
+# paiements_sans_periode, dossiers) :
+#   rentes : une ligne par rente retenue, dans l'ordre de la table : id_rente, ligne (indice de
+#     la ligne dans la table rentes), id_dossier,
+#     id_membre, id_sinistre (du dossier), classe (statut de service de .statut_service(), seule
+#     implémentation : service, suspension, extinction, non_ouvert ; NA si un événement non
+#     déterminé qui peut suivre le dernier retenu est d'une autre classe, logique à trois valeurs),
+#     non_eteinte (classe service ou suspension, .NON_ETEINT ; NA si la classe l'est),
+#     ligne_classe (événement qui fixe la classe, NA sans événement), date_classe (sa date
+#     d'effet), evenement_exclu (un événement retenu de la rente est exclu pour la famille : la
+#     classe, lue sans les exclusions, n'est pas déterminée pour la famille), date_ouverture
+#     (premier ouverture_service), fin_payee (plus grande fin_periode des prestations arrerage de
+#     nature paiement de la rente ; NA sans paiement de période connue), fin_programmee (premier
+#     fin_service de date d'effet postérieure à l'arrêté), date_deces_connu (plus ancien des cas
+#     (i) à (iii) de D07 (a), .regle_v_extinctions() : survenance d'un sinistre deces de l'assuré
+#     famille.id_assure_membre du membre ; second_deces d'un dossier double_effet du sinistre du
+#     membre, de lien conjoint, hors rente de conjoint du même sinistre ; fin_service
+#     deces_beneficiaire d'une autre rente du membre ; dates d'effet au plus l'arrêté),
+#     ligne_second_deces et date_second_deces (premier second_deces d'effet au plus l'arrêté d'un
+#     dossier double_effet du sinistre d'une rente de conjoint, D10 (f) ; NA sinon),
+#     conjoints_non_eteints (rentes de conjoint retenues du même sinistre de classe service ou
+#     suspension ; 0 pour une autre garantie) ;
+#   montants : événements ouverture_service et modification_montant des rentes (programmés
+#     compris), id_rente, date_effet, montant, ligne, dans l'ordre de .dernier_evenement() ;
+#   paiements_sans_periode : prestations arrerage de nature paiement d'une rente sans fin_periode
+#     (D03f), id_rente, ligne, date_reglement ;
+#   dossiers : une ligne par dossier retenu : id_dossier, classe et date_classe du statut de
+#     service du dossier (.statut_service(), table dossiers).
+# Sans point : appelée par `engagement` ; non exportée.
+rentes_a_date <- function(vue, famille) {
+  if (!inherits(vue, "vue_provie")) stop("rentes_a_date() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  if (missing(famille) || !is.character(famille) || length(famille) != 1L || is.na(famille) ||
+      !(famille %in% FAMILLES_CALCUL)) {
+    stop("erreur interne de provie : rentes_a_date() : `famille` doit \u00eatre un code de FAMILLES_CALCUL", call. = FALSE)
+  }
+  ctx <- vue$ctx
+  vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
+  a <- as.numeric(ctx$arrete)
+  code_dossier <- function(d) {
+    vv("garanties_souscrites", "code_garantie")[apparier_cles(vv("dossiers", "id_garantie_souscrite")[apparier_cles(d, vv("dossiers", "id_dossier"))],
+                                                         vv("garanties_souscrites", "id_garantie_souscrite"))]
+  }
+  sinistre_dossier <- function(d) vv("dossiers", "id_sinistre")[apparier_cles(d, vv("dossiers", "id_dossier"))]
+  st <- .statut_service(ctx, "rentes")
+  type_b <- .valeurs(ctx, "evenements", "type_evenement")
+  classe <- st$classe
+  for (j in which(lengths(st$suivants) > 0L)) {
+    if (!all(.classe_service(type_b[st$suivants[[j]]]) %in% classe[j])) classe[j] <- NA_character_
+  }
+  k <- which(ctx$retenu$rentes)
+  id_rente <- vv("rentes", "id_rente")[k]
+  id_dossier <- vv("rentes", "id_dossier")[k]
+  id_membre <- vv("rentes", "id_membre")[k]
+  id_sinistre <- sinistre_dossier(id_dossier)
+  code <- code_dossier(id_dossier)
+  n <- length(k)
+  # événements retenus et non exclus des rentes retenues
+  ex_ev <- vue$exclu[[famille]]$evenements
+  type <- vv("evenements", "type_evenement")
+  effet <- as.numeric(vv("evenements", "date_effet"))
+  e_rente <- vv("evenements", "id_rente")
+  pe <- .paires(e_rente, id_rente)
+  exclu_r <- seq_len(n) %in% pe$j[ex_ev[pe$i]]
+  pe <- pe[!ex_ev[pe$i], , drop = FALSE]
+  premier <- function(garde) {
+    q <- pe[garde[pe$i], , drop = FALSE]
+    res <- rep(NA_real_, n)
+    if (nrow(q)) {
+      m <- vapply(split(effet[q$i], factor(q$j, levels = seq_len(n))), function(x) if (length(x)) min(x) else NA_real_, 0)
+      res <- unname(m)
+    }
+    res
+  }
+  ouverture <- premier(type %in% "ouverture_service" & !is.na(effet))
+  programmee <- premier(type %in% "fin_service" & !is.na(effet) & effet > a)
+  # montants (programmés compris), dans l'ordre de .dernier_evenement()
+  qm <- pe[type[pe$i] %in% c("ouverture_service", "modification_montant"), , drop = FALSE]
+  te <- ctx$dico$types_evenements
+  if (nrow(qm)) {
+    qm <- qm[order(qm$j, effet[qm$i], te$ordre[match(type[qm$i], te$type_evenement)],
+                   as.numeric(vv("evenements", "date_saisie"))[qm$i], vv("evenements", "id_evenement")[qm$i], method = "radix"), ,
+             drop = FALSE]
+  }
+  montants <- data.frame(id_rente = id_rente[qm$j], date_effet = structure(effet[qm$i], class = "Date"),
+                         montant = as.numeric(vv("evenements", "montant"))[qm$i], ligne = qm$i, stringsAsFactors = FALSE)
+  # prestations arrerage de nature paiement, retenues et non exclues
+  ex_p <- vue$exclu[[famille]]$prestations
+  pp <- .paires(vv("prestations", "id_rente"), id_rente)
+  pp <- pp[!ex_p[pp$i] & vv("prestations", "type_prestation")[pp$i] %in% "arrerage" &
+             vv("prestations", "nature_mouvement")[pp$i] %in% "paiement", , drop = FALSE]
+  fin_p <- as.numeric(vv("prestations", "fin_periode"))
+  avec <- pp[!is.na(fin_p[pp$i]), , drop = FALSE]
+  fin_payee <- rep(NA_real_, n)
+  if (nrow(avec)) {
+    m <- vapply(split(fin_p[avec$i], factor(avec$j, levels = seq_len(n))), function(x) if (length(x)) max(x) else NA_real_, 0)
+    fin_payee <- unname(m)
+  }
+  sans <- pp[is.na(fin_p[pp$i]), , drop = FALSE]
+  paiements_sans_periode <- data.frame(id_rente = id_rente[sans$j], ligne = sans$i,
+                                       date_reglement = vv("prestations", "date_reglement")[sans$i], stringsAsFactors = FALSE)
+  # D07 (a) : décès connu ailleurs, plus ancien des cas (i) à (iii)
+  i_f <- apparier_cles(id_membre, vv("famille", "id_membre"))
+  f_assure <- vv("famille", "id_assure_membre")[i_f]
+  f_sinistre <- vv("famille", "id_sinistre")[i_f]
+  f_lien <- vv("famille", "lien")[i_f]
+  s_ok <- vv("sinistres", "nature_sinistre") %in% "deces" & as.numeric(vv("sinistres", "date_survenance")) <= a
+  ps <- .paires(f_assure, ifelse(s_ok %in% TRUE, vv("sinistres", "id_assure"), NA))
+  d_i <- rep(NA_real_, n)
+  if (nrow(ps)) {
+    sv <- as.numeric(vv("sinistres", "date_survenance"))
+    d_i <- unname(vapply(split(sv[ps$j], factor(ps$i, levels = seq_len(n))), function(x) if (length(x)) min(x) else NA_real_, 0))
+  }
+  sd <- type %in% "second_deces" & !is.na(effet) & effet <= a & code_dossier(vv("evenements", "id_dossier")) %in% "double_effet"
+  sin_sd <- ifelse(sd, sinistre_dossier(vv("evenements", "id_dossier")), NA)
+  p2 <- .paires(ifelse(f_lien %in% LIENS_CONJOINTS & !(code %in% "rente_conjoint" & (f_sinistre == id_sinistre) %in% TRUE),
+                       f_sinistre, NA), sin_sd)
+  d_ii <- rep(NA_real_, n)
+  if (nrow(p2)) d_ii <- unname(vapply(split(effet[p2$j], factor(p2$i, levels = seq_len(n))),
+                                      function(x) if (length(x)) min(x) else NA_real_, 0))
+  fs <- vv("evenements", "id_rente")
+  fs_ok <- type %in% "fin_service" & vv("evenements", "motif") %in% "deces_beneficiaire" & !is.na(effet) & effet <= a
+  membre_fs <- ifelse(fs_ok, vv("rentes", "id_membre")[apparier_cles(fs, vv("rentes", "id_rente"))], NA)
+  p3 <- .paires(id_membre, membre_fs)
+  p3 <- p3[!((as.character(fs[p3$j]) == as.character(id_rente[p3$i])) %in% TRUE), , drop = FALSE]
+  d_iii <- rep(NA_real_, n)
+  if (nrow(p3)) d_iii <- unname(vapply(split(effet[p3$j], factor(p3$i, levels = seq_len(n))),
+                                       function(x) if (length(x)) min(x) else NA_real_, 0))
+  deces <- suppressWarnings(pmin(d_i, d_ii, d_iii, na.rm = TRUE))
+  # D10 (f) : second_deces du sinistre d'une rente de conjoint
+  p4 <- .paires(ifelse(code %in% "rente_conjoint", id_sinistre, NA), sin_sd)
+  ligne_sd <- rep(NA_integer_, n)
+  if (nrow(p4)) {
+    p4 <- p4[order(p4$i, effet[p4$j], p4$j, method = "radix"), , drop = FALSE]
+    p4 <- p4[!duplicated(p4$i), , drop = FALSE]
+    ligne_sd[p4$i] <- p4$j
+  }
+  non_eteint <- code %in% "rente_conjoint" & classe[k] %in% .NON_ETEINT
+  p5 <- .paires(ifelse(code %in% "rente_conjoint", id_sinistre, NA), ifelse(non_eteint, id_sinistre, NA))
+  rentes <- data.frame(id_rente = id_rente, ligne = k, id_dossier = id_dossier, id_membre = id_membre, id_sinistre = id_sinistre,
+                       classe = classe[k], non_eteinte = ifelse(is.na(classe[k]), NA, classe[k] %in% .NON_ETEINT),
+                       ligne_classe = st$dernier[k],
+                       date_classe = structure(effet[st$dernier[k]], class = "Date"), evenement_exclu = exclu_r,
+                       date_ouverture = structure(ouverture, class = "Date"), fin_payee = structure(fin_payee, class = "Date"),
+                       fin_programmee = structure(programmee, class = "Date"), date_deces_connu = structure(deces, class = "Date"),
+                       ligne_second_deces = ligne_sd, date_second_deces = structure(effet[ligne_sd], class = "Date"),
+                       conjoints_non_eteints = tabulate(p5$i, n), stringsAsFactors = FALSE)
+  sd_d <- .statut_service(ctx, "dossiers")
+  kd <- which(ctx$retenu$dossiers)
+  dossiers <- data.frame(id_dossier = vv("dossiers", "id_dossier")[kd], classe = sd_d$classe[kd],
+                         date_classe = structure(effet[sd_d$dernier[kd]], class = "Date"), stringsAsFactors = FALSE)
+  list(rentes = rentes, montants = montants, paiements_sans_periode = paiements_sans_periode, dossiers = dossiers)
+}
+
 # --- Statut de service à trois valeurs et arbres des règles de G3b (#105, lot V, G3b ; erratum
 # E-15 (a) à (c), (h) ; D-G3-1, D-G3-2, D-G3-5, D-G3-6) --------------------------------------
 # Types porteurs du statut de service d'une rente (et d'un dossier, avec cloture_dossier et la sortie
 # de son sinistre) ; représentants des classes d'un type inconnu (service, suspension, extinction).
 .TYPES_PORTEURS <- c(.TYPES_SERVICE, "suspension", "fin_service")
 .TYPES_INCONNU_SERVICE <- c("ouverture_service", "suspension", "fin_service")
-.LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
+# Liens de famille d'un conjoint ; sans point : lue aussi par `engagement` (rentes : clé `conjoint`
+# de D03b, D03a sous `regle`).
+LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # Ordre du conditionnement des arbres de G3b (E-14 (c), E-15 (h), jugement d'expert ; constant par
 # règle, indépendant de l'ordre des lignes) : dates, présences, puis types, motifs, natures, lien,
 # choix de la version d'un membre, codes de garantie. Les représentants d'une cellule de G3b ne
@@ -7366,7 +7532,7 @@ table_refusee_vue <- function(vue, table) {
   reps <- list()
   utiles <- list("garanties_souscrites.code_garantie" = c("incapacite", "invalidite", "rente_conjoint", "double_effet"),
                  "evenements.type_evenement" = c("second_deces", "fin_service", "ouverture_service"),
-                 "evenements.motif" = "deces_beneficiaire", "sinistres.nature_sinistre" = "deces", "famille.lien" = .LIENS_CONJOINTS,
+                 "evenements.motif" = "deces_beneficiaire", "sinistres.nature_sinistre" = "deces", "famille.lien" = LIENS_CONJOINTS,
                  "prestations.nature_mouvement" = "paiement", "prestations.type_prestation" = "arrerage")
   dates <- c("sinistres.date_survenance", "evenements.date_effet", "prestations.date_reglement")
   autour <- a
@@ -7807,7 +7973,7 @@ table_refusee_vue <- function(vue, table) {
         for (z in seq_along(rows)) {
           q <- rows[z]
           if (is.na(p$j[q])) next
-          lien <- .feuille_valeurs3(list(g$cel("famille.lien", p$j[q])), function(y, n) y[[1L]] %in% .LIENS_CONJOINTS)
+          lien <- .feuille_valeurs3(list(g$cel("famille.lien", p$j[q])), function(y, n) y[[1L]] %in% LIENS_CONJOINTS)
           meme <- (f_sinistre[q] == sin[l]) %in% TRUE
           conj <- .et_arbre3(list(lien, .non_arbre3(.et_arbre3(list(code_est(ig[l], "rente_conjoint"), .constante_forcee3(meme))))))
           at <- .ou_arbre3(list(deces_assure(f_assure[q]), .et_arbre3(list(g$sd_existe(f_sinistre[q]), conj))))

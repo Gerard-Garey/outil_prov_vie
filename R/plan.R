@@ -53,8 +53,20 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .BORNES_TAUX <- c(-0.05, 0.20)
 .TAUX_TARIF <- "taux_tarif"
 # Garanties dont la présence au périmètre en comptes sociaux exige tables$serie_tme
-# (indicateurs R132_3_1 et A132_1, M124, M128 ; spécification de B2, § 2.3).
+# (indicateurs R132_3_1 et A132_1, M124, M128 ; spécification de B2, § 2.3) ; s'y ajoute toute
+# garantie dont un poste déclare la méthode vap_rente (indicateurs A132_1 des rentes en service ;
+# spécification de B4, § B.2, exigence tirée de la méthode, sans nom de garantie : ADR 0014,
+# point 28).
 .GARANTIES_SERIE_TME <- "deces"
+# Méthodes des postes de rente (ADR 0014, points 22 et 28 ; spécification de B4, § B.2) et
+# valeurs des listes fermées de leurs paramètres et de la revalorisation des rentes en B4 ; valeur
+# de l'absence déclarée d'une loi (ADR 0014, point 14 ; M1021).
+.METHODE_RENTE <- "vap_rente"
+.METHODE_ECHUS <- "termes_echus_non_payes"
+.ORIGINES_SURVIE <- "arrete"
+.RENTES_SUSPENDUES <- "reprise_certaine"
+.REGLES_REVALORISATION_RENTES <- "palier_1er_janvier"
+.ABSENCE_LOI <- "aucun"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
 .METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement")
 # Paramètres de la composante nombre du poste des tardifs (spécification de B3b, § D.3) : périodes
@@ -287,10 +299,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   res$tables <- .v_tables(catalogue, garanties, referentiels, methodes)(x[["tables"]], "tables")
   res$taux <- .v_taux(catalogue, garanties, methodes)(x[["taux"]], "taux")
   res$frais <- .v_frais(catalogue, garanties, methodes)(x[["frais"]], "frais")
-  res$revalorisation <- .v_revalorisation(garanties, methodes)(x[["revalorisation"]], "revalorisation")
-  res$conventions <- .v_conventions()(x[["conventions"]], "conventions")
+  res$revalorisation <- .v_revalorisation(garanties, methodes, catalogue)(x[["revalorisation"]], "revalorisation")
+  res$conventions <- .v_conventions(length(.garanties_rente_plan(methodes)) > 0L)(x[["conventions"]], "conventions")
   res$postes <- postes
   res$donnees <- .v_donnees(dico, catalogue)(x[["donnees"]], "donnees")
+  .v_rentes_hypotheses(res, catalogue, methodes)
   .v_decompte_tardifs(res$donnees, garanties, catalogue)
   res$restitution <- .v_noeud(list(
     echeanciers = .v_echeanciers(),
@@ -406,6 +419,15 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     age_limite_enfant_majoration = .v_entier(0L, 30L),
     liens_conjoint_majoration = .v_ensemble(.LIENS_CONJOINT))
   cle <- paste(garantie, poste, champ, sep = "/")
+  # postes de rente (spécification de B4, § B.2) : schéma tiré de la méthode, sans nom de
+  # garantie (ADR 0014, point 28) ; ecart_age_conjoint admis ici, exigé par
+  # .v_rentes_hypotheses() sous une hypothèse D03a `regle`
+  if (identical(methode, .METHODE_RENTE)) {
+    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), rente_suspendue = .v_chaine(.RENTES_SUSPENDUES),
+                         ecart_age_conjoint = .v_entier(-30L, 30L)),
+                    c("origine_survie", "rente_suspendue")))
+  }
+  if (identical(methode, .METHODE_ECHUS)) return(.v_vide("termes_echus_non_payes ne prend aucun param\u00e8tre"))
   if (cle == "deces/sinistres_declares_non_regles/") {
     enfants <- c(familiaux, list(delai_reglement_jours = .v_entier(0L)))
     exigees <- c(names(familiaux), if (methode == "capital_dossier_reglement") "delai_reglement_jours")
@@ -554,10 +576,18 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # Section `tables` : usage -> entrée (spécification de B2, § 2.2 et § 3.5).
 .v_tables <- function(catalogue, garanties, referentiels, methodes) {
   exigees <- character(0)
-  if ("comptes_sociaux" %in% referentiels && any(garanties %in% .GARANTIES_SERIE_TME)) exigees <- USAGE_SERIE_TME
+  rentes <- intersect(.garanties_rente_plan(methodes), garanties)
+  if ("comptes_sociaux" %in% referentiels && (any(garanties %in% .GARANTIES_SERIE_TME) || length(rentes) > 0L)) {
+    exigees <- USAGE_SERIE_TME
+  }
   if (.methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel") %in% .METHODES_PROSPECTIVES) {
     exigees <- c(exigees, "mortalite_tarif")
   }
+  # usages des lois de sortie des garanties de rente du périmètre (dérivation unique,
+  # lois_garantie() de `garanties` ; ADR 0014, points 13 et 28 ; spécification de B4, § B.2),
+  # `mortalite_handicape` comprise (QB7) : toujours exigés
+  for (g in rentes) exigees <- c(exigees, lois_garantie(catalogue, g)$usage)
+  usages_rente <- .usages_rente_catalogue(catalogue)
   entree <- function(usage) {
     enfants <- list(identifiant = .v_chaine(), empreinte = .v_empreinte(), statut = .v_chaine(STATUTS_TABLE),
                     hors_axes = .v_chaine(HORS_AXES))
@@ -568,16 +598,82 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       enfants$hors_axes <- .v_chaine("refus", paste0("seule la valeur refus est admise pour l'usage ", USAGE_SERIE_TME,
                                                      " (aucune valeur suppos\u00e9e hors de la s\u00e9rie)"))
     }
-    .v_noeud(enfants)
+    noeud <- .v_noeud(enfants)
+    if (!(usage %in% usages_rente)) return(noeud)
+    # usage d'une loi de rente (spécification de B4, § B.2 ; QB6) : une entrée, une table par sexe
+    # list(F = <entrée>, M = <entrée>), ou l'absence déclarée « aucun » si usages_tables.csv
+    # l'admet pour l'usage (ADR 0014, point 14 ; M1021) ; absence non admise : plan_invalide
+    function(x, chemin) {
+      if (is.character(x)) {
+        if (!(.scalaire(x) && identical(x, .ABSENCE_LOI))) {
+          .refus_invalide(chemin, paste0("seule cha\u00eene admise : ", .ABSENCE_LOI, " (absence d\u00e9clar\u00e9e d'une loi)"))
+        }
+        if (!.absence_admise(catalogue, usage, garanties)) {
+          .refus_invalide(chemin, paste0("absence d\u00e9clar\u00e9e (", .ABSENCE_LOI, ") non admise pour l'usage ", usage,
+                                         " (usages_tables.csv, absence_admise)"))
+        }
+        return(x)
+      }
+      if (.liste_nommee(x) && length(x) == 2L && setequal(names(x), c("F", "M"))) {
+        return(list(F = noeud(x[["F"]], .sous_chemin(chemin, "F")), M = noeud(x[["M"]], .sous_chemin(chemin, "M"))))
+      }
+      noeud(x, chemin)
+    }
   }
-  .v_libre(sort(unique(c(catalogue$usages_tables$usage, USAGE_SERIE_TME)), method = "radix"), exigees, entree)
+  .v_libre(sort(unique(c(catalogue$usages_tables$usage, USAGE_SERIE_TME)), method = "radix"), unique(exigees), entree)
+}
+
+# Garanties dont un poste déclare la méthode vap_rente (`methodes` : .methodes_declarees()) :
+# périmètre des exigences tirées de la méthode (ADR 0014, point 28).
+.garanties_rente_plan <- function(methodes) {
+  cles <- names(methodes)[methodes == .METHODE_RENTE]
+  sort(unique(sub("/.*$", "", cles)), method = "radix")
+}
+
+# Garanties du catalogue dont un poste admet la méthode vap_rente, et postes de la garantie `g`
+# qui admettent la méthode `methode` (postes.csv, colonne `methodes`).
+.garanties_rente_catalogue <- function(catalogue) {
+  cp <- catalogue$postes
+  admet <- vapply(seq_len(nrow(cp)), function(i) .METHODE_RENTE %in% methodes_poste(cp$methodes[i], cp$poste[i], "methodes",
+                                                                                  cp$composantes[i])$methode, NA)
+  sort(unique(cp$code_garantie[admet]), method = "radix")
+}
+.postes_methode <- function(catalogue, g, methode) {
+  cp <- catalogue$postes[catalogue$postes$code_garantie == g, , drop = FALSE]
+  cp$poste[vapply(seq_len(nrow(cp)), function(i) methode %in% methodes_poste(cp$methodes[i], cp$poste[i], "methodes",
+                                                                             cp$composantes[i])$methode, NA)]
+}
+
+# Usages des lois de sortie des garanties de rente du catalogue (lois_garantie()).
+.usages_rente_catalogue <- function(catalogue) {
+  unique(unlist(lapply(.garanties_rente_catalogue(catalogue), function(g) lois_garantie(catalogue, g)$usage)))
+}
+
+# Absence déclarée admise pour l'usage `usage` : colonne absence_admise de usages_tables.csv,
+# vraie sur toutes les lignes de l'usage des garanties `garanties` du périmètre (toutes les lignes
+# de l'usage si aucune n'est au périmètre).
+.absence_admise <- function(catalogue, usage, garanties) {
+  u <- catalogue$usages_tables[catalogue$usages_tables$usage == usage, , drop = FALSE]
+  if (any(u$code_garantie %in% garanties)) u <- u[u$code_garantie %in% garanties, , drop = FALSE]
+  nrow(u) > 0L && all(u$absence_admise)
 }
 
 # Section `taux` (B2 : taux technique retenu de P3, comptes sociaux).
+# Taux des postes de rente (spécification de B4, § B.2) : taux$<g>$<poste vap_rente>$comptes_sociaux,
+# double dans les bornes ou taux_tarif, exigé pour toute garantie du périmètre dont un poste
+# déclare vap_rente.
 .v_taux <- function(catalogue, garanties, methodes) {
   exige <- "deces" %in% garanties &&
     .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel") %in% .METHODES_PROSPECTIVES
-  .v_libre(intersect("deces", catalogue$garanties$code_garantie), if (exige) "deces" else character(0), function(g) {
+  rentes_cat <- .garanties_rente_catalogue(catalogue)
+  rentes <- intersect(.garanties_rente_plan(methodes), garanties)
+  .v_libre(intersect(c("deces", rentes_cat), catalogue$garanties$code_garantie),
+           c(if (exige) "deces", rentes), function(g) {
+    if (g %in% rentes_cat) {
+      postes <- .postes_methode(catalogue, g, .METHODE_RENTE)
+      return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = .v_taux_technique()))),
+                                      postes), if (g %in% rentes) postes else character(0)))
+    }
     .v_noeud(list(provision_mathematique_temporaire_deces = .v_noeud(list(comptes_sociaux = .v_taux_technique()))),
              if (exige) "provision_mathematique_temporaire_deces" else character(0))
   })
@@ -599,13 +695,31 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   enfants <- list(sinistres_declares_non_regles = psap(), capitaux_non_reclames = psap(),
                   provision_mathematique_temporaire_deces = p3, tardifs = psap())
   exigees <- if (au_perimetre) names(enfants) else character(0)
-  .v_libre(intersect("deces", catalogue$garanties$code_garantie), if (au_perimetre) "deces" else character(0),
-           function(g) .v_libre(names(enfants), exigees, function(poste) enfants[[poste]]))
+  # postes de rente (spécification de B4, § B.2) : frais de gestion des termes futurs
+  # (vap_rente) et chargement de gestion des termes échus non payés (termes_echus_non_payes),
+  # doubles >= 0, exigés pour toute garantie du périmètre dont un poste déclare vap_rente
+  rentes_cat <- .garanties_rente_catalogue(catalogue)
+  rentes <- intersect(.garanties_rente_plan(methodes), garanties)
+  gestion <- function() .v_noeud(list(comptes_sociaux = .v_noeud(list(taux_chargement_gestion = .v_reel(0)))))
+  .v_libre(intersect(c("deces", rentes_cat), catalogue$garanties$code_garantie),
+           c(if (au_perimetre) "deces", rentes), function(g) {
+    if (g %in% rentes_cat) {
+      p_rente <- .postes_methode(catalogue, g, .METHODE_RENTE)
+      p_echus <- .postes_methode(catalogue, g, .METHODE_ECHUS)
+      return(.v_libre(c(p_rente, p_echus), if (g %in% rentes) c(p_rente, p_echus) else character(0),
+                      function(poste) if (poste %in% p_rente) gestion() else psap()))
+    }
+    .v_libre(names(enfants), exigees, function(poste) enfants[[poste]])
+  })
 }
 
 # Section `revalorisation` (spécification de B2, § 2.5 ; taux_futur exigé aussi sous
 # cout_moyen_capital_reglement, spécification de B3b, § C.2).
-.v_revalorisation <- function(garanties, methodes) {
+# Revalorisation des rentes (spécification de B4, § B.2 ; QB4, M1047 ; D6, M126) :
+# revalorisation$rentes$<g> : regle (palier_1er_janvier), contrat_en_cours$taux_futur et
+# contrat_resilie$taux_futur (doubles dans les bornes), exigés pour toute garantie du périmètre
+# dont un poste déclare vap_rente.
+.v_revalorisation <- function(garanties, methodes, catalogue) {
   p1 <- .methode(methodes, "deces/sinistres_declares_non_regles")
   p2 <- .methode(methodes, "deces/capitaux_non_reclames")
   cm <- .methode(methodes, "deces/tardifs/cout_moyen")
@@ -616,18 +730,55 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   capital <- .v_noeud(list(taux_par_annee = .v_taux_par_annee(), prorata = .v_chaine(PRORATAS_REVALORISATION),
                            taux_futur = .v_reel(.BORNES_TAUX[1L], .BORNES_TAUX[2L]),
                            duree_sans_depot_annees = .v_entier(1L)), exigees)
-  .v_noeud(list(capital_deces = capital), if (exige) "capital_deces" else character(0))
+  reel <- .v_reel(.BORNES_TAUX[1L], .BORNES_TAUX[2L])
+  rentes <- intersect(.garanties_rente_plan(methodes), garanties)
+  rente <- .v_noeud(list(regle = .v_chaine(.REGLES_REVALORISATION_RENTES),
+                         contrat_en_cours = .v_noeud(list(taux_futur = reel)),
+                         contrat_resilie = .v_noeud(list(taux_futur = reel))))
+  .v_noeud(list(capital_deces = capital, rentes = .v_libre(.garanties_rente_catalogue(catalogue), rentes, function(g) rente)),
+           c(if (exige) "capital_deces", if (length(rentes) > 0L) "rentes"))
 }
 
 # Section `conventions` (spécification de B2, § 2.6) : `limite_age` n'est exigée par aucune
-# garantie de B2 (aucun lecteur au catalogue) ; elle est admise et canonisée.
-.v_conventions <- function() {
+# garantie de B2 (aucun lecteur au catalogue) ; elle est admise et canonisée ; exigée dès qu'une
+# garantie dont un poste déclare vap_rente est au périmètre (`rente` ; fins déterministes,
+# spécification de B4, § B.2, QB13).
+.v_conventions <- function(rente) {
   .v_noeud(list(
     age = .v_chaine(CONVENTIONS_AGE), instant_date = .v_chaine(INSTANTS_DATE),
     repartition_annee = .v_chaine(REPARTITIONS_ANNEE), fractionnement = .v_chaine(FRACTIONNEMENTS),
     decompte_jours = .v_chaine(DECOMPTES_JOURS),
     limite_age = .v_noeud(list(regle = .v_chaine(REGLES_LIMITE_AGE), age = .v_chaine(CONVENTIONS_LIMITE_AGE)))),
-    c("age", "instant_date", "repartition_annee", "fractionnement", "decompte_jours"))
+    c("age", "instant_date", "repartition_annee", "fractionnement", "decompte_jours", if (rente) "limite_age"))
+}
+
+# Contrôles croisés des postes de rente et des hypothèses (plan canonique `res` ; spécification
+# de B4, § B.2) : une ligne de donnees$hypotheses déclarée pour un poste de la méthode
+# termes_echus_non_payes est refusée (plan_invalide ; les deux postes lisent un seul échéancier,
+# sous les hypothèses de rentes_en_service ou de `tous`, QB12) ; sous une hypothèse D03a `regle`
+# de comptes_sociaux déclarée pour un poste vap_rente ou pour `tous`, le paramètre
+# ecart_age_conjoint de chaque poste vap_rente du périmètre est exigé (plan_incomplet).
+.v_rentes_hypotheses <- function(res, catalogue, methodes) {
+  hy <- res$donnees$hypotheses
+  echus <- unique(unlist(lapply(catalogue$garanties$code_garantie, function(g) .postes_methode(catalogue, g, .METHODE_ECHUS))))
+  for (h in hy) {
+    if (h$poste %in% echus) {
+      .refus_invalide("donnees$hypotheses", paste0(h$motif, " (", h$referentiel, ", ", h$poste, ") : hypoth\u00e8se d\u00e9clar\u00e9e ",
+                                                   "pour un poste de la m\u00e9thode ", .METHODE_ECHUS, " ; les postes de rente ",
+                                                   "lisent les hypoth\u00e8ses de leur poste ", .METHODE_RENTE, " ou de tous (QB12)"))
+    }
+  }
+  rentes <- intersect(.garanties_rente_plan(methodes), res$perimetre$garanties)
+  for (g in rentes) {
+    for (p in .postes_methode(catalogue, g, .METHODE_RENTE)) {
+      d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
+                           identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
+      if (d03a && is.null(res$postes[[g]][[p]]$parametres$ecart_age_conjoint)) {
+        .refus_incomplet(paste0("postes$", g, "$", p, "$parametres$ecart_age_conjoint"))
+      }
+    }
+  }
+  invisible(NULL)
 }
 
 # Sous-schéma `donnees` (ADR 0010, point 17), validé par la fonction de `donnees` qui le lit

@@ -19,9 +19,6 @@
 .MOIS_PAS <- c(an = 12L, mois = 1L)
 # Natures de cotisation retenues par prorata_cotisation (signées ; spécification de B2, § 5.5).
 .NATURES_PRORATA <- c("emission", "annulation", "regularisation")
-# Comparaison de tarif_vie (taux retenu > taux du tarif), à 1e-12 près (même seuil que les
-# indicateurs de `tables`, approximation numérique).
-.TOLERANCE_TARIF_VIE <- 1e-12
 .TAUX_DU_TARIF <- "taux_tarif"
 
 # --- Sélections communes aux deux champs -------------------------------------------
@@ -995,7 +992,7 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
     type_organisme <- valeurs_vue(vue, "extraction", "type_organisme")
     tarif_vie <- data.frame(regle = "tarif_vie", poste = poste, garantie = garantie, valeur_regle = ct$taux_tarif,
                             valeur_retenue = ct$taux_retenu,
-                            depassement = ct$taux_retenu > ct$taux_tarif + .TOLERANCE_TARIF_VIE,
+                            depassement = ct$taux_retenu > ct$taux_tarif + TOLERANCE_TARIF_VIE,
                             detail = paste0("id_contrat=", ct$id_contrat, ifelse(ct$hypothese_d03h, ";hypothese_D03h", "")),
                             stringsAsFactors = FALSE)
     st <- plan$tables$serie_tme

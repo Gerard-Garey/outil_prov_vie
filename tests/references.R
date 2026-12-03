@@ -6,6 +6,7 @@
 # CI seule (workflow de régénération), commitées par la session principale après visa.
 
 source(file.path(racine, "tests", "b2_bases.R"))
+source(file.path(racine, "tests", "b4_bases.R"))
 
 # --- Couples de référence (ADR 0011, point 11 ; M257, M258) ---------------------------------
 
@@ -14,18 +15,24 @@ source(file.path(racine, "tests", "b2_bases.R"))
 # [ATTENDU] par la batterie, ADR 0011, point 25, M259 ; `produit` : référence commitée sous
 # tests/reference/), issue. Le chemin du couple sous tests/reference/ est
 # <donnees>/<plan>/<arrete>.
+# Couples R1 à R3 des rentes (spécification de B4, § A.19 ; M1014 amendé par QA9 (a), M1033 ;
+# #281) : déclarés `a_produire` au rang 4b, produits par la régénération du rang 4c.
 COUPLES_REFERENCE <- data.frame(
-  couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2"),
+  couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
-              "v1-modeste-06", "v1-modeste-06"),
-  plan = c(rep("recommandees", 6L), "alternatives", "alternatives", "recommandees", "recommandees"),
+              "v1-modeste-06", "v1-modeste-06", "v1-modeste-08", "v1-modeste-08", "construite-rentes-01"),
+  plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 5L)),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
-             "2025-01-01", "2025-12-31", "2024-12-31"),
-  etat = rep("produit", 10L),
-  issue = rep("#67", 10L),
+             "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31"),
+  etat = c(rep("produit", 10L), rep("a_produire", 3L)),
+  issue = c(rep("#67", 10L), rep("#281", 3L)),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
-BASES_CONSTRUITES <- "construite-deces-02"
+# Les dix couples du capital décès (B2, B3b), seuls parcourus par les tests qui portent sur eux.
+COUPLES_DECES <- c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2")
+# Couples des rentes (spécification de B4, § A.19).
+COUPLES_RENTES <- c("R1", "R2", "R3")
+BASES_CONSTRUITES <- c("construite-deces-02", "construite-rentes-01")
 DOSSIER_REFERENCES <- file.path(racine, "tests", "reference")
 VERSION_REFERENCES <- 1L
 # Tolérance mixte (ADR 0011, point 8) : |x - r| <= EPS_REFERENCE x max(1, |r|) ; jugement
@@ -94,9 +101,33 @@ b2_plan_reference <- function(nom, arrete, tables) {
     if (alt) "cout_moyen_capital_reglement" else "cout_moyen_capital")
 }
 
-# Tables d'un couple, indexées par usage (forme des plans de référence).
+# Tables d'un couple, indexées par usage (forme des plans de référence) ; couples des rentes :
+# b4_tables_rentes() (tests/b4_bases.R).
 tables_reference <- function(donnees) {
+  if (donnees %in% c("construite-rentes-01", "v1-modeste-08")) return(b4_tables_rentes())
   if (donnees %in% BASES_CONSTRUITES) b2_tables() else b2_tables_v1_03()
+}
+
+# Déclarations des couples R1 et R2 (spécification de B4, § A.17 amendé par QB8, M1033 ; § B.18) :
+# celles de v1-modeste-08, D03b de comptes_sociaux remplacé par assure=M;autre=F;conjoint=F;enfant=F,
+# D06 et D07c de comptes_sociaux en `regle` (H), D07a déclaré `regle` en comptes_sociaux et en
+# signalement en solvabilite_2 ; D07b, détecté sur onze rentes d'éducation (induit par D07c, § A.25),
+# déclaré en signalement pour les deux référentiels (déclaration requise par le bilan, que la
+# spécification ne fixe pas : question au compte rendu du rang 4b) ; R2 : exclusion D12 de V2
+# (conserver, engagement), requise à 2024-12-31.
+declarations_rentes_jeu <- function(jeu, couple) {
+  d <- jeu$declarations$declarations
+  hy <- unname(d$hypotheses)
+  for (k in seq_along(hy)) {
+    if (hy[[k]]$referentiel != "comptes_sociaux") next
+    if (hy[[k]]$motif == "D03b") hy[[k]]$valeur <- "assure=M;autre=F;conjoint=F;enfant=F"
+    if (hy[[k]]$motif %in% c("D06", "D07c")) hy[[k]]$valeur <- "regle"
+  }
+  h <- function(m, r, v) list(motif = m, referentiel = r, poste = "tous", valeur = v)
+  d$hypotheses <- c(hy, list(h("D07a", "comptes_sociaux", "regle"), h("D07a", "solvabilite_2", "signalement"),
+                             h("D07b", "comptes_sociaux", "signalement"), h("D07b", "solvabilite_2", "signalement")))
+  if (couple == "R2") d$exclusions <- c(d$exclusions, EXCLUSION_D12_REFERENCE)
+  d
 }
 
 # Tables indexées par identifiant (argument `tables` de calculer_provisions(), ADR 0010, point 5).
@@ -126,9 +157,16 @@ entrees_couple <- function(i) {
   nom_plan <- COUPLES_REFERENCE$plan[i]
   arrete <- as.Date(COUPLES_REFERENCE$arrete[i])
   tables <- tables_reference(donnees)
-  if (donnees %in% BASES_CONSTRUITES) {
+  if (donnees == "construite-rentes-01") {
+    base <- b4_base_construite_rentes_01()
+    plan <- b4_plan_rentes(arrete, tables, b4_declarations_rentes(), "tous")
+  } else if (donnees %in% BASES_CONSTRUITES) {
     base <- switch(donnees, "construite-deces-02" = b2_base_construite_deces_02())
     plan <- b2_plan_reference(nom_plan, arrete, tables)
+  } else if (COUPLES_REFERENCE$couple[i] %in% COUPLES_RENTES) {
+    jeu <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", donnees))
+    base <- jeu$base
+    plan <- b4_plan_rentes(arrete, tables, declarations_rentes_jeu(jeu, COUPLES_REFERENCE$couple[i]), "aucun")
   } else {
     stopifnot(nom_plan == "recommandees")
     jeu <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", donnees))

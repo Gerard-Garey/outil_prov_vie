@@ -316,6 +316,7 @@ for (k in seq_len(nrow(couverture))) {
     verifier(nom_k, nzchar(couverture$couples[k]))
   }
 }
-verifier("couverture : les dix méthodes du capital décès (M258 ; trois méthodes des composantes des tardifs, #259)", nrow(couverture) == 10L)
+verifier("couverture : les dix méthodes du capital décès (M258 ; trois méthodes des composantes des tardifs, #259) et les deux méthodes de la rente de conjoint (vap_rente, termes_echus_non_payes ; couples R1 à R3, #281)",
+         nrow(couverture) == 12L)
 
 bilan()
