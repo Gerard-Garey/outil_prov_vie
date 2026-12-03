@@ -8,9 +8,9 @@
 >
 > *Les parties A et B de ce document ne se confondent pas avec celles de la spécification de B3 : un renvoi s'écrit « spécification de B4, § A.n ».*
 >
-> *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25 ; annotations du rang 4a : § B.21 ; du rang 4b : § B.22 ; du rang 5a : § B.23.*
+> *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25 ; annotations du rang 4a : § B.21 ; du rang 4b : § B.22 ; du rang 5a : § B.23 ; de la revue finale : § B.24.*
 >
-> *Version `1.1.4` (parties A et B ; voir l'historique).*
+> *Version `1.1.5` (parties A et B ; voir l'historique).*
 
 ## A. Partie A : préalables (#107, #279, #280 ; visa 0d-1)
 
@@ -1186,6 +1186,12 @@ Rendus par `actuary-approfondi` au rang 5a (#282), après l'audit léger, la rep
 - **§ B.17, limites ajoutées.** (i) Q1 (a) : un arrérage réellement impayé avant `debut_historique` n'est pas détecté. (ii) M2 (a) : une situation manquante donne un service jusqu'à `age_limite`, point non prudent en comptes sociaux pour un enfant en études non renseigné ; sur la variante de R3 « ME2 sans situation », DE1 vaut 85 486,3183284045 au lieu de 153 526,5377568868 (−68 040,2194284823) ; aucune situation manquante dans `v1-modeste-08` (87 lignes de famille des rentes d'éducation). (iii) Le mois p_m = A + 1, de probabilité 1, n'est contrôlé qu'après le noyau. (iv) `mortalite_handicape` n'est exercée que par R3 (RE4) : aucun bénéficiaire handicapé dans `v1-modeste-08`. (v) L'arrêt sur `age_limite_etudes` ambigu ou exclu survient même quand F1 et F2 tombent avant le début de la tranche.
 - **§ B.20, QB14.** Remplacée par M2 (a) du mainteneur (03/12/2026) : situation manquante lue `autre`, aucun arrêt de ce chef. La prémisse de QB14 (« comme D07c, `non_defini` ») était inexacte : le `non_defini` de D07c vise un paramètre absent ou ambigu, jamais une situation manquante.
 
+### B.24 Annotation de la revue finale (3 décembre 2026)
+
+Rendue par `actuary` sur la question Q1 de la revue finale complète d'`audit` (constat C1) ; **option (a) visée par le mainteneur le 03/12/2026** (numéro M consigné par `architect`, à partir de M1091). Aucune provision totale ni aucun verdict ne change.
+
+- **§ B.9, D03a `regle` (borne).** Une naissance imputée postérieure à la date de survenance du sinistre de la rente est tenue pour inconnue, comme une date rejetée par D02a (dictionnaire, § 9) : arrêt `famille_non_determinee` de la rente (plus petit dossier au poste, § B.10). La comparaison est stricte : une naissance imputée égale à la survenance est admise. Le cas d'une naissance imputée postérieure à l'arrêté, qui faisait sortir une erreur R brute, est couvert d'office (arrêté ≥ survenance). Aucun couple de référence touché : les naissances imputées sont antérieures à la survenance (R3, RC5 ; `v1-modeste-08`, AT033 et AT050, écart de 3 ans).
+
 ## Historique
 
 | Version | Date | Objet |
@@ -1196,3 +1202,4 @@ Rendus par `actuary-approfondi` au rang 5a (#282), après l'audit léger, la rep
 | `1.1.2` | 02/12/2026 | § B.22 : amendements et annotations du rang 4b (`actuary-approfondi` ; visa du mainteneur accordé a priori, à valider a posteriori ; M1072 à M1082). |
 | `1.1.3` | 03/12/2026 | § B.23 : amendements et annotations du rang 5a (#282 ; Q1 (a) et M2 (a) du mainteneur ; validation d'`actuary-approfondi` ; provisions totales `rente_education` sous visa du mainteneur, M1085). |
 | `1.1.4` | 03/12/2026 | § A.6 : annotation (a) de fin de branche (génération dont le premier âge est celui de l'axe : point sous cet âge hors des axes ; validée par `actuary-approfondi`) ; en-tête de version corrigé (il portait encore `1.1.2`). |
+| `1.1.5` | 03/12/2026 | § B.24 : annotation de la revue finale (borne de l'imputation D03a `regle` ; option (a) d'`actuary` visée par le mainteneur ; aucun résultat changé). |
