@@ -1,7 +1,7 @@
 provie-liste 1
 plan/version_plan	integer	1
 plan/arrete	date	2025-12-31
-plan/perimetre/garanties	character	rente_conjoint
+plan/perimetre/garanties	character	rente_conjoint	rente_education
 plan/perimetre/referentiels	character	comptes_sociaux
 plan/perimetre/segmentations	liste
 plan/tables/mortalite_conjoint_cs/F/identifiant	character	rentes_fictive_b4_f
@@ -12,6 +12,14 @@ plan/tables/mortalite_conjoint_cs/M/identifiant	character	rentes_fictive_b4_m
 plan/tables/mortalite_conjoint_cs/M/empreinte	character	e405a305fda04edf72e3c8467d2d87d5
 plan/tables/mortalite_conjoint_cs/M/statut	character	fictive
 plan/tables/mortalite_conjoint_cs/M/hors_axes	character	refus
+plan/tables/mortalite_handicape/F/identifiant	character	rentes_fictive_b4_f
+plan/tables/mortalite_handicape/F/empreinte	character	d7406477d43cd6ad391f8a4b7a649e2b
+plan/tables/mortalite_handicape/F/statut	character	fictive
+plan/tables/mortalite_handicape/F/hors_axes	character	refus
+plan/tables/mortalite_handicape/M/identifiant	character	rentes_fictive_b4_m
+plan/tables/mortalite_handicape/M/empreinte	character	e405a305fda04edf72e3c8467d2d87d5
+plan/tables/mortalite_handicape/M/statut	character	fictive
+plan/tables/mortalite_handicape/M/hors_axes	character	refus
 plan/tables/remariage	character	aucun
 plan/tables/serie_tme/identifiant	character	tme_fictive_b4
 plan/tables/serie_tme/empreinte	character	09918db9ef59ad2dbf86df4d32e73298
@@ -19,11 +27,17 @@ plan/tables/serie_tme/statut	character	fictive
 plan/tables/serie_tme/hors_axes	character	refus
 plan/tables/serie_tme/decalage_publication_mois	integer	1
 plan/taux/rente_conjoint/rentes_en_service/comptes_sociaux	character	taux_tarif
+plan/taux/rente_education/rentes_en_service/comptes_sociaux	character	taux_tarif
 plan/frais/rente_conjoint/arrerages_echus/comptes_sociaux/taux_chargement_psap	double	0.01
 plan/frais/rente_conjoint/rentes_en_service/comptes_sociaux/taux_chargement_gestion	double	0.029999999999999999
+plan/frais/rente_education/arrerages_echus/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/rente_education/rentes_en_service/comptes_sociaux/taux_chargement_gestion	double	0.029999999999999999
 plan/revalorisation/rentes/rente_conjoint/regle	character	palier_1er_janvier
 plan/revalorisation/rentes/rente_conjoint/contrat_en_cours/taux_futur	double	0.01
 plan/revalorisation/rentes/rente_conjoint/contrat_resilie/taux_futur	double	0
+plan/revalorisation/rentes/rente_education/regle	character	palier_1er_janvier
+plan/revalorisation/rentes/rente_education/contrat_en_cours/taux_futur	double	0.01
+plan/revalorisation/rentes/rente_education/contrat_resilie/taux_futur	double	0
 plan/conventions/age	character	revolu
 plan/conventions/instant_date	character	fin_journee
 plan/conventions/repartition_annee	character	uniforme
@@ -37,6 +51,13 @@ plan/postes/rente_conjoint/rentes_en_service/methode	character	vap_rente
 plan/postes/rente_conjoint/rentes_en_service/parametres/origine_survie	character	arrete
 plan/postes/rente_conjoint/rentes_en_service/parametres/rente_suspendue	character	reprise_certaine
 plan/postes/rente_conjoint/rentes_en_service/parametres/ecart_age_conjoint	integer	3
+plan/postes/rente_education/arrerages_echus/methode	character	termes_echus_non_payes
+plan/postes/rente_education/arrerages_echus/parametres	liste
+plan/postes/rente_education/rentes_en_service/methode	character	vap_rente
+plan/postes/rente_education/rentes_en_service/parametres/origine_survie	character	arrete
+plan/postes/rente_education/rentes_en_service/parametres/rente_suspendue	character	reprise_certaine
+plan/postes/rente_education/rentes_en_service/parametres/ecart_age_conjoint	integer	3
+plan/postes/rente_education/rentes_en_service/parametres/poursuite_etudes	character	certaine
 plan/donnees/hypotheses/1/motif	character	D03a
 plan/donnees/hypotheses/1/referentiel	character	comptes_sociaux
 plan/donnees/hypotheses/1/poste	character	tous
@@ -112,22 +133,22 @@ plan/restitution/echeanciers	character	aucun
 plan/restitution/triangles	character	aucun
 plan/liens	liste
 plan/graine	integer	1
-parametres_retenus/postes/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint
-parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux
-parametres_retenus/postes/poste	character	rentes_en_service	arrerages_echus	total
-parametres_retenus/postes/famille	character	engagement	engagement	\N
-parametres_retenus/postes/methode	character	vap_rente	termes_echus_non_payes	\N
-parametres_retenus/postes/statut_methode	character	recommandee	recommandee	\N
-parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n
-parametres_retenus/postes/usages_tables	character	rentes_fictive_b4_f;rentes_fictive_b4_m;tme_fictive_b4	rentes_fictive_b4_f;rentes_fictive_b4_m	
-parametres_retenus/tables/usage	character	mortalite_conjoint_cs/F	mortalite_conjoint_cs/M	remariage	serie_tme
-parametres_retenus/tables/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint
-parametres_retenus/tables/identifiant	character	rentes_fictive_b4_f	rentes_fictive_b4_m	aucun	tme_fictive_b4
-parametres_retenus/tables/statut	character	fictive	fictive	\N	fictive
-parametres_retenus/tables/format_natif	character	lx_generation	lx_generation	\N	serie_tme_mensuelle
-parametres_retenus/tables/provenance	character	table fictive, sans source (tests B4)	table fictive, sans source (tests B4)	\N	série fictive, sans source (tests B4)
-parametres_retenus/tables/conversion	character	convertir_lx_qx_generation	convertir_lx_qx_generation	\N	convertir_pourcent
-parametres_retenus/tables/empreinte	character	d7406477d43cd6ad391f8a4b7a649e2b	e405a305fda04edf72e3c8467d2d87d5	\N	09918db9ef59ad2dbf86df4d32e73298
+parametres_retenus/postes/garantie	character	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_conjoint	rente_education
+parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+parametres_retenus/postes/poste	character	rentes_en_service	arrerages_echus	rentes_en_service	arrerages_echus	total	total
+parametres_retenus/postes/famille	character	engagement	engagement	engagement	engagement	\N	\N
+parametres_retenus/postes/methode	character	vap_rente	termes_echus_non_payes	vap_rente	termes_echus_non_payes	\N	\N
+parametres_retenus/postes/statut_methode	character	recommandee	recommandee	recommandee	recommandee	\N	\N
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\ndeclaration/parametres/poursuite_etudes\tcharacter\tcertaine\nidentifiant_arret\tcharacter\tDR0010\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tcharacter\tDR0010\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n
+parametres_retenus/postes/usages_tables	character	rentes_fictive_b4_f;rentes_fictive_b4_m;tme_fictive_b4	rentes_fictive_b4_f;rentes_fictive_b4_m	rentes_fictive_b4_f;rentes_fictive_b4_m;tme_fictive_b4	rentes_fictive_b4_f;rentes_fictive_b4_m		
+parametres_retenus/tables/usage	character	mortalite_conjoint_cs/F	mortalite_conjoint_cs/M	mortalite_handicape/F	mortalite_handicape/M	remariage	serie_tme	serie_tme
+parametres_retenus/tables/garantie	character	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_conjoint	rente_conjoint	rente_education
+parametres_retenus/tables/identifiant	character	rentes_fictive_b4_f	rentes_fictive_b4_m	rentes_fictive_b4_f	rentes_fictive_b4_m	aucun	tme_fictive_b4	tme_fictive_b4
+parametres_retenus/tables/statut	character	fictive	fictive	fictive	fictive	\N	fictive	fictive
+parametres_retenus/tables/format_natif	character	lx_generation	lx_generation	lx_generation	lx_generation	\N	serie_tme_mensuelle	serie_tme_mensuelle
+parametres_retenus/tables/provenance	character	table fictive, sans source (tests B4)	table fictive, sans source (tests B4)	table fictive, sans source (tests B4)	table fictive, sans source (tests B4)	\N	série fictive, sans source (tests B4)	série fictive, sans source (tests B4)
+parametres_retenus/tables/conversion	character	convertir_lx_qx_generation	convertir_lx_qx_generation	convertir_lx_qx_generation	convertir_lx_qx_generation	\N	convertir_pourcent	convertir_pourcent
+parametres_retenus/tables/empreinte	character	d7406477d43cd6ad391f8a4b7a649e2b	e405a305fda04edf72e3c8467d2d87d5	d7406477d43cd6ad391f8a4b7a649e2b	e405a305fda04edf72e3c8467d2d87d5	\N	09918db9ef59ad2dbf86df4d32e73298	09918db9ef59ad2dbf86df4d32e73298
 parametres_retenus/hypotheses_defaut/motif	character	D03a	D03a	D03b	D03b	D03h	D03h	D06	D07c
 parametres_retenus/hypotheses_defaut/referentiel	character	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2	comptes_sociaux	comptes_sociaux
 parametres_retenus/hypotheses_defaut/poste	character	tous	tous	tous	tous	tous	tous	tous	tous
@@ -164,8 +185,8 @@ empreintes/fichiers	null
 empreintes/tables/rentes_fictive_b4_f	character	d7406477d43cd6ad391f8a4b7a649e2b
 empreintes/tables/rentes_fictive_b4_m	character	e405a305fda04edf72e3c8467d2d87d5
 empreintes/tables/tme_fictive_b4	character	09918db9ef59ad2dbf86df4d32e73298
-empreintes/resultat	character	d543e2fdcb43ae52329b6f968cfb762a
-empreintes/code	character	c9ed6f1545b1821baced48ee31f18fc6
+empreintes/resultat	character	a15d908c5974779e2d16ce70883ebe9f
+empreintes/code	character	f9095e868e359a8afe3dd8dd77fc82b0
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
 versions/provie	character	0.24.0
@@ -174,7 +195,7 @@ versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)
 plateforme/plateforme	character	x86_64-pc-linux-gnu
 plateforme/systeme	character	Linux
-plateforme/version_systeme	character	7.0.0-1018-aws
+plateforme/version_systeme	character	7.0.0-1020-azure
 plateforme/machine	character	x86_64
 plateforme/boutisme	character	little
 plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3

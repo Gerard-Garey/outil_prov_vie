@@ -1,19 +1,19 @@
 provie-liste 1
-provisions/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint
-provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux
-provisions/poste	character	arrerages_echus	rentes_en_service	total
-provisions/famille	character	engagement	engagement	\N
-provisions/provision	character	psap_vie	provision_mathematique_vie	\N
-provisions/segmentation	character	ensemble	ensemble	ensemble
-provisions/segment	character	ensemble	ensemble	ensemble
-provisions/niveau	character	calcul	calcul	agregat
-provisions/montant	double	77089.113549999995	9868328.2348468658	9945417.3483968657
-provisions/nombre_dossiers	integer	36	45	45
-provisions/methode	character	termes_echus_non_payes	vap_rente	\N
-provisions/statut_methode	character	recommandee	recommandee	\N
-provisions/statut_resultat	character	jugement_expert	jugement_expert	jugement_expert
-provisions/statut_calcul	character	calcule	calcule	calcule
-provisions/motif_arret	character	\N	\N	\N
+provisions/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	arrerages_echus	rentes_en_service	total	arrerages_echus	rentes_en_service	total
+provisions/famille	character	engagement	engagement	\N	engagement	engagement	\N
+provisions/provision	character	psap_vie	provision_mathematique_vie	\N	psap_vie	provision_mathematique_vie	\N
+provisions/segmentation	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+provisions/segment	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+provisions/niveau	character	calcul	calcul	agregat	calcul	calcul	agregat
+provisions/montant	double	77089.113549999995	9868328.2348468658	9945417.3483968657	NA	NA	NA
+provisions/nombre_dossiers	integer	36	45	45	NA	NA	NA
+provisions/methode	character	termes_echus_non_payes	vap_rente	\N	termes_echus_non_payes	vap_rente	\N
+provisions/statut_methode	character	recommandee	recommandee	\N	recommandee	recommandee	\N
+provisions/statut_resultat	character	jugement_expert	jugement_expert	jugement_expert	\N	\N	\N
+provisions/statut_calcul	character	calcule	calcule	calcule	arrete	arrete	arrete
+provisions/motif_arret	character	\N	\N	\N	famille_non_determinee	famille_non_determinee	poste_arrete:arrerages_echus;rentes_en_service
 dossiers/id_dossier	character	DR0001	DR0002	DR0003	DR0004	DR0006	DR0008	DR0011	DR0012	DR0016	DR0017	DR0020	DR0023	DR0025	DR0029	DR0031	DR0033	DR0034	DR0036	DR0039	DR0045	DR0055	DR0058	DR0060	DR0062	DR0064	DR0067	DR0070	DR0072	DR0074	DR0078	DR0085	DR0086	DR0089	DR0093	DR0103	DR0104	DR0001	DR0002	DR0003	DR0004	DR0006	DR0008	DR0011	DR0012	DR0016	DR0017	DR0018	DR0020	DR0023	DR0025	DR0029	DR0031	DR0033	DR0034	DR0036	DR0039	DR0045	DR0052	DR0053	DR0055	DR0058	DR0060	DR0062	DR0064	DR0066	DR0067	DR0070	DR0072	DR0074	DR0076	DR0078	DR0082	DR0085	DR0086	DR0089	DR0093	DR0096	DR0098	DR0101	DR0103	DR0104
 dossiers/id_sinistre	character	SI0188	SI0157	SI0050	SI0075	SI0138	SI0082	SI0171	SI0009	SI0064	SI0204	SI0048	ST008	ST014	ST013	ST002	ST027	ST057	ST010	ST023	ST004	ST055	ST068	ST059	ST042	ST052	ST044	ST065	ST015	ST064	ST051	ST007	ST012	ST032	ST024	ST048	ST062	SI0188	SI0157	SI0050	SI0075	SI0138	SI0082	SI0171	SI0009	SI0064	SI0204	SI0094	SI0048	ST008	ST014	ST013	ST002	ST027	ST057	ST010	ST023	ST004	ST061	ST047	ST055	ST068	ST059	ST042	ST052	ST020	ST044	ST065	ST015	ST064	ST028	ST051	ST006	ST007	ST012	ST032	ST024	ST056	ST069	ST040	ST048	ST062
 dossiers/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint

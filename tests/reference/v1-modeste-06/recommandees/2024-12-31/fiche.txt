@@ -149,7 +149,7 @@ empreintes/fichiers	null
 empreintes/tables/mortalite_fictive_v1_03	character	4eb68f9af5835cad25255f14232f5df0
 empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
 empreintes/resultat	character	038a686bd57a4afeb58dd0dce645e22e
-empreintes/code	character	c9ed6f1545b1821baced48ee31f18fc6
+empreintes/code	character	f9095e868e359a8afe3dd8dd77fc82b0
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
 versions/provie	character	0.24.0
@@ -158,7 +158,7 @@ versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)
 plateforme/plateforme	character	x86_64-pc-linux-gnu
 plateforme/systeme	character	Linux
-plateforme/version_systeme	character	7.0.0-1018-aws
+plateforme/version_systeme	character	7.0.0-1020-azure
 plateforme/machine	character	x86_64
 plateforme/boutisme	character	little
 plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3
