@@ -2,3 +2,4 @@ depuis,vers,usage,pas,axes,decomposition
 actif,deces,mortalite_tarif,an,age,"sans table incidence_iad : invalidité absolue et définitive comprise dans la mortalité (jugement d'expert déclaré, recensement § 3.3)"
 conjoint_survivant,conjoint_decede,mortalite_conjoint_cs,an,generation,
 conjoint_survivant,conjoint_remarie,remariage,an,age_anciennete,lue seulement si non_remariage ; absence déclarée seule en B4 (M1024)
+enfant_handicape,enfant_decede,mortalite_handicape,an,age,

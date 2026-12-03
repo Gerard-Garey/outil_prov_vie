@@ -203,34 +203,43 @@ b4_tables_rentes <- function() {
 }
 
 # Plan `recommandees` des couples de rentes (spécification de B4, § B.14 pour R3 ; mêmes valeurs
-# pour R1 et R2, § A.19) : périmètre `rente_conjoint` (rang 4b ; `rente_education` au rang 5a),
-# comptes sociaux ; mortalite_conjoint_cs par sexe (rentes_fictive_b4_f, rentes_fictive_b4_m,
-# `refus`), remariage déclaré absent (`aucun`, M1024), serie_tme = tme_fictive_b4 (`refus`,
-# décalage 1) ; taux `taux_tarif` ; frais de gestion 0,03, chargement des termes échus 0,01 ;
-# revalorisation `palier_1er_janvier`, 0,01 en cours, 0 résilié ; conventions `revolu`,
-# `fin_journee`, `uniforme`, `echeances_exactes`, `exact_exact`, limite d'âge (atteinte, revolu) ;
-# poste rentes_en_service : origine `arrete`, `reprise_certaine`, ecart_age_conjoint 3 ; poste
+# pour R1 et R2, § A.19) : périmètre `garanties` (par défaut `rente_conjoint`, rang 4b, et
+# `rente_education`, rang 5a, #282), comptes sociaux ; mortalite_conjoint_cs et mortalite_handicape
+# par sexe (rentes_fictive_b4_f, rentes_fictive_b4_m, `refus`), remariage déclaré absent (`aucun`,
+# M1024), serie_tme = tme_fictive_b4 (`refus`, décalage 1) ; taux `taux_tarif` ; frais de gestion
+# 0,03, chargement des termes échus 0,01 ; revalorisation `palier_1er_janvier`, 0,01 en cours, 0
+# résilié ; conventions `revolu`, `fin_journee`, `uniforme`, `echeances_exactes`, `exact_exact`,
+# limite d'âge (atteinte, revolu) ; poste rentes_en_service : origine `arrete`, `reprise_certaine`,
+# ecart_age_conjoint 3 (exigé sous D03a `regle` pour tout poste vap_rente, § B.22, M1078 ; sans
+# effet pour un enfant), plus poursuite_etudes `certaine` pour `rente_education` ; poste
 # arrerages_echus : termes_echus_non_payes. `donnees` : sous-schéma donnees du plan ;
-# `echeanciers` : restitution des échéanciers.
-b4_plan_rentes <- function(arrete, tables, donnees, echeanciers) {
+# `echeanciers` : restitution des échéanciers. Une garantie hors de `garanties` n'a aucune
+# section.
+b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("rente_conjoint", "rente_education")) {
   entree <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
+  par_sexe <- list(F = entree(tables$mortalite_conjoint_cs_f), M = entree(tables$mortalite_conjoint_cs_m))
+  par_garantie <- function(x) x[intersect(names(x), garanties)]
+  parametres <- list(origine_survie = "arrete", rente_suspendue = "reprise_certaine", ecart_age_conjoint = 3L)
+  postes <- function(etudes) {
+    list(rentes_en_service = list(methode = "vap_rente", parametres = c(parametres, if (etudes) list(poursuite_etudes = "certaine"))),
+         arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list()))
+  }
+  frais <- list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.03)),
+                arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))
+  revalorisation <- list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = 0.01), contrat_resilie = list(taux_futur = 0))
+  taux <- list(rentes_en_service = list(comptes_sociaux = "taux_tarif"))
   list(version_plan = 1L, arrete = arrete,
-       perimetre = list(garanties = "rente_conjoint", referentiels = "comptes_sociaux", segmentations = list()),
-       tables = list(mortalite_conjoint_cs = list(F = entree(tables$mortalite_conjoint_cs_f), M = entree(tables$mortalite_conjoint_cs_m)),
-                     remariage = "aucun",
-                     serie_tme = c(entree(tables$serie_tme), list(decalage_publication_mois = 1L))),
-       taux = list(rente_conjoint = list(rentes_en_service = list(comptes_sociaux = "taux_tarif"))),
-       frais = list(rente_conjoint = list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.03)),
-                                          arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
-       revalorisation = list(rentes = list(rente_conjoint = list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = 0.01),
-                                                                 contrat_resilie = list(taux_futur = 0)))),
+       perimetre = list(garanties = garanties, referentiels = "comptes_sociaux", segmentations = list()),
+       tables = c(if ("rente_conjoint" %in% garanties) list(mortalite_conjoint_cs = par_sexe, remariage = "aucun"),
+                  if ("rente_education" %in% garanties) list(mortalite_handicape = par_sexe),
+                  list(serie_tme = c(entree(tables$serie_tme), list(decalage_publication_mois = 1L)))),
+       taux = par_garantie(list(rente_conjoint = taux, rente_education = taux)),
+       frais = par_garantie(list(rente_conjoint = frais, rente_education = frais)),
+       revalorisation = list(rentes = par_garantie(list(rente_conjoint = revalorisation, rente_education = revalorisation))),
        conventions = list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme",
                           fractionnement = "echeances_exactes", decompte_jours = "exact_exact",
                           limite_age = list(regle = "atteinte", age = "revolu")),
-       postes = list(rente_conjoint = list(
-         rentes_en_service = list(methode = "vap_rente", parametres = list(origine_survie = "arrete", rente_suspendue = "reprise_certaine",
-                                                                           ecart_age_conjoint = 3L)),
-         arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list()))),
+       postes = par_garantie(list(rente_conjoint = postes(FALSE), rente_education = postes(TRUE))),
        donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = "aucun"), liens = list(), graine = 1L)
 }
 

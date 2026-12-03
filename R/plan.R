@@ -65,6 +65,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .METHODE_ECHUS <- "termes_echus_non_payes"
 .ORIGINES_SURVIE <- "arrete"
 .RENTES_SUSPENDUES <- "reprise_certaine"
+# Poursuite d'études (spécification de B4, § B.2) : `certaine` seule en B4 (`loi` en B7), exigée
+# pour tout poste vap_rente d'une garantie dont le flux rente_periodique lit le paramètre
+# PARAMETRE_ETUDES de `donnees` (flux.csv ; exigence tirée du catalogue, sans nom de garantie).
+.POURSUITES_ETUDES <- "certaine"
 .REGLES_REVALORISATION_RENTES <- "palier_1er_janvier"
 .ABSENCE_LOI <- "aucun"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
@@ -421,10 +425,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   cle <- paste(garantie, poste, champ, sep = "/")
   # postes de rente (spécification de B4, § B.2) : schéma tiré de la méthode, sans nom de
   # garantie (ADR 0014, point 28) ; ecart_age_conjoint admis ici, exigé par
-  # .v_rentes_hypotheses() sous une hypothèse D03a `regle`
+  # .v_rentes_hypotheses() sous une hypothèse D03a `regle` ; poursuite_etudes admis ici, exigé par
+  # .v_rentes_hypotheses() selon le catalogue
   if (identical(methode, .METHODE_RENTE)) {
     return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), rente_suspendue = .v_chaine(.RENTES_SUSPENDUES),
-                         ecart_age_conjoint = .v_entier(-30L, 30L)),
+                         ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES)),
                     c("origine_survie", "rente_suspendue")))
   }
   if (identical(methode, .METHODE_ECHUS)) return(.v_vide("termes_echus_non_payes ne prend aucun param\u00e8tre"))
@@ -757,7 +762,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # termes_echus_non_payes est refusée (plan_invalide ; les deux postes lisent un seul échéancier,
 # sous les hypothèses de rentes_en_service ou de `tous`, QB12) ; sous une hypothèse D03a `regle`
 # de comptes_sociaux déclarée pour un poste vap_rente ou pour `tous`, le paramètre
-# ecart_age_conjoint de chaque poste vap_rente du périmètre est exigé (plan_incomplet).
+# ecart_age_conjoint de chaque poste vap_rente du périmètre est exigé (plan_incomplet) ; le
+# paramètre poursuite_etudes d'un poste vap_rente est exigé (plan_incomplet) si le flux
+# rente_periodique de sa garantie lit PARAMETRE_ETUDES (spécification de B4, § B.2).
 .v_rentes_hypotheses <- function(res, catalogue, methodes) {
   hy <- res$donnees$hypotheses
   echus <- unique(unlist(lapply(catalogue$garanties$code_garantie, function(g) .postes_methode(catalogue, g, .METHODE_ECHUS))))
@@ -775,6 +782,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                            identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
       if (d03a && is.null(res$postes[[g]][[p]]$parametres$ecart_age_conjoint)) {
         .refus_incomplet(paste0("postes$", g, "$", p, "$parametres$ecart_age_conjoint"))
+      }
+      fl <- catalogue$flux[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique", , drop = FALSE]
+      etudes <- any(unlist(lapply(fl$parametres, eclater_champ), use.names = FALSE) == PARAMETRE_ETUDES)
+      if (etudes && is.null(res$postes[[g]][[p]]$parametres$poursuite_etudes)) {
+        .refus_incomplet(paste0("postes$", g, "$", p, "$parametres$poursuite_etudes"))
       }
     }
   }

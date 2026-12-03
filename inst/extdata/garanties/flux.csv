@@ -5,3 +5,5 @@ deces,prime,prime_periodique,actif,prime_periodique;taux_cotisation;cotisation_f
 deces,frais,frais,actif,
 rente_conjoint,arrerage,rente_periodique,conjoint_survivant,taux_rente;age_terme
 rente_conjoint,frais,frais,conjoint_survivant,
+rente_education,arrerage,rente_periodique,enfant_a_charge;enfant_etudes;enfant_handicape,taux_rente;age_limite;age_limite_etudes
+rente_education,frais,frais,enfant_a_charge;enfant_etudes;enfant_handicape,

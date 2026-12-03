@@ -42,24 +42,27 @@ verifier_egal("fichiers du catalogue sous inst/extdata/garanties/ : exactement c
               sort(names(ns$COLONNES_CATALOGUE), method = "radix"))
 verifier("colonnes de chaque fichier : celles de COLONNES_CATALOGUE",
          all(vapply(seq_along(k), function(i) identical(names(k[[i]]), ns$COLONNES_CATALOGUE[[i]]), NA)))
-verifier_egal("B2 et B4 (rang 4b, #281) : garanties deces et rente_conjoint", k$garanties$code_garantie, c("deces", "rente_conjoint"))
-verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259) ; B4 : rentes_en_service et arrerages_echus de rente_conjoint (ADR 0014, point 22)",
+verifier_egal("B2 et B4 (rangs 4b et 5a, #281, #282) : garanties deces, rente_conjoint et rente_education", k$garanties$code_garantie,
+              c("deces", "rente_conjoint", "rente_education"))
+verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259) ; B4 : rentes_en_service et arrerages_echus de rente_conjoint puis de rente_education (ADR 0014, point 22)",
               k$postes$poste,
               c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs",
-                "rentes_en_service", "arrerages_echus"))
-verifier_egal("états lus : actif, deces, iad (B2) ; conjoint_survivant, conjoint_decede, conjoint_remarie (B4, § B.1)", k$etats$etat,
-              c("actif", "deces", "iad", "conjoint_survivant", "conjoint_decede", "conjoint_remarie"))
+                "rentes_en_service", "arrerages_echus", "rentes_en_service", "arrerages_echus"))
+verifier_egal("états lus : actif, deces, iad (B2) ; conjoint_survivant, conjoint_decede, conjoint_remarie, enfant_a_charge, enfant_etudes, enfant_handicape, enfant_fin_charge, enfant_decede (B4, § B.1)", k$etats$etat,
+              c("actif", "deces", "iad", "conjoint_survivant", "conjoint_decede", "conjoint_remarie", "enfant_a_charge", "enfant_etudes",
+                "enfant_handicape", "enfant_fin_charge", "enfant_decede"))
 verifier_egal("absorbant, absence_admise et meilleure_estimation lus en logical",
               list(k$etats$absorbant, k$usages_tables$absence_admise, k$postes$meilleure_estimation),
-              list(c(FALSE, TRUE, TRUE, FALSE, TRUE, TRUE), c(FALSE, FALSE, TRUE), c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE)))
+              list(c(FALSE, TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE), c(FALSE, FALSE, TRUE, FALSE),
+                   c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE)))
 verifier_egal("liens.csv : en-tête seul en B2", nrow(k$liens), 0L)
-verifier_egal("lectures.csv : 57, 58, 32 et 59 lignes pour P1, P2, P3 et tardifs (erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2) ; 67 pour chacun des deux postes de rente (spécification de B4, § B.1, plus contrats.nature_contrat, lecture déclarative de la segmentation nature_contrat, D4 (v), et famille.id_sinistre et famille.id_assure_membre, lues par rentes_a_date() pour D07 (a) : § B.22, M1077)",
+verifier_egal("lectures.csv : 57, 58, 32 et 59 lignes pour P1, P2, P3 et tardifs (erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2) ; 68 pour chacun des deux postes de rente de chaque garantie (spécification de B4, § B.1, identiques pour les deux postes et les deux garanties, plus contrats.nature_contrat, lecture déclarative de la segmentation nature_contrat, D4 (v), famille.id_sinistre et famille.id_assure_membre, lues par rentes_a_date() pour D07 (a) : § B.22, M1077, et extraction.debut_historique, premier mois non payé d'une rente sans paiement visible : Q1 (a), #282)",
               as.integer(table(factor(paste(k$lectures$code_garantie, k$lectures$poste),
-                                      levels = paste(k$postes$code_garantie, k$postes$poste)))), c(57L, 58L, 32L, 59L, 67L, 67L))
+                                      levels = paste(k$postes$code_garantie, k$postes$poste)))), c(57L, 58L, 32L, 59L, 68L, 68L, 68L, 68L))
 verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3 (et par la composante cout_moyen des tardifs)",
               lapply(k$postes$poste, function(po) sort(k$lectures$table[k$lectures$poste == po & k$lectures$colonne == "college"])),
               list(c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"), character(0),
-                   c("affiliations", "garanties_souscrites"), character(0), character(0)))
+                   c("affiliations", "garanties_souscrites"), character(0), character(0), character(0), character(0)))
 verifier("lectures.csv : P2 lit les colonnes de P1 et sinistres.canal_declaration",
          identical(setdiff(paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "capitaux_non_reclames"],
                            paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "sinistres_declares_non_regles"]),
@@ -103,7 +106,7 @@ verifier("#85 : types d'unité du catalogue embarqué = liste fermée .UNITES_PO
          setequal(unique(k$postes$unite), ns$.UNITES_POSTE))
 verifier_egal("C85-1 : unite lue après famille : dossiers pour P1 et P2, contrats pour P3",
               list(names(k$postes)[3:4], k$postes$unite),
-              list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances", "dossiers", "dossiers")))
+              list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances", "dossiers", "dossiers", "dossiers", "dossiers")))
 r_lignes <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
                                                   "deces,sinistres_declares_non_regles,engagement,lignes,"), d))
 r_vide <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
@@ -248,10 +251,10 @@ verifier_egal("methodes_poste() d'un poste combiné : préfixe = composante, pre
                               methode = c("chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement"),
                               stringsAsFactors = FALSE),
                    c("recommandee", "recommandee", "alternative")))
-verifier_egal("lectures.csv : colonne composante après poste ; vide pour les postes non combinés (147 lignes de deces, 134 des rentes)",
+verifier_egal("lectures.csv : colonne composante après poste ; vide pour les postes non combinés (147 lignes de deces, 136 de chaque garantie de rente)",
               list(names(k$lectures), sum(k$lectures$composante == "" & k$lectures$poste != "tardifs"),
                    any(k$lectures$composante != "" & k$lectures$poste != "tardifs")),
-              list(c("code_garantie", "poste", "composante", "table", "colonne"), 281L, FALSE))
+              list(c("code_garantie", "poste", "composante", "table", "colonne"), 419L, FALSE))
 lec_t <- k$lectures[k$lectures$poste == "tardifs", ]
 verifier("lectures de la composante nombre = LECTURES_TRIANGLE (égalité ensembliste, ADR 0013, point 21)",
          setequal(paste(lec_t$table, lec_t$colonne)[lec_t$composante == "nombre"],

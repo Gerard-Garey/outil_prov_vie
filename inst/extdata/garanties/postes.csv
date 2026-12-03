@@ -5,3 +5,5 @@ deces,provision_mathematique_temporaire_deces,risque_en_cours,contrats,,,provisi
 deces,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital;cout_moyen:cout_moyen_capital_reglement,
 rente_conjoint,rentes_en_service,engagement,dossiers,,,provision_mathematique_vie,TRUE,vap_rente,
 rente_conjoint,arrerages_echus,engagement,dossiers,,,psap_vie,TRUE,termes_echus_non_payes,
+rente_education,rentes_en_service,engagement,dossiers,,,provision_mathematique_vie,TRUE,vap_rente,
+rente_education,arrerages_echus,engagement,dossiers,,,psap_vie,TRUE,termes_echus_non_payes,

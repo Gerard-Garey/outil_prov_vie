@@ -365,6 +365,22 @@ valeurs_vue <- function(vue, table, colonne) {
   .valeurs_vue(vue$ctx, table, colonne)
 }
 
+# Dimensions du paramètre `parametre` de la garantie `garantie` (chaînes uniques) dans le
+# dictionnaire de la vue `vue` (colonne `dimension` de parametres.csv : colonnes de la table
+# parametres qui distinguent ses lignes, age_min et age_max d'un paramètre à paliers d'âge,
+# categorie_invalidite), ligne de la garantie, à défaut de `toutes`, comme la règle hors_domaine
+# de parametres.parametre ; character(0) si le paramètre n'a pas de dimension ou n'est pas décrit
+# pour la garantie. Sans point : lue par l'adaptateur des rentes en service de `engagement`
+# (paliers de taux_rente, spécification de B4, § B.3 et § B.6) ; non exportée.
+dimensions_parametre <- function(vue, garantie, parametre) {
+  if (!inherits(vue, "vue_provie")) stop("dimensions_parametre() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  par <- vue$ctx$dico$parametres
+  k <- which(par$code_garantie == garantie & par$parametre == parametre)
+  if (length(k) == 0L) k <- which(par$code_garantie == "toutes" & par$parametre == parametre)
+  if (length(k) == 0L) return(character(0))
+  eclater_champ(par$dimension[k[1L]])
+}
+
 # Clés des lignes placées sous une hypothèse de la vue (spécification de B2, § 5.8, source S2 ;
 # erratum v1.0.17, décision E17-1 du mainteneur, option (i) bornée) : valeur de la base de la
 # colonne `colonne` de la table `table` pour les lignes `lignes` (indices), visibles ou non à
@@ -7018,9 +7034,28 @@ table_refusee_vue <- function(vue, table) {
 # prolongation_handicap.
 .enfant_eteint <- function(ctx, la, m, gs, date, val) {
   l1 <- .parametre_garantie(ctx, "age_limite", gs)
-  l2 <- .parametre_garantie(ctx, "age_limite_etudes", gs)
+  l2 <- .parametre_garantie(ctx, PARAMETRE_ETUDES, gs)
   ph <- .joindre(ctx, "garanties_souscrites", "id_garantie_souscrite", "prolongation_handicap", gs)
   .limite_enfant3(la, val("famille", "situation")[m], val("famille", "date_naissance")[m], date, ph, l1, l2)
+}
+
+# Fin de charge d'un enfant (seule définition, lue par .limite_enfant3(), D07 (c) et D14, par
+# l'adaptateur des rentes en service de `engagement`, spécification de B4, § B.6, et par `plan`,
+# exigence de poursuite_etudes, § B.2) : situations de famille de la poursuite d'études
+# (scolarisé ou apprenti, décision du mainteneur, jugement d'expert) et de la prolongation pour
+# handicap ; nom du paramètre de la limite d'âge des études. Sans point : lues hors du module.
+SITUATIONS_ETUDES <- c("scolarise", "apprenti")
+SITUATION_HANDICAP <- "handicape"
+PARAMETRE_ETUDES <- "age_limite_etudes"
+
+# État de fin de charge d'un enfant de situation `situation` sous prolongation_handicap `ph`
+# (vecteurs, recyclés) : "handicap" (prolongation vraie et situation handicapée), sinon "etudes"
+# (situation de SITUATIONS_ETUDES), sinon "charge" ; une situation manquante se lit « autre »
+# (dictionnaire, D07 (c) ; décision M2 (a) du mainteneur du 3 décembre 2026), une prolongation
+# manquante ne vaut pas vraie. Seule règle, lue par .limite_enfant3() et par l'adaptateur des
+# rentes en service de `engagement` (§ B.6) ; non exportée.
+etat_fin_charge <- function(situation, ph) {
+  ifelse(ph %in% TRUE & situation %in% SITUATION_HANDICAP, "handicap", ifelse(situation %in% SITUATIONS_ETUDES, "etudes", "charge"))
 }
 
 # Limite d'âge d'un enfant, seule implémentation de la règle (lue par .enfant_eteint(), lecture
@@ -7036,12 +7071,13 @@ table_refusee_vue <- function(vue, table) {
 # sa limite de façon déterminée (prolongation pour handicap, ou âge connu et limite déterminée non
 # atteinte).
 .limite_enfant3 <- function(la, situation, naissance, date, ph, l1, l2) {
-  etudes_ok <- situation %in% c("scolarise", "apprenti")
+  etat <- etat_fin_charge(situation, ph)
+  etudes_ok <- etat == "etudes"
   limite <- ifelse(etudes_ok & !is.na(l2$valeur), l2$valeur, l1$valeur)
   limite[etudes_ok & l2$ambigu] <- NA_real_
   limite <- age_limite_effectif(limite, la$regle)
   age <- calculer_age(naissance, date, la$age)
-  handicap <- ph %in% TRUE & situation %in% "handicape"
+  handicap <- etat == "handicap"
   decide <- !is.na(age) & !handicap
   list(eteint = decide & !is.na(limite) & age >= limite, non_defini = decide & is.na(limite),
        sous = handicap | (decide & !is.na(limite) & age < limite))
@@ -8362,7 +8398,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     x
   }
   utiles <- list("evenements.type_evenement" = c("cloture_dossier", "second_deces"), "famille.lien" = "enfant",
-                 "famille.situation" = c("scolarise", "apprenti", "handicape"),
+                 "famille.situation" = c(SITUATIONS_ETUDES, SITUATION_HANDICAP),
                  "garanties_souscrites.code_garantie" = c("rente_education", "double_effet"),
                  "garanties_souscrites.prolongation_handicap" = c(TRUE, FALSE))
   reps <- function(tc) {
@@ -8418,7 +8454,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     ifelse(is.na(i), "absent", ifelse(n_conn[i] >= 2L, "ambigu", ifelse(inc[i], "indetermine", "valeur")))
   }
   g$par_inconnu <- function(cle) {
-    k <- which(nom_p %in% c("age_limite", "age_limite_etudes") & cle_renseignee(gp))
+    k <- which(nom_p %in% c("age_limite", PARAMETRE_ETUDES) & cle_renseignee(gp))
     if (length(k) == 0L) return(rep(FALSE, length(cle)))
     inc <- tapply(g$pu[k] | !ret_p[k], as.character(gp[k]), any)
     i <- apparier_cles(cle, names(inc))
@@ -8438,7 +8474,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     x <- list(li = val("famille.lien")[j], na = val("famille.date_naissance")[j], si = val("famille.situation")[j],
               dd = val("famille.date_deces")[j], ph = if (is.na(w)) NA else ph_v[w])
     k1 <- g$k("age_limite", cle)
-    k2 <- g$k("age_limite_etudes", cle)
+    k2 <- g$k(PARAMETRE_ETUDES, cle)
     kp <- c(k1, k2)
     ids_p <- ifelse(g$pu[kp], paste0("parametres.valeur\r", kp), NA_character_)
     # présence des lignes de P (E-17 (b)) : cellule de la garantie souscrite non déterminée, une
@@ -8710,7 +8746,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   uf <- lapply(c(lien = "lien", date_deces = "date_deces", date_naissance = "date_naissance", situation = "situation"),
                function(c1) g$u(paste0("famille.", c1)))
   s1 <- g$statuts("age_limite", cle)
-  s2 <- g$statuts("age_limite_etudes", cle)
+  s2 <- g$statuts(PARAMETRE_ETUDES, cle)
   par_u <- g$par_inconnu(cle)
   # limite possiblement non définie pour la version `j` sous la garantie de la ligne `l` : situations
   # et prolongations possibles hors handicap certain, statut absent ou ambigu
@@ -8718,10 +8754,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     if (!(uf$lien[j] || lien[j] %in% "enfant")) return(FALSE)
     if (!(uf$date_deces[j] || is.na(dd[j]) || dd[j] > a)) return(FALSE)
     if (!(uf$date_naissance[j] || !is.na(age[j]))) return(FALSE)
-    sts <- if (uf$situation[j]) c("scolarise", "autre", "handicape") else sit[j]
+    sts <- if (uf$situation[j]) c(SITUATIONS_ETUDES[1L], "autre", SITUATION_HANDICAP) else sit[j]
     for (st in sts) {
-      if (st %in% "handicape" && !phu[l] && ph[l] %in% TRUE) next
-      if (st %in% c("scolarise", "apprenti")) {
+      if (st %in% SITUATION_HANDICAP && !phu[l] && ph[l] %in% TRUE) next
+      if (st %in% SITUATIONS_ETUDES) {
         if (s2[l] == "ambigu" || (s2[l] == "absent" && s1[l] %in% c("absent", "ambigu"))) return(TRUE)
       } else if (s1[l] %in% c("absent", "ambigu")) return(TRUE)
     }
@@ -11332,7 +11368,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
              sit = sit_id[l], dd = dd_id[l], ph = cel(gs, "prolongation_handicap", w))
     # paramètres de limite lus sous `la` seulement (sans convention, l'enfant né compte comme `ne`)
     k1 <- if (is.null(la)) integer(0) else lignes_par(w, "age_limite")
-    k2 <- if (is.null(la)) integer(0) else lignes_par(w, "age_limite_etudes")
+    k2 <- if (is.null(la)) integer(0) else lignes_par(w, PARAMETRE_ETUDES)
     kp <- c(k1, k2)
     ids_par <- ifelse(par_u[kp], paste0("parametres.valeur\r", kp), NA_character_)
     limites_connues <- function() unique(c(val_par[kp][!par_u[kp]])) + dep
@@ -11379,10 +11415,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
       r <- vivant & .val3(a, ids[["lien"]], lien[l], n) %in% "enfant"
       a_naitre <- st %in% "a_naitre" | (b > s) %in% TRUE
       compte <- if (is.null(la)) rep_len(ne, n) else {
-        handicap <- .val3(a, ids[["ph"]], ph[w], n) %in% TRUE & st %in% "handicape"
+        handicap <- .val3(a, ids[["ph"]], ph[w], n) %in% TRUE & st %in% SITUATION_HANDICAP
         l1 <- valeur_par(a, k1, n)
         l2 <- valeur_par(a, k2, n)
-        etudes <- st %in% c("scolarise", "apprenti")
+        etudes <- st %in% SITUATIONS_ETUDES
         limite <- ifelse(etudes & !is.na(l2$val), l2$val, l1$val)
         limite[etudes & l2$ambigu] <- NA_real_
         limite <- limite + dep
@@ -11495,8 +11531,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
           if (s_connue && is.na(dd_id[l]) && !is.na(dd[l]) && dd[l] < surv[i]) next
           sits <- if (is.na(sit_id[l])) sit[l] else dom_sit
           ph_w <- if (is.na(cel(gs, "prolongation_handicap", w))) ph[w] else NA
-          if (ph_w %in% TRUE && identical(unique(sits %in% "handicape"), TRUE)) next
-          if (any(vapply(sits, function(st) .limite_nd_possible3(lignes_par(w, "age_limite"), lignes_par(w, "age_limite_etudes"),
+          if (ph_w %in% TRUE && identical(unique(sits %in% SITUATION_HANDICAP), TRUE)) next
+          if (any(vapply(sits, function(st) .limite_nd_possible3(lignes_par(w, "age_limite"), lignes_par(w, PARAMETRE_ETUDES),
                                                                  val_par, par_u, st), NA))) {
             non_defini <- TRUE
             break
@@ -11541,7 +11577,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 .limite_nd_possible3 <- function(k1, k2, val, u, st) {
   ambigu <- function(k) length(k) >= 2L && (any(u[k]) || length(unique(val[k])) > 1L)
   nd <- function(k) length(k) == 0L || ambigu(k)
-  if (st %in% c("scolarise", "apprenti")) ambigu(k2) || (nd(k2) && nd(k1)) else nd(k1)
+  if (st %in% SITUATIONS_ETUDES) ambigu(k2) || (nd(k2) && nd(k1)) else nd(k1)
 }
 
 # Verdict de D14 en mode Kleene (#105, lot V, G2b) : lecture brute (.verdict_d14()) sur les

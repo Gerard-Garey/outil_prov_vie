@@ -2106,6 +2106,17 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # de l'adaptateur, puis ceux du noyau (.ARRETS_VAP_RENTE).
 .ARRETS_RENTE <- c("parametre_non_determine", "famille_non_determinee", .ARRETS_VAP_RENTE)
 .REFERENTIEL_RENTE <- "comptes_sociaux"
+# Configuration de la fin de charge (spécification de B4, § B.6 ; rente d'éducation, sans
+# fonction propre à la garantie) : lue quand le flux rente_periodique de la garantie lit le
+# paramètre .PARAMETRE_FIN_CHARGE (flux.csv) ; états payeurs du catalogue (etats.csv) de chaque
+# état de fin de charge d'etat_fin_charge() de `donnees` (règle commune avec D07 (c)) : charge
+# avant age_limite, poursuite d'études jusqu'au paramètre PARAMETRE_ETUDES de `donnees`,
+# prolongation pour handicap sans limite d'âge. Valeurs de poursuite_etudes : `certaine` seule
+# en B4 (service certain jusqu'à age_limite_etudes, E2.15).
+.PARAMETRE_FIN_CHARGE <- "age_limite"
+.ETATS_FIN_CHARGE <- c(charge = "enfant_a_charge", etudes = "enfant_etudes", handicap = "enfant_handicape")
+# Paramètre à paliers d'âge du montant d'une rente (spécification de B4, § B.3 et § B.6, QB5).
+.PARAMETRE_TAUX_RENTE <- "taux_rente"
 
 # Poste de la garantie `garantie` qui admet la méthode `methode` au catalogue (postes.csv) : un
 # seul ; une autre configuration est une erreur interne.
@@ -2120,16 +2131,71 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   cp$poste[admet]
 }
 
-# Calcul commun des deux postes de rente d'une garantie (spécification de B4, § B.3, § B.5, § B.7 à
-# § B.10 ; ADR 0014, point 23 : deux postes, un échéancier) : adaptateur (population, données de
-# chaque rente, hypothèses par défaut du § B.9, tranches de service), appel du noyau vap_rente()
+# Paliers d'âge du paramètre `nom` de la garantie souscrite `gs` (identifiant unique) dans la vue
+# (spécification de B4, § B.3 et § B.6, QB5) : NULL si aucune ligne retenue du paramètre pour `gs`
+# ne porte d'age_min (paramètre sans palier, lu par parametre_vue(), seule lecture d'une valeur
+# unique) ; sinon data.frame (age_min, age_max, valeur) de ces lignes, une ligne sans age_min
+# valant [0, 120] (convention du contrôle de chevauchement des paliers de `donnees`), d'attribut
+# `non_determine` : une ligne d'age_max inconnu sous un age_min présent, ou de valeur inconnue (une
+# colonne age_min, age_max ou valeur non numérique, refusée par le bilan, n'est pas lue). Les
+# exclusions sont lues par parametre_vue() (champ `exclu`).
+.paliers_parametre <- function(vue, nom, gs) {
+  id <- valeurs_vue(vue, "parametres", "id_garantie_souscrite")
+  k <- which(valeurs_vue(vue, "parametres", "parametre") %in% nom & cle_renseignee(id) & !is.na(apparier_cles(id, gs)))
+  lire <- function(c1) {
+    x <- valeurs_vue(vue, "parametres", c1)
+    if (is.numeric(x)) as.numeric(x[k]) else rep(NA_real_, length(k))
+  }
+  amin <- lire("age_min")
+  if (is.numeric(valeurs_vue(vue, "parametres", "age_min")) && all(is.na(amin))) return(NULL)
+  amax <- lire("age_max")
+  v <- lire("valeur")
+  res <- data.frame(age_min = ifelse(is.na(amin), 0, amin), age_max = ifelse(is.na(amin), 120, amax), valeur = v)
+  attr(res, "non_determine") <- anyNA(res$age_max) || anyNA(v) || !is.numeric(valeurs_vue(vue, "parametres", "age_min"))
+  res
+}
+
+# Taux du palier de chaque âge de `age` (entiers, NA admis) sous les paliers `pal`
+# (.paliers_parametre()) : valeur des lignes d'age_min <= âge <= age_max, NA si aucune ne le
+# couvre ou si l'âge manque ; `ambigu` si des lignes de valeurs distinctes le couvrent (aucune
+# n'est choisie) ; `palier` : « age_min-age_max » de la première ligne qui le couvre.
+.taux_palier <- function(pal, age) {
+  n <- length(age)
+  res <- list(valeur = rep(NA_real_, n), ambigu = rep(FALSE, n), palier = rep(NA_character_, n))
+  for (i in seq_len(n)) {
+    if (is.na(age[i])) next
+    k <- which(pal$age_min <= age[i] & age[i] <= pal$age_max)
+    if (length(k) == 0L) next
+    if (length(unique(pal$valeur[k])) > 1L) { res$ambigu[i] <- TRUE; next }
+    res$valeur[i] <- pal$valeur[k[1L]]
+    res$palier[i] <- paste0(pal$age_min[k[1L]], "-", pal$age_max[k[1L]])
+  }
+  res
+}
+
+# Lignes d'indicateur palier_non_enregistre (spécification de B4, § B.6) : `lignes`, liste de
+# data.frame aux colonnes de .indicateurs_vides() plus cle et id_rente, triées par (cle, id_rente)
+# en radix ; colonnes de .indicateurs_vides() seules.
+.lignes_palier <- function(lignes) {
+  x <- do.call(rbind, c(list(cbind(.indicateurs_vides(), cle = character(0), id_rente = character(0))), lignes))
+  x <- x[order(x$cle, x$id_rente, method = "radix"), names(.indicateurs_vides()), drop = FALSE]
+  rownames(x) <- NULL
+  x
+}
+
+# Calcul commun des deux postes de rente d'une garantie (spécification de B4, § B.3, § B.5 à § B.10 ;
+# ADR 0014, point 23 : deux postes, un échéancier) : adaptateur (population, données de chaque
+# rente, hypothèses par défaut du § B.9, tranches de service : un état payeur, ou ceux de la fin de
+# charge, configuration lue sur les paramètres du flux rente_periodique, et paliers d'âge de
+# taux_rente lus selon le dictionnaire ; aucun nom de garantie), appel du noyau vap_rente()
 # par groupe de sexe (une loi déclarée par sexe est résolue ici, avec sa déclaration hors_axes),
 # arrêts, refus de lecture différés et indicateurs. `p_rente`, `p_echus` : postes de la garantie
 # des méthodes vap_rente et termes_echus_non_payes ; les hypothèses sont lues pour `p_rente` ou
 # `tous` (QB12). Rend list(arret, identifiant, expose, refus (fonction qui lève les refus de
 # lecture différés, ou NULL), unites (data.frame : id_dossier, id_sinistre, etat, date_entree_etat,
 # s2), rentes (data.frame par rente valorisée : id_rente, cle, valeur_futurs, valeur_echus,
-# statut, codes_futurs, codes_echus, hors_axes_lu), echeancier (noyau, trié), indicateurs).
+# statut, codes_futurs, codes_echus, hors_axes_lu), echeancier (noyau, trié), indicateurs
+# (dont palier_non_enregistre, § B.6)).
 .rentes_calcul <- function(vue, plan, tables, catalogue, garantie, poste, p_rente, p_echus) {
   a <- vue$bilan$vue$date_arrete
   conv <- plan$conventions
@@ -2203,24 +2269,46 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   r <- r[dans, , drop = FALSE]
   d06 <- d06[dans]
   n <- nrow(r)
-  # état payeur et lois de sortie de l'état (lois_garantie(), seule dérivation, point 13)
+  # états payeurs de l'arrérage (un seul, ou ceux de la fin de charge, § B.6, configuration lue sur
+  # les paramètres du flux, flux.csv) et lois de sortie de ces états (lois_garantie(), seule
+  # dérivation, point 13)
   etats <- etats_payeurs(catalogue, garantie, "rente_periodique")
-  if (length(etats) != 1L) {
-    stop("erreur interne de provie : .rentes_calcul() : un \u00e9tat payeur attendu pour l'arr\u00e9rage (", garantie, ")", call. = FALSE)
-  }
-  lg <- lois_garantie(catalogue, garantie)
-  lg <- lg[lg$etat == etats, , drop = FALSE]
-  par_sexe <- vapply(lg$usage, function(u) is.list(plan$tables[[u]]) && setequal(names(plan$tables[[u]]), c("F", "M")),
-                     NA, USE.NAMES = FALSE)
   params_flux <- eclater_champ(catalogue$flux$parametres[catalogue$flux$code_garantie == garantie &
                                                            catalogue$flux$type_flux == "rente_periodique"])
+  fin_charge <- any(params_flux == .PARAMETRE_FIN_CHARGE)
+  if (if (fin_charge) !setequal(etats, .ETATS_FIN_CHARGE) else length(etats) != 1L) {
+    stop("erreur interne de provie : .rentes_calcul() : \u00e9tats payeurs de l'arr\u00e9rage inattendus (", garantie, ")",
+         call. = FALSE)
+  }
+  lg <- lois_garantie(catalogue, garantie)
+  lg <- lg[lg$etat %in% etats, , drop = FALSE]
+  par_sexe <- vapply(lg$usage, function(u) is.list(plan$tables[[u]]) && setequal(names(plan$tables[[u]]), c("F", "M")),
+                     NA, USE.NAMES = FALSE)
+  # lois déclarées (une absence déclarée, `aucun`, n'est pas lue)
+  declaree <- !vapply(lg$usage, function(u) identical(plan$tables[[u]], "aucun"), NA, USE.NAMES = FALSE)
   decl <- plan$postes[[garantie]][[p_rente]]$parametres
+  # taux_rente à paliers d'âge si le dictionnaire lui donne la dimension age_min (parametres.csv)
+  a_paliers <- "age_min" %in% dimensions_parametre(vue, garantie, .PARAMETRE_TAUX_RENTE)
+  fin_etudes <- fin_charge && any(params_flux == PARAMETRE_ETUDES)
+  if (fin_etudes && !identical(decl$poursuite_etudes, "certaine")) {
+    stop("erreur interne de provie : .rentes_calcul() : poursuite_etudes ", format(decl$poursuite_etudes),
+         " sans branche de calcul (plan valid\u00e9)", call. = FALSE)
+  }
   taux_plan <- plan$taux[[garantie]][[p_rente]][[.REFERENTIEL_RENTE]]
-  # données de chaque rente (§ B.3, § B.5, § B.9)
+  # début de la fenêtre d'historique (extraction, une ligne) : borne le premier mois non payé
+  # d'une rente sans paiement visible (§ B.3, Q1 (a))
+  debut_hist <- as.numeric(vv("extraction", "debut_historique"))[1L]
+  # données de chaque rente (§ B.3, § B.5, § B.6, § B.9)
   arret <- rep(NA_character_, n)
   codes_f <- rep("", n)
   codes_e <- rep("", n)
   sexe <- rep(NA_character_, n)
+  # sexe lu (une loi d'un état payeur de la rente est déclarée par sexe) ; rangs des tranches d'un
+  # âge qu'aucun palier ne couvre (§ B.6, montant inconnu, valorisées à 0 puis contrôlées) ;
+  # lignes palier_non_enregistre (§ B.6)
+  lit_sexe <- rep(FALSE, n)
+  non_couvert <- vector("list", n)
+  ind_palier <- list()
   refus_d03b_dm <- character(0)
   refus_d03b_pi <- character(0)
   refus_d03h <- character(0)
@@ -2256,17 +2344,55 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
         limite <- pv$valeur
       }
     }
-    # taux_rente, lu pour toute rente (§ B.3 ; § B.22, M1080) : absent, ambigu ou exclu, arrêt. Le
-    # montant du mois est celui de l'événement en vigueur multiplié par le rapport des taux du
-    # palier du mois et de celui de l'événement (§ B.6), égal à 1 sans palier : le taux unique
-    # lu ici n'entre pas dans le montant.
-    pt <- parametre_vue(vue, "taux_rente", gs_id[ig], "engagement")
-    if (is.na(pt$valeur) || pt$ambigu || pt$exclu) { arret[i] <- "parametre_non_determine"; next }
+    # taux_rente, lu pour toute rente (§ B.3 ; § B.22, M1080) : exclu, arrêt ; sans palier d'âge,
+    # absent ou ambigu, arrêt ; à paliers d'âge (§ B.6 ; paramètre de dimension age_min au
+    # dictionnaire et lignes de la version à age_min), paliers lus par .paliers_parametre(), un
+    # palier non déterminé arrête. Le montant du mois est celui de
+    # l'événement en vigueur multiplié par le rapport des taux du palier du mois et de celui de
+    # l'événement (§ B.6), égal à 1 sans palier : le taux unique n'entre pas dans le montant.
+    pt <- parametre_vue(vue, .PARAMETRE_TAUX_RENTE, gs_id[ig], "engagement")
+    pal <- if (a_paliers) .paliers_parametre(vue, .PARAMETRE_TAUX_RENTE, gs_id[ig])
+    if (pt$exclu || (if (is.null(pal)) is.na(pt$valeur) || pt$ambigu else attr(pal, "non_determine"))) {
+      arret[i] <- "parametre_non_determine"
+      next
+    }
     # bénéficiaire : ligne valable de famille à l'arrêté, non exclue
     f <- i_fam[i]
     if (is.na(f) || exclu$famille[f]) { arret[i] <- "famille_non_determinee"; next }
     lien <- vv("famille", "lien")[f]
     conjoint <- lien %in% LIENS_CONJOINTS
+    # fin de charge (§ B.6) : état d'etat_fin_charge() de `donnees` (règle de D07 (c) ; situation
+    # manquante lue « autre », M2 (a)) : prolongation pour handicap (état handicapé dès l'arrêté,
+    # sans fin déterministe), poursuite d'études certaine jusqu'à age_limite_etudes (enfant
+    # scolarisé ou apprenti, si le paramètre existe), sinon charge jusqu'à age_limite ; une
+    # prolongation inconnue n'arrête que pour un enfant handicapé, age_limite_etudes ambigu ou
+    # exclu que pour un enfant en études (comme D07 (c))
+    etat_r <- etats
+    etudes <- FALSE
+    l_charge <- NA_real_
+    l_etudes <- NA_real_
+    if (fin_charge) {
+      sit <- vv("famille", "situation")[f]
+      ph <- vv("garanties_souscrites", "prolongation_handicap")[ig]
+      if (is.na(ph) && sit %in% SITUATION_HANDICAP) { arret[i] <- "parametre_non_determine"; next }
+      efc <- etat_fin_charge(sit, ph)
+      if (efc == "handicap") {
+        etat_r <- .ETATS_FIN_CHARGE[["handicap"]]
+      } else {
+        p1 <- parametre_vue(vue, .PARAMETRE_FIN_CHARGE, gs_id[ig], "engagement")
+        if (is.na(p1$valeur) || p1$ambigu || p1$exclu) { arret[i] <- "parametre_non_determine"; next }
+        l_charge <- p1$valeur
+        if (fin_etudes && efc == "etudes") {
+          p2 <- parametre_vue(vue, PARAMETRE_ETUDES, gs_id[ig], "engagement")
+          if (p2$ambigu || p2$exclu) { arret[i] <- "parametre_non_determine"; next }
+          etudes <- !is.na(p2$valeur)
+          l_etudes <- p2$valeur
+        }
+        etat_r <- .ETATS_FIN_CHARGE[c("charge", if (etudes) "etudes")]
+      }
+      etat_r <- unname(etat_r)
+    }
+    lit_sexe[i] <- any(par_sexe[lg$etat %in% etat_r])
     nai <- vv("famille", "date_naissance")[f]
     if (is.na(nai)) {
       # D03a sous H `regle` : conjoint né à la naissance de l'assuré + ecart_age_conjoint ans
@@ -2283,8 +2409,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       codes_f[i] <- ajouter(codes_f[i], "D03a")
       if (!is.na(limite)) codes_e[i] <- ajouter(codes_e[i], "D03a")
     }
-    # sexe, lu si une loi de l'état est déclarée par sexe (D03b)
-    if (any(par_sexe)) {
+    # sexe, lu si une loi d'un état payeur de la rente est déclarée par sexe (D03b)
+    if (lit_sexe[i]) {
       sx <- vv("famille", "sexe")[f]
       if (is.na(sx)) {
         val <- h("D03b", "famille", f, "sexe")
@@ -2308,7 +2434,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       codes_e[i] <- ajouter(codes_e[i], "D03f")
     }
     if (!is.na(arret[i])) next
-    debut <- if (is.na(fin_payee)) as.numeric(r$date_ouverture[i]) else ajouter_mois(as.numeric(.premier_du_mois(fin_payee)), 1L)
+    # premier mois non payé (§ B.3) : mois qui suit fin_payee ; sans paiement visible, premier mois
+    # de p_m >= max(date_ouverture, extraction.debut_historique) (décision Q1 (a) du mainteneur du
+    # 3 décembre 2026 : un arrérage antérieur à la fenêtre d'historique, dont le paiement n'est pas
+    # extrait, n'est pas tenu pour échu) ; début inconnu (dont celui de l'historique) : arrêt
+    debut <- if (is.na(fin_payee)) {
+      max(as.numeric(r$date_ouverture[i]), debut_hist)
+    } else {
+      ajouter_mois(as.numeric(.premier_du_mois(fin_payee)), 1L)
+    }
     if (is.na(debut)) { arret[i] <- "parametre_non_determine"; next }
     if (d06[i]) {
       codes_f[i] <- ajouter(codes_f[i], "D06")
@@ -2320,6 +2454,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     if (!is.na(limite)) {
       fins <- c(fins, as.numeric(date_atteinte_age(nai, age_limite_effectif(limite, conv$limite_age$regle), conv$limite_age$age)))
     }
+    # fin de charge (§ B.6) : F1 (age_limite), F2 (age_limite_etudes) ; la charge finit en F2 sous
+    # la poursuite d'études, en F1 sinon ; aucune fin déterministe sous la prolongation pour handicap
+    fin_age <- function(l) as.numeric(date_atteinte_age(nai, age_limite_effectif(l, conv$limite_age$regle), conv$limite_age$age))
+    f1 <- if (is.na(l_charge)) NA_real_ else fin_age(l_charge)
+    if (!is.na(f1)) fins <- c(fins, if (etudes) fin_age(l_etudes) else f1)
     if (!is.na(r$fin_programmee[i])) fins <- c(fins, as.numeric(r$fin_programmee[i]))
     if (h("D07a", "rentes", r$ligne[i]) %in% "regle") {
       if (is.na(r$date_deces_connu[i])) { arret[i] <- "parametre_non_determine"; next }
@@ -2372,8 +2511,67 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     bornes <- bornes[garde]
     effets <- effets[garde]
     montants <- montants[garde]
+    # coupes (§ B.6) : passage de la charge aux études en F1 ; anniversaires où le palier de
+    # taux_rente change (le palier s'applique ainsi à partir du premier mois commencé à
+    # l'anniversaire ou après, règle du mois dû du § B.4, point 1)
+    coupes <- c(if (etudes) f1, if (!is.null(pal)) {
+      ages <- as.integer(sort(unique(c(pal$age_min, pal$age_max + 1)), method = "radix"))
+      as.numeric(date_atteinte_age(rep(nai, length(ages)), ages, conv$age))
+    })
+    coupes <- coupes[coupes > debut & (is.na(fin) | coupes < fin)]
+    if (length(coupes)) {
+      nb <- sort(unique(c(bornes, coupes)), method = "radix")
+      j_b <- findInterval(nb, bornes)
+      bornes <- nb
+      effets <- effets[j_b]
+      montants <- montants[j_b]
+    }
+    etat_t <- if (etudes) unname(.ETATS_FIN_CHARGE[ifelse(bornes < f1, "charge", "etudes")]) else rep(etat_r, length(bornes))
+    # montant d'un mois (§ B.6, QB5) : montant de l'événement en vigueur, multiplié par le taux du
+    # palier de l'âge au mois et divisé par celui de l'âge à la date d'effet de l'événement ; un
+    # palier ambigu, ou un âge sans palier à la date d'effet, arrête. Taux nul à la date d'effet
+    # (M1) : un mois du palier de la date d'effet garde le montant de l'événement (rapport 1, sans
+    # division), un mois d'un autre palier est un âge sans palier. Une tranche d'un âge sans
+    # palier (montant non déterminé) arrête la rente avant le noyau si elle contient un mois dû
+    # échu (début <= p_m <= A, probabilité 1) ou si son état payeur n'a aucune loi déclarée
+    # (service certain) ; sinon elle est valorisée à 0, puis contrôlée après le noyau (§ B.10, m4)
+    if (!is.null(pal)) {
+      en_date <- function(x) structure(as.numeric(x), class = "Date")
+      tb <- .taux_palier(pal, calculer_age(rep(nai, length(bornes)), en_date(bornes), conv$age))
+      te <- .taux_palier(pal, calculer_age(rep(nai, length(effets)), en_date(effets), conv$age))
+      if (any(tb$ambigu) || any(te$ambigu) || anyNA(te$valeur)) { arret[i] <- "parametre_non_determine"; next }
+      zero <- te$valeur == 0
+      nc <- is.na(tb$valeur) | (zero & !(!is.na(tb$palier) & tb$palier == te$palier))
+      montants <- ifelse(nc, 0, ifelse(zero, montants, montants * tb$valeur / te$valeur))
+      if (any(nc)) {
+        pm <- as.numeric(.premier_du_mois(bornes))
+        p0 <- ifelse(pm == bornes, pm, as.numeric(ajouter_mois(pm, 1L)))
+        fins_t <- c(bornes[-1L], fin)
+        du <- is.na(fins_t) | p0 < fins_t
+        if (any(nc & du & (p0 <= as.numeric(a) | !(etat_t %in% lg$etat[declaree])))) {
+          arret[i] <- "parametre_non_determine"
+          next
+        }
+      }
+      non_couvert[[i]] <- which(nc)
+      # palier_non_enregistre (§ B.6) : palier de l'arrêté autre que celui de la date d'effet de
+      # l'événement de montant en vigueur à l'arrêté
+      k_a <- which(as.numeric(m$date_effet) <= as.numeric(a))
+      if (length(k_a)) {
+        d_ev <- m$date_effet[max(k_a)]
+        pa <- .taux_palier(pal, calculer_age(rep(nai, 2L), en_date(c(d_ev, a)), conv$age))
+        if (!anyNA(pa$palier) && pa$palier[1L] != pa$palier[2L]) {
+          ind_palier[[length(ind_palier) + 1L]] <- data.frame(
+            regle = "palier_non_enregistre", poste = p_rente, garantie = garantie, valeur_regle = pa$valeur[1L],
+            valeur_retenue = pa$valeur[2L], depassement = TRUE,
+            detail = paste0("id_dossier=", r$id_dossier[i], ";id_rente=", r$id_rente[i], ";palier_evenement=", pa$palier[1L],
+                            ";palier_arrete=", pa$palier[2L]), cle = r$id_dossier[i], id_rente = r$id_rente[i],
+            stringsAsFactors = FALSE)
+        }
+      }
+    }
     nt <- length(bornes)
-    tranches[[i]] <- data.frame(cle = r$id_dossier[i], id_rente = r$id_rente[i], etat = etats,
+    tranches[[i]] <- data.frame(cle = r$id_dossier[i], id_rente = r$id_rente[i], etat = etat_t,
                                 debut = structure(bornes, class = "Date"),
                                 fin = structure(c(bornes[-1L], fin), class = "Date"), montant_annuel = as.double(montants),
                                 date_effet_montant = structure(effets, class = "Date"), date_naissance = nai,
@@ -2389,10 +2587,14 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   ind_h <- list()
   # groupe de sexe d'une rente : son sexe si une loi est déclarée par sexe (sexe manquant : refus
   # de lecture D03b en attente, rente non valorisée), "" sinon
-  groupes <- if (any(par_sexe)) sexe[ok] else rep("", length(ok))
+  # (groupe "" : rentes dont aucune loi n'est déclarée par sexe) ; lois des états payeurs des
+  # tranches du groupe
+  groupes <- ifelse(lit_sexe[ok], sexe[ok], "")
   for (gx in sort(unique(groupes), method = "radix")) {
     ii <- ok[which(groupes == gx)]
-    lois_e <- lapply(which(!vapply(lg$usage, function(u) identical(plan$tables[[u]], "aucun"), NA)), function(j) {
+    tr <- do.call(rbind, tranches[ii])
+    etats_g <- unique(tr$etat)
+    lois_g <- lapply(etats_g, function(e) lapply(which(lg$etat == e & declaree), function(j) {
       u <- lg$usage[j]
       if (lg$nature[j] != "mortalite") {
         stop("erreur interne de provie : .rentes_calcul() : loi de nature ", lg$nature[j], " sans format (#283)", call. = FALSE)
@@ -2403,12 +2605,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       } else {
         list(usage = u, table = tables[[u]], hors_axes = plan$tables[[u]]$hors_axes, causes_multiples = lg$causes_multiples[j])
       }
-    })
-    tr <- do.call(rbind, tranches[ii])
+    }))
     tr$sexe <- rep(NA_character_, nrow(tr))
     rownames(tr) <- NULL
     ids <- r$id_rente[ii]
-    v <- vap_rente(tr, stats::setNames(list(lois_e), etats),
+    v <- vap_rente(tr, stats::setNames(lois_g, etats_g),
                    data.frame(id_rente = ids, type = "taux", taux = as.double(taux_r[ii]), stringsAsFactors = FALSE),
                    data.frame(id_rente = ids,
                               taux_chargement_gestion = plan$frais[[garantie]][[p_rente]][[.REFERENTIEL_RENTE]]$taux_chargement_gestion,
@@ -2429,6 +2630,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                          arret = character(0), stringsAsFactors = FALSE)), rn))
   j_rn <- apparier_cles(r$id_rente, rn$id_rente)
   arret[is.na(arret) & !is.na(j_rn)] <- rn$arret[j_rn[is.na(arret) & !is.na(j_rn)]]
+  # tranches d'un âge sans palier d'un état sous une loi, sans mois dû échu (§ B.6 ; les autres ont
+  # arrêté la rente avant le noyau) : un mois de probabilité positive arrête la rente, sauf arrêt du
+  # noyau, dont le motif est conservé ; les lignes restantes de ces tranches (flux nul) sont
+  # retirées de l'échéancier
+  ech <- do.call(rbind, ech)
+  for (i in which(lengths(non_couvert) > 0L & is.na(arret) & !is.na(j_rn))) {
+    k <- ech$id_rente == r$id_rente[i] & ech$rang %in% non_couvert[[i]]
+    if (any(ech$probabilite[k] > 0)) arret[i] <- "parametre_non_determine" else ech <- ech[!k, , drop = FALSE]
+  }
   # arrêts nés du calcul (§ B.10) : plus petit dossier (tri radix), premier motif de ses rentes
   if (any(!is.na(arret))) {
     k <- which(!is.na(arret))
@@ -2465,7 +2675,6 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   val_e[!is.na(j_rn)] <- rn$valeur_echus[j_rn[!is.na(j_rn)]]
   statut[!is.na(j_rn)] <- rn$statut_resultat[j_rn[!is.na(j_rn)]]
   hal[!is.na(j_rn)] <- rn$hors_axes_lu[j_rn[!is.na(j_rn)]]
-  ech <- do.call(rbind, ech)
   if (!is.null(ech)) {
     ech <- ech[order(ech$cle, ech$id_rente, as.numeric(ech$date), ech$rang, ech$type_flux, method = "radix"), , drop = FALSE]
     rownames(ech) <- NULL
@@ -2502,7 +2711,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       indicateur_a132_1(tables$serie_tme, date, nature, effet, terme, st$decalage_publication_mois, info_gs$tarif, cle_v,
                         poste, garantie, vv("extraction", "type_organisme"), approx)
     }
-    indicateurs <- rbind(tarif_vie, a132(effet, FALSE), a132(a, TRUE), do.call(rbind, c(list(.indicateurs_vides()), ind_h)))
+    indicateurs <- rbind(tarif_vie, a132(effet, FALSE), a132(a, TRUE), do.call(rbind, c(list(.indicateurs_vides()), ind_h)),
+                         .lignes_palier(ind_palier))
     rownames(indicateurs) <- NULL
   }
   res$indicateurs <- indicateurs

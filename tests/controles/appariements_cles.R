@@ -127,6 +127,8 @@ LISTE_BLANCHE <- c(
     "indice",
   "R/risque_en_cours.R | provisions_collectives | match ( rownames ( s ) , ids )" =
     "cle_garantie : ids reunit contrat_g et hypothese : contrats apparies par apparier_cles() sur des garanties retenues par cle_renseignee() (gs, ct, i_gs)",
+  "R/donnees.R | .lectures_d07c3 | nom_p %in% c ( \"age_limite\" , PARAMETRE_ETUDES )" =
+    "code",
   "R/donnees.R | cles_lignes_hypothese | colonne %in% cles" =
     "metadonnee",
   "R/donnees.R | .inconnues_d03i | c1 %in% names ( ctx $ base [[ t ] ] )" =
@@ -152,6 +154,18 @@ LISTE_BLANCHE <- c(
   "R/donnees.R | rentes_a_date | seq_len ( n ) %in% pe $ j [ ex_ev [ pe $ i ] ]" =
     "indice",
   "R/engagement.R | .rentes_calcul | periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
+    "code",
+  "R/engagement.R | .paliers_parametre | valeurs_vue ( vue , \"parametres\" , \"parametre\" ) %in% nom" =
+    "code",
+  "R/engagement.R | .rentes_calcul | lg $ etat %in% etats" =
+    "code",
+  "R/engagement.R | .rentes_calcul | \"age_min\" %in% dimensions_parametre ( vue , garantie , .PARAMETRE_TAUX_RENTE )" =
+    "metadonnee",
+  "R/engagement.R | .rentes_calcul | lg $ etat %in% etat_r" =
+    "code",
+  "R/engagement.R | .rentes_calcul | ech $ rang %in% non_couvert [[ i ] ]" =
+    "indice",
+  "R/engagement.R | .rentes_calcul | etat_t %in% lg $ etat [ declaree ]" =
     "code",
   "R/donnees.R | segments_vue | vv ( \"garanties_souscrites\" , \"code_garantie\" ) %in% unites $ garantie" =
     "code",
