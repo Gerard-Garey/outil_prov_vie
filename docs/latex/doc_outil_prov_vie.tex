@@ -3382,7 +3382,11 @@ s'exécute désormais en logique de Kleene, en lecture existentielle.
   et pour D14, des seules lignes retenues pour D07c sur \code{rentes} et
   pour le sinistre~S2 de D08. Le paramètre est lu par une seule fonction
   pour D07c, D08 et D14 (\code{.valeur\_parametre3()}), la limite d'âge
-  par une seule règle pour D07c et D14 (\code{.limite\_enfant3()}).
+  par une seule règle pour D07c et D14 (\code{.limite\_enfant3()}), dont
+  l'état de fin de charge (handicap, études ou charge, une situation
+  manquante se lisant «~autre~») vient d'\code{etat\_fin\_charge()},
+  règle partagée avec les rentes en service (issue~282\fsp;
+  section~\ref{sec:engagement-rentes}).
 \item \textbf{Lignes de visibilité non déterminée du paramètre} (D07c,
   D08\fsp; erratum~1.9.7, E-6 et E-17\fsp; décisions du mainteneur du
   25~novembre~2026, M814, et du 27~novembre~2026, M829\fsp; issue~125).
@@ -5148,8 +5152,18 @@ informatif \code{generation}, absence non admise) et vers
 \code{conjoint\_remarie} (usage \code{remariage}, nature
 \code{incidence}, absence admise), flux d'arrérage
 (\code{rente\_periodique}, paramètres \code{taux\_rente} et
-\code{age\_terme}) et de frais. Les deux postes d'une garantie de rente
-ont les mêmes lignes de \code{lectures.csv}.
+\code{age\_terme}) et de frais. Pour la rente d'éducation (issue~282)~:
+trois états payeurs, \code{enfant\_a\_charge}, \code{enfant\_etudes} et
+\code{enfant\_handicape}, joints dans la colonne \code{etat\_payeur} de
+ses deux flux, et deux états absorbants, \code{enfant\_fin\_charge} et
+\code{enfant\_decede}~; une transition, de \code{enfant\_handicape} vers
+\code{enfant\_decede} (usage \code{mortalite\_handicape}, nature
+\code{mortalite}, absence non admise), les états à charge et en études
+n'ayant aucune loi en comptes sociaux~; flux d'arrérage de paramètres
+\code{taux\_rente}, \code{age\_limite} et \code{age\_limite\_etudes}.
+Les deux postes d'une garantie de rente ont les mêmes lignes de
+\code{lectures.csv}, dont \code{extraction.debut\_historique}, qui borne
+le premier mois non payé.
 
 \textbf{Unité de calcul.} La colonne \code{unite} de \code{postes.csv},
 placée après \code{famille}, déclare le type des unités de calcul que le
@@ -5513,8 +5527,8 @@ pas l'ordre des étapes. Les motifs sont les suivants~:
 \code{hors\_axes} & Table lue hors de ses axes sous la déclaration \code{refus} (provision mathématique de la temporaire décès\fsp; rente d'un poste des rentes en service, section~\ref{sec:engagement-rentes}). \\
 \code{affiliation\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: affiliation qui porte l'assiette d'un capital à reconstituer non déterminée (section~\ref{sec:engagement-capital}). \\
 \code{assiette\_non\_determinee} & Mêmes postes~: salaire de référence de l'affiliation retenue manquant, sans aucune hypothèse D03c appliquée à sa ligne (conservation)\fsp; une hypothèse D03c déclarée pour un autre poste seulement donne un refus \code{declaration\_manquante}, non un arrêt. \\
-\code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3})\fsp; postes des rentes en service~: classe de service non déterminée, événement exclu, paramètre de la rente absent, à plusieurs valeurs ou exclu, périodicité ou terme hors liste, fin de contrat non déterminée, montant en vigueur ou début non déterminé, fin payée non déterminée (D03f), date du décès connu ailleurs inconnue sous D07a (section~\ref{sec:engagement-rentes}). \\
-\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint, plusieurs rentes de conjoint non éteintes sous D10f. \\
+\code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3})\fsp; postes des rentes en service~: classe de service non déterminée, événement exclu, paramètre de la rente absent, à plusieurs valeurs ou exclu, périodicité ou terme hors liste, fin de contrat non déterminée, montant en vigueur ou début non déterminé, fin payée non déterminée (D03f), date du décès connu ailleurs inconnue sous D07a, palier d'âge de \code{taux\_rente} ambigu, non déterminé ou absent, prolongation pour handicap ou \code{age\_limite\_etudes} non déterminés quand ils décident (section~\ref{sec:engagement-rentes}). \\
+\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint (pour un enfant, jusqu'à l'issue~100), plusieurs rentes de conjoint non éteintes sous D10f. \\
 \code{hors\_domaine} & Postes des rentes en service~: point lu hors du domaine d'une table à plusieurs axes, quelle que soit la déclaration hors des axes (section~\ref{sec:tables-indicateurs}). \\
 \code{horizon\_non\_borne} & Postes des rentes en service~: tranche sans fin qu'aucune loi lue ne borne (aucun $q$ égal à~1). \\
 \code{montant\_non\_fini} & Les trois postes, et les postes des rentes en service~: somme commune des montants d'unité du poste non finie (infinie ou \code{NaN}), que le débordement naisse de la somme de montants finis ou d'un montant d'unité déjà non fini\fsp; aucun identifiant publié (ci-dessous). \\
@@ -6944,10 +6958,11 @@ valeur nominale des arrérages échus non payés et de leurs frais, PSAP vie\fsp
 M1019). Les deux postes lisent un seul échéancier par rente (ADR~0014,
 point~23)~: la réunion de leurs lignes est l'échéancier du noyau. La
 présente section décrit le noyau \code{vap\_rente()}, l'adaptateur qui lui
-fournit les tranches de service et la rente de conjoint~; la rente
-d'éducation passe par le même noyau et le même adaptateur, sans fonction
-propre à la garantie, et y ajoute la configuration de la fin de charge et
-les paliers d'âge de \code{taux\_rente} (issue~282). Le catalogue ne porte
+fournit les tranches de service, la rente de conjoint et la rente
+d'éducation~; celle-ci passe par le même noyau et le même adaptateur, sans
+fonction propre à la garantie, sa configuration (fin de charge, paliers
+d'âge de \code{taux\_rente}) étant lue sur le catalogue et le
+dictionnaire (issue~282). Le catalogue ne porte
 que des lois lues en comptes sociaux (ADR~0014, point~13)~;
 \code{solvabilite\_2} est refusé au plan pour tout le périmètre
 (section~\ref{sec:plan-schema}).
@@ -6974,7 +6989,8 @@ déclare \code{vap\_rente}, en comptes sociaux, sont exigés~:
   pour la rente de conjoint, \code{mortalite\_conjoint\_cs} (sans absence
   admise) et \code{remariage}, qui ne peut être que déclaré absent en B4,
   aucun format de table de nature \code{incidence} n'existant (M1024,
-  issue~283)\fsp;
+  issue~283)\fsp; pour la rente d'éducation, \code{mortalite\_handicape}
+  (sans absence admise)\fsp;
 \item la série \code{serie\_tme} (\code{refus} seul), lue par
   l'indicateur \code{A132\_1}\fsp;
 \item le taux technique du poste des rentes en service, réel ou
@@ -6993,7 +7009,11 @@ déclare \code{vap\_rente}, en comptes sociaux, sont exigés~:
   \code{regle} de comptes sociaux est déclarée pour un poste
   \code{vap\_rente} ou pour \code{tous}, \code{ecart\_age\_conjoint},
   entier de $[-30\,;30]$ en années, positif pour un conjoint plus jeune
-  (M1078)\fsp; le poste \code{arrerages\_echus} ne prend aucun
+  (M1078)\fsp; \code{poursuite\_etudes} (\code{certaine} seule), admis
+  pour tout poste \code{vap\_rente} et exigé quand le flux
+  \code{rente\_periodique} de la garantie lit le paramètre
+  \code{age\_limite\_etudes} (\code{PARAMETRE\_ETUDES}), exigence tirée
+  du catalogue\fsp; le poste \code{arrerages\_echus} ne prend aucun
   paramètre.
 \end{itemize}
 
@@ -7027,7 +7047,10 @@ les tranches de service de chaque rente.
   l'exclusion arrête le poste (\code{famille\_non\_determinee})\fsp; sa génération,
   année civile de la date de naissance\fsp; la garantie souscrite du
   dossier (périodicité, terme, type de rente de conjoint, taux du
-  tarif)\fsp; \code{taux\_rente}, lu pour toute rente, et
+  tarif)\fsp; \code{taux\_rente}, lu pour toute rente, à paliers d'âge si
+  le dictionnaire lui donne la dimension \code{age\_min} pour la garantie
+  (\code{dimensions\_parametre()}, sans nom de garantie dans le code\fsp;
+  ailleurs, plusieurs lignes du paramètre le rendent ambigu), et
   \code{age\_terme} pour une rente temporaire~; un paramètre lu absent, à
   plusieurs valeurs ou exclu, une périodicité ou un terme hors liste, ou
   une partie de fin du contrat non déterminée arrêtent le poste
@@ -7138,6 +7161,62 @@ termes échus). Une rente suspendue est valorisée comme en service sous
 échus non payés, le rappel étant dû à la reprise, et la rente garde le
 statut \code{exact}, l'hypothèse étant déclarée au plan.
 
+\textbf{Rente d'éducation} (spécification, §~B.6, amendée au §~B.23\fsp;
+décision du mainteneur M2~(a)). La configuration de la fin de charge est
+lue quand le flux \code{rente\_periodique} de la garantie lit le
+paramètre \code{age\_limite}~: trois états payeurs,
+\code{enfant\_a\_charge}, \code{enfant\_etudes} et
+\code{enfant\_handicape}. L'état de fin de charge de l'enfant vient
+d'\code{etat\_fin\_charge()} du module \code{donnees}, seule règle,
+partagée avec D07~(c) et D14~: \code{handicap} si la prolongation pour
+handicap est souscrite et la situation \code{handicape}, sinon
+\code{etudes} pour une situation scolarisé ou apprenti
+(\code{SITUATIONS\_ETUDES}), sinon \code{charge}~; une situation
+manquante se lit «~autre~» (ligne D07~(c) du dictionnaire), soit une
+charge jusqu'à l'âge limite, ni études ni handicap, une situation
+refusée restant arrêtée par le bilan. Avec $F_1$ et $F_2$ les dates de
+fin d'\code{age\_limite} et d'\code{age\_limite\_etudes} (même règle de
+limite d'âge que la rente temporaire), les tranches sont~:
+
+\begin{itemize}[itemsep=2pt]
+\item \code{handicap}~: une tranche \code{enfant\_handicape}, sans fin
+  déterministe, sous \code{mortalite\_handicape}, l'enfant étant en état
+  handicapé dès l'arrêté~; \code{age\_limite} n'est pas lu\fsp;
+\item \code{etudes}, si \code{age\_limite\_etudes} existe, sous
+  \code{poursuite\_etudes = "certaine"}~: \code{enfant\_a\_charge} sur
+  $[d, F_1)$, puis \code{enfant\_etudes} jusqu'à $F_2$, sans loi (service
+  certain en comptes sociaux, E2.15)~; sans le paramètre, pas de
+  poursuite d'études (comme D07~(c))\fsp;
+\item \code{charge}~: \code{enfant\_a\_charge} jusqu'à $F_1$, sans loi.
+\end{itemize}
+
+\noindent Une prolongation inconnue n'arrête que pour la situation
+\code{handicape}, \code{age\_limite\_etudes} ambigu ou exclu que pour
+un enfant en études (\code{parametre\_non\_determine}). Un âge inconnu
+de l'enfant arrête le poste (\code{famille\_non\_determinee}), jusqu'à
+l'issue~100.
+
+\textbf{Paliers d'âge de \code{taux\_rente}} (spécification, §~B.6,
+QB5, amendée au §~B.23). Le montant du mois $m$ vaut $m_{ev} \times
+\tau(\text{palier}(\text{âge}(p_m))) / \tau(\text{palier}(\text{âge}(d_{ev})))$,
+où $m_{ev}$ et $d_{ev}$ sont le montant et la date d'effet de l'événement
+en vigueur, l'âge suivant \code{conventions\$age}~: un palier s'applique
+à partir du premier mois commencé à son anniversaire ou après. Les tranches
+sont coupées aux anniversaires des âges \code{age\_min} et
+\code{age\_max} + 1 des paliers, et en $F_1$. Un palier ambigu, un
+palier d'\code{age\_max} ou de valeur inconnu, ou un âge sans palier à
+$d_{ev}$ arrêtent la rente (\code{parametre\_non\_determine}). Un taux nul
+au palier de $d_{ev}$ laisse le montant de l'événement aux mois de ce
+palier (rapport~1) et rend tout autre palier non déterminé. Une tranche
+d'un âge sans palier arrête la rente avant le noyau si elle contient un
+mois de probabilité~1 (premier jour au plus l'arrêté) ou si son état n'a
+aucune loi déclarée~; sinon elle est valorisée à flux nul, puis un mois
+de probabilité positive de cette tranche arrête la rente après le noyau,
+sauf si le noyau l'arrête déjà, son motif étant alors gardé, et les lignes
+nulles sont retirées. Si le palier de l'arrêté diffère de celui de
+$d_{ev}$, une ligne d'indicateur \code{palier\_non\_enregistre} le
+signale, sans rien corriger.
+
 \textbf{Défauts lus et traitements} (spécification, §~B.9).
 
 \begin{itemize}[itemsep=2pt]
@@ -7167,7 +7246,8 @@ statut \code{exact}, l'hypothèse étant déclarée au plan.
   inclus~; date du décès inconnue~: arrêt
   \code{parametre\_non\_determine}.
 \item D07c (fin de charge non enregistrée)~: sous \code{regle}, l'unité
-  porte le code~; la fin déterministe s'applique toujours.
+  porte le code~; la fin déterministe reconstituée s'applique toujours,
+  en signalement comme sous l'hypothèse.
 \item D10f (décès du conjoint au sinistre)~: sous \code{regle},
   extinction à la date du second décès~; plus d'une rente de conjoint non
   éteinte dans le sinistre arrête le poste
@@ -7192,7 +7272,10 @@ entre dans le poste~; S2, une ligne lue est sous une hypothèse de la
 vue~; S3, pour les termes futurs, un point est lu hors des axes sous
 \code{derniere\_valeur}. Dans une rente, le premier motif d'arrêt suit
 l'ordre \code{parametre\_non\_determine}, \code{famille\_non\_determinee},
-\code{hors\_domaine}, \code{hors\_axes}, \code{horizon\_non\_borne}~; le
+\code{hors\_domaine}, \code{hors\_axes}, \code{horizon\_non\_borne}~;
+l'arrêt d'une tranche à montant non déterminé décidé avant le noyau
+précède les motifs du noyau, celui qui est décidé après ne vaut que pour
+une rente que le noyau n'arrête pas~; le
 poste publie celui du plus petit dossier arrêté (tri radix), et une rente
 arrêtée arrête les deux postes, qui lisent le même échéancier. Les refus
 nés à la lecture (D03b, D03h) suivent les arrêts, puis
@@ -7218,7 +7301,15 @@ taux du tarif à \code{TOLERANCE\_TARIF\_\allowbreak VIE} près, détail
 date d'effet de la garantie souscrite, puis à l'arrêté, par
 \code{indicateur\_a132\_1()} seule (détail commençant par l'identifiant du
 contrat et celui de la garantie souscrite\fsp; M1080), puis les lignes
-hors axes. Le taux de la rente est le taux déclaré, ou, sous
+hors axes, puis les lignes \code{palier\_non\_enregistre}, triées par
+dossier et par rente~: \code{valeur\_regle} le taux du palier de
+$d_{ev}$, \code{valeur\_retenue} celui de l'arrêté, \code{depassement}
+vrai (signal), \code{detail} portant, dans cet ordre et sous la forme
+\code{cle=valeur} jointe par «~;~», \code{id\_dossier}, \code{id\_rente},
+\code{palier\_evenement} et \code{palier\_arrete} (palier écrit
+\code{a-b}),
+l'identifiant de rente y dérogeant à M1022, comme l'exige la
+spécification (§~B.23). Le taux de la rente est le taux déclaré, ou, sous
 \code{taux\_tarif}, le taux du tarif de la garantie souscrite du dossier,
 à défaut la valeur de D03h.
 
@@ -7229,6 +7320,12 @@ hors axes. Le taux de la rente est le taux déclaré, ou, sous
   loi, la mortalité des enfants ordinaires et l'origine
   \code{derniere\_information} entrent avec une branche ultérieure.
 \item Le remariage ne peut être que déclaré absent (M1024, issue~283).
+\item Une situation manquante d'un enfant donne un service jusqu'à l'âge
+  limite (M2~(a))~: point non prudent en comptes sociaux pour un enfant
+  en études non renseigné. Le mois de premier jour égal au lendemain de
+  l'arrêté, de probabilité~1, n'est contrôlé qu'après le noyau pour un
+  âge sans palier~; l'arrêt sur \code{age\_limite\_etudes} ambigu ou exclu
+  survient même quand $F_1$ et $F_2$ précèdent le début de la tranche.
 \item Les rentes à constituer ne sont pas valorisées~; les régularisations
   et les paiements partiels d'une période ne sont pas traités~; un
   arrérage réellement impayé avant le début de l'historique n'est pas
@@ -10628,7 +10725,11 @@ au §~B.22). Les dix premiers couples portent sur le capital décès.
 Les plans de référence sont écrits en R dans \code{tests/references.R}
 et, pour les rentes, dans \code{tests/b4\_bases.R} (plan
 \code{recommandees} limité aux garanties de rente, comptes sociaux, tables
-fictives par sexe, remariage déclaré absent, triangles non restitués)~:
+fictives par sexe, remariage déclaré absent, triangles non restitués\fsp;
+la garantie \code{rente\_education} y entre depuis la régénération
+\code{7c5ebdb}, et ses deux postes sont arrêtés sur R1
+(\code{famille\_non\_determinee}, enfant bénéficiaire sans date de
+naissance, jusqu'à l'issue~100), ce que la référence fige)~:
 \code{recommandees} déclare la méthode recommandée de chaque poste et de
 chaque champ, \code{alternatives} la méthode alternative là où il en existe
 une~; pour le poste \code{tardifs}, les deux plans déclarent le nombre
