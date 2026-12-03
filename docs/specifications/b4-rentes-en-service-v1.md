@@ -10,7 +10,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25 ; annotations du rang 4a : § B.21 ; du rang 4b : § B.22 ; du rang 5a : § B.23.*
 >
-> *Version `1.1.2` (parties A et B ; voir l'historique).*
+> *Version `1.1.4` (parties A et B ; voir l'historique).*
 
 ## A. Partie A : préalables (#107, #279, #280 ; visa 0d-1)
 
@@ -166,6 +166,8 @@ Un point hors domaine n'est **jamais extrapolé**, quelle que soit la déclarati
 **Option écartée : un refus d'appel** (`refuser()`, nouveau motif de `MOTIFS_REFUS`). Il interromprait tout le calcul (`R/outils.R`, « interrompt l'appel sans rendre d'objet ») pour un point qui dépend des données. Cela contredit l'arrêt par unité ou par poste de l'ADR 0010, point 11.
 
 **Pourquoi une règle explicite.** M2 montre qu'à défaut, une cellule NA serait **rendue en silence**, et que la valeur ramenée par `derniere_valeur` sous le premier âge d'une génération serait une extrapolation dans le passé.
+
+*Annotation (a) du 3 décembre 2026 (fin de branche ; validée par `actuary-approfondi`, sans visa du mainteneur, la règle n'étant pas changée).* Conséquence du classement : pour la génération dont le premier âge est celui de l'axe `age`, un point sous cet âge sort de l'axe et la cellule ramenée est définie. Il est donc hors des axes, non hors domaine : `NA` sous `refus` (arrêt `hors_axes`) ; valeur du premier âge de sa génération sous `derniere_valeur` (S3, ligne hors axes), comme pour une table à un axe. L'extrapolation vers le passé n'est empêchée que pour une génération dont le premier âge dépasse celui de l'axe ; le paragraphe précédent est trop large sur ce point. Mesure : table du § A.9, (69, 1952) → 0,02, `hors_axes` 1, `hors_domaine` vide. Sans effet sur R1 à R3 (tables rectangulaires depuis l'âge 0, § B.14).
 
 ### A.7 Hors axes à deux axes
 
@@ -1193,3 +1195,4 @@ Rendus par `actuary-approfondi` au rang 5a (#282), après l'audit léger, la rep
 | `1.1.1` | 02/12/2026 | § B.21 : annotations du rang 4a (validées par `actuary` ; M1062 à M1071). |
 | `1.1.2` | 02/12/2026 | § B.22 : amendements et annotations du rang 4b (`actuary-approfondi` ; visa du mainteneur accordé a priori, à valider a posteriori ; M1072 à M1082). |
 | `1.1.3` | 03/12/2026 | § B.23 : amendements et annotations du rang 5a (#282 ; Q1 (a) et M2 (a) du mainteneur ; validation d'`actuary-approfondi` ; provisions totales `rente_education` sous visa du mainteneur, M1085). |
+| `1.1.4` | 03/12/2026 | § A.6 : annotation (a) de fin de branche (génération dont le premier âge est celui de l'axe : point sous cet âge hors des axes ; validée par `actuary-approfondi`) ; en-tête de version corrigé (il portait encore `1.1.2`). |
