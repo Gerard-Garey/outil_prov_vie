@@ -128,10 +128,10 @@ empreintes/fichiers	null
 empreintes/tables/mortalite_fictive_b2	character	f369ecb1265f41af1a1f0a073c49f85a
 empreintes/tables/tme_fictive_b2	character	ea69e98196b4c00655e931bbaefbdbc6
 empreintes/resultat	character	8e3075d32c57c9431f0fb0d440024d5b
-empreintes/code	character	ed8d2ac02e123414b223faa2f7ac5176
+empreintes/code	character	c9ed6f1545b1821baced48ee31f18fc6
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.23.0
+versions/provie	character	0.24.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)

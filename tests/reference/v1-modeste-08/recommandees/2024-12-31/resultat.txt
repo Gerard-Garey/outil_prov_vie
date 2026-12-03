@@ -1,0 +1,147 @@
+provie-liste 1
+provisions/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	arrerages_echus	rentes_en_service	total
+provisions/famille	character	engagement	engagement	\N
+provisions/provision	character	psap_vie	provision_mathematique_vie	\N
+provisions/segmentation	character	ensemble	ensemble	ensemble
+provisions/segment	character	ensemble	ensemble	ensemble
+provisions/niveau	character	calcul	calcul	agregat
+provisions/montant	double	71216.959241666671	9048802.9259711839	9120019.8852128498
+provisions/nombre_dossiers	integer	34	43	43
+provisions/methode	character	termes_echus_non_payes	vap_rente	\N
+provisions/statut_methode	character	recommandee	recommandee	\N
+provisions/statut_resultat	character	exact	jugement_expert	jugement_expert
+provisions/statut_calcul	character	calcule	calcule	calcule
+provisions/motif_arret	character	\N	\N	\N
+dossiers/id_dossier	character	DR0002	DR0003	DR0004	DR0006	DR0008	DR0011	DR0012	DR0016	DR0020	DR0023	DR0025	DR0029	DR0031	DR0033	DR0034	DR0036	DR0039	DR0045	DR0055	DR0058	DR0060	DR0062	DR0064	DR0067	DR0070	DR0072	DR0074	DR0078	DR0085	DR0086	DR0089	DR0093	DR0103	DR0104	DR0002	DR0003	DR0004	DR0006	DR0008	DR0011	DR0012	DR0016	DR0018	DR0020	DR0023	DR0025	DR0029	DR0031	DR0033	DR0034	DR0036	DR0039	DR0045	DR0052	DR0053	DR0055	DR0058	DR0060	DR0062	DR0064	DR0066	DR0067	DR0070	DR0072	DR0074	DR0076	DR0078	DR0082	DR0085	DR0086	DR0089	DR0093	DR0096	DR0098	DR0101	DR0103	DR0104
+dossiers/id_sinistre	character	SI0157	SI0050	SI0075	SI0138	SI0082	SI0171	SI0009	SI0064	SI0048	ST008	ST014	ST013	ST002	ST027	ST057	ST010	ST023	ST004	ST055	ST068	ST059	ST042	ST052	ST044	ST065	ST015	ST064	ST051	ST007	ST012	ST032	ST024	ST048	ST062	SI0157	SI0050	SI0075	SI0138	SI0082	SI0171	SI0009	SI0064	SI0094	SI0048	ST008	ST014	ST013	ST002	ST027	ST057	ST010	ST023	ST004	ST061	ST047	ST055	ST068	ST059	ST042	ST052	ST020	ST044	ST065	ST015	ST064	ST028	ST051	ST006	ST007	ST012	ST032	ST024	ST056	ST069	ST040	ST048	ST062
+dossiers/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint
+dossiers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+dossiers/poste	character	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	arrerages_echus	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service
+dossiers/etat	character	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service	service
+dossiers/date_entree_etat	date	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-07-01	2024-01-01	2024-01-01	2024-10-19	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-07-01	2024-01-01	2024-01-01	2024-01-01	2024-10-19	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2021-01-01	2021-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2021-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2021-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2024-01-01	2021-01-01	2024-07-27	2024-01-01	2024-01-01	2024-01-01
+dossiers/montant	double	906.57599999999991	1514.1086750000002	2340.6295500000001	2003.739	1749.1280999999999	2055.3499999999999	2601.0328000000004	1839.0660750000002	1425.9264166666667	1856.6123	3731.9525250000002	3320.8825249999995	2158.2235500000002	3972.2971750000002	3419.6478999999999	1625.4106750000001	1652.4079749999999	2073.3103249999999	1964.7429	2188.8366500000002	2653.2270749999998	2110.7080999999998	2542.9729499999999	2149.9163000000003	1340.9063000000001	2205.8753499999998	3291.3173000000002	1312.45965	1330.3139249999999	1380.197825	1946.4846250000001	2491.1018749999998	671.93027500000005	1389.666575	134007.06082438884	190984.54037423697	261951.63078393039	368543.63272719533	188329.86141296715	386800.3221538582	409959.9120959047	197132.19664592037	277224.04690652178	173622.00500989525	281529.20157993591	187045.04785448819	313712.99361137871	179473.58849053251	223047.35203579266	262205.11877460463	92393.43339843805	81858.730186912755	105996.26297997175	147276.27992515522	60003.2858143622	345850.52574130258	335909.83780409547	430474.59072685573	205144.66885403733	322852.86706076085	24956.084684355468	138411.21164038387	177421.63017988441	313775.50379278237	404868.80908049265	46515.642296148959	201850.80387778959	220923.44951593672	136935.61450842847	127839.42989715305	262397.28766176471	322919.23710496415	12119.103477280383	42499.688334737992	203697.34069850657	95359.524311137662	152983.57113599419
+dossiers/methode	character	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente
+dossiers/statut_resultat	character	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact
+dossiers/hypotheses_defaut	character																																									D03h																	D03a											D03a								
+survenances/garantie	character
+survenances/referentiel	character
+survenances/poste	character
+survenances/segmentation	character
+survenances/segment	character
+survenances/survenance	character
+survenances/debut	date
+survenances/fin	date
+survenances/methode	character
+survenances/montant	double
+survenances/statut_resultat	character
+survenances/ecart_type	double
+survenances/ecart_type_processus	double
+survenances/ecart_type_estimation	double
+survenances/motif_ecart_type	character
+survenances/nombre_valeur	double
+survenances/nombre_statut_resultat	character
+survenances/nombre_variance_processus	double
+survenances/nombre_variance_estimation	double
+survenances/nombre_motif_variance	character
+survenances/nombre_diagonale	integer
+survenances/nombre_ultime	double
+survenances/nombre_retiree	logical
+survenances/cout_moyen_valeur	double
+survenances/cout_moyen_capital_moyen	double
+survenances/cout_moyen_facteur_revalorisation	double
+survenances/cout_moyen_facteur_issue	double
+survenances/cout_moyen_facteur_frais	double
+survenances/cout_moyen_date_deces_conventionnelle	date
+survenances/cout_moyen_dossiers_fenetre	integer
+survenances/cout_moyen_variance_processus	double
+survenances/cout_moyen_variance_estimation	double
+survenances/cout_moyen_motif_variance	character
+survenances/cout_moyen_statut_resultat	character
+survenances/cout_moyen_hypotheses_defaut	character
+survenances/cout_moyen_capitaux_reconstitues_fenetre	integer
+survenances/cout_moyen_part_sans_suite_observee	double
+survenances/cout_moyen_cv_capitaux_fenetre	double
+survenances/cout_moyen_capital_max_fenetre	double
+survenances/cout_moyen_exclus_engagement_fenetre	integer
+survenances/cout_moyen_dossiers_iad_fenetre	integer
+echeanciers	null
+triangles	null
+passage	null
+indicateurs/regle	character	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1
+indicateurs/poste	character	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service
+indicateurs/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint
+indicateurs/valeur_regle	double	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012	0.012	0.012	0.012	0.012	NA	NA	0.012	0.012	0.012	0.012	0.012	0.012	0.012
+indicateurs/valeur_retenue	double	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001
+indicateurs/depassement	logical	F	F	F	F	F	F	F	NA	NA	NA	F	NA	NA	NA	NA	NA	NA	F	NA	NA	NA
+indicateurs/detail	character	id_contrat=CT01;id_garantie_souscrite=GR01	id_contrat=CT03;id_garantie_souscrite=GR05	id_contrat=CT04;id_garantie_souscrite=GR07	id_contrat=CT05;id_garantie_souscrite=GR09;hypothese_D03h	id_contrat=CT06;id_garantie_souscrite=GR11	id_contrat=CS1;id_garantie_souscrite=GR13	id_contrat=CS2;id_garantie_souscrite=GR15	id_contrat=CT01;id_garantie_souscrite=GR01;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR05;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT04;id_garantie_souscrite=GR07;date=2017-10-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR09;date=2016-07-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT06;id_garantie_souscrite=GR11;date=2016-10-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR13;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CS2;id_garantie_souscrite=GR15;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CT01;id_garantie_souscrite=GR01;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR05;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT04;id_garantie_souscrite=GR07;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR09;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT06;id_garantie_souscrite=GR11;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR13;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS2;id_garantie_souscrite=GR15;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent
+donnees/controles/code	character	D03h	D03b	D03a	D03a	D07b	D07c	D12	D12	D06
+donnees/controles/table	character	garanties_souscrites	famille	famille	famille	rentes	rentes	evenements	evenements	evenements
+donnees/controles/colonne	character	taux_technique_tarif	sexe	date_naissance	date_naissance	\N	\N	type_evenement	type_evenement	justificatif
+donnees/controles/detection	character	exacte	exacte	exacte	exacte	presomptive	exacte	exacte	exacte	exacte
+donnees/controles/nombre	integer	3	4	2	2	11	11	1	1	13
+donnees/controles/identifiants	character	GR03;GR04;GR09	MR0001|2019-08-14;MR0014|2024-12-26;MR0024|1999-01-07;MR0085|2014-09-03	MR0068|2010-02-03;MR0101|1996-12-12	MR0068|2010-02-03;MR0101|1996-12-12	RR0005;RR0015;RR0027;RR0031;RR0033;RR0042;RR0050;RR0067;RR0089;RR0097	RR0005;RR0015;RR0027;RR0031;RR0033;RR0042;RR0050;RR0067;RR0089;RR0097	EV00429	EV00429	ER00069;ER00122;ER00172;ER00178;ER00274;ER00376;ER00421;ER00426;ER00676;ER00832
+donnees/controles_non_executes/code	character	D09	D03d	D09	D09	D09	D09
+donnees/controles_non_executes/table	character	parametres	assures	affiliations	evenements	prestations	cotisations
+donnees/controles_non_executes/colonne	character	\N	situation_familiale	\N	\N	\N	\N
+donnees/controles_non_executes/cause	character	non_implemente	non_implemente	non_implemente	non_implemente	non_implemente	non_implemente
+donnees/refus_tables/table	character
+donnees/refus_tables/colonne	character
+donnees/refus_tables/motif	character
+donnees/refus_tables/portee	character
+donnees/refus_tables/origine	character
+donnees/refus_tables/nombre	integer
+donnees/refus_tables/nombre_visibles	integer
+donnees/refus_tables/identifiants	character
+donnees/refus_tables/nombre_dossiers	integer
+donnees/refus_tables/postes_arretes	character
+donnees/exclusions/motif	character	D12
+donnees/exclusions/famille	character	engagement
+donnees/exclusions/action	character	conserver
+donnees/exclusions/nombre_lignes	integer	1
+donnees/exclusions/nombre_dossiers	integer	1
+donnees/hypotheses_defaut/motif	character	D03a	D03a	D03b	D03b	D03h	D03h	D06	D07c
+donnees/hypotheses_defaut/referentiel	character	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2	comptes_sociaux	comptes_sociaux
+donnees/hypotheses_defaut/poste	character	tous	tous	tous	tous	tous	tous	tous	tous
+donnees/hypotheses_defaut/valeur	character	regle	regle	assure=M;autre=F;conjoint=F;enfant=F	assure=M;autre=F;conjoint=oppose_assure;enfant=F	0	0.0125	regle	regle
+donnees/hypotheses_defaut/nombre	integer	2	2	4	4	3	3	13	11
+donnees/signalements/code	character	D03a	D07b	D07c	D12	D06
+donnees/signalements/table	character	famille	rentes	rentes	evenements	evenements
+donnees/signalements/colonne	character	date_naissance	\N	\N	type_evenement	justificatif
+donnees/signalements/detection	character	exacte	presomptive	exacte	exacte	exacte
+donnees/signalements/nombre	integer	2	11	11	1	13
+donnees/signalements/identifiants	character	MR0068|2010-02-03;MR0101|1996-12-12	RR0005;RR0015;RR0027;RR0031;RR0033;RR0042;RR0050;RR0067;RR0089;RR0097	RR0005;RR0015;RR0027;RR0031;RR0033;RR0042;RR0050;RR0067;RR0089;RR0097	EV00429	ER00069;ER00122;ER00172;ER00178;ER00274;ER00376;ER00421;ER00426;ER00676;ER00832
+donnees/declarations_requises/rubrique	character
+donnees/declarations_requises/motif	character
+donnees/declarations_requises/cle	character
+donnees/declarations_requises/traitements_admis	character
+donnees/declarations_requises/nombre_lignes	integer
+donnees/enjeu/table	character	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	\N	\N	\N	\N	\N	\N	\N	\N	\N
+donnees/enjeu/colonne	character	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	\N	\N	\N	\N	\N	\N	\N	\N	\N
+donnees/enjeu/motif	character	D12	D12	D12	D12	D12	D12	D12	D12	D12	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+donnees/enjeu/famille	character	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement
+donnees/enjeu/action	character	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver	conserver
+donnees/enjeu/garantie	character	incapacite	incapacite	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	incapacite	incapacite	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+donnees/enjeu/poste	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+donnees/enjeu/composante	character	paiements_cumules	ij_en_vigueur	paiements_cumules	capital_fixe	rente_annuelle_en_vigueur	ij_en_vigueur	montant_evenement	montant_evenement	montant_evenement	paiements_cumules	ij_en_vigueur	paiements_cumules	capital_fixe	rente_annuelle_en_vigueur	ij_en_vigueur	montant_evenement	montant_evenement	montant_evenement
+donnees/enjeu/unite	character	euro	euro_par_jour	euro	euro	euro_par_an	euro_par_jour	euro	euro_par_an	euro_par_jour	euro	euro_par_jour	euro	euro	euro_par_an	euro_par_jour	euro	euro_par_an	euro_par_jour
+donnees/enjeu/montant	double	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+donnees/enjeu/nombre_dossiers	integer	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1
+donnees/enjeu/nombre_valeurs	integer	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+donnees/enjeu/cause	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+donnees/vue/date_arrete	date	2024-12-31
+donnees/vue/date_extraction	date	2025-12-31
+donnees/vue/visibilite_non_determinee/table	character
+donnees/vue/visibilite_non_determinee/colonne	character
+donnees/vue/visibilite_non_determinee/motif	character
+donnees/vue/visibilite_non_determinee/origine	character
+donnees/vue/visibilite_non_determinee/nombre	integer
+donnees/vue/visibilite_non_determinee/identifiants	character
+donnees/vue/provisoire	logical	F
+donnees/segments/id_dossier	character
+donnees/segments/id_sinistre	character
+donnees/segments/id_contrat	character
+donnees/segments/segmentation	character
+donnees/segments/segment	character
+donnees/tables_absentes	character	catastrophes	victimes	evaluations_gestion	designations	ayants_droit_sante
