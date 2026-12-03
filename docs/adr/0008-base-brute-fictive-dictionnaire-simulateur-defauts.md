@@ -144,3 +144,15 @@ Le principe du point 5 est inchangé : liste fermée, intensité paramétrée, t
 - **Suites** : tests témoins **C191-1 à C191-4** des espaces non ASCII admis, dans un commit `tests:` (#191), à suivre ; lisibilité de ces caractères dans les messages de refus : issue **#232**.
 
 **Effet sur les résultats** : aucun (texte seul ; effet nul mesuré par `actuary` sur les dix couples et les bases des tests, aucune cellule à espace non ASCII, *rapporté* par le message de `f1835d7`). Issues : #191, #232.
+
+## Annotation du 3 décembre 2026 (branche `claude/rentes-conjoint-education`, B4) — points 3 à 6 : loi vraie version 3, défauts des rangs 13 à 17, jeu `v1-modeste-08` ; décisions M1013, M1030 à M1039, M1058 à M1060
+
+*Rédigée par `architect` (fiche de base) le 3 décembre 2026, à la fin de branche de B4 (PR brouillon #278, tête `63b0836`). Sources : `R/simulation.R` et `inst/extdata/jeux/v1-modeste-08/` lus à `63b0836` ; commits `6e2b641` et `274cf09`. Le texte ci-dessus n'est pas réécrit.*
+
+- **Point 4 (loi vraie).** Le format de la loi vraie passe en **version 3** (`VERSION_LOI_VRAIE <- 3L`, `R/simulation.R`) : une section des rentes de conjoint et d'éducation, lue seulement si présente (M1013) ; les versions 1 et 2 restent lues à sortie inchangée. Mortalité vraie des bénéficiaires et remariage nul : jugements d'expert déclarés (M1030, M1031).
+- **Point 3 (simulateur), règle de version.** **`VERSION_SIMULATEUR` reste à 2** (`R/simulation.R:81`) : aucune entrée admise ne change de sortie, lecture de la règle décidée par le mainteneur (M1013) ; le test d'identité des jeux `-04`, `-06`, `-07` la protège. Une loi vraie de version 3 n'admet qu'une extraction alignée sur une fin de période de prestation (refus nommé, M1060).
+- **Point 5 (défauts à liste fermée).** Cinq défauts nouveaux au **registre** (`DEFAUTS_SIMULES_V3`, rangs 13 à 17, version 3 seule), sous des codes **existants** de la liste fermée : D03a, D03b (famille), D03h (garantie souscrite), D06 et D07c (événements). Aucun code de défaut n'est créé.
+- **Point 6 (jeux versionnés).** Jeu nouveau **`v1-modeste-08`** (décès, rentes de conjoint et d'éducation, stock antérieur à la fenêtre, vérité aux flux espérés par échéance), base et graines de `-06` plus les flux `enfants`, `stock_rentes`, `rentes` (M1032 à M1039) ; manifeste `version_simulateur` 2 ; visa des données du 2026-12-02 (M1058), commité en `274cf09`. Aucun jeu existant n'est modifié.
+- **Écart de modèle connu** : la vérité du simulateur et le noyau `vap_rente()` diffèrent d'un jour sur l'instant de survie (M1082) ; suivi par **#291**.
+
+**Effet sur les résultats** : aucun sur les jeux existants (identité des jeux, *rapportée* par `6e2b641`). Issues : #280, #291 ; PR #278.

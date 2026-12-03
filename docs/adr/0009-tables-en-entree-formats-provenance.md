@@ -65,3 +65,16 @@ Le point 2 écrit que « l'original est conservé dans la fiche de calcul (ADR 0
 - **Effet sur les résultats** : aucun (décision de livraison, sans changement de méthode).
 
 Renvois : M249 (`docs/feuille-de-route.md`, § 4) ; issues #10, #68.
+
+## Annotation du 3 décembre 2026 (branche `claude/rentes-conjoint-education`, B4) — points 2, 3, 7 et 8 : format `lx_generation`, point hors domaine, absence déclarée d'une loi, table par sexe ; décisions M1015, M1021, M1026 à M1029, M1040, M1041, M1049
+
+*Rédigée par `architect` (fiche de base) le 3 décembre 2026, à la fin de branche de B4 (PR brouillon #278, tête `63b0836`). Sources : `R/tables.R`, `R/plan.R` et `R/calculer_provisions.R` lus à `63b0836` ; commits `e737da6`, `c98c5f1`. Le texte ci-dessus n'est pas réécrit.*
+
+- **Point 2 (formats).** Format importable **`lx_generation`** (colonnes `generation;age;lx`, nature `mortalite`, conversion `convertir_lx_qx_generation()` ; M1028) : générations entières consécutives, âges consécutifs à partir d'un **premier âge propre à chaque génération** (M1026). Ce n'est pas encore le format natif de TGH05 / TGF05, que 0r n'a pas relevé faute de lecture des fac-similés : issue **#284** (M1041). Format sans sexe : une table par sexe se déclare au plan (M1029).
+- **Point 3.** **Aucune table embarquée en B4** (M1015) : tables fictives dans les tests et les plans de référence. Référence de 142-4 : TGH05 et TGF05 ; la table unique de 2024 est une variante déclarée (M1040).
+- **Point 7 (table par usage, sans défaut).** Deux précisions :
+  - une **absence déclarée** (`aucun`) n'est pas une table absente : elle n'est admise que pour un usage dont `usages_tables.csv` porte `absence_admise = TRUE` (M1021 ; en B4, `remariage` seul), elle est restituée dans `fiche$parametres_retenus$tables` (identifiant `aucun`), et un usage ni déclaré ni absent reste un refus `plan_incomplet` ; une absence non admise est `plan_invalide` ;
+  - un usage de rente admet une **table par sexe**, `list(F = …, M = …)` (M1049).
+- **Point 8 (représentation commune).** Une table par génération est un `table_provie` à deux axes (`age`, `generation`) dont les valeurs hors du domaine sont `NA` ; `probabilite()` rend `NA` et l'attribut `hors_domaine` pour un tel point, jamais extrapolé, distinct de `hors_axes` (M1027).
+
+**Effet sur les résultats** : aucun sur les couples existants. Issues : #279, #284 ; PR #278.
