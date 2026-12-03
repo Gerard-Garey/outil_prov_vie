@@ -4485,12 +4485,15 @@ Aucun seuil de ces deux contrôles n'est attendu dans
 
 Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 
-\begin{center}
-\small
+{\small
 \rowcolors{2}{tablerow}{white}
-\begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
+\begin{longtable}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
+\endhead
 \code{FAMILLES\_CALCUL} & \code{engagement}, \code{triangle}, \code{risque\_en\_cours}, \code{regle\_comptable}~: familles d'une exclusion déclarée. \\
 \code{REFERENTIELS} & \code{comptes\_sociaux}, \code{solvabilite\_2}~: référentiels d'une hypothèse par défaut. \\
 \code{ACTIONS\_EXCLUSION} & \code{exclure}, \code{conserver}~: actions d'une exclusion déclarée. \\
@@ -4510,8 +4513,8 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{CAUSE\_NON\_IMPLEMENTE} & \code{"non\_implemente"}~: cause d'un contrôle reporté. \\
 \code{CAUSE\_NON\_LISIBLE} & \code{"non\_lisible"}~: cause d'un sous-cas illisible dans la base, sans producteur depuis l'issue~81, gardée dans la liste fermée des causes et à son rang. \\
 \code{CONTROLES\_NON\_IMPLEMENTES} & Tableau des contrôles reportés (code, table, colonne), six lignes~: D03d sur \code{assures.situation\_familiale}, D09 aux seuils sur cinq tables (les rangées d'états transitoires du dictionnaire~1.6 sont toutes retirées, la dernière, T9, par le commit de \#81~; spécification du module \code{donnees}, version~1.9, §~9.8). \\
-\end{tabular}
-\end{center}
+\end{longtable}
+}
 
 % =============================================================================
 \section{Vue à l'arrêté et états des dossiers}
@@ -4987,13 +4990,16 @@ garanties. Une configuration est une donnée, jamais une fonction. Le module
 ne peut appeler que \code{dictionnaire} et \code{outils}. Sa fonction
 \code{catalogue\_garanties()} est exportée.
 
-\begin{center}
-\small
+{\small
 \rowcolors{2}{tablerow}{white}
 % concordance-fonctions : garanties
-\begin{tabular}{@{}p{4.3cm}>{\raggedright\arraybackslash}p{3.0cm}p{7.8cm}@{}}
+\begin{longtable}{@{}p{4.3cm}>{\raggedright\arraybackslash}p{3.0cm}p{7.8cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
+\endhead
 \code{catalogue\_garanties()} & Aucun & Lit et valide, à chaque appel, le catalogue des garanties du package installé (\code{inst/extdata/garanties/})\fsp; rend une liste nommée d'un \code{data.frame} par fichier (\code{garanties}, \code{etats}, \code{transitions}, \code{flux}, \code{usages\_tables}, \code{postes}, \code{liens}, \code{lectures})\fsp; refus \code{catalogue\_invalide} si la forme lue n'est pas celle attendue. \\
 \code{colonnes\_lues()} & \code{catalogue}, \code{garantie}, \code{poste}, \code{table}, \code{parties} & Rend les colonnes que le poste lit dans la table (\code{lectures.csv}), complétées des colonnes de toute partie de ligne dont il lit une colonne\fsp; vide si le poste ne lit pas la table. Seule dérivation des colonnes lues par un poste (issue~112), lue par la condition~(1) de l'arrêt (\code{postes\_a\_arreter()}), par la détection S2 des familles (grain de S2, spécification de B2, §~5.8, erratum~v1.0.24), par l'enjeu par poste (à la colonne près, sans les parties de ligne) et par \code{plan} (poste d'une hypothèse, issue~192). Non exportée. \\
 \code{colonnes\_lues\_famille()} & \code{catalogue}, \code{garantie}, \code{poste}, \code{famille}, \code{table}, \code{parties} & Rend les colonnes que les lecteurs de la famille \code{famille} du poste lisent dans la table (ADR~0013, point~21, seconde dérivation)\fsp; pour un poste qui n'est pas combiné, \code{colonnes\_lues()} si la famille est la sienne, vide sinon\fsp; pour un poste combiné, ce que lisent ses composantes de cette famille. Lue par l'arrêt (\code{postes\_a\_arreter()}), l'enjeu par poste et la composante \code{cout\_moyen} (issue~259). Non exportée. \\
@@ -5002,8 +5008,8 @@ ne peut appeler que \code{dictionnaire} et \code{outils}. Sa fonction
 \code{etats\_payeurs()} & \code{catalogue}, \code{garantie}, \code{type\_flux = NULL} & États payeurs des flux d'une garantie (colonne \code{etat\_payeur} de \code{flux.csv}, un ou plusieurs états joints par «~;~», ADR~0014, point~12), réduits aux flux d'un type si demandé, uniques, dans l'ordre du fichier. Non exportée. \\
 \code{lois\_garantie()} & \code{catalogue}, \code{garantie} & Lois de sortie des états payeurs d'une garantie (ADR~0014, point~13)~: seule dérivation flux $\to$ états payeurs $\to$ transitions $\to$ usages, avec la nature, l'absence admise (\code{usages\_tables.csv}) et l'indicateur de loi à plusieurs causes, lu sur la structure du catalogue\fsp; lue par \code{plan}, l'orchestration et la branche des rentes de \code{engagement} (issue~281). Non exportée. \\
 \code{postes\_a\_arreter()} & \code{catalogue}, \code{bilan}, \code{postes}, \code{parties} & Détermine les postes du plan arrêtés par le bilan (refus de tables, visibilité non déterminée et constats D03i), d'après les colonnes que lit chaque poste (\code{colonnes\_lues()}), et la famille de chaque lecteur pour un motif traité~X (\code{colonnes\_lues\_famille()})\fsp; rend chaque poste avec le motif de la première ligne qui l'arrête, les refus de tables complétés des postes arrêtés, et, pour chaque ligne de portée \code{ligne}, les postes candidats de l'arrêt par unité (issue~72). Non exportée. \\
-\end{tabular}
-\end{center}
+\end{longtable}
+}
 
 % =============================================================================
 \section{Catalogue des configurations de garanties}
