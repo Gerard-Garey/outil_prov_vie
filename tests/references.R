@@ -16,7 +16,7 @@ source(file.path(racine, "tests", "b4_bases.R"))
 # tests/reference/), issue. Le chemin du couple sous tests/reference/ est
 # <donnees>/<plan>/<arrete>.
 # Couples R1 à R3 des rentes (spécification de B4, § A.19 ; M1014 amendé par QA9 (a), M1033 ;
-# #281) : déclarés `a_produire` au rang 4b, produits par la régénération du rang 4c.
+# #281) : déclarés `a_produire` au rang 4b, produits par la régénération du rang 4c (685f573).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
@@ -24,7 +24,7 @@ COUPLES_REFERENCE <- data.frame(
   plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 5L)),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31"),
-  etat = c(rep("produit", 10L), rep("a_produire", 3L)),
+  etat = rep("produit", 13L),
   issue = c(rep("#67", 10L), rep("#281", 3L)),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
