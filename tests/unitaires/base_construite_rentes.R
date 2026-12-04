@@ -793,3 +793,101 @@ l_p <- b2_ns$.lignes_palier(list(lp("DE4", "RE4"), lp("DE1", "RE2"), lp("DE1", "
 verifier_egal(".lignes_palier() : quatre lignes triées par (cle, id_rente) en radix, colonnes de .indicateurs_vides(), vide sans ligne",
               list(l_p$detail, names(l_p), nrow(b2_ns$.lignes_palier(list()))),
               list(c("D10/RE9", "DE1/RE1", "DE1/RE2", "DE4/RE4"), names(b2_ns$.indicateurs_vides()), 0L))
+
+section("rente de conjoint, reprise de la revue finale de la PR #278 (#281 : naissance imputée par D03a postérieure à la survenance, C1 de l'audit, option (a) d'actuary ; flux rente_periodique unique, /code-review)")
+# AS5 (assurée de SI5, survenance le 2017-07-07, rente RC5 de DC5, conjoint ME9 sans date de
+# naissance, D03a `regle`) née le `nai`, ecart_age_conjoint `ecart` ; seuil D02c d'âge à
+# l'affiliation abaissé à 0 (AS5 née en 1997 : 13 ans au 2010-01-01). Naissance imputée
+# postérieure (stricte) à la survenance : tenue pour inconnue, arrêt famille_non_determinee de la
+# rente, remonté au poste comme une naissance d'assuré inconnue (plus petit dossier, § B.10).
+base_as5 <- function(nai) {
+  b <- b4_base_construite_rentes_01()
+  b$assures$date_naissance[b$assures$id_assure == "AS5"] <- D(nai)
+  b
+}
+plan_as5 <- function(ecart) {
+  d <- b4_declarations_rentes()
+  d$seuils$d02c_age_min$assures_affiliation <- 0
+  p <- plan_r3(decl = d)
+  p$postes$rente_conjoint$rentes_en_service$parametres$ecart_age_conjoint <- as.integer(ecart)
+  p
+}
+issue_as5 <- function(nai, ecart) {
+  cp <- canoniser_plan(plan_as5(ecart))
+  tryCatch({
+    x <- b2_ns$.rentes_calcul(b2_ns$vue_a_date(base_as5(nai), A4, cp$donnees, cp$conventions), cp, rt4$tables, cat4, "rente_conjoint",
+                              "rentes_en_service", "rentes_en_service", "arrerages_echus")
+    if (!is.na(x$arret)) c(x$arret, x$identifiant) else x$rentes$codes_futurs[x$rentes$id_rente == "RC5"]
+  }, error = function(e) paste("erreur R :", conditionMessage(e)))
+}
+verifier_egal("C1 : naissance imputée le 2025-01-01 (écart 28, entre la survenance et l'arrêté) ou le 2027-01-01 (écart 30, après l'arrêté) : arrêt famille_non_determinee (DC5), comme une naissance d'assuré inconnue",
+              list(issue_as5("1997-01-01", 28), issue_as5("1997-01-01", 30), issue_as5(NA, 28)),
+              rep(list(c("famille_non_determinee", "DC5")), 3L))
+r_as5 <- calc_r3(base = base_as5("1997-01-01"), plan = plan_as5(30))
+verifier_egal("C1 : naissance imputée après l'arrêté : rentes_en_service et arrerages_echus de rente_conjoint arrêtés famille_non_determinee, sans erreur R",
+              arret_g(r_as5, "rente_conjoint"), rep("famille_non_determinee", 2L))
+verifier_egal("C1, cas limites (postérieure stricte) : naissance imputée le jour de la survenance (2017-07-07) ou la veille : rente valorisée (code D03a) ; le lendemain : arrêt (DC5)",
+              list(issue_as5("1989-07-07", 28), issue_as5("1989-07-06", 28), issue_as5("1989-07-08", 28)),
+              list("D03a", "D03a", c("famille_non_determinee", "DC5")))
+# survenance inconnue dans la vue (date rejetée par D02a sous H : valeurs_vue() rend NA ; branche
+# atteinte par la vue seulement) : la comparaison ne peut conclure, arrêt (DC5)
+v_si5 <- b2_ns$vue_a_date(b4_base_construite_rentes_01(), A4, cp4$donnees, cp4$conventions)
+v_si5$ctx$base$sinistres$date_survenance[v_si5$ctx$base$sinistres$id_sinistre == "SI5"] <- as.Date(NA)
+x_si5 <- b2_ns$.rentes_calcul(v_si5, cp4, rt4$tables, cat4, "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+verifier_egal("C1 : survenance de SI5 inconnue dans la vue, naissance de ME9 imputée par D03a : arrêt famille_non_determinee (DC5)",
+              c(x_si5$arret, x_si5$identifiant), c("famille_non_determinee", "DC5"))
+# flux rente_periodique : un seul par garantie de rente (flux.csv) ; zéro ou deux : erreur interne
+cat_flux <- function(n) {
+  x <- cat4
+  k <- which(x$flux$code_garantie == "rente_conjoint" & x$flux$type_flux == "rente_periodique")
+  x$flux <- x$flux[c(setdiff(seq_len(nrow(x$flux)), k), rep(k, n)), , drop = FALSE]
+  x
+}
+msg_flux <- function(n) {
+  tryCatch({
+    b2_ns$.rentes_calcul(v4, cp4, rt4$tables, cat_flux(n), "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+    "aucune erreur"
+  }, error = function(e) conditionMessage(e))
+}
+verifier_egal(".rentes_calcul() : zéro ou deux flux rente_periodique pour la garantie : erreur interne qui les compte ; un flux : rentes de la base inchangées",
+              list(msg_flux(0L), msg_flux(2L), identical(b2_ns$.rentes_calcul(v4, cp4, rt4$tables, cat_flux(1L), "rente_conjoint", "rentes_en_service",
+                                                                              "rentes_en_service", "arrerages_echus")$rentes, noyau4$rentes)),
+              list("erreur interne de provie : .rentes_calcul() : 0 flux rente_periodique pour rente_conjoint (un seul attendu)",
+                   "erreur interne de provie : .rentes_calcul() : 2 flux rente_periodique pour rente_conjoint (un seul attendu)", TRUE))
+# naissance enregistrée postérieure (stricte) à l'arrêté (M1 de l'audit léger de la reprise, décision
+# d'actuary) : rente arrêtée famille_non_determinee. Scénario adverse : extraction au 2026-06-30, ME2
+# (RE1, DE1) né le `nai`, palier de RE1 (modification_montant) au 2026-02-01, prestation de RE1
+# réglée le 2025-12-20 pour 2025-10-01 à 2026-03-31 ; avant la correction, naissance au 2026-01-15 :
+# valorisation silencieuse, puis erreur interne de vap_rente()
+base_nai <- function(nai) {
+  b <- b4_base_construite_rentes_01()
+  b$famille$date_naissance[b$famille$id_membre == "ME2"] <- D(nai)
+  b$extraction$date_extraction <- D("2026-06-30")
+  ke <- which(b$evenements$id_rente == "RE1" & b$evenements$type_evenement == "modification_montant")
+  b$evenements$date_effet[ke] <- D("2026-02-01")
+  k <- which(b$prestations$id_rente == "RE1")
+  nl <- b$prestations[k[length(k)], ]
+  nl$id_prestation <- "PRX"
+  nl$date_reglement <- D("2025-12-20")
+  nl$date_saisie <- D("2025-12-20")
+  nl$debut_periode <- D("2025-10-01")
+  nl$fin_periode <- D("2026-03-31")
+  b$prestations <- rbind(b$prestations, nl)
+  b
+}
+issue_nai <- function(b) {
+  tryCatch(list(arret_g(calc_r3(base = b, plan = plan_r3(garanties = GAR_RENTES)), "rente_education"), issue_b(noyau_b(b))),
+           error = function(e) paste("erreur R :", conditionMessage(e)))
+}
+verifier_egal("reprise #281, M1 : ME2 né le 2026-01-15, après l'arrêté : rentes_en_service et arrerages_echus de rente_education arrêtés famille_non_determinee (DE1), sans erreur R",
+              issue_nai(base_nai("2026-01-15")), list(rep("famille_non_determinee", 2L), c("famille_non_determinee", "DE1")))
+r_nai <- calc_r3(base = base_nai("2012-04-20"), plan = plan_r3(garanties = GAR_RENTES))
+verifier_egal("reprise #281, M1, témoin du scénario : ME2 né le 2012-04-20 : rente_education calculée, rentes_en_service 861 385,99888720992, arrerages_echus 4 772,25",
+              list(cel_g(r_nai, "rente_education", "rentes_en_service")$montant, cel_g(r_nai, "rente_education", "arrerages_echus")$montant),
+              list(861385.99888720992, 4772.25), tolerance = TOL4)
+b_23 <- b4_base_construite_rentes_01()
+b_23$famille$date_naissance[b_23$famille$id_membre == "ME2"] <- D("2023-06-01")
+r_23 <- calc_r3(base = b_23, plan = plan_r3(garanties = GAR_RENTES))
+verifier_egal("reprise #281, M1 : ME2 né le 2023-06-01, entre la survenance et l'arrêté : rente_education valorisée, rentes_en_service 984 591,22798012139, arrerages_echus 6 363",
+              list(cel_g(r_23, "rente_education", "rentes_en_service")$montant, cel_g(r_23, "rente_education", "arrerages_echus")$montant),
+              list(984591.22798012139, 6363), tolerance = TOL4)

@@ -2351,6 +2351,10 @@ verifier_egal("entrées du noyau : état sans entrée de `lois`, tranches chevau
                    interne_r(vr(tranche_r("N2", "1955-01-01", "2026-01-01", "2027-01-01", 1200), list(E = list()),
                                 conventions = modifyList(conv_r, list(fractionnement = "approche"))))),
               list(TRUE, TRUE, TRUE))
+verifier_egal("entrées du noyau : bénéficiaire né après l'origine de survie (2026-06-01 > 2025-12-31) : erreur interne, même en service certain ; né à l'origine : valorisé",
+              list(interne_r(vr(tranche_r("NN", "2026-06-01", "2026-01-01", "2027-01-01", 1200), list(E = list()))),
+                   vr(tranche_r("NN", "2025-12-31", "2026-01-01", "2027-01-01", 1200), list(E = list()))$rentes$valeur_futurs),
+              list(TRUE, 1200))
 verifier("aucun nom de garantie, de poste ni de référentiel dans vap_rente() et ses auxiliaires (ADR 0014, points 2 et 7)",
          !any(grepl("deces|rente_conjoint|rente_education|comptes_sociaux|solvabilite|rentes_en_service|arrerages_echus",
                     unlist(lapply(c("vap_rente", ".arrerages_rente", ".lire_loi_rente", ".table_loi", ".statut_lois_rente",

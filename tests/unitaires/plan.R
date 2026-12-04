@@ -979,3 +979,10 @@ verifier_egal("§ B.2 : plan canonique : table par sexe en list(F, M), absence d
               list(c("F", "M"), "aucun", "rentes", "taux_tarif"))
 verifier("§ B.2 : les plans du capital décès sont inchangés par les entrées des rentes (plan minimal de B2 canonique identique à lui-même relu)",
          identical(canoniser_plan(plan_min()), lire_plan(ecrire_plan(plan_min()))))
+# revue finale de la PR #278 (/code-review) : conventions$limite_age n'est exigée que pour une garantie
+# de rente du périmètre (intersection, comme tables, taux, frais et revalorisation) ; un plan au
+# périmètre deces qui porte une déclaration postes$rente_conjoint, sans limite_age, est valide
+p_hors <- plan_min()
+p_hors$postes$rente_conjoint <- plan_r()$postes$rente_conjoint
+verifier_egal("§ B.2 : postes$rente_conjoint déclaré hors du périmètre (deces), sans conventions$limite_age : plan valide (limite_age exigée pour une garantie de rente du périmètre seule)",
+              list(is.null(p_hors$conventions$limite_age), refus_de(valider_plan(p_hors))), list(TRUE, NULL))
