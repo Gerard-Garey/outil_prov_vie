@@ -10,7 +10,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25 ; annotations du rang 4a : § B.21 ; du rang 4b : § B.22 ; du rang 5a : § B.23 ; de la revue finale : § B.24.*
 >
-> *Version `1.1.5` (parties A et B ; voir l'historique).*
+> *Version `1.1.6` (parties A et B ; voir l'historique).*
 
 ## A. Partie A : préalables (#107, #279, #280 ; visa 0d-1)
 
@@ -1191,6 +1191,9 @@ Rendus par `actuary-approfondi` au rang 5a (#282), après l'audit léger, la rep
 Rendue par `actuary` sur la question Q1 de la revue finale complète d'`audit` (constat C1) ; **option (a) visée par le mainteneur le 03/12/2026** (numéro M consigné par `architect`, à partir de M1091). Aucune provision totale ni aucun verdict ne change.
 
 - **§ B.9, D03a `regle` (borne).** Une naissance imputée postérieure à la date de survenance du sinistre de la rente est tenue pour inconnue, comme une date rejetée par D02a (dictionnaire, § 9) : arrêt `famille_non_determinee` de la rente (plus petit dossier au poste, § B.10). La comparaison est stricte : une naissance imputée égale à la survenance est admise. Le cas d'une naissance imputée postérieure à l'arrêté, qui faisait sortir une erreur R brute, est couvert d'office (arrêté ≥ survenance). Aucun couple de référence touché : les naissances imputées sont antérieures à la survenance (R3, RC5 ; `v1-modeste-08`, AT033 et AT050, écart de 3 ans).
+- **§ B.9, D03a `regle` (survenance inconnue ; sinistre de référence).** La survenance comparée est celle du sinistre du dossier de la rente (`dossiers.id_sinistre`). Si elle est inconnue dans la vue (date rejetée par D02a sous `H`), la comparaison ne peut pas conclure et la naissance imputée est tenue pour inconnue : arrêt `famille_non_determinee`. L'arrêt de la rente s'étend à `arrerages_echus`, comme pour une naissance d'assuré inconnue (§ B.10). Une divergence entre `famille.id_sinistre` et le sinistre du dossier relève d'un contrôle de liaison qui n'existe pas encore. Aucun couple de référence touché (validation d'`actuary`, 03/12/2026).
+- **§ B.9, naissance d'un bénéficiaire postérieure à l'arrêté (constat M1 de l'audit).** Une naissance postérieure à l'arrêté, enregistrée ou imputée, conjoint ou enfant, arrête la rente : `famille_non_determinee`, plus petit dossier au poste (§ B.10), `arrerages_echus` compris. Ce cas est admis par le domaine (`≤ extraction`) et, pour un enfant, par D02a. Une telle rente ne peut pas être en service à l'arrêté ; le traitement de l'enfant posthume reste à spécifier (#299). Pour un conjoint, le contrôle est redondant sous D02a `exclure` ou `H` (borne de la survenance) ; sous l'action `conserver`, il est le seul garde-fou (mesure de l'audit léger). Il remplace une valorisation silencieuse (3a481f3) ; la défense de `.controler_entrees_rente()` ne garde que les cas impossibles. Aucun couple de référence touché (validation d'`actuary`, 03/12/2026).
+- **§ B.10, ordre des motifs dans une rente (audit de la reprise).** L'ordre `parametre_non_determine`, `famille_non_determinee`, `hors_domaine`, `hors_axes`, `horizon_non_borne` est celui des contrôles de l'adaptateur, et le premier contrôle qui échoue donne le motif. Le bénéficiaire (ligne absente ou exclue, naissance inconnue, imputée après la survenance ou postérieure à l'arrêté) est contrôlé avant la fin payée (D03f), le début et le palier de `taux_rente`, qui lisent sa naissance. Une rente qui cumule ces défauts publie donc `famille_non_determinee`. Aucun résultat ne change (validation d'`actuary`, 04/12/2026).
 
 ## Historique
 
@@ -1203,3 +1206,4 @@ Rendue par `actuary` sur la question Q1 de la revue finale complète d'`audit` (
 | `1.1.3` | 03/12/2026 | § B.23 : amendements et annotations du rang 5a (#282 ; Q1 (a) et M2 (a) du mainteneur ; validation d'`actuary-approfondi` ; provisions totales `rente_education` sous visa du mainteneur, M1085). |
 | `1.1.4` | 03/12/2026 | § A.6 : annotation (a) de fin de branche (génération dont le premier âge est celui de l'axe : point sous cet âge hors des axes ; validée par `actuary-approfondi`) ; en-tête de version corrigé (il portait encore `1.1.2`). |
 | `1.1.5` | 03/12/2026 | § B.24 : annotation de la revue finale (borne de l'imputation D03a `regle` ; option (a) d'`actuary` visée par le mainteneur ; aucun résultat changé). |
+| `1.1.6` | 04/12/2026 | § B.24 : annotations de la survenance inconnue et du sinistre de référence (extension de l'option (a)), de la naissance d'un bénéficiaire postérieure à l'arrêté (constat M1 de l'audit) et de l'ordre des motifs dans une rente (§ B.10) ; validées par `actuary` ; aucune provision totale changée. |
