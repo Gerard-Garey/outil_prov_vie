@@ -84,6 +84,27 @@ catalogue_garanties <- function() {
 
 .eclater_catalogue <- function(x) if (identical(x, "")) character(0) else strsplit(x, ";", fixed = TRUE)[[1L]]
 
+# Grammaire de la colonne `axes` de usages_tables.csv (formes admises d'un usage ; ADR 0014,
+# point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25) : formes séparées par
+# « | », axes d'une forme séparés par « ; » ; chaque axe dans .AXES_TABLE, sans doublon, dans
+# l'ordre de .AXES_TABLE ; au moins une forme ; formes distinctes. Rend "" si `x` est conforme,
+# sinon la première règle enfreinte.
+.raison_formes_axes <- function(x) {
+  if (!nzchar(x)) return("aucune forme")
+  if (grepl("^[|;]|[|;]$|[|;][|;]", x)) return("forme ou axe vide")
+  formes <- strsplit(x, "|", fixed = TRUE)[[1L]]
+  for (f in formes) {
+    a <- strsplit(f, ";", fixed = TRUE)[[1L]]
+    if (!all(a %in% .AXES_TABLE)) return(paste0("axe hors liste (", paste(.AXES_TABLE, collapse = ", "), ")"))
+    if (anyDuplicated(a)) return("axe en double dans une forme")
+    if (is.unsorted(match(a, .AXES_TABLE))) {
+      return(paste0("axes d'une forme hors de l'ordre de la liste (", paste(.AXES_TABLE, collapse = ", "), ")"))
+    }
+  }
+  if (anyDuplicated(formes)) return("forme en double")
+  ""
+}
+
 # Lit et valide le catalogue du dossier donné (catalogue_garanties() lui passe celui du
 # package ; les tests lui passent une copie altérée).
 .lire_catalogue <- function(dossier, dico) {
@@ -154,9 +175,13 @@ catalogue_garanties <- function() {
   exiger(!anyDuplicated(u[, c("code_garantie", "usage")]), "usages_tables.csv : usage en double")
   exiger(u$nature %in% .NATURES_TABLE,
          paste0("usages_tables.csv : nature hors liste (", paste(.NATURES_TABLE, collapse = ", "), ")"))
-  exiger(vapply(u$axes, function(a) length(.eclater_catalogue(a)) > 0L && all(.eclater_catalogue(a) %in% .AXES_TABLE),
-                NA, USE.NAMES = FALSE),
-         paste0("usages_tables.csv : axes hors liste (", paste(.AXES_TABLE, collapse = ", "), ")"))
+  # formes d'axes admises par usage (ADR 0014, point 15, annotation du rang 0 de B4r ; spécification
+  # de B4, § B.25 ; M1103) : grammaire contrôlée ici, admission contrôlée par resoudre_tables()
+  for (i in seq_len(nrow(u))) {
+    raison <- .raison_formes_axes(u$axes[i])
+    exiger(!nzchar(raison), paste0("usages_tables.csv : axes de l'usage ", u$usage[i], " (", u$axes[i], ") : ", raison),
+           colonne = "axes")
+  }
 
   tr <- catalogue$transitions
   exiger(tr$depuis %in% e$etat & tr$vers %in% e$etat, "transitions.csv : \u00e9tat absent de etats.csv")

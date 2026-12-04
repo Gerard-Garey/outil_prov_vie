@@ -286,7 +286,7 @@ plan_tables <- list(
                    decalage_publication_mois = 1L))
 recues <- list(tme_fictive_b2 = tme, mortalite_fictive_b2 = mortalite)
 usages <- data.frame(usage = c("serie_tme", "mortalite_tarif"), garantie = c("deces", "deces"),
-                     nature = c("taux", "mortalite"), stringsAsFactors = FALSE)
+                     nature = c("taux", "mortalite"), axes = c("date", "age"), stringsAsFactors = FALSE)
 res <- ns$resoudre_tables(plan_tables, recues, usages)
 verifier("resoudre_tables() : tables par usage trié, objets reçus rendus tels quels",
          identical(names(res$tables), c("mortalite_tarif", "serie_tme")) &&
@@ -758,3 +758,77 @@ verifier("exports du § 3.7 : lire_table() et formats_tables() ; le reste du mod
 verifier("statuts et hors_axes du plan : listes tenues par tables (STATUTS_TABLE, HORS_AXES)",
          identical(ns$STATUTS_TABLE, c("homologuee", "certifiee", "experience", "loi_anc", "fictive")) &&
            identical(ns$HORS_AXES, c("refus", "derniere_valeur")))
+
+# --- Admission par les axes (#294) ----------------------------------------------------------
+
+section("tables : admission d'une table par les formes d'axes de l'usage (#294 ; ADR 0014, point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25)")
+# Tables mortalite_fictive_b2 (axe age) et generation_fictive_b4 (axes age, generation) des
+# sections précédentes ; formes admises de usages_tables.csv (M1109).
+empreinte_g <- generation$origine$empreinte
+entree_m <- list(identifiant = "mortalite_fictive_b2", empreinte = empreinte_m, statut = "fictive", hors_axes = "refus")
+entree_g <- list(identifiant = "generation_fictive_b4", empreinte = empreinte_g, statut = "fictive", hors_axes = "refus")
+recues_ax <- list(mortalite_fictive_b2 = mortalite, generation_fictive_b4 = generation, tme_fictive_b2 = tme)
+usage_ax <- function(usage, garantie, axes) {
+  data.frame(usage = usage, garantie = garantie, nature = "mortalite", axes = axes, stringsAsFactors = FALSE)
+}
+r <- refus_de(ns$resoudre_tables(list(mortalite_tarif = entree_g), recues_ax, usage_ax("mortalite_tarif", "deces", "age")))
+verifier("table lx_generation déclarée pour mortalite_tarif (forme age) : plan_invalide qui nomme l'usage, la table, ses axes et les formes admises",
+         !is.null(r) && identical(r$motif, "plan_invalide") && identical(r$usage, "mortalite_tarif") &&
+           identical(r$recu, "generation_fictive_b4") && identical(r$attendu, "tables$mortalite_tarif$identifiant") &&
+           identical(conditionMessage(r),
+                     paste0("plan : tables$mortalite_tarif : la table generation_fictive_b4 a pour axes age, generation ;",
+                            " formes admises pour l'usage : age")))
+verifier_egal("forme admise acceptée pour chaque usage du catalogue : mortalite_tarif (age), mortalite_conjoint_cs et mortalite_handicape (age, puis age et generation) ; table rendue telle quelle",
+              list(ns$resoudre_tables(list(mortalite_tarif = entree_m), recues_ax, usage_ax("mortalite_tarif", "deces", "age"))$tables,
+                   ns$resoudre_tables(list(mortalite_conjoint_cs = entree_m), recues_ax,
+                                      usage_ax("mortalite_conjoint_cs", "rente_conjoint", "age|age;generation"))$tables,
+                   ns$resoudre_tables(list(mortalite_conjoint_cs = entree_g), recues_ax,
+                                      usage_ax("mortalite_conjoint_cs", "rente_conjoint", "age|age;generation"))$tables,
+                   ns$resoudre_tables(list(mortalite_handicape = entree_m), recues_ax,
+                                      usage_ax("mortalite_handicape", "rente_education", "age|age;generation"))$tables,
+                   ns$resoudre_tables(list(mortalite_handicape = entree_g), recues_ax,
+                                      usage_ax("mortalite_handicape", "rente_education", "age|age;generation"))$tables),
+              list(list(mortalite_tarif = mortalite), list(mortalite_conjoint_cs = mortalite), list(mortalite_conjoint_cs = generation),
+                   list(mortalite_handicape = mortalite), list(mortalite_handicape = generation)))
+# remariage (nature incidence, forme age) : aucun format natif de nature incidence (formats_tables()) ;
+# table d'axe age construite en mémoire depuis mortalite_fictive_b2, nature incidence
+incidence <- mortalite
+incidence$identifiant <- "incidence_fictive_294"
+incidence$nature <- "incidence"
+entree_i <- list(identifiant = "incidence_fictive_294", empreinte = empreinte_m, statut = "fictive", hors_axes = "refus")
+incidence_g <- generation
+incidence_g$identifiant <- "incidence_generation_294"
+incidence_g$nature <- "incidence"
+u_rem <- data.frame(usage = "remariage", garantie = "rente_conjoint", nature = "incidence", axes = "age", stringsAsFactors = FALSE)
+r <- refus_de(ns$resoudre_tables(list(remariage = list(identifiant = "incidence_generation_294", empreinte = empreinte_g,
+                                                       statut = "fictive", hors_axes = "refus")),
+                                 list(incidence_generation_294 = incidence_g), u_rem))
+verifier("remariage (forme age) : table d'axe age admise ; table par génération refusée (plan_invalide, usage nommé)",
+         identical(ns$resoudre_tables(list(remariage = entree_i), list(incidence_fictive_294 = incidence), u_rem)$tables,
+                   list(remariage = incidence)) &&
+           !is.null(r) && identical(r$motif, "plan_invalide") && identical(r$usage, "remariage") &&
+           grepl("formes admises pour l'usage : age$", conditionMessage(r)))
+r <- refus_de(ns$resoudre_tables(list(serie_tme = list(identifiant = "tme_fictive_b2", empreinte = empreinte_s, statut = "fictive",
+                                                       hors_axes = "refus", decalage_publication_mois = 1L)),
+                                 recues_ax, data.frame(usage = "serie_tme", garantie = "deces", nature = "taux", axes = "age",
+                                                       stringsAsFactors = FALSE)))
+verifier("forme absente de la colonne : série d'axe date sous une forme age : plan_invalide, axes et forme nommés",
+         !is.null(r) && identical(r$motif, "plan_invalide") && identical(r$usage, "serie_tme") &&
+           grepl("a pour axes date ; formes admises pour l'usage : age$", conditionMessage(r)))
+# loi déclarée par sexe : résolue sous « <usage>/F » et « <usage>/M », chaque table contrôlée
+u_sexe <- usage_ax(c("mortalite_conjoint_cs/F", "mortalite_conjoint_cs/M"), "rente_conjoint", "age|age;generation")
+u_sexe_age <- usage_ax(c("mortalite_conjoint_cs/F", "mortalite_conjoint_cs/M"), "rente_conjoint", "age")
+r <- refus_de(ns$resoudre_tables(list("mortalite_conjoint_cs/F" = entree_m, "mortalite_conjoint_cs/M" = entree_g), recues_ax, u_sexe_age))
+verifier("loi déclarée par sexe : deux tables admises acceptées ; sous la forme age seule, la table M par génération est refusée et nommée (la table F, admise, ne masque pas l'autre)",
+         identical(ns$resoudre_tables(list("mortalite_conjoint_cs/F" = entree_m, "mortalite_conjoint_cs/M" = entree_g), recues_ax,
+                                      u_sexe)$tables,
+                   list("mortalite_conjoint_cs/F" = mortalite, "mortalite_conjoint_cs/M" = generation)) &&
+           !is.null(r) && identical(r$motif, "plan_invalide") && identical(r$usage, "mortalite_conjoint_cs/M") &&
+           identical(r$recu, "generation_fictive_b4"))
+r <- refus_de(ns$resoudre_tables(list(mortalite_tarif = entree_g), recues_ax,
+                                 rbind(usage_ax("mortalite_tarif", "deces", "age|age;generation"),
+                                       usage_ax("mortalite_tarif", "autre", "age"))))
+verifier("usage lu par deux garanties aux formes différentes : la table doit être admise par chacune (refus sous la forme age)",
+         !is.null(r) && identical(r$motif, "plan_invalide") && grepl("formes admises pour l'usage : age$", conditionMessage(r)))
+verifier_egal("usages_exiges sans colonne axes : erreur de programmation (data.frame (usage, garantie, nature, axes) exigé)",
+              erreur_de(ns$resoudre_tables(plan_tables, recues, usages[, c("usage", "garantie", "nature")])), "erreur")

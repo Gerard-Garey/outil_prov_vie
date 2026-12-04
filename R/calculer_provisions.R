@@ -299,21 +299,26 @@ print.resultat_provie <- function(x, ...) {
 }
 
 # Usages exigés par les postes du plan, pour resoudre_tables() : data.frame (usage, garantie,
-# nature) ; nature de la série TME : `taux` ; autres usages : nature de usages_tables.csv.
+# nature, axes) ; série TME : nature `taux`, axes `date` (seul format de nature taux, que lisent
+# les indicateurs) ; autres usages : nature et formes d'axes admises de usages_tables.csv
+# (spécification de B4, § B.25).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
+  ut <- catalogue$usages_tables
   for (i in seq_len(nrow(postes_plan))) {
     g <- postes_plan$garantie[i]
     for (u in .usages_poste(cp, g, postes_plan$poste[i], catalogue)) {
-      # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature de l'usage
+      # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature et axes de l'usage
       base <- sub("/[FM]$", "", u)
-      nature <- if (u == USAGE_SERIE_TME) "taux" else
-        catalogue$usages_tables$nature[catalogue$usages_tables$code_garantie == g & catalogue$usages_tables$usage == base]
-      lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, stringsAsFactors = FALSE)
+      j <- ut$code_garantie == g & ut$usage == base
+      nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
+      axes <- if (u == USAGE_SERIE_TME) "date" else ut$axes[j]
+      lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, axes = axes, stringsAsFactors = FALSE)
     }
   }
   if (length(lignes) == 0L) {
-    return(data.frame(usage = character(0), garantie = character(0), nature = character(0), stringsAsFactors = FALSE))
+    return(data.frame(usage = character(0), garantie = character(0), nature = character(0), axes = character(0),
+                      stringsAsFactors = FALSE))
   }
   res <- unique(do.call(rbind, lignes))
   rownames(res) <- NULL

@@ -3598,3 +3598,61 @@ rownames(tot_syn) <- NULL
 verifier_egal("M1062, critère (iii) : total de g : ensemble 2 dossiers (D2 dans A et B, compté une fois ; C : 0), segment x 1, segment y 1 ; montants inchangés (somme des postes)",
               tot_syn, data.frame(segmentation = c("ensemble", "s", "s"), segment = c("ensemble", "x", "y"), montant = c(42, 17, 25),
                                   nombre_dossiers = c(2L, 1L, 1L), stringsAsFactors = FALSE))
+
+section("calculer_provisions : refus nommé d'une table aux axes non admis et témoin « forme admise lisible » (#294 ; ADR 0014, point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25)")
+# Corps de #294 : sur C1, la table lx_generation rentes_fictive_b4_f (tests/b4_bases.R) déclarée
+# pour mortalite_tarif sortait une simpleError de probabilite() ; refus plan_invalide attendu à la
+# résolution des tables, avant tout calcul.
+t_gen <- b4_tables_rentes()$mortalite_conjoint_cs_f
+p_294 <- p_c1
+p_294$tables$mortalite_tarif$identifiant <- t_gen$identifiant
+p_294$tables$mortalite_tarif$empreinte <- t_gen$origine$empreinte
+tid_294 <- tid
+tid_294[[t_gen$identifiant]] <- t_gen
+r_294 <- tryCatch(calculer_provisions(base, p_294, tid_294), refus_provie = function(e) e, error = function(e) e)
+verifier("#294 : C1, lx_generation déclarée pour mortalite_tarif : refus plan_invalide qui nomme l'usage, la table, ses axes et la forme admise (et non une erreur R brute)",
+         inherits(r_294, "refus_provie") && identical(r_294$motif, "plan_invalide") && identical(r_294$usage, "mortalite_tarif") &&
+           identical(r_294$recu, "rentes_fictive_b4_f") &&
+           identical(conditionMessage(r_294), paste0("plan : tables$mortalite_tarif : la table rentes_fictive_b4_f a pour axes age, ",
+                                                     "generation ; formes admises pour l'usage : age")))
+# Témoin « forme admise lisible » (avis d'architect sur #294, feuille de route, § 1.29, P2 ; ADR 0014,
+# point 15) : pour chaque ligne de usages_tables.csv et chaque forme admise, une table de cette forme
+# et de la nature de l'usage est lue par le lecteur de la méthode qui consomme l'usage : usages des
+# lois de rente (vap_rente) par .lire_loi_rente() du noyau ; usages de P3 (.USAGES_POSTES, hors
+# série TME) par probabilite(table, age = ...), seul appel de lecture de mortalite_tarif dans P3
+# (R/risque_en_cours.R). Un usage sans lecteur connu, ou une forme sans table de témoin, fait
+# échouer le témoin : un usage nouveau (B4b, B5) l'étend avec son lecteur.
+table_temoin <- function(axes, nature) {
+  t <- switch(axes,
+    age = ns$construire_table(data.frame(age = 60:80, lx = 100000 * 0.98^(0:20)), "lx_age", "temoin_age", "fictive",
+                              "table fictive, sans source (tests #294)"),
+    "age;generation" = ns$construire_table(data.frame(generation = rep(1945:1955, each = 21L), age = rep(60:80, 11L),
+                                                      lx = rep(100000 * 0.98^(0:20), 11L)),
+                                           "lx_generation", "temoin_generation", "fictive", "table fictive, sans source (tests #294)"),
+    NULL)
+  if (!is.null(t)) t$nature <- nature
+  t
+}
+lisible_par <- function(catalogue) {
+  usages_rente <- ns$.usages_rente_catalogue(catalogue)
+  usages_p3 <- setdiff(ns$.USAGES_POSTES$usage, ns$USAGE_SERIE_TME)
+  u <- catalogue$usages_tables
+  unlist(lapply(seq_len(nrow(u)), function(i) {
+    vapply(strsplit(u$axes[i], "|", fixed = TRUE)[[1L]], function(forme) {
+      t <- table_temoin(forme, u$nature[i])
+      if (is.null(t)) return("forme sans table de témoin")
+      v <- tryCatch(
+        if (u$usage[i] %in% usages_rente) ns$.lire_loi_rente(t, 70:72, 1950, "refus")$valeurs else
+          if (u$usage[i] %in% usages_p3) ns$probabilite(t, age = 70:72, hors_axes = "refus") else "usage sans lecteur connu",
+        error = function(e) paste("erreur :", conditionMessage(e)))
+      if (is.character(v)) v else if (is.numeric(v) && length(v) == 3L && all(is.finite(v))) "lisible" else "valeurs non finies"
+    }, "", USE.NAMES = FALSE)
+  }))
+}
+k_294 <- catalogue_garanties()
+verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (6 formes, 4 usages) est lue par la méthode qui consomme l'usage",
+              lisible_par(k_294), rep("lisible", 6L))
+k_mut <- k_294
+k_mut$usages_tables$axes[k_mut$usages_tables$usage == "mortalite_tarif"] <- "age|age;generation"
+verifier("témoin « forme admise lisible » : une forme age;generation admise pour mortalite_tarif (que P3 ne lit pas) le fait échouer",
+         identical(lisible_par(k_mut)[1:2], c("lisible", "erreur : probabilite() : axes attendus, dans cet ordre : age, generation")))
