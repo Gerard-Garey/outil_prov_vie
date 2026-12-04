@@ -458,10 +458,15 @@ resoudre_tables <- function(plan_tables, tables_recues, usages_exiges) {
 
 # --- Indicateurs réglementaires -----------------------------------------------------
 
+# Axe de la série TME (format serie_tme_mensuelle, seul format de nature taux) : lu par les
+# indicateurs (.controler_serie()) et par l'orchestration (.usages_exiges(), forme admise de
+# l'usage serie_tme) ; constante unique des deux lectures (#294).
+AXES_SERIE_TME <- "date"
+
 # Contrôles communs des fonctions d'indicateur (erreurs de programmation : les entrées
 # viennent du plan validé et de la base contrôlée).
 .controler_serie <- function(serie, fonction) {
-  if (!inherits(serie, "table_provie") || !identical(serie$nature, "taux") || !identical(names(serie$axes), "date") ||
+  if (!inherits(serie, "table_provie") || !identical(serie$nature, "taux") || !identical(names(serie$axes), AXES_SERIE_TME) ||
       !identical(serie$pas, "mois")) {
     stop(paste0(fonction, "() : `serie` doit \u00eatre une table_provie de nature taux, axe date, pas mensuel"),
          call. = FALSE)

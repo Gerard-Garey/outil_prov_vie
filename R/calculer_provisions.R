@@ -299,8 +299,8 @@ print.resultat_provie <- function(x, ...) {
 }
 
 # Usages exigés par les postes du plan, pour resoudre_tables() : data.frame (usage, garantie,
-# nature, axes) ; série TME : nature `taux`, axes `date` (seul format de nature taux, que lisent
-# les indicateurs) ; autres usages : nature et formes d'axes admises de usages_tables.csv
+# nature, axes) ; série TME : nature `taux`, axes AXES_SERIE_TME de `tables` (seul format de
+# nature taux, que lisent les indicateurs) ; autres usages : nature et formes d'axes admises de usages_tables.csv
 # (spécification de B4, § B.25).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
@@ -312,7 +312,7 @@ print.resultat_provie <- function(x, ...) {
       base <- sub("/[FM]$", "", u)
       j <- ut$code_garantie == g & ut$usage == base
       nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
-      axes <- if (u == USAGE_SERIE_TME) "date" else ut$axes[j]
+      axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
       lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, axes = axes, stringsAsFactors = FALSE)
     }
   }
