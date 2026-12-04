@@ -48,7 +48,9 @@
 #   - un recouvrement maîtrisé est admis au niveau du fichier : pour DESCRIPTION, le script ne
 #     vérifie pas que seule la version change ; pour NAMESPACE et README.md, il ne vérifie pas
 #     « ajouts seulement » ; pour la feuille de route, il ne vérifie pas que la branche n'écrit
-#     que sa fiche et son bloc M (point 12) ;
+#     que sa fiche et son bloc M (point 12) ; pour docs/handoff.md, il ne vérifie pas que la
+#     branche qui fusionne main reprend le fichier dans son propre handoff (point 6, annotation
+#     du 4 décembre 2026) ;
 #   - un point de contact est admis par son chemin : le script ne lit ni les lignes concernées
 #     ni la décision M citée (« branche qui écrit en premier ») ;
 #   - le script signale une sortie de couloir, il ne la tranche pas (point 9) ;
@@ -84,7 +86,7 @@ RECOUVREMENTS_MAITRISES=(
   "docs/latex/CONVENTIONS.md"           # point 17
   "NAMESPACE"                           # ajouts seulement
   "README.md"                           # ajouts seulement
-  "docs/handoff.md"                     # M1101 (handoff de chaque branche, M1097)
+  "docs/handoff.md"                     # point 6, annotation du 4 décembre 2026 (M1101)
 )
 
 # Le couloir lu : motifs inclus, exclus (un par ligne) et points de contact (chemins, un par
