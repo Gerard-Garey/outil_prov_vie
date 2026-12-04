@@ -5078,6 +5078,7 @@ Les constantes du module sont citées d'après le code (\code{R/tables.R})~:
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \code{STATUTS\_TABLE} & \code{homologuee}, \code{certifiee}, \code{experience}, \code{loi\_anc}, \code{fictive}~: statuts d'une table, lus aussi par le module \code{plan}. \\
 \code{HORS\_AXES} & \code{refus}, \code{derniere\_valeur}~: comportements hors des axes, déclarés par le plan. \\
+\code{AXES\_SERIE\_TME} & \code{date}~: axe de la série TME (format \code{serie\_tme\_mensuelle}, seul format de nature \code{taux}), lu par le contrôle des indicateurs et par l'orchestration, qui en fait la forme admise de l'usage \code{serie\_tme} (issue~294). \\
 \code{TOLERANCE\_TARIF\_VIE} & \code{1e-12}~: tolérance de l'indicateur \code{tarif\_vie} (taux retenu supérieur au taux du tarif), même seuil que les indicateurs du module (approximation numérique)\fsp; lue par \code{risque\_en\_cours} et \code{engagement} (issue~281). \\
 \code{COLONNES\_INDICATEURS} & \code{regle}, \code{poste}, \code{garantie}, \code{valeur\_regle}, \code{valeur\_retenue}, \code{depassement}, \code{detail}~: colonnes d'une ligne d'indicateur. \\
 \end{tabular}
