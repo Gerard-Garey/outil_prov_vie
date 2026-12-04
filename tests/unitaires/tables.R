@@ -830,5 +830,12 @@ r <- refus_de(ns$resoudre_tables(list(mortalite_tarif = entree_g), recues_ax,
                                        usage_ax("mortalite_tarif", "autre", "age"))))
 verifier("usage lu par deux garanties aux formes différentes : la table doit être admise par chacune (refus sous la forme age)",
          !is.null(r) && identical(r$motif, "plan_invalide") && grepl("formes admises pour l'usage : age$", conditionMessage(r)))
+# cas symétrique : la forme restrictive porte sur la garantie triée en second (deces avant
+# rente_conjoint, tri radix), pour que chaque garantie soit contrôlée et non la seule première
+r <- refus_de(ns$resoudre_tables(list(mortalite_tarif = entree_g), recues_ax,
+                                 rbind(usage_ax("mortalite_tarif", "rente_conjoint", "age"),
+                                       usage_ax("mortalite_tarif", "deces", "age|age;generation"))))
+verifier("usage lu par deux garanties, forme restrictive sur la garantie triée en second : refus sous la forme age",
+         !is.null(r) && identical(r$motif, "plan_invalide") && grepl("formes admises pour l'usage : age$", conditionMessage(r)))
 verifier_egal("usages_exiges sans colonne axes : erreur de programmation (data.frame (usage, garantie, nature, axes) exigé)",
               erreur_de(ns$resoudre_tables(plan_tables, recues, usages[, c("usage", "garantie", "nature")])), "erreur")

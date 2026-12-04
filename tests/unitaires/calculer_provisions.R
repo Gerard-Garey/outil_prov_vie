@@ -3619,20 +3619,32 @@ verifier("#294 : C1, lx_generation déclarée pour mortalite_tarif : refus plan_
 # point 15) : pour chaque ligne de usages_tables.csv et chaque forme admise, une table de cette forme
 # et de la nature de l'usage est lue par le lecteur de la méthode qui consomme l'usage : usages des
 # lois de rente (vap_rente) par .lire_loi_rente() du noyau ; usages de P3 (.USAGES_POSTES, hors
-# série TME) par probabilite(table, age = ...), seul appel de lecture de mortalite_tarif dans P3
-# (R/risque_en_cours.R). Un usage sans lecteur connu, ou une forme sans table de témoin, fait
-# échouer le témoin : un usage nouveau (B4b, B5) l'étend avec son lecteur.
+# série TME) par .lire_mortalite_tarif() de `risque_en_cours`, seule lecture de mortalite_tarif dans
+# P3, que le témoin appelle au lieu d'en recopier l'appel. Un usage sans lecteur connu, ou une forme
+# sans table de témoin, fait échouer le témoin : un usage nouveau (B4b, B5) l'étend avec son lecteur.
+# Table du témoin : construite dans un format natif de la nature de l'usage et de la forme quand il
+# en existe un ; faute de format natif (remariage, nature incidence : aucun format de cette nature
+# dans formats_tables()), table de mortalité de même forme dont la nature est changée en mémoire.
+# Cette substitution ne vérifie que les axes (forme lisible par le lecteur), non la lecture d'une
+# table de la nature de l'usage : le verrou ci-dessous la fait retirer dès qu'un format natif
+# incidence existe.
+donnees_temoin <- list(
+  age = list(lx_age = data.frame(age = 60:80, lx = 100000 * 0.98^(0:20))),
+  "age;generation" = list(lx_generation = data.frame(generation = rep(1945:1955, each = 21L), age = rep(60:80, 11L),
+                                                     lx = rep(100000 * 0.98^(0:20), 11L))))
 table_temoin <- function(axes, nature) {
-  t <- switch(axes,
-    age = ns$construire_table(data.frame(age = 60:80, lx = 100000 * 0.98^(0:20)), "lx_age", "temoin_age", "fictive",
-                              "table fictive, sans source (tests #294)"),
-    "age;generation" = ns$construire_table(data.frame(generation = rep(1945:1955, each = 21L), age = rep(60:80, 11L),
-                                                      lx = rep(100000 * 0.98^(0:20), 11L)),
-                                           "lx_generation", "temoin_generation", "fictive", "table fictive, sans source (tests #294)"),
-    NULL)
-  if (!is.null(t)) t$nature <- nature
+  candidats <- donnees_temoin[[axes]]
+  if (is.null(candidats)) return(NULL)
+  f <- ns$formats_tables()
+  natifs <- intersect(names(candidats), f$format[f$nature == nature])
+  format <- if (length(natifs)) natifs[1L] else names(candidats)[1L]
+  t <- ns$construire_table(candidats[[format]], format, paste0("temoin_", format), "fictive",
+                           "table fictive, sans source (tests #294)")
+  if (!length(natifs)) t$nature <- nature
   t
 }
+verifier("verrou du témoin pour remariage : aucun format natif de nature incidence dans formats_tables() (s'il en apparaît un, donner à table_temoin() une table de ce format pour remariage et retirer la substitution de nature ; #294, B5)",
+         !("incidence" %in% ns$formats_tables()$nature))
 lisible_par <- function(catalogue) {
   usages_rente <- ns$.usages_rente_catalogue(catalogue)
   usages_p3 <- setdiff(ns$.USAGES_POSTES$usage, ns$USAGE_SERIE_TME)
@@ -3643,7 +3655,7 @@ lisible_par <- function(catalogue) {
       if (is.null(t)) return("forme sans table de témoin")
       v <- tryCatch(
         if (u$usage[i] %in% usages_rente) ns$.lire_loi_rente(t, 70:72, 1950, "refus")$valeurs else
-          if (u$usage[i] %in% usages_p3) ns$probabilite(t, age = 70:72, hors_axes = "refus") else "usage sans lecteur connu",
+          if (u$usage[i] %in% usages_p3) ns$.lire_mortalite_tarif(t, 70:72, "refus") else "usage sans lecteur connu",
         error = function(e) paste("erreur :", conditionMessage(e)))
       if (is.character(v)) v else if (is.numeric(v) && length(v) == 3L && all(is.finite(v))) "lisible" else "valeurs non finies"
     }, "", USE.NAMES = FALSE)

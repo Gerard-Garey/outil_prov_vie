@@ -340,6 +340,11 @@
   res[, c("cle", "date", "etat", "type_flux", "flux", "probabilite")]
 }
 
+# Probabilités de décès de la table de l'usage mortalite_tarif aux âges `age`, sous la règle
+# hors_axes `hors` : seule lecture de mortalite_tarif dans P3, appelée aussi par le témoin
+# « forme admise lisible » des tests (#294), qui suit ainsi la lecture de P3.
+.lire_mortalite_tarif <- function(table, age, hors) probabilite(table, age = age, hors_axes = hors)
+
 # Valeur actuelle au taux `taux` d'un échéancier évalué à l'origine `o` (jours) : par
 # engagement::valeur_actuelle_probable(), seule actualisation du package ; un flux daté de
 # l'origine (prime à l'effet) a un facteur 1 et une probabilité 1, ajouté sans actualisation.
@@ -556,7 +561,7 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
     n_annees <- 0L
     while (ajouter_mois(effet[i], 12L * n_annees) < fin_contractuelle[i]) n_annees <- n_annees + 1L
     points <- list(age = age0[i] + seq_len(n_annees) - 1L)
-    q <- probabilite(tables$mortalite_tarif, age = points$age, hors_axes = hors)
+    q <- .lire_mortalite_tarif(tables$mortalite_tarif, points$age, hors)
     if (length(attr(q, "hors_axes"))) {
       if (identical(hors, "refus")) {
         contrats_hors <- c(contrats_hors, id_ct[i])
