@@ -342,3 +342,15 @@ Critère du jugement d'expert de M358 et forme de la marque (M725) inchangés : 
 - **(c) Point 16, délai du job.** Le point 16 ne fixe pas de délai ; le job « Candidat de références » avait `timeout-minutes: 30`. Le premier run du rang 4c (46529463092) a été annulé à 30 minutes pendant la batterie unitaire (environ 44 minutes sur la CI depuis le rang 4b) ; **`2c49669`** porte le délai à **90 minutes**, comme les jobs R de `ci.yml`. Commit `repo:` **hors du périmètre fermé** de B3b, **à valider par le mainteneur**.
 
 **Effet sur les résultats** : aucun (annotation). Issues : #259, #260, #262 ; décisions M900, M974, M980, M984, M987.
+
+## Annotation du 3 décembre 2026 — points 11, 13, 18, 22 et 25 : treize couples, base construite `construite-rentes-01`, régénérations des rangs 4c et 5b de B4 (#280, #281, #282)
+
+*Rédigée par `architect` (fiche de base) le 3 décembre 2026, branche `claude/rentes-conjoint-education` (B4, PR brouillon #278, tête `63b0836`), à la fin de branche. Sources : `tests/reference/provenance.txt`, `tests/references.R` et les messages de `685f573`, `3dcfeb3` et `7c5ebdb`, lus à `63b0836`. Le texte ci-dessus n'est pas réécrit.*
+
+- **Point 11.** **Treize couples** (M1014, M1033, M1037) : les dix précédents et R1 `v1-modeste-08/recommandees/2025-12-31`, R2 `v1-modeste-08/recommandees/2024-12-31`, R3 `construite-rentes-01/recommandees/2025-12-31` (*vérifié* : `provenance.txt`, champ `couples`). Plan de R1 et R2 = plan de R3, plus l'exclusion D12 de V2 pour R2 (M1074).
+- **Point 13.** Base construite **`construite-rentes-01`**, construite par `b4_base_construite_rentes_01()` de `tests/b4_bases.R` (`44384ef`), seconde de la liste `BASES_CONSTRUITES` ; elle fait foi pour les valeurs en dur du § B.14 de la spécification de B4 (M1072).
+- **Points 18 et 25, rang 4c (cas (b)).** R1 à R3 déclarés `a_produire` au rang 4b ; première référence **`685f573`**, enfant direct de `f547010`, run 47005377132 (13 couples : 3 ajoutés, 10 inchangés) ; totaux `rente_conjoint` validés a posteriori (M1083) ; marques levées par **`3dcfeb3`** (`produit`).
+- **Points 18 et 22, rang 5b (cas (a)).** Régénération **`7c5ebdb`**, enfant direct de `b28458f` (*vérifié* : `git log -1 --format=%p 7c5ebdb`), run 47167339094 : 3 couples modifiés (garantie `rente_education` ajoutée à leur plan), 10 inchangés ; totaux visés sous **M1088**.
+- **Point 6.** Entre les deux runs, `plateforme/version_systeme` a changé (`7.0.0-1018-aws` → `7.0.0-1020-azure`, même image épinglée) ; le champ est exclu de la comparaison, ce qui est la conduite prévue.
+
+**Effet sur les résultats** : provisions totales nouvelles de `rente_conjoint` et de `rente_education` sur R1 à R3, sous visa (M1083, M1088) ; dix couples sans écart. Issues : #280, #281, #282 ; PR #278.

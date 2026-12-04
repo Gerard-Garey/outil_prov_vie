@@ -311,18 +311,125 @@ JEUX_V1$`v1-modeste-06` <- list(
   declarations = list(declarations = list(seuils = .seuils_v1), conventions = .conventions_v1))
 
 # Loi vraie, graines et date de visa d'un jeu : celles de la v1 (intensités de défauts du jeu
-# substituées) ; celles de v1-modeste-03 pour v1-modeste-06 ; date de visa du dictionnaire 1.6
-# (DATE_VISA_V1_07 pour v1-modeste-07).
+# substituées) ; celles de v1-modeste-03 pour v1-modeste-06, de v1-modeste-08 (définies plus bas)
+# pour v1-modeste-08 ; date de visa du dictionnaire 1.6 (DATE_VISA_V1_07 pour v1-modeste-07,
+# DATE_VISA_V1_08 pour v1-modeste-08).
 loi_vraie_v1 <- function(nom) {
-  lv <- if (identical(nom, "v1-modeste-06")) LOI_VRAIE_V1_03 else LOI_VRAIE_V1
+  lv <- switch(nom, `v1-modeste-06` = LOI_VRAIE_V1_03, `v1-modeste-08` = LOI_VRAIE_V1_08, LOI_VRAIE_V1)
   for (p in names(JEUX_V1[[nom]]$defauts)) lv$defauts[[p]] <- JEUX_V1[[nom]]$defauts[[p]]
   lv
 }
-graines_v1 <- function(nom) if (identical(nom, "v1-modeste-06")) GRAINES_V1_03 else GRAINES_V1
-date_visa_v1 <- function(nom) if (identical(nom, "v1-modeste-07")) DATE_VISA_V1_07 else DATE_VISA_V1_6
+graines_v1 <- function(nom) switch(nom, `v1-modeste-06` = GRAINES_V1_03, `v1-modeste-08` = GRAINES_V1_08, GRAINES_V1)
+date_visa_v1 <- function(nom) switch(nom, `v1-modeste-07` = DATE_VISA_V1_07, `v1-modeste-08` = DATE_VISA_V1_08, DATE_VISA_V1_6)
 
 simuler_jeu_v1 <- function(nom, date_visa = date_visa_v1(nom)) {
   j <- JEUX_V1[[nom]]
   provie::simuler_base(loi_vraie_v1(nom), graines_v1(nom), DATE_EXTRACTION_V1, nom = nom, description = j$description,
                        declarations = j$declarations, date_visa = date_visa)
 }
+
+# --- Jeu v1-modeste-08 (#280 ; spécification de B4, § A.11 à § A.17 ; M1013) ---------------
+# Jeu à rentes de conjoint et d'éducation : loi vraie au format version 3 (§ A.11), base
+# LOI_VRAIE_V1_03 (loi de v1-modeste-06, QA8 (a)) avec ses sept graines, plus les sections
+# rentes/*, stock/*, garanties/rente_conjoint/* et garanties/rente_education/* et les
+# intensités des défauts des rangs 13 à 17 ; chaque valeur ajoutée est un jugement d'expert
+# déclaré, sans calibration (§ A.12, QA6 (a), QA7 (a)). Les lignes de v1-modeste-06 sont, dans le
+# même ordre, les premières lignes de chaque table de -08 (surensemble, § A.13).
+.ages_rentes <- 0:110
+.qx_rentes <- function(b) { q <- .qx_makeham(.ages_rentes, 0.0002, b, 1.1); q[length(q)] <- 1; q }
+.rente_conjoint_v1_08 <- function(type, taux, vise, non_remariage, periodicite, terme, age_terme = NULL) {
+  c(list(type_rente_conjoint = type, taux_rente = taux, conjoint_vise = vise, non_remariage = non_remariage,
+         periodicite_prestation = periodicite, terme_prestation = terme, taux_technique_tarif = 0.0125),
+    if (!is.null(age_terme)) list(age_terme = age_terme))
+}
+.rente_education_v1_08 <- function(etudes, handicap, periodicite, terme) {
+  c(list(palier_age_min = c(0L, 12L, 18L), palier_age_max = c(11L, 17L, 120L), palier_taux = c(0.10, 0.15, 0.20),
+         age_limite = 18, poursuite_etudes = etudes),
+    if (etudes) list(age_limite_etudes = 26),
+    list(prolongation_handicap = handicap, periodicite_prestation = periodicite, terme_prestation = terme,
+         taux_technique_tarif = 0.0125))
+}
+LOI_VRAIE_V1_08 <- local({
+  lv <- LOI_VRAIE_V1_03
+  lv$version <- 3L                                  # format version 3 (spécification de B4, § A.11)
+  lv$description <- .u8(paste(
+    "Portefeuille de v1-modeste-06 (#69), avec des garanties de rente de conjoint et d'éducation sur les six",
+    "contrats collectifs et deux contrats de stock (décès de 1996 à 2015, rentes en service) (#280)."))
+  lv$statut <- .u8(paste(
+    "Jugement d'expert déclaré, sans calibration sur une référence (spécification de B2, § 7.9.3 ;",
+    "spécification de B4, § A.12 et § A.13) ; volume de test, non réaliste."))
+  # Garanties de rente (§ A.13), groupes : collectif (six contrats de la fenêtre), cs1, cs2.
+  lv$garanties$rente_conjoint <- list(
+    collectif = .rente_conjoint_v1_08("viagere", 0.20, "marie_pacs_concubin", FALSE, "trimestrielle", "echu"),
+    cs1 = .rente_conjoint_v1_08("viagere", 0.20, "marie_pacs", TRUE, "trimestrielle", "echu"),
+    cs2 = .rente_conjoint_v1_08("temporaire", 0.15, "marie", FALSE, "mensuelle", "a_echoir", age_terme = 65))
+  lv$garanties$rente_education <- list(
+    collectif = .rente_education_v1_08(TRUE, TRUE, "trimestrielle", "echu"),
+    cs1 = .rente_education_v1_08(TRUE, TRUE, "trimestrielle", "echu"),
+    cs2 = .rente_education_v1_08(FALSE, FALSE, "mensuelle", "a_echoir"))
+  lv$rentes <- list(
+    # Mortalité vraie des bénéficiaires (§ A.12, QA6 (a)) : Makeham de la génération 1950,
+    # forcée à 1 à 110 ans, amélioration de 1 % par génération, surmortalité de handicap x 3.
+    mortalite = list(age = .ages_rentes, qx_ref_femmes = .qx_rentes(0.00001), qx_ref_hommes = .qx_rentes(0.00002),
+                     generation_reference = 1950L, amelioration = 0.01, surmortalite_handicap = 3,
+                     repartition_annee = "uniforme"),
+    remariage = list(taux_annuel = 0),              # seule valeur admise en B4 (M1024, QA7 (a))
+    enfants = list(nombre_probabilites = c(0.4, 0.25, 0.25, 0.1), age_parent_min = 22, age_parent_max = 40,
+                   part_femmes = 0.49),
+    etudes = list(part_scolarise_16_25 = 0.6, part_apprenti_16_25 = 0.15, part_etudes_age_limite = 0.7,
+                  maintien_annuel = 0.75),
+    handicap = list(part = 0.03),
+    revalorisation = list(annee = 1996:2025,
+                          taux = c(rep(0.01, 26L), 0.03, 0.04, 0.02, 0.015),   # 1996 à 2021 : 1 % ; 2022 à 2025
+                          taux_futur = 0.01),
+    service = list(debut = "mois_suivant_deces", fin_deces = "fin_mois_deces"),
+    suspension = list(taux_annuel_conjoint = 0.02, taux_annuel_etudes = 0.15, duree_moyenne_jours = 60),
+    cadences = list(declaration_deces_beneficiaire = 45, mise_a_jour = 15))
+  lv$stock <- list(
+    # Stock (§ A.13, QA14 (a)) : 70 décès uniformes de 1996 à 2015, âge au décès U(30, 62), 25 %
+    # de femmes, conjoint pour 70 %, salaire log-normal de médiane 30 000 ; une moitié à CS1,
+    # l'autre à CS2 (tirage de probabilité 0,5). Écart d'âge du conjoint : celui du portefeuille
+    # (plus ou moins 5 ans). CS2 résilié au 31 décembre 2021 (saisie le 10 janvier 2022).
+    nombre_deces = 70L, debut_survenance = as.Date("1996-01-01"), fin_survenance = as.Date("2015-12-31"),
+    age_deces_min = 30, age_deces_max = 62, part_femmes = 0.25, part_conjoint = 0.7, ecart_age_conjoint_max = 5,
+    salaire_log_moyenne = log(30000), salaire_log_ecart = 0.4, salaire_arrondi = 100, part_premier_contrat = 0.5,
+    date_effet = as.Date("1995-01-01"), date_fin_second = as.Date("2021-12-31"), motif_fin_second = "resiliation_adherent",
+    date_saisie_fin_second = as.Date("2022-01-10"))
+  # Défauts des rangs 13 à 17 (§ A.15) ; rangs 1 à 12 nuls, comme dans v1-modeste-06.
+  lv$defauts <- c(lv$defauts, list(manquant_date_naissance_famille = 0.05, manquant_sexe_famille = 0.05,
+                                   manquant_taux_tarif = 0.10, fin_service_sans_justificatif = 0.20,
+                                   fin_charge_non_enregistree = 0.20))
+  lv[c("version", "description", "statut", "portefeuille", "garanties", "individuels", "suites_deces", "rentes", "stock",
+       "tables", "cadences", "defauts")]
+})
+
+# Graines (§ A.17) : celles de v1-modeste-06, plus enfants, stock_rentes et rentes, déclarées
+# sans sélection (précédent du 11 novembre 2026, option (d)).
+GRAINES_V1_08 <- list(population = 190301L, famille = 190302L, sinistres = 190303L, information = 190304L,
+                      individuels = 190305L, suites_deces = 190306L, enfants = 190307L, stock_rentes = 190308L,
+                      rentes = 190309L, defauts = 190400L)
+# Date du visa des données de v1-modeste-08 (M188) : visa du mainteneur du 2 décembre 2026.
+DATE_VISA_V1_08 <- as.Date("2026-12-02")
+
+# Déclarations de v1-modeste-08 (§ A.17) : celles de v1-modeste-06 (seuils de la v1), plus le seuil
+# d07b_mois 6 et les hypothèses des défauts des rentes ; conventions : âge revolu, limite d'âge
+# `atteinte` (fins à l'anniversaire, § A.12).
+.declarations_v1_08 <- list(
+  hypotheses = c(.hypothese("D03a", "regle"),
+                 .hypothese("D03b", "assure=M;autre=F;conjoint=oppose_assure;enfant=F"),
+                 .hypothese("D03h", "0", "0.0125"),
+                 .hypothese("D06", "signalement"),
+                 .hypothese("D07c", "signalement")),
+  seuils = c(.seuils_v1, list(d07b_mois = 6L)))
+
+JEUX_V1$`v1-modeste-08` <- list(
+  description = .u8(paste(
+    "Jeu à rentes de conjoint et d'éducation (#280) : part décès identique à v1-modeste-06 (lignes en",
+    "tête de table) ; deux contrats de stock (survenances 1996 à 2015, dont un résilié en 2021) ; enfants",
+    "simulés ; cinq défauts de rentes (rangs 13 à 17). Usage : tests fonctionnels et références, sans",
+    "portée statistique. Limites : remariage absent (M1024) ; aucune régularisation d'indu ; enfants hors",
+    "clause du capital décès ; aucune cotisation sur les garanties de rente ; aucune rente pour un capital",
+    "non réclamé ; D07a et D10f non simulés.")),
+  defauts = list(),
+  declarations = list(declarations = .declarations_v1_08,
+                      conventions = list(age = "revolu", limite_age = list(regle = "atteinte", age = "revolu"))))

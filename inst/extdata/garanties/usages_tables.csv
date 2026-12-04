@@ -1,2 +1,5 @@
-code_garantie,usage,nature,axes
-deces,mortalite_tarif,mortalite,age
+code_garantie,usage,nature,axes,absence_admise
+deces,mortalite_tarif,mortalite,age,FALSE
+rente_conjoint,mortalite_conjoint_cs,mortalite,generation,FALSE
+rente_conjoint,remariage,incidence,age;anciennete,TRUE
+rente_education,mortalite_handicape,mortalite,age,FALSE

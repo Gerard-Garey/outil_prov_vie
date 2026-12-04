@@ -2,3 +2,11 @@ etat,individu,absorbant,description
 actif,assure,FALSE,Assuré couvert et vivant
 deces,assure,TRUE,Assuré décédé (fait générateur du capital décès)
 iad,assure,TRUE,Invalidité absolue et définitive : capital versé par anticipation ; couverture décès éteinte
+conjoint_survivant,beneficiaire,FALSE,Conjoint survivant bénéficiaire d'une rente de conjoint
+conjoint_decede,beneficiaire,TRUE,Conjoint survivant décédé
+conjoint_remarie,beneficiaire,TRUE,Conjoint survivant remarié (si non_remariage)
+enfant_a_charge,beneficiaire,FALSE,Enfant à charge avant la fin déterministe de la charge
+enfant_etudes,beneficiaire,FALSE,Enfant scolarisé ou apprenti entre age_limite et age_limite_etudes
+enfant_handicape,beneficiaire,FALSE,Enfant handicapé à charge sans limite d'âge (prolongation_handicap)
+enfant_fin_charge,beneficiaire,TRUE,Fin de la charge (fin déterministe atteinte)
+enfant_decede,beneficiaire,TRUE,Enfant décédé

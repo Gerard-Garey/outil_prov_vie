@@ -650,6 +650,9 @@ msg192 <- function(motif, poste, tables, admis) {
 }
 # postes qui lisent affiliations et evenements : P1, P2 et, depuis #259, tardifs (composante cout_moyen)
 admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardifs"
+# postes des rentes (rentes_en_service, arrerages_echus ; #281, rang 4b) : ils lisent evenements,
+# sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue
+RENTES_192 <- ", rentes_en_service, arrerages_echus"
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -671,7 +674,7 @@ verifier_egal("C192-2 D03c déclarée pour P3 (qui ne lit pas affiliations) : pl
 r <- refus_de(valider_plan(plan192(hyp192("D05", "motif=sans_suite;decompte=compte", "provision_mathematique_temporaire_deces"))))
 verifier_egal("C192-3 D05 déclarée pour P3 (qui ne lit pas evenements) : plan_invalide",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
-              list("plan_invalide", msg192("D05", "provision_mathematique_temporaire_deces", "evenements", admis_p1p2)))
+              list("plan_invalide", msg192("D05", "provision_mathematique_temporaire_deces", "evenements", paste0(admis_p1p2, RENTES_192))))
 # échoue sur a3219d4 : signalement d'un motif alternatif pour un poste inconnu accepté ; la règle
 # vaut pour toute ligne de `hypotheses`, signalement compris
 r <- refus_de(valider_plan(plan192(list(list(motif = "D13", referentiel = "comptes_sociaux", poste = "xx",
@@ -679,7 +682,7 @@ r <- refus_de(valider_plan(plan192(list(list(motif = "D13", referentiel = "compt
 verifier_egal("C192-3 signalement de D13 déclaré pour un poste inconnu (xx) : plan_invalide, les trois postes de B2 et tardifs admis (ordre du catalogue)",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", msg192("D13", "xx", "sinistres", paste0("tous, sinistres_declares_non_regles, capitaux_non_reclames, ",
-                                                                          "provision_mathematique_temporaire_deces, tardifs"))))
+                                                                          "provision_mathematique_temporaire_deces, tardifs", RENTES_192))))
 # contre-témoins (acceptés avant comme après) : tous ; D03c pour P2 (engagement.R, D03c lue par
 # P2) ; D03h et D03f pour P1 (tables lues, colonnes non lues : R2, spécification de B2, § 6.2) ;
 # D03f, D03a et D03d pour P3
@@ -730,7 +733,7 @@ r <- refus_de(valider_plan(plan192(hyp192("D03d", "regle", "sinistres_declares_n
 verifier_egal("C192-3 D03d déclarée pour P1 (qui ne lit pas assures) : plan_invalide, seul P3 admis",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", msg192("D03d", "sinistres_declares_non_regles", "assures",
-                                           "tous, provision_mathematique_temporaire_deces")))
+                                           paste0("tous, provision_mathematique_temporaire_deces", RENTES_192))))
 # échoue sur a3219d4 (.v_postes_hypotheses() absente ; constat M2 de l'audit léger) : catalogue
 # fictif à deux garanties, poste `pt` d'une garantie fictive `arret` (hors du périmètre de tout
 # plan de B2) qui lit affiliations : admis pour D03c (affiliations), refusé pour D05 (evenements)
@@ -748,7 +751,7 @@ r <- tryCatch({ ns$.v_postes_hypotheses(hy192("D05", "motif=refus;decompte=compt
               refus_provie = function(e) list(e$motif, conditionMessage(e)), error = function(e) conditionMessage(e))
 verifier_egal("C192-3 catalogue à deux garanties : D05 déclarée pour le poste pt, qui ne lit pas evenements : plan_invalide",
               r,
-              list("plan_invalide", msg192("D05", "pt", "evenements", admis_p1p2)))
+              list("plan_invalide", msg192("D05", "pt", "evenements", paste0(admis_p1p2, RENTES_192))))
 
 section("plan : libellé de correspondance blanc refusé par calculer_provisions() (C256, #256)")
 
@@ -911,3 +914,75 @@ invalide("restitution$triangles : deux valeurs (aucun, postes)", avec(plan_min()
          "restitution$triangles")
 invalide("restitution$triangles : non chaîne (1L)", avec(plan_min(), c("restitution", "triangles"), 1L), "restitution$triangles")
 invalide("restitution$triangles : NA", avec(plan_min(), c("restitution", "triangles"), NA_character_), "restitution$triangles")
+
+section("plan : postes de rente, exigences tirées de la méthode vap_rente (#281, rang 4b ; spécification de B4, § B.2, § B.16, critère 4)")
+source(file.path(racine, "tests", "b4_bases.R"))
+# plan du couple R3 (tests/b4_bases.R), empreintes de forme valide : aucune table n'est lue ici
+tb_r <- lapply(list(mortalite_conjoint_cs_f = "rentes_fictive_b4_f", mortalite_conjoint_cs_m = "rentes_fictive_b4_m",
+                    serie_tme = "tme_fictive_b4"), function(id) list(identifiant = id, origine = list(empreinte = strrep("c", 32))))
+plan_r <- function() b4_plan_rentes(as.Date("2025-12-31"), tb_r, b4_declarations_rentes(), "tous")
+sans <- function(chemin) {
+  p <- plan_r()
+  p[[chemin]] <- NULL
+  p
+}
+retirer <- function(p, cles) {
+  if (length(cles) == 1L) { p[[cles]] <- NULL; return(p) }
+  p[[cles[1L]]] <- retirer(p[[cles[1L]]], cles[-1L])
+  p
+}
+verifier("plan du couple R3 (rente_conjoint, rentes_en_service et arrerages_echus) : valide", inherits(valider_plan(plan_r()), "plan_calcul"))
+manquants <- list(
+  c("tables", "mortalite_conjoint_cs"), c("tables", "remariage"), c("tables", "serie_tme"),
+  c("taux", "rente_conjoint", "rentes_en_service", "comptes_sociaux"),
+  c("frais", "rente_conjoint", "rentes_en_service", "comptes_sociaux", "taux_chargement_gestion"),
+  c("frais", "rente_conjoint", "arrerages_echus", "comptes_sociaux", "taux_chargement_psap"),
+  c("revalorisation", "rentes", "rente_conjoint", "regle"),
+  c("revalorisation", "rentes", "rente_conjoint", "contrat_en_cours", "taux_futur"),
+  c("revalorisation", "rentes", "rente_conjoint", "contrat_resilie", "taux_futur"),
+  c("conventions", "limite_age"),
+  c("postes", "rente_conjoint", "rentes_en_service"),
+  c("postes", "rente_conjoint", "rentes_en_service", "parametres", "origine_survie"),
+  c("postes", "rente_conjoint", "rentes_en_service", "parametres", "rente_suspendue"),
+  c("postes", "rente_conjoint", "rentes_en_service", "parametres", "ecart_age_conjoint"),
+  c("postes", "rente_conjoint", "arrerages_echus"))
+for (m in manquants) {
+  verifier_chemin(paste0("§ B.2 : ", paste(m, collapse = "$"), " absent : plan_incomplet qui nomme le chemin"),
+                  valider_plan(retirer(plan_r(), m)), "plan_incomplet", paste(m, collapse = "$"))
+}
+p_abs <- plan_r()
+p_abs$tables$mortalite_conjoint_cs <- "aucun"
+p_hyp <- plan_r()
+p_hyp$donnees$hypotheses[[1L]]$poste <- "arrerages_echus"
+p_sexe <- plan_r()
+p_sexe$tables$mortalite_conjoint_cs <- list(F = p_sexe$tables$mortalite_conjoint_cs$F)
+p_d03a <- plan_r()
+p_d03a$donnees$hypotheses <- p_d03a$donnees$hypotheses[-1L]
+p_d03a$postes$rente_conjoint$rentes_en_service$parametres$ecart_age_conjoint <- NULL
+p_d03a$donnees$hypotheses[[length(p_d03a$donnees$hypotheses) + 1L]] <- list(motif = "D03a", referentiel = "comptes_sociaux",
+                                                                            poste = "sinistres_declares_non_regles", valeur = "regle")
+verifier_egal("§ B.2 : absence déclarée sur mortalite_conjoint_cs (non admise) et hypothèse déclarée pour arrerages_echus (QB12) : plan_invalide ; table par sexe incomplète : plan_invalide ; ecart_age_conjoint non exigé sans D03a regle de rentes_en_service ou tous",
+              list(refus_de(valider_plan(p_abs))$motif, refus_de(valider_plan(p_hyp))$motif, refus_de(valider_plan(p_sexe))$motif,
+                   inherits(valider_plan(p_d03a), "plan_calcul")),
+              list("plan_invalide", "plan_invalide", "plan_invalide", TRUE))
+p_s2 <- plan_r()
+p_s2$perimetre$referentiels <- c("comptes_sociaux", "solvabilite_2")
+p_val <- plan_r()
+p_val$postes$rente_conjoint$rentes_en_service$parametres$origine_survie <- "derniere_information"
+verifier_egal("§ B.2 : solvabilite_2 refusé (G3) ; origine_survie hors de la liste fermée (arrete seule en B4, QB2) : plan_invalide",
+              list(refus_de(valider_plan(p_s2))$motif, refus_de(valider_plan(p_val))$motif), list("plan_invalide", "plan_invalide"))
+verifier_egal("§ B.2 : plan canonique : table par sexe en list(F, M), absence déclarée « aucun », sections taux, frais et revalorisation$rentes de la garantie",
+              {
+                cp <- canoniser_plan(plan_r())
+                list(names(cp$tables$mortalite_conjoint_cs), cp$tables$remariage, names(cp$revalorisation), cp$taux$rente_conjoint$rentes_en_service$comptes_sociaux)
+              },
+              list(c("F", "M"), "aucun", "rentes", "taux_tarif"))
+verifier("§ B.2 : les plans du capital décès sont inchangés par les entrées des rentes (plan minimal de B2 canonique identique à lui-même relu)",
+         identical(canoniser_plan(plan_min()), lire_plan(ecrire_plan(plan_min()))))
+# revue finale de la PR #278 (/code-review) : conventions$limite_age n'est exigée que pour une garantie
+# de rente du périmètre (intersection, comme tables, taux, frais et revalorisation) ; un plan au
+# périmètre deces qui porte une déclaration postes$rente_conjoint, sans limite_age, est valide
+p_hors <- plan_min()
+p_hors$postes$rente_conjoint <- plan_r()$postes$rente_conjoint
+verifier_egal("§ B.2 : postes$rente_conjoint déclaré hors du périmètre (deces), sans conventions$limite_age : plan valide (limite_age exigée pour une garantie de rente du périmètre seule)",
+              list(is.null(p_hors$conventions$limite_age), refus_de(valider_plan(p_hors))), list(TRUE, NULL))

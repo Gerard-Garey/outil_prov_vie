@@ -1,0 +1,893 @@
+# Tests de la base construite `construite-rentes-01` (couple R3 ; spécification de B4,
+# docs/specifications/b4-rentes-en-service-v1.md, § A.18 ; critère 9 du § A.20 ; #280).
+# Exécuté par tests/test_unitaires.R : le package est installé et chargé, le harnais est
+# sourcé, `racine` est défini. Base et déclarations de mesure : tests/b4_bases.R. Valeurs en
+# dur : détections, enjeu et déclarations requises mesurés au § A.18 (mesure M8). Les plans et
+# les valeurs de provision du couple R3 viennent au rang 4b (QA9 (a), M1033).
+
+source(file.path(racine, "tests", "b4_bases.R"))
+b4 <- b4_base_construite_rentes_01()
+A4 <- D("2025-12-31")
+
+section("base construite construite-rentes-01 : détections du § A.18 (critère 9 du § A.20)")
+verifier("construite-rentes-01 : quinze tables du dictionnaire, types conformes (controler_types)",
+         identical(names(b4), b2_dico$tables$table[b2_dico$tables$obligatoire == "O"]) && { controler_types(b4); TRUE })
+detections <- function(cb) {
+  ct <- cb$controles
+  paste(ct$code, ct$table, ifelse(is.na(ct$colonne), "-", ct$colonne), ct$identifiants, sep = " ")
+}
+attendu_a18 <- c("D03h garanties_souscrites taux_technique_tarif GS4", "D03b famille sexe ME6|2021-03-06",
+                 "D03a famille date_naissance ME9|2017-08-26", "D03a famille date_naissance ME9|2017-08-26",
+                 "D07a rentes - RC7", "D07c rentes - RE3", "D06 evenements justificatif EV20")
+for (regle in c("atteinte", "depassement")) {
+  cb <- controler_base(b4, A4, b4_declarations_mesure(), b4_conventions_mesure(regle))
+  verifier_egal(paste0("§ A.18 à 2025-12-31, règle ", regle, " : détections (D03h GS4, D03b ME6, D03a ME9 en deux lignes, D07a RC7, D07c RE3, D06 EV20), aucun D07b"),
+                sort(detections(cb), method = "radix"), sort(attendu_a18, method = "radix"))
+  verifier_egal(paste0("§ A.18 à 2025-12-31, règle ", regle, " : D03a signalé une fois ; aucune table refusée"),
+                list(cb$signalements$code, cb$signalements$identifiants, nrow(cb$refus_tables)),
+                list("D03a", "ME9|2017-08-26", 0L))
+  verifier_egal(paste0("§ A.18 à 2025-12-31, règle ", regle, " : déclarations requises (13 lignes du § A.18, plus 2 pour D07a de RC7)"),
+                as.vector(table(cb$declarations_requises$motif)[c("D03a", "D03b", "D03h", "D06", "D07a", "D07c")]),
+                c(5L, 2L, 2L, 2L, 2L, 2L))
+}
+cb <- controler_base(b4, A4, b4_declarations_mesure(), b4_conventions_mesure())
+e <- cb$enjeu
+verifier_egal("§ A.18 : enjeu de D03a, composante rente_annuelle_en_vigueur de rente_conjoint : 7 350",
+              e$montant[e$motif == "D03a" & e$famille == "engagement" & e$garantie == "rente_conjoint" &
+                          e$composante == "rente_annuelle_en_vigueur"], 7350)
+cb0 <- controler_base(b4, D("2024-12-31"), b4_declarations_mesure(), b4_conventions_mesure())
+verifier_egal("§ A.18 à 2024-12-31 : D07b sur dix rentes (artefact des prestations non exhaustives : R3 n'a qu'un arrêté)",
+              cb0$controles$identifiants[cb0$controles$code == "D07b"], "RC1;RC2;RC3;RC4;RC5;RC7;RE1;RE2;RE3;RE4")
+
+section("base construite construite-rentes-01 : poste de la rente de conjoint en service (#281, rang 4b ; spécification de B4, § B.14, § B.16)")
+# Valeurs en dur du § B.14 (mesure R, deux chemins concordants à 10 décimales ; tolérance relative
+# 1e-9 recommandée), vérifiées sur la base versionnée construite-rentes-01, qui fait foi (§ B.22,
+# M1072 : AS4 né le 1970-01-10, AS5 née le 1965-04-04) : RC5 (D03a, conjoint né à la naissance de
+# l'assurée + 3 ans, le 1968-04-04), cellules et variante (S, S) remesurées au § B.22.
+TOL4 <- 1e-9
+tb4 <- b4_tables_rentes()
+tid4 <- stats::setNames(unname(tb4), vapply(tb4, function(t) t$identifiant, ""))
+verifier_egal("§ B.14 : empreintes de rentes_fictive_b4_f, rentes_fictive_b4_m et tme_fictive_b4 ; contrôles q_F(65, 1960) et q_M(61, 1964)",
+              list(vapply(tb4, function(t) t$origine$empreinte, ""),
+                   b2_ns$probabilite(tb4$mortalite_conjoint_cs_f, age = 65, generation = 1960, hors_axes = "refus")[1L],
+                   b2_ns$probabilite(tb4$mortalite_conjoint_cs_m, age = 61, generation = 1964, hors_axes = "refus")[1L]),
+              list(c(mortalite_conjoint_cs_f = "d7406477d43cd6ad391f8a4b7a649e2b", mortalite_conjoint_cs_m = "e405a305fda04edf72e3c8467d2d87d5",
+                     serie_tme = "09918db9ef59ad2dbf86df4d32e73298"), 0.00368315421925391, 0.0047780014597375), tolerance = 1e-14)
+# plan du § B.14 restreint à rente_conjoint (sections #281) ; les deux garanties : section #282
+plan_r3 <- function(decl = b4_declarations_rentes(), echeanciers = "tous", garanties = "rente_conjoint") {
+  b4_plan_rentes(A4, tb4, decl, echeanciers, garanties)
+}
+calc_r3 <- function(base = b4_base_construite_rentes_01(), plan = plan_r3()) calculer_provisions(base, plan, tid4)
+r3 <- calc_r3()
+cel4 <- function(r, poste) {
+  p <- r$provisions[r$provisions$poste == poste & r$provisions$segmentation == "ensemble", , drop = FALSE]
+  list(montant = p$montant, nombre = p$nombre_dossiers, statut = p$statut_resultat, calcul = p$statut_calcul)
+}
+dos4 <- function(r, poste) {
+  d <- r$dossiers[r$dossiers$poste == poste, , drop = FALSE]
+  stats::setNames(d$montant, d$id_dossier)
+}
+statut4 <- function(r, poste) {
+  d <- r$dossiers[r$dossiers$poste == poste, , drop = FALSE]
+  stats::setNames(d$statut_resultat, d$id_dossier)
+}
+verifier_egal("§ B.14 (critère 2 de #281) : futurs de RC1 à RC7 (DC1 à DC6, DC8 pour RC7), valeurs en dur",
+              dos4(r3, "rentes_en_service"),
+              c(DC1 = 246120.1411495622, DC2 = 21434.3123555805, DC3 = 241688.9780371205, DC4 = 435199.5098729621,
+                DC5 = 227245.2792017463, DC6 = 124262.5909829879, DC8 = 0), tolerance = TOL4)
+verifier_egal("§ B.14 : termes échus de RC1, RC3 à RC7 (RC2, à échoir payé au 2025-12-31, n'est pas une unité ; RC7 sous D07a : unité à 0)",
+              dos4(r3, "arrerages_echus"),
+              c(DC1 = 2121, DC3 = 2272.5, DC4 = 2651.25, DC5 = 1855.875, DC6 = 10605, DC8 = 0), tolerance = TOL4)
+verifier_egal("§ B.14 : statuts (futurs : RC2, RC4 à RC7 jugement_expert ; échus : RC6 et RC7 jugement_expert, les autres exact)",
+              list(statut4(r3, "rentes_en_service"), statut4(r3, "arrerages_echus")),
+              list(c(DC1 = "exact", DC2 = "jugement_expert", DC3 = "exact", DC4 = "jugement_expert", DC5 = "jugement_expert",
+                     DC6 = "jugement_expert", DC8 = "jugement_expert"),
+                   c(DC1 = "exact", DC3 = "exact", DC4 = "exact", DC5 = "exact", DC6 = "jugement_expert", DC8 = "jugement_expert")))
+verifier_egal("§ B.14 : codes des hypothèses par défaut des dossiers (D03h, D03b, D03a, D06, D07a ; D03a et D03b hors des échus)",
+              list(r3$dossiers$hypotheses_defaut[r3$dossiers$poste == "rentes_en_service"],
+                   r3$dossiers$hypotheses_defaut[r3$dossiers$poste == "arrerages_echus"]),
+              list(c("", "D03h", "", "D03b", "D03a", "D06", "D07a"), c("", "", "", "", "D06", "D07a")))
+verifier_egal("§ B.14 et § B.15 (§ B.22, M1072) : cellules rentes_en_service 1 295 950,8115999594 (7 unités), arrerages_echus 19 505,625 (6 unités), total 1 315 456,4365999594, jugement_expert",
+              list(cel4(r3, "rentes_en_service"), cel4(r3, "arrerages_echus"), cel4(r3, "total")),
+              list(list(montant = 1295950.8115999594, nombre = 7L, statut = "jugement_expert", calcul = "calcule"),
+                   list(montant = 19505.625, nombre = 6L, statut = "jugement_expert", calcul = "calcule"),
+                   list(montant = 1315456.4365999594, nombre = 7L, statut = "jugement_expert", calcul = "calcule")), tolerance = TOL4)
+e4 <- r3$echeanciers
+ar4 <- function(cle, poste = "rentes_en_service") e4[e4$cle == cle & e4$poste == poste & e4$type_flux == "rente_periodique", , drop = FALSE]
+verifier_egal("§ B.14 : nombre de termes futurs (RC1 181, dernier 2071-03-31 ; RC2 42, du 2026-01-01 au 2029-06-01 ; RC3 171 ; RC4 232 ; RC5 214, dernier 2079-06-30 (§ B.22) ; RC6 143) ; RC6 : 7 termes échus",
+              list(vapply(c("DC1", "DC2", "DC3", "DC4", "DC5", "DC6"), function(d) nrow(ar4(d)), 0L), max(ar4("DC1")$date),
+                   range(ar4("DC2")$date), max(ar4("DC5")$date), nrow(ar4("DC6", "arrerages_echus"))),
+              list(c(DC1 = 181L, DC2 = 42L, DC3 = 171L, DC4 = 232L, DC5 = 214L, DC6 = 143L), D("2071-03-31"),
+                   D(c("2026-01-01", "2029-06-01")), D("2079-06-30"), 7L))
+ligne4 <- function(cle, date) {
+  x <- ar4(cle)[ar4(cle)$date == D(date), , drop = FALSE]
+  c(x$flux, x$probabilite, x$actualisation)
+}
+verifier_egal("§ B.14 : lignes de contrôle (flux, probabilité, actualisation) de RC1 au 2026-03-31 et au 2071-03-31, de RC2 au 2026-02-01 et au 2029-06-01",
+              list(ligne4("DC1", "2026-03-31"), ligne4("DC1", "2071-03-31"), ligne4("DC2", "2026-02-01"), ligne4("DC2", "2029-06-01")),
+              list(c(2121, 0.999696383446149, 0.996941599342191), c(3318.96359487617, 0.00998293064063092, 0.570024186237578),
+                   c(500, 0.999593222682546, 1), c(500, 0.980986216726531, 1)), tolerance = 1e-13)
+verifier("§ B.12 : échéanciers restitués de types rente_periodique et frais, état conjoint_survivant ; frais = 3 % des futurs, 1 % des échus (même date, même probabilité)",
+         setequal(e4$type_flux, c("rente_periodique", "frais")) && all(e4$etat == "conjoint_survivant") && {
+           f <- e4[e4$type_flux == "frais", ]; a <- e4[e4$type_flux == "rente_periodique", ]
+           identical(f$date, a$date) && identical(f$probabilite, a$probabilite) &&
+             isTRUE(all.equal(f$flux, a$flux * ifelse(a$poste == "rentes_en_service", 0.03, 0.01), tolerance = 1e-15))
+         })
+verifier("§ B.16, critère 3 : total de chaque poste égal à la somme commune de ses dossiers (identical()) ; total de la garantie égal à la somme de ses postes",
+         identical(b2_ns$somme_montants(dos4(r3, "rentes_en_service"))$montant, cel4(r3, "rentes_en_service")$montant) &&
+           identical(b2_ns$somme_montants(dos4(r3, "arrerages_echus"))$montant, cel4(r3, "arrerages_echus")$montant) &&
+           identical(b2_ns$somme_montants(c(cel4(r3, "arrerages_echus")$montant, cel4(r3, "rentes_en_service")$montant))$montant,
+                     cel4(r3, "total")$montant))
+# identité du point 23 de l'ADR 0014 : la réunion des lignes des deux postes est l'échéancier du noyau
+v4 <- b2_ns$vue_a_date(b4_base_construite_rentes_01(), A4, plan_r3()$donnees, plan_r3()$conventions)
+cp4 <- canoniser_plan(plan_r3())
+cat4 <- catalogue_garanties()
+rt4 <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp4$tables), tid4, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp4, cat4), cp4, cat4))
+noyau4 <- b2_ns$.rentes_calcul(v4, cp4, rt4$tables, cat4, "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+reunion4 <- e4[order(e4$cle, as.numeric(e4$date), e4$type_flux, method = "radix"), c("cle", "date", "etat", "type_flux", "flux", "probabilite",
+                                                                                    "actualisation", "valeur_actuelle")]
+n4 <- noyau4$echeancier[order(noyau4$echeancier$cle, as.numeric(noyau4$echeancier$date), noyau4$echeancier$type_flux, method = "radix"),
+                        names(reunion4)]
+rownames(reunion4) <- NULL
+rownames(n4) <- NULL
+verifier("ADR 0014, point 23 (§ B.7) : la réunion des lignes retenues par les deux postes est identical() à l'échéancier du noyau, sans ligne commune ni perdue",
+         identical(reunion4, n4) && !anyDuplicated(reunion4))
+verifier("ADR 0014, point 27 : montant de chaque dossier identical() à la somme commune de ses rentes (futurs et échus)",
+         all(vapply(names(dos4(r3, "rentes_en_service")), function(d)
+           identical(b2_ns$somme_montants(noyau4$rentes$valeur_futurs[noyau4$rentes$cle == d])$montant, dos4(r3, "rentes_en_service")[[d]]), NA)) &&
+           all(vapply(names(dos4(r3, "arrerages_echus")), function(d)
+             identical(b2_ns$somme_montants(noyau4$rentes$valeur_echus[noyau4$rentes$cle == d])$montant, dos4(r3, "arrerages_echus")[[d]]), NA)))
+verifier_egal("§ B.8 (mesure I) : tarif_vie de GS2 (0,0125) et GS4 (D03h, 0) ; A132_1 de GS2 : valeur_regle 0,012, valeur_retenue 0,0125, dépassement NA ; de GS4 : FALSE, aux deux dates ; aucune ligne hors axes ni palier_non_enregistre",
+              list(r3$indicateurs$regle, r3$indicateurs$valeur_regle, r3$indicateurs$valeur_retenue, r3$indicateurs$depassement,
+                   r3$indicateurs$detail[1:2]),
+              list(c("tarif_vie", "tarif_vie", "A132_1", "A132_1", "A132_1", "A132_1"), c(0.0125, 0, 0.012, 0.012, 0.012, 0.012),
+                   c(0.0125, 0, 0.0125, 0, 0.0125, 0), c(FALSE, FALSE, NA, FALSE, NA, FALSE),
+                   c("id_contrat=CT1;id_garantie_souscrite=GS2", "id_contrat=CT2;id_garantie_souscrite=GS4;hypothese_D03h")), tolerance = 1e-15)
+tf4 <- r3$fiche$parametres_retenus$tables
+verifier_egal("§ B.2, « Fiche » : tables retenues mortalite_conjoint_cs/F et /M, remariage d'identifiant aucun (NA ailleurs), serie_tme",
+              list(tf4$usage, tf4$identifiant, is.na(unlist(tf4[tf4$usage == "remariage", c("statut", "empreinte")]))),
+              list(c("mortalite_conjoint_cs/F", "mortalite_conjoint_cs/M", "remariage", "serie_tme"),
+                   c("rentes_fictive_b4_f", "rentes_fictive_b4_m", "aucun", "tme_fictive_b4"), c(statut = TRUE, empreinte = TRUE)))
+
+# variante (S, S) du § B.14 : D06 et D07a en signalement (RC6 hors population, RC7 en service)
+decl_ss <- b4_declarations_rentes()
+for (k in seq_along(decl_ss$hypotheses)) {
+  if (decl_ss$hypotheses[[k]]$motif %in% c("D06", "D07a") && decl_ss$hypotheses[[k]]$referentiel == "comptes_sociaux") {
+    decl_ss$hypotheses[[k]] <- list(motif = decl_ss$hypotheses[[k]]$motif, referentiel = "comptes_sociaux", poste = "tous",
+                                    valeur = "signalement")
+  }
+}
+r3_ss <- calc_r3(plan = plan_r3(decl_ss))
+verifier_egal("§ B.14, variante D06 S et D07a S (§ B.22) : rentes_en_service 1 482 168,7971118628 (6 unités) ; arrerages_echus 11 127,675 (5 unités) ; DC6 hors des deux postes",
+              list(cel4(r3_ss, "rentes_en_service")[c("montant", "nombre")], cel4(r3_ss, "arrerages_echus")[c("montant", "nombre")],
+                   "DC6" %in% r3_ss$dossiers$id_dossier),
+              list(list(montant = 1482168.7971118628, nombre = 6L), list(montant = 11127.675, nombre = 5L), FALSE), tolerance = TOL4)
+
+# effet de D03a (§ B.9, § B.22) : RC5 sous un écart d'âge de +3 (plan du § B.14), 0 et -3
+dc5_ecart <- function(ecart) {
+  p <- plan_r3()
+  p$postes$rente_conjoint$rentes_en_service$parametres$ecart_age_conjoint <- ecart
+  dos4(calc_r3(plan = p), "rentes_en_service")[["DC5"]]
+}
+verifier_egal("§ B.9 (§ B.22) : effet de D03a sur RC5 : 227 245,2792017463 sous +3, 206 481,4208931228 sous 0, 186 176,8968611809 sous -3",
+              c(dos4(r3, "rentes_en_service")[["DC5"]], dc5_ecart(0L), dc5_ecart(-3L)),
+              c(227245.2792017463, 206481.4208931228, 186176.8968611809), tolerance = TOL4)
+
+# critère (ii) de la règle nombre_dossiers (M1062) sur le couple R3 de la base versionnée : 7 et non 13
+source(file.path(racine, "tests", "references.R"), local = TRUE)
+r3v <- calculer_couple(entrees_couple(match("R3", COUPLES_REFERENCE$couple)))
+verifier_egal("règle nombre_dossiers (Q-A2 (b), M1020, M1062), critère (ii) : couple R3, rente_conjoint, total 7 dossiers et non 13 (7 + 6)",
+              r3v$provisions$nombre_dossiers[r3v$provisions$poste == "total" & r3v$provisions$garantie == "rente_conjoint"], 7L)
+
+# M1071 (a) : une modification_montant programmée en cours de période donne deux lignes à la même
+# date (comme N3). RC1 : 8 400 €/an, trimestrielle échue, payée au 2025-09-30 ; modification à
+# 9 000 €/an d'effet 2026-02-15, saisie le 2025-12-20 (visible à A). Terme du 2026-03-31 : tranche 1
+# (janvier, février ; revalorisation du 2026-01-01 à 1 %) 2 x 700 x 1,01 = 1 414 ; tranche 2 (mars,
+# ancre 2026-02-15 : aucun 1er janvier) 750. Valeurs écrites à la main.
+b_mod <- b4_base_construite_rentes_01()
+ev_mod <- b_mod$evenements[b_mod$evenements$id_evenement == "EV2", ]
+ev_mod$id_evenement <- "EV24"
+ev_mod$date_effet <- D("2026-02-15")
+ev_mod$date_saisie <- D("2025-12-20")
+ev_mod$montant <- 9000
+b_mod$evenements <- rbind(b_mod$evenements, ev_mod)
+r_mod <- calc_r3(base = b_mod)
+l_mod <- r_mod$echeanciers[r_mod$echeanciers$cle == "DC1" & r_mod$echeanciers$type_flux == "rente_periodique" &
+                             r_mod$echeanciers$date == D("2026-03-31"), ]
+verifier_egal("M1071 (a) : modification_montant programmée au 2026-02-15 : deux lignes le 2026-03-31, 1 414 (janvier, février) puis 750 (mars)",
+              l_mod$flux, c(1414, 750), tolerance = 1e-12)
+
+# refus de lecture (§ B.9, § B.10, rang 5) : D03b sans hypothèse appliquée (déclarée pour un autre
+# poste seulement) : declaration_manquante ; clé conjoint absente de la valeur : plan_incomplet ;
+# D03h sans hypothèse appliquée : declaration_manquante
+motif4 <- function(expr) tryCatch({ expr; "aucun refus" }, refus_provie = function(e) e$motif)
+avec_h <- function(motif, poste, valeur) {
+  d <- b4_declarations_rentes()
+  for (k in seq_along(d$hypotheses)) {
+    if (d$hypotheses[[k]]$motif == motif && d$hypotheses[[k]]$referentiel == "comptes_sociaux") {
+      d$hypotheses[[k]]$poste <- poste
+      d$hypotheses[[k]]$valeur <- valeur
+    }
+  }
+  plan_r3(d)
+}
+verifier_egal("§ B.9 : D03b sans hypothèse pour rentes_en_service ni tous : declaration_manquante ; clé conjoint absente : plan_incomplet ; D03h sans hypothèse pour rentes_en_service ni tous : declaration_manquante",
+              list(motif4(calc_r3(plan = avec_h("D03b", "sinistres_declares_non_regles", "assure=M;autre=F;conjoint=F;enfant=F"))),
+                   motif4(calc_r3(plan = avec_h("D03b", "rentes_en_service", "assure=M;autre=F;enfant=F"))),
+                   motif4(calc_r3(plan = avec_h("D03h", "provision_mathematique_temporaire_deces", "0")))),
+              list("declaration_manquante", "plan_incomplet", "declaration_manquante"))
+
+# critère 5 de #281 (§ B.16) : D10f sous H sur une variante (dossier double_effet DD1 du sinistre
+# SI1, second_deces le 2025-11-10, saisi le 2025-11-20) : RC1 éteinte au mois du second décès
+# (octobre et novembre 2025 dus : terme du 2025-12-31 de 1 400 + 1 % = 1 414 ; aucun futur) ; avec
+# une seconde rente de conjoint non éteinte dans SI1 : arrêt famille_non_determinee
+b_10f <- b4_base_construite_rentes_01()
+b_10f$garanties_souscrites <- rbind(b_10f$garanties_souscrites, b_10f$garanties_souscrites[1L, ])
+n_gs <- nrow(b_10f$garanties_souscrites)
+b_10f$garanties_souscrites$id_garantie_souscrite[n_gs] <- "GS5"
+b_10f$garanties_souscrites$code_garantie[n_gs] <- "double_effet"
+b_10f$garanties_souscrites[n_gs, c("type_rente_conjoint", "periodicite_prestation", "terme_prestation", "taux_technique_tarif")] <- NA
+b_10f$garanties_souscrites$non_remariage[n_gs] <- FALSE
+b_10f$garanties_souscrites$prolongation_handicap[n_gs] <- FALSE
+b_10f$parametres <- rbind(b_10f$parametres,
+                          b2_tab("parametres", id_garantie_souscrite = "GS5", parametre = c("taux_capital", "age_limite", "taux_revalorisation"),
+                                 age_min = NA_integer_, age_max = NA_integer_, valeur = c(1, 18, 0)))
+b_10f$dossiers <- rbind(b_10f$dossiers, b2_tab("dossiers", id_dossier = "DD1", id_sinistre = "SI1", id_garantie_souscrite = "GS5",
+                                               date_ouverture = D("2020-06-05")))
+b_10f$evenements <- rbind(b_10f$evenements,
+                          b2_tab("evenements", id_evenement = "EV30", id_sinistre = "SI1", id_dossier = "DD1", type_evenement = "second_deces",
+                                 date_effet = D("2025-11-10"), date_saisie = D("2025-11-20"), source_information = "courrier"))
+d_10f <- b4_declarations_rentes()
+d_10f$hypotheses <- c(d_10f$hypotheses, list(list(motif = "D10f", referentiel = "comptes_sociaux", poste = "rentes_en_service", valeur = "regle"),
+                                             list(motif = "D10f", referentiel = "solvabilite_2", poste = "tous", valeur = "signalement")))
+r_10f <- tryCatch(calc_r3(base = b_10f, plan = plan_r3(d_10f)), error = function(e) conditionMessage(e))
+verifier_egal("§ B.16, critère 5 : D10f sous H (second_deces de DD1 au 2025-11-10) : RC1 éteinte, futurs 0, échus 1 414 (octobre et novembre 2025), codes D10f",
+              if (is.character(r_10f)) r_10f else
+                list(dos4(r_10f, "rentes_en_service")[["DC1"]], dos4(r_10f, "arrerages_echus")[["DC1"]],
+                     r_10f$dossiers$hypotheses_defaut[r_10f$dossiers$id_dossier == "DC1"]),
+              list(0, 1414, c("D10f", "D10f")), tolerance = 1e-12)
+b_10f2 <- b_10f
+b_10f2$rentes <- rbind(b_10f2$rentes, b2_tab("rentes", id_rente = "RC8", id_dossier = "DC1", id_membre = "ME4", date_saisie = D("2020-06-05")))
+ev8 <- b_10f2$evenements[b_10f2$evenements$id_evenement == "EV1", ]
+ev8$id_evenement <- "EV31"
+ev8$id_rente <- "RC8"
+b_10f2$evenements <- rbind(b_10f2$evenements, ev8)
+# RC8 (ME4, sans prestation depuis son ouverture) porte D07b : déclaré en signalement
+d_10f2 <- d_10f
+d_10f2$hypotheses <- c(d_10f2$hypotheses, list(list(motif = "D07b", referentiel = "comptes_sociaux", poste = "tous", valeur = "signalement"),
+                                               list(motif = "D07b", referentiel = "solvabilite_2", poste = "tous", valeur = "signalement")))
+r_10f2 <- tryCatch(calc_r3(base = b_10f2, plan = plan_r3(d_10f2)), error = function(e) conditionMessage(e))
+verifier_egal("§ B.16, critère 5 : seconde rente de conjoint non éteinte dans SI1 : rentes_en_service et arrerages_echus arrêtés famille_non_determinee",
+              if (is.character(r_10f2)) r_10f2 else
+                r_10f2$provisions$motif_arret[r_10f2$provisions$poste %in% c("rentes_en_service", "arrerages_echus")],
+              c("famille_non_determinee", "famille_non_determinee"))
+
+# D07a sous H, mois du décès inclus (§ B.9) : variante où l'assurée AS7 (RC7, 8 820 €/an, payée au
+# 2025-09-30) décède le 2025-11-15 (sinistre SI7 saisi le 2025-11-21) : octobre et novembre dus,
+# terme du 2025-12-31 échu : 2 x 735 = 1 470, plus 1 % de chargement : 1 484,7 ; aucun futur.
+# fin_service programmé (§ B.3) : RC1 avec un fin_service d'effet 2026-03-01, motif age_limite
+# (type programmable sous ce motif, dictionnaire, § 4), saisi le 2025-12-20 (visible à A) : janvier et février 2026 dus, terme du 2026-03-31 de 2 x 700 x 1,01 = 1 414.
+# Valeurs écrites à la main.
+b_07a <- b4_base_construite_rentes_01()
+k7 <- match("SI7", b_07a$sinistres$id_sinistre)
+b_07a$sinistres[k7, c("date_survenance", "date_declaration", "date_instruction", "date_saisie")] <-
+  list(D("2025-11-15"), D("2025-11-20"), D("2025-11-25"), D("2025-11-21"))
+b_07a$affiliations[match("AF7", b_07a$affiliations$id_affiliation), c("date_fin", "date_saisie_fin")] <- list(D("2025-11-15"), D("2025-11-25"))
+r_07a <- calc_r3(base = b_07a)
+b_fp <- b4_base_construite_rentes_01()
+ev_fp <- b_fp$evenements[b_fp$evenements$id_evenement == "EV20", ]
+ev_fp[, c("id_evenement", "id_sinistre", "id_dossier", "id_rente", "date_effet", "date_saisie", "motif")] <-
+  list("EV25", "SI1", "DC1", "RC1", D("2026-03-01"), D("2025-12-20"), "age_limite")
+b_fp$evenements <- rbind(b_fp$evenements, ev_fp)
+r_fp <- calc_r3(base = b_fp)
+verifier_egal("§ B.9, D07a sous H : décès connu le 2025-11-15 : RC7 futurs 0, échus 1 484,7 (octobre et novembre) ; § B.3, fin_service programmé au 2026-03-01 : RC1, un terme futur de 1 414 (janvier, février)",
+              list(dos4(r_07a, "rentes_en_service")[["DC8"]], dos4(r_07a, "arrerages_echus")[["DC8"]],
+                   r_fp$echeanciers$flux[r_fp$echeanciers$cle == "DC1" & r_fp$echeanciers$poste == "rentes_en_service" &
+                                           r_fp$echeanciers$type_flux == "rente_periodique"]),
+              list(0, 1484.7, 1414), tolerance = 1e-12)
+verifier_egal("§ B.9, D03b : clé du membre (F ou M), oppose_assure et identique_assure par le sexe de l'assuré, à défaut la clé assure ; clé absente : NA (refus plan_incomplet différé)",
+              c(b2_ns$.sexe_d03b("conjoint=F;enfant=M", "enfant", NA), b2_ns$.sexe_d03b("conjoint=oppose_assure", "conjoint", "M"),
+                b2_ns$.sexe_d03b("conjoint=identique_assure", "conjoint", "M"), b2_ns$.sexe_d03b("assure=F;conjoint=oppose_assure", "conjoint", NA),
+                b2_ns$.sexe_d03b("enfant=F", "conjoint", "M"), b2_ns$.sexe_d03b("conjoint=oppose_assure", "conjoint", NA)),
+              c("M", "F", "M", "M", NA, NA))
+
+# lectures de famille (§ B.22, M1077) : famille.id_sinistre et famille.id_assure_membre, lues par
+# rentes_a_date() pour D07 (a), sont lues par les deux postes ; un refus sur
+# famille.id_assure_membre (D04b : ME11 rattaché à un assuré inconnu ; colonne de référence, refus
+# de portée table) arrête les deux postes, motif D04b
+verifier("§ B.22, M1077 : famille.id_sinistre et famille.id_assure_membre lues par rentes_en_service et arrerages_echus (colonnes_lues())",
+         all(vapply(c("rentes_en_service", "arrerages_echus"), function(po)
+           all(c("id_sinistre", "id_assure_membre") %in% b2_ns$colonnes_lues(cat4, "rente_conjoint", po, "famille", b2_ns$parties_ligne())), NA)))
+b_iam <- b4_base_construite_rentes_01()
+b_iam$famille$id_assure_membre[b_iam$famille$id_membre == "ME11"] <- "ASX"
+r_iam <- calc_r3(base = b_iam)
+rt_iam <- r_iam$donnees$refus_tables
+verifier_egal("§ B.22, M1077 : refus D04b sur famille.id_assure_membre (ME11) : rentes_en_service et arrerages_echus arrêtés (D04b) ; la ligne de refus arrête les deux postes",
+              list(r_iam$provisions$motif_arret[r_iam$provisions$poste %in% c("rentes_en_service", "arrerages_echus")],
+                   rt_iam$postes_arretes[rt_iam$table == "famille" & rt_iam$colonne %in% "id_assure_membre"]),
+              list(c("D04b", "D04b"), "rente_conjoint/arrerages_echus;rente_conjoint/rentes_en_service"))
+
+# taux_rente lu pour toute rente (§ B.3 ; § B.22, M1080) : absent pour GS2 (RC1, RC3, RC4 à RC6) ;
+# ambigu pour GS4 (RC2 ; deux paliers de taux distincts) : arrêt parametre_non_determine des deux postes
+b_tr <- b4_base_construite_rentes_01()
+b_tr$parametres <- b_tr$parametres[!(b_tr$parametres$parametre == "taux_rente" & b_tr$parametres$id_garantie_souscrite == "GS2"), ]
+b_ta <- b4_base_construite_rentes_01()
+k_ta <- which(b_ta$parametres$parametre == "taux_rente" & b_ta$parametres$id_garantie_souscrite == "GS4")
+l_ta <- b_ta$parametres[c(k_ta, k_ta), ]
+l_ta$age_min <- c(0L, 51L)
+l_ta$age_max <- c(50L, 120L)
+l_ta$valeur <- c(0.15, 0.2)
+b_ta$parametres <- rbind(b_ta$parametres[-k_ta, ], l_ta)
+arret_postes <- function(r) r$provisions$motif_arret[r$provisions$poste %in% c("rentes_en_service", "arrerages_echus")]
+verifier_egal("§ B.3 (M1080) : taux_rente absent (GS2) ou ambigu (GS4, deux paliers) : rentes_en_service et arrerages_echus arrêtés parametre_non_determine",
+              list(arret_postes(calc_r3(base = b_tr)), arret_postes(calc_r3(base = b_ta))),
+              rep(list(rep("parametre_non_determine", 2L)), 2L))
+
+# A2 (§ B.3, D07 (a)) : sur construite-rentes-01 (couple R3) et v1-modeste-08 (couples R1 et R2),
+# les rentes de date de décès connu ailleurs de rentes_a_date() sont les détections D07a de
+# controler_base() sur la table rentes (une seule implémentation de la lecture du décès connu)
+deces_connu_d07a <- function(cc) {
+  e <- entrees_couple(match(cc, COUPLES_REFERENCE$couple))
+  a <- D(COUPLES_REFERENCE$arrete[match(cc, COUPLES_REFERENCE$couple)])
+  ra <- b2_ns$rentes_a_date(b2_ns$vue_a_date(e$base, a, e$plan$donnees, e$plan$conventions), "engagement")$rentes
+  ct <- controler_base(e$base, a, e$plan$donnees, e$plan$conventions)$controles
+  det <- as.character(unlist(strsplit(ct$identifiants[ct$code == "D07a" & ct$table == "rentes"], ";", fixed = TRUE)))
+  list(sort(ra$id_rente[!is.na(ra$date_deces_connu)], method = "radix"), sort(det, method = "radix"))
+}
+a2 <- lapply(c(R3 = "R3", R1 = "R1", R2 = "R2"), deces_connu_d07a)
+verifier_egal("A2 : rentes de date_deces_connu (rentes_a_date()) = détections D07a de controler_base() : R3 RC7 ; R1 et R2 (v1-modeste-08) aucune",
+              list(a2$R3[[1L]], a2$R3[[2L]], a2$R1[[1L]], a2$R1[[2L]], a2$R2[[1L]], a2$R2[[2L]]),
+              list("RC7", "RC7", character(0), character(0), character(0), character(0)))
+
+section("base construite construite-rentes-01 : poste de la rente d'éducation en service (#282, rang 5a ; spécification de B4, § B.6, § B.14, § B.15, § B.16)")
+# Même vap_rente que la rente de conjoint, autre configuration (ADR 0005, point 3) : états payeurs
+# de la fin de charge (enfant_a_charge, enfant_etudes, enfant_handicape), paliers d'âge de
+# taux_rente (dimension age_min du dictionnaire), mortalite_handicape par sexe. Valeurs en dur du
+# § B.14 (mesure R, deux chemins concordants à 10 décimales ; RE2 ouverte à 6 000 sur la base
+# versionnée, sans effet : montant en vigueur au 2025-01-01, § B.22, M1072) et total du § B.15.
+GAR_RENTES <- c("rente_conjoint", "rente_education")
+r3e <- calc_r3(plan = plan_r3(garanties = GAR_RENTES))
+cel_g <- function(r, garantie, poste) {
+  p <- r$provisions[r$provisions$garantie == garantie & r$provisions$poste == poste & r$provisions$segmentation == "ensemble", , drop = FALSE]
+  list(montant = p$montant, nombre = p$nombre_dossiers, statut = p$statut_resultat, calcul = p$statut_calcul)
+}
+dos_g <- function(r, garantie, poste, champ = "montant") {
+  d <- r$dossiers[r$dossiers$garantie == garantie & r$dossiers$poste == poste, , drop = FALSE]
+  stats::setNames(d[[champ]], d$id_dossier)
+}
+verifier_egal("§ B.14 et § B.15 (critère 1 de #282) : rente_education, rentes_en_service 863 954,8966986451 (DE1, DE4), arrerages_echus 6 363, total 870 317,8966986451, nombre_dossiers 2, jugement_expert",
+              list(cel_g(r3e, "rente_education", "rentes_en_service"), cel_g(r3e, "rente_education", "arrerages_echus"),
+                   cel_g(r3e, "rente_education", "total")),
+              list(list(montant = 863954.8966986451, nombre = 2L, statut = "jugement_expert", calcul = "calcule"),
+                   list(montant = 6363, nombre = 2L, statut = "jugement_expert", calcul = "calcule"),
+                   list(montant = 870317.8966986451, nombre = 2L, statut = "jugement_expert", calcul = "calcule")), tolerance = TOL4)
+verifier_egal("§ B.14 : dossiers DE1 (RE1 + RE2 : futurs 153 526,5377568868, échus 3 711,75, exact) et DE4 (RE3 sous D07c H à 0, RE4 : futurs 710 428,3589417583, échus 2 651,25, jugement_expert, code D07c)",
+              list(dos_g(r3e, "rente_education", "rentes_en_service"), dos_g(r3e, "rente_education", "arrerages_echus"),
+                   dos_g(r3e, "rente_education", "rentes_en_service", "statut_resultat"),
+                   dos_g(r3e, "rente_education", "arrerages_echus", "statut_resultat"),
+                   dos_g(r3e, "rente_education", "rentes_en_service", "hypotheses_defaut")),
+              list(c(DE1 = 153526.5377568868, DE4 = 710428.3589417583), c(DE1 = 3711.75, DE4 = 2651.25),
+                   c(DE1 = "exact", DE4 = "jugement_expert"), c(DE1 = "exact", DE4 = "jugement_expert"), c(DE1 = "", DE4 = "D07c")),
+              tolerance = TOL4)
+# critère 3 de #282 : rente_conjoint inchangée par la présence de rente_education au périmètre
+sel_g <- function(df, garantie, cles = NULL) {
+  x <- if (is.null(cles)) df[df$garantie == garantie, , drop = FALSE] else df[df$cle %in% cles, , drop = FALSE]
+  rownames(x) <- NULL
+  x
+}
+dc <- unique(r3$dossiers$id_dossier)
+verifier("§ B.16, critère 3 de #282 : rente_conjoint identical() avec ou sans rente_education au périmètre (provisions, dossiers, échéanciers, indicateurs)",
+         identical(sel_g(r3$provisions, "rente_conjoint"), sel_g(r3e$provisions, "rente_conjoint")) &&
+           identical(sel_g(r3$dossiers, "rente_conjoint"), sel_g(r3e$dossiers, "rente_conjoint")) &&
+           identical(sel_g(r3$echeanciers, NULL, dc), sel_g(r3e$echeanciers, NULL, dc)) &&
+           identical(sel_g(r3$indicateurs, "rente_conjoint"), sel_g(r3e$indicateurs, "rente_conjoint")))
+# noyau par rente (§ B.14, lignes de contrôle `%.15g`) : RE1 (études, palier 0,20 au 2030-04-20 :
+# 6 300 x 0,20 / 0,15 = 8 400), RE2 (études jusqu'au 2032-09-01), RE3 (D07c H), RE4 (handicap,
+# viagère sous mortalite_handicape)
+cp_e <- canoniser_plan(plan_r3(garanties = GAR_RENTES))
+v_e <- b2_ns$vue_a_date(b4_base_construite_rentes_01(), A4, cp_e$donnees, cp_e$conventions)
+rt_e <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp_e$tables), tid4, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp_e, cat4), cp_e, cat4))
+noyau_e <- function(v = v_e) b2_ns$.rentes_calcul(v, cp_e, rt_e$tables, cat4, "rente_education", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+ne <- noyau_e()
+ar_e <- ne$echeancier[ne$echeancier$type_flux == "rente_periodique" & !ne$echeancier$echu, , drop = FALSE]
+verifier_egal("§ B.14 : RE1 à RE4, futurs (96 112,5394921258 ; 57 413,9982647610 ; 0 ; 710 428,3589417583) et échus (1 590,75 ; 2 121 ; 0 ; 2 651,25), statut exact (abaissé au dossier) ; RE3 codes D07c",
+              list(stats::setNames(ne$rentes$valeur_futurs, ne$rentes$id_rente), stats::setNames(ne$rentes$valeur_echus, ne$rentes$id_rente),
+                   ne$rentes$statut, ne$rentes$codes_futurs),
+              list(c(RE1 = 96112.5394921258, RE2 = 57413.9982647610, RE3 = 0, RE4 = 710428.3589417583),
+                   c(RE1 = 1590.75, RE2 = 2121, RE3 = 0, RE4 = 2651.25), rep("exact", 4L), c("", "", "D07c", "")), tolerance = TOL4)
+le <- function(id, date) {
+  x <- ar_e[ar_e$id_rente == id & ar_e$date == D(date), , drop = FALSE]
+  list(x$etat, x$flux, x$probabilite, x$actualisation)
+}
+verifier_egal("§ B.14 : lignes futures (RE1 51 jusqu'au 2038-06-30, RE2 27 jusqu'au 2032-09-30, RE4 341 jusqu'au 2111-03-31) ; RE1 au 2030-06-30 : enfant_a_charge 551,7802763025 (avril) et enfant_etudes 1 471,41407014 (mai, juin) ; RE4 au 2111-03-31",
+              list(c(table(ar_e$id_rente)), unname(as.character(as.Date(tapply(as.numeric(ar_e$date), ar_e$id_rente, max)))),
+                   le("RE1", "2030-06-30"), le("RE4", "2111-03-31")),
+              list(c(RE1 = 51L, RE2 = 27L, RE4 = 341L), c("2038-06-30", "2032-09-30", "2111-03-31"),
+                   list(c("enfant_a_charge", "enfant_etudes"), c(551.7802763025, 1471.41407014), c(1, 1), rep(0.945680704530498, 2L)),
+                   list("enfant_handicape", 4117.90377459226, 0.0132600026897516, 0.346810316439212)), tolerance = 1e-12)
+verifier_egal("§ B.6 : états payeurs des échéanciers restitués de rente_education (RE1 et RE2 : charge puis études ; RE4 : handicap)",
+              sort(unique(r3e$echeanciers$etat[r3e$echeanciers$cle %in% c("DE1", "DE4")]), method = "radix"),
+              c("enfant_a_charge", "enfant_etudes", "enfant_handicape"))
+b_al <- b4_base_construite_rentes_01()
+b_al$famille$situation[b_al$famille$id_membre == "ME2"] <- "autre"
+v_al <- b2_ns$vue_a_date(b_al, A4, cp_e$donnees, cp_e$conventions)
+ne_al <- noyau_e(v_al)
+al <- ne_al$echeancier[ne_al$echeancier$id_rente == "RE1" & ne_al$echeancier$type_flux == "rente_periodique" & !ne_al$echeancier$echu, ]
+verifier_egal("§ B.14 : RE1, variante « âge limite » (situation autre) : fin au 2030-04-20, futurs 28 072,3200636436, échus 1 590,75, 18 termes (dernier 2030-06-30)",
+              list(ne_al$rentes$valeur_futurs[ne_al$rentes$id_rente == "RE1"], ne_al$rentes$valeur_echus[ne_al$rentes$id_rente == "RE1"],
+                   nrow(al), max(al$date)),
+              list(28072.3200636436, 1590.75, 18L, D("2030-06-30")), tolerance = TOL4)
+verifier_egal("§ B.8 : indicateurs de rente_education : tarif_vie de GS3 (0,0125), A132_1 aux deux dates ; aucune ligne hors axes ni palier_non_enregistre",
+              r3e$indicateurs$regle[r3e$indicateurs$garantie == "rente_education"], c("tarif_vie", "A132_1", "A132_1"))
+verifier_egal("§ B.2 : tables retenues mortalite_handicape/F et /M de rente_education (rentes_fictive_b4_f, rentes_fictive_b4_m), en plus des tables de la rente de conjoint ; serie_tme par garantie",
+              as.list(r3e$fiche$parametres_retenus$tables[, c("usage", "garantie", "identifiant")]),
+              list(usage = c("mortalite_conjoint_cs/F", "mortalite_conjoint_cs/M", "mortalite_handicape/F", "mortalite_handicape/M", "remariage",
+                             "serie_tme", "serie_tme"),
+                   garantie = c(rep("rente_conjoint", 2L), rep("rente_education", 2L), "rente_conjoint", "rente_conjoint", "rente_education"),
+                   identifiant = c(rep(c("rentes_fictive_b4_f", "rentes_fictive_b4_m"), 2L), "aucun", "tme_fictive_b4", "tme_fictive_b4")))
+
+# § B.6, paliers (QB5) : un événement de montant d'effet antérieur au palier de l'arrêté (EV14 de
+# RE1 au 2024-01-01, à 11 ans : palier 0-11 ; 13 ans à l'arrêté : palier 12-17) donne une ligne
+# palier_non_enregistre (valeurs écrites à la main : taux 0,10 et 0,15)
+b_pn <- b4_base_construite_rentes_01()
+k_pn <- b_pn$evenements$id_evenement == "EV14"
+b_pn$evenements[k_pn, c("date_effet", "date_saisie")] <- list(D("2024-01-01"), D("2024-01-01"))
+r_pn <- calc_r3(base = b_pn, plan = plan_r3(garanties = GAR_RENTES))
+verifier_egal("§ B.6 : palier_non_enregistre (EV14 de RE1 au 2024-01-01) : valeur_regle 0,10, valeur_retenue 0,15, signal, détail du dossier, de la rente et des deux paliers",
+              as.list(r_pn$indicateurs[r_pn$indicateurs$regle == "palier_non_enregistre", c("poste", "garantie", "valeur_regle", "valeur_retenue", "depassement", "detail")]),
+              list(poste = "rentes_en_service", garantie = "rente_education", valeur_regle = 0.1, valeur_retenue = 0.15, depassement = TRUE,
+                   detail = "id_dossier=DE1;id_rente=RE1;palier_evenement=0-11;palier_arrete=12-17"))
+# âge sans palier (§ B.6) : dernier palier de GS3 borné à 25 ans ; RE4 (handicap, viagère) a des
+# mois de probabilité positive au-delà : parametre_non_determine ; RE4 en situation autre (vide), les
+# mois dus de RE1 et RE2 finissent avant 26 ans : DE1 inchangé
+pal25 <- function(b) {
+  k <- b$parametres$id_garantie_souscrite == "GS3" & b$parametres$parametre == "taux_rente" & b$parametres$age_min %in% 18L
+  b$parametres$age_max[k] <- 25L
+  b
+}
+b_25 <- pal25(b4_base_construite_rentes_01())
+b_25b <- b_25
+b_25b$famille$situation[b_25b$famille$id_membre == "ME8"] <- "autre"
+r_25 <- calc_r3(base = b_25, plan = plan_r3(garanties = GAR_RENTES))
+r_25b <- calc_r3(base = b_25b, plan = plan_r3(garanties = GAR_RENTES))
+arret_g <- function(r, garantie) {
+  r$provisions$motif_arret[r$provisions$garantie == garantie & r$provisions$poste %in% c("rentes_en_service", "arrerages_echus")]
+}
+verifier_egal("§ B.6 : âge sans palier sur un mois de probabilité positive (RE4 au-delà de 25 ans) : les deux postes arrêtés parametre_non_determine ; sans RE4 handicapée, DE1 inchangé (153 526,5377568868 et 3 711,75)",
+              list(arret_g(r_25, "rente_education"), dos_g(r_25b, "rente_education", "rentes_en_service")[["DE1"]],
+                   dos_g(r_25b, "rente_education", "arrerages_echus")[["DE1"]]),
+              list(rep("parametre_non_determine", 2L), 153526.5377568868, 3711.75), tolerance = TOL4)
+verifier_egal("§ B.6 : .taux_palier() : palier couvrant, âge sans palier (NA), âge manquant (NA), paliers de valeurs distinctes (ambigu)",
+              b2_ns$.taux_palier(data.frame(age_min = c(0, 12, 15), age_max = c(11, 17, 20), valeur = c(0.1, 0.15, 0.18)),
+                                 c(5L, 13L, 16L, 30L, NA)),
+              list(valeur = c(0.1, 0.15, NA, NA, NA), ambigu = c(FALSE, FALSE, TRUE, FALSE, FALSE),
+                   palier = c("0-11", "12-17", NA, NA, NA)))
+# âge d'enfant inconnu (D03a, jusqu'à #100) : famille_non_determinee des deux postes ;
+# rente_conjoint calculée
+b_na <- b4_base_construite_rentes_01()
+b_na$famille$date_naissance[b_na$famille$id_membre == "ME2"] <- NA
+r_na <- calc_r3(base = b_na, plan = plan_r3(garanties = GAR_RENTES))
+verifier_egal("§ B.6 : enfant sans date de naissance (ME2, D03a `regle`) : rentes_en_service et arrerages_echus de rente_education arrêtés famille_non_determinee ; rente_conjoint calculée",
+              list(arret_g(r_na, "rente_education"), arret_g(r_na, "rente_conjoint")),
+              list(rep("famille_non_determinee", 2L), rep(NA_character_, 2L)))
+# plan (§ B.2) : poursuite_etudes exigé pour le poste vap_rente d'une garantie dont le flux lit
+# age_limite_etudes (plan_incomplet), liste fermée (plan_invalide) ; mortalite_handicape exigée,
+# sans absence admise (QB7) ; ecart_age_conjoint exigé sous D03a `regle` (M1078)
+sans_pe <- plan_r3(garanties = GAR_RENTES)
+sans_pe$postes$rente_education$rentes_en_service$parametres$poursuite_etudes <- NULL
+pe_loi <- plan_r3(garanties = GAR_RENTES)
+pe_loi$postes$rente_education$rentes_en_service$parametres$poursuite_etudes <- "loi"
+sans_mh <- plan_r3(garanties = GAR_RENTES)
+sans_mh$tables$mortalite_handicape <- NULL
+mh_aucun <- plan_r3(garanties = GAR_RENTES)
+mh_aucun$tables$mortalite_handicape <- "aucun"
+sans_ec <- plan_r3(garanties = GAR_RENTES)
+sans_ec$postes$rente_education$rentes_en_service$parametres$ecart_age_conjoint <- NULL
+verifier_egal("§ B.2 : poursuite_etudes absent (plan_incomplet) ou hors liste (plan_invalide) ; mortalite_handicape absente (plan_incomplet) ou déclarée aucun (plan_invalide) ; ecart_age_conjoint absent sous D03a regle (plan_incomplet)",
+              lapply(list(sans_pe, pe_loi, sans_mh, mh_aucun, sans_ec), function(p) motif4(canoniser_plan(p))),
+              list("plan_incomplet", "plan_invalide", "plan_incomplet", "plan_invalide", "plan_incomplet"))
+
+# réserve m1 de l'audit du rang 4b : ligne taux_rente de GS2 exclue pour engagement : les deux postes
+# de rente_conjoint arrêtés parametre_non_determine, sur le plus petit dossier de GS2 (DC1)
+v_m1 <- b2_ns$vue_a_date(b4_base_construite_rentes_01(), A4, plan_r3()$donnees, plan_r3()$conventions)
+b_m1 <- b4_base_construite_rentes_01()
+v_m1$exclu$engagement$parametres[which(v_m1$retenu$parametres & b_m1$parametres$parametre == "taux_rente" &
+                                         b_m1$parametres$id_garantie_souscrite == "GS2")] <- TRUE
+m1 <- lapply(c("rentes_en_service", "arrerages_echus"), function(po) {
+  x <- b2_ns$calculer_engagement(v_m1, cp4, rt4$tables, cat4, "rente_conjoint", po)
+  list(x$cellules$motif_arret, attr(x$cellules, "identifiant_arret"))
+})
+verifier_egal("§ B.3 (M1080), branche exclu de taux_rente : ligne de GS2 exclue pour engagement : rentes_en_service et arrerages_echus arrêtés parametre_non_determine (DC1)",
+              m1, rep(list(list("parametre_non_determine", "DC1")), 2L))
+
+section("rente d'éducation, reprise du rang 5a (#282 ; décisions Q1 (a) et M2 (a) du mainteneur du 3 décembre 2026 ; M1, m2 à m4 de l'audit)")
+# Variantes de construite-rentes-01 lues par l'adaptateur (.rentes_calcul(), même plan que la
+# section précédente, deux garanties) ; valeurs écrites à la main quand elles se calculent, sinon
+# identical() entre variantes.
+vue_b <- function(b, plan = cp_e) b2_ns$vue_a_date(b, A4, plan$donnees, plan$conventions)
+noyau_b <- function(b, v = vue_b(b, plan), tables = rt_e$tables, plan = cp_e) {
+  b2_ns$.rentes_calcul(v, plan, tables, cat4, "rente_education", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+}
+# issue de .rentes_calcul() : arrêt (motif, dossier), refus de lecture différé (motif), ou valeurs par rente
+issue_b <- function(x) {
+  if (!is.na(x$arret)) return(c(x$arret, x$identifiant))
+  if (!is.null(x$refus)) return(tryCatch(x$refus(), refus_provie = function(e) e$motif))
+  x$rentes[, c("id_rente", "valeur_futurs", "valeur_echus", "codes_futurs")]
+}
+sans_paiement <- function(b, id) { b$prestations <- b$prestations[!(b$prestations$id_rente %in% id), , drop = FALSE]; b }
+avec_dh <- function(b, d) { b$extraction$debut_historique <- D(d); b }
+situ <- function(b, m, s) { b$famille$situation[b$famille$id_membre == m] <- s; b }
+sans_dossier <- function(b, d) {
+  for (t in c("dossiers", "rentes", "evenements", "prestations")) b[[t]] <- b[[t]][!(b[[t]]$id_dossier %in% d), , drop = FALSE]
+  b
+}
+k_gs3 <- function(b, p, age_min = NULL) {
+  which(b$parametres$id_garantie_souscrite == "GS3" & b$parametres$parametre == p & (is.null(age_min) | b$parametres$age_min %in% age_min))
+}
+b0 <- b4_base_construite_rentes_01()
+ref_rentes <- issue_b(noyau_b(b0))
+
+# Q1 (a) : sans paiement visible, premier mois non payé de p_m >= max(date_ouverture,
+# debut_historique). RE2 (ouverte le 2020-06-01) sans paiement, historique ouvert le 2025-01-01 :
+# quatre termes trimestriels de 2 100 (8 400 / 4, EV16 du 2025-01-01) + 1 % = 8 484 ; historique
+# antérieur à l'ouverture (2016-01-01, 2020-01-01) : mêmes valeurs (type RR0020 de R1, inchangé)
+q1_dh <- issue_b(noyau_b(avec_dh(sans_paiement(b0, "RE2"), "2025-01-01")))
+q1_16 <- issue_b(noyau_b(sans_paiement(b0, "RE2")))
+q1_20 <- issue_b(noyau_b(avec_dh(sans_paiement(b0, "RE2"), "2020-01-01")))
+verifier_egal("Q1 (a) : RE2 ouverte avant debut_historique (2025-01-01), sans paiement, en service : échus depuis debut_historique, 8 484 ; futurs et autres rentes inchangés",
+              list(q1_dh$valeur_echus[q1_dh$id_rente == "RE2"], q1_dh$valeur_futurs, q1_dh$valeur_echus[q1_dh$id_rente != "RE2"]),
+              list(8484, ref_rentes$valeur_futurs, ref_rentes$valeur_echus[ref_rentes$id_rente != "RE2"]), tolerance = TOL4)
+verifier("Q1 (a) : RE2 ouverte dans la fenêtre d'historique, sans paiement : identical() sous debut_historique 2016-01-01 et 2020-01-01, échus au-delà de ceux de debut_historique 2025-01-01",
+         identical(q1_16, q1_20) && q1_16$valeur_echus[q1_16$id_rente == "RE2"] > 8484)
+# RE3 (fin de charge au 2024-11-30) sans paiement, RE4 vide (ME8 en situation autre, 25 ans) :
+# historique ouvert le 2025-01-01, après la fin de RE3 : unité DE4 à 0 dans les deux postes ;
+# historique au 2016-01-01 : échus de RE3 depuis l'ouverture
+ce_b <- function(b, po) {
+  x <- b2_ns$calculer_engagement(vue_b(b), cp_e, rt_e$tables, cat4, "rente_education", po)
+  stats::setNames(x$dossiers$montant, x$dossiers$id_dossier)
+}
+b_q1 <- situ(sans_paiement(b0, "RE3"), "ME8", "autre")
+verifier_egal("Q1 (a) : RE3 finie avant debut_historique (2025-01-01), sans paiement : unité DE4 à 0 (arrerages_echus et rentes_en_service) ; sous debut_historique 2016-01-01, échus de DE4 positifs",
+              list(ce_b(avec_dh(b_q1, "2025-01-01"), "arrerages_echus")[["DE4"]], ce_b(avec_dh(b_q1, "2025-01-01"), "rentes_en_service")[["DE4"]],
+                   ce_b(b_q1, "arrerages_echus")[["DE4"]] > 0),
+              list(0, 0, TRUE))
+# debut_historique inconnu (colonne obligatoire, refusée par le bilan : branche atteinte par la
+# vue seulement) : une rente sans paiement visible arrête (parametre_non_determine)
+v_dh <- vue_b(sans_paiement(b0, "RE2"))
+v_dh$ctx$base$extraction$debut_historique <- as.Date(NA)
+verifier_egal("Q1 (a) : debut_historique inconnu, rente sans paiement visible (RE2) : parametre_non_determine (DE1) ; avec ses paiements, aucun arrêt",
+              list(issue_b(noyau_b(NULL, v = v_dh)), {
+                v_dh2 <- vue_b(b0)
+                v_dh2$ctx$base$extraction$debut_historique <- as.Date(NA)
+                identical(issue_b(noyau_b(NULL, v = v_dh2)), ref_rentes)
+              }),
+              list(c("parametre_non_determine", "DE1"), TRUE))
+# couples R1 et R2 (§ B.15 ; Q1 (a) sur R2 : 13 dossiers, une ligne palier_non_enregistre)
+r2v <- calculer_couple(entrees_couple(match("R2", COUPLES_REFERENCE$couple)))
+p2 <- r2v$provisions[r2v$provisions$garantie == "rente_education" & r2v$provisions$segmentation == "ensemble", , drop = FALSE]
+i2 <- r2v$indicateurs[r2v$indicateurs$garantie == "rente_education" & r2v$indicateurs$regle == "palier_non_enregistre", , drop = FALSE]
+verifier_egal("§ B.15, Q1 (a) : couple R2, rente_education : arrerages_echus 4 862,3584125, total 246 934,8291844829, 13 dossiers ; une ligne palier_non_enregistre (DR0092, RR0102)",
+              list(p2$montant[p2$poste == "arrerages_echus"], p2$montant[p2$poste == "total"], p2$nombre_dossiers[p2$poste == "total"], i2$detail),
+              list(4862.3584125, 246934.8291844829, 13L, "id_dossier=DR0092;id_rente=RR0102;palier_evenement=0-11;palier_arrete=12-17"),
+              tolerance = 1e-10)
+e1 <- entrees_couple(match("R1", COUPLES_REFERENCE$couple))
+cp1 <- canoniser_plan(e1$plan)
+rt1 <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp1$tables), e1$tables, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp1, cat4), cp1, cat4))
+x1 <- b2_ns$.rentes_calcul(b2_ns$vue_a_date(e1$base, cp1$arrete, cp1$donnees, cp1$conventions), cp1, rt1$tables, cat4, "rente_education",
+                           "rentes_en_service", "rentes_en_service", "arrerages_echus")
+verifier_egal("§ B.6, § B.15 : couple R1, rente_education arrêtée famille_non_determinee (DR0010, enfant sans date de naissance)",
+              list(x1$arret, x1$identifiant), list("famille_non_determinee", "DR0010"))
+
+# M2 (a) : situation manquante lue « autre » partout (dictionnaire, D07 (c)) ; ME2 (DE1) : mêmes
+# provisions, dossiers, échéanciers et indicateurs qu'en situation autre (DE1 : 85 486,3183284045
+# + 3 711,75)
+sel_e <- function(df) { x <- df[df$garantie %in% "rente_education", , drop = FALSE]; rownames(x) <- NULL; x }
+r_sn <- calc_r3(base = situ(b0, "ME2", NA), plan = plan_r3(garanties = GAR_RENTES))
+r_sa <- calc_r3(base = situ(b0, "ME2", "autre"), plan = plan_r3(garanties = GAR_RENTES))
+verifier("M2 (a) : ME2 de situation manquante : rente_education identical() à la variante en situation autre (provisions, dossiers, échéanciers de DE1, indicateurs)",
+         identical(sel_e(r_sn$provisions), sel_e(r_sa$provisions)) && identical(sel_e(r_sn$dossiers), sel_e(r_sa$dossiers)) &&
+           identical(r_sn$echeanciers[r_sn$echeanciers$cle == "DE1", ], r_sa$echeanciers[r_sa$echeanciers$cle == "DE1", ]) &&
+           identical(sel_e(r_sn$indicateurs), sel_e(r_sa$indicateurs)))
+verifier_egal("M2 (a) : DE1 en situation autre de ME2 (RE1 à age_limite) : futurs 85 486,3183284045, échus 3 711,75",
+              list(dos_g(r_sa, "rente_education", "rentes_en_service")[["DE1"]], dos_g(r_sa, "rente_education", "arrerages_echus")[["DE1"]]),
+              list(85486.3183284045, 3711.75), tolerance = TOL4)
+# ME7 (RE3) de situation manquante sous prolongation_handicap vraie : D07 (c) détecte RE3 et
+# l'adaptateur l'éteint à F1 (unité à 0, code D07c), comme en situation autre
+b_7 <- situ(b0, "ME7", NA)
+cb_7 <- controler_base(b_7, A4, cp_e$donnees, cp_e$conventions)
+verifier_egal("M2 (a) : ME7 de situation manquante, prolongation_handicap vraie : D07c détecte RE3 ; rentes identical() à la base (RE3 à 0, code D07c)",
+              list(cb_7$controles$identifiants[cb_7$controles$code == "D07c"], identical(issue_b(noyau_b(b_7)), ref_rentes),
+                   ref_rentes$valeur_futurs[ref_rentes$id_rente == "RE3"], ref_rentes$codes_futurs[ref_rentes$id_rente == "RE3"]),
+              list("RE3", TRUE, 0, "D07c"))
+# prolongation_handicap manquante (obligatoire, refusée par le bilan : branche atteinte par la vue
+# seulement) : arrêt pour un enfant handicapé (ME8, DE4) ; sans enfant handicapé, aucun arrêt
+ph_na <- function(b) {
+  v <- vue_b(b)
+  v$ctx$base$garanties_souscrites$prolongation_handicap[v$ctx$base$garanties_souscrites$id_garantie_souscrite == "GS3"] <- NA
+  issue_b(noyau_b(NULL, v = v))
+}
+r_ph <- ph_na(situ(b0, "ME8", "autre"))
+verifier_egal("M2 (a) : prolongation_handicap manquante : parametre_non_determine (DE4) avec ME8 handicapé ; ME8 en situation autre : aucun arrêt, RE4 vide",
+              list(ph_na(b0), r_ph$valeur_futurs[r_ph$id_rente == "RE4"], r_ph$valeur_futurs[r_ph$id_rente != "RE4"]),
+              list(c("parametre_non_determine", "DE4"), 0, ref_rentes$valeur_futurs[ref_rentes$id_rente != "RE4"]))
+# situation manquante (lue « autre ») sous prolongation_handicap manquante : la garde n'arrête que
+# pour un enfant handicapé (ME8 de situation NA : aucun arrêt, identical() à ME8 en situation autre)
+verifier("M2 (a) : prolongation_handicap manquante, ME8 de situation manquante : aucun arrêt, identical() à ME8 en situation autre",
+         identical(ph_na(situ(b0, "ME8", NA)), r_ph))
+
+# age_limite_etudes exclu pour engagement (ligne de GS3 exclue dans la vue ; un doublon est refusé
+# par le bilan, chevauchement) : arrêt pour un enfant en études (ME2, ME3 : DE1) ; ME2 et ME3 en
+# situation autre : aucun arrêt, rentes identical() à la même variante sans exclusion
+etudes_exclu <- function(b) {
+  v <- vue_b(b)
+  v$exclu$engagement$parametres[which(v$retenu$parametres & b$parametres$parametre == "age_limite_etudes" &
+                                        b$parametres$id_garantie_souscrite == "GS3")] <- TRUE
+  issue_b(noyau_b(NULL, v = v))
+}
+b_aut <- situ(situ(b0, "ME2", "autre"), "ME3", "autre")
+verifier_egal("M2 (a) : age_limite_etudes exclu : parametre_non_determine (DE1) pour des enfants en études ; enfants en situation autre : aucun arrêt, identical() sans exclusion",
+              list(etudes_exclu(b0), identical(etudes_exclu(b_aut), issue_b(noyau_b(b_aut)))),
+              list(c("parametre_non_determine", "DE1"), TRUE))
+
+# M1 : taux de palier nul à la date d'effet. Palier 0-11 à 0, EV14 de RE1 au 2022-01-01 (9 ans),
+# 13 ans à l'arrêté (palier 12-17, autre que celui de la date d'effet) : âge sans palier,
+# parametre_non_determine ; ME2 née le 2016-04-20, situation autre, age_limite 12 (fin au
+# 2028-04-20) : tous les mois dans le palier de la date d'effet (EV14, 2025-01-01, 8 ans), montant
+# de l'événement (6 300 ; terme du 2025-12-31 : 1 575 + 1 % = 1 590,75), sans arrêt
+b_m1a <- b0
+b_m1a$parametres$valeur[k_gs3(b_m1a, "taux_rente", 0L)] <- 0
+k14 <- b_m1a$evenements$id_evenement == "EV14"
+b_m1a$evenements[k14, c("date_effet", "date_saisie")] <- list(D("2022-01-01"), D("2022-01-01"))
+b_m1b <- situ(b0, "ME2", "autre")
+b_m1b$parametres$valeur[k_gs3(b_m1b, "taux_rente", 0L)] <- 0
+b_m1b$parametres$valeur[k_gs3(b_m1b, "age_limite")] <- 12
+b_m1b$famille$date_naissance[b_m1b$famille$id_membre == "ME2"] <- D("2016-04-20")
+x_m1b <- noyau_b(b_m1b)
+e_m1b <- x_m1b$echeancier[x_m1b$echeancier$id_rente == "RE1" & x_m1b$echeancier$type_flux == "rente_periodique", , drop = FALSE]
+verifier_egal("M1 : taux nul au palier de la date d'effet : mois d'un autre palier, parametre_non_determine (DE1) ; rente dans le palier de la date d'effet : montant de l'événement, échus de RE1 1 590,75, premier terme futur 1 590,75 (revalorisé de 1 %), dernier au 2028-06-30",
+              list(issue_b(noyau_b(b_m1a)), x_m1b$arret, x_m1b$rentes$valeur_echus[x_m1b$rentes$id_rente == "RE1"],
+                   e_m1b$flux[e_m1b$date == D("2026-03-31")], max(e_m1b$date)),
+              list(c("parametre_non_determine", "DE1"), NA_character_, 1590.75, 1590.75, D("2028-06-30")), tolerance = 1e-12)
+
+# m4 (§ B.10) : tranche à montant non déterminé (âge sans palier). Table mortalite_handicape/F sans
+# la génération 2000 (ME8) : le noyau arrête RE4 hors_axes ; avec le dernier palier borné à 24
+# ans, les mois échus de RE4 (25 ans) sont sans palier : parametre_non_determine avant le noyau
+# (DE1 retiré : RE2 aurait des mois futurs sans palier, sans loi)
+gens_f <- 1920:1999
+lx_f <- unlist(lapply(gens_f, function(g) {
+  q <- c(0.8 * pmin(1, (1 - exp(-(2e-4 + 1e-5 * 1.1^(0:109)))) * 0.99^(g - 1950)), 1)
+  cumprod(c(100000, 1 - q))
+}), use.names = FALSE)
+t_ha <- rt_e$tables
+t_ha[["mortalite_handicape/F"]] <- b2_ns$construire_table(data.frame(generation = rep(gens_f, each = 112L), age = rep(0:111, length(gens_f)), lx = lx_f),
+                                                          "lx_generation", "rentes_fictive_b4_f", "fictive", B4_PROVENANCE)
+b_m4 <- sans_dossier(b0, "DE1")
+b_m4a <- b_m4
+b_m4a$parametres$age_max[k_gs3(b_m4a, "taux_rente", 18L)] <- 24L
+verifier_egal("m4 : noyau hors_axes sur RE4 (DE4) ; mois échus sans palier de RE4 sous la même table : parametre_non_determine (DE4), motif conservé avant le noyau",
+              list(issue_b(noyau_b(b_m4, tables = t_ha)), issue_b(noyau_b(b_m4a, tables = t_ha))),
+              list(c("hors_axes", "DE4"), c("parametre_non_determine", "DE4")))
+# test de non-régression : tranche sans palier en état enfant_a_charge (RE3, ME7 en charge jusqu'à
+# 26 ans, paliers 18-21 et 25-120 : 22 à 24 ans sans palier) sur la variante où le noyau arrêterait
+# RE4 hors_axes : parametre_non_determine (DE4). Il ne discrimine pas les deux conditions d'arrêt
+# avant le noyau (mois dû échu, état sans loi) : elles sont exercées par le premier test m4 (mois
+# échus de RE4) et par le test du refus D03h ci-dessous (mois futurs en enfant_etudes)
+b_m4b <- b_m4
+k18 <- k_gs3(b_m4b, "taux_rente", 18L)
+b_m4b$parametres$age_max[k18] <- 21L
+l25 <- b_m4b$parametres[k18, ]
+l25$age_min <- 25L
+l25$age_max <- 120L
+b_m4b$parametres <- rbind(b_m4b$parametres, l25)
+b_m4b$parametres$valeur[k_gs3(b_m4b, "age_limite")] <- 26
+verifier_egal("m4 : tranche sans palier en état enfant_a_charge (RE3), noyau hors_axes sur RE4 : parametre_non_determine (DE4)",
+              issue_b(noyau_b(b_m4b, tables = t_ha)), c("parametre_non_determine", "DE4"))
+# tranche future sans palier en état enfant_etudes (sans loi) d'une rente que le noyau ne valorise
+# pas (taux du tarif de GS3 manquant, D03h déclarée pour un autre poste : refus de lecture différé)
+# : l'arrêt parametre_non_determine (rang 4) précède le refus declaration_manquante (rang 5)
+d_h <- b4_declarations_rentes()
+for (j in seq_along(d_h$hypotheses)) {
+  if (d_h$hypotheses[[j]]$motif == "D03h" && d_h$hypotheses[[j]]$referentiel == "comptes_sociaux") d_h$hypotheses[[j]]$poste <- "provision_mathematique_temporaire_deces"
+}
+cp_h <- canoniser_plan(plan_r3(d_h, garanties = GAR_RENTES))
+b_m4c <- situ(b0, "ME8", "autre")
+b_m4c$garanties_souscrites$taux_technique_tarif[b_m4c$garanties_souscrites$id_garantie_souscrite == "GS3"] <- NA
+b_m4d <- b_m4c
+b_m4d$parametres$age_max[k_gs3(b_m4d, "taux_rente", 18L)] <- 24L
+verifier_egal("m4 : mois futurs sans palier en état enfant_etudes (RE1, RE2 à 25 ans), taux du tarif en attente de refus D03h : parametre_non_determine (DE1) ; paliers complets : declaration_manquante",
+              list(issue_b(noyau_b(b_m4d, plan = cp_h)), issue_b(noyau_b(b_m4c, plan = cp_h))),
+              list(c("parametre_non_determine", "DE1"), "declaration_manquante"))
+# tranche sans palier sans début de mois (filtre des mois dus, m4) : RE1 seule (DE4 et RE2
+# retirés), dernier palier borné à 24 ans, fin_service programmé au 2037-04-28 (motif age_limite,
+# saisi le 2025-12-20) : la tranche du 2037-04-20 (25 ans de ME2) au 2037-04-28, en enfant_etudes
+# (sans loi), future, ne contient aucun mois dû (premier début de mois 2037-05-01) : aucun arrêt,
+# rentes identical() aux paliers complets (dernier terme au 2037-06-30, avril seul) ; sans le
+# fin_service (tranche jusqu'au 2038-04-20, 26 ans) : parametre_non_determine (DE1)
+sans_rente <- function(b, id) { for (t in c("rentes", "evenements", "prestations")) b[[t]] <- b[[t]][!(b[[t]]$id_rente %in% id), , drop = FALSE]; b }
+b_du <- sans_rente(sans_dossier(b0, "DE4"), "RE2")
+b_du24 <- b_du
+b_du24$parametres$age_max[k_gs3(b_du24, "taux_rente", 18L)] <- 24L
+ev_du <- b0$evenements[b0$evenements$id_evenement == "EV20", ]
+ev_du[, c("id_evenement", "id_sinistre", "id_dossier", "id_rente", "date_effet", "date_saisie", "motif")] <-
+  list("EV25", "SI1", "DE1", "RE1", D("2037-04-28"), D("2025-12-20"), "age_limite")
+b_dufp <- b_du
+b_dufp$evenements <- rbind(b_dufp$evenements, ev_du)
+b_dufp24 <- b_du24
+b_dufp24$evenements <- rbind(b_dufp24$evenements, ev_du)
+x_du <- noyau_b(b_dufp24)
+verifier_egal("m4 : tranche sans palier sans début de mois (RE1, 2037-04-20 au 2037-04-28, enfant_etudes, future) : aucun arrêt, identical() aux paliers complets ; sans fin_service : parametre_non_determine (DE1)",
+              list(x_du$arret, identical(issue_b(x_du), issue_b(noyau_b(b_dufp))), sort(unique(x_du$echeancier$date), decreasing = TRUE)[1L], issue_b(noyau_b(b_du24))),
+              list(NA_character_, TRUE, D("2037-06-30"), c("parametre_non_determine", "DE1")))
+# borne exclusive de la tranche (d <= p_m < f, § B.4, point 1 ; m-C de l'audit) : même montage,
+# palier 18-120 porté à 19-120, fin_service programmé au 2030-05-01 (motif fin_etudes) : la
+# tranche sans palier du 2030-04-20 (18 ans de ME2) au 2030-05-01 a son premier début de mois
+# égal à sa fin, aucun mois dû : aucun arrêt, rentes identical() aux paliers complets ; sans le
+# fin_service (tranche jusqu'au 2031-04-20) : parametre_non_determine (DE1). Dernier mois dû
+# avril 2030, comme la variante « âge limite » de RE1 du § B.14 (fin au 2030-04-20) : futurs
+# 28 072,3200636436, échus 1 590,75
+b_du19 <- b_du
+b_du19$parametres$age_min[k_gs3(b_du19, "taux_rente", 18L)] <- 19L
+ev_f <- ev_du
+ev_f[, c("id_evenement", "date_effet", "date_saisie", "motif")] <- list("EV26", D("2030-05-01"), D("2025-12-01"), "fin_etudes")
+b_dufe <- b_du
+b_dufe$evenements <- rbind(b_dufe$evenements, ev_f)
+b_dufe19 <- b_du19
+b_dufe19$evenements <- rbind(b_dufe19$evenements, ev_f)
+x_fe <- noyau_b(b_dufe19)
+verifier_egal("m-C : tranche sans palier dont le premier début de mois est la fin (RE1, 2030-04-20 au 2030-05-01, fin exclusive) : aucun arrêt, identical() aux paliers complets, valeurs du § B.14 (variante « âge limite ») ; sans fin_service : parametre_non_determine (DE1)",
+              list(x_fe$arret, identical(issue_b(x_fe), issue_b(noyau_b(b_dufe))), x_fe$rentes$valeur_futurs, x_fe$rentes$valeur_echus,
+                   issue_b(noyau_b(b_du19))),
+              list(NA_character_, TRUE, 28072.3200636436, 1590.75, c("parametre_non_determine", "DE1")), tolerance = TOL4)
+
+# m2 de l'audit : garde de l'âge sans palier à la date d'effet (palier 0-11 retiré, EV14 de RE1 au
+# 2024-01-01, 11 ans ; mois de 13 ans couverts) : parametre_non_determine
+b_te <- b0
+b_te$parametres <- b_te$parametres[-k_gs3(b_te, "taux_rente", 0L), , drop = FALSE]
+k14 <- b_te$evenements$id_evenement == "EV14"
+b_te$evenements[k14, c("date_effet", "date_saisie")] <- list(D("2024-01-01"), D("2024-01-01"))
+verifier_egal("m2 : âge sans palier à la date d'effet de l'événement en vigueur (RE1) : parametre_non_determine (DE1)",
+              issue_b(noyau_b(b_te)), c("parametre_non_determine", "DE1"))
+# sexe lu si une loi d'un état payeur de la rente est déclarée par sexe (§ B.9) : D03b sans clé
+# enfant ; ME2 (RE1, charge puis études, sans loi) sans sexe : aucun refus, valeurs du § B.14 ;
+# ME8 (RE4, mortalite_handicape par sexe) sans sexe : plan_incomplet
+d_b <- b4_declarations_rentes()
+for (j in seq_along(d_b$hypotheses)) {
+  if (d_b$hypotheses[[j]]$motif == "D03b" && d_b$hypotheses[[j]]$referentiel == "comptes_sociaux") d_b$hypotheses[[j]]$valeur <- "assure=M;autre=F;conjoint=F"
+}
+sans_sexe <- function(m) { b <- b4_base_construite_rentes_01(); b$famille$sexe[b$famille$id_membre == m] <- NA; b }
+r_sx <- calc_r3(base = sans_sexe("ME2"), plan = plan_r3(d_b, garanties = GAR_RENTES))
+verifier_egal("m2, § B.9 : D03b sans clé enfant : enfant sans sexe hors de toute loi par sexe (ME2) : rente_education calculée (870 317,8966986451) ; enfant handicapé sans sexe (ME8) : plan_incomplet",
+              list(cel_g(r_sx, "rente_education", "total")$montant, motif4(calc_r3(base = sans_sexe("ME8"), plan = plan_r3(d_b, garanties = GAR_RENTES)))),
+              list(870317.8966986451, "plan_incomplet"), tolerance = TOL4)
+# dimensions_parametre() (dictionnaire de la vue) : paliers de taux_rente de rente_education ; sans
+# dimension (rente_conjoint) ; paramètre non décrit ; repli sur la ligne `toutes` ; vue invalide
+# (le contexte d'une vue est un environnement : la variante du dictionnaire est lue sur une vue à part)
+v_b0 <- vue_b(b0)
+v_rp <- vue_b(b0)
+k_t <- v_rp$ctx$dico$parametres$code_garantie == "toutes" & v_rp$ctx$dico$parametres$parametre == "taux_cotisation"
+v_rp$ctx$dico$parametres$dimension[k_t] <- "age_min;age_max"
+verifier_egal("m2 : dimensions_parametre() : age_min et age_max (rente_education), character(0) sans dimension ou non décrit, repli sur `toutes`, vue invalide refusée",
+              list(b2_ns$dimensions_parametre(v_b0, "rente_education", "taux_rente"), b2_ns$dimensions_parametre(v_b0, "rente_conjoint", "taux_rente"),
+                   b2_ns$dimensions_parametre(v_b0, "rente_education", "inconnu"), b2_ns$dimensions_parametre(v_rp, "deces", "taux_cotisation"),
+                   b2_ns$dimensions_parametre(v_b0, "deces", "taux_cotisation"),
+                   tryCatch(b2_ns$dimensions_parametre(list(), "deces", "taux_rente"), error = function(e) "erreur")),
+              list(c("age_min", "age_max"), character(0), character(0), c("age_min", "age_max"), character(0), "erreur"))
+# .paliers_parametre() : paliers de GS3, attribut non_determine (age_max ou valeur inconnus) ;
+# NULL pour un paramètre sans age_min
+pal_b <- function(b) b2_ns$.paliers_parametre(vue_b(b), "taux_rente", "GS3")
+b_am <- b0
+b_am$parametres$age_max[k_gs3(b_am, "taux_rente", 12L)] <- NA
+b_va <- b0
+b_va$parametres$valeur[k_gs3(b_va, "taux_rente", 12L)] <- NA
+p_b0 <- pal_b(b0)
+verifier_egal(".paliers_parametre() : GS3 (0-11 0,10 ; 12-17 0,15 ; 18-120 0,20), non déterminé faux ; age_max ou valeur inconnus : non déterminé ; age_limite : NULL",
+              list(list(p_b0$age_min, p_b0$age_max, p_b0$valeur), attr(p_b0, "non_determine"), attr(pal_b(b_am), "non_determine"), attr(pal_b(b_va), "non_determine"),
+                   b2_ns$.paliers_parametre(v_b0, "age_limite", "GS3")),
+              list(list(c(0, 12, 18), c(11, 17, 120), c(0.1, 0.15, 0.2)), FALSE, TRUE, TRUE, NULL))
+# .lignes_palier() : tri radix par (cle, id_rente), colonnes de .indicateurs_vides() seules
+lp <- function(cle, id) {
+  data.frame(regle = "palier_non_enregistre", poste = "rentes_en_service", garantie = "rente_education", valeur_regle = 0.1,
+             valeur_retenue = 0.15, depassement = TRUE, detail = paste0(cle, "/", id), cle = cle, id_rente = id, stringsAsFactors = FALSE)
+}
+l_p <- b2_ns$.lignes_palier(list(lp("DE4", "RE4"), lp("DE1", "RE2"), lp("DE1", "RE1"), lp("D10", "RE9")))
+verifier_egal(".lignes_palier() : quatre lignes triées par (cle, id_rente) en radix, colonnes de .indicateurs_vides(), vide sans ligne",
+              list(l_p$detail, names(l_p), nrow(b2_ns$.lignes_palier(list()))),
+              list(c("D10/RE9", "DE1/RE1", "DE1/RE2", "DE4/RE4"), names(b2_ns$.indicateurs_vides()), 0L))
+
+section("rente de conjoint, reprise de la revue finale de la PR #278 (#281 : naissance imputée par D03a postérieure à la survenance, C1 de l'audit, option (a) d'actuary ; flux rente_periodique unique, /code-review)")
+# AS5 (assurée de SI5, survenance le 2017-07-07, rente RC5 de DC5, conjoint ME9 sans date de
+# naissance, D03a `regle`) née le `nai`, ecart_age_conjoint `ecart` ; seuil D02c d'âge à
+# l'affiliation abaissé à 0 (AS5 née en 1997 : 13 ans au 2010-01-01). Naissance imputée
+# postérieure (stricte) à la survenance : tenue pour inconnue, arrêt famille_non_determinee de la
+# rente, remonté au poste comme une naissance d'assuré inconnue (plus petit dossier, § B.10).
+base_as5 <- function(nai) {
+  b <- b4_base_construite_rentes_01()
+  b$assures$date_naissance[b$assures$id_assure == "AS5"] <- D(nai)
+  b
+}
+plan_as5 <- function(ecart) {
+  d <- b4_declarations_rentes()
+  d$seuils$d02c_age_min$assures_affiliation <- 0
+  p <- plan_r3(decl = d)
+  p$postes$rente_conjoint$rentes_en_service$parametres$ecart_age_conjoint <- as.integer(ecart)
+  p
+}
+issue_as5 <- function(nai, ecart) {
+  cp <- canoniser_plan(plan_as5(ecart))
+  tryCatch({
+    x <- b2_ns$.rentes_calcul(b2_ns$vue_a_date(base_as5(nai), A4, cp$donnees, cp$conventions), cp, rt4$tables, cat4, "rente_conjoint",
+                              "rentes_en_service", "rentes_en_service", "arrerages_echus")
+    if (!is.na(x$arret)) c(x$arret, x$identifiant) else x$rentes$codes_futurs[x$rentes$id_rente == "RC5"]
+  }, error = function(e) paste("erreur R :", conditionMessage(e)))
+}
+verifier_egal("C1 : naissance imputée le 2025-01-01 (écart 28, entre la survenance et l'arrêté) ou le 2027-01-01 (écart 30, après l'arrêté) : arrêt famille_non_determinee (DC5), comme une naissance d'assuré inconnue",
+              list(issue_as5("1997-01-01", 28), issue_as5("1997-01-01", 30), issue_as5(NA, 28)),
+              rep(list(c("famille_non_determinee", "DC5")), 3L))
+r_as5 <- calc_r3(base = base_as5("1997-01-01"), plan = plan_as5(30))
+verifier_egal("C1 : naissance imputée après l'arrêté : rentes_en_service et arrerages_echus de rente_conjoint arrêtés famille_non_determinee, sans erreur R",
+              arret_g(r_as5, "rente_conjoint"), rep("famille_non_determinee", 2L))
+verifier_egal("C1, cas limites (postérieure stricte) : naissance imputée le jour de la survenance (2017-07-07) ou la veille : rente valorisée (code D03a) ; le lendemain : arrêt (DC5)",
+              list(issue_as5("1989-07-07", 28), issue_as5("1989-07-06", 28), issue_as5("1989-07-08", 28)),
+              list("D03a", "D03a", c("famille_non_determinee", "DC5")))
+# survenance inconnue dans la vue (date rejetée par D02a sous H : valeurs_vue() rend NA ; branche
+# atteinte par la vue seulement) : la comparaison ne peut conclure, arrêt (DC5)
+v_si5 <- b2_ns$vue_a_date(b4_base_construite_rentes_01(), A4, cp4$donnees, cp4$conventions)
+v_si5$ctx$base$sinistres$date_survenance[v_si5$ctx$base$sinistres$id_sinistre == "SI5"] <- as.Date(NA)
+x_si5 <- b2_ns$.rentes_calcul(v_si5, cp4, rt4$tables, cat4, "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+verifier_egal("C1 : survenance de SI5 inconnue dans la vue, naissance de ME9 imputée par D03a : arrêt famille_non_determinee (DC5)",
+              c(x_si5$arret, x_si5$identifiant), c("famille_non_determinee", "DC5"))
+# flux rente_periodique : un seul par garantie de rente (flux.csv) ; zéro ou deux : erreur interne
+cat_flux <- function(n) {
+  x <- cat4
+  k <- which(x$flux$code_garantie == "rente_conjoint" & x$flux$type_flux == "rente_periodique")
+  x$flux <- x$flux[c(setdiff(seq_len(nrow(x$flux)), k), rep(k, n)), , drop = FALSE]
+  x
+}
+msg_flux <- function(n) {
+  tryCatch({
+    b2_ns$.rentes_calcul(v4, cp4, rt4$tables, cat_flux(n), "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+    "aucune erreur"
+  }, error = function(e) conditionMessage(e))
+}
+verifier_egal(".rentes_calcul() : zéro ou deux flux rente_periodique pour la garantie : erreur interne qui les compte ; un flux : rentes de la base inchangées",
+              list(msg_flux(0L), msg_flux(2L), identical(b2_ns$.rentes_calcul(v4, cp4, rt4$tables, cat_flux(1L), "rente_conjoint", "rentes_en_service",
+                                                                              "rentes_en_service", "arrerages_echus")$rentes, noyau4$rentes)),
+              list("erreur interne de provie : .rentes_calcul() : 0 flux rente_periodique pour rente_conjoint (un seul attendu)",
+                   "erreur interne de provie : .rentes_calcul() : 2 flux rente_periodique pour rente_conjoint (un seul attendu)", TRUE))
+# naissance enregistrée postérieure (stricte) à l'arrêté (M1 de l'audit léger de la reprise, décision
+# d'actuary) : rente arrêtée famille_non_determinee. Scénario adverse : extraction au 2026-06-30, ME2
+# (RE1, DE1) né le `nai`, palier de RE1 (modification_montant) au 2026-02-01, prestation de RE1
+# réglée le 2025-12-20 pour 2025-10-01 à 2026-03-31 ; avant la correction, naissance au 2026-01-15 :
+# valorisation silencieuse, puis erreur interne de vap_rente()
+base_nai <- function(nai) {
+  b <- b4_base_construite_rentes_01()
+  b$famille$date_naissance[b$famille$id_membre == "ME2"] <- D(nai)
+  b$extraction$date_extraction <- D("2026-06-30")
+  ke <- which(b$evenements$id_rente == "RE1" & b$evenements$type_evenement == "modification_montant")
+  b$evenements$date_effet[ke] <- D("2026-02-01")
+  k <- which(b$prestations$id_rente == "RE1")
+  nl <- b$prestations[k[length(k)], ]
+  nl$id_prestation <- "PRX"
+  nl$date_reglement <- D("2025-12-20")
+  nl$date_saisie <- D("2025-12-20")
+  nl$debut_periode <- D("2025-10-01")
+  nl$fin_periode <- D("2026-03-31")
+  b$prestations <- rbind(b$prestations, nl)
+  b
+}
+issue_nai <- function(b) {
+  tryCatch(list(arret_g(calc_r3(base = b, plan = plan_r3(garanties = GAR_RENTES)), "rente_education"), issue_b(noyau_b(b))),
+           error = function(e) paste("erreur R :", conditionMessage(e)))
+}
+verifier_egal("reprise #281, M1 : ME2 né le 2026-01-15, après l'arrêté : rentes_en_service et arrerages_echus de rente_education arrêtés famille_non_determinee (DE1), sans erreur R",
+              issue_nai(base_nai("2026-01-15")), list(rep("famille_non_determinee", 2L), c("famille_non_determinee", "DE1")))
+r_nai <- calc_r3(base = base_nai("2012-04-20"), plan = plan_r3(garanties = GAR_RENTES))
+verifier_egal("reprise #281, M1, témoin du scénario : ME2 né le 2012-04-20 : rente_education calculée, rentes_en_service 861 385,99888720992, arrerages_echus 4 772,25",
+              list(cel_g(r_nai, "rente_education", "rentes_en_service")$montant, cel_g(r_nai, "rente_education", "arrerages_echus")$montant),
+              list(861385.99888720992, 4772.25), tolerance = TOL4)
+b_23 <- b4_base_construite_rentes_01()
+b_23$famille$date_naissance[b_23$famille$id_membre == "ME2"] <- D("2023-06-01")
+r_23 <- calc_r3(base = b_23, plan = plan_r3(garanties = GAR_RENTES))
+verifier_egal("reprise #281, M1 : ME2 né le 2023-06-01, entre la survenance et l'arrêté : rente_education valorisée, rentes_en_service 984 591,22798012139, arrerages_echus 6 363",
+              list(cel_g(r_23, "rente_education", "rentes_en_service")$montant, cel_g(r_23, "rente_education", "arrerages_echus")$montant),
+              list(984591.22798012139, 6363), tolerance = TOL4)

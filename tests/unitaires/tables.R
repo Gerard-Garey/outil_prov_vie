@@ -47,12 +47,18 @@ tme <- lire_table(fichier_csv(c("mois,taux_pourcent", paste(mois_tme, sprintf("%
 section("tables : formats et lecture de la table fictive (critère 2.1)")
 
 ft <- formats_tables()
-verifier("formats_tables() rend les deux formats du § 3.2, colonnes fixées",
+verifier("formats_tables() rend les deux formats du § 3.2 et lx_generation (spécification de B4, § A.2, #279), colonnes fixées",
          identical(names(ft), c("format", "nature", "colonnes", "types", "description", "conversion")) &&
-           identical(ft$format, c("lx_age", "serie_tme_mensuelle")) && identical(ft$nature, c("mortalite", "taux")) &&
-           identical(ft$colonnes, c("age;lx", "mois;taux_pourcent")) &&
-           identical(ft$types, c("integer;numeric", "character;numeric")) &&
-           identical(ft$conversion, c("convertir_lx_qx", "convertir_pourcent")))
+           identical(ft$format, c("lx_age", "serie_tme_mensuelle", "lx_generation")) &&
+           identical(ft$nature, c("mortalite", "taux", "mortalite")) &&
+           identical(ft$colonnes, c("age;lx", "mois;taux_pourcent", "generation;age;lx")) &&
+           identical(ft$types, c("integer;numeric", "character;numeric", "integer;integer;numeric")) &&
+           identical(ft$conversion, c("convertir_lx_qx", "convertir_pourcent", "convertir_lx_qx_generation")) &&
+           identical(ft$description[3L],
+                     paste0("Table de mortalit\u00e9 par g\u00e9n\u00e9ration en effectifs de survivants : g\u00e9n\u00e9rations",
+                            " enti\u00e8res cons\u00e9cutives croissantes ; par g\u00e9n\u00e9ration, \u00e2ges entiers",
+                            " cons\u00e9cutifs croissants \u00e0 partir d'un premier \u00e2ge propre \u00e0 la g\u00e9n\u00e9ration,",
+                            " au moins deux ; lx fini, positif ou nul, non croissant, le premier strictement positif")))
 verifier("chaque conversion de formats_tables() est une fonction nommée du module",
          all(vapply(ft$conversion, function(f) is.function(ns[[f]]), NA)))
 verifier("lire_table() rend une table_provie de la forme de l'ADR 0010, point 15",
@@ -68,8 +74,9 @@ verifier("lire_table() rend une table_provie de la forme de l'ADR 0010, point 15
            grepl("^[0-9a-f]{32}$", mortalite$origine$empreinte))
 q <- ns$probabilite(mortalite, age = 40:42)
 cat("    mesure : probabilite(age = 40:42) =", sprintf("%.17g", q), "\n")
-verifier("probabilite(t, age = 40:42) vaut 0,01 ; 0,02 ; 0,03 à 1e-15 près, aucun point hors axes",
-         all(abs(as.vector(q) - c(0.01, 0.02, 0.03)) <= 1e-15) && identical(attr(q, "hors_axes"), integer(0)))
+verifier("probabilite(t, age = 40:42) vaut 0,01 ; 0,02 ; 0,03 à 1e-15 près, aucun point hors axes ; à un axe, seul l'attribut hors_axes (aucun hors_domaine, spécification de B4, § A.6)",
+         all(abs(as.vector(q) - c(0.01, 0.02, 0.03)) <= 1e-15) && identical(attr(q, "hors_axes"), integer(0)) &&
+           identical(names(attributes(q)), "hors_axes"))
 r <- ns$probabilite(mortalite, age = c(41L, 43L), hors_axes = "refus")
 verifier("âge 43 hors axes, refus : NA, indice du point signalé",
          is.na(r[2L]) && abs(r[1L] - 0.02) <= 1e-15 && identical(attr(r, "hors_axes"), 2L))
@@ -80,20 +87,86 @@ verifier("âge 43 hors axes, derniere_valeur : 0,03 (et âge 39 : 0,01), points 
 # indicateur_hors_axes() ; points 43, 39, 44, 43 : trois distincts hors des axes, quatre lus
 pts <- list(age = c(43L, 41L, 39L, 44L, 43L))
 h <- ns$indicateur_hors_axes(mortalite, pts, ns$probabilite(mortalite, age = pts$age, hors_axes = "derniere_valeur"),
-                             "mortalite_tarif", "CT9", "provision_mathematique_temporaire_deces", "deces")
+                             "mortalite_tarif", "id_contrat", "CT9", "provision_mathematique_temporaire_deces", "deces")
 verifier_egal("indicateur_hors_axes() (#91) : une ligne hors_axes_derniere_valeur, valeur_regle NA, valeur_retenue = points lus hors des axes (4), depassement TRUE, valeurs distinctes croissantes",
               list(names(h), h$regle, h$valeur_regle, h$valeur_retenue, h$depassement, h$detail),
               list(ns$COLONNES_INDICATEURS, "hors_axes_derniere_valeur", NA_real_, 4, TRUE,
                    "usage=mortalite_tarif;identifiant=mortalite_fictive_b2;id_contrat=CT9;axe=age;valeurs=39,43,44"))
 h0 <- ns$indicateur_hors_axes(mortalite, list(age = 40:42), ns$probabilite(mortalite, age = 40:42, hors_axes = "derniere_valeur"),
-                              "mortalite_tarif", "CT9", "provision_mathematique_temporaire_deces", "deces")
+                              "mortalite_tarif", "id_contrat", "CT9", "provision_mathematique_temporaire_deces", "deces")
 verifier("indicateur_hors_axes() : aucun point hors des axes : zéro ligne, colonnes des indicateurs ; valeurs sans attribut hors_axes, ou points d'un autre axe : erreur",
          nrow(h0) == 0L && identical(names(h0), ns$COLONNES_INDICATEURS) &&
-           identical(erreur_de(ns$indicateur_hors_axes(mortalite, list(age = 40L), 0.01, "mortalite_tarif", "CT9", "p", "deces")),
+           identical(erreur_de(ns$indicateur_hors_axes(mortalite, list(age = 40L), 0.01, "mortalite_tarif", "id_contrat", "CT9", "p", "deces")),
                      "erreur") &&
            identical(erreur_de(ns$indicateur_hors_axes(mortalite, list(x = 43L),
                                                        ns$probabilite(mortalite, age = 43L, hors_axes = "derniere_valeur"),
-                                                       "mortalite_tarif", "CT9", "p", "deces")), "erreur"))
+                                                       "mortalite_tarif", "id_contrat", "CT9", "p", "deces")), "erreur"))
+# forme à plusieurs axes et axe date (spécification de B2, erratum v1.0.33, § 5.8, S3 ;
+# spécification de B4, § A.1 et § A.7 ; #107). Table à deux axes construite à la main
+# (mesures M2 et M3 de la spécification de B4) : age 70 à 72, annee_naissance 1950 à 1951.
+deux_axes <- structure(list(identifiant = "deux_axes_fictive_b4", nature = "mortalite",
+                            axes = list(age = 70:72, annee_naissance = 1950:1951), pas = "an",
+                            valeurs = array(c(0.01, 0.02, 0.03, 0.04, 0.05, 0.06), dim = c(3L, 2L)),
+                            statut = "fictive",
+                            origine = list(format_natif = "a_la_main", provenance = "table fictive, sans source (tests B4)",
+                                           conversion = "aucune", empreinte = "0")),
+                       class = "table_provie")
+# points : (69, 1950) hors age ; (73, 1952) hors des deux axes ; (71, 1950) dedans ;
+# (73, 1950) hors age ; (71, 1949) hors annee_naissance ; (69, 1951) hors age
+pts2 <- list(age = c(69L, 73L, 71L, 73L, 71L, 69L), annee_naissance = c(1950L, 1952L, 1950L, 1950L, 1949L, 1951L))
+q2 <- ns$probabilite(deux_axes, age = pts2$age, annee_naissance = pts2$annee_naissance, hors_axes = "derniere_valeur")
+h2 <- ns$indicateur_hors_axes(deux_axes, pts2, q2, "mortalite_rente", "id_dossier", "D7", "p", "deces")
+verifier_egal("indicateur_hors_axes() à deux axes (#107) : une ligne par axe sorti, dans l'ordre de names(table$axes), clé id_dossier ; valeur_retenue = points hors de cet axe, répétitions comprises (le point hors des deux axes compte dans les deux lignes)",
+              list(names(h2), h2$regle, h2$valeur_regle, h2$valeur_retenue, h2$depassement, h2$detail),
+              list(ns$COLONNES_INDICATEURS, rep("hors_axes_derniere_valeur", 2L), c(NA_real_, NA_real_), c(4, 2),
+                   c(TRUE, TRUE),
+                   c("usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=age;valeurs=69,73",
+                     "usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=annee_naissance;valeurs=1949,1952")))
+q2b <- ns$probabilite(deux_axes, age = c(71L, 70L, 72L), annee_naissance = c(1952L, 1950L, 1952L),
+                      hors_axes = "derniere_valeur")
+h2b <- ns$indicateur_hors_axes(deux_axes, list(age = c(71L, 70L, 72L), annee_naissance = c(1952L, 1950L, 1952L)), q2b,
+                               "mortalite_rente", "id_dossier", "D8", "p", "deces")
+# un point absent de l'attribut hors_axes (point hors domaine, § A.6 de la spécification de
+# B4) ne compte dans aucune ligne : attribut réduit ici à la main au seul indice 2
+q2c <- q2
+attr(q2c, "hors_axes") <- 2L
+h2c <- ns$indicateur_hors_axes(deux_axes, pts2, q2c, "mortalite_rente", "id_dossier", "D7", "p", "deces")
+verifier_egal("indicateur_hors_axes() à deux axes : second axe seul sorti, une ligne (axe=annee_naissance, 2 points) ; seuls les points de l'attribut hors_axes comptent",
+              list(h2b$valeur_retenue, h2b$detail, h2c$valeur_retenue, h2c$detail),
+              list(2, "usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D8;axe=annee_naissance;valeurs=1952",
+                   c(1, 1),
+                   c("usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=age;valeurs=73",
+                     "usage=mortalite_rente;identifiant=deux_axes_fictive_b4;id_dossier=D7;axe=annee_naissance;valeurs=1952")))
+# axe date (M4 de la spécification de B4) : série 2024-01 à 2024-12 ; rangs 24287 (2023-12),
+# 24290 (2024-03, dedans), 24300 (2025-01), 24287 : valeurs AAAA-MM, pas des rangs
+serie_2024 <- ns$construire_table(data.frame(mois = sprintf("2024-%02d", 1:12), taux_pourcent = rep(3, 12L),
+                                             stringsAsFactors = FALSE),
+                                  "serie_tme_mensuelle", "serie_fictive_2024", "fictive", PROVENANCE_TME)
+pts_date <- list(date = c(24287L, 24290L, 24300L, 24287L))
+h_date <- ns$indicateur_hors_axes(serie_2024, pts_date,
+                                  ns$probabilite(serie_2024, date = pts_date$date, hors_axes = "derniere_valeur"),
+                                  "serie_tme", "id_contrat", "C1", "p", "deces")
+verifier_egal("indicateur_hors_axes() sur un axe date (#107) : valeurs=2023-12,2025-01 (AAAA-MM), valeur_retenue 3",
+              list(h_date$valeur_retenue, h_date$detail),
+              list(3, "usage=serie_tme;identifiant=serie_fictive_2024;id_contrat=C1;axe=date;valeurs=2023-12,2025-01"))
+q2d <- q2
+attr(q2d, "hors_axes") <- c(2L, 7L)
+q2e <- q2
+attr(q2e, "hors_axes") <- c(0L, 2L)
+verifier("indicateur_hors_axes() : points de longueurs différentes, ou indice de l'attribut hors_axes hors des points (au-delà du dernier, ou nul) : erreur",
+         identical(erreur_de(ns$indicateur_hors_axes(deux_axes, list(age = pts2$age, annee_naissance = pts2$annee_naissance[-1L]),
+                                                     q2, "mortalite_rente", "id_dossier", "D7", "p", "deces")), "erreur") &&
+           identical(erreur_de(ns$indicateur_hors_axes(deux_axes, pts2, q2d, "mortalite_rente", "id_dossier", "D7", "p",
+                                                       "deces")), "erreur") &&
+           identical(erreur_de(ns$indicateur_hors_axes(deux_axes, pts2, q2e, "mortalite_rente", "id_dossier", "D7", "p",
+                                                       "deces")), "erreur"))
+verifier("indicateur_hors_axes() : `cle` hors de id_contrat et id_dossier, ou manquante : erreur",
+         identical(erreur_de(ns$indicateur_hors_axes(mortalite, pts, ns$probabilite(mortalite, age = pts$age,
+                                                                                    hors_axes = "derniere_valeur"),
+                                                     "mortalite_tarif", "id_rente", "CT9", "p", "deces")), "erreur") &&
+           identical(erreur_de(ns$indicateur_hors_axes(mortalite, pts, ns$probabilite(mortalite, age = pts$age,
+                                                                                      hors_axes = "derniere_valeur"),
+                                                       "mortalite_tarif", NA_character_, "CT9", "p", "deces")), "erreur"))
 verifier("point hors axes sans hors_axes déclaré : erreur (aucun défaut)",
          identical(erreur_de(ns$probabilite(mortalite, age = 43L)), "erreur"))
 verifier("hors_axes hors de la liste : erreur",
@@ -512,6 +585,156 @@ verifier("detail : pas de reference_plafonnee_3_5 à TME 5,5 % (réf. 0,033, bor
            !grepl("reference_plafonnee_3_5", x55$detail, fixed = TRUE) &&
            !grepl("reference_plafonnee_3_5", x7u$detail, fixed = TRUE))
 
+# --- Format lx_generation (spécification de B4, § A.2 à A.10, #279) ---------------------------
+
+section("tables : format lx_generation, domaine, hors domaine (spécification de B4, § A.2 à A.10, #279)")
+
+# Table generation_fictive_b4 (spécification de B4, § A.9) : table fictive, sans source (tests
+# B4) ; statut fictive. Lignes 1 à 5 : génération 1950 ; 6 à 11 : 1951 ; 12 à 18 : 1952.
+PROVENANCE_GENERATION <- "table fictive, sans source (tests B4)"
+df_generation <- data.frame(generation = rep(1950:1952, c(5L, 6L, 7L)), age = c(72:76, 71:76, 70:76),
+                            lx = c(100000, 97000, 93120, 88464, 82272, 100000, 97500, 94575, 91077, 86978, 82281,
+                                   100000, 98000, 95550, 92683, 0, 0, 0))
+generation <- ns$construire_table(df_generation, "lx_generation", "generation_fictive_b4", "fictive",
+                                  PROVENANCE_GENERATION)
+# Valeurs mesurées (M6 de la spécification de B4, § A.9, %.15g) : écrites en dur.
+EMPREINTE_GENERATION_FICTIVE <- "2c6e715fe06881fcef7668563250af76"
+Q_GENERATION <- matrix(c(NA, NA, 0.03, 0.04, 0.05, 0.0699945740640261,
+                         NA, 0.025, 0.03, 0.0369865186360032, 0.0450058741504441, 0.0540021614661179,
+                         0.02, 0.025, 0.0300052328623758, 1, NA, NA), nrow = 6L)
+verifier_egal("table_provie de generation_fictive_b4 : forme de l'ADR 0010, point 15 ; axes age 70:75 puis generation 1950:1952, pas an, empreinte en dur",
+              list(names(generation), generation$nature, generation$axes, generation$pas, generation$statut,
+                   generation$origine, dim(generation$valeurs)),
+              list(c("identifiant", "nature", "axes", "pas", "valeurs", "statut", "origine"), "mortalite",
+                   list(age = 70:75, generation = 1950:1952), "an", "fictive",
+                   list(format_natif = "lx_generation", provenance = PROVENANCE_GENERATION,
+                        conversion = "convertir_lx_qx_generation", empreinte = EMPREINTE_GENERATION_FICTIVE),
+                   c(6L, 3L)))
+verifier("matrice q de generation_fictive_b4 (§ A.9) : NA aux mêmes cellules (hors domaine), valeurs à 1e-15 près",
+         identical(is.na(generation$valeurs), is.na(Q_GENERATION)) &&
+           all(abs(generation$valeurs - Q_GENERATION) <= 1e-15, na.rm = TRUE))
+verifier("contrôle croisé (§ A.9) : survie de la génération 1951 depuis 71, produit des (1 - q), égale à l/l(71) à 1e-15 près",
+         all(abs(cumprod(1 - generation$valeurs[2:6, 2L]) - c(97500, 94575, 91077, 86978, 82281) / 1e5) <= 1e-15))
+verifier("une seule implémentation (G1) : chaque colonne de la matrice q = convertir_lx_qx() de la génération, à l'identique",
+         all(vapply(1950:1952, function(g) {
+           k <- df_generation$generation == g
+           c1 <- ns$convertir_lx_qx(df_generation$age[k], df_generation$lx[k])
+           v <- generation$valeurs[, g - 1949L]
+           identical(v[!is.na(v)], as.vector(c1$valeurs)) && identical(generation$axes$age[!is.na(v)], c1$axes$age)
+         }, NA)))
+seconde_voie_g <- ns$empreinte(c(ns$ecrire_valeurs("generation", "octets"), ns$ecrire_valeurs(df_generation$generation, "octets"),
+                                 ns$ecrire_valeurs("age", "octets"), ns$ecrire_valeurs(df_generation$age, "octets"),
+                                 ns$ecrire_valeurs("lx", "octets"), ns$ecrire_valeurs(df_generation$lx, "octets")))
+verifier("empreinte de generation_fictive_b4 : règle inchangée (nom puis valeurs de chaque colonne, ordre du format), égale à la seconde voie",
+         identical(seconde_voie_g, EMPREINTE_GENERATION_FICTIVE))
+# lecture générique (critère 6 du § A.10) : lire_table() lit lx_generation par formats_tables()
+lue_g <- lire_table(fichier_csv(c("generation,age,lx",
+                                  paste(df_generation$generation, df_generation$age, sprintf("%.0f", df_generation$lx),
+                                        sep = ","))),
+                    "lx_generation", "generation_fictive_b4", "fictive", PROVENANCE_GENERATION)
+verifier("lire_table() lit lx_generation (lecture générique de formats_tables()) : même objet que construit en mémoire",
+         identical(lue_g, generation))
+verifier_refus("lx_generation, colonne generation en double (mémoire) : type_incompatible, sans conversion",
+               ns$construire_table(transform(df_generation, generation = as.double(generation)), "lx_generation", "g",
+                                   "fictive", "x"), "type_incompatible")
+verifier_refus("lx_generation, colonnes dans un autre ordre (fichier) : format_table_inconnu",
+               lire_table(fichier_csv(c("age,generation,lx", "72,1950,100000", "73,1950,97000")), "lx_generation", "g",
+                          "fictive", "x"), "format_table_inconnu")
+
+# probabilite() à deux axes (§ A.6 et § A.9) : points (77, 1950) hors age ; (72, 1949) hors
+# generation ; (77, 1950) répété ; (76, 1953) ramené sur (75, 1952), cellule NA : hors domaine ;
+# (74, 1952) dans les axes, cellule NA : hors domaine
+age_g <- c(77L, 72L, 77L, 76L, 74L)
+gen_g <- c(1950L, 1949L, 1950L, 1953L, 1952L)
+p_dv <- ns$probabilite(generation, age = age_g, generation = gen_g, hors_axes = "derniere_valeur")
+p_rf <- ns$probabilite(generation, age = age_g, generation = gen_g, hors_axes = "refus")
+verifier_egal("probabilite() à deux axes, derniere_valeur : cellule ramenée hors des axes, NA hors domaine ; attributs hors_axes 1 2 3 et hors_domaine 4 5",
+              list(sprintf("%.15g", p_dv), attributes(p_dv)),
+              list(c("0.0699945740640261", "0.03", "0.0699945740640261", "NA", "NA"),
+                   list(hors_axes = 1:3, hors_domaine = 4:5)))
+verifier_egal("probabilite() à deux axes, refus : cinq NA ; attributs hors_axes 1 2 3 et hors_domaine 4 5",
+              list(as.vector(p_rf), attributes(p_rf)), list(rep(NA_real_, 5L), list(hors_axes = 1:3, hors_domaine = 4:5)))
+verifier("probabilite() à deux axes, points hors des axes sans hors_axes déclaré : erreur (inchangée)",
+         identical(erreur_de(ns$probabilite(generation, age = age_g, generation = gen_g)), "erreur"))
+p_hd <- ns$probabilite(generation, age = 74L, generation = 1952L)
+verifier_egal("point seul (74, 1952) hors domaine sans déclaration : NA, hors_axes integer(0), hors_domaine 1L, aucune erreur",
+              list(as.vector(p_hd), attributes(p_hd)), list(NA_real_, list(hors_axes = integer(0), hors_domaine = 1L)))
+# à un axe, aucun classement hors domaine (§ A.5 et § A.6 : rendu inchangé) : sur une table à
+# un axe faite à la main avec une cellule NA, le point ramené sur elle reste hors des axes
+un_axe_na <- structure(list(axes = list(age = 1:3), valeurs = array(c(0.1, 0.2, NA), 3L)), class = "table_provie")
+p_1na <- ns$probabilite(un_axe_na, age = c(4L, 1L), hors_axes = "derniere_valeur")
+verifier_egal("table à un axe : aucun classement hors domaine ; point ramené sur une cellule NA compté hors des axes, seul attribut hors_axes",
+              list(as.vector(p_1na), attributes(p_1na)), list(c(NA, 0.1), list(hors_axes = 1L)))
+p_in <- ns$probabilite(generation, age = c(71L, 73L), generation = c(1951L, 1952L))
+verifier("points dans le domaine, sans déclaration : valeurs lues (0,025 et 1 à 1e-15 près), attributs hors_axes et hors_domaine vides",
+         all(abs(as.vector(p_in) - c(0.025, 1)) <= 1e-15) &&
+           identical(attributes(p_in), list(hors_axes = integer(0), hors_domaine = integer(0))))
+# un point sous le premier âge de sa génération n'est jamais lu à la cellule voisine (aucune
+# extrapolation dans le passé, § A.6) : (70, 1950) dans les axes, cellule NA
+verifier_egal("point (70, 1950), sous le premier âge défini de sa génération : hors domaine, NA, même sous derniere_valeur",
+              list(as.vector(ns$probabilite(generation, age = 70L, generation = 1950L, hors_axes = "derniere_valeur")),
+                   attr(ns$probabilite(generation, age = 70L, generation = 1950L, hors_axes = "derniere_valeur"),
+                        "hors_domaine")),
+              list(NA_real_, 1L))
+pts_g <- list(age = age_g, generation = gen_g)
+h_g <- ns$indicateur_hors_axes(generation, pts_g, p_dv, "mortalite_conjoint_cs", "id_dossier", "DC1", "rentes_en_service",
+                               "rente_conjoint")
+verifier_egal("lignes d'indicateur sous derniere_valeur (§ A.9) : axe age (2 points, valeurs=77), axe generation (1 point, valeurs=1949) ; les points hors domaine ne comptent pas",
+              list(h_g$regle, h_g$poste, h_g$garantie, h_g$valeur_regle, h_g$valeur_retenue, h_g$depassement, h_g$detail),
+              list(rep("hors_axes_derniere_valeur", 2L), rep("rentes_en_service", 2L), rep("rente_conjoint", 2L),
+                   c(NA_real_, NA_real_), c(2, 1), c(TRUE, TRUE),
+                   c("usage=mortalite_conjoint_cs;identifiant=generation_fictive_b4;id_dossier=DC1;axe=age;valeurs=77",
+                     "usage=mortalite_conjoint_cs;identifiant=generation_fictive_b4;id_dossier=DC1;axe=generation;valeurs=1949")))
+
+# Refus du § A.4, un par contrainte, dans l'ordre ; message « table <id> (format
+# lx_generation) : <contrainte>, ligne <k> » ; chaque variante viole aussi, quand c'est
+# possible, une contrainte suivante, pour éprouver l'ordre des contrôles.
+refus_generation <- function(nom, df, contrainte, ligne) {
+  r <- refus_de(ns$construire_table(df, "lx_generation", "g4", "fictive", "x"))
+  attendu <- paste0("table g4 (format lx_generation) : ", contrainte, if (!is.na(ligne)) paste0(", ligne ", ligne) else "")
+  verifier_egal(paste0("lx_generation, refus ", nom), list(r$motif, conditionMessage(r)),
+                list("format_table_inconnu", attendu))
+}
+variante <- function(colonne, lignes, valeurs) { d <- df_generation; d[[colonne]][lignes] <- valeurs; d }
+refus_generation("1 : une seule ligne", df_generation[1L, ], "au moins deux lignes attendues", NA)
+refus_generation("2 : génération manquante (ligne 3)", variante("generation", 3L, NA_integer_),
+                 "g\u00e9n\u00e9ration manquante", 3L)
+refus_generation("3 : âge manquant (ligne 4)", variante("age", 4L, NA_integer_), "\u00e2ge manquant", 4L)
+refus_generation("4 : génération 1951 absente (ligne 6)", df_generation[-(6:11), ],
+                 "g\u00e9n\u00e9rations enti\u00e8res cons\u00e9cutives croissantes attendues", 6L)
+refus_generation("4 : générations décroissantes (ligne 6)", variante("generation", 6:11, 1949L),
+                 "g\u00e9n\u00e9rations enti\u00e8res cons\u00e9cutives croissantes attendues", 6L)
+# générations extrêmes (réserve m1 de l'audit du rang 2, #279) : l'écart calculé en entiers
+# débordait (avertissement d'integer overflow, erreur ordinaire sous warn = 2) au lieu du refus
+# nommé ; une erreur ordinaire est rendue ici en texte, pour que le test échoue sans
+# interrompre le fichier
+extremes <- function(g) data.frame(generation = g, age = c(0L, 1L), lx = c(100, 90))
+for (g in list(c(-2147483647L, 2147483647L), c(2147483647L, -2147483647L))) {
+  r <- tryCatch({ ns$construire_table(extremes(g), "lx_generation", "g4", "fictive", "x"); "aucun refus" },
+                refus_provie = function(e) list(e$motif, conditionMessage(e)),
+                error = function(e) paste("erreur ordinaire :", conditionMessage(e)))
+  verifier_egal(paste0("lx_generation, refus 4 : générations ", g[1L], " puis ", g[2L], ", sans débordement entier (ligne 2)"),
+                r, list("format_table_inconnu", paste0("table g4 (format lx_generation) : g\u00e9n\u00e9rations enti\u00e8res ",
+                                                        "cons\u00e9cutives croissantes attendues, ligne 2")))
+}
+refus_generation("5 : génération 1951 réduite à un âge (ligne 6)", df_generation[-(7:11), ],
+                 "au moins deux \u00e2ges par g\u00e9n\u00e9ration", 6L)
+refus_generation("6 : âge négatif (ligne 12, avant le saut d'âges de la ligne 13)", variante("age", 12L, -1L),
+                 "\u00e2ge n\u00e9gatif", 12L)
+refus_generation("7 : âge 74 de 1950 retiré (ligne 3)", df_generation[-3L, ],
+                 "\u00e2ges entiers cons\u00e9cutifs croissants attendus (par g\u00e9n\u00e9ration)", 3L)
+refus_generation("7 : âge en double dans 1952 (ligne 14)", variante("age", 14L, 71L),
+                 "\u00e2ges entiers cons\u00e9cutifs croissants attendus (par g\u00e9n\u00e9ration)", 14L)
+refus_generation("8 : lx non fini (ligne 9)", variante("lx", 9L, Inf), "lx manquant ou non fini", 9L)
+refus_generation("8 : lx manquant (ligne 2)", variante("lx", 2L, NA_real_), "lx manquant ou non fini", 2L)
+refus_generation("9 : lx négatif (ligne 18)", variante("lx", 18L, -1), "lx n\u00e9gatif", 18L)
+refus_generation("10 : premier lx de 1951 nul (ligne 6, avant la hausse de la ligne 7)", variante("lx", 6L, 0),
+                 "premier lx de la g\u00e9n\u00e9ration nul ; strictement positif attendu", 6L)
+refus_generation("11 : lx de 1951 à 72 porté à 100001 (ligne 7)", variante("lx", 7L, 100001),
+                 "lx croissant ; non croissant attendu (par g\u00e9n\u00e9ration)", 7L)
+verifier("lx_generation : passage de génération sans contrainte d'âge ni de lx entre générations (1950 finit à 76 et 82272, 1951 repart à 71 et 100000)",
+         is.null(refus_de(ns$construire_table(df_generation, "lx_generation", "g4", "fictive", "x"))))
+
 # --- (2.5) Aucune table embarquée -----------------------------------------------------------
 
 section("tables : aucune table embarquée (critère 2.5)")
@@ -529,7 +752,8 @@ verifier("charger_table() absent du NAMESPACE et du package",
 verifier("exports du § 3.7 : lire_table() et formats_tables() ; le reste du module n'est pas exporté",
          all(c("lire_table", "formats_tables") %in% getNamespaceExports("provie")) &&
            !any(c("construire_table", "probabilite", "resoudre_tables", "minimum_r132_3_1", "plafond_a132_1",
-                  "indicateur_r132_3_1", "indicateur_a132_1", "convertir_lx_qx", "convertir_pourcent") %in%
+                  "indicateur_r132_3_1", "indicateur_a132_1", "convertir_lx_qx", "convertir_pourcent",
+                  "convertir_lx_qx_generation") %in%
                   getNamespaceExports("provie")))
 verifier("statuts et hors_axes du plan : listes tenues par tables (STATUTS_TABLE, HORS_AXES)",
          identical(ns$STATUTS_TABLE, c("homologuee", "certifiee", "experience", "loi_anc", "fictive")) &&

@@ -959,7 +959,7 @@ verifier_egal("(4.1) (c) GSC1 exclue pour engagement (D02a), D10b conserver part
               list(cel_x(r_c, P1)$montant, cel_x(r_c, P2)$montant, egal_mixte(cel_x(r_c, P3)$montant, 4275.9860504871),
                    unique(r_c$donnees$exclusions$action[r_c$donnees$exclusions$motif == "D10b"])),
               list(0, 0, TRUE, "conserver"))
-verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() définie une fois, dans R/donnees.R ; appelée par calculer_engagement() et, pour P3, une seule fois, dans .gs_deces_p3() (seule sélection des garanties souscrites deces de P3, audit de #72, m1), elle-même appelée par provisions_individuelles(), provisions_collectives() et calculer_risque_en_cours()",
+verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() définie une fois, dans R/donnees.R ; appelée par la branche du capital de calculer_engagement() (.engagement_capital()), par la branche des rentes (.rentes_calcul(), #281) et, pour P3, une seule fois, dans .gs_deces_p3() (seule sélection des garanties souscrites deces de P3, audit de #72, m1), elle-même appelée par provisions_individuelles(), provisions_collectives() et calculer_risque_en_cours()",
          local({
            defs <- unlist(lapply(list.files(file.path(racine, "R"), pattern = "\\.R$", full.names = TRUE), function(f) {
              l <- readLines(f, warn = FALSE)
@@ -970,7 +970,8 @@ verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() d�
              sum(x > 0L)
            }
            p3 <- c("provisions_individuelles", "provisions_collectives", "calculer_risque_en_cours")
-           identical(defs, "donnees.R") && appels(ns$calculer_engagement, "garanties_couverture_exclue") >= 1L &&
+           identical(defs, "donnees.R") && appels(ns$.engagement_capital, "garanties_couverture_exclue") >= 1L &&
+             appels(ns$.rentes_calcul, "garanties_couverture_exclue") >= 1L &&
              appels(ns$.gs_deces_p3, "garanties_couverture_exclue") == 1L &&
              all(vapply(p3, function(f) appels(ns[[f]], ".gs_deces_p3") == 1L &&
                           appels(ns[[f]], "garanties_couverture_exclue") == 0L, NA))
@@ -2723,7 +2724,9 @@ verifier_egal("#175 D1 : seize affiliations masquées : AFR5A refusée, puis AFA
               lapply(r_175_d1, function(r) list(r$donnees$refus_tables$postes_arretes, arr_175(r)[1:3])),
               rep(list(list(p12_175, d03i_175)), 2L))
 # T4 : l'invariant ci-dessous parcourt aussi les dix couples de référence
-couples_175 <- lapply(seq_len(nrow(COUPLES_REFERENCE)), function(i) calculer_couple(entrees_couple(i)))
+# (les dix couples du capital décès, COUPLES_DECES ; les couples des rentes, #281, n'y entrent pas)
+i_deces <- match(COUPLES_DECES, COUPLES_REFERENCE$couple)
+couples_175 <- lapply(i_deces, function(i) calculer_couple(entrees_couple(i)))
 # C175-6 (invariant) : sur tous les résultats de calculer_provisions() gardés par ce fichier (objets
 # resultat_provie, à toute profondeur des listes de l'environnement du fichier), chaque poste de
 # postes_arretes d'une ligne de refus_tables est arrêté (statut_calcul `arrete`, segmentation
@@ -3016,7 +3019,7 @@ verifier_egal("C167-5 (#167, contre-témoin D01b) : doublon PRR3B : sous exclure
 # écart de prestations : D02a sur fin_periode (exclure pour triangle seul) et D09 (refus).
 enj_c_167 <- lapply(couples_175, function(r) r$donnees$enjeu[r$donnees$enjeu$table %in% "prestations", ])
 verifier_egal("C167-6 (#167) : dix couples : écarts de prestations dans J3 et J4 seuls (D02a, D09) ; aucune exclusion de prestations pour engagement, aucun D03g ni D03i",
-              list(COUPLES_REFERENCE$couple[vapply(enj_c_167, nrow, 0L) > 0L],
+              list(COUPLES_DECES[vapply(enj_c_167, nrow, 0L) > 0L],
                    sort(unique(unlist(lapply(enj_c_167, function(e) e$motif)))),
                    sum(vapply(enj_c_167, function(e) sum(e$famille == "engagement" & e$action == "exclure"), 0L))),
               list(c("J3", "J4"), c("D02a", "D09"), 0L))
@@ -3122,7 +3125,7 @@ section("poste combiné des tardifs : orchestration, règle produit, champ surve
 # Tableau du § D.14 remesuré (visa M980) sur les dix couples (couples_175, plus haut) : provisions
 # totales deces, cellules tardifs/ensemble, champ survenances, écarts-types d'unité, indicateurs.
 # Valeurs en dur du § D.14 ; à d19492a, le poste n'existe pas (cellule absente, totaux d'avant).
-names(couples_175) <- COUPLES_REFERENCE$couple
+names(couples_175) <- COUPLES_DECES
 cel_t <- function(r, po) {
   p <- r$provisions
   x <- p[p$poste == po & p$segmentation == "ensemble", c("montant", "statut_resultat", "statut_calcul", "motif_arret", "nombre_dossiers")]
@@ -3430,12 +3433,12 @@ section("restitution des triangles (plan$restitution$triangles ; spécification 
 # échoue. (1) `aucun` : NULL ; (3) aucun recalcul : sous `aucun`, chaque champ hors `triangles`
 # et `fiche` est identical() à celui de `postes`, et la fiche ne diffère que par le plan
 # (restitution$triangles) et l'empreinte du résultat
-couples_aucun <- lapply(seq_len(nrow(COUPLES_REFERENCE)), function(i) {
+couples_aucun <- lapply(i_deces, function(i) {
   e <- entrees_couple(i)
   e$plan$restitution$triangles <- "aucun"
   calculer_couple(e)
 })
-names(couples_aucun) <- COUPLES_REFERENCE$couple
+names(couples_aucun) <- COUPLES_DECES
 sans_triangles <- function(r) unclass(r)[setdiff(names(r), c("triangles", "fiche"))]
 fiche_comparee <- function(f) {
   f$plan$restitution$triangles <- NULL
@@ -3565,4 +3568,33 @@ verifier_egal("§ D.17, rang 5a, critère 4 : représentation des dix couples, a
               list(rt_ok, identical(rj_v1, couples_175$V1), identical(rj_c2, couples_175$C2),
                    identical(ns$empreinte_resultat(rj_v1), couples_175$V1$fiche$empreintes$resultat),
                    identical(rj_c2$fiche$empreintes$resultat, couples_175$C2$fiche$empreintes$resultat)),
-              list(stats::setNames(rep(TRUE, 10L), COUPLES_REFERENCE$couple), TRUE, TRUE, TRUE, TRUE))
+              list(stats::setNames(rep(TRUE, 10L), COUPLES_DECES), TRUE, TRUE, TRUE, TRUE))
+
+section("calculer_provisions : nombre de dossiers de la cellule total, un dossier présent dans deux postes d'unité dossiers (#281, rang 4b ; ADR 0014, point 25 ; Q-A2 (b), M1020, M1062)")
+# critère (iii) de M1062 : .agreger() sur des sorties synthétiques d'une garantie g, deux postes
+# d'unité dossiers, A (dossiers D1 et D2) et B (dossier D2), et un poste d'unité contrats C (un
+# contrat, nombre de dossiers 0 comme P3) ; segmentation s : D1 et le contrat K1 au segment x, D2
+# au segment y. Total : D2 compté une fois (2 dossiers et non 3 ; segment y : 1 et non 2) ; le
+# poste C contribue par son nombre, comme avant.
+cel_syn <- function(poste, montant, nombre) {
+  ns$.cellule("g", poste, "engagement", "psap_vie", montant, nombre, "m", "recommandee", "exact", NA_character_)
+}
+dos_syn <- function(ids, montants) {
+  data.frame(id_dossier = ids, id_sinistre = ids, garantie = "g", referentiel = "comptes_sociaux", poste = "p", etat = "service",
+             date_entree_etat = D(NA), montant = montants, methode = "m", statut_resultat = "exact", hypotheses_defaut = "",
+             stringsAsFactors = FALSE)
+}
+pp_syn <- data.frame(garantie = "g", referentiel = "comptes_sociaux", poste = c("A", "B", "C"), famille = "engagement",
+                     unite = c("dossiers", "dossiers", "contrats"), provision = "psap_vie", stringsAsFactors = FALSE)
+so_syn <- list(list(cellules = cel_syn("A", 30, 2L), dossiers = dos_syn(c("D1", "D2"), c(10, 20))),
+               list(cellules = cel_syn("B", 5, 1L), dossiers = dos_syn("D2", 5)),
+               list(cellules = cel_syn("C", 7, 0L), contrats = data.frame(id_contrat = "K1", champ = "", montant = 7,
+                                                                         statut_resultat = "exact", stringsAsFactors = FALSE)))
+seg_syn <- data.frame(id_dossier = c("D1", "D2", NA), id_sinistre = c("D1", "D2", NA), id_contrat = c("K1", "K1", "K1"),
+                      segmentation = "s", segment = c("x", "y", "x"), stringsAsFactors = FALSE)
+ag_syn <- ns$.agreger(pp_syn, so_syn, seg_syn, "s", list(postes = list()), catalogue_garanties())
+tot_syn <- ag_syn[ag_syn$poste == "total", c("segmentation", "segment", "montant", "nombre_dossiers")]
+rownames(tot_syn) <- NULL
+verifier_egal("M1062, critère (iii) : total de g : ensemble 2 dossiers (D2 dans A et B, compté une fois ; C : 0), segment x 1, segment y 1 ; montants inchangés (somme des postes)",
+              tot_syn, data.frame(segmentation = c("ensemble", "s", "s"), segment = c("ensemble", "x", "y"), montant = c(42, 17, 25),
+                                  nombre_dossiers = c(2L, 1L, 1L), stringsAsFactors = FALSE))

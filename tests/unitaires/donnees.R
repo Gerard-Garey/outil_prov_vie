@@ -5787,13 +5787,13 @@ verifier_egal("statut de service commun : RE1 suspendue (EV7), ME1 de 30 ans à 
 # puissance est renvoyée à #117) : aucune détection aux arrêtés des dix couples, sous les plans de
 # référence (d07b_mois = 6 pour J2, J4, V1, V2)
 source(file.path(racine, "tests", "references.R"), local = TRUE)
-fa34 <- vapply(seq_len(nrow(COUPLES_REFERENCE)), function(i) {
+fa34 <- vapply(match(COUPLES_DECES, COUPLES_REFERENCE$couple), function(i) {
   e <- entrees_couple(i)
   r <- controler_base(e$base, as.Date(COUPLES_REFERENCE$arrete[i]), e$plan$donnees, e$plan$conventions)
   nrow(ligne(r$controles, c(D07S, "D08", "D10d")))
 }, 0L)
 verifier_egal("C07b-6, C08-6 (constat partiel) : D07, D08 et D10 (d) ne détectent rien sur les bases des dix couples, à leurs arrêtés et sous leurs plans de référence",
-              fa34, rep(0L, nrow(COUPLES_REFERENCE)))
+              fa34, rep(0L, length(COUPLES_DECES)))
 
 # --- batterie de substitution (W9, #40, critère 6 (c)) sur des bases du lot à éléments non
 # déterminés : détection ssi dans tous les états, ligne de controles_non_executes ssi le verdict varie
@@ -7326,7 +7326,7 @@ verifier_egal("D14 : hypothèse déclarée par référentiel : placée (hypothes
 # renvoyée à #117) : détections de D10 (e), D10 (f), D11, D12 et D14 aux arrêtés des dix couples,
 # sous leurs plans de référence ; seule V2 détecte D12 (SI0181, EV00429 ; artefact de la vue
 # assumé, § 8.8), deux constats (S et X)
-fa34b <- vapply(seq_len(nrow(COUPLES_REFERENCE)), function(i) {
+fa34b <- vapply(match(COUPLES_DECES, COUPLES_REFERENCE$couple), function(i) {
   e <- entrees_couple(i)
   r <- controler_base(e$base, as.Date(COUPLES_REFERENCE$arrete[i]), e$plan$donnees, e$plan$conventions)
   x <- ligne(r$controles, c("D10e", "D10f", "D11a", "D12", "D14"))

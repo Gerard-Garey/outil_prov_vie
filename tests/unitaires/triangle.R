@@ -41,8 +41,9 @@ cumule_attendu <- function(libelles, lignes) {
 
 # --- Vues des dix couples (une vue par couple) ----------------------------------------------
 
-vues <- lapply(seq_len(nrow(COUPLES_REFERENCE)), function(i) vue_entrees(entrees_couple(i)))
-names(vues) <- COUPLES_REFERENCE$couple
+# (les dix couples du capital décès, COUPLES_DECES ; les couples des rentes, #281, n'y entrent pas)
+vues <- lapply(match(COUPLES_DECES, COUPLES_REFERENCE$couple), function(i) vue_entrees(entrees_couple(i)))
+names(vues) <- COUPLES_DECES
 res <- lapply(vues, function(v) stats::setNames(lapply(PERIODES, function(p) reconstituer(v, p)), PERIODES))
 tri <- function(couple, periode) res[[couple]][[periode]]$triangles[[ENSEMBLE]]
 
@@ -55,11 +56,11 @@ verifier_egal("dix couples, trois périodes : aucun motif, un seul triangle (ens
                      use.names = FALSE),
               unlist(rep(list(list(0L, ENSEMBLE, "reconstitue", 0L)), 30L)))
 verifier_egal("dimensions an / trimestre / mois (§ A.12.1) : J1, J3 8/32/96 ; J2, J4 7/28/84 ; C1, C3 9/36/108 ; C2, C4 9/33/97 ; V1 10/40/120 ; V2 9/36/108",
-              t(vapply(COUPLES_REFERENCE$couple, function(c1) vapply(PERIODES, function(p) nrow(tri(c1, p)$cumule), 1L),
+              t(vapply(COUPLES_DECES, function(c1) vapply(PERIODES, function(p) nrow(tri(c1, p)$cumule), 1L),
                        integer(3L))),
               matrix(c(8L, 32L, 96L, 7L, 28L, 84L, 8L, 32L, 96L, 7L, 28L, 84L, 9L, 36L, 108L, 9L, 33L, 97L, 9L, 36L, 108L,
                        9L, 33L, 97L, 10L, 40L, 120L, 9L, 36L, 108L), ncol = 3L, byrow = TRUE,
-                     dimnames = list(COUPLES_REFERENCE$couple, PERIODES)))
+                     dimnames = list(COUPLES_DECES, PERIODES)))
 j1 <- cumule_attendu(as.character(2018:2025), list(`2020` = c(0, 2, 2, 2, 2, 2), `2021` = c(1, 1, 1, 1, 1),
                                                     `2024` = c(1, 1)))
 j2 <- cumule_attendu(as.character(2018:2024), list(`2020` = c(0, 2, 2, 2, 2), `2021` = c(1, 1, 1, 1), `2024` = 1))
@@ -83,8 +84,8 @@ verifier_egal("V1 (2025-12-31) : triangle annuel de la spécification ; dernièr
 verifier_egal("V2 (2024-12-31) : troncature à 2024 (9 x 9) ; dernière diagonale 0 1 1 4 3 5 3 3 5, somme 25",
               list(tri("V2", "an")$cumule, diagonale(tri("V2", "an")$cumule)), list(v2, c(0L, 1L, 1L, 4L, 3L, 5L, 3L, 3L, 5L)))
 verifier_egal("fin de période (§ A.3) : FALSE pour C2 et C4 aux trois périodes, TRUE pour les huit autres couples",
-              vapply(COUPLES_REFERENCE$couple, function(c1) all(vapply(PERIODES, function(p) tri(c1, p)$arrete_fin_de_periode, NA)), NA),
-              stats::setNames(!(COUPLES_REFERENCE$couple %in% c("C2", "C4")), COUPLES_REFERENCE$couple))
+              vapply(COUPLES_DECES, function(c1) all(vapply(PERIODES, function(p) tri(c1, p)$arrete_fin_de_periode, NA)), NA),
+              stats::setNames(!(COUPLES_DECES %in% c("C2", "C4")), COUPLES_DECES))
 verifier_egal("objet : classe triangle_reconstitue ; arrete (Date) ; facteurs_individuels et diagnostics NULL ; pas de methodes ; développement 0 .. n - 1 ; matrices integer",
               {
                 t1 <- tri("C2", "trimestre")

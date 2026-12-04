@@ -5,9 +5,10 @@
 # alternative ; témoin retrospective, jamais restitué) et contrats collectifs
 # (prorata_cotisation), contrôles tarif_vie et A132_1.
 # N'appelle que les modules `engagement` (valeur_actuelle_probable(), duree_annees(), seule
-# actualisation), `tables`, `garanties`, `donnees` et `outils` (graphe du point 1), et
-# seulement leurs fonctions sans point. Lit la vue à l'arrêté (vue_a_date()), jamais la base
-# brute. Ne parle pas (point 12). Code ASCII hors commentaires (M112).
+# actualisation ; survie_effet(), seule survie sur une fraction de pas), `tables`,
+# `garanties`, `donnees` et `outils` (graphe du point 1), et seulement leurs fonctions sans
+# point. Lit la vue à l'arrêté (vue_a_date()), jamais la base brute. Ne parle pas (point 12).
+# Code ASCII hors commentaires (M112).
 # Convention de ce fichier : une fonction dont le nom commence par un point est un
 # auxiliaire du module ; la concordance documentation <-> code ne recense que les autres.
 
@@ -18,9 +19,6 @@
 .MOIS_PAS <- c(an = 12L, mois = 1L)
 # Natures de cotisation retenues par prorata_cotisation (signées ; spécification de B2, § 5.5).
 .NATURES_PRORATA <- c("emission", "annulation", "regularisation")
-# Comparaison de tarif_vie (taux retenu > taux du tarif), à 1e-12 près (même seuil que les
-# indicateurs de `tables`, approximation numérique).
-.TOLERANCE_TARIF_VIE <- 1e-12
 .TAUX_DU_TARIF <- "taux_tarif"
 
 # --- Sélections communes aux deux champs -------------------------------------------
@@ -285,25 +283,12 @@
 
 # --- Contrats individuels -----------------------------------------------------------
 
-# Survie depuis la date d'effet `e` (jours) aux dates `dates` (jours, au moins e, au plus la
-# fin de couverture) : produit des (1 - q) des années d'assurance complètes, puis p(s) de la
-# fraction s de l'année en cours (s = duree_annees(anniversaire k, date) / duree_annees(
-# anniversaire k, anniversaire k + 1)) sous conventions$repartition_annee : `uniforme`, p(s) =
-# 1 - s q ; `force_constante`, p(s) = (1 - q)^s (spécification de B2, § 2.6 et § 5.5). `q` :
-# probabilités de décès des années d'assurance 0, 1... (âge à l'effet + k).
-.survie_effet <- function(e, dates, q, conventions) {
-  k_max <- length(q)
-  an <- ajouter_mois(rep(e, k_max + 1L), 12L * (0:k_max))
-  k <- findInterval(dates, an, rightmost.closed = TRUE)
-  k[k > k_max] <- k_max
-  debut <- an[k]
-  fin <- an[k + 1L]
-  d <- function(x) structure(x, class = "Date")
-  s <- duree_annees(d(debut), d(dates), conventions) / duree_annees(d(debut), d(fin), conventions)
-  qk <- q[k]
-  cumul <- c(1, cumprod(1 - q))[k]
-  p <- if (conventions$repartition_annee == "uniforme") 1 - s * qk else (1 - qk)^s
-  cumul * p
+# Survie depuis la date d'effet `e` (jours) : survie_effet() du module `engagement` (seule
+# implémentation de la survie sur une fraction de pas, ADR 0014, point 17 ; Q-A6 (a), M1023),
+# sur la grille des anniversaires d'effet e, e + 12 mois... (une date de plus que `q`), que
+# P3 calcule ici comme avant le déplacement.
+.survie_p3 <- function(e, dates, q, conventions) {
+  survie_effet(ajouter_mois(rep(e, length(q) + 1L), 12L * (0:length(q))), dates, q, conventions)
 }
 
 # Échéancier d'un contrat individuel évalué à l'origine `o` (jours ; arrêté, ou date d'effet)
@@ -321,8 +306,8 @@
   n_pas <- ceiling(as.numeric(fin - e) / 28 / pas) + 2L
   dates_pas <- ajouter_mois(rep(e, n_pas), pas * seq_len(n_pas))
   bornes <- sort(unique(c(o, dates_pas[dates_pas > o & dates_pas < fin], fin)))
-  s0 <- .survie_effet(e, o, q, conventions)
-  sb <- .survie_effet(e, bornes, q, conventions) / s0
+  s0 <- .survie_p3(e, o, q, conventions)
+  sb <- .survie_p3(e, bornes, q, conventions) / s0
   d1 <- bornes[-length(bornes)]
   d2 <- bornes[-1L]
   date_capital <- if (parametres$paiement_capital == "fin_pas") d2 else {
@@ -337,7 +322,7 @@
     ech <- ech[ech > o & ech < fin]
     if (length(ech)) {
       lignes[[2L]] <- data.frame(cle = cle, date = ech, type_flux = "prime_periodique", flux = -prime,
-                                 probabilite = .survie_effet(e, ech, q, conventions) / s0, stringsAsFactors = FALSE)
+                                 probabilite = .survie_p3(e, ech, q, conventions) / s0, stringsAsFactors = FALSE)
     }
   }
   if (frais != 0) {
@@ -345,7 +330,7 @@
     an <- an[an > o & an < fin]
     if (length(an)) {
       lignes[[length(lignes) + 1L]] <- data.frame(cle = cle, date = an, type_flux = "frais", flux = frais,
-                                                  probabilite = .survie_effet(e, an, q, conventions) / s0,
+                                                  probabilite = .survie_p3(e, an, q, conventions) / s0,
                                                   stringsAsFactors = FALSE)
     }
   }
@@ -579,7 +564,7 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
       }
       extrapole[i] <- TRUE
       hors_axes[[length(hors_axes) + 1L]] <- indicateur_hors_axes(tables$mortalite_tarif, points, q, "mortalite_tarif",
-                                                                  id_ct[i], .POSTE_P3, "deces")
+                                                                  "id_contrat", id_ct[i], .POSTE_P3, "deces")
     }
     q_de[[as.character(i)]] <- as.vector(q)
   }
@@ -677,7 +662,7 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
   if (!(a %in% dates_pas)) return(c(NA_real_, NA_real_))
   if (a == e) return(c(-acquisition, prime - acquisition))
   ech <- .echeancier_contrat(cle, e, e, a, q, capital, prime, periode, frais, parametres, conventions)
-  sa <- .survie_effet(e, a, q, conventions)
+  sa <- .survie_p3(e, a, q, conventions)
   # facteur d'actualisation de l'effet à l'arrêté, par la seule fonction d'actualisation
   unite <- data.frame(cle = cle, date = structure(a, class = "Date"), etat = "actif", type_flux = "frais", flux = 1,
                       probabilite = 1, stringsAsFactors = FALSE)
@@ -1007,7 +992,7 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
     type_organisme <- valeurs_vue(vue, "extraction", "type_organisme")
     tarif_vie <- data.frame(regle = "tarif_vie", poste = poste, garantie = garantie, valeur_regle = ct$taux_tarif,
                             valeur_retenue = ct$taux_retenu,
-                            depassement = ct$taux_retenu > ct$taux_tarif + .TOLERANCE_TARIF_VIE,
+                            depassement = ct$taux_retenu > ct$taux_tarif + TOLERANCE_TARIF_VIE,
                             detail = paste0("id_contrat=", ct$id_contrat, ifelse(ct$hypothese_d03h, ";hypothese_D03h", "")),
                             stringsAsFactors = FALSE)
     st <- plan$tables$serie_tme

@@ -48,25 +48,33 @@ COLONNES_INDICATEURS <- c("regle", "poste", "garantie", "valeur_regle", "valeur_
 .ECART_BAS_A132_1_1 <- 0.0035
 .PAS_ECHELLE_A132_1_1 <- 0.0025
 .TOLERANCE_INDICATEURS <- 1e-12
+# Comparaison de tarif_vie (taux retenu > taux du tarif), à 1e-12 près, même seuil que les
+# indicateurs (approximation numérique) ; lue par `risque_en_cours` (P3) et `engagement` (rentes).
+TOLERANCE_TARIF_VIE <- 1e-12
 .NATURES_PRIMES <- c("unique", "periodique")
 
 # --- Formats admis ------------------------------------------------------------------
 
-# Formats de tables admis en B2 (spécification de B2, § 3.2) : un data.frame (format,
-# nature, colonnes et types joints par « ; », description, conversion : fonction nommée de
-# `tables` qui convertit le format natif en table_provie).
+# Formats de tables admis (spécification de B2, § 3.2 ; lx_generation : spécification de B4,
+# § A.2, #279) : un data.frame (format, nature, colonnes et types joints par « ; »,
+# description, conversion : fonction nommée de `tables` qui convertit le format natif en
+# table_provie).
 formats_tables <- function() {
   data.frame(
-    format = c("lx_age", "serie_tme_mensuelle"),
-    nature = c("mortalite", "taux"),
-    colonnes = c("age;lx", "mois;taux_pourcent"),
-    types = c("integer;numeric", "character;numeric"),
+    format = c("lx_age", "serie_tme_mensuelle", "lx_generation"),
+    nature = c("mortalite", "taux", "mortalite"),
+    colonnes = c("age;lx", "mois;taux_pourcent", "generation;age;lx"),
+    types = c("integer;numeric", "character;numeric", "integer;integer;numeric"),
     description = c(
       paste0("Table de mortalit\u00e9 en effectifs de survivants : \u00e2ges entiers cons\u00e9cutifs croissants ;",
              " lx fini, positif ou nul, non croissant, le premier strictement positif"),
       paste0("S\u00e9rie mensuelle de taux en pourcentage (mois AAAA-MM cons\u00e9cutifs croissants, sans",
-             " doublon ; valeurs finies, n\u00e9gatives admises)")),
-    conversion = c("convertir_lx_qx", "convertir_pourcent"),
+             " doublon ; valeurs finies, n\u00e9gatives admises)"),
+      paste0("Table de mortalit\u00e9 par g\u00e9n\u00e9ration en effectifs de survivants : g\u00e9n\u00e9rations",
+             " enti\u00e8res cons\u00e9cutives croissantes ; par g\u00e9n\u00e9ration, \u00e2ges entiers cons\u00e9cutifs",
+             " croissants \u00e0 partir d'un premier \u00e2ge propre \u00e0 la g\u00e9n\u00e9ration, au moins deux ; lx",
+             " fini, positif ou nul, non croissant, le premier strictement positif")),
+    conversion = c("convertir_lx_qx", "convertir_pourcent", "convertir_lx_qx_generation"),
     stringsAsFactors = FALSE)
 }
 
@@ -133,6 +141,10 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
     serie_tme_mensuelle = {
       .controler_serie_mensuelle(donnees$mois, donnees$taux_pourcent, identifiant)
       convertir_pourcent(donnees$mois, donnees$taux_pourcent)
+    },
+    lx_generation = {
+      .controler_lx_generation(donnees$generation, donnees$age, donnees$lx, identifiant)
+      convertir_lx_qx_generation(donnees$generation, donnees$age, donnees$lx)
     })
   octets <- unlist(lapply(f$colonnes, function(k) {
     list(ecrire_valeurs(k, "octets"), ecrire_valeurs(donnees[[k]], "octets"))
@@ -175,6 +187,43 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
   if (!(lx[1L] > 0)) refus("premier lx nul ; strictement positif attendu", 1L)
   hausse <- which(diff(lx) > 0)
   if (length(hausse) > 0L) refus("lx croissant ; non croissant attendu", hausse[1L] + 1L)
+  invisible(NULL)
+}
+
+# Contraintes du format lx_generation (spécification de B4, § A.3 et § A.4, #279), dans
+# l'ordre du § A.4 ; refus à la première ligne (rang de la ligne de données) en défaut. Les
+# contrôles 5, 7, 10 et 11 portent sur chaque génération (lignes de même génération,
+# consécutives une fois le contrôle 4 passé) : chaque génération a son premier âge.
+.controler_lx_generation <- function(generation, age, lx, identifiant) {
+  refus <- function(contrainte, ligne) {
+    .refus_format(paste0("table ", identifiant, " (format lx_generation) : ", contrainte, ", ligne ", ligne),
+                  usage = identifiant, identifiants = as.character(ligne))
+  }
+  n <- length(age)
+  if (n < 2L) .refus_format(paste0("table ", identifiant, " (format lx_generation) : au moins deux lignes attendues"),
+                            usage = identifiant)
+  if (anyNA(generation)) refus("g\u00e9n\u00e9ration manquante", which(is.na(generation))[1L])
+  if (anyNA(age)) refus("\u00e2ge manquant", which(is.na(age))[1L])
+  # écarts en double : en entiers, diff() déborderait sur des générations extrêmes
+  # (±2147483647) et l'avertissement, sous warn = 2, masquerait le refus nommé (#279)
+  ecart <- diff(as.double(generation))
+  saut <- which(!(ecart %in% c(0, 1)))
+  if (length(saut) > 0L) refus("g\u00e9n\u00e9rations enti\u00e8res cons\u00e9cutives croissantes attendues", saut[1L] + 1L)
+  # premières lignes de chaque génération et effectif de chacune
+  debut <- c(TRUE, ecart != 0)
+  premieres <- which(debut)
+  effectifs <- diff(c(premieres, n + 1L))
+  if (any(effectifs < 2L)) refus("au moins deux \u00e2ges par g\u00e9n\u00e9ration", premieres[effectifs < 2L][1L])
+  if (any(age < 0L)) refus("\u00e2ge n\u00e9gatif", which(age < 0L)[1L])
+  suite <- which(!debut[-1L]) + 1L
+  saut <- suite[as.double(age[suite]) - as.double(age[suite - 1L]) != 1]
+  if (length(saut) > 0L) refus("\u00e2ges entiers cons\u00e9cutifs croissants attendus (par g\u00e9n\u00e9ration)", saut[1L])
+  if (any(!is.finite(lx))) refus("lx manquant ou non fini", which(!is.finite(lx))[1L])
+  if (any(lx < 0)) refus("lx n\u00e9gatif", which(lx < 0)[1L])
+  nuls <- premieres[!(lx[premieres] > 0)]
+  if (length(nuls) > 0L) refus("premier lx de la g\u00e9n\u00e9ration nul ; strictement positif attendu", nuls[1L])
+  hausse <- suite[lx[suite] > lx[suite - 1L]]
+  if (length(hausse) > 0L) refus("lx croissant ; non croissant attendu (par g\u00e9n\u00e9ration)", hausse[1L])
   invisible(NULL)
 }
 
@@ -224,6 +273,26 @@ convertir_lx_qx <- function(age, lx) {
        valeurs = array(1 - lx[rangs + 1L] / lx[rangs], dim = definis))
 }
 
+# Conversion du format lx_generation (spécification de B4, § A.5, #279 ; résultat exact) :
+# convertir_lx_qx() appelée génération par génération, seule implémentation de
+# q_x = 1 - l_{x+1} / l_x (G1) ; un l_x nul rend hors domaine cet âge et les suivants de sa
+# génération. Axes : age, du plus petit au plus grand âge défini d'une génération, puis
+# generation, de la première à la dernière ; valeurs : matrice (âge x génération), une
+# cellule NA est hors domaine. `generation`, `age` et `lx` contrôlés au préalable
+# (.controler_lx_generation()). Rend list(axes, pas, valeurs).
+convertir_lx_qx_generation <- function(generation, age, lx) {
+  generations <- unique(generation)
+  par_generation <- lapply(generations, function(g) convertir_lx_qx(age[generation == g], lx[generation == g]))
+  ages_definis <- lapply(par_generation, function(x) x$axes$age)
+  axe_age <- seq.int(min(vapply(ages_definis, min, 0L)), max(vapply(ages_definis, max, 0L)))
+  valeurs <- array(NA_real_, dim = c(length(axe_age), length(generations)))
+  for (j in seq_along(generations)) {
+    valeurs[ages_definis[[j]] - axe_age[1L] + 1L, j] <- as.vector(par_generation[[j]]$valeurs)
+  }
+  list(axes = list(age = axe_age, generation = seq.int(generations[1L], generations[length(generations)])),
+       pas = "an", valeurs = valeurs)
+}
+
 # Conversion du format serie_tme_mensuelle (spécification de B2, § 3.2) : valeur / 100 ;
 # axe `date` = 12 x année + mois - 1. Rend list(axes, pas, valeurs).
 convertir_pourcent <- function(mois, taux_pourcent) {
@@ -235,12 +304,20 @@ convertir_pourcent <- function(mois, taux_pourcent) {
 
 # Seul accès aux valeurs d'une table_provie (ADR 0010, point 15), vectorisé : `...` porte un
 # vecteur entier par axe de la table, nommé comme ses axes et dans leur ordre (mortalité :
-# age ; série de taux : date, rang 12 x année + mois - 1), de même longueur. `hors_axes`,
-# déclaration du plan (un élément de HORS_AXES), sans défaut : exigé dès qu'un point est hors
-# des axes (une erreur sinon) ; `refus` rend NA en ce point, `derniere_valeur` la valeur du
-# point de l'axe le plus proche. Rend un vecteur double portant l'attribut `hors_axes` :
-# indices des points hors des axes (integer(0) si aucun), que l'appelant lit pour arrêter le
-# poste (motif d'arrêt hors_axes, spécification de B2, § 6.2).
+# age, puis generation pour une table par génération ; série de taux : date, rang
+# 12 x année + mois - 1), de même longueur. Classement de chaque point (spécification de B4,
+# § A.6, #279) : le point est ramené dans les bornes de chaque axe ; à plusieurs axes, s'il
+# tombe sur une cellule NA, il est hors domaine ; sinon, s'il sortait d'un axe au moins, il
+# est hors des axes. `hors_axes`, déclaration du plan (un élément de HORS_AXES), sans
+# défaut : exigé dès qu'un point est hors des axes (une erreur sinon) ; `refus` rend NA en ce
+# point, `derniere_valeur` la valeur de la cellule ramenée. Un point hors domaine rend NA
+# quelle que soit la déclaration, sans erreur même sans déclaration : il n'est jamais
+# extrapolé. Rend un vecteur double portant l'attribut `hors_axes` : indices des points hors
+# des axes (integer(0) si aucun), que l'appelant lit pour arrêter le poste (motif d'arrêt
+# hors_axes, spécification de B2, § 6.2) ; pour une table à plusieurs axes seulement, aussi
+# l'attribut `hors_domaine` : indices des points hors domaine (integer(0) si aucun), que
+# l'appelant lit pour arrêter l'unité (motif d'arrêt hors_domaine) ; à un axe, le rendu est
+# inchangé.
 probabilite <- function(table, ..., hors_axes) {
   if (!inherits(table, "table_provie")) stop("probabilite() : `table` doit \u00eatre une table_provie", call. = FALSE)
   points <- list(...)
@@ -262,6 +339,11 @@ probabilite <- function(table, ..., hors_axes) {
     dehors <- dehors | r < 1 | r > length(axe)
     rangs[, k] <- as.integer(pmin(pmax(r, 1), length(axe)))
   }
+  # à plusieurs axes, une cellule ramenée NA classe le point hors domaine, jamais hors des axes
+  valeurs <- as.vector(table$valeurs[rangs])
+  plusieurs <- length(points) > 1L
+  hors_domaine <- if (plusieurs) is.na(valeurs) else rep(FALSE, n)
+  dehors <- dehors & !hors_domaine
   if (any(dehors) || !missing(hors_axes)) {
     if (missing(hors_axes)) {
       stop("probabilite() : point hors des axes et `hors_axes` non d\u00e9clar\u00e9 (aucun d\u00e9faut)", call. = FALSE)
@@ -271,9 +353,9 @@ probabilite <- function(table, ..., hors_axes) {
            call. = FALSE)
     }
   }
-  valeurs <- as.vector(table$valeurs[rangs])
   if (any(dehors) && identical(hors_axes, "refus")) valeurs[dehors] <- NA_real_
   attr(valeurs, "hors_axes") <- which(dehors)
+  if (plusieurs) attr(valeurs, "hors_domaine") <- which(hors_domaine)
   valeurs
 }
 
@@ -598,45 +680,62 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
   .lignes_indicateurs("A132_1", poste, garantie, p$taux_reference, taux_tarif, depassement, detail)
 }
 
-# Ligne d'indicateur hors_axes_derniere_valeur (spécification de B2, erratum v1.0.16, § 5.8,
-# source S3 ; #91) : seule construction de cette ligne, appelée par toute famille qui lit une
-# table sous hors_axes = "derniere_valeur" (en B2 : provisions_individuelles(), usage
-# mortalite_tarif) ; une famille ne la construit jamais elle-même. `table` : la table lue
-# (table_provie, à un axe : seule forme de B2) ; `points` : liste nommée des points passés à
-# probabilite() pour l'unité ; `valeurs` : rendu de probabilite() sur ces points (attribut
-# hors_axes : indices des points hors des axes) ; `usage`, `id_contrat` (unité), `poste`,
-# `garantie` : chaînes uniques. Rend zéro ligne si aucun point n'est hors des axes ; sinon une
-# ligne : valeur_regle NA, valeur_retenue = nombre de points lus hors des axes (double),
-# depassement TRUE (signal), detail « usage=...;identifiant=<identifiant de la table>;
-# id_contrat=...;axe=<axe>;valeurs=<valeurs hors des axes, distinctes, croissantes, jointes par
-# ,> ».
-indicateur_hors_axes <- function(table, points, valeurs, usage, id_contrat, poste, garantie) {
+# Lignes d'indicateur hors_axes_derniere_valeur (spécification de B2, erratum v1.0.33, § 5.8,
+# source S3 ; #91, #107) : seule construction de ces lignes, appelée par toute famille qui lit
+# une table sous hors_axes = "derniere_valeur" (en B2 : provisions_individuelles(), usage
+# mortalite_tarif, clé id_contrat) ; une famille ne les construit jamais elle-même. `table` :
+# la table lue (table_provie, à un axe ou plus) ; `points` : liste nommée des points passés à
+# probabilite() pour l'unité, un vecteur par axe dans l'ordre de names(table$axes) ;
+# `valeurs` : rendu de probabilite() sur ces points (attribut hors_axes : indices des points
+# hors des axes, seuls comptés) ; `usage`, `id_unite` (identifiant de l'unité), `poste`,
+# `garantie` : chaînes uniques ; `cle` : "id_contrat" (unité contrat) ou "id_dossier" (unité
+# dossier). Rend une ligne par axe sorti, dans l'ordre de names(table$axes) (zéro ligne si
+# aucun point n'est hors des axes) : valeur_regle NA, valeur_retenue = nombre de points de
+# l'unité lus hors de cet axe, répétitions comprises (double ; un point hors de deux axes
+# compte dans les deux lignes), depassement TRUE (signal), detail « usage=...;identifiant=
+# <identifiant de la table>;<cle>=<id_unite>;axe=<axe>;valeurs=<valeurs de cet axe hors de
+# ses bornes, distinctes, croissantes, jointes par ,> » ; les valeurs d'un axe date (rang
+# 12 x année + mois - 1) s'écrivent AAAA-MM, les autres comme .reel_detail().
+indicateur_hors_axes <- function(table, points, valeurs, usage, cle, id_unite, poste, garantie) {
   if (!inherits(table, "table_provie")) stop("indicateur_hors_axes() : `table` doit \u00eatre une table_provie", call. = FALSE)
-  for (x in list(usage, id_contrat, poste, garantie)) {
+  for (x in list(usage, id_unite, poste, garantie)) {
     if (!(is.character(x) && length(x) == 1L && !is.na(x))) {
-      stop("indicateur_hors_axes() : `usage`, `id_contrat`, `poste` et `garantie` doivent \u00eatre des cha\u00eenes uniques",
+      stop("indicateur_hors_axes() : `usage`, `id_unite`, `poste` et `garantie` doivent \u00eatre des cha\u00eenes uniques",
            call. = FALSE)
     }
   }
-  if (length(table$axes) != 1L) {
-    stop("indicateur_hors_axes() : table \u00e0 un axe attendue (forme de la ligne pour plusieurs axes non fix\u00e9e)",
-         call. = FALSE)
+  if (!(is.character(cle) && length(cle) == 1L && !is.na(cle) && cle %in% c("id_contrat", "id_dossier"))) {
+    stop("indicateur_hors_axes() : `cle` doit valoir \"id_contrat\" ou \"id_dossier\"", call. = FALSE)
   }
   if (!(is.list(points) && identical(names(points), names(table$axes)))) {
-    stop(paste0("indicateur_hors_axes() : `points` : liste nomm\u00e9e des axes de la table (", names(table$axes), ")"),
-         call. = FALSE)
+    stop(paste0("indicateur_hors_axes() : `points` : liste nomm\u00e9e des axes de la table (",
+                paste(names(table$axes), collapse = ", "), ")"), call. = FALSE)
+  }
+  if (length(unique(lengths(points))) != 1L) {
+    stop("indicateur_hors_axes() : `points` : axes de longueurs diff\u00e9rentes", call. = FALSE)
   }
   dehors <- attr(valeurs, "hors_axes")
-  if (!is.integer(dehors) || length(valeurs) != length(points[[1L]])) {
+  if (!is.integer(dehors) || length(valeurs) != length(points[[1L]]) ||
+      !isTRUE(all(dehors >= 1L & dehors <= length(valeurs)))) {
     stop("indicateur_hors_axes() : `valeurs` doit \u00eatre le rendu de probabilite() sur `points` (attribut hors_axes)",
          call. = FALSE)
   }
-  if (length(dehors) == 0L) return(.lignes_indicateurs(character(0), character(0), character(0), numeric(0), numeric(0),
+  nombre <- numeric(0)
+  detail <- character(0)
+  for (k in seq_along(table$axes)) {
+    axe <- table$axes[[k]]
+    x <- points[[k]][dehors]
+    x <- x[x < axe[1L] | x > axe[length(axe)]]
+    if (length(x) == 0L) next
+    v <- sort(unique(x))
+    texte <- if (identical(names(table$axes)[k], "date")) sprintf("%04d-%02d", v %/% 12L, v %% 12L + 1L) else .reel_detail(v)
+    nombre <- c(nombre, length(x))
+    detail <- c(detail, paste0("usage=", usage, ";identifiant=", table$identifiant, ";", cle, "=", id_unite,
+                               ";axe=", names(table$axes)[k], ";valeurs=", paste(texte, collapse = ",")))
+  }
+  if (length(detail) == 0L) return(.lignes_indicateurs(character(0), character(0), character(0), numeric(0), numeric(0),
                                                        logical(0), character(0)))
-  detail <- paste0("usage=", usage, ";identifiant=", table$identifiant, ";id_contrat=", id_contrat,
-                   ";axe=", names(table$axes), ";valeurs=",
-                   paste(.reel_detail(sort(unique(points[[1L]][dehors]))), collapse = ","))
-  .lignes_indicateurs("hors_axes_derniere_valeur", poste, garantie, NA_real_, length(dehors), TRUE, detail)
+  .lignes_indicateurs("hors_axes_derniere_valeur", poste, garantie, NA_real_, nombre, TRUE, detail)
 }
 
 # --- Méthodes de la classe table_provie (décomptes seuls) ------------------------------

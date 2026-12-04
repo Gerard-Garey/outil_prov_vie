@@ -42,19 +42,27 @@ verifier_egal("fichiers du catalogue sous inst/extdata/garanties/ : exactement c
               sort(names(ns$COLONNES_CATALOGUE), method = "radix"))
 verifier("colonnes de chaque fichier : celles de COLONNES_CATALOGUE",
          all(vapply(seq_along(k), function(i) identical(names(k[[i]]), ns$COLONNES_CATALOGUE[[i]]), NA)))
-verifier_egal("B2 : la seule garantie deces", k$garanties$code_garantie, "deces")
-verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259)", k$postes$poste,
-              c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs"))
-verifier_egal("états lus en B2 : actif, deces, iad", k$etats$etat, c("actif", "deces", "iad"))
-verifier_egal("absorbant et meilleure_estimation lus en logical",
-              list(k$etats$absorbant, k$postes$meilleure_estimation), list(c(FALSE, TRUE, TRUE), c(TRUE, TRUE, FALSE, TRUE)))
+verifier_egal("B2 et B4 (rangs 4b et 5a, #281, #282) : garanties deces, rente_conjoint et rente_education", k$garanties$code_garantie,
+              c("deces", "rente_conjoint", "rente_education"))
+verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259) ; B4 : rentes_en_service et arrerages_echus de rente_conjoint puis de rente_education (ADR 0014, point 22)",
+              k$postes$poste,
+              c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs",
+                "rentes_en_service", "arrerages_echus", "rentes_en_service", "arrerages_echus"))
+verifier_egal("états lus : actif, deces, iad (B2) ; conjoint_survivant, conjoint_decede, conjoint_remarie, enfant_a_charge, enfant_etudes, enfant_handicape, enfant_fin_charge, enfant_decede (B4, § B.1)", k$etats$etat,
+              c("actif", "deces", "iad", "conjoint_survivant", "conjoint_decede", "conjoint_remarie", "enfant_a_charge", "enfant_etudes",
+                "enfant_handicape", "enfant_fin_charge", "enfant_decede"))
+verifier_egal("absorbant, absence_admise et meilleure_estimation lus en logical",
+              list(k$etats$absorbant, k$usages_tables$absence_admise, k$postes$meilleure_estimation),
+              list(c(FALSE, TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE), c(FALSE, FALSE, TRUE, FALSE),
+                   c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE)))
 verifier_egal("liens.csv : en-tête seul en B2", nrow(k$liens), 0L)
-verifier_egal("lectures.csv : 57, 58, 32 et 59 lignes pour P1, P2, P3 et tardifs (erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2)",
-              as.integer(table(factor(k$lectures$poste, levels = k$postes$poste))), c(57L, 58L, 32L, 59L))
+verifier_egal("lectures.csv : 57, 58, 32 et 59 lignes pour P1, P2, P3 et tardifs (erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2) ; 68 pour chacun des deux postes de rente de chaque garantie (spécification de B4, § B.1, identiques pour les deux postes et les deux garanties, plus contrats.nature_contrat, lecture déclarative de la segmentation nature_contrat, D4 (v), famille.id_sinistre et famille.id_assure_membre, lues par rentes_a_date() pour D07 (a) : § B.22, M1077, et extraction.debut_historique, premier mois non payé d'une rente sans paiement visible : Q1 (a), #282)",
+              as.integer(table(factor(paste(k$lectures$code_garantie, k$lectures$poste),
+                                      levels = paste(k$postes$code_garantie, k$postes$poste)))), c(57L, 58L, 32L, 59L, 68L, 68L, 68L, 68L))
 verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3 (et par la composante cout_moyen des tardifs)",
               lapply(k$postes$poste, function(po) sort(k$lectures$table[k$lectures$poste == po & k$lectures$colonne == "college"])),
               list(c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"), character(0),
-                   c("affiliations", "garanties_souscrites")))
+                   c("affiliations", "garanties_souscrites"), character(0), character(0), character(0), character(0)))
 verifier("lectures.csv : P2 lit les colonnes de P1 et sinistres.canal_declaration",
          identical(setdiff(paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "capitaux_non_reclames"],
                            paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "sinistres_declares_non_regles"]),
@@ -80,7 +88,7 @@ verifier_egal("code de garantie inconnu du dictionnaire",
               "catalogue_invalide")
 verifier_egal("type de flux hors liste",
               motif_de(lire_catalogue(copie_alteree("flux.csv", "deces,frais,frais,actif,",
-                                                    "deces,frais,rente_periodique,actif,"), d)),
+                                                    "deces,frais,capital_differe,actif,"), d)),
               "catalogue_invalide")
 verifier_egal("méthode d'un champ inconnu (champ hors liste)",
               motif_de(lire_catalogue(copie_alteree("postes.csv", "collectif:prorata_cotisation",
@@ -97,7 +105,8 @@ verifier_egal("méthode inconnue (non implémentée : jamais au catalogue)",
 verifier("#85 : types d'unité du catalogue embarqué = liste fermée .UNITES_POSTE (complétude de la liste du contrôle (i) d'exclusivité de .agreger(), lue dans le catalogue)",
          setequal(unique(k$postes$unite), ns$.UNITES_POSTE))
 verifier_egal("C85-1 : unite lue après famille : dossiers pour P1 et P2, contrats pour P3",
-              list(names(k$postes)[3:4], k$postes$unite), list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances")))
+              list(names(k$postes)[3:4], k$postes$unite),
+              list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances", "dossiers", "dossiers", "dossiers", "dossiers")))
 r_lignes <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
                                                   "deces,sinistres_declares_non_regles,engagement,lignes,"), d))
 r_vide <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
@@ -242,10 +251,10 @@ verifier_egal("methodes_poste() d'un poste combiné : préfixe = composante, pre
                               methode = c("chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement"),
                               stringsAsFactors = FALSE),
                    c("recommandee", "recommandee", "alternative")))
-verifier_egal("lectures.csv : colonne composante après poste ; vide pour les postes non combinés (147 lignes)",
+verifier_egal("lectures.csv : colonne composante après poste ; vide pour les postes non combinés (147 lignes de deces, 136 de chaque garantie de rente)",
               list(names(k$lectures), sum(k$lectures$composante == "" & k$lectures$poste != "tardifs"),
                    any(k$lectures$composante != "" & k$lectures$poste != "tardifs")),
-              list(c("code_garantie", "poste", "composante", "table", "colonne"), 147L, FALSE))
+              list(c("code_garantie", "poste", "composante", "table", "colonne"), 419L, FALSE))
 lec_t <- k$lectures[k$lectures$poste == "tardifs", ]
 verifier("lectures de la composante nombre = LECTURES_TRIANGLE (égalité ensembliste, ADR 0013, point 21)",
          setequal(paste(lec_t$table, lec_t$colonne)[lec_t$composante == "nombre"],
@@ -322,3 +331,43 @@ verifier("catalogue_invalide : composante sans méthode",
 verifier("catalogue_invalide : ligne de lectures.csv de composante inconnue du poste (catastrophe), puis composante sur un poste non combiné",
          grepl("^catalogue_invalide .*composante inconnue du poste", refus_cat("lectures.csv", "deces,tardifs,nombre,extraction,", "deces,tardifs,catastrophe,extraction,")) &&
            grepl("^catalogue_invalide .*composante inconnue du poste", refus_cat("lectures.csv", "deces,sinistres_declares_non_regles,,extraction,", "deces,sinistres_declares_non_regles,nombre,extraction,")))
+
+section("garanties : catalogue de la rente de conjoint en service (#281, rang 4b ; ADR 0014, points 12 à 14, 19, 22 ; spécification de B4, § B.1)")
+verifier_egal("§ B.1 : lignes de rente_conjoint (flux, transitions, usages, postes)",
+              list(k$flux[k$flux$code_garantie == "rente_conjoint", c("flux", "type_flux", "etat_payeur", "parametres")],
+                   k$transitions[k$transitions$depuis == "conjoint_survivant", c("vers", "usage", "pas", "axes")],
+                   k$usages_tables[k$usages_tables$code_garantie == "rente_conjoint", c("usage", "nature", "absence_admise")],
+                   k$postes[k$postes$code_garantie == "rente_conjoint", c("famille", "unite", "provision_comptes_sociaux", "methodes", "temoins")]),
+              list(data.frame(flux = c("arrerage", "frais"), type_flux = c("rente_periodique", "frais"),
+                              etat_payeur = "conjoint_survivant", parametres = c("taux_rente;age_terme", ""), stringsAsFactors = FALSE,
+                              row.names = 5:6),
+                   data.frame(vers = c("conjoint_decede", "conjoint_remarie"), usage = c("mortalite_conjoint_cs", "remariage"), pas = "an",
+                              axes = c("generation", "age_anciennete"), stringsAsFactors = FALSE, row.names = 2:3),
+                   data.frame(usage = c("mortalite_conjoint_cs", "remariage"), nature = c("mortalite", "incidence"),
+                              absence_admise = c(FALSE, TRUE), stringsAsFactors = FALSE, row.names = 2:3),
+                   data.frame(famille = "engagement", unite = "dossiers", provision_comptes_sociaux = c("provision_mathematique_vie", "psap_vie"),
+                              methodes = c("vap_rente", "termes_echus_non_payes"), temoins = "", stringsAsFactors = FALSE, row.names = 5:6)))
+verifier_egal("lois_garantie() (ADR 0014, point 13) : rente_conjoint, état conjoint_survivant, mortalite_conjoint_cs puis remariage, absence admise pour remariage seul, une cause par loi ; etats_payeurs()",
+              list(ns$lois_garantie(k, "rente_conjoint"), ns$etats_payeurs(k, "rente_conjoint", "rente_periodique"),
+                   ns$lois_garantie(k, "deces")$usage),
+              list(data.frame(etat = "conjoint_survivant", usage = c("mortalite_conjoint_cs", "remariage"), pas = "an",
+                              nature = c("mortalite", "incidence"), absence_admise = c(FALSE, TRUE), causes_multiples = FALSE,
+                              stringsAsFactors = FALSE),
+                   "conjoint_survivant", "mortalite_tarif"))
+k_deux <- lire_catalogue(copie_alteree("flux.csv", "rente_conjoint,frais,frais,conjoint_survivant,",
+                                       "rente_conjoint,frais,frais,conjoint_survivant;conjoint_remarie,"), d)
+verifier_egal("ADR 0014, point 12 : état payeur à plusieurs états joints par « ; », chacun validé : admis ; un état inconnu, un élément vide ou un état en double : catalogue_invalide ; absence_admise non logique : catalogue_invalide",
+              list(ns$etats_payeurs(k_deux, "rente_conjoint"),
+                   motif_de(lire_catalogue(copie_alteree("flux.csv", "rente_conjoint,frais,frais,conjoint_survivant,",
+                                                         "rente_conjoint,frais,frais,conjoint_survivant;conjoint_inconnu,"), d)),
+                   motif_de(lire_catalogue(copie_alteree("flux.csv", "rente_conjoint,frais,frais,conjoint_survivant,",
+                                                         "rente_conjoint,frais,frais,conjoint_survivant;,"), d)),
+                   motif_de(lire_catalogue(copie_alteree("flux.csv", "rente_conjoint,frais,frais,conjoint_survivant,",
+                                                         "rente_conjoint,frais,frais,conjoint_survivant;conjoint_survivant,"), d)),
+                   motif_de(lire_catalogue(copie_alteree("usages_tables.csv", "incidence,age;anciennete,TRUE", "incidence,age;anciennete,oui"), d))),
+              list(c("conjoint_survivant", "conjoint_remarie"), "catalogue_invalide", "catalogue_invalide", "catalogue_invalide",
+                   "catalogue_invalide"))
+k_mult <- lire_catalogue(copie_alteree("transitions.csv", "conjoint_survivant,conjoint_remarie,remariage,",
+                                       "conjoint_survivant,conjoint_remarie,mortalite_conjoint_cs,"), d)
+verifier_egal("ADR 0014, point 19, précision 2 : un usage porté par deux transitions depuis le même état est une loi à plusieurs causes (structure du catalogue)",
+              ns$lois_garantie(k_mult, "rente_conjoint")$causes_multiples, c(TRUE, TRUE))

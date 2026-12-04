@@ -20,6 +20,8 @@
 
 > *Révision 7 du 1er décembre 2026 (actuary, consultation 0b de la branche `claude/reliquats-tardifs`, PR #272) : la décision Q6 du 7 novembre 2026 est précisée dans sa lecture, sans changement de méthode. « Taux de reconnaissance de l'IAD nul » se lit : taux de non-reconnaissance nul, c'est-à-dire une probabilité de reconnaissance de 1 en comptes sociaux. C'est la lecture du § 4, point 2, de ce recensement, de la spécification de B2 (`probabilite_reconnaissance_iad = 1`), de la spécification de B3b (§ C.8) et des plans de référence ; la lecture littérale annulerait la provision des IAD en cours de reconnaissance, à l'opposé du point prudent. Annotations au § 2 (Q6) et au § 5. Renvois de la meilleure estimation « B6 » corrigés en « B7 » (B6 est la branche du double effet, B7 celle de la meilleure estimation : `docs/feuille-de-route.md`, § 2). Lecture confirmée par le mainteneur au visa 0d de B3r (Q3 (a)). Résultats modifiés : aucun (paramètre déclaré sans valeur par défaut ; plans de référence à 1 ; aucune IAD dans les jeux).*
 >
+> *Révision 8 du 2 décembre 2026 (actuary-approfondi, consultation 0b-2 de la branche `claude/rentes-conjoint-education`, PR #278 ; spécification de B4, partie B, visée le 02/12/2026) : renvois « B6 » des l. 220 et 559 précisés, l. 58 et 709 inchangées (M1008) ; colonne « Branche » du § 0.2 selon M1010 ; § 3.5 : citation de l'art. 142-4 corrigée (commentaire 7322428914), « art. 29 VII » lu « art. 29, V » ; § 10 : R3 et R8 mis à jour selon 0r (rendu partiel, #284, M1041) et M1016 ; § 8.5 et § 11 (A1) : arrérages échus non payés en poste distinct (ADR 0014, point 22 ; M1019). Ce qui est visé n'est pas réécrit. Résultats modifiés : aucun (document).*
+>
 > *Statut : **visé par le mainteneur le 8 novembre 2026** (E2.16, M131) ; les branches B2 (capital décès), B3 (tardifs) et B4 (rentes) en partent. Le recensement des tardifs sera complété en B3 (`docs/feuille-de-route.md`, § 2, ligne B3).*
 >
 > *Résultats modifiés : aucun (aucun code).*
@@ -49,8 +51,8 @@ Il propose aussi les lignes du catalogue des configurations de garanties de la v
 | P3 | Provision mathématique de la temporaire décès | `deces` | B2 |
 | P4 | Tardifs du capital décès | `deces` | B3 |
 | P5 | Rentes de conjoint et d'éducation en service | `rente_conjoint`, `rente_education` | B4 |
-| P6 | Rentes à constituer | `rente_conjoint`, `rente_education` | B4 |
-| P7 | Tardifs des rentes | `rente_conjoint`, `rente_education` | B4 |
+| P6 | Rentes à constituer | `rente_conjoint`, `rente_education` | B4b (*révision 8*, M1010) |
+| P7 | Tardifs des rentes | `rente_conjoint`, `rente_education` | B4c (*révision 8*, M1010) |
 
 **Hors du présent recensement**, sauf pour signaler un double compte possible ou une ligne du tableau de passage :
 - le maintien de la garantie décès (B5 ; rattachement : M82) ;
@@ -217,7 +219,7 @@ Tous sont vérifiés (`regulatory`, 07/11), sauf le décret de taux des institut
 
 **Rattachement.**
 - Comptes sociaux : provision mathématique vie (R343-3, 1°, vérifié), au taux retenu ≤ taux du tarif, avec les tables de l'époque du tarif ou, par faculté, les tables en vigueur à l'inventaire (ANC 142-3, vérifié).
-- Solvabilité II : pas de poste propre. Ligne du tableau de passage « provision mathématique de la temporaire → limites du contrat » (B6) ; `meilleure_estimation = FALSE`.
+- Solvabilité II : pas de poste propre. Ligne du tableau de passage « provision mathématique de la temporaire → limites du contrat » (méthode en B6 (4), ligne du tableau de passage en B7 (3) ; *révision 8*, M1008) ; `meilleure_estimation = FALSE`.
 - **Famille « risque en cours »** (Q2 décidée) : module `risque_en_cours` dès B2, qui appelle la fonction commune `valeur_actuelle_probable()`. Restitution par contrat.
 
 **Champ.**
@@ -460,7 +462,7 @@ Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans
 **Rattachement.**
 - Comptes sociaux : provision mathématique vie (M84) ; taux retenu ≤ taux du tarif ; indicateur A132-1 (M85) à l'arrêté, étiqueté « approximation », plus une ligne à la date d'effet de la version de garantie en vigueur à la survenance (D4 décidée).
 - Les **frais futurs de gestion** sont inclus : la provision mathématique d'un contrat « faisant intervenir une table de survie ou de mortalité » les comprend « au-delà de la durée de paiement des primes », au montant des chargements de gestion tarifaires (R343-3, 1°, vérifié). Une rente servie après le décès est tout entière au-delà du paiement des primes.
-- Arrérages échus non payés : **PSAP vie** (D1 décidée), restitués à part.
+- Arrérages échus non payés : **PSAP vie** (D1 décidée), restitués à part ; *révision 8* : *poste distinct `arrerages_echus` de chaque garantie de rente, méthode `termes_echus_non_payes` (ADR 0014, point 22 ; M1019 ; spécification de B4, § B.7).*
 - Solvabilité II : meilleure estimation ; ligne d'activité 32 (30 avec participation aux bénéfices), comme P1 (R7).
 
 **Modèle de référence** : modèle multi-états des bénéficiaires (E2.11 ; Dickson, Hardy et Waters 2020, chap. 8 ; Norberg 1991).
@@ -471,16 +473,16 @@ Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans
 | `vap_monte_carlo` | **témoin** | Simulation des trajectoires, contrôle du calcul exact. | Graine. | **Constat de simulation** ; l'écart est une erreur de simulation. |
 | Coût moyen × nombre ; table d'expérience construite par l'outil ; copules | **écartées** | — | — | Données dossier par dossier disponibles ; tables toujours en entrée (ADR 0009) ; la dépendance entre conjoints ne joue plus après le premier décès. |
 
-**Données requises.** Dictionnaire, § 8, ligne « Rentes de conjoint et d'éducation en service ». Défauts lus : D03a, D03b, D03h, D06, D07 (a) et (c), D10 (f).
+**Données requises.** Dictionnaire, § 8, ligne « Rentes de conjoint et d'éducation en service ». Défauts lus : D03a, D03b, D03h, D06, D07 (a) et (c), D10 (f) ; *révision 8* : *et D03f (période d'un arrérage) ; D07b porté par la vue ; traitements : spécification de B4, § B.9.*
 
 **Tables.**
 
 | Usage | Contenu |
 |---|---|
-| `mortalite_conjoint_cs` | Rente viagère et rente temporaire (D3 décidée) : **tables de A132-18 en vigueur à chaque inventaire** (ANC 142-4, vérifié, qui prime sur 142-3). Mutuelles : A223-8 ; institutions de prévoyance : A932-3-11 (non lus). |
+| `mortalite_conjoint_cs` | Rente viagère et rente temporaire (D3 décidée) : tables de mortalité appropriées mentionnées aux articles A132-18 applicables aux contrats de rente viagère, appliquées lors de tous les inventaires annuels (ANC 142-4, paraphrase, qui prime sur 142-3 ; *révision 8* : *la formule « en vigueur à chaque inventaire » n'est pas le texte de l'article, commentaire 7322428914 ; référence : TGH05 et TGF05 par sexe ; table unique de 2024 en variante déclarée, M1040*). Mutuelles : A223-8 ; institutions de prévoyance : A932-3-11 (non lus). |
 | `mortalite_conjoint_be` | Table de meilleure estimation. |
 | `mortalite_enfant_be` | Mortalité des enfants en meilleure estimation ; en comptes sociaux, service certain. |
-| `mortalite_handicape` | Facultative. |
+| `mortalite_handicape` | Facultative. *Annotation du 3 décembre 2026 : remplacé par QB7 (a) de la spécification de B4, « toujours exigée » (contrôle de conformité de fin de branche, C11).* |
 | `poursuite_etudes` | Poursuite des études. |
 | `remariage` | Facultative. |
 | `tme` | Indicateurs A132-1 et R132-3-1. |
@@ -488,7 +490,7 @@ Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans
 
 La table unique de A132-18-1 est une faculté de **tarif** pour les contrats de L911-1 du Code de la sécurité sociale. Son contenu n'est pas lu (fac-similé du JO) et sa reprise en provision est une interprétation (R3).
 
-**Textes.** R343-3, 1° ; ANC 142-3, 142-4 ; A132-18 ; A132-18-1 (texte, sans la table), tous vérifiés. Loi n° 89-1009, art. 7 (lu en entier, vérifié sur la consolidation LEGI ; l'art. 29 VII, dérogation au 2e alinéa, n'est pas lu) et CSS L912-3 (vérifié) pour la revalorisation après résiliation (D6 décidée). Pour les mutuelles et les institutions de prévoyance, A223-8 et A932-3-11 (vérifiés) étendent expressément aux **provisions techniques** des rentes viagères, temporaires comprises, le plancher des tables homologuées ; A132-18 ne le dit que du tarif : D3 en est confortée, sans que la lecture devienne littérale pour les entreprises d'assurance (`regulatory`). ANC 143-3 ne prescrit le report de la date de naissance du rentier au 31 décembre le plus voisin que « Pour le calcul de la provision mathématique des rentes mentionné à l’article 143-2 du présent règlement », soit les rentes d'incapacité et d'invalidité issues de contrats d'assurance couvrant des risques visés au 3° de l'art. L310-1 (lecture A, M501 ; `regulatory`, recueil ANC 2025, rendu graphique, 18 novembre 2026) : les rentes de conjoint et d'éducation n'en relèvent pas, et son emploi pour elles est une convention du plan retenue par analogie (`naissance_31_decembre`, jugement d'expert, M151, M154).
+**Textes.** R343-3, 1° ; ANC 142-3, 142-4 ; A132-18 ; A132-18-1 (texte, sans la table), tous vérifiés. Loi n° 89-1009, art. 7 (lu en entier, vérifié sur la consolidation LEGI ; *révision 8* : *la dérogation au 2e alinéa est à l'art. 29, V, et non VII (lecture 0r, spécification de B4, § A.22) ; contenu : statut à confirmer par `regulatory`* ; *annotation du 3 décembre 2026 : établi par `regulatory-approfondi` sur Légifrance le 03/12/2026 : l'art. 29, V, disposition transitoire, dispense du provisionnement intégral les organismes qui n'avaient pas, à la publication de la loi, les provisions de leurs contrats existants ; il porte sur la constitution des provisions, non sur la revalorisation : sans effet sur D6*) et CSS L912-3 (vérifié) pour la revalorisation après résiliation (D6 décidée). Pour les mutuelles et les institutions de prévoyance, A223-8 et A932-3-11 (vérifiés) étendent expressément aux **provisions techniques** des rentes viagères, temporaires comprises, le plancher des tables homologuées ; A132-18 ne le dit que du tarif : D3 en est confortée, sans que la lecture devienne littérale pour les entreprises d'assurance (`regulatory`). ANC 143-3 ne prescrit le report de la date de naissance du rentier au 31 décembre le plus voisin que « Pour le calcul de la provision mathématique des rentes mentionné à l’article 143-2 du présent règlement », soit les rentes d'incapacité et d'invalidité issues de contrats d'assurance couvrant des risques visés au 3° de l'art. L310-1 (lecture A, M501 ; `regulatory`, recueil ANC 2025, rendu graphique, 18 novembre 2026) : les rentes de conjoint et d'éducation n'en relèvent pas, et son emploi pour elles est une convention du plan retenue par analogie (`naissance_31_decembre`, jugement d'expert, M151, M154).
 
 ### 3.6 P6 — Rentes à constituer
 
@@ -556,7 +558,7 @@ Mêmes méthodes, hypothèses différentes. Lignes propres à ces postes, dans u
 | Poursuite d'études, remariage, origine de la survie | P5 à P7 | points prudents | centraux |
 | Hypothèses par défaut | tous | prudentes | centrales |
 | Frais | tous | chargement déclaré (PSAP vie) ; chargements de gestion tarifaires (provision mathématique, R343-3, 1°) | frais de l'art. 31 du règlement délégué |
-| Provision mathématique de la temporaire → limites du contrat | P3 | provision mathématique | risque en cours (B6) |
+| Provision mathématique de la temporaire → limites du contrat | P3 | provision mathématique | risque en cours (méthode en B6 (4), ligne du tableau de passage en B7 (3) ; *révision 8*, M1008) |
 | *Date de décès d'un tardif* (*révision 6*) | *P4, P7* | *milieu de période (prudent)* | *pondérée par la cadence (B7, révision 7 ; B6 auparavant)* |
 | *Évolution des capitaux* (*révision 6*) | *P4* | *déclarée* | *centrale* |
 
@@ -703,7 +705,7 @@ rente_education,tardifs,combinaison,nombre:triangle;cout_moyen:engagement,produi
 
 Remarques :
 - **`capitaux_non_reclames` en `psap_vie`** : D2 décidée.
-- **Arrérages échus non payés** : composante `arrerages_echus` de `rentes_en_service`, rattachée à `psap_vie` (D1 décidée) alors que le poste est en `provision_mathematique_vie` ; restituée à part (forme : A1).
+- **Arrérages échus non payés** : composante `arrerages_echus` de `rentes_en_service`, rattachée à `psap_vie` (D1 décidée) alors que le poste est en `provision_mathematique_vie` ; restituée à part (forme : A1). *Révision 8* : *remplacé par un poste distinct, unité `dossiers`, `psap_vie`, méthode `termes_echus_non_payes` (ADR 0014, point 22 ; M1019). Lignes de B4 : spécification de B4, § B.1. Les lignes `rentes_en_service` de B4 n'ont pas de témoin (§ B.11). Les § 8.1 à 8.4 se lisent avec le catalogue de B4, qui ne porte que les lois de comptes sociaux (ADR 0014, point 13).*
 - **Invalidité absolue et définitive** : dans les postes `deces`, en `psap_vie` (D7 décidée).
 - **`approche_par_tete`** : inscrite en B6 (Q9 décidée).
 - **`limites_contrat`** (meilleure estimation) : recensé en B6.
@@ -773,18 +775,18 @@ Restent liés à des lectures ou à des mesures : Q5 est à revoir sur mesure en
 |---|---|
 | R1 | **Lu** ; tranché (D1) |
 | R2 | **Lu** ; citations corrigées au § 3.2 ; loi n° 2014-617, art. 13, lu (disposition transitoire, citation retirée). Reste : le décret de taux des institutions de prévoyance (**non trouvé** dans le CSS, dont la copie est complète ; deux lectures, avis (a), § 3.2 ; texte JORF du décret n° 2015-1092 non lu) ; l'application aux contrats collectifs des entreprises d'assurance (incertain) |
-| R3 | **Lu** ; tranché (D3) ; A223-8 et A932-3-11 lus, vérifiés (§ 3.5). Reste : A223-8-1 (non lu) ; la table annexée à A132-18-1 (fac-similé du JO) ; quelles tables de A132-18, a), sont « applicables aux contrats de rente viagère » |
+| R3 | **Lu** ; tranché (D3) ; A223-8 et A932-3-11 lus, vérifiés (§ 3.5). *Révision 8 (0r, rendu partiel)* : tables de rentes en vigueur établies (TGH05, TGF05 ; table unique de 2024 à A132-18-1, faculté de tarif pour les contrats de L911-1), toutes par génération ; A223-8-1 et A932-3-12 lus, muets sur les provisions ; interprétation 2 tranchée par M1040 (variante déclarée). Reste : fac-similés du JO non lus, format natif non relevé (#284, M1041) ; aucune table embarquée en B4 (M1015). |
 | R4 | **Lu** ; tranché (D4) |
 | R5 | **Lu**, vérifié (intégré au § 3.3 et au § 3.5) |
 | R6 | **Lu**, vérifié ; tranché (D5) ; issue proposée par `regulatory` |
 | R7 | **Lu**, vérifié sur le JO d'origine et la consolidation au 14/11/2024 (outil de documentation). Lignes d'activité : capital décès et rentes de conjoint et d'éducation en ligne 32 (30 avec participation aux bénéfices) ; les lignes 33 et 34 ne visent que les rentes découlant de contrats non-vie ; ligne 29 à citer d'après le RD 2017/669, jamais d'après le texte d'origine. IAD : tranché (D8, ligne 32). Art. 18 : limite du contrat de la temporaire individuelle à prime garantie au terme, § 5 inapplicable ; collectif annuel résiliable limité à la prochaine échéance, sous réserve du § 7 (point de fait par contrat ; B6). Le § 3, 3e alinéa, est modifié au 30/01/2027 par le RD 2026/269 (non relu) : à reprendre en B6. Art. 26 : loi de résiliation obligatoire en meilleure estimation, hypothèse déclarée et justifiée |
-| R8 | **Lu** (CSS L912-3 et loi n° 89-1009, art. 7, en entier, vérifiés) ; tranché (D6), confortée. En meilleure estimation, seul l'art. 23 du règlement délégué s'applique à la revalorisation (précision de `regulatory` du 8 novembre 2026 : l'art. 26 vise l'exercice d'options par les preneurs). Reste : art. 29 VII de la loi n° 89-1009 (non lu) ; présentation séparée de la revalorisation discrétionnaire au titre de l'art. 25 (« prestations discrétionnaires futures », terme non défini dans ce qui a été lu) : point d'interprétation pour `actuary`, à trancher par le mainteneur avant B4 |
+| R8 | **Lu** (CSS L912-3 et loi n° 89-1009, art. 7, en entier, vérifiés) ; tranché (D6), confortée. En meilleure estimation, seul l'art. 23 du règlement délégué s'applique à la revalorisation (précision de `regulatory` du 8 novembre 2026 : l'art. 26 vise l'exercice d'options par les preneurs). *Révision 8* : la référence de la dérogation est l'art. 29, V (0r) ; son effet sur D6 reste à confirmer par `regulatory` (D6 inchangée). *Annotation du 3 décembre 2026 : aucun effet sur D6, établi par `regulatory-approfondi` (Légifrance, 03/12/2026) ; l'art. 29, V, porte sur la constitution des provisions, non sur la revalorisation.* La présentation séparée de la revalorisation discrétionnaire (art. 25) est **renvoyée au plan de B7** (M1016) : sans `solvabilite_2`, aucun calcul de B4 ne la lit. |
 | R9 | **Lu** ; tranché (D7) |
 | R10 | **Lu**, vérifié : analogie déclarée, non obligatoire |
 
 ## 11. Points pour `architect` (contrats partagés)
 
-- **A1** — Catalogue : lien `ouverture_rente` (Q8 décidée) ; colonne `methodes` préfixée par la composante ; `regle_combinaison` en somme de produits ; composante `arrerages_echus` d'un poste en `engagement` avec une provision de rattachement différente de celle du poste (D1).
+- **A1** — Catalogue : lien `ouverture_rente` (Q8 décidée) ; colonne `methodes` préfixée par la composante ; `regle_combinaison` en somme de produits ; ~~composante `arrerages_echus` d'un poste en `engagement` avec une provision de rattachement différente de celle du poste (D1)~~ *révision 8* : *tranché par l'ADR 0014, point 22 (M1019) : poste distinct `arrerages_echus`, sans mécanisme nouveau du catalogue.*
 - **A2** — Fins déterministes hors des transitions ; types de flux `prime_periodique` et `frais` (Q10 décidée).
 - **A3** — Nature d'une loi de résiliation ou de rachat ; table de rentiers déclarée par génération ou par âge pour un même usage.
 - **A4** — Règle du `statut_resultat` d'une cellule aux dossiers de statuts différents. Proposition : « jugement d'expert » dès qu'une hypothèse par défaut ou de jugement entre dans le montant.
@@ -843,7 +845,7 @@ L'incohérence de version du dictionnaire relevée en révision 1 (§ 0 : `1.2` 
 
 ### D3 — ANC 142-4 et rentes temporaires (R3)
 
-- **Recommandé : (a), appliquer 142-4** (tables de rentiers en vigueur à chaque inventaire) à la rente de conjoint temporaire, par cohérence avec A132-18, qui range les rentes temporaires parmi les rentes viagères pour le tarif. La rente d'éducation handicapée (viagère) relève de 142-4 sans débat. Pour la rente d'éducation ordinaire, le point prudent des comptes sociaux (service certain, E2.15) rend la question sans objet.
+- **Recommandé : (a), appliquer 142-4** (tables de rentiers en vigueur à chaque inventaire) à la rente de conjoint temporaire, par cohérence avec A132-18, qui range les rentes temporaires parmi les rentes viagères pour le tarif. La rente d'éducation handicapée (viagère) relève de 142-4 sans débat. *Annotation du 3 décembre 2026 (`regulatory-approfondi`, C12) : lecture forte, non littérale : 142-4 vise les « contrats […] de rentes viagères » ; c'est une interprétation, non un texte exprès.* Pour la rente d'éducation ordinaire, le point prudent des comptes sociaux (service certain, E2.15) rend la question sans objet.
 - **Alternative** : (b), tables de 142-3 (époque du tarif, ou faculté de l'inventaire).
 - **Effet sur un total** : rente d'éducation ordinaire, nul. Rente de conjoint temporaire jusqu'à un âge de terme, faible : la mortalité avant l'âge de terme pèse peu dans sa valeur actuelle (raisonnement de structure, à vérifier par sensibilité). Rente viagère de conjoint : déjà sous 142-4, sans changement. Le sens de l'effet de (a) face à (b) est une hausse si les tables de rentiers en vigueur ont une mortalité plus faible que celles du tarif.
 
