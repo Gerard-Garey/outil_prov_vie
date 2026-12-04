@@ -435,6 +435,11 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     .interne_rente("`tranches$montant_annuel` : double fini attendu")
   }
   for (x in setdiff(names(tranches), admis_na)) if (anyNA(tranches[[x]])) .interne_rente("`tranches$", x, "` manquant")
+  # bénéficiaire né au plus à l'origine de survie (.rentes_calcul() arrête une naissance de
+  # conjoint imputée par D03a postérieure à la survenance, et toute naissance postérieure à l'arrêté)
+  if (any(tranches$date_naissance > tranches$origine_survie)) {
+    .interne_rente("`tranches$date_naissance` post\u00e9rieure \u00e0 `tranches$origine_survie`")
+  }
   if (!all(tranches$terme %in% .TERMES_RENTE) || !all(tranches$periodicite %in% names(MOIS_PERIODE_COTISATION))) {
     .interne_rente("`tranches` : terme ou p\u00e9riodicit\u00e9 hors liste")
   }
@@ -2273,8 +2278,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # les paramètres du flux, flux.csv) et lois de sortie de ces états (lois_garantie(), seule
   # dérivation, point 13)
   etats <- etats_payeurs(catalogue, garantie, "rente_periodique")
-  params_flux <- eclater_champ(catalogue$flux$parametres[catalogue$flux$code_garantie == garantie &
-                                                           catalogue$flux$type_flux == "rente_periodique"])
+  # un seul flux rente_periodique par garantie de rente (flux.csv) : ses paramètres configurent
+  # l'arrérage unique de la rente
+  params_flux <- catalogue$flux$parametres[catalogue$flux$code_garantie == garantie &
+                                             catalogue$flux$type_flux == "rente_periodique"]
+  if (length(params_flux) != 1L) {
+    stop("erreur interne de provie : .rentes_calcul() : ", length(params_flux), " flux rente_periodique pour ", garantie,
+         " (un seul attendu)", call. = FALSE)
+  }
+  params_flux <- eclater_champ(params_flux)
   fin_charge <- any(params_flux == .PARAMETRE_FIN_CHARGE)
   if (if (fin_charge) !setequal(etats, .ETATS_FIN_CHARGE) else length(etats) != 1L) {
     stop("erreur interne de provie : .rentes_calcul() : \u00e9tats payeurs de l'arr\u00e9rage inattendus (", garantie, ")",
@@ -2406,9 +2418,18 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       }
       if (length(n_as) != 1L || is.na(n_as)) { arret[i] <- "famille_non_determinee"; next }
       nai <- structure(ajouter_mois(as.numeric(n_as), 12L * decl$ecart_age_conjoint), class = "Date")
+      # naissance imputée postérieure (stricte) à la survenance du sinistre de la rente, ou
+      # survenance inconnue : naissance tenue pour inconnue, comme une date rejetée par D02a
+      sin_i <- u_sin[apparier_cles(r$id_dossier[i], u_id)]
+      surv <- vv("sinistres", "date_survenance")[apparier_cles(sin_i, vv("sinistres", "id_sinistre"))]
+      if (length(surv) != 1L || is.na(surv) || nai > surv) { arret[i] <- "famille_non_determinee"; next }
       codes_f[i] <- ajouter(codes_f[i], "D03a")
       if (!is.na(limite)) codes_e[i] <- ajouter(codes_e[i], "D03a")
     }
+    # naissance (enregistrée ou imputée) postérieure (stricte) à l'arrêté : bénéficiaire non
+    # déterminé à l'arrêté, rente arrêtée (les arrêts parametre_non_determine posés plus haut
+    # dans la boucle gardent la priorité, § B.10)
+    if (nai > a) { arret[i] <- "famille_non_determinee"; next }
     # sexe, lu si une loi d'un état payeur de la rente est déclarée par sexe (D03b)
     if (lit_sexe[i]) {
       sx <- vv("famille", "sexe")[f]

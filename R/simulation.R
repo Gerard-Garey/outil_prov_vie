@@ -1873,7 +1873,7 @@ print.jeu_simule <- function(x, ...) {
 .enfants_de <- function(lv, u, naissance, deces, instruction) {
   e <- lv$rentes$enfants
   et <- lv$rentes$etudes
-  k <- findInterval(u[1L], cumsum(e$nombre_probabilites)) 
+  k <- findInterval(u[1L], cumsum(e$nombre_probabilites))
   k <- min(k, .k_enfants(lv))
   res <- list()
   for (j in seq_len(k)) {

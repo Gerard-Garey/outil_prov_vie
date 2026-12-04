@@ -304,7 +304,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   res$taux <- .v_taux(catalogue, garanties, methodes)(x[["taux"]], "taux")
   res$frais <- .v_frais(catalogue, garanties, methodes)(x[["frais"]], "frais")
   res$revalorisation <- .v_revalorisation(garanties, methodes, catalogue)(x[["revalorisation"]], "revalorisation")
-  res$conventions <- .v_conventions(length(.garanties_rente_plan(methodes)) > 0L)(x[["conventions"]], "conventions")
+  res$conventions <- .v_conventions(length(intersect(.garanties_rente_plan(methodes), garanties)) > 0L)(x[["conventions"]], "conventions")
   res$postes <- postes
   res$donnees <- .v_donnees(dico, catalogue)(x[["donnees"]], "donnees")
   .v_rentes_hypotheses(res, catalogue, methodes)
