@@ -48,7 +48,9 @@
 #   - un recouvrement maîtrisé est admis au niveau du fichier : pour DESCRIPTION, le script ne
 #     vérifie pas que seule la version change ; pour NAMESPACE et README.md, il ne vérifie pas
 #     « ajouts seulement » ; pour la feuille de route, il ne vérifie pas que la branche n'écrit
-#     que sa fiche et son bloc M (point 12) ;
+#     que sa fiche et son bloc M (point 12) ; pour docs/handoff.md, il ne vérifie pas que la
+#     branche qui fusionne main reprend le fichier dans son propre handoff (point 6, annotation
+#     du 4 décembre 2026) ;
 #   - un point de contact est admis par son chemin : le script ne lit ni les lignes concernées
 #     ni la décision M citée (« branche qui écrit en premier ») ;
 #   - le script signale une sortie de couloir, il ne la tranche pas (point 9) ;
@@ -84,6 +86,7 @@ RECOUVREMENTS_MAITRISES=(
   "docs/latex/CONVENTIONS.md"           # point 17
   "NAMESPACE"                           # ajouts seulement
   "README.md"                           # ajouts seulement
+  "docs/handoff.md"                     # point 6, annotation du 4 décembre 2026 (M1101)
 )
 
 # Le couloir lu : motifs inclus, exclus (un par ligne) et points de contact (chemins, un par
@@ -475,10 +478,12 @@ temoins() {
   attendre "point de contact : chemin exact seulement" 1 "[ECHEC] tests/references.Rx" lancer_couloir "$fiche" br/a liste_temoin
   LISTE_TEMOIN=$'tests/reference'
   attendre "point de contact : un préfixe du chemin n'est pas le chemin" 1 "[ECHEC] tests/reference :" lancer_couloir "$fiche" br/a liste_temoin
-  LISTE_TEMOIN=$'DESCRIPTION\ndocs/adr/0013-x.md\nCONTEXT.md\nREADME.md\nNAMESPACE\ndocs/feuille-de-route.md\ndocs/latex/CONVENTIONS.md\ndocs/latex/doc_outil_prov_vie.tex'
-  attendre "recouvrements maîtrisés admis hors couloir" 0 "8 recouvrement(s)" lancer_couloir "$fiche" br/a liste_temoin
+  LISTE_TEMOIN=$'DESCRIPTION\ndocs/adr/0013-x.md\nCONTEXT.md\nREADME.md\nNAMESPACE\ndocs/feuille-de-route.md\ndocs/latex/CONVENTIONS.md\ndocs/latex/doc_outil_prov_vie.tex\ndocs/handoff.md'
+  attendre "recouvrements maîtrisés admis hors couloir" 0 "9 recouvrement(s)" lancer_couloir "$fiche" br/a liste_temoin
   LISTE_TEMOIN=$'docs/latex/autre.tex\ndocs/adr'
   attendre "recouvrement : liste fermée (autre fichier de docs/latex/ refusé)" 1 "[ECHEC] docs/latex/autre.tex" lancer_couloir "$fiche" br/a liste_temoin
+  LISTE_TEMOIN=$'docs/handoff-ancien.md'
+  attendre "recouvrement : docs/handoff.md exact (autre fichier de docs/ refusé)" 1 "[ECHEC] docs/handoff-ancien.md" lancer_couloir "$fiche" br/a liste_temoin
   LISTE_TEMOIN=$'R/engagement.R'
   attendre "branche sans bloc : [INFO], statut 0" 0 "[INFO] aucun bloc « couloir br/b »" lancer_couloir "$fiche" br/b liste_temoin
   LISTE_TEMOIN=$'R/hors.R'
