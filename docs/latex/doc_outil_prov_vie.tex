@@ -1009,7 +1009,7 @@ documentera avec eux.
 \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Levé, dans l'état du code, par}} \\
 \endhead
 \code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
-\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
+\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage (section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
 \code{liste\_invalide} & \code{ecrire\_valeurs()}, \code{ecrire\_liste()} et \code{lire\_liste()}~: valeur, liste ou texte que l'écriture canonique ou le format de liste n'admet pas (sections~\ref{sec:ecriture} et~\ref{sec:format-liste})\fsp; \code{controler\_types()}, \code{constater\_forme()} et \code{controler\_base()}~: base qui n'est pas une liste nommée de \code{data.frame} aux tables connues\fsp; \code{ecrire\_base()}~: valeur que le CSV ne relirait pas à l'identique\fsp; \code{construire\_fiche()}, \code{ecrire\_fiche()}, \code{lire\_fiche()} et les contrôles du rejeu~: objet ou liste qui n'a pas la forme d'une fiche de calcul. \\
 \code{fichier\_invalide} & \code{lire\_base()}, \code{ecrire\_base()}, \code{ecrire\_jeu()} et \code{lire\_jeu()}~: chemin qui n'est pas une chaîne unique, dossier introuvable, non vide ou impossible à créer, fichier inconnu du dictionnaire, fichier dont la lecture ne rendrait pas le texte exact (section~\ref{sec:lecture-base})\fsp; pour \code{lire\_jeu()}, disposition d'un jeu, liste d'empreintes, volumétrie ou tables de vérité non conformes (section~\ref{sec:lecture-jeu}). \\
 \code{table\_base\_absente} & \code{controler\_base()}~: table obligatoire absente. \\
@@ -1023,7 +1023,7 @@ documentera avec eux.
 \code{empreinte\_discordante} & \code{lire\_jeu()}~: fichier d'un jeu dont le MD5 diffère de celui de \code{empreintes.md5}, avec l'empreinte attendue et l'empreinte reçue\fsp; \code{resoudre\_tables()}~: table reçue dont l'empreinte diffère de celle du plan\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table de la base ou table importée dont l'empreinte diffère de celle de la fiche (section~\ref{sec:plan-fiche}). \\
 \code{version\_discordante} & \code{lire\_liste()}, et par elle \code{lire\_plan()} et \code{lire\_fiche()}~: en-tête d'une autre version du format de liste, avec la version attendue (\code{attendu}) et la version reçue (\code{recu})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu (module \code{plan})~: fiche d'une autre version que \code{VERSION\_FICHE} (section~\ref{sec:plan-fiche}). \\
 \code{lien\_non\_declare} & \code{valider\_plan()}~: lien du catalogue entre deux garanties du périmètre absent de la section \code{liens} du plan (sans objet tant que le catalogue ne porte que la garantie \code{deces}). \\
-\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue\fsp; \code{methodes\_poste()}~: préfixe (champ ou composante) ou méthode inconnus, méthode en double\fsp; \code{composantes\_catalogue()}~: composantes d'un poste combiné mal formées\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
+\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue, dont une colonne \code{axes} de \code{usages\_tables.csv} hors de sa grammaire\fsp; \code{methodes\_poste()}~: préfixe (champ ou composante) ou méthode inconnus, méthode en double\fsp; \code{composantes\_catalogue()}~: composantes d'un poste combiné mal formées\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
 \code{dictionnaire\_invalide} & \code{dictionnaire()}, et par elle toute fonction qui lit le dictionnaire~: dictionnaire embarqué incohérent (par exemple d'une autre version, d'une empreinte discordante ou d'une référence interne invalide). \\
 \code{format\_table\_inconnu} & \code{construire\_table()}, et par elle \code{lire\_table()}~: contenu qui ne respecte pas son format\fsp; \code{lire\_table()}~: format hors de \code{formats\_tables()}, colonnes autres que celles du format (section~\ref{sec:tables-indicateurs}). \\
 \code{jeu\_invalide} & \code{simuler\_base()}~: argument qui ne définit pas un jeu simulé (loi vraie, graines, date d'extraction, nom, description, date de visa, déclarations) ou contraire aux contrôles d'entrée (section~\ref{sec:simulation-tirage})\fsp; \code{ecrire\_jeu()}~: objet qui n'a pas la forme d'un jeu simulé ou que \code{lire\_jeu()} ne relirait pas identique. \\
@@ -4811,7 +4811,7 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \code{convertir\_lx\_qx\_generation()} & \code{generation}, \code{age}, \code{lx} & Convertit le format \code{lx\_generation} en appelant \code{convertir\_lx\_qx()} génération par génération\fsp; rend les axes \code{age} puis \code{generation}, le pas annuel et une matrice âge $\times$ génération, dont une cellule \code{NA} est hors domaine. \\
 \code{convertir\_pourcent()} & \code{mois}, \code{taux\_pourcent} & Convertit le format \code{serie\_tme\_mensuelle}~: valeur divisée par 100, au pas mensuel. \\
 \code{probabilite()} & \code{table}, \code{...}, \code{hors\_axes} & Seul accès aux valeurs d'une \code{table\_provie}, vectorisé sur les axes\fsp; hors des axes, applique la déclaration \code{hors\_axes} (\code{refus}~: \code{NA}\fsp; \code{derniere\_valeur}~: valeur de la cellule ramenée dans les bornes), sans défaut, et rend les indices des points hors des axes en attribut\fsp; à plusieurs axes, un point dont la cellule ramenée est \code{NA} est hors domaine~: \code{NA} sous toute déclaration, sans erreur, indices en attribut \code{hors\_domaine}. \\
-\code{resoudre\_tables()} & \code{plan\_tables}, \code{tables\_recues}, \code{usages\_exiges} & Résout la table de chaque usage exigé et rend ces tables avec les lignes des paramètres retenus des tables\fsp; refus \code{table\_absente}, \code{liste\_invalide}, \code{empreinte\_discordante} ou \code{plan\_invalide}. \\
+\code{resoudre\_tables()} & \code{plan\_tables}, \code{tables\_recues}, \code{usages\_exiges} & Résout la table de chaque usage exigé (\code{usages\_exiges}~: usage, garantie, nature et formes d'axes admises) et rend ces tables avec les lignes des paramètres retenus des tables\fsp; refus \code{table\_absente}, \code{liste\_invalide}, \code{empreinte\_discordante} ou \code{plan\_invalide} (statut, nature, ou axes hors des formes admises). \\
 \code{minimum\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage} & Minimum de l'article R132-3-1 pour des années civiles~: le moins élevé de la moyenne des douze derniers mois, lus comme les derniers disponibles, au 1er~novembre de l'année précédente et du dernier mois disponible\fsp; sans plancher\fsp; \code{NA} si un mois manque. \\
 \code{plafond\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{duree\_au\_plus\_\allowbreak 8\_ans}, \code{decalage} & Taux de référence de l'article A132-1 à des dates (75~\% du TME semestriel en prime unique sur huit ans au plus, sinon le minimum de 3,5~\% et de 60~\% de ce taux), bornes de l'échelle de l'article A132-1-1 (hors de la branche à 75~\%, sur 60~\% du TME non plafonné, puis plafonnées à 3,5~\%) et drapeau \code{reference\_plafonnee\_3\_5}. \\
 \code{indicateur\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{R132\_3\_1} par année~: minimum de \code{minimum\_r132\_3\_1()}, taux retenu, et \code{depassement} vrai si le taux retenu est inférieur au minimum de plus de $10^{-12}$ (faux à l'égalité, manquant si le minimum l'est). \\
@@ -4936,7 +4936,23 @@ et refuse une table absente (\code{table\_absente}), une empreinte
 différente de celle du plan (\code{empreinte\_discordante}), un statut ou
 une nature qui ne sont pas ceux du plan ou de l'usage
 (\code{plan\_invalide})\fsp; elle produit les lignes des tables retenues
-de la fiche de calcul.
+de la fiche de calcul. Elle porte aussi le contrôle d'admission par les
+axes, seul lieu où la table rencontre l'usage, avant tout calcul (ADR~0014,
+point~15, annotation du 4~décembre~2026\fsp; spécification de la
+branche B4, §~B.25\fsp; M1103, issue~294)~: l'appelant lui transmet, pour
+chaque usage, ses formes d'axes admises (colonne \code{axes} de
+\code{usages\_tables.csv}, section~\ref{sec:garanties-catalogue}\fsp; pour
+l'usage commun \code{serie\_tme}, la forme \code{AXES\_SERIE\_TME}, seul
+axe du seul format de nature \code{taux}), le module \code{tables} ne
+lisant pas le catalogue. Une table est admise si l'ensemble de ses axes
+égale celui de l'une des formes, sans égard à leur ordre\fsp; une loi
+déclarée par sexe est contrôlée table par table, sous
+«~\code{<usage>/F}~» et «~\code{<usage>/M}~». Sinon, le refus
+\code{plan\_invalide} nomme l'usage, l'identifiant de la table, ses axes
+et les formes admises, au lieu de l'erreur R que levait auparavant la
+lecture d'une table aux axes inattendus. Le contrôle filtre ce qui entre
+et ne pilote aucune lecture~: le calcul lit ensuite les axes de la table,
+non ceux du catalogue.
 
 \textbf{Indicateurs réglementaires.} Les indicateurs sont des
 signalements~: ils n'arrêtent aucun poste et ne modifient aucun montant.
@@ -5161,10 +5177,10 @@ joints par «~;~» (\code{etats\_payeurs()}), et la colonne logique
 \code{lois\_garantie()} est la seule dérivation flux $\to$ états payeurs
 $\to$ transitions $\to$ usages. Pour la rente de conjoint~: état payeur
 \code{conjoint\_survivant}, transitions vers \code{conjoint\_decede}
-(usage \code{mortalite\_conjoint\_cs}, nature \code{mortalite}, axe
-informatif \code{generation}, absence non admise) et vers
+(usage \code{mortalite\_conjoint\_cs}, nature \code{mortalite}, formes
+d'axes admises \code{age|age;generation}, absence non admise) et vers
 \code{conjoint\_remarie} (usage \code{remariage}, nature
-\code{incidence}, absence admise), flux d'arrérage
+\code{incidence}, forme admise \code{age}, absence admise), flux d'arrérage
 (\code{rente\_periodique}, paramètres \code{taux\_rente} et
 \code{age\_terme}) et de frais. Pour la rente d'éducation (issue~282)~:
 trois états payeurs, \code{enfant\_a\_charge}, \code{enfant\_etudes} et
@@ -5172,13 +5188,41 @@ trois états payeurs, \code{enfant\_a\_charge}, \code{enfant\_etudes} et
 ses deux flux, et deux états absorbants, \code{enfant\_fin\_charge} et
 \code{enfant\_decede}~; une transition, de \code{enfant\_handicape} vers
 \code{enfant\_decede} (usage \code{mortalite\_handicape}, nature
-\code{mortalite}, absence non admise\fsp; cadre réglementaire,
+\code{mortalite}, formes admises \code{age|age;generation}, absence non admise\fsp; cadre réglementaire,
 section~\ref{sec:engagement-rentes}), les états à charge et en études
 n'ayant aucune loi en comptes sociaux~; flux d'arrérage de paramètres
 \code{taux\_rente}, \code{age\_limite} et \code{age\_limite\_etudes}.
 Les deux postes d'une garantie de rente ont les mêmes lignes de
 \code{lectures.csv}, dont \code{extraction.debut\_historique}, qui borne
 le premier mois non payé.
+
+\textbf{Formes d'axes admises} (ADR~0014, point~15, annotation du
+4~décembre~2026\fsp; spécification de la branche B4, §~B.25\fsp; M1103,
+M1109, M1111\fsp; issue~294). La colonne \code{axes} de
+\code{usages\_tables.csv} est normative à l'admission, et à l'admission
+seulement~: elle porte une ou plusieurs formes admises par usage, séparées
+par «~\code{|}~», les axes d'une forme étant séparés par «~\code{;}~».
+Chaque axe appartient à la liste fermée des axes de table du module
+(\code{.AXES\_TABLE}, interne~: \code{age}, \code{anciennete},
+\code{generation}, \code{date}, \code{maturite}), sans doublon et dans
+l'ordre de cette liste~; il y a au moins une forme, et les formes sont
+distinctes. Cette grammaire est contrôlée à la lecture du catalogue
+(\code{catalogue\_invalide}, colonne \code{axes}, le message nommant
+l'usage et la première règle enfreinte)~; l'admission d'une table, elle,
+est contrôlée par \code{resoudre\_tables()}
+(section~\ref{sec:tables-indicateurs}). Valeurs~: \code{age} pour
+\code{mortalite\_tarif} (la provision mathématique de la temporaire décès
+ne lit pas la génération)~; \code{age|age;generation} pour
+\code{mortalite\_conjoint\_cs} et \code{mortalite\_handicape}, le noyau
+des rentes lisant une table par âge ou par âge et génération
+(section~\ref{sec:engagement-rentes})~; \code{age} pour
+\code{remariage}, jugement d'expert~: forme lisible par le noyau, l'usage
+restant inaccessible tant que le remariage ne peut être que déclaré absent
+(M1024), la forme \code{age;anciennete} devant entrer avec son lecteur.
+Un même usage admet ainsi une table par âge ou par âge et génération sans
+branche propre à l'usage, puisque le calcul lit les axes de la table et non
+ceux du catalogue. La colonne \code{axes} de \code{transitions.csv} reste
+descriptive~: aucun code ne la contrôle contre une table.
 
 \textbf{Unité de calcul.} La colonne \code{unite} de \code{postes.csv},
 placée après \code{famille}, déclare le type des unités de calcul que le
@@ -7028,6 +7072,9 @@ déclare \code{vap\_rente}, en comptes sociaux, sont exigés~:
   <entrée>)}, \emph{ou} l'absence déclarée \code{"aucun"} si
   \code{usages\_tables.csv} l'admet pour l'usage (colonne
   \code{absence\_admise}\fsp; sinon \code{plan\_invalide}\fsp; M1021)\fsp;
+  chaque table reçue doit avoir des axes qui forment l'une des formes
+  admises de l'usage (colonne \code{axes}, section~\ref{sec:garanties-catalogue}\fsp;
+  sinon \code{plan\_invalide}, levé par \code{resoudre\_tables()})\fsp;
   pour la rente de conjoint, \code{mortalite\_conjoint\_cs} (sans absence
   admise) et \code{remariage}, qui ne peut être que déclaré absent en B4,
   aucun format de table de nature \code{incidence} n'existant (M1024,
