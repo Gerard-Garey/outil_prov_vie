@@ -209,3 +209,13 @@ Décision du mainteneur du 4 décembre 2026, en session (Q-179 de la feuille de 
 ## Annotation du 4 décembre 2026 (suite) — `RECOUVREMENTS_MAITRISES` alignée par #305 (point 6)
 
 Suivi de l'annotation précédente, sans changement de décision. La constante `RECOUVREMENTS_MAITRISES` de `tests/controles/couloir.sh` porte `docs/handoff.md` depuis le correctif rapide **#305** : commits `0abc56c` et `bb8ddb8` (`tests:`), PR #306, commit de fusion **`acd2a2f`** sur `main`, le 4 décembre 2026 ; #305 fermée `completed` le même jour. La phrase « n'est pas encore alignée » de l'annotation précédente se lit donc au passé, et la sortie de couloir qu'elle annonçait pour le premier handoff d'une branche parallèle n'a plus lieu. Seul le chemin exact `docs/handoff.md` est admis (témoins de `couloir.sh --temoins`, rapportés par le handoff de `acd2a2f`). **Effet sur les résultats** : aucun.
+
+## Annotation du 5 décembre 2026 — portée du handoff lue par l'ADR 0015 (points 6 et 11 ; M1113)
+
+Décision du mainteneur du 5 décembre 2026, en session (**M1113**) : le handoff de tous ses dépôts est aligné sur le dépôt modèle `Gerard-Garey/Modele_vibe_code` ; la règle est désormais l'**ADR 0015**, qui remplace pour le handoff la règle de M1097, M1101 et M1102. Le texte de la décision ci-dessus et l'annotation du 4 décembre 2026 restent tels quels ; ils se lisent avec les précisions suivantes.
+
+- **Point 6** : inchangé. `docs/handoff.md` reste un recouvrement maîtrisé ; la branche qui fusionne `main` reprend le fichier dans son propre handoff (ADR 0015, point 15). Cette fusion étant un commit postérieur au handoff, elle oblige à le réécrire avant la sortie du brouillon (ADR 0015, point 5).
+- **Point 11** : inchangé (l'exception « sauf pour le handoff » reste sans objet).
+- **Portée du handoff** (puce M1102 de l'annotation du 4 décembre 2026) : elle se lit désormais par l'ADR 0015. Le handoff vaut pour la **branche de travail** et pour la **branche documentaire** (point d'étape compris), traitée comme une branche de travail : handoff d'office en fin de branche, en dernier commit, contrôlé par `.claude/outils/controle_handoff.sh` avant la sortie du brouillon (ADR 0015, points 4 à 7 et 14). **Plus aucun handoff sur une branche de correctif rapide**, ni d'office ni sur demande : le corps de la PR du correctif en tient lieu (ADR 0015, point 8). La mention « ou celle du correctif rapide », qui venait de M1097 (`CLAUDE.md`, `c2b10e5`) et que l'annotation du 4 décembre 2026 ne reprenait pas, est donc caduque.
+
+**Effet sur les résultats** : aucun (organisation du travail ; références inchangées ; liste `RECOUVREMENTS_MAITRISES` de `tests/controles/couloir.sh` inchangée). Décision M1113 ; ADR 0015.

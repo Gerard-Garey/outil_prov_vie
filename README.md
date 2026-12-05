@@ -21,7 +21,9 @@ Issu du dépôt modèle `Gerard-Garey/Modele_vibe_code` (organisation Claude Cod
 | `docs/latex/charte_graphique.tex` | Charte graphique des documents LaTeX (pdfLaTeX), reprise de `docu_actu` (ADR 0003 annoté) ; la documentation de fond sera `docs/latex/doc_outil_prov_vie.tex` |
 | `.claude/agents/` | Sept sous-agents : `architect` (pilotage), `actuary` et `regulatory` (fond), `coder`, `docwriter` (réalisation), `audit`, `app-review` (vérification) ; variantes `-approfondi` générées par `.claude/outils/fiches_jumelles.sh` |
 | `docs/agents/routage.md` | Politique de routage du modèle et de l'effort (ADR 0001, ADR 0002) |
+| `docs/agents/handoff.md`, `docs/handoff.md` | Handoff : étapes et trame (ADR 0015) ; handoff de la branche de travail, réécrit en entier à chaque passation |
 | `.claude/workflows/circuit-technique.js` | Circuit `coder` → batteries → `audit` léger, une reprise au plus, sans commit ni push |
+| `.claude/outils/controle_handoff.sh` | Contrôle du handoff à jour avant la sortie du brouillon : le dernier commit de la branche ne modifie que `docs/handoff.md` |
 | `.claude/hooks/`, `.claude/settings.json`, `.claude/outils/` | Hooks (plugins, journal des sous-agents), permissions, bilan du journal |
 | `.github/` | Modèles d'issue et de PR, CI (« Contrôles du dépôt »), Dependabot, ruleset de `main`, script des libellés |
 | `LICENSE` | PolyForm Noncommercial 1.0.0 (préambule bilingue ; les tables et données publiques embarquées gardent leur propre licence, dite dans leur fichier de provenance) |
@@ -48,6 +50,7 @@ bash .github/creer_labels.sh Gerard-Garey/outil_prov_vie   # libellés d'issues 
 - **Ceux qui écrivent ne vérifient pas, ceux qui vérifient n'écrivent pas** ; un agent n'entre dans le circuit que si la modification touche son domaine.
 - **Toute affirmation sur le code s'adosse à une mesure** exécutée ; tout changement de résultat a son tableau avant / après et son visa (mainteneur pour une provision totale ou un verdict, `actuary` sinon).
 - **Audit léger en cours, revue finale complète avant la sortie du brouillon** ; documentation écrite une seule fois, en fin de branche.
+- **Handoff en fichier** : la passation entre sessions est `docs/handoff.md`, rédigé sur demande du mainteneur et d'office en fin de branche de travail ; la PR ne sort du brouillon qu'avec le handoff en dernier commit (ADR 0015).
 - **Les issues ne sont créées qu'avec l'accord du mainteneur** ; les workflows ne commitent, ne poussent et ne créent rien.
 - **Avant d'implémenter un poste**, `actuary-approfondi` établit le recensement des méthodes possibles, visé par le mainteneur ; les hypothèses sont toujours déclarées dans le plan, sans valeur par défaut ; rien n'est corrigé en silence dans les données.
 
