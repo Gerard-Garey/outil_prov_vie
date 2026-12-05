@@ -364,21 +364,25 @@ probabilite <- function(table, ..., hors_axes) {
 # Résout les tables des usages exigés (spécification de B2, § 3.4). `plan_tables` : section
 # `tables` du plan validé (usage -> identifiant, empreinte, statut, hors_axes...) ;
 # `tables_recues` : argument `tables` de calculer_provisions(), liste nommée par identifiant ;
-# `usages_exiges` : data.frame (usage, garantie, nature) des usages lus par le périmètre,
-# construit par l'appelant depuis le catalogue (usage commun serie_tme compris, nature taux),
-# `tables` ne lisant pas le catalogue (graphe du point 1). Pour chaque usage, dans l'ordre
-# trié (radix), refus : table_absente (usage sans entrée du plan, ou identifiant sans table
-# reçue) ; liste_invalide (objet reçu qui n'est pas une table_provie) ;
-# empreinte_discordante (empreinte du plan différente de origine$empreinte) ; plan_invalide
-# (statut déclaré différent de celui de la table, ou nature de la table différente de celle
-# de l'usage). Rend list(tables : liste nommée usage -> table_provie, triée ; parametres :
-# data.frame des lignes de fiche$parametres_retenus$tables, une par ligne d'usages_exiges,
-# triées par usage puis garantie).
+# `usages_exiges` : data.frame (usage, garantie, nature, axes) des usages lus par le périmètre,
+# construit par l'appelant depuis le catalogue (usage commun serie_tme compris, nature taux,
+# axes date ; `axes` : formes admises de l'usage, colonne `axes` de usages_tables.csv), `tables`
+# ne lisant pas le catalogue (graphe du point 1). Pour chaque usage, dans l'ordre trié (radix),
+# refus : table_absente (usage sans entrée du plan, ou identifiant sans table reçue) ;
+# liste_invalide (objet reçu qui n'est pas une table_provie) ; empreinte_discordante (empreinte
+# du plan différente de origine$empreinte) ; plan_invalide (statut déclaré différent de celui de
+# la table, nature de la table différente de celle de l'usage, ou axes de la table dont
+# l'ensemble n'égale aucune forme admise de l'usage : contrôle unique d'admission, ADR 0014,
+# point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25 ; une table par sexe est
+# résolue sous « <usage>/F » et « <usage>/M », chacune contrôlée). Rend list(tables : liste
+# nommée usage -> table_provie, triée ; parametres : data.frame des lignes de
+# fiche$parametres_retenus$tables, une par ligne d'usages_exiges, triées par usage puis
+# garantie).
 resoudre_tables <- function(plan_tables, tables_recues, usages_exiges) {
-  if (!is.data.frame(usages_exiges) || !identical(names(usages_exiges), c("usage", "garantie", "nature")) ||
+  if (!is.data.frame(usages_exiges) || !identical(names(usages_exiges), c("usage", "garantie", "nature", "axes")) ||
       !all(vapply(usages_exiges, is.character, NA)) || anyNA(usages_exiges)) {
-    stop("resoudre_tables() : `usages_exiges` doit \u00eatre un data.frame (usage, garantie, nature) de texte renseign\u00e9",
-         call. = FALSE)
+    stop(paste0("resoudre_tables() : `usages_exiges` doit \u00eatre un data.frame (usage, garantie, nature, axes) de texte ",
+                "renseign\u00e9"), call. = FALSE)
   }
   if (!is.list(plan_tables) || (length(plan_tables) > 0L && is.null(names(plan_tables)))) {
     stop("resoudre_tables() : `plan_tables` doit \u00eatre une liste nomm\u00e9e", call. = FALSE)
@@ -423,6 +427,18 @@ resoudre_tables <- function(plan_tables, tables_recues, usages_exiges) {
                      paste(natures, collapse = ", ")), "plan_invalide", module = "tables", usage = u,
               attendu = paste0("tables$", u, "$identifiant"), recu = id)
     }
+    # admission par les axes : l'ensemble des axes de la table égale l'une des formes admises de
+    # l'usage (formes séparées par « | », axes par « ; ») ; le calcul lit ensuite les axes de la
+    # table, non ceux du catalogue
+    axes_t <- names(t$axes)
+    for (formes_u in unique(usages_exiges$axes[usages_exiges$usage == u])) {
+      formes <- strsplit(strsplit(formes_u, "|", fixed = TRUE)[[1L]], ";", fixed = TRUE)
+      if (!any(vapply(formes, setequal, NA, axes_t))) {
+        refuser(paste0("plan : tables$", u, " : la table ", id, " a pour axes ", paste(axes_t, collapse = ", "),
+                       " ; formes admises pour l'usage : ", paste(vapply(formes, paste, "", collapse = ", "), collapse = " | ")),
+                "plan_invalide", module = "tables", usage = u, attendu = paste0("tables$", u, "$identifiant"), recu = id)
+      }
+    }
     resolues[[u]] <- t
   }
   t_ligne <- resolues[usages_exiges$usage]
@@ -442,10 +458,15 @@ resoudre_tables <- function(plan_tables, tables_recues, usages_exiges) {
 
 # --- Indicateurs réglementaires -----------------------------------------------------
 
+# Axe de la série TME (format serie_tme_mensuelle, seul format de nature taux) : lu par les
+# indicateurs (.controler_serie()) et par l'orchestration (.usages_exiges(), forme admise de
+# l'usage serie_tme) ; constante unique des deux lectures (#294).
+AXES_SERIE_TME <- "date"
+
 # Contrôles communs des fonctions d'indicateur (erreurs de programmation : les entrées
 # viennent du plan validé et de la base contrôlée).
 .controler_serie <- function(serie, fonction) {
-  if (!inherits(serie, "table_provie") || !identical(serie$nature, "taux") || !identical(names(serie$axes), "date") ||
+  if (!inherits(serie, "table_provie") || !identical(serie$nature, "taux") || !identical(names(serie$axes), AXES_SERIE_TME) ||
       !identical(serie$pas, "mois")) {
     stop(paste0(fonction, "() : `serie` doit \u00eatre une table_provie de nature taux, axe date, pas mensuel"),
          call. = FALSE)

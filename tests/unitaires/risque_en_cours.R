@@ -983,3 +983,84 @@ verifier_egal("#175 tables de population : .TABLES_POPULATION_P3 = tables de P3 
                           function(q) all(ns$.TABLES_POPULATION_ENGAGEMENT %in% lec_175$table[lec_175$poste == q]), NA)),
               list(sort(setdiff(unique(lec_175$table[lec_175$poste == P3]), "extraction"), method = "radix"),
                    c(sinistres_declares_non_regles = TRUE, capitaux_non_reclames = TRUE)))
+
+section("risque_en_cours : P3, survie conditionnelle à l'arrêté quand la survie à l'arrêté est nulle (#288 ; M1067 ; consultation 0b d'actuary-approfondi)")
+# Statut des valeurs : résultat exact quand L(o) > 0 ; quand L(o) = 0 (beta, alpha sous
+# force_constante), prolongement continu, limite quand q -> 1- (convention de M1067).
+# Échéancier d'un contrat individuel, appel direct de .echeancier_contrat() : effet 2023-01-01,
+# arrêté = origine 2025-06-30, fin 2028-01-01, pas annuel, prime mensuelle, frais 10,
+# exact_exact, fin_journée. Cas alpha : q = 1 dans l'année de l'arrêté (3e année) ; cas beta :
+# q = 1 sur une année passée (2e année). Avant (2674aa7) : la division par s0 donnait 0 / 0 :
+# alpha sous force_constante et beta sous les deux répartitions levaient « dates, flux,
+# probabilités ou types de flux invalides » à la valeur actuelle probable (échéancier à
+# probabilités NaN) ; alpha sous uniforme rendait déjà la valeur ci-dessous. Valeurs en dur
+# (formes fermées recalculées en R de base ci-dessous), tolérance 1e-12.
+e288 <- D("2023-01-01")
+o288 <- D("2025-06-30")
+fin288 <- D("2028-01-01")
+q288 <- list(alpha = c(0.01, 0.02, 1, 0.04, 0.05), beta = c(0.2, 1, 0.03, 0.04, 0.05),
+             ordinaire = c(0.01, 0.02, 0.03, 0.04, 0.05))
+ech288 <- function(q, repartition, paiement) {
+  cv <- list(age = "revolu", instant_date = "fin_journee", repartition_annee = repartition, decompte_jours = "exact_exact")
+  ns$.echeancier_contrat("CT", e288, o288, fin288, q, 1, 120, 12L, 10, list(pas = "an", paiement_capital = paiement), cv)
+}
+# probabilités de décès par pas et survie aux deux échéances annuelles (lignes de frais)
+lire288 <- function(r) {
+  cap <- r[r$type_flux == "capital_unique", ]
+  list(deces = cap$probabilite, survie = r$probabilite[r$type_flux == "frais"], date_capital = format(cap$date))
+}
+so288 <- 180 / 365
+s1288 <- c(uniforme = 0.97 / (1 - 0.03 * so288), force_constante = 0.97^(1 - so288))
+valeurs288 <- list(
+  alpha = list(deces = c(1, 0, 0), survie = c(0, 0)),
+  beta = list(uniforme = list(deces = c(0.0154338153504, 0.0393826473860, 0.0472591768632),
+                              survie = c(0.9845661846496, 0.9451835372636)),
+              force_constante = list(deces = c(0.0153196698978, 0.0393872132041, 0.0472646558449),
+                                     survie = c(0.9846803301022, 0.9452931168982))))
+dates288 <- list(fin_pas = c("2026-01-01", "2027-01-01", "2028-01-01"),
+                 milieu_pas = c("2025-09-30", "2026-07-02", "2027-07-02"))
+for (rep288 in c("uniforme", "force_constante")) for (pc288 in c("fin_pas", "milieu_pas")) {
+  for (cas288 in c("alpha", "beta")) {
+    v <- if (cas288 == "alpha") valeurs288$alpha else valeurs288$beta[[rep288]]
+    r <- lire288(ech288(q288[[cas288]], rep288, pc288))
+    verifier_egal(sprintf("#288 P3 (%s, %s, %s) : probabilités de décès par pas, survie aux échéances 2026-01-01 et 2027-01-01 et dates du capital, valeurs en dur (avant : NaN puis erreur%s)",
+                          rep288, pc288, cas288, if (cas288 == "alpha" && rep288 == "uniforme") " ; sauf alpha uniforme, même valeur" else ""),
+                  r, c(v, list(date_capital = dates288[[pc288]])), 1e-12)
+    if (cas288 == "beta") {
+      # formes fermées : S1 = survie à l'échéance 2026-01-01, puis x 0,96 et x 0,95
+      s <- s1288[[rep288]] * c(1, 0.96)
+      verifier_egal(sprintf("#288 P3 (%s, %s, beta) : formes fermées recalculées (S1 = %s, x 0,96, x 0,95)", rep288, pc288,
+                            if (rep288 == "uniforme") "0,97 / (1 - 0,03 s_o)" else "0,97^(1 - s_o)"),
+                    list(r$survie, r$deces), list(s, c(1 - s[1L], s[1L] * 0.04, s[2L] * 0.05)), 1e-12)
+    }
+  }
+}
+# témoin métamorphique : beta (q = 1 sur une année passée) rend la sortie de q ordinaire, la 2e
+# année étant sans effet sur la survie conditionnelle à l'arrêté
+for (rep288 in c("uniforme", "force_constante")) for (pc288 in c("fin_pas", "milieu_pas")) {
+  q_b <- q288$beta
+  q_b[2L] <- 0.02
+  q_b[1L] <- 0.01
+  verifier_egal(sprintf("#288 P3 (%s, %s) : témoin métamorphique, beta (q = 0,2 ; 1 ; 0,03...) rend l'échéancier de q = (0,01 ; 0,02 ; 0,03...)", rep288, pc288),
+                ech288(q288$beta, rep288, pc288), ech288(q_b, rep288, pc288), 1e-12)
+}
+# égalité à l'identique, hors des cas qui levaient une erreur : formule d'avant (survies de
+# survie_effet() divisées par la survie à l'arrêté), alpha sous uniforme et q ordinaires
+avant288 <- function(q, repartition, paiement) {
+  cv <- list(age = "revolu", instant_date = "fin_journee", repartition_annee = repartition, decompte_jours = "exact_exact")
+  r <- ech288(q, repartition, paiement)
+  s0 <- ns$.survie_p3(e288, o288, q, cv)
+  bornes <- c(o288, D(c("2026-01-01", "2027-01-01", "2028-01-01")))
+  sb <- ns$.survie_p3(e288, bornes, q, cv) / s0
+  r$probabilite[r$type_flux == "capital_unique"] <- sb[-length(sb)] - sb[-1L]
+  for (t in c("prime_periodique", "frais")) {
+    k <- r$type_flux == t
+    r$probabilite[k] <- ns$.survie_p3(e288, r$date[k], q, cv) / s0
+  }
+  r
+}
+for (pc288 in c("fin_pas", "milieu_pas")) {
+  verifier_egal(sprintf("#288 P3 (%s) : alpha sous uniforme et q ordinaires sous les deux répartitions identiques (identical) à la formule d'avant, survie divisée par s0 (mêmes opérations)", pc288),
+                list(ech288(q288$alpha, "uniforme", pc288), ech288(q288$ordinaire, "uniforme", pc288), ech288(q288$ordinaire, "force_constante", pc288)),
+                list(avant288(q288$alpha, "uniforme", pc288), avant288(q288$ordinaire, "uniforme", pc288), avant288(q288$ordinaire, "force_constante", pc288)))
+}

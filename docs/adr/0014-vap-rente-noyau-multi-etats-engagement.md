@@ -249,3 +249,18 @@ Issues : #281, #282 (forme) ; #279, #280, #107 (préalables) ; #100, #116, #266,
 - **Suite** : critère à porter au plan de la branche qui prendra #283 (et, sur accord du mainteneur, en commentaire de #283) ; contrat partagé touché à ce moment : format du plan et de la fiche (ADR 0007).
 
 **Effet sur les résultats** : aucun (annotation). Issues : #283 ; PR #278. Décisions : M1024, M1042, M1043.
+
+## Annotation du 4 décembre 2026 (branche `claude/reliquats-rentes`, B4r, rang 0) — point 15 : colonne `axes` de `usages_tables.csv` normative à l'admission seulement ; décisions M1103, M1109 et M1111
+
+*Rédigée par `architect` (fiche de base) le 4 décembre 2026, branche `claude/reliquats-rentes` (B4r, PR brouillon #307, tête **`0111b8d`**), au rang 0 du plan de branche (feuille de route, § 1.29). Sources : spécification de B4 `1.2.0`, § B.25 (formes admises de la colonne `axes`, texte d'`actuary-approfondi`, consultation 0b) ; décisions M1103 (Q-180 (a)), M1109 et M1111 (visa 0d). Le texte ci-dessus n'est pas réécrit. La matérialisation est due au rang 1 (#294).*
+
+- **Ce qui change au point 15.** La colonne `axes` de `inst/extdata/garanties/usages_tables.csv` devient **normative à l'admission, et à l'admission seulement** (M1103). Elle porte une ou plusieurs **formes admises** par usage :
+  - grammaire : formes séparées par `|`, axes d'une forme séparés par `;` ; chaque axe dans `.AXES_TABLE`, sans doublon, dans l'ordre de `.AXES_TABLE` ; au moins une forme ; formes distinctes ; grammaire contrôlée à la lecture du catalogue ;
+  - admission : une table est admise pour un usage si l'ensemble de ses axes (`names(table$axes)`) égale celui de l'une des formes ; pour une loi déclarée par sexe (`list(F, M)`), chaque table est contrôlée ;
+  - **contrôle unique dans `resoudre_tables()`** (`R/tables.R`), seul lieu où la table rencontre l'usage, avant tout calcul ; une table non admise y est refusée par **`plan_invalide`**, dont le message nomme l'usage, l'identifiant de la table, ses axes et les formes admises (au lieu de l'erreur R brute mesurée dans le corps de #294) ;
+  - valeurs (M1109, § B.25) : `mortalite_tarif` `age` ; `mortalite_conjoint_cs` `age|age;generation` ; `remariage` `age` (*jugement d'expert*, amende M1080 ; usage inaccessible tant que M1024 tient ; B5 ajoutera `age;anciennete` avec son lecteur) ; `mortalite_handicape` `age|age;generation`.
+- **Ce qui ne change pas.** Le noyau **continue de lire les axes de la table** (`names(table$axes)`, `switch()` du point 15) : la colonne filtre ce qui entre, elle ne pilote aucune lecture. L'option écartée « Lire la colonne `axes` du catalogue plutôt que les axes de la table » (« Options écartées ») **n'est pas rouverte** : un même usage admet encore une table par âge ou par âge et génération, sans branche propre à l'usage. Aucun point de décision n'est remplacé ; le point 15 s'annote, il ne se remplace pas (M1103).
+- **Colonne `axes` de `transitions.csv`** : elle **reste descriptive** (M1111) ; aucun code ne la contrôle contre une table.
+- **Point 13** : la dérivation flux → états payeurs → transitions → usages est inchangée ; le contrôle d'admission porte sur l'usage dérivé, non sur la garantie.
+
+**Effet sur les résultats** : aucun (annotation). Au rang 1, les plans des treize couples doivent rester acceptés à l'identique (`identical()`), seul un plan aux axes non admis passe d'une erreur R brute au refus nommé (plan de branche, P1 et P3.3). Contrat partagé touché : catalogue des garanties (ADR 0005). Issues : #294 ; PR #307. Décisions : M1024, M1080, M1103, M1109, M1111.

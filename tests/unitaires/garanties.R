@@ -364,10 +364,42 @@ verifier_egal("ADR 0014, point 12 : état payeur à plusieurs états joints par 
                                                          "rente_conjoint,frais,frais,conjoint_survivant;,"), d)),
                    motif_de(lire_catalogue(copie_alteree("flux.csv", "rente_conjoint,frais,frais,conjoint_survivant,",
                                                          "rente_conjoint,frais,frais,conjoint_survivant;conjoint_survivant,"), d)),
-                   motif_de(lire_catalogue(copie_alteree("usages_tables.csv", "incidence,age;anciennete,TRUE", "incidence,age;anciennete,oui"), d))),
+                   motif_de(lire_catalogue(copie_alteree("usages_tables.csv", "incidence,age,TRUE", "incidence,age,oui"), d))),
               list(c("conjoint_survivant", "conjoint_remarie"), "catalogue_invalide", "catalogue_invalide", "catalogue_invalide",
                    "catalogue_invalide"))
 k_mult <- lire_catalogue(copie_alteree("transitions.csv", "conjoint_survivant,conjoint_remarie,remariage,",
                                        "conjoint_survivant,conjoint_remarie,mortalite_conjoint_cs,"), d)
 verifier_egal("ADR 0014, point 19, précision 2 : un usage porté par deux transitions depuis le même état est une loi à plusieurs causes (structure du catalogue)",
               ns$lois_garantie(k_mult, "rente_conjoint")$causes_multiples, c(TRUE, TRUE))
+
+section("garanties : formes d'axes admises de usages_tables.csv (#294 ; ADR 0014, point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25)")
+verifier_egal("§ B.25 : colonne axes du catalogue, une ligne par usage (M1103, M1109)",
+              k$usages_tables[, c("code_garantie", "usage", "axes")],
+              data.frame(code_garantie = c("deces", "rente_conjoint", "rente_conjoint", "rente_education"),
+                         usage = c("mortalite_tarif", "mortalite_conjoint_cs", "remariage", "mortalite_handicape"),
+                         axes = c("age", "age|age;generation", "age", "age|age;generation"), stringsAsFactors = FALSE))
+# grammaire : une ligne altérée par erreur, refus catalogue_invalide qui nomme l'usage et la règle
+ligne_tarif <- "deces,mortalite_tarif,mortalite,age,FALSE"
+axes_tarif <- function(axes) refus_cat("usages_tables.csv", ligne_tarif, paste0("deces,mortalite_tarif,mortalite,", axes, ",FALSE"))
+cas_grammaire <- list(
+  c("", "aucune forme"), c("|", "forme ou axe vide"), c("age|", "forme ou axe vide"), c("|age", "forme ou axe vide"),
+  c("age||age;generation", "forme ou axe vide"), c("age;", "forme ou axe vide"), c(";age", "forme ou axe vide"),
+  c("age;;generation", "forme ou axe vide"), c("age;|generation", "forme ou axe vide"),
+  c("sexe", "axe hors liste"), c("age|age;sexe", "axe hors liste"),
+  c("age;age", "axe en double"), c("generation;age", "hors de l'ordre de la liste"),
+  c("age|generation;age", "hors de l'ordre de la liste"), c("age|age", "forme en double"),
+  c("age;generation|age|age;generation", "forme en double"))
+sorties_grammaire <- vapply(cas_grammaire, function(cas) axes_tarif(cas[1L]), "")
+verifier("grammaire de la colonne axes : forme vide, séparateur en tête, en fin ou doublé, axe hors .AXES_TABLE, axe en double, ordre de .AXES_TABLE non suivi, forme en double : catalogue_invalide nommant l'usage et la règle",
+         all(vapply(seq_along(cas_grammaire), function(i) {
+           startsWith(sorties_grammaire[i], "catalogue_invalide ") &&
+             grepl("axes de l'usage mortalite_tarif", sorties_grammaire[i], fixed = TRUE) &&
+             grepl(cas_grammaire[[i]][2L], sorties_grammaire[i], fixed = TRUE)
+         }, NA)))
+verifier_egal("grammaire de la colonne axes : formes conformes admises (une forme, plusieurs, sous-ensemble ordonné de .AXES_TABLE)",
+              vapply(c("age;generation", "generation|age", "age;anciennete|age;anciennete;generation", "date|maturite"),
+                     axes_tarif, "", USE.NAMES = FALSE),
+              rep("aucun refus", 4L))
+verifier_egal(".raison_formes_axes() : conforme, puis axe hors liste",
+              c(ns$.raison_formes_axes("age|age;generation"), ns$.raison_formes_axes("age|anciennete;sexe")),
+              c("", "axe hors liste (age, anciennete, generation, date, maturite)"))

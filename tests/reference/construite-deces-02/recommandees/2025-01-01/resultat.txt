@@ -67,6 +67,7 @@ survenances/cout_moyen_capital_max_fenetre	double
 survenances/cout_moyen_exclus_engagement_fenetre	integer
 survenances/cout_moyen_dossiers_iad_fenetre	integer
 echeanciers/cle	character	DOR4	DOR4	CTI1	CTI1	CTI1	CTI3	CTI3	CTI3	DOR1	DOR1	DOR3	DOR3	DOR5A	DOR5A	DOR5B	DOR5B
+echeanciers/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
 echeanciers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
 echeanciers/poste	character	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles
 echeanciers/date	date	2025-01-02	2025-01-02	2026-01-01	2026-01-01	2027-01-01	2026-01-01	2026-01-01	2027-01-01	2025-01-02	2025-01-02	2025-01-02	2025-01-02	2025-01-02	2025-01-02	2025-01-02	2025-01-02

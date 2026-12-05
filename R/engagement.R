@@ -17,15 +17,16 @@
 # --- Constantes ------------------------------------------------------------------
 
 # Colonnes des éléments rendus par une famille de calcul (ADR 0010, point 6, annoté par la
-# spécification de B2, § 9, point 6 : `cle` et `type_flux` dans l'échéancier), dans cet ordre ;
-# lues aussi par `risque_en_cours`.
+# spécification de B2, § 9, point 6 : `cle` et `type_flux` dans l'échéancier ; puis par la
+# spécification de B4, § B.25, erratum du § B.12, M1105 : `garantie` du poste après `cle`, #293),
+# dans cet ordre ; lues aussi par `risque_en_cours`.
 COLONNES_CELLULES <- c("garantie", "referentiel", "poste", "famille", "provision", "segmentation", "segment",
                        "niveau", "montant", "nombre_dossiers", "methode", "statut_methode", "statut_resultat",
                        "statut_calcul", "motif_arret")
 COLONNES_DOSSIERS <- c("id_dossier", "id_sinistre", "garantie", "referentiel", "poste", "etat", "date_entree_etat",
                        "montant", "methode", "statut_resultat", "hypotheses_defaut")
-COLONNES_ECHEANCIERS <- c("cle", "referentiel", "poste", "date", "etat", "type_flux", "flux", "probabilite",
-                          "actualisation", "valeur_actuelle")
+COLONNES_ECHEANCIERS <- c("cle", "garantie", "referentiel", "poste", "date", "etat", "type_flux", "flux",
+                          "probabilite", "actualisation", "valeur_actuelle")
 # Statuts de résultat lus en B2, du plus fort au plus faible (le statut d'une cellule est le
 # plus faible de ses dossiers ou contrats, spécification de B2, § 7.7) ; lus par
 # statut_le_plus_faible() seule, que `risque_en_cours` et `calculer_provisions` appellent.
@@ -255,8 +256,8 @@ survie_effet <- function(grille, dates, q, conventions) {
 #     x produit des (1 - q_j), k_o < j < k_t, x (1 - s_t q_kt) ;
 #   force_constante : k_t = k_o : (1 - q_ko)^(s_t - s_o) ; sinon (1 - q_ko)^(1 - s_o) x produit
 #     des (1 - q_j), k_o < j < k_t, x (1 - q_kt)^s_t ;
-# 0^0 vaut 1 (t = o : survie 1). Sans point : lue par vap_rente() (.arrerages_rente()) ; non
-# exportée.
+# 0^0 vaut 1 (t = o : survie 1). Sans point : lue par vap_rente() (.arrerages_rente()) et par
+# .echeancier_contrat() de risque_en_cours (P3, #288) ; non exportée.
 survie_conditionnelle <- function(grille, origine, dates, q, conventions) {
   fin_grille <- grille[length(grille)]
   if (length(origine) != 1L || any(dates < origine) || any(dates > fin_grille) || origine < grille[1L] ||
@@ -1610,7 +1611,7 @@ statut_le_plus_faible <- function(statuts) {
 }
 
 .echeancier_vide <- function() {
-  data.frame(cle = character(0), referentiel = character(0), poste = character(0),
+  data.frame(cle = character(0), garantie = character(0), referentiel = character(0), poste = character(0),
              date = structure(numeric(0), class = "Date"), etat = character(0), type_flux = character(0),
              flux = numeric(0), probabilite = numeric(0), actualisation = numeric(0), valeur_actuelle = numeric(0),
              stringsAsFactors = FALSE)
@@ -2042,8 +2043,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   dossiers <- dossiers[order(dossiers$id_dossier, method = "radix"), COLONNES_DOSSIERS, drop = FALSE]
   rownames(dossiers) <- NULL
   e <- vap$echeancier
-  echeanciers <- data.frame(cle = e$cle, referentiel = rep(.REFERENTIEL_B2, nrow(e)), poste = rep(poste, nrow(e)),
-                            date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
+  echeanciers <- data.frame(cle = e$cle, garantie = rep(garantie, nrow(e)), referentiel = rep(.REFERENTIEL_B2, nrow(e)),
+                            poste = rep(poste, nrow(e)), date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
                             probabilite = e$probabilite, actualisation = e$actualisation,
                             valeur_actuelle = e$valeur_actuelle, stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
   # indicateurs R132_3_1 : années de taux_par_annee employées par les facteurs du poste
@@ -2819,9 +2820,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   rownames(dossiers) <- NULL
   echeanciers <- .echeancier_vide()
   if (!is.null(e_poste) && nrow(e_poste)) {
-    echeanciers <- data.frame(cle = e_poste$cle, referentiel = rep(.REFERENTIEL_RENTE, nrow(e_poste)),
-                              poste = rep(poste, nrow(e_poste)), date = e_poste$date, etat = e_poste$etat,
-                              type_flux = e_poste$type_flux, flux = e_poste$flux, probabilite = e_poste$probabilite,
+    echeanciers <- data.frame(cle = e_poste$cle, garantie = rep(garantie, nrow(e_poste)),
+                              referentiel = rep(.REFERENTIEL_RENTE, nrow(e_poste)), poste = rep(poste, nrow(e_poste)),
+                              date = e_poste$date, etat = e_poste$etat, type_flux = e_poste$type_flux, flux = e_poste$flux, probabilite = e_poste$probabilite,
                               actualisation = e_poste$actualisation, valeur_actuelle = e_poste$valeur_actuelle,
                               stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
   }

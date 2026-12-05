@@ -286,10 +286,10 @@
 # Survie depuis la date d'effet `e` (jours) : survie_effet() du module `engagement` (seule
 # implémentation de la survie sur une fraction de pas, ADR 0014, point 17 ; Q-A6 (a), M1023),
 # sur la grille des anniversaires d'effet e, e + 12 mois... (une date de plus que `q`), que
-# P3 calcule ici comme avant le déplacement.
-.survie_p3 <- function(e, dates, q, conventions) {
-  survie_effet(ajouter_mois(rep(e, length(q) + 1L), 12L * (0:length(q))), dates, q, conventions)
-}
+# P3 calcule ici (.grille_p3()) comme avant le déplacement ; .echeancier_contrat() lit aussi
+# survie_conditionnelle() du même module sur cette grille (#288).
+.grille_p3 <- function(e, q) ajouter_mois(rep(e, length(q) + 1L), 12L * (0:length(q)))
+.survie_p3 <- function(e, dates, q, conventions) survie_effet(.grille_p3(e, q), dates, q, conventions)
 
 # Échéancier d'un contrat individuel évalué à l'origine `o` (jours ; arrêté, ou date d'effet)
 # jusqu'à la fin de couverture `fin` (spécification de B2, § 5.5) : bornes o, chaque date de
@@ -306,8 +306,10 @@
   n_pas <- ceiling(as.numeric(fin - e) / 28 / pas) + 2L
   dates_pas <- ajouter_mois(rep(e, n_pas), pas * seq_len(n_pas))
   bornes <- sort(unique(c(o, dates_pas[dates_pas > o & dates_pas < fin], fin)))
-  s0 <- .survie_p3(e, o, q, conventions)
-  sb <- .survie_p3(e, bornes, q, conventions) / s0
+  # survies conditionnelles à la présence à o : survie_conditionnelle() du module `engagement`
+  # (#288, M1067), qui remplace le quotient par la forme directe quand la survie à o est nulle
+  grille <- .grille_p3(e, q)
+  sb <- survie_conditionnelle(grille, o, bornes, q, conventions)
   d1 <- bornes[-length(bornes)]
   d2 <- bornes[-1L]
   date_capital <- if (parametres$paiement_capital == "fin_pas") d2 else {
@@ -322,7 +324,8 @@
     ech <- ech[ech > o & ech < fin]
     if (length(ech)) {
       lignes[[2L]] <- data.frame(cle = cle, date = ech, type_flux = "prime_periodique", flux = -prime,
-                                 probabilite = .survie_p3(e, ech, q, conventions) / s0, stringsAsFactors = FALSE)
+                                 probabilite = survie_conditionnelle(grille, o, ech, q, conventions),
+                                 stringsAsFactors = FALSE)
     }
   }
   if (frais != 0) {
@@ -330,7 +333,7 @@
     an <- an[an > o & an < fin]
     if (length(an)) {
       lignes[[length(lignes) + 1L]] <- data.frame(cle = cle, date = an, type_flux = "frais", flux = frais,
-                                                  probabilite = .survie_p3(e, an, q, conventions) / s0,
+                                                  probabilite = survie_conditionnelle(grille, o, an, q, conventions),
                                                   stringsAsFactors = FALSE)
     }
   }
@@ -339,6 +342,11 @@
   res$etat <- "actif"
   res[, c("cle", "date", "etat", "type_flux", "flux", "probabilite")]
 }
+
+# Probabilités de décès de la table de l'usage mortalite_tarif aux âges `age`, sous la règle
+# hors_axes `hors` : seule lecture de mortalite_tarif dans P3, appelée aussi par le témoin
+# « forme admise lisible » des tests (#294), qui suit ainsi la lecture de P3.
+.lire_mortalite_tarif <- function(table, age, hors) probabilite(table, age = age, hors_axes = hors)
 
 # Valeur actuelle au taux `taux` d'un échéancier évalué à l'origine `o` (jours) : par
 # engagement::valeur_actuelle_probable(), seule actualisation du package ; un flux daté de
@@ -556,7 +564,7 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
     n_annees <- 0L
     while (ajouter_mois(effet[i], 12L * n_annees) < fin_contractuelle[i]) n_annees <- n_annees + 1L
     points <- list(age = age0[i] + seq_len(n_annees) - 1L)
-    q <- probabilite(tables$mortalite_tarif, age = points$age, hors_axes = hors)
+    q <- .lire_mortalite_tarif(tables$mortalite_tarif, points$age, hors)
     if (length(attr(q, "hors_axes"))) {
       if (identical(hors, "refus")) {
         contrats_hors <- c(contrats_hors, id_ct[i])
@@ -887,8 +895,8 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
                          date_entree_etat = structure(numeric(0), class = "Date"), montant = numeric(0),
                          methode = character(0), statut_resultat = character(0), hypotheses_defaut = character(0),
                          stringsAsFactors = FALSE)
-  echeancier_vide <- data.frame(cle = character(0), referentiel = character(0), poste = character(0),
-                                date = structure(numeric(0), class = "Date"), etat = character(0),
+  echeancier_vide <- data.frame(cle = character(0), garantie = character(0), referentiel = character(0),
+                                poste = character(0), date = structure(numeric(0), class = "Date"), etat = character(0),
                                 type_flux = character(0), flux = numeric(0), probabilite = numeric(0),
                                 actualisation = numeric(0), valeur_actuelle = numeric(0), stringsAsFactors = FALSE)
   cellule <- function(montant, statut_resultat, motif) {
@@ -1005,8 +1013,8 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
                          ind$hors_axes)
     rownames(indicateurs) <- NULL
     e <- ind$echeancier
-    echeanciers <- data.frame(cle = e$cle, referentiel = rep(.REFERENTIEL_P3, nrow(e)), poste = rep(poste, nrow(e)),
-                              date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
+    echeanciers <- data.frame(cle = e$cle, garantie = rep(garantie, nrow(e)), referentiel = rep(.REFERENTIEL_P3, nrow(e)),
+                              poste = rep(poste, nrow(e)), date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
                               probabilite = e$probabilite, actualisation = e$actualisation,
                               valeur_actuelle = e$valeur_actuelle, stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
   }
@@ -1021,8 +1029,8 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
                                               etat = "actif", type_flux = rep(c("capital_unique", "frais"), n_s),
                                               flux = 0, probabilite = 1, stringsAsFactors = FALSE),
                                    list(type = "aucune"), plan$conventions)$echeancier
-    e0 <- data.frame(cle = e0$cle, referentiel = rep(.REFERENTIEL_P3, nrow(e0)), poste = rep(poste, nrow(e0)),
-                     date = e0$date, etat = e0$etat, type_flux = e0$type_flux, flux = e0$flux,
+    e0 <- data.frame(cle = e0$cle, garantie = rep(garantie, nrow(e0)), referentiel = rep(.REFERENTIEL_P3, nrow(e0)),
+                     poste = rep(poste, nrow(e0)), date = e0$date, etat = e0$etat, type_flux = e0$type_flux, flux = e0$flux,
                      probabilite = e0$probabilite, actualisation = e0$actualisation,
                      valeur_actuelle = e0$valeur_actuelle, stringsAsFactors = FALSE)
     echeanciers <- rbind(echeanciers, e0[COLONNES_ECHEANCIERS])

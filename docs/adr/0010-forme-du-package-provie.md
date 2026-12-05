@@ -911,3 +911,14 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Point 17 (plan).** Section `tables` : un usage de rente admet `list(F, M)` ou la chaîne `aucun` ; sections `taux`, `frais` et `revalorisation$rentes` et paramètres de `vap_rente` tirés de la méthode, sans nom de garantie (ADR 0014, point 28) ; `conventions$limite_age` exigée dès qu'un poste de rente est au plan.
 
 **Effet sur les résultats** : provisions totales nouvelles sur R1 à R3, visées (M1083, M1088) ; dix couples sans écart. Issues : #107, #279, #281, #282 ; PR #278.
+
+## Annotation du 4 décembre 2026 (branche `claude/reliquats-rentes`, B4r, rang 0) — point 6 : colonne `garantie` et ordre des lignes de `echeanciers` ; décision M1105
+
+*Rédigée par `architect` (fiche de base) le 4 décembre 2026, branche `claude/reliquats-rentes` (B4r, PR brouillon #307, tête **`0111b8d`**), au rang 0 du plan de branche (feuille de route, § 1.29). Sources : spécification de B4 `1.2.0`, § B.25 (erratum du § B.12, texte d'`actuary-approfondi`, consultation 0b) ; décision M1105 (Q-182 (a)). Le texte ci-dessus n'est pas réécrit. La matérialisation est due au rang 4 (#293).*
+
+- **Ligne `echeanciers` du tableau de l'objet retourné (point 6).** Les colonnes, déjà amendées en B2 (`cle` et `type_flux`, annotation du 11 novembre 2026), deviennent, dans cet ordre : `cle`, **`garantie`**, `referentiel`, `poste`, `date`, `etat`, `type_flux`, `flux`, `probabilite`, `actualisation`, `valeur_actuelle` (constante `COLONNES_ECHEANCIERS`, `R/engagement.R:27`, à `0111b8d` sans `garantie`). `garantie` suit `cle` comme, dans `dossiers`, elle précède `referentiel`.
+- **Sens de `garantie`** : le code de la garantie du **poste qui produit la ligne** ; elle n'est jamais déduite de `cle`, qui désigne un contrat pour P3.
+- **Ordre des lignes** : tri par (référentiel, garantie, poste, clé, date, type de flux), méthode radix, **stable** : à clé égale (deux tranches d'une rente à la même date, spécification de B4, § B.4, point 10), l'ordre de production est gardé (`.echeanciers_restitues()`, `R/calculer_provisions.R`, qui trie aujourd'hui sans la garantie).
+- **Montants** : inchangés ligne à ligne, comparés à (garantie, référentiel, poste, clé, date, type de flux, rang d'apparition). Couples de référence touchés : C1 à C4 (colonne ajoutée, ordre inchangé) et R3 (colonne ajoutée, ordre changé) ; les huit autres ne restituent pas d'échéancier (§ B.25).
+
+**Effet sur les résultats** : aucun montant, aucune provision totale ni aucun verdict ; la structure de `echeanciers` change, d'où une régénération des références de C1 à C4 et R3, sur la CI, sur visa d'`actuary` (M1105, M1106 ; ADR 0011). Contrat partagé touché : objet retourné. Issues : #293 ; PR #307. Décision : M1105.
