@@ -588,8 +588,11 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     hors_axes_lu <- any(vapply(lois_lues, function(x) length(attr(x$valeurs, "hors_axes")) > 0L, NA))
     # survie nulle à la fin de l'âge k_borne (q = 1), soit à la fin de la journée D_{k_borne+1} - 1
     # (§ B.25) : un mois est dû si p_m < D_{k_borne+1}, comme sous une fin déterministe ; le mois
-    # qui commence le jour D_{k_borne+1}, de survie nulle, n'est pas dû (aucune ligne de
-    # probabilité 0 ; avis d'actuary, rang de #291)
+    # qui commence le jour D_{k_borne+1}, de survie nulle, n'est pas dû (cette seule ligne est
+    # retirée ; avis d'actuary, rang de #291). Sous force_constante, la survie est nulle dès
+    # l'intérieur de l'année d'âge k_borne ((1 - q)^s = 0 pour s > 0) : les mois dus dont
+    # l'instant y tombe gardent une ligne de probabilité 0, sans effet sur les montants
+    # (spécification de B4, § B.26 (e))
     horizon <- if (is.na(k_borne)) Inf else as.numeric(date_atteinte_age(nai, k_borne + 1L, conventions$age)) - 1
   }
   # mois dus (point 1) : début <= p_m < fin, et p_m au plus l'horizon (survie nulle au-delà)

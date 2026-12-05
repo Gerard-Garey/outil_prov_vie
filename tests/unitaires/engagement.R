@@ -2558,8 +2558,9 @@ verifier_egal("vap_rente() : instant_date autre que fin_journee (absente, debut_
 # la probabilité de chaque terme de vap_rente() égale celle de flux_esperes_rentes, à l'arrondi
 # près (résultat exact). Rentes de conjoint des contrats collectifs de la fenêtre (hors CS1 et
 # CS2, contrats du stock), viagères, sans remariage ni handicap, hors naissance un 29 février :
-# 12 rentes, 2 566 termes trimestriels. Le dernier terme d'une rente, coupé par l'horizon (D_111),
-# a moins de mois dus que la période calendaire : le noyau moyenne sur les mois dus, le
+# 12 rentes, 2 564 termes trimestriels (2 559 complets et 5 coupés par l'horizon). Le dernier
+# terme d'une rente, coupé par l'horizon (D_111), a moins de mois dus que la période
+# calendaire : le noyau moyenne sur les mois dus, le
 # simulateur sur les mois de la période ; la somme des survies mensuelles du terme est égale
 # (5 termes). Un mois qui commence le jour D_111, de survie nulle, n'est pas dû (§ B.25, détail
 # du rang : ligne retirée) : chaque terme du noyau a sa période du simulateur, et réciproquement
