@@ -1707,7 +1707,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{table\_refusee\_vue()} & \code{vue}, \code{table} & Rend vrai si la table est refusée en portée table dans la vue, quelle qu'en soit la cause (même source que le masquage de la vue et que les lignes de \code{refus\_tables} de portée \code{table})\fsp; vraie aussi à une vue totale. Lue par \code{engagement} (voie du capital, spécification \code{donnees}, erratum~1.9.4, (iii)\,(e)\fsp; issue~175). Non exportée. \\
 \code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c) et D14) et les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. \\
 \code{apparier\_cles()} & \code{x}, \code{table} & Rend la position de chaque clé de \code{x} dans \code{table} (première occurrence, comme \code{match()}), \code{NA} pour une clé manquante ou vide de l'un ou l'autre côté~: une clé manquante ou vide ne s'apparie à rien (point «~Clé vide~» de la section~\ref{sec:donnees-bilan}, issue~154)\fsp; une appartenance s'écrit \code{!is.na(apparier\_cles())}. Seule implémentation de l'appariement sous la règle (issue~158)~: appelée par \code{garanties\_couverture\_exclue()}, \code{etats\_a\_date()}, \code{segments\_vue()}, les jointures, entrées existentielles, règles~V, visibilité et cascade d'exclusion du module, et par les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. Non exportée. \\
-\code{rentes\_a\_date()} & \code{vue}, \code{famille} & Rentes retenues de la vue à l'arrêté, pour une famille de calcul (spécification de B4, §~B.3)~: statut de service (\code{.statut\_service()}, seule implémentation\fsp; non déterminé si un événement non déterminé qui peut suivre est d'une autre classe), ouverture, fin de la dernière période payée, fin de service programmée, date du décès connu ailleurs (D07a) et second décès du sinistre (D10f)\fsp; événements de montant, paiements sans période (D03f) et statut de service des dossiers. Lue par l'adaptateur des rentes en service de \code{engagement} (issue~281). Non exportée. \\
+\code{rentes\_a\_date()} & \code{vue}, \code{famille} & Rentes retenues de la vue à l'arrêté, pour une famille de calcul (spécification de B4, §~B.3)~: statut de service (\code{.statut\_service()}, seule implémentation\fsp; non déterminé si un événement non déterminé qui peut suivre est d'une autre classe), ouverture, fin de la dernière période payée, fin de service programmée, date du décès connu ailleurs (D07a, plus ancien des cas~(i) à~(iii), cas~(i) et~(ii) lus par les mêmes auxiliaires que le contrôle du défaut, section~\ref{sec:donnees-bilan}, paragraphe «~Contrôles écrits à la fermeture partielle de l'issue~34~») et second décès du sinistre (D10f)\fsp; événements de montant, paiements sans période (D03f) et statut de service des dossiers. Lue par l'adaptateur des rentes en service de \code{engagement} (issue~281). Non exportée. \\
 \code{age\_limite\_effectif()} & \code{limite}, \code{regle} & Âge limite effectif d'une fin déterministe~: \code{limite}, plus un an sous la règle \code{depassement} de \code{conventions\$limite\_age}. Seule implémentation, lue par D07~(c), D14 et l'adaptateur des rentes en service (issue~281). Non exportée. \\
 \code{etat\_fin\_charge()} & \code{situation}, \code{ph} & Rend l'état de fin de charge d'un enfant~: \code{handicap} (prolongation pour handicap vraie, situation \code{handicape}), sinon \code{etudes} (situation de \code{SITUATIONS\_ETUDES}), sinon \code{charge}\fsp; une situation manquante se lit «~autre~» (décision M2~(a) du mainteneur). Seule règle, lue par D07~(c), D14 et l'adaptateur des rentes en service (issue~282). Non exportée. \\
 \code{periode\_cotisation\_regle()} & \code{date\_mouvement}, \code{periodicite} & Rend la période couverte d'une cotisation sous l'hypothèse par défaut de D03f (dictionnaire de la base, §~9)~: du premier jour du mois du mouvement à ce jour plus $p$~mois moins un jour, $p = 12$, 6, 3 ou 1 pour une périodicité annuelle, semestrielle, trimestrielle ou mensuelle\fsp; \code{NA} pour la périodicité \code{unique}, une valeur illisible ou un mouvement manquant\fsp; seule implémentation de la règle, appelée par la famille \code{risque\_en\_cours} (section~\ref{sec:risque-en-cours-p3}). Non exportée. \\
@@ -4085,12 +4085,25 @@ simulés est renvoyée à l'issue~117.
 \item \textbf{D07~(a)}, extinction non enregistrée d'une unité dont le
   bénéficiaire a un décès connu ailleurs. Unité non éteinte (service ou
   suspension), rente ou dossier \code{incapacite}, dont le bénéficiaire a
-  un décès connu de date au plus l'arrêté~: sinistre \code{deces} de
-  l'assuré bénéficiaire\fsp; \code{second\_deces} d'un dossier
+  un décès connu de date au plus l'arrêté~: (i)~sinistre \code{deces} de
+  l'assuré bénéficiaire, soit l'assuré du sinistre du dossier pour un
+  dossier \code{incapacite} ou une rente \code{invalidite}, soit, pour une
+  autre rente, l'assuré \code{famille.id\_assure\_membre} du membre
+  \code{rentes.id\_membre}\fsp; (ii)~\code{second\_deces} d'un dossier
   \code{double\_effet} dont le sinistre a pour membre rattaché, de lien
   \code{conjoint}, \code{partenaire\_pacs} ou \code{concubin}, le
-  bénéficiaire de la rente\fsp; \code{fin\_service} de motif
-  \code{deces\_beneficiaire} d'une autre rente du même membre. La rente de
+  bénéficiaire de la rente\fsp; (iii)~\code{fin\_service} de motif
+  \code{deces\_beneficiaire} d'une autre rente du même membre
+  (\code{rentes.id\_membre}), pour toute garantie. Une rente
+  \code{invalidite} n'est lue par son membre ni en~(i) ni en~(ii), même si
+  \code{rentes.id\_membre} est renseigné. Le contrôle du défaut et
+  \code{rentes\_a\_date()} lisent les cas~(i) et~(ii) par les mêmes
+  auxiliaires internes, \code{.membre\_vise\_d07a()} (membre dont la
+  version de \code{famille} se lit, aucun pour une rente
+  \code{invalidite}) et \code{.cas\_d07a()} (assuré du cas~(i) et
+  admissibilité au cas~(ii)), une seule écriture pour ces deux lectures
+  (issue~292)\fsp; la règle~V à trois valeurs (paragraphe «~Règles~V à
+  trois valeurs~») les écrit à part, en feuilles, sous la même condition. La rente de
   conjoint d'un même sinistre que le dossier \code{double\_effet} (égalité
   rente par rente) relève de D10~(f) seul, pour qu'un même fait ne soit
   compté qu'une fois. Traitement hypothèse par défaut ou signalement,
