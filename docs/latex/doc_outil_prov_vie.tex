@@ -7452,9 +7452,11 @@ fait entrer dans les termes échus (unité restituée à montant nul). Dans
 \code{dossiers}, \code{etat} est la classe de service du dossier à
 l'arrêté, qui reste \code{service} pour une unité à montant nul sous D07a
 ou D07c (l'extinction supposée se lit dans \code{hypotheses\_defaut}\fsp;
-M1076). L'échéancier restitué a pour clé \code{id\_dossier}, pour état
+M1076). L'échéancier restitué a pour clé \code{id\_dossier}, pour garantie
+celle du poste (\code{rente\_conjoint} ou \code{rente\_education}), pour état
 l'état payeur de la tranche et pour types \code{rente\_periodique} et
-\code{frais}~; l'identifiant de rente et le rang de la tranche restent
+\code{frais}, dans l'ordre de tri commun des échéanciers
+(section~\ref{sec:totaux}, point «~Échéanciers restitués~»)~; l'identifiant de rente et le rang de la tranche restent
 internes (M1022). Dans le total, un dossier présent dans les deux postes
 compte une fois (section~\ref{sec:totaux}).
 
@@ -10172,6 +10174,21 @@ connaissance de cause.
 \item \textbf{Cellule sans unité.} Son statut de résultat est \code{exact}~:
   le montant nul y est un résultat exact (aucun engagement), non une
   hypothèse.
+\item \textbf{Échéanciers restitués} (ADR~0010, point~6, annotation du
+  rang~0 de B4r\fsp; spécification de la branche B4, §~B.25, erratum du
+  §~B.12\fsp; M1105\fsp; issue~293). Le champ \code{echeanciers} vaut
+  \code{NULL} sous la déclaration \code{aucun}\fsp; il porte toutes les
+  lignes rendues par les familles sous \code{tous}, sinon les seules lignes dont
+  la clé (dossier ou contrat) est déclarée. Ses colonnes sont celles de
+  \code{COLONNES\_ECHEANCIERS}, dans cet ordre~: \code{garantie}, placée
+  après \code{cle}, est le code de la garantie du poste qui produit la
+  ligne, jamais déduit de la clé, qui est un contrat pour la provision
+  mathématique de la temporaire décès. Les lignes sont triées par
+  référentiel, garantie, poste, clé, date et type de flux, en tri radix
+  stable~: à clé de tri égale, comme pour deux tranches d'une même rente à
+  la même date (section~\ref{sec:engagement-rentes}), l'ordre de production
+  est gardé. Sans la garantie dans la clé de tri, les lignes de deux
+  garanties de rente de même poste s'entremêlaient selon l'ordre de leurs dossiers.
 \end{itemize}
 
 \textbf{Périmètre du total.} Le total d'une garantie de rente somme ses
