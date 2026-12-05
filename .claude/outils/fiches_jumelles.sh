@@ -4,7 +4,7 @@
 #
 #  Genere, pour chaque role de ROLES, la fiche .claude/agents/<role>-approfondi.md
 #  a partir de la fiche de base .claude/agents/<role>.md : meme corps, memes
-#  outils ; changent le nom, la description, l'effort, maxTurns et, pour les
+#  outils, meme fenetre d'autocompaction ; changent le nom, la description, l'effort, maxTurns et, pour les
 #  roles qui le declarent dans parametres(), le modele. Politique :
 #  docs/agents/routage.md, § 2 et § 10 ; decisions : ADR 0001 et 0002.
 #
@@ -52,7 +52,7 @@ esac
 
 # Champs admis dans une fiche de base : tout autre champ ne serait pas reporte
 # dans la fiche -approfondi.
-CHAMPS_ADMIS="name description tools model effort maxTurns"
+CHAMPS_ADMIS="name description tools model effort maxTurns autoCompactWindow"
 
 # Valeur d'un champ du frontmatter (premiere occurrence, entre les deux ---)
 champ() {
@@ -107,6 +107,10 @@ generer() {
   printf 'effort: %s\n' "$EFFORT_J"
   [ -n "$TOURS_J" ] || TOURS_J="$(champ "$src" maxTurns)"
   [ -z "$TOURS_J" ] || printf 'maxTurns: %s\n' "$TOURS_J"
+  # Fenetre d'autocompaction : reportee telle quelle de la fiche de base (M1114).
+  local fenetre
+  fenetre="$(champ "$src" autoCompactWindow)"
+  [ -z "$fenetre" ] || printf 'autoCompactWindow: %s\n' "$fenetre"
   printf -- '---\n'
   printf '<!-- Fiche générée par .claude/outils/fiches_jumelles.sh depuis %s.md : ne pas modifier à la main. -->\n' "$role"
   corps "$src"
