@@ -286,10 +286,10 @@
 # Survie depuis la date d'effet `e` (jours) : survie_effet() du module `engagement` (seule
 # implémentation de la survie sur une fraction de pas, ADR 0014, point 17 ; Q-A6 (a), M1023),
 # sur la grille des anniversaires d'effet e, e + 12 mois... (une date de plus que `q`), que
-# P3 calcule ici comme avant le déplacement.
-.survie_p3 <- function(e, dates, q, conventions) {
-  survie_effet(ajouter_mois(rep(e, length(q) + 1L), 12L * (0:length(q))), dates, q, conventions)
-}
+# P3 calcule ici (.grille_p3()) comme avant le déplacement ; .echeancier_contrat() lit aussi
+# survie_conditionnelle() du même module sur cette grille (#288).
+.grille_p3 <- function(e, q) ajouter_mois(rep(e, length(q) + 1L), 12L * (0:length(q)))
+.survie_p3 <- function(e, dates, q, conventions) survie_effet(.grille_p3(e, q), dates, q, conventions)
 
 # Échéancier d'un contrat individuel évalué à l'origine `o` (jours ; arrêté, ou date d'effet)
 # jusqu'à la fin de couverture `fin` (spécification de B2, § 5.5) : bornes o, chaque date de
@@ -306,8 +306,10 @@
   n_pas <- ceiling(as.numeric(fin - e) / 28 / pas) + 2L
   dates_pas <- ajouter_mois(rep(e, n_pas), pas * seq_len(n_pas))
   bornes <- sort(unique(c(o, dates_pas[dates_pas > o & dates_pas < fin], fin)))
-  s0 <- .survie_p3(e, o, q, conventions)
-  sb <- .survie_p3(e, bornes, q, conventions) / s0
+  # survies conditionnelles à la présence à o : survie_conditionnelle() du module `engagement`
+  # (#288, M1067), qui remplace le quotient par la forme directe quand la survie à o est nulle
+  grille <- .grille_p3(e, q)
+  sb <- survie_conditionnelle(grille, o, bornes, q, conventions)
   d1 <- bornes[-length(bornes)]
   d2 <- bornes[-1L]
   date_capital <- if (parametres$paiement_capital == "fin_pas") d2 else {
@@ -322,7 +324,8 @@
     ech <- ech[ech > o & ech < fin]
     if (length(ech)) {
       lignes[[2L]] <- data.frame(cle = cle, date = ech, type_flux = "prime_periodique", flux = -prime,
-                                 probabilite = .survie_p3(e, ech, q, conventions) / s0, stringsAsFactors = FALSE)
+                                 probabilite = survie_conditionnelle(grille, o, ech, q, conventions),
+                                 stringsAsFactors = FALSE)
     }
   }
   if (frais != 0) {
@@ -330,7 +333,7 @@
     an <- an[an > o & an < fin]
     if (length(an)) {
       lignes[[length(lignes) + 1L]] <- data.frame(cle = cle, date = an, type_flux = "frais", flux = frais,
-                                                  probabilite = .survie_p3(e, an, q, conventions) / s0,
+                                                  probabilite = survie_conditionnelle(grille, o, an, q, conventions),
                                                   stringsAsFactors = FALSE)
     }
   }

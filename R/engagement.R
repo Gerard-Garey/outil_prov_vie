@@ -255,8 +255,8 @@ survie_effet <- function(grille, dates, q, conventions) {
 #     x produit des (1 - q_j), k_o < j < k_t, x (1 - s_t q_kt) ;
 #   force_constante : k_t = k_o : (1 - q_ko)^(s_t - s_o) ; sinon (1 - q_ko)^(1 - s_o) x produit
 #     des (1 - q_j), k_o < j < k_t, x (1 - q_kt)^s_t ;
-# 0^0 vaut 1 (t = o : survie 1). Sans point : lue par vap_rente() (.arrerages_rente()) ; non
-# exportée.
+# 0^0 vaut 1 (t = o : survie 1). Sans point : lue par vap_rente() (.arrerages_rente()) et par
+# .echeancier_contrat() de risque_en_cours (P3, #288) ; non exportée.
 survie_conditionnelle <- function(grille, origine, dates, q, conventions) {
   fin_grille <- grille[length(grille)]
   if (length(origine) != 1L || any(dates < origine) || any(dates > fin_grille) || origine < grille[1L] ||
