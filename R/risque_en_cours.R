@@ -300,7 +300,9 @@
 # échéance postérieure à o et antérieure à fin, pondéré par la survie (une échéance datée de
 # o est passée) ; flux frais (`frais` par an) à chaque anniversaire postérieur à o et
 # antérieur à fin. `e` : date d'effet (pas, anniversaires, échéances) ; `periode` : mois entre
-# deux échéances (NA : prime unique).
+# deux échéances (NA : prime unique). Précondition : survie_conditionnelle() stoppe si une date
+# sort de la grille des anniversaires d'effet, soit o dans [e, e + 12 x length(q)) mois et
+# o <= fin <= e + 12 x length(q) mois (les bornes de l'échéancier, de o à fin, sont alors dans la grille).
 .echeancier_contrat <- function(cle, e, o, fin, q, capital, prime, periode, frais, parametres, conventions) {
   pas <- .MOIS_PAS[[parametres$pas]]
   n_pas <- ceiling(as.numeric(fin - e) / 28 / pas) + 2L

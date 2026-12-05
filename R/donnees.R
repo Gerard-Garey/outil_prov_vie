@@ -8032,7 +8032,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
           q <- rows[z]
           if (is.na(p$j[q])) next
           # cas (ii) en feuilles : même condition que .cas_d07a()$admis_ii (lien de conjoint, hors rente de
-          # conjoint du même sinistre) ; une rente invalidite relève de d_inv seul (.membre_vise_d07a())
+          # conjoint du même sinistre) ; les versions du membre se lisent pour toute rente
+          # (.versions_membre(ctx, membre), non .membre_vise_d07a() comme la lecture brute) : pour une rente
+          # invalidite, d_m est masqué (non code_est invalidite) et seul d_inv décide des cas (i) et (ii) (le cas (iii),
+          # fs_existe(), reste lu)
           lien <- .feuille_valeurs3(list(g$cel("famille.lien", p$j[q])), function(y, n) y[[1L]] %in% LIENS_CONJOINTS)
           meme <- (f_sinistre[q] == sin[l]) %in% TRUE
           conj <- .et_arbre3(list(lien, .non_arbre3(.et_arbre3(list(code_est(ig[l], "rente_conjoint"), .constante_forcee3(meme))))))
