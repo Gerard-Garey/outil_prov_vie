@@ -4526,7 +4526,7 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{LECTURES\_SEGMENTATION} & Lectures des clés de segmentation (règle, type d'unité, table, colonne, segment désigné), dix-huit lignes\fsp; lectures de la restitution, hors de \code{lectures.csv}~: elles n'arrêtent aucun poste (issue~89). \\
 \code{REGLES\_SEGMENTATION} & \code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire}, \code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation du schéma de la première version, toutes admises, dérivées de \code{LECTURES\_SEGMENTATION}\fsp; seule liste, lue aussi par le module \code{plan}. \\
 \code{MOIS\_PERIODE\_COTISATION} & Mois de la période d'une cotisation par périodicité (défaut D03f), vecteur nommé~: 12 pour \code{annuelle}, 6 pour \code{semestrielle}, 3 pour \code{trimestrielle}, 1 pour \code{mensuelle}\fsp; seule table des mois par périodicité, lue aussi par \code{risque\_en\_cours}. \\
-\code{LIENS\_CONJOINTS} & \code{conjoint}, \code{partenaire\_pacs}, \code{concubin}~: liens de famille d'un conjoint (défauts D07~(a) et D10~(f))\fsp; seule liste, lue aussi par \code{engagement} (rentes en service, issue~281). \\
+\code{LIENS\_CONJOINTS} & \code{conjoint}, \code{partenaire\_pacs}, \code{concubin}~: liens de famille d'un conjoint (défauts D07~(a) et D10~(f))\fsp; seule liste, lue aussi par \code{plan} (domaine de \code{liens\_conjoint\_majoration}) et par \code{engagement} (rentes en service, issue~281\fsp; liste unique, issue~292). \\
 \code{SITUATIONS\_ETUDES} & \code{scolarise}, \code{apprenti}~: situations de famille de la poursuite d'études d'un enfant (défauts D07~(c) et D14)\fsp; seule liste, lue aussi par \code{engagement} (rentes en service, issue~282). \\
 \code{SITUATION\_HANDICAP} & \code{"handicape"}~: situation de famille de la prolongation pour handicap\fsp; seule définition, lue aussi par \code{engagement} (issue~282). \\
 \code{PARAMETRE\_ETUDES} & \code{"age\_limite\_etudes"}~: paramètre de la limite d'âge de la poursuite d'études\fsp; seule définition, lue aussi par \code{engagement} et \code{plan} (issue~282). \\
@@ -6616,7 +6616,7 @@ défaut~; leur forme est contrôlée au plan par \code{valider\_plan()}
 \code{taux\_sans\_suite} ($\tau$) & réel dans $[0\,;1]$ & Facteur d'issue $1 - \tau$. \\
 \code{structure\_familiale} & \code{taux\_conjoint} dans $[0\,;1]$, \code{nombre\_enfants} $\ge 0$ & Reconstitution d'un capital, comme pour les sinistres déclarés non réglés. \\
 \code{age\_limite\_enfant\_majoration} & entier dans $[0\,;30]$ & Idem. \\
-\code{liens\_conjoint\_majoration} & sous-ensemble des liens de conjoint admis & Idem. \\
+\code{liens\_conjoint\_majoration} & sous-ensemble de \code{LIENS\_CONJOINTS} (section~\ref{sec:donnees-bilan}) & Idem. \\
 \code{survenances\_cout} ($K$) & entier $\ge 1$ & Nombre de périodes de la fenêtre. \\
 \code{date\_deces} & \code{milieu\_periode} (liste fermée) & Règle de la date de décès conventionnelle. \\
 \code{taux\_evolution\_capitaux} ($e$) & réel fini, $> -1$ (0 admis) & Évolution annuelle des capitaux jusqu'à la date conventionnelle. \\
