@@ -212,8 +212,8 @@ facteur_revalorisation <- function(debut, fin, taux_par_annee, prorata, conventi
 # de la grille. Rend L(t), survie depuis grille[1] ; la survie de t1 à t2 est L(t2) / L(t1).
 # Seule implémentation de la règle (ADR 0014, point 17 ; Q-A6 (a), M1023), déplacée de
 # `risque_en_cours` avec l'argument `grille` (spécification de B4, § B.4, point 4) : P3 y passe
-# les anniversaires d'effet, vap_rente() les dates d'atteinte des âges. Sans point : lue par
-# `risque_en_cours` ; non exportée.
+# les anniversaires d'effet, vap_rente() les veilles D_k - 1 des dates d'atteinte des âges
+# (§ B.25, #291). Sans point : lue par `risque_en_cours` ; non exportée.
 survie_effet <- function(grille, dates, q, conventions) {
   ks <- .pas_fraction(grille, dates, q, "survie_effet", conventions)
   k <- ks$k
@@ -586,8 +586,11 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     }
     # S3 (spécification de B4, § B.10) : un point lu hors des axes sous derniere_valeur
     hors_axes_lu <- any(vapply(lois_lues, function(x) length(attr(x$valeurs, "hors_axes")) > 0L, NA))
-    # survie nulle à la fin de l'âge k_borne (q = 1) : aucun mois dû après cette date
-    horizon <- if (is.na(k_borne)) Inf else as.numeric(date_atteinte_age(nai, k_borne + 1L, conventions$age))
+    # survie nulle à la fin de l'âge k_borne (q = 1), soit à la fin de la journée D_{k_borne+1} - 1
+    # (§ B.25) : un mois est dû si p_m < D_{k_borne+1}, comme sous une fin déterministe ; le mois
+    # qui commence le jour D_{k_borne+1}, de survie nulle, n'est pas dû (aucune ligne de
+    # probabilité 0 ; avis d'actuary, rang de #291)
+    horizon <- if (is.na(k_borne)) Inf else as.numeric(date_atteinte_age(nai, k_borne + 1L, conventions$age)) - 1
   }
   # mois dus (point 1) : début <= p_m < fin, et p_m au plus l'horizon (survie nulle au-delà)
   mois <- .mois_dus(deb, fin, horizon)
@@ -598,15 +601,19 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
                                  lois_lues = lois_lues))
   # survie (points 4 et 5) : S_m = produit, dans l'ordre radix des usages, des survies de
   # p_m - 1 conditionnelles à l'origine (survie_conditionnelle() : L(p_m - 1) / L(o), forme
-  # directe si L(o) = 0) de chaque loi, sur la grille des dates d'atteinte des âges
-  # k0..k_end + 1 ; 1 avant l'origine
+  # directe si L(o) = 0) de chaque loi, sur la grille des veilles D_k - 1 des dates
+  # d'atteinte D_k des âges k0..k_end + 1 : l'âge k est atteint au début du jour D_k, soit à la
+  # fin de la journée D_k - 1 sous instant_date = fin_journee (§ B.25, Q-181 (b), #291) ; 1
+  # avant l'origine et à l'origine (instant = o : survie 1, sans lecture de la grille, dont o
+  # peut être la dernière date si k_end = k0)
   instant <- pmax(mois$p - 1, o)
   survie <- rep(1, nrow(mois))
-  if (length(lois_lues)) {
-    grille <- as.numeric(date_atteinte_age(nai, k0:(k_end + 1L), conventions$age))
+  apres <- instant > o
+  if (length(lois_lues) && any(apres)) {
+    grille <- as.numeric(date_atteinte_age(nai, k0:(k_end + 1L), conventions$age)) - 1
     for (x in lois_lues) {
       q <- as.vector(x$valeurs)
-      survie <- survie * survie_conditionnelle(grille, o, instant, q, conventions)
+      survie[apres] <- survie[apres] * survie_conditionnelle(grille, o, instant[apres], q, conventions)
     }
   }
   # montant mensuel revalorisé (point 7) : ancre = max(A, date d'effet du montant), 1er janvier
@@ -680,6 +687,12 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
   .controler_entrees_rente(tranches, lois, actualisation, frais, revalorisation, conventions, arrete, etiquettes)
   switch(conventions$fractionnement, echeances_exactes = NULL,
          .interne_rente("fractionnement ", conventions$fractionnement, " sans branche de calcul"))
+  # la grille de survie des veilles D_k - 1, l'instant p_m - 1 du mois et l'origine en fin de
+  # journée (§ B.4, point 1 ; § B.25) supposent instant_date = fin_journee, seule valeur de
+  # INSTANTS_DATE : une autre valeur demande une branche de calcul
+  if (!identical(conventions$instant_date, "fin_journee")) {
+    .interne_rente("instant_date ", format(conventions$instant_date), " sans branche de calcul")
+  }
   tranches <- tranches[order(tranches$cle, tranches$id_rente, as.numeric(tranches$debut), method = "radix"), ,
                        drop = FALSE]
   ids <- unique(tranches$id_rente)
