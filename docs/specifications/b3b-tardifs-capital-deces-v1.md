@@ -6,7 +6,7 @@
 >
 > *Les lettres des parties font suite aux parties A et B de la spécification de B3 (`b3-famille-triangle-v1.md`) : un renvoi « § C.n » ou « § D.n » n'est jamais ambigu entre les deux documents.*
 >
-> *Version `1.1.4` (erratum de fin de branche de `claude/reliquats-tardifs`, PR #272, du 1er décembre 2026 ; voir l'historique).*
+> *Version `1.1.5` (erratum de fin de branche de `claude/reliquats-rentes`, PR #307, du 5 décembre 2026 ; voir l'historique).*
 
 ## C. Composante `cout_moyen` : coût d'un tardif (#258 ; M903, M947, M955 ; visa 0d-2)
 
@@ -59,7 +59,7 @@ Sources :
 | `taux_sans_suite` | `double` dans [0 ; 1] | oui (M903 ; 0 en comptes sociaux : recensement, Q6 (décisions du 7 novembre 2026) *(erratum 1.1.2)*) |
 | `structure_familiale` | `list(taux_conjoint` dans [0 ; 1], `nombre_enfants` ≥ 0`)` | oui |
 | `age_limite_enfant_majoration` | `integer` dans [0 ; 30] | oui |
-| `liens_conjoint_majoration` | sous-ensemble de `.LIENS_CONJOINT` | oui |
+| `liens_conjoint_majoration` | sous-ensemble de `LIENS_CONJOINTS` *(erratum `1.1.5` : la constante `.LIENS_CONJOINT` de `R/plan.R`, supprimée en `c27a708` (#292), est remplacée par `LIENS_CONJOINTS` du module `donnees` ; même domaine : `conjoint`, `partenaire_pacs`, `concubin`)* | oui |
 | `survenances_cout` (noté K) | `integer` ≥ 1 | oui |
 | `date_deces` | `"milieu_periode"` (liste fermée en B3b) | oui |
 | `taux_evolution_capitaux` (noté e) | `double` fini, > −1 | oui (0 admis) |
@@ -748,3 +748,4 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 | `1.1.2` | 01/12/2026 | Erratum du rang 0 de B3r (PR #272), rédigé par `actuary` (consultation 0b) et versé par la session après le visa 0d de B3r : renvois « Q6 » précisés (recensement, Q6, décisions du 7 novembre 2026 ; § C.2, § C.8) ; frais de l'art. 31 relevant de B7 (§ C.8) ; débordement des variances du coût aligné sur M905 (M992, #269 ; § C.9, § C.11 point 8), motif `montant_non_fini`, cv à `NA` seulement s'il est non fini (visa 0d, Q1 (a)) ; base de f₀ de J2 et J4 (§ D.18, mesurée à `0e71b05`) ; convention de #263 déclarée (§ D.18, visa 0d, Q2 (a)). Aucun résultat modifié (document). |
 | `1.1.3` | 01/12/2026 | Erratum du rang 1 de B3r (#269, `9b840c1`), rédigé par `actuary` (validation aval) et versé par la session : motif `montant_non_fini` des parts du coût au § C.14 et au § D.6 (point 3, rang 2) ; borne du cv (§ C.11, point 8) ; limite τ = 1 ou φ = 0 avec débordement (§ C.9). Aucun résultat modifié (document). |
 | `1.1.4` | 01/12/2026 | Erratum de fin de branche de B3r (PR #272), rédigé par `actuary-approfondi` (validation de la documentation, R3) et versé par la session : limite déclarée du débordement des parts complétée (§ C.9 : φ_u² nul en double précision dans le domaine du plan ; cas τ = 0 avec c̄² débordant, mesuré) ; borne fine du cv √n_f (§ C.11, point 8). Aucun résultat modifié (document). |
+| `1.1.5` | 05/12/2026 | Erratum de fin de branche de B4r (PR #307), rédigé par `actuary` et versé par la session : § C.2, schéma du plan, domaine de `liens_conjoint_majoration` renvoyé à `LIENS_CONJOINTS` (`c27a708`, #292). Aucun résultat modifié (document). |
