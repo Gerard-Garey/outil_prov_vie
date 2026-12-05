@@ -7371,8 +7371,9 @@ rentes_a_date <- function(vue, famille) {
 # de son sinistre) ; représentants des classes d'un type inconnu (service, suspension, extinction).
 .TYPES_PORTEURS <- c(.TYPES_SERVICE, "suspension", "fin_service")
 .TYPES_INCONNU_SERVICE <- c("ouverture_service", "suspension", "fin_service")
-# Liens de famille d'un conjoint ; sans point : lue aussi par `engagement` (rentes : clé `conjoint`
-# de D03b, D03a sous `regle`).
+# Liens de famille d'un conjoint ; seule liste, qui fait foi ; sans point : lue aussi par `plan`
+# (admission de liens_conjoint_majoration) et par `engagement` (rentes : clé `conjoint` de D03b,
+# D03a sous `regle`).
 LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # Ordre du conditionnement des arbres de G3b (E-14 (c), E-15 (h), jugement d'expert ; constant par
 # règle, indépendant de l'ordre des lignes) : dates, présences, puis types, motifs, natures, lien,
@@ -7835,7 +7836,6 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     unite <- code_dossier(v("dossiers", "id_dossier")) %in% "incapacite"
     return(.k3_resultat(.k3_op(`&`, .k3(unite), ne, deces_assure(assure))))
   }
-  conjoints <- c("conjoint", "partenaire_pacs", "concubin")
   nr <- nrow(ctx$base$rentes)
   ne <- .k3_entree(.service3(ctx, .statut_service(ctx, "rentes"), .NON_ETEINT))
   dossier <- v("rentes", "id_dossier")
@@ -7858,7 +7858,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   sd <- type %in% "second_deces" & as.numeric(v("evenements", "date_effet")) <= a & code_dossier(ev_dossier) %in% "double_effet"
   a_ii <- .k3_entree(.existe_vue3(ctx, "evenements", f_sinistre,
                                   as.character(.joindre(ctx, "dossiers", "id_dossier", "id_sinistre", ev_dossier)), sd))
-  conj <- v("famille", "lien")[j] %in% conjoints & !(code[p$i] %in% "rente_conjoint" & (f_sinistre == sinistre[p$i]) %in% TRUE)
+  conj <- v("famille", "lien")[j] %in% LIENS_CONJOINTS & !(code[p$i] %in% "rente_conjoint" & (f_sinistre == sinistre[p$i]) %in% TRUE)
   a_ii$v <- a_ii$v & conj
   atome <- .k3_op(`|`, a_i, a_ii)
   atome$v <- atome$v & !is.na(j)

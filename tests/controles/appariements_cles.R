@@ -481,8 +481,6 @@ LISTE_BLANCHE <- c(
     "indice",
   "R/donnees.R | .versions_membre | seq_along ( ids ) %in% c ( p1 $ i , p2 $ i )" =
     "indice",
-  "R/donnees.R | .verdict_d07a_brut | v ( \"famille\" , \"lien\" ) [ j ] %in% conjoints" =
-    "code",
   "R/donnees.R | .verdict_d07a_brut | seq_len ( nr ) %in% q1 $ i" =
     "indice",
   "R/donnees.R | .verdict_d08_brut | seq_len ( ns ) %in% p $ i [ candidate & ! is.na ( dl ) & ecart < dl ]" =
