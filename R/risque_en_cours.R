@@ -895,8 +895,8 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
                          date_entree_etat = structure(numeric(0), class = "Date"), montant = numeric(0),
                          methode = character(0), statut_resultat = character(0), hypotheses_defaut = character(0),
                          stringsAsFactors = FALSE)
-  echeancier_vide <- data.frame(cle = character(0), referentiel = character(0), poste = character(0),
-                                date = structure(numeric(0), class = "Date"), etat = character(0),
+  echeancier_vide <- data.frame(cle = character(0), garantie = character(0), referentiel = character(0),
+                                poste = character(0), date = structure(numeric(0), class = "Date"), etat = character(0),
                                 type_flux = character(0), flux = numeric(0), probabilite = numeric(0),
                                 actualisation = numeric(0), valeur_actuelle = numeric(0), stringsAsFactors = FALSE)
   cellule <- function(montant, statut_resultat, motif) {
@@ -1013,8 +1013,8 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
                          ind$hors_axes)
     rownames(indicateurs) <- NULL
     e <- ind$echeancier
-    echeanciers <- data.frame(cle = e$cle, referentiel = rep(.REFERENTIEL_P3, nrow(e)), poste = rep(poste, nrow(e)),
-                              date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
+    echeanciers <- data.frame(cle = e$cle, garantie = rep(garantie, nrow(e)), referentiel = rep(.REFERENTIEL_P3, nrow(e)),
+                              poste = rep(poste, nrow(e)), date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
                               probabilite = e$probabilite, actualisation = e$actualisation,
                               valeur_actuelle = e$valeur_actuelle, stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
   }
@@ -1029,8 +1029,8 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
                                               etat = "actif", type_flux = rep(c("capital_unique", "frais"), n_s),
                                               flux = 0, probabilite = 1, stringsAsFactors = FALSE),
                                    list(type = "aucune"), plan$conventions)$echeancier
-    e0 <- data.frame(cle = e0$cle, referentiel = rep(.REFERENTIEL_P3, nrow(e0)), poste = rep(poste, nrow(e0)),
-                     date = e0$date, etat = e0$etat, type_flux = e0$type_flux, flux = e0$flux,
+    e0 <- data.frame(cle = e0$cle, garantie = rep(garantie, nrow(e0)), referentiel = rep(.REFERENTIEL_P3, nrow(e0)),
+                     poste = rep(poste, nrow(e0)), date = e0$date, etat = e0$etat, type_flux = e0$type_flux, flux = e0$flux,
                      probabilite = e0$probabilite, actualisation = e0$actualisation,
                      valeur_actuelle = e0$valeur_actuelle, stringsAsFactors = FALSE)
     echeanciers <- rbind(echeanciers, e0[COLONNES_ECHEANCIERS])

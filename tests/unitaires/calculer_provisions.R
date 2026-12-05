@@ -724,6 +724,42 @@ verifier_egal("tous : 16 lignes (8 P1, 2 P2, 6 P3) ; aucun : NULL ; identifiants
                    is.null(calculer_provisions(base, within(p_c1, restitution$echeanciers <- "aucun"), tid)$echeanciers),
                    unique(calculer_provisions(base, within(p_c1, restitution$echeanciers <- c("CTI1", "DOR4")), tid)$echeanciers$cle)),
               list(16L, 8L, TRUE, c("DOR4", "CTI1")))
+# Colonne `garantie` et tri des échéanciers (spécification de B4, § B.25, erratum du § B.12,
+# M1105 ; #293) : colonne après `cle`, contenu égal à la garantie du poste ; tri par référentiel,
+# garantie, poste, clé, date, type de flux, stable. Sorties fabriquées : deux garanties au même
+# référentiel et au même poste, dont les clés s'entrelacent (la garantie `g_b` a la clé `A1`,
+# la garantie `g_a` la clé `B1`), et trois lignes de même clé complète produites dans un ordre
+# que ne reproduit le tri d'aucune autre colonne (flux, état, probabilité, actualisation,
+# valeur actuelle) : un tri sans `garantie` met `A1` avant `B1`, un tri qui départage les ex
+# aequo par une autre colonne ou qui ne garde pas l'ordre de production les réordonne.
+COL_293 <- c("cle", "garantie", "referentiel", "poste", "date", "etat", "type_flux", "flux", "probabilite", "actualisation",
+             "valeur_actuelle")
+verifier_egal("échéanciers : colonnes cle, garantie, referentiel, poste, date, etat, type_flux, flux, probabilite, actualisation, valeur_actuelle (M1105) ; C1 : garantie deces sur toutes les lignes, celle du poste qui produit la ligne",
+              list(names(r_c1$echeanciers), ns$COLONNES_ECHEANCIERS, unique(r_c1$echeanciers$garantie),
+                   names(ns$.echeancier_vide()), names(ns$.echeanciers_vides_cp())),
+              list(COL_293, COL_293, "deces", COL_293, COL_293))
+ech_293 <- function(cle, garantie, poste, date, type_flux, flux, etat = rep("service", length(cle))) {
+  n <- length(cle)
+  data.frame(cle = cle, garantie = garantie, referentiel = rep("comptes_sociaux", n), poste = poste,
+             date = as.Date(date), etat = etat, type_flux = type_flux, flux = flux, probabilite = 1 - flux / 1000,
+             actualisation = 1 - flux / 2000, valeur_actuelle = flux * (1 - flux / 1000) * (1 - flux / 2000),
+             stringsAsFactors = FALSE)
+}
+sorties_293 <- list(
+  list(echeanciers = ech_293(rep("A1", 2L), "g_b", "p", c("2026-06-30", "2026-03-31"), "rente_periodique", c(50, 40))),
+  NULL,
+  list(echeanciers = ech_293(rep("B1", 5L), "g_a", "p", c("2026-06-30", "2026-06-30", "2026-06-30", "2026-06-30", "2026-03-31"),
+                             c("rente_periodique", "rente_periodique", "frais", "rente_periodique", "rente_periodique"),
+                             c(200, 100, 5, 300, 10), etat = c("m", "z", "service", "a", "service"))))
+e_293 <- ns$.echeanciers_restitues(sorties_293, "tous")
+verifier_egal("échéanciers : tri (référentiel, garantie, poste, clé, date, type de flux) stable ; garantie avant clé (g_a/B1 avant g_b/A1) ; trois lignes de même clé complète dans l'ordre de production (flux 200, 100, 300)",
+              list(e_293$garantie, e_293$cle, e_293$flux, e_293$etat, rownames(e_293)),
+              list(c(rep("g_a", 5L), rep("g_b", 2L)), c(rep("B1", 5L), rep("A1", 2L)), c(10, 5, 200, 100, 300, 40, 50),
+                   c("service", "service", "m", "z", "a", "service", "service"), as.character(1:7)))
+verifier_egal("échéanciers : restitution par identifiants sur les sorties fabriquées : lignes de A1 seules, dans l'ordre du tri ; montants inchangés ligne à ligne",
+              list(ns$.echeanciers_restitues(sorties_293, "A1")$flux, ns$.echeanciers_restitues(sorties_293, "A1")$valeur_actuelle,
+                   is.null(ns$.echeanciers_restitues(sorties_293, "aucun"))),
+              list(c(40, 50), c(40 * 0.96 * 0.98, 50 * 0.95 * 0.975), TRUE))
 
 section("rejeu d'une fiche (rejouer_fiche(), ADR 0007, point 6)")
 rj <- rejouer_fiche(base, r_c1$fiche, tid)

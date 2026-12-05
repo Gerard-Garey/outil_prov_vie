@@ -731,7 +731,7 @@ print.resultat_provie <- function(x, ...) {
 # --- Postes combinés (ADR 0013, points 5 à 11 ; spécification de B3b, § D.5 à § D.10) ---
 
 .echeanciers_vides_cp <- function() {
-  data.frame(cle = character(0), referentiel = character(0), poste = character(0),
+  data.frame(cle = character(0), garantie = character(0), referentiel = character(0), poste = character(0),
              date = structure(numeric(0), class = "Date"), etat = character(0), type_flux = character(0),
              flux = numeric(0), probabilite = numeric(0), actualisation = numeric(0), valeur_actuelle = numeric(0),
              stringsAsFactors = FALSE)
@@ -1103,13 +1103,16 @@ print.resultat_provie <- function(x, ...) {
 
 # Échéanciers restitués (ADR 0010, point 6) selon plan$restitution$echeanciers : NULL pour
 # `aucun` ; toutes les lignes pour `tous` ; sinon les lignes dont la clé (dossier ou contrat)
-# est déclarée. Triés par référentiel, poste, clé, date, type de flux (sort radix, stable).
+# est déclarée. Triés par référentiel, garantie, poste, clé, date, type de flux (sort radix,
+# stable : à clé égale, deux tranches d'une rente à la même date, l'ordre de production est
+# gardé ; spécification de B4, § B.25, erratum du § B.12, M1105, #293).
 .echeanciers_restitues <- function(sorties, restitution) {
   if (identical(restitution, "aucun")) return(NULL)
   e <- do.call(rbind, lapply(sorties, function(s) s$echeanciers[COLONNES_ECHEANCIERS]))
   if (is.null(e)) return(NULL)
   if (!identical(restitution, "tous")) e <- e[e$cle %in% restitution, , drop = FALSE]
-  e <- e[order(e$referentiel, e$poste, e$cle, as.numeric(e$date), e$type_flux, method = "radix"), , drop = FALSE]
+  e <- e[order(e$referentiel, e$garantie, e$poste, e$cle, as.numeric(e$date), e$type_flux, method = "radix"), ,
+         drop = FALSE]
   rownames(e) <- NULL
   e
 }

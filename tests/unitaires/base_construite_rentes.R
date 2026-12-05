@@ -453,6 +453,24 @@ verifier("§ B.16, critère 3 de #282 : rente_conjoint identical() avec ou sans 
            identical(sel_g(r3$dossiers, "rente_conjoint"), sel_g(r3e$dossiers, "rente_conjoint")) &&
            identical(sel_g(r3$echeanciers, NULL, dc), sel_g(r3e$echeanciers, NULL, dc)) &&
            identical(sel_g(r3$indicateurs, "rente_conjoint"), sel_g(r3e$indicateurs, "rente_conjoint")))
+# Colonne `garantie` des échéanciers (spécification de B4, § B.25, erratum du § B.12, M1105 ;
+# #293) : deux garanties aux mêmes postes ; la garantie d'une ligne est celle du dossier de sa
+# clé au même poste (cle = id_dossier, unique dans la base) ; lignes triées par référentiel,
+# garantie, poste, clé, date, type de flux ; 58 lignes de clé complète en double (deux tranches
+# d'une rente à la même date, § B.4, point 10 ; mesuré, 2 832 lignes). Le tri sans `garantie`
+# (celui d'avant #293) ne rend pas l'ordre restitué.
+e3 <- r3e$echeanciers
+d3 <- r3e$dossiers[match(paste(e3$referentiel, e3$poste, e3$cle), paste(r3e$dossiers$referentiel, r3e$dossiers$poste,
+                                                                       r3e$dossiers$id_dossier)), , drop = FALSE]
+k3 <- paste(e3$garantie, e3$referentiel, e3$poste, e3$cle, as.numeric(e3$date), e3$type_flux)
+verifier_egal("échéanciers de R3 (#293) : garantie après cle ; garantie de chaque ligne = garantie du dossier de sa clé au poste ; deux garanties ; tri (référentiel, garantie, poste, clé, date, type de flux) ; 58 clés complètes en double ; tri sans garantie différent",
+              list(names(e3)[1:3], identical(e3$garantie, d3$garantie), sort(unique(e3$garantie), method = "radix"),
+                   identical(order(e3$referentiel, e3$garantie, e3$poste, e3$cle, as.numeric(e3$date), e3$type_flux,
+                                   method = "radix"), seq_len(nrow(e3))),
+                   nrow(e3), sum(duplicated(k3)),
+                   identical(order(e3$referentiel, e3$poste, e3$cle, as.numeric(e3$date), e3$type_flux, method = "radix"),
+                             seq_len(nrow(e3)))),
+              list(c("cle", "garantie", "referentiel"), TRUE, GAR_RENTES, TRUE, 2832L, 58L, FALSE))
 # noyau par rente (§ B.14, lignes de contrôle `%.15g`) : RE1 (études, palier 0,20 au 2030-04-20 :
 # 6 300 x 0,20 / 0,15 = 8 400), RE2 (études jusqu'au 2032-09-01), RE3 (D07c H), RE4 (handicap,
 # viagère sous mortalite_handicape)
