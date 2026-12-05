@@ -5682,7 +5682,7 @@ aucune de ses fonctions n'est exportée.
 \code{composante\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante}, \code{unites}, \code{population} & Point d'appel d'une composante de la famille «~engagement~» (ADR~0013)\fsp; composante \code{cout\_moyen} (coût d'un tardif) du poste \code{tardifs} du capital décès, méthodes \code{cout\_moyen\_capital} et \code{cout\_moyen\_capital\_reglement}, une seule implémentation (\code{.cout\_moyen\_capital()}) qui ne reçoit que l'horizon de revalorisation\fsp; lit la seule déclaration de sa composante\fsp; reçoit de l'orchestration les unités de la maille et la population des triangles\fsp; rend les unités à valoriser, l'arrêt, les lignes de portée ligne et les indicateurs\fsp; une méthode sans branche est une erreur interne (issue~258\fsp; section~\ref{sec:engagement-cout-moyen}). \\
 \code{capital\_deces\_dossier()} & \code{vue}, \code{plan}, \code{etats}, \code{methode}, \code{parametres}, \code{prestations}, \code{poste} & Calcule, sous l'une des quatre méthodes, le capital, le solde revalorisé à l'arrêté, le montant à l'horizon de la méthode et la date du flux de chaque dossier\fsp; signale le salaire déclaré sous l'hypothèse D03c du poste (colonne \code{d03c}) et le capital reconstitué (colonne \code{reconstitue}, qui décide des lignes lues pour la détection S2)\fsp; marque, sans le lever, le refus de lecture de D03c né du dossier (colonne \code{refus}~: \code{declaration\_manquante} ou \code{plan\_incomplet}\fsp; colonnes \code{refus\_ligne}, affiliation en cause, \code{refus\_valeur} et \code{refus\_college}), le capital restant alors manquant. Le capital est lu par \code{.capital\_dossiers()}, seule lecture du capital d'un dossier de la famille, partagée avec la composante \code{cout\_moyen} (section~\ref{sec:engagement-cout-moyen}). \\
 \code{facteur\_revalorisation()} & \code{debut}, \code{fin}, \code{taux\_par\_annee}, \code{prorata}, \code{conventions}, \code{arrete}, \code{taux\_futur}, \code{chemin} & Facteur de revalorisation légale entre deux dates, produit sur les années civiles, au prorata simple ou composé, ou par paliers au 1er~janvier sans prorata (\code{palier\_1er\_janvier}, revalorisation d'une rente)\fsp; \code{taux\_par\_annee} vide admis\fsp; refus \code{plan\_incomplet} pour une année sans taux, qui nomme le chemin du plan \code{chemin} (ADR~0014, point~8). Seule implémentation du package. \\
-\code{survie\_effet()} & \code{grille}, \code{dates}, \code{q}, \code{conventions} & Survie aux dates données sur une grille annuelle~: produit des $(1-q)$ des pas complets, puis la fraction du pas en cours sous \code{conventions\$repartition\_annee}. Seule implémentation de la survie sur une fraction de pas (ADR~0014, point~17)\fsp; lue par \code{risque\_en\_cours} (anniversaires d'effet~: directement par le témoin rétrospectif, par \code{survie\_conditionnelle()} pour l'échéancier des contrats individuels) et, par \code{survie\_conditionnelle()}, pour \code{vap\_rente()} (dates d'atteinte des âges). \\
+\code{survie\_effet()} & \code{grille}, \code{dates}, \code{q}, \code{conventions} & Survie aux dates données sur une grille annuelle~: produit des $(1-q)$ des pas complets, puis la fraction du pas en cours sous \code{conventions\$repartition\_annee}. Seule implémentation de la survie sur une fraction de pas (ADR~0014, point~17)\fsp; lue par \code{risque\_en\_cours} (anniversaires d'effet~: directement par le témoin rétrospectif, par \code{survie\_conditionnelle()} pour l'échéancier des contrats individuels) et, par \code{survie\_conditionnelle()}, pour \code{vap\_rente()} (veilles des dates d'atteinte des âges, issue~291). \\
 \code{survie\_conditionnelle()} & \code{grille}, \code{origine}, \code{dates}, \code{q}, \code{conventions} & Survie aux dates données conditionnelle à la présence à l'origine (issue~281)~: quotient $L(t)/L(o)$ des survies de \code{survie\_effet()} si $L(o) > 0$\fsp; si $L(o) = 0$, forme directe depuis le pas de l'origine, prolongement continu du quotient (résultat exact), sous \code{uniforme} ou \code{force\_constante}\fsp; survie~1 à l'origine. Lue par \code{vap\_rente()} et par l'échéancier des contrats individuels de la provision mathématique de la temporaire décès (issue~288). \\
 \code{vap\_rente()} & \code{tranches}, \code{lois}, \code{actualisation}, \code{frais}, \code{revalorisation}, \code{conventions}, \code{arrete}, \code{etiquettes} & Noyau de la méthode \code{vap\_rente} (ADR~0014)~: construit l'échéancier probabilisé des rentes décrites par leurs tranches de service (mois dus, termes, coupure des termes échus, survie sous les lois de sortie et leur produit, horizon, revalorisation, frais) et l'actualise par \code{valeur\_actuelle\_probable()}\fsp; rend l'échéancier, une ligne par rente (valeurs, statut, motif d'arrêt) et les indicateurs hors axes. Appelée par la branche des rentes de \code{calculer\_engagement()} et par les tests (section~\ref{sec:engagement-rentes}). \\
 \code{valeur\_actuelle\_probable()} & \code{echeancier}, \code{actualisation}, \code{conventions} & Seule fonction de valeur actuelle probable du package~: flux $\times$ probabilité $\times$ facteur d'actualisation, sommés par clé\fsp; un type d'actualisation admis sans branche de calcul est une erreur interne, jamais un facteur~1. Lue aussi par \code{risque\_en\_cours}. \\
@@ -7200,7 +7200,11 @@ naissance du bénéficiaire postérieure à l'origine de survie de sa tranche
 est une erreur interne~: l'adaptateur, qui fixe cette origine à l'arrêté
 (paramètre \code{origine\_survie}, de seule valeur admise
 \code{arrete}), rend ce cas impossible en arrêtant toute naissance
-postérieure à l'arrêté.
+postérieure à l'arrêté. Les instants du noyau (veille du premier jour
+du mois, veilles des anniversaires, origine en fin de journée) supposent
+la convention \code{instant\_date = fin\_journee}, seule valeur de
+\code{INSTANTS\_DATE}~: toute autre valeur est une erreur interne
+(«~sans branche de calcul~», issue~291).
 
 \begin{enumerate}[itemsep=2pt]
 \item \textbf{Mois dû} (\code{fractionnement = "echeances\_exactes"})~:
@@ -7221,16 +7225,29 @@ postérieure à l'arrêté.
 \item \textbf{Coupure} (ADR~0014, point~21)~: un terme daté au plus de
   l'arrêté est échu, de probabilité~1 et sans actualisation~; les autres
   sont futurs.
-\item \textbf{Survie sous une loi}~: grille des dates d'atteinte des âges
-  successifs à partir de l'âge à l'arrêté (\code{date\_atteinte\_age()}),
-  génération fixe sur la trajectoire, $L(t) = \prod_{k_0 \le j < k}
+\item \textbf{Survie sous une loi}~: grille des veilles $D_k - 1$ des
+  dates d'atteinte $D_k$ des âges successifs $k_0 \le k \le k_{\text{fin}} + 1$, à partir de
+  l'âge $k_0$ à l'arrêté (\code{date\_atteinte\_age()})~: l'âge $k$ est
+  atteint au début du jour $D_k$, soit à la fin de la journée $D_k - 1$
+  sous \code{instant\_date = fin\_journee}. C'est la lecture que le noyau
+  applique aux fins déterministes (point~1) et aux paliers, et celle du
+  simulateur, qui lit les anniversaires au début du jour (spécification,
+  §~B.25, erratum des §~B.4, point~4, et §~B.11\fsp; M1108\fsp;
+  issue~291)\fsp; la précision vaut pour les seuls anniversaires d'âge,
+  l'instant du mois restant la fin de la journée $p_m - 1$ et l'origine la
+  fin de la journée de l'arrêté. La provision mathématique de la
+  temporaire décès garde sa grille des anniversaires d'effet, et
+  \code{survie\_effet()} comme \code{survie\_conditionnelle()} sont
+  inchangées. Génération fixe sur la trajectoire, $L(t) = \prod_{k_0 \le j < k}
   (1 - q_j)\, p(s)$, la fraction $s$ de l'année d'âge en cours suivant
   \code{conventions\$repartition\_annee}, par \code{survie\_effet()},
   seule implémentation de la survie sur une fraction de pas, partagée avec
   la provision mathématique de la temporaire décès (ADR~0014, point~17\fsp;
   M1023)~; survie conditionnelle $L(t)/L(o)$ par
-  \code{survie\_conditionnelle()}, égale à~1 avant l'origine, et, quand
-  $L(o) = 0$, forme directe depuis l'année de l'origine, prolongement
+  \code{survie\_conditionnelle()}, égale à~1 avant l'origine et à
+  l'origine (un mois dont l'instant est l'origine a la survie~1 sans
+  lecture de la grille, dont l'origine peut être la dernière date quand
+  $k_{\text{fin}} = k_0$), et, quand $L(o) = 0$, forme directe depuis l'année de l'origine, prolongement
   continu du quotient (résultat exact\fsp; M1067). Les $q$ sont lus par
   \code{probabilite()} seule, sur les axes de la table (âge, ou âge et
   génération), aux âges des instants postérieurs à l'origine~; sous une
@@ -7247,7 +7264,16 @@ postérieure à l'arrêté.
   absent (M1042).
 \item \textbf{Horizon et arrêts d'une rente}~: une loi borne la
   trajectoire si un $q$ lu, ou extrapolé sous \code{derniere\_valeur},
-  vaut~1. Trois motifs arrêtent la rente~: une tranche sans fin qu'aucune
+  vaut~1. Sous une loi bornée à l'âge $k_b$ ($q_{k_b} = 1$), la survie
+  est nulle à la fin de la journée $D_{k_b+1} - 1$~: un mois est dû si
+  $p_m < D_{k_b+1}$, comme sous une fin déterministe (point~1), et le mois
+  qui commence le jour $D_{k_b+1}$, de survie nulle, n'est pas dû~;
+  l'échéancier ne porte donc aucune ligne de probabilité nulle
+  (spécification, §~B.25, détail du rang\fsp; issue~291). La fin de table
+  se lit ainsi comme une fin déterministe~: un bénéficiaire vivant à
+  l'arrêté, si l'arrêté est la veille de l'âge terminal de la table, n'a
+  aucun mois futur dû (jugement d'expert, validé par l'agent
+  \code{actuary}). Trois motifs arrêtent la rente~: une tranche sans fin qu'aucune
   loi ne borne (\code{horizon\_non\_borne})\fsp; un point hors des axes
   sous \code{refus} (\code{hors\_axes})\fsp; un point hors domaine,
   quelle que soit la déclaration (\code{hors\_domaine},
@@ -7518,11 +7544,22 @@ spécification (§~B.23). Le taux de la rente est le taux déclaré, ou, sous
   l'origine donne une survie nulle dès l'origine, là où \code{uniforme}
   la fait décroître jusqu'à l'anniversaire~: l'écart est une erreur de
   modèle, mesurable par un plan variante.
-\item Le recoupement avec la vérité des rentes du simulateur
-  (section~\ref{sec:simulation-jeu}) n'est pas exact~: le noyau évalue
-  la survie à la fin de la journée $p_m - 1$, la vérité au jour $p_m$,
-  ce qui décale l'âge d'un jour (erreur de modèle de convention, constat
-  de mesure\fsp; M1082).
+\item Recoupement avec la vérité des rentes du simulateur
+  (section~\ref{sec:simulation-jeu}\fsp; spécification, §~B.25\fsp;
+  M1108, M1110\fsp; issue~291)~: sous un plan égal à la loi vraie,
+  \code{decompte\_jours = exact\_365} compris, la probabilité de chaque
+  terme du noyau égale celle de \code{flux\_esperes\_rentes} à l'arrondi
+  près (résultat exact, vérifié par un test sur les rentes de conjoint
+  viagères de \code{v1-modeste-08}, sans remariage ni handicap, hors
+  naissance un 29~février)~; le dernier terme d'une rente, coupé par
+  l'horizon, se compare par la somme de ses survies mensuelles, le noyau
+  moyennant sur les mois dus et le simulateur sur les mois de la période.
+  Sous \code{exact\_exact}, la fraction $s$ n'est pas un rapport de jours
+  quand l'année d'âge coupe le 31~décembre d'une année bissextile, et un
+  petit écart de probabilité subsiste, qui relève de la convention de
+  décompte déclarée. Le «~biais nul~» de la spécification (§~B.11) se lit
+  donc~: biais nul, sans erreur de simulation, quand le plan égale la loi
+  vraie, convention de décompte comprise.
 \end{itemize}
 
 
