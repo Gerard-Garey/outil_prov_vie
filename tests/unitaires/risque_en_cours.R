@@ -1064,3 +1064,18 @@ for (pc288 in c("fin_pas", "milieu_pas")) {
                 list(ech288(q288$alpha, "uniforme", pc288), ech288(q288$ordinaire, "uniforme", pc288), ech288(q288$ordinaire, "force_constante", pc288)),
                 list(avant288(q288$alpha, "uniforme", pc288), avant288(q288$ordinaire, "uniforme", pc288), avant288(q288$ordinaire, "force_constante", pc288)))
 }
+
+# Défaut connu (#310) : le témoin rétrospectif divise par va x sa ; quand l'arrêté est une date de
+# pas (2025-01-01) et que q = 1 sur une année passée (2e année), sa = 0 et le témoin vaut +/-Inf
+# (ou NaN si la valeur accumulée est nulle). Aucun effet sur les provisions (témoin non restitué).
+# Le critère de l'échec attendu est neutre entre les traitements (NA proposé dans l'issue, ou
+# autre) : ni Inf ni NaN. La garde ordinaire ci-dessous (calcul sans erreur, vecteur réel de
+# longueur 2) reste vraie après correction : une erreur future ne passe pas pour l'échec attendu.
+cv310 <- list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme", decompte_jours = "exact_exact")
+retro310 <- tryCatch(ns$.retrospective("CT", D("2023-01-01"), D("2025-01-01"), D("2028-01-01"), q288$beta, 1, 120, 12L, 10, 0, 0.01,
+                                       list(pas = "an", paiement_capital = "fin_pas"), cv310),
+                     error = function(e) e)
+verifier("#310 P3 : témoin rétrospectif de la survie nulle à l'arrêté, calculé sans erreur (vecteur réel de longueur 2 ; garde de l'échec attendu de #310)",
+         is.numeric(retro310) && length(retro310) == 2L)
+attendu_echec("#310 P3 : témoin rétrospectif ni Inf ni NaN quand la survie à l'arrêté est nulle (q = 1 sur une année passée, arrêté sur une date de pas ; aujourd'hui : Inf)", "#310",
+              is.numeric(retro310) && !any(is.infinite(retro310) | is.nan(retro310)))
