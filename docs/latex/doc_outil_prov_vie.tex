@@ -7267,13 +7267,21 @@ la convention \code{instant\_date = fin\_journee}, seule valeur de
   vaut~1. Sous une loi bornée à l'âge $k_b$ ($q_{k_b} = 1$), la survie
   est nulle à la fin de la journée $D_{k_b+1} - 1$~: un mois est dû si
   $p_m < D_{k_b+1}$, comme sous une fin déterministe (point~1), et le mois
-  qui commence le jour $D_{k_b+1}$, de survie nulle, n'est pas dû~;
-  l'échéancier ne porte donc aucune ligne de probabilité nulle
-  (spécification, §~B.25, détail du rang\fsp; issue~291). La fin de table
+  qui commence le jour $D_{k_b+1}$, de survie nulle, n'est pas dû et n'a
+  pas de ligne (spécification, §~B.25, détail du rang\fsp; issue~291)~;
+  sous \code{force\_constante}, la survie est nulle dès l'intérieur de
+  l'année d'âge $k_b$, et les mois dus dont l'instant y tombe gardent une
+  ligne de probabilité nulle, sans effet sur les montants. La fin de table
   se lit ainsi comme une fin déterministe~: un bénéficiaire vivant à
-  l'arrêté, si l'arrêté est la veille de l'âge terminal de la table, n'a
-  aucun mois futur dû (jugement d'expert, validé par l'agent
-  \code{actuary}). Trois motifs arrêtent la rente~: une tranche sans fin qu'aucune
+  l'arrêté, si l'arrêté est la veille de l'âge terminal de la table
+  ($k_b + 1$, premier âge de survie nulle de la table), n'a aucun mois
+  futur dû. C'est un jugement d'expert (spécification, §~B.26~(f))~: la
+  table déclarée fixe la survie nulle à cet instant, et la lecture est
+  celle d'une fin déterministe (points~1 et~6). Alternatives écartées~:
+  un arrêt \code{hors\_domaine} ou un indicateur, et un prolongement hors
+  des axes. Limite~: pour une table tronquée avant les âges du
+  portefeuille, le point n'est pas prudent~; il revient à l'utilisateur de
+  déclarer une table qui couvre ses âges. Trois motifs arrêtent la rente~: une tranche sans fin qu'aucune
   loi ne borne (\code{horizon\_non\_borne})\fsp; un point hors des axes
   sous \code{refus} (\code{hors\_axes})\fsp; un point hors domaine,
   quelle que soit la déclaration (\code{hors\_domaine},
@@ -8716,8 +8724,9 @@ la prospective sous les mêmes bases et sous
 en général, les engagements à l'effet, et les deux valeurs diffèrent. Ce
 recoupement exact est testé en primes périodiques, et le témoin n'est
 jamais restitué. Le témoin divise la valeur accumulée par la survie à
-l'arrêté depuis l'effet~: si elle est nulle, il est infini (limite du
-témoin, sans effet sur les provisions). Il n'est défini que si l'arrêté est une date de pas (un pas à cheval sur l'arrêté n'a pas
+l'arrêté depuis l'effet~: si elle est nulle, il n'est pas fini (infini,
+ou indéterminé si la valeur accumulée est nulle)\fsp; limite du témoin,
+sans effet sur les provisions (issue~310). Il n'est défini que si l'arrêté est une date de pas (un pas à cheval sur l'arrêté n'a pas
 de part passée sans répartition du flux de capital) et, en primes
 périodiques, il est rendu avant et après la prime de l'échéance tombant à
 l'arrêté. En prime unique, le témoin est sans objet et vaut \code{NA}, à
