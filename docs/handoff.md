@@ -1,37 +1,33 @@
-# Handoff — claude/reliquats-rentes (5 décembre 2026, fin de branche)
+# Handoff — claude/point-etape-75 (6 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `8f8a1b8`, égale à `origin/claude/reliquats-rentes` ; batteries sur la CI de `8f8a1b8` (run 47571002644, job 145833556778) : unitaires 4240 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 166 OK, 0 ECHEC, 1 ATTENDU ; concordance `--strict` 45 OK ; CI : « Tests (R 4.3.3) », « Invariance du bilan », « Contrôles du dépôt » et « Documents LaTeX » `success`.
+> *Rédigé par la session principale (IA).* État mesuré : tête `1da1ede`, égale à `origin/claude/point-etape-75` ; batteries : concordance `--strict` 45 OK, 0 ECHEC (session, sur `1da1ede`) ; unitaires et reproductibilité non lancées en session (aucun code modifié, confiées à la CI) ; CI de `1da1ede` à la rédaction : « Contrôles du dépôt » et « Documents LaTeX » `success`, « Tests (R 4.3.3) » et « Invariance du bilan » en cours.
 
 ## 1. Suite prévue
 
-La branche est terminée : périmètre (#294, #292, #288, #293, #291) commité, documenté, validé ; fin de branche faite (annotations d'`architect` `c8f97f2`, version 0.26.0 `21125e9`, revue finale complète et ses corrections `e892f02`, `3a75754`, `8f8a1b8`). La PR #307 sort du brouillon une fois la CI verte sur le commit du présent handoff.
+Branche documentaire terminée : point d'étape de la soixante-quinzième série (`6c354bc`), consignation des réponses à Q-185 à Q-188 en M1120 à M1123 (`b2be365`), numéro de l'issue du 29 février (`1da1ede`). La PR #312 sort du brouillon une fois la CI verte sur le commit du présent handoff.
 
-Prochaine session : après la fusion de la PR #307 par le mainteneur (commit de fusion), vérifier que #294, #292, #288, #293 et #291 sont fermées, puis point d'étape par `architect` (archivage de la fiche du § 1.29, rangement de #308 à #311 au § 3, M1118, prochaine branche).
+Prochaine session, après la fusion de la PR #312 (commit de fusion) : ouvrir **B4b** `claude/rentes-a-constituer` sur `main` (M1120), puis `architect-approfondi` rédige la fiche du § 1.30 et le plan 0a (#116, #100, #299, T-k et T-l à rédiger par `actuary-approfondi`, circuit 1). PR brouillon après le premier commit.
 
 ## 2. En cours, et pourquoi
 
 Rien n'est engagé sans être commité. Ce qui n'est écrit nulle part ailleurs :
 
-- **Écart de 13 tests entre la CI et le poste** (mesuré, levé) : unitaires 4253 OK en local contre 4240 sur la CI de `8f8a1b8` ; le journal du job porte `[INFO] SAUTE : 13 témoin(s) de la voie git -- git absent du PATH ; rejoués par tests/temoins_voie_git.R dans le job « Contrôles du dépôt »`. Citer un décompte en disant d'où il vient.
-- **#311 sans échec attendu**, volontairement : l'issue demande une mesure de fréquence (#117) et une décision d'`actuary` sur l'extension du cas (ii) de D07 (a) aux rentes d'invalidité ; un `attendu_echec` fixerait une décision non prise.
-- **#310** : l'échec attendu (`tests/unitaires/risque_en_cours.R`, fin du fichier) est neutre entre les traitements (ni Inf ni NaN) ; une garde ordinaire vérifie le calcul sans erreur. Si la correction rend un NA logique plutôt que `NA_real_`, la garde `is.numeric` échouera : rendre `NA_real_`.
-- **Batterie unitaire locale** : plus de 30 minutes ; lancée en arrière-plan avec la limite par défaut, elle est tuée. Donner une limite longue, et ne pas la lancer en même temps qu'un agent qui la lance aussi.
+- **#313** : `actuary` a mesuré (script hors dépôt) que `v1-modeste-08` ne contient **aucune** naissance un 29 février ; le filtre `!= "02-29"` de `tests/unitaires/engagement.R:2576` n'exclut rien. Le test doit construire ses naissances et fixer en dur la convention, `date_atteinte_age()` étant commune au noyau et au simulateur. Le retrait du filtre est recommandé dans l'issue ; décision à prendre à l'implémentation (lot Btm).
+- **M1123** : la mesure du modèle servi se fait **au premier appel de `coder` ou d'`app-review`** (`bash .claude/outils/bilan_journal.sh`), donc probablement dans B4b. Si la fenêtre est inférieure à 1M : correctif rapide `claude:` sur `coder.md` et `app-review.md`, puis annotation de M1114 ; sinon, annotation seule.
 
 ## 3. En attente du mainteneur
 
-1. **Issue proposée par `actuary`, non créée** : « tests : recoupement B4 — vérifier l'accord noyau / simulateur pour une naissance un 29 février et retirer la réserve » (`ready-for-agent`). Accord mesuré à 4,4e-16 près sur cinq naissances un 29 février (script hors dépôt) ; réserve du § B.25 / § B.26 (b) sans objet, non bloquante. Corps complet : journal de la PR #307, « Escalades, relances, reprises » (résumé) ; à rédiger de nouveau par `actuary` si l'accord est donné.
-2. **Mineur de `/code-review` non traité** : les fiches Sonnet (`coder`, `app-review`) portent `autoCompactWindow: 1000000` (M1114), alors que `docs/agents/routage.md` dit que la valeur ne peut dépasser la fenêtre du modèle. À vérifier sur le modèle servi (`bash .claude/outils/bilan_journal.sh`) ; décision du mainteneur, hors périmètre de B4r.
-3. **Fusion de la PR #307** (commit de fusion).
+1. **Fusion de la PR #312** (commit de fusion).
 
 ## 4. Renvois
 
-- PR #307 : journal des commits, escalades, relances et reprises, contrôles.
-- Décisions du 5 décembre 2026 : M1115 à M1119 (`docs/feuille-de-route.md`, § 4.10, `c8f97f2`) ; prochain numéro **M1120**.
-- Fiche : `docs/feuille-de-route.md`, § 1.29 ; ADR 0014 et ADR 0010 annotés (`c8f97f2`) ; ADR 0015 (handoff).
-- Références : `833d45f` (#293), `cc79a23` (#291).
-- Issues ouvertes nées de la branche : #308, #309, #310, #311.
+- PR #312 : contenu, questions et journal.
+- Décisions : M1120 à M1123 (`docs/feuille-de-route.md`, § 4.10) ; prochain numéro **M1124** ; Q-185 à Q-188 soldées (§ 4.4).
+- Rangement : `docs/feuille-de-route.md`, § 3, bloc de la soixante-quinzième série (#308, #310 → Bp ; #309 → Btb ; #311 → Bdr-f ; #313 → Btm).
+- Issue créée : #313.
+- Archive : fiche § 1.29 de B4r et § 4.8 dans `docs/feuille-de-route-archive.md`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` (fiche de base) pour le point d'étape après la fusion.
-- `actuary` pour rédiger l'issue du 29 février si le mainteneur l'accepte, et pour trancher #310 et #311 le moment venu.
+- `architect-approfondi` (Opus, effort de la fiche) pour la fiche § 1.30 et le plan 0a de B4b (jugement : matrice § 3 de `docs/agents/routage.md`).
+- `actuary-approfondi` pour la spécification et la rédaction de T-k et T-l ; `coder-approfondi` d'office (circuit 1).
