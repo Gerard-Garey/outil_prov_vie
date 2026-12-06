@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 6 décembre 2026 (consultation 0b de la branche `claude/rentes-a-constituer`, PR #314 ; périmètre M1120 : T-l #315, #100, #116, T-k #316, #299). Mesures sur `623f217`, R 4.3.3, `provie` 0.26.0 installé depuis `git archive`.*
 >
-> *Décisions appliquées (mainteneur, 06/12/2026) : Q-189 (a), Q-190 (a), Q-191 (a), Q-193 (a) (M1125 à M1128). Statut : **visée par le mainteneur le 06/12/2026 (visa 0d : Q-192 (a), Q-194 (b), option recommandée aux questions QB4b-3 à QB4b-9, tableau prévisionnel validé ; § 10)** ; versée par la session au rang 0, avant le code. Consignation des décisions : `docs/feuille-de-route.md`, § 4.10, à partir de M1131.*
+> *Décisions appliquées (mainteneur, 06/12/2026) : Q-189 (a), Q-190 (a), Q-191 (a), Q-193 (a) (M1125 à M1128). Statut : *Version `1.0.1` (erratum du rang 1, #315).* **visée par le mainteneur le 06/12/2026 (visa 0d : Q-192 (a), Q-194 (b), option recommandée aux questions QB4b-3 à QB4b-9, tableau prévisionnel validé ; § 10)** ; versée par la session au rang 0, avant le code. Consignation des décisions : `docs/feuille-de-route.md`, § 4.10, à partir de M1131.*
 >
 > *Renvois : feuille de route, § 1.30 et son plan 0a ; recensement, § 3.5 à § 3.7, § 8.5, § 8.6, § 14 (D1) ; spécification de B4 (`b4-rentes-en-service-v1.md`, v `1.2.1`), dont ce document ne réécrit rien ; ADR 0014, points 4, 10, 19, 21 à 23, 27, 28, 31 et 32 ; dictionnaire `1.6`, § 8 (l. 720) et § 9 (D03a, D03c, D03d, D13, D14). Un renvoi s'écrit « spécification de B4b, § n ».*
 
@@ -36,7 +36,7 @@
 | S2a — dossier sans rente | dossier retenu de garantie `rente_conjoint` ou `rente_education`, non clos, sans rente retenue | phénomène | même délai, entre l'ouverture du dossier et la création des rentes |
 | S3a — instruction pendante | sinistre `deces` (ou `iad`) visible à A, `date_instruction` inconnue à A, sans prestation `capital` réglée, garantie de rente en vigueur à la survenance | phénomène | le dictionnaire le qualifie ainsi (`date_instruction`, l. 444) |
 | S3b — instruction absente | D13 | défaut existant | dictionnaire, l. 787 |
-| **S2b — dossier de rente non ouvert** | sinistre instruit à A ; version de la garantie en vigueur à la survenance ; famille du sinistre valable à A qui compte, pour `rente_conjoint`, un membre de lien couvert par `conjoint_vise` (`.LIENS_CONJOINT_VISE`) vivant à la survenance et, pour une rente temporaire, sous `age_terme` ; pour `rente_education`, un enfant à naître ou sous sa limite à la survenance (`.enfant_eteint()`, règle de D07 (c) et D14) ; aucun dossier de cette garantie pour le sinistre dans la vue | **défaut de données** | transposition exacte de D14 (l. 788), qui qualifie déjà de défaut le même manque pour le double effet |
+| **S2b — dossier de rente non ouvert** | sinistre instruit à A ; version de la garantie en vigueur à la survenance ; famille du sinistre valable à A qui compte, pour `rente_conjoint`, un membre de lien couvert par `conjoint_vise` (`.LIENS_CONJOINT_VISE`) vivant à la survenance et, pour une rente temporaire, sous `age_terme` (règle de `conventions$limite_age`, comme P5 ; sans convention, verdict comparé sous les deux valeurs, candidat s'ils diffèrent ; `type_rente_conjoint` refusé : cause du refus) *(erratum 1.0.1)* ; pour `rente_education`, un enfant à naître ou sous sa limite à la survenance (`.enfant_eteint()`, règle de D07 (c) et D14) ; aucun dossier de cette garantie pour le sinistre dans la vue | **défaut de données** | transposition exacte de D14 (l. 788), qui qualifie déjà de défaut le même manque pour le double effet |
 
 T-l porte sur S2b. S1, S2a et S3a ne sont pas des défauts : le poste les restitue par situation (§ 4.8), et aucun contrôle de `donnees` ne les signale.
 
@@ -47,7 +47,8 @@ T-l porte sur S2b. S1, S2a et S3a ne sont pas des défauts : le poste les restit
   - Le contrôle construit sur les fonctions de D14 (`.garantie_en_vigueur3()`, `.LIENS_CONJOINT_VISE`, `.enfant_eteint()`, `.famille_en_jeu()`), **sans seconde implémentation**.
   - Recherche de la version : (id_contrat, college) d'un dossier `deces` du sinistre comme pour D14, à défaut l'affiliation de l'assuré qui couvre la survenance (même recherche que l'assiette de P1). Ce repli est ajouté à la fonction partagée ; aucun couple ne change (aucune garantie `double_effet`).
   - Traitement **fixé à signalement** : le poste ne valorise pas un dossier absent. Le signalement est restitué au bilan (table `signalements` ; sa clé hors dictionnaire est fixée par `architect`, QB4b-11). Aucune déclaration n'est requise. Dictionnaire inchangé.
-  - **Limite déclarée, non prudente en comptes sociaux** : ces rentes probables ne sont pas provisionnées. Effet mesuré au § 11 (M9) : environ 623 571 € (R1) et 344 907 € (R2). L'extension de D14, avec son traitement `H` « dossier reconstitué et valorisé depuis le sinistre », va à la prochaine version du dictionnaire (#317, lot Bdr-f, avec #304 et #311).
+  - **Limite déclarée, non prudente en comptes sociaux** : ces rentes probables ne sont pas provisionnées. Effet mesuré au § 11 (M9) : environ 623 571 € (R1, `rente_conjoint` ; `rente_education` de SI0171 non mesurable tant que le poste est arrêté, avant #100) et ~~344 907 €~~ 393 619 € (R2 : 344 907 + 48 712 pour SI0171, artifice de M9, approximation) *(erratum 1.0.1)*.
+  - Le repli de la recherche de version s'applique aussi à D14 (une seule fonction) ; spécification `donnees`, erratum `1.9.9` *(erratum 1.0.1, visé par le mainteneur le 6 décembre 2026)*. L'extension de D14, avec son traitement `H` « dossier reconstitué et valorisé depuis le sinistre », va à la prochaine version du dictionnaire (#317, lot Bdr-f, avec #304 et #311).
 - **Écarté : extension de D14 avec un dictionnaire `1.7`.** C'est la forme juste sur le fond, mais elle coûte le refus de toutes les bases `1.6` (`R/dictionnaire.R:689-702`), donc la réécriture des jeux et des bases construites et la régénération des treize couples : hors de proportion en B4b.
 - **Écarté : indicateur du poste seul**, qui ne signale rien quand la garantie est hors du périmètre.
 
@@ -55,16 +56,18 @@ T-l porte sur S2b. S1, S2a et S3a ne sont pas des défauts : le poste les restit
 
 | Couple | S1 | S2a | S3a | S3b (D13) | S2b (D14 transposé) |
 |---|---|---|---|---|---|
-| R1 (`-08`, 2025-12-31) | 0 | 0 | 0 | 0 | 2 (SI0164, SI0209) |
-| R2 (`-08`, 2024-12-31) | 3 (RR0016 à RR0018, éducation) | 0 | 0 | 0 | 1 (SI0164) |
+| R1 (`-08`, 2025-12-31) | 0 | 0 | 0 | 0 | ~~2 (SI0164, SI0209)~~ 3 (SI0164, SI0209 : `rente_conjoint` ; SI0171 : `rente_education`) *(erratum 1.0.1)* |
+| R2 (`-08`, 2024-12-31) | 3 (RR0016 à RR0018, éducation) | 0 | 0 | 0 | ~~1 (SI0164)~~ 2 (SI0164 : `rente_conjoint` ; SI0171 : `rente_education`) *(erratum 1.0.1)* |
 | R3 (`construite-rentes-01`) | 0 | 0 | 0 | 0 | 0 |
 
 SI0164 et SI0209 sont deux décès dont le capital n'est pas réclamé : règlement vrai en 2034 et 2035 (`verite$flux_futurs`, M4). Le simulateur n'y ouvre aucune rente (`R/simulation.R:1975`, `actif = !x$non_reclame` ; jugement d'expert déclaré, spécification de B4, § A.25, amendement 1 : « bénéficiaires inconnus de l'organisme »). Pourtant la famille contient le conjoint (ME0814, saisi le 2024-03-21 ; ME1471, saisi le 2025-12-08 ; assurés `marie`, `conjoint_vise` `marie_pacs_concubin`). Pour la base, c'est un D14 transposé ; pour la loi vraie, la provision vaut 0. L'écart est voulu par la construction (#318, documentaire).
 
+*Erratum 1.0.1 (#315, avis de l'agent actuary (IA), 6 décembre 2026)* : **SI0171** : enfants MR0009 (`scolarise`, 24 ans) et MR0011 (`apprenti`, 21 ans) sous `age_limite_etudes` 26 à la survenance du 2024-06-08, sans dossier GR08 (`rente_education`) ; un dossier `rente_conjoint` (DR0011) existe. Le simulateur tire la situation à l'instruction indépendamment de la durée vraie des études (`R/simulation.R`, `.enfants_de()`) ; la rente n'est pas ouverte, et la provision vraie vaut 0 : écart de construction rattaché à #318 (étendue à SI0171). La mesure M1 de 0b testait l'absence de tout dossier de rente **par sinistre**, et non par (sinistre, garantie) : elle ne voyait pas ce cas (§ 11).
+
 ### 1.4 Critères
 
 1. Un seul prédicat S2b, lu par le contrôle et par le poste (test d'identité ; recherche des appelants citée).
-2. Détections : R1 2, R2 1, R3 0 ; base R4 : le cas K9 (§ 6.2).
+2. Détections : ~~R1 2, R2 1~~ R1 3, R2 2, R3 0 *(erratum 1.0.1)* au rang 1 ; base R4 : le cas K9 (§ 6.2), au rang 4.
 3. Un mutant qui retire le contrôle est tué ; l'invariance du bilan `--complet` est verte.
 4. Aucune provision totale ne change au rang 1. Bilan de R1 et R2 changé (une ligne de signalement chacun) : régénération de structure, visa d'`actuary`.
 
@@ -291,7 +294,7 @@ Aucune lecture amont n'est requise : Q-193 (a) est confirmée. `regulatory` inte
 
 ## 8. Limites déclarées
 
-- S2b non provisionné en B4b (§ 1.2 ; #317).
+- S2b non provisionné en B4b (§ 1.2 ; #317) : environ 623 571 € (R1) et 393 619 € (R2) *(erratum 1.0.1)*.
 - Revalorisations passées non reconstituées (§ 4.4).
 - La loi d'âge ne tient compte ni de la situation de l'enfant ni du palier révélé par le montant enregistré (§ 2.2).
 - Aucun handicap chez les enfants fictifs.
@@ -328,7 +331,7 @@ Aucune lecture amont n'est requise : Q-193 (a) est confirmée. `regulatory` inte
 
 Toutes les mesures ont été lancées par `Rscript <script>` dans le répertoire des scripts de la consultation, sur le package installé par `git archive HEAD | tar -x` puis `R CMD INSTALL --no-test-load`, à `623f217`, `provie` 0.26.0, R 4.3.3. Les scripts sont hors dépôt.
 
-- **M1** (`m1_situations.R`) :
+- **M1** (`m1_situations.R`) *(erratum 1.0.1 : le filtre testait l'absence de tout dossier de rente par sinistre ; SI0171, dossier `rente_conjoint` présent mais aucun dossier `rente_education`, n'y apparaît pas : voir § 1.3)* :
   - R1 : `rentes retenues : 108 ; extinction 44, service 64` ; situations 1, 2 et 3 à 0 ; « décès instruit, rente souscrite, sans dossier de rente : 11 », dont les familles portent un conjoint pour SI0164 et SI0209.
   - R2 : `non_ouvert 3` (RR0016, RR0017, RR0018 ; DR0014, DR0015) ; 10 décès sans dossier de rente.
   - R3 : 0 partout ; SI7 sans famille.
@@ -353,3 +356,4 @@ Toutes les mesures ont été lancées par `Rscript <script>` dans le répertoire
 |---|---|---|
 | `0.1.0` | 06/12/2026 | Projet de la consultation 0b (`actuary-approfondi`), non visé. |
 | `1.0.0` | 06/12/2026 | Visa 0d du mainteneur (§ 10) ; versée par la session au rang 0 ; numéros d'issue reportés (#315, #316, #317, #318). |
+| `1.0.1` | 06/12/2026 | Erratum du rang 1 (#315), d'après l'avis de l'agent actuary (IA) : SI0171 (§ 1.3, § 1.4, § 1.2, § 8, § 11) ; lecture de la limite du conjoint (§ 1.1) ; repli appliqué aussi à D14, visé par le mainteneur (§ 1.2). Aucune provision changée. |
