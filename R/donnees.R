@@ -18,7 +18,8 @@
 # (visibilité non déterminée ; hypothèse déclarée de D02b, hypothèse ou exclusion déclarée
 # de D03g appliquées), en règle V
 # somme_parts, D01b, D02a, D02c (âge), D03a à D03c, D03e, D03f, D03h, D05, D06, D07 (a) à (c),
-# D08, D10 (b) à (f), D11 (a) à (c), D12, D13, D14 ;
+# D08, D10 (b) à (f), D11 (a) à (c), D12, D13, D14, et le contrôle hors dictionnaire
+# dossier_rente_non_ouvert (CONTROLES_HORS_DICTIONNAIRE) ;
 # placement de chaque constat selon les déclarations (exclusions, hypotheses_defaut,
 # declarations_requises), enjeu (COMPOSANTES_ENJEU), nombre_visibles et nombre_dossiers.
 # L'état partiel est porté par l'objet rendu : chaque contrôle prévu par la spécification et
@@ -96,6 +97,18 @@ COMPOSANTES_ENJEU <- data.frame(
     "montant d'un ouverture_service ou modification_montant d'une rente exclu seul",
     "montant d'un ouverture_service ou modification_montant d'un dossier incapacite exclu seul"),
   stringsAsFactors = FALSE)
+
+# Contrôles hors dictionnaire (Q-194 (b), M1132 ; forme fixée par `architect`, feuille de route,
+# § 1.30, « Forme retenue pour QB4b-11 », point 3 ; précédent des composantes de l'enjeu, ADR 0010,
+# neuvième série, (c)) : liste fermée des contrôles de `donnees` qui n'ont ni code de controles.csv
+# ni code de defauts.csv (dictionnaire inchangé), une ligne par contrôle : code, table et colonne
+# du constat, détection, traitement fixé (non déclarable : aucun motif de `exclusions` ni
+# d'`hypotheses`). Codes disjoints de ceux de controles.csv, de defauts.csv et de
+# COMPOSANTES_ENJEU (test de disjonction, tests/unitaires/donnees.R). dossier_rente_non_ouvert :
+# dossier de rente non ouvert (spécification de B4b, § 1, #315 ; .regle_v_dossier_rente()). Sans
+# point : lue par les tests.
+CONTROLES_HORS_DICTIONNAIRE <- data.frame(code = "dossier_rente_non_ouvert", table = "sinistres", colonne = NA_character_,
+                                          detection = "exacte", traitement = "S", stringsAsFactors = FALSE)
 
 # Sous-éléments admis des arguments `declarations` (sous-schéma `donnees` du plan, ADR 0010,
 # point 17) et `conventions` (section `conventions` du plan, M153).
@@ -4956,6 +4969,7 @@ parties_ligne <- function() lapply(.PARTIES_LIGNE, function(p) list(table = p$ta
   .regle_v_couverture(ctx)
   .regle_v_suites(ctx)
   .regle_v_double_effet(ctx)
+  .regle_v_dossier_rente(ctx)
   invisible(NULL)
 }
 
@@ -11098,7 +11112,9 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # sur la vue, constat sur sinistres, colonne NA, traitement H ou S, détection exacte : sinistre
 # deces instruit à l'arrêté (date_instruction connue à l'arrêté) tel que (a) une version de la
 # garantie double_effet est en vigueur à la survenance pour le (id_contrat, college) d'un dossier
-# deces du sinistre (.garantie_en_vigueur3()) ; (b) la famille rattachée au sinistre
+# deces du sinistre (.garantie_en_vigueur3()), à défaut (aucun dossier deces du sinistre dans la
+# vue) d'un contrat qui couvre la survenance (.couverture3() ; repli ajouté par #315, spécification
+# de B4b, § 1.2) ; (b) la famille rattachée au sinistre
 # (famille.id_sinistre, versions valables à l'arrêté) compte, pour cette version, un conjoint de
 # lien couvert par conjoint_vise (.LIENS_CONJOINT_VISE) non décédé avant la survenance, et un
 # enfant à naître ou à charge sous sa limite à la survenance (.enfant_eteint(), règle
@@ -11124,16 +11140,43 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 .LIENS_CONJOINT_VISE <- list(marie = "conjoint", marie_pacs = c("conjoint", "partenaire_pacs"),
                              marie_pacs_concubin = c("conjoint", "partenaire_pacs", "concubin"))
 .regle_v_double_effet <- function(ctx) {
+  .regle_v_dossier_non_ouvert(ctx, "D14", "double_effet", function(lit, f, vue) {
+    .regle_vue(ctx, "D14", "sinistres", NA_character_, lit, "H;S", "exacte", f, vue = vue, mode = "kleene")
+  })
+}
+
+# Dossier de rente non ouvert (spécification de B4b, § 1.1, population S2b, et § 1.2 ; Q-194 (b),
+# M1132 ; forme fixée par `architect`, feuille de route, § 1.30, « Forme retenue pour QB4b-11 »,
+# point 3) : contrôle hors dictionnaire (CONTROLES_HORS_DICTIONNAIRE), transposition exacte de D14
+# aux garanties de rente (.GARANTIES_DOSSIER_RENTE), constat sur sinistres, colonne NA, traitement S
+# fixé (non déclarable), détection exacte : disjonction par sinistre des verdicts de
+# rente_conjoint et de rente_education (.verdict_d14() et .verdict_d14_3(), argument `code`, sans
+# seconde implémentation), lus aussi par le poste rentes_a_constituer de `engagement`
+# (verdict_dossier_rente_non_ouvert()). Mêmes causes de non-exécution que D14.
+.GARANTIES_DOSSIER_RENTE <- c("rente_conjoint", "rente_education")
+# Traitement et détection lus de CONTROLES_HORS_DICTIONNAIRE ; code, table et colonne restent
+# littéraux au site (registre des règles V, tests/unitaires/donnees.R : code littéral exigé, clé
+# littérale recensée), leur concordance avec la constante étant testée.
+.regle_v_dossier_rente <- function(ctx) {
+  h <- CONTROLES_HORS_DICTIONNAIRE[CONTROLES_HORS_DICTIONNAIRE$code == "dossier_rente_non_ouvert", , drop = FALSE]
+  .regle_v_dossier_non_ouvert(ctx, "dossier_rente_non_ouvert", .GARANTIES_DOSSIER_RENTE, function(lit, f, vue) {
+    .regle_vue(ctx, "dossier_rente_non_ouvert", "sinistres", NA_character_, lit, h$traitement, h$detection, f, vue = vue,
+               mode = "kleene")
+  })
+}
+
+# Règle V d'un dossier non ouvert (D14 pour `garanties` = double_effet ; dossier_rente_non_ouvert
+# pour les garanties de rente) : `code`, code du constat ; `executer(lit, f, vue)`, appel de
+# .regle_vue() du contrôle (site littéral, registre des règles V). Verdict : disjonction par
+# sinistre des verdicts de chaque garantie (.verdict_garanties_d14()), identique au verdict de la
+# garantie seule pour D14.
+.regle_v_dossier_non_ouvert <- function(ctx, code, garanties, executer) {
   la <- ctx$conventions$limite_age
-  lit <- c("sinistres.id_sinistre", "sinistres.nature_sinistre", "sinistres.date_survenance", "sinistres.date_instruction",
-           "dossiers.id_sinistre", "dossiers.id_garantie_souscrite",
-           paste0("garanties_souscrites.", c("id_garantie_souscrite", "code_garantie", "id_contrat", "college", "date_effet",
-                                             "date_fin", "conjoint_vise", "prolongation_handicap")),
-           "parametres.id_garantie_souscrite", "parametres.parametre", "parametres.valeur",
-           paste0("famille.", c("id_sinistre", "lien", "date_naissance", "situation", "date_deces")))
-  vue <- c(ctx$lit_vue$dossiers, ctx$lit_vue$garanties_souscrites, ctx$lit_vue$parametres, ctx$lit_vue$famille)
+  lectures <- .lectures_dossier_non_ouvert(ctx, garanties)
+  lit <- lectures$lit
+  vue <- lectures$vue
   # Règle V en mode Kleene (#105, lot V, G2b, M810) : verdicts à trois valeurs .verdict_d14_3() ;
-  # « illisible » et « sans dossier double_effet » ne lisent que les causes de forme ou de portée
+  # « illisible » et « sans version de la garantie » ne lisent que les causes de forme ou de portée
   # table (E-11 ; une valeur refusée est lue de façon existentielle dans les deux verdicts comparés)
   resultat <- function(x) {
     r <- x$v
@@ -11148,59 +11191,194 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     cles_de <- c("garanties_souscrites.id_garantie_souscrite", "garanties_souscrites.code_garantie")
     sans_de <- is.null(.cause_hors_valeur(ctx, cles_de)) &&
       !any((ctx$retenu$garanties_souscrites | .nd_vue(ctx, "garanties_souscrites")) &
-             (.valeurs(ctx, "garanties_souscrites", "code_garantie") %in% "double_effet" |
+             (.valeurs(ctx, "garanties_souscrites", "code_garantie") %in% garanties |
                 .inconnu(ctx, "garanties_souscrites", "code_garantie")))
     if (sans_de) return(invisible(NULL))
     illisible <- !is.null(.cause_hors_valeur(ctx, lit))
     candidat <- illisible || {
-      x1 <- .verdict_d14_k(ctx, NULL, TRUE)$v
-      x0 <- .verdict_d14_k(ctx, NULL, FALSE)$v
+      x1 <- .verdict_garanties_d14(ctx, NULL, TRUE, garanties)$v
+      x0 <- .verdict_garanties_d14(ctx, NULL, FALSE, garanties)$v
       any((ctx$retenu$sinistres | .nd_vue(ctx, "sinistres")) & !.egal3(x1, x0))
     }
     if (!candidat) {
-      .regle_vue(ctx, "D14", "sinistres", NA_character_, lit, "H;S", "exacte", function() {
-        resultat(.verdict_d14_k(ctx, NULL, FALSE))
-      }, vue = vue, mode = "kleene")
+      executer(lit, function() resultat(.verdict_garanties_d14(ctx, NULL, FALSE, garanties)), vue)
       return(invisible(NULL))
     }
     if (illisible) {
-      .regle_vue(ctx, "D14", "sinistres", NA_character_, lit, "H;S", "exacte", function() {
-        stop("erreur interne de provie : D14 ex\u00e9cut\u00e9 sans conventions$limite_age", call. = FALSE)
-      }, vue = vue, mode = "kleene")
+      executer(lit, function() {
+        stop("erreur interne de provie : ", code, " ex\u00e9cut\u00e9 sans conventions$limite_age", call. = FALSE)
+      }, vue)
     }
-    .ajouter_non_execute(ctx, "D14", "sinistres", NA_character_, "declaration_absente")
-    .requerir(ctx, "conventions", "D14", "limite_age$regle", paste(REGLES_LIMITE_AGE, collapse = ";"))
-    .requerir(ctx, "conventions", "D14", "limite_age$age", paste(CONVENTIONS_LIMITE_AGE, collapse = ";"))
+    .ajouter_non_execute(ctx, code, "sinistres", NA_character_, "declaration_absente")
+    .requerir(ctx, "conventions", code, "limite_age$regle", paste(REGLES_LIMITE_AGE, collapse = ";"))
+    .requerir(ctx, "conventions", code, "limite_age$age", paste(CONVENTIONS_LIMITE_AGE, collapse = ";"))
     return(invisible(NULL))
   }
-  .regle_vue(ctx, "D14", "sinistres", NA_character_, lit, "H;S", "exacte", function() {
-    x1 <- .verdict_d14_k(ctx, la, TRUE)
-    x0 <- .verdict_d14_k(ctx, la, FALSE)
-    # verdict commun (disjonction de Kleene, cellules pertinentes réunies sur les verdicts
-    # inconnus) ; enfant sans date de naissance qui décide : sinistre écarté du constat, sous-cas âge
-    # non défini (Q1 d'`actuary` : sémantique de la règle bloquée)
-    x <- list(v = ifelse(x1$v %in% TRUE | x0$v %in% TRUE, TRUE, ifelse(is.na(x1$v) | is.na(x0$v), NA, FALSE)),
-              pert = Map(function(p1, p0, v1, v0) unique(c(if (is.na(v1)) p1, if (is.na(v0)) p0)), x1$pert, x0$pert, x1$v, x0$v))
-    age <- ctx$retenu$sinistres & !.egal3(x1$v, x0$v)
+  executer(lit, function() {
+    x <- .verdict_ne_d14(ctx, la, garanties)
+    # enfant (ou conjoint de rente temporaire) sans date de naissance qui décide : sinistre écarté
+    # du constat, sous-cas âge non défini (Q1 d'`actuary` : sémantique de la règle bloquée)
+    age <- ctx$retenu$sinistres & x$ecart
     if (any(age)) {
       x$v[age] <- FALSE
-      .ajouter_non_execute(ctx, "D14", "sinistres", NA_character_, .CAUSE_AGE_NON_DEFINI)
+      .ajouter_non_execute(ctx, code, "sinistres", NA_character_, .CAUSE_AGE_NON_DEFINI)
     }
-    if (x1$non_defini || x0$non_defini) .ajouter_non_execute(ctx, "D14", "sinistres", NA_character_, .CAUSE_PARAMETRE_NON_DEFINI)
+    if (x$non_defini) .ajouter_non_execute(ctx, code, "sinistres", NA_character_, .CAUSE_PARAMETRE_NON_DEFINI)
     resultat(x)
-  }, vue = vue, mode = "kleene")
+  }, vue)
   invisible(NULL)
 }
 
+# Colonnes lues par la règle d'un dossier non ouvert pour `garanties` (`lit`, et `vue` : colonnes
+# lues pour établir la vue des tables jointes), seule liste, lue par la règle V et par
+# verdict_dossier_rente_non_ouvert(). type_rente_conjoint pour rente_conjoint (age_terme d'une rente
+# temporaire). Les colonnes de la couverture (repli de la recherche de la version, .couverture3())
+# ne sont lues que si un sinistre de la vue (retenu ou non déterminé) qui peut être un décès n'a
+# aucun dossier retenu de code `deces` connu, une version de l'une des garanties étant dans la vue
+# (clés illisibles : lues), comme D10 (d).
+.lectures_dossier_non_ouvert <- function(ctx, garanties) {
+  gs <- "garanties_souscrites"
+  lit <- c("sinistres.id_sinistre", "sinistres.nature_sinistre", "sinistres.date_survenance", "sinistres.date_instruction",
+           "dossiers.id_sinistre", "dossiers.id_garantie_souscrite",
+           paste0("garanties_souscrites.", c("id_garantie_souscrite", "code_garantie", "id_contrat", "college", "date_effet",
+                                             "date_fin", "conjoint_vise", "prolongation_handicap",
+                                             if ("rente_conjoint" %in% garanties) "type_rente_conjoint")),
+           "parametres.id_garantie_souscrite", "parametres.parametre", "parametres.valeur",
+           paste0("famille.", c("id_sinistre", "lien", "date_naissance", "situation", "date_deces")))
+  vue <- c(ctx$lit_vue$dossiers, ctx$lit_vue$garanties_souscrites, ctx$lit_vue$parametres, ctx$lit_vue$famille)
+  cles <- c("sinistres.id_sinistre", "sinistres.nature_sinistre", "dossiers.id_sinistre", "dossiers.id_garantie_souscrite",
+            "garanties_souscrites.id_garantie_souscrite", "garanties_souscrites.code_garantie")
+  sans_dossier <- NROW(ctx$base$sinistres) > 0L && (!is.null(.cause_hors_valeur(ctx, cles)) || {
+    code_u <- .inconnu(ctx, gs, "code_garantie")
+    version <- any((ctx$retenu[[gs]] | .nd_vue(ctx, gs)) & (.valeurs(ctx, gs, "code_garantie") %in% garanties | code_u))
+    deces <- (ctx$retenu$sinistres | .nd_vue(ctx, "sinistres")) &
+      (.valeurs(ctx, "sinistres", "nature_sinistre") %in% "deces" | .inconnu(ctx, "sinistres", "nature_sinistre"))
+    ig <- .index_jointure(ctx, gs, "id_garantie_souscrite", .valeurs(ctx, "dossiers", "id_garantie_souscrite"))
+    ig1 <- ifelse(is.na(ig), 1L, ig)
+    dec_d <- ctx$retenu$dossiers & !is.na(ig) & !code_u[ig1] & .valeurs(ctx, gs, "code_garantie")[ig1] %in% "deces"
+    avec <- .cle_manquante(as.character(.valeurs(ctx, "dossiers", "id_sinistre")))[dec_d]
+    id_s <- .cle_manquante(as.character(.valeurs(ctx, "sinistres", "id_sinistre")))
+    version && any(deces & !(!is.na(id_s) & id_s %in% avec[!is.na(avec)]))
+  })
+  if (sans_dossier) {
+    lit_c <- c("sinistres.id_assure", paste0("affiliations.", c("id_assure", "id_contrat", "college", "date_debut", "date_fin")),
+               paste0("contrats.", c("id_contrat", "nature_contrat", "id_assure", "date_effet", "date_fin", "date_terme")))
+    lit <- c(lit, lit_c[sub("\\..*$", "", lit_c) %in% names(ctx$base)])
+    vue <- c(vue, ctx$lit_vue$affiliations, ctx$lit_vue$contrats)
+  }
+  list(lit = lit, vue = vue)
+}
+
+# Verdicts d'un dossier non ouvert sous `la` (conventions$limite_age, non NULL) pour `garanties`
+# (.verdict_garanties_d14()) : verdict commun aux deux valeurs de `ne` (disjonction de Kleene,
+# cellules pertinentes réunies sur les verdicts inconnus) ; `ecart` : sinistres dont le verdict
+# diffère selon `ne` (personne née sans date de naissance qui décide) ; `non_defini` et
+# `non_defini_s` (par sinistre) : limite non déterminable qui peut décider. Lu par la règle V et par
+# verdict_dossier_rente_non_ouvert() (une seule combinaison).
+.verdict_ne_d14 <- function(ctx, la, garanties) {
+  x1 <- .verdict_garanties_d14(ctx, la, TRUE, garanties)
+  x0 <- .verdict_garanties_d14(ctx, la, FALSE, garanties)
+  list(v = ifelse(x1$v %in% TRUE | x0$v %in% TRUE, TRUE, ifelse(is.na(x1$v) | is.na(x0$v), NA, FALSE)),
+       pert = Map(function(p1, p0, v1, v0) unique(c(if (is.na(v1)) p1, if (is.na(v0)) p0)), x1$pert, x0$pert, x1$v, x0$v),
+       ecart = !.egal3(x1$v, x0$v), non_defini = x1$non_defini || x0$non_defini,
+       non_defini_s = x1$non_defini_s | x0$non_defini_s)
+}
+
+# Disjonction de Kleene, par sinistre, des verdicts d'un dossier non ouvert de chaque garantie de
+# `garanties` (.verdict_d14_k(), argument `code`) : vrai si l'un est vrai, inconnu si l'un est inconnu
+# et aucun vrai (cellules pertinentes réunies sur les verdicts inconnus), faux sinon ; `non_defini`
+# et `non_defini_s` réunis. Une seule garantie : son verdict, inchangé.
+.verdict_garanties_d14 <- function(ctx, la, ne, garanties) {
+  xs <- lapply(garanties, function(g) .verdict_d14_k(ctx, la, ne, code = g))
+  if (length(xs) == 1L) return(xs[[1L]])
+  vs <- lapply(xs, `[[`, "v")
+  vrai <- Reduce(`|`, lapply(vs, function(v) v %in% TRUE))
+  inc <- Reduce(`|`, lapply(vs, is.na))
+  v <- ifelse(vrai, TRUE, ifelse(inc, NA, FALSE))
+  pert <- lapply(seq_along(v), function(i) {
+    if (!is.na(v[i])) return(xs[[1L]]$pert[[i]])
+    unique(unlist(lapply(xs, function(x) if (is.na(x$v[i])) x$pert[[i]])))
+  })
+  list(v = v, pert = pert, non_defini = any(vapply(xs, `[[`, NA, "non_defini")),
+       non_defini_s = Reduce(`|`, lapply(xs, `[[`, "non_defini_s")))
+}
+
+# Prédicat du dossier de rente non ouvert (spécification de B4b, § 1.1, population S2b ; § 1.2 :
+# prédicat unique, lu par le contrôle dossier_rente_non_ouvert de la règle V et par le poste
+# rentes_a_constituer de `engagement`) : pour la vue `vue` (objet vue_a_date()) et la garantie
+# `garantie` (rente_conjoint ou rente_education, chaîne unique), verdict à trois valeurs par sinistre
+# retenu dans la vue : sinistre `deces` instruit à l'arrêté ; version de la garantie en vigueur à la
+# survenance, de même (id_contrat, college) qu'un dossier `deces` du sinistre, à défaut (aucun
+# dossier `deces` du sinistre dans la vue) qu'un contrat qui couvre la survenance (.couverture3() :
+# affiliation, de même (id_contrat, college) ; contrat individuel, de même contrat) ; famille du
+# sinistre (versions valables à l'arrêté) qui compte, pour rente_conjoint, un membre vivant à la
+# survenance de lien couvert par conjoint_vise de la version (.LIENS_CONJOINT_VISE) et, pour une rente
+# temporaire, d'âge à la survenance sous age_terme (règle de conventions$limite_age, .limite_enfant3()) ;
+# pour rente_education, un enfant vivant à la survenance, à naître ou sous sa limite d'âge
+# (.enfant_eteint()) ; aucun dossier de la garantie du sinistre dans la vue. Mêmes fonctions que la
+# règle V (.verdict_ne_d14(), .verdict_d14_k()), sans seconde implémentation. NA (inconnu) : verdict à
+# trois valeurs inconnu (lignes de visibilité non déterminée, valeurs refusées) ; personne née sans
+# date de naissance qui décide, ou conventions$limite_age absente alors qu'elle décide ; limite d'âge
+# non déterminable qui peut décider ; colonne lue illisible par sa forme ou refusée en portée table
+# (règle non exécutable : tous les sinistres). Sans conventions$limite_age, le prédicat rend un
+# verdict par sinistre (NA là seulement où les deux valeurs de `ne` donnent des verdicts différents),
+# alors que le contrôle n'est pas exécuté dès qu'un sinistre de la vue est candidat
+# (declaration_absente) : le prédicat peut alors être vrai pour un sinistre que le bilan ne signale
+# pas (test « prédicat sans limite d'âge », tests/unitaires/donnees.R). Rend un data.frame (id_sinistre, verdict), une ligne
+# par sinistre retenu, dans l'ordre de la base. Sans point : lue par `engagement` (rang 4 de B4b) ;
+# non exportée.
+verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
+  if (!inherits(vue, "vue_provie")) {
+    stop("verdict_dossier_rente_non_ouvert() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  }
+  if (!(is.character(garantie) && length(garantie) == 1L && garantie %in% .GARANTIES_DOSSIER_RENTE)) {
+    stop("verdict_dossier_rente_non_ouvert() : `garantie` doit \u00eatre rente_conjoint ou rente_education", call. = FALSE)
+  }
+  ctx <- vue$ctx
+  ret <- if (is.null(ctx$retenu$sinistres)) logical(0) else ctx$retenu$sinistres
+  ids <- as.character(.valeurs(ctx, "sinistres", "id_sinistre"))
+  if (!any(ret)) return(data.frame(id_sinistre = character(0), verdict = logical(0), stringsAsFactors = FALSE))
+  lectures <- .lectures_dossier_non_ouvert(ctx, .GARANTIES_DOSSIER_RENTE)
+  if (!is.null(.cause_hors_valeur(ctx, c(lectures$lit, lectures$vue)))) {
+    v <- rep(NA, length(ret))
+  } else {
+    la <- ctx$conventions$limite_age
+    if (is.null(la)) {
+      x1 <- .verdict_d14_k(ctx, NULL, TRUE, code = garantie)
+      x0 <- .verdict_d14_k(ctx, NULL, FALSE, code = garantie)
+      v <- x0$v
+      v[!.egal3(x1$v, x0$v)] <- NA
+    } else {
+      x <- .verdict_ne_d14(ctx, la, garantie)
+      v <- x$v
+      v[x$ecart | (x$non_defini_s & !(v %in% TRUE))] <- NA
+    }
+  }
+  data.frame(id_sinistre = ids[ret], verdict = v[ret], stringsAsFactors = FALSE)
+}
+
 # Verdict de D14 sur les lignes de sinistres (.regle_v_double_effet()) : verdict à trois valeurs
-# (.k3()) et `non_defini` (limite non déterminable qui peut décider, sur un sinistre retenu). `la`
+# (.k3()) et `non_defini` (limite non déterminable qui peut décider, sur un sinistre retenu ;
+# `non_defini_s` : par sinistre). `la`
 # NULL : limite non lue, chaque enfant né (lien enfant, hors a_naitre) compte comme sous sa limite
 # (`ne` TRUE) ou aucun (`ne` FALSE) ; `la` lue : `ne` est la valeur donnée à un enfant né sans date
 # de naissance (hors prolongation pour handicap), dont l'âge n'est pas défini. Lecture brute,
 # chemin rapide de la règle V en mode Kleene (#105, lot V, G2b) : exacte sur les sinistres qui ne
 # lisent aucune cellule inconnue ni ligne de visibilité non déterminée (`simples`, qui borne aussi
 # `non_defini`) ; les autres relèvent de .verdict_d14_3().
-.verdict_d14 <- function(ctx, la, ne, simples = rep(TRUE, NROW(ctx$base$sinistres))) {
+# `code` (spécification de B4b, § 1.2 ; dossier_rente_non_ouvert) : garantie du dossier attendu,
+# double_effet (D14 : conjoint visé et enfant compté), rente_conjoint (conjoint visé, et, pour une
+# version temporaire, d'âge à la survenance sous age_terme : règle de la limite d'âge,
+# .limite_enfant3(), conventions$limite_age ; sans `la`, un conjoint né, et sous `la` un conjoint né
+# sans date de naissance, est évalué sous les deux valeurs de `ne`, le sinistre étant candidat si les
+# verdicts diffèrent ; type_rente_conjoint manquant ou age_terme absent ou à plusieurs valeurs :
+# limite non déterminable) ou rente_education (enfant compté). Recherche de la version
+# (spécification de B4b, § 1.2) : (id_contrat, college) d'un dossier `deces` du sinistre ; à défaut
+# (aucun dossier `deces` du sinistre dans la vue), contrats qui couvrent la survenance
+# (.couverture3(), seule implémentation) : affiliation, de même (id_contrat, college) ; contrat
+# individuel, de même contrat (même clé que D10 (d)) ; une couverture incertaine rend inconnu un
+# atome vrai.
+.verdict_d14 <- function(ctx, la, ne, simples = rep(TRUE, NROW(ctx$base$sinistres)), code = "double_effet") {
   v <- function(t, c1) .valeurs(ctx, t, c1)
   a <- as.numeric(ctx$arrete)
   ns <- nrow(ctx$base$sinistres)
@@ -11212,20 +11390,45 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   joindre_gs <- function(c1, gs) .joindre(ctx, "garanties_souscrites", "id_garantie_souscrite", c1, gs)
   gs_d <- v("dossiers", "id_garantie_souscrite")
   code_d <- joindre_gs("code_garantie", gs_d)
-  # (c) dossier double_effet du sinistre dans la vue
-  de3 <- .k3_entree(.existe_vue3(ctx, "dossiers", id_s, v("dossiers", "id_sinistre"), code_d %in% "double_effet"))
-  # (a) paires (sinistre, dossier deces retenu ou non déterminé), versions double_effet en vigueur
+  # (c) dossier de la garantie `code` du sinistre dans la vue
+  de3 <- .k3_entree(.existe_vue3(ctx, "dossiers", id_s, v("dossiers", "id_sinistre"), code_d %in% code))
+  # (a) sources de la version : paires (sinistre, dossier deces retenu ou non déterminé), puis, à
+  # défaut, contrats qui couvrent la survenance ; versions de `code` en vigueur à la survenance
   nd_d <- .nd_vue(ctx, "dossiers")
   p <- .paires(ifelse(base_ok, id_s, NA),
                ifelse((ctx$retenu$dossiers | nd_d) & code_d %in% "deces", as.character(v("dossiers", "id_sinistre")), NA))
   cle_d <- list(contrat = joindre_gs("id_contrat", gs_d)[p$j], college = joindre_gs("college", gs_d)[p$j])
-  g <- .gev_brut(ctx, "double_effet", cle_d, surv[p$i], rep(TRUE, nrow(p)), TRUE)
-  nv <- lengths(g$versions)
-  nn <- lengths(g$versions_nd)
-  tri <- data.frame(q = c(rep(seq_len(nrow(p)), nv), rep(seq_len(nrow(p)), nn)),
-                    w = c(unlist(g$versions), unlist(g$versions_nd)), w_nd = rep(c(FALSE, TRUE), c(sum(nv), sum(nn))))
-  tri$i <- p$i[tri$q]
-  tri$d_nd <- !ctx$retenu$dossiers[p$j[tri$q]]
+  g <- .gev_brut(ctx, code, cle_d, surv[p$i], rep(TRUE, nrow(p)), TRUE)
+  src_i <- p$i
+  src_v <- g$versions
+  src_vnd <- g$versions_nd
+  src_nd <- !ctx$retenu$dossiers[p$j]
+  src_tc <- rep("dossiers", nrow(p))
+  src_l <- p$j
+  sans <- which(base_ok & tabulate(p$i, ns) == 0L)
+  if (length(sans) > 0L) {
+    cv <- .couverture3(ctx, v("sinistres", "id_assure")[sans], surv[sans])
+    if (nrow(cv) > 0L) {
+      aff <- cv$affiliation
+      s_cv <- surv[sans][cv$i]
+      g_a <- .gev_brut(ctx, code, list(contrat = cv$contrat, college = cv$college), s_cv, aff, TRUE)
+      g_c <- .gev_brut(ctx, code, list(contrat = cv$contrat), s_cv, !aff, FALSE)
+      src_i <- c(src_i, sans[cv$i])
+      choisir <- function(x, y) Map(function(k, u, w) if (k) u else w, aff, x, y)
+      src_v <- c(src_v, choisir(g_a$versions, g_c$versions))
+      src_vnd <- c(src_vnd, choisir(g_a$versions_nd, g_c$versions_nd))
+      src_nd <- c(src_nd, !cv$certain)
+      src_tc <- c(src_tc, cv$tc)
+      src_l <- c(src_l, cv$ligne)
+    }
+  }
+  nq <- length(src_i)
+  nv <- lengths(src_v)
+  nn <- lengths(src_vnd)
+  tri <- data.frame(q = c(rep(seq_len(nq), nv), rep(seq_len(nq), nn)),
+                    w = as.integer(c(unlist(src_v), unlist(src_vnd))), w_nd = rep(c(FALSE, TRUE), c(sum(nv), sum(nn))))
+  tri$i <- src_i[tri$q]
+  tri$d_nd <- src_nd[tri$q]
   nt <- nrow(tri)
   # (b) membres de la famille rattachée au sinistre : versions retenues ou en jeu
   fam_r <- ctx$retenu$famille
@@ -11236,9 +11439,28 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   s_l <- surv[tri$i[t_l]]
   vivant <- is.na(v("famille", "date_deces")[l]) | as.numeric(v("famille", "date_deces")[l]) >= s_l
   lien <- v("famille", "lien")[l]
-  vise <- .LIENS_CONJOINT_VISE[as.character(joindre_gs("conjoint_vise", as.character(v("garanties_souscrites",
-                                                                                         "id_garantie_souscrite"))[tri$w[t_l]]))]
+  gs_t <- as.character(v("garanties_souscrites", "id_garantie_souscrite"))[tri$w[t_l]]
+  vise <- .LIENS_CONJOINT_VISE[as.character(joindre_gs("conjoint_vise", gs_t))]
   conj <- vivant & vapply(seq_along(lien), function(k) lien[k] %in% vise[[k]], NA)
+  non_defini <- rep(FALSE, length(l))
+  if (code == "rente_conjoint") {
+    # rente temporaire : conjoint d'âge à la survenance sous age_terme (règle de la limite d'âge,
+    # .limite_enfant3(), situation sans prolongation) ; né sans date de naissance, ou sans `la` :
+    # évalué sous la valeur `ne` de l'appel (deux appels, candidat si les verdicts diffèrent)
+    type <- v("garanties_souscrites", "type_rente_conjoint")[tri$w[t_l]]
+    sous <- rep(FALSE, length(l))
+    naiss_l <- v("famille", "date_naissance")[l]
+    if (is.null(la)) {
+      sous[] <- ne
+    } else if (any(conj & type %in% "temporaire")) {
+      x <- .limite_enfant3(la, rep(NA_character_, length(l)), naiss_l, structure(s_l, class = "Date"), rep(FALSE, length(l)),
+                           .parametre_garantie(ctx, "age_terme", gs_t), list(valeur = rep(NA_real_, length(l)), ambigu = rep(FALSE, length(l))))
+      sous <- x$sous | (is.na(naiss_l) & ne)
+      non_defini <- conj & type %in% "temporaire" & x$non_defini
+    }
+    if (!is.null(la)) non_defini <- non_defini | (conj & is.na(type))
+    conj <- conj & (type %in% "viagere" | (type %in% "temporaire" & sous))
+  }
   enfant <- vivant & lien %in% "enfant"
   # enfant posthume (né après la survenance) : à naître à la survenance, quelle que soit sa
   # situation, sans borne de délai (décision du mainteneur du 13/11/2026 ; D07 (c) inchangé)
@@ -11246,19 +11468,19 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   a_naitre <- enfant & (v("famille", "situation")[l] %in% "a_naitre" | posthume)
   ne_l <- enfant & !a_naitre
   enf <- as.logical(a_naitre)
-  non_defini <- rep(FALSE, length(l))
-  if (is.null(la)) {
-    enf[ne_l] <- ne
-  } else if (any(ne_l)) {
-    gs_w <- as.character(v("garanties_souscrites", "id_garantie_souscrite"))[tri$w[t_l[ne_l]]]
-    x <- .enfant_eteint(ctx, la, l[ne_l], gs_w, structure(s_l[ne_l], class = "Date"), v)
-    # enfant sans date de naissance (D03a), hors prolongation pour handicap : `ne`
-    sans_date <- is.na(v("famille", "date_naissance")[l[ne_l]]) & !x$sous
-    enf[ne_l] <- x$sous | (sans_date & ne)
-    non_defini[ne_l] <- x$non_defini
+  if (code != "rente_conjoint") {
+    if (is.null(la)) {
+      enf[ne_l] <- ne
+    } else if (any(ne_l)) {
+      x <- .enfant_eteint(ctx, la, l[ne_l], gs_t[ne_l], structure(s_l[ne_l], class = "Date"), v)
+      # enfant sans date de naissance (D03a), hors prolongation pour handicap : `ne`
+      sans_date <- is.na(v("famille", "date_naissance")[l[ne_l]]) & !x$sous
+      enf[ne_l] <- x$sous | (sans_date & ne)
+      non_defini[ne_l] <- x$non_defini
+    }
   }
   sur <- fam_r[l]
-  # existence par triplet (sinistre, dossier, version) : vraie par une version retenue du membre,
+  # existence par triplet (sinistre, source, version) : vraie par une version retenue du membre,
   # inconnue par une version en jeu (index : ces versions), fausse sinon
   existe <- function(x) {
     vrai <- tabulate(t_l[sur & x %in% TRUE], nt) > 0L
@@ -11271,20 +11493,26 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     }
     r
   }
-  atome <- .k3_op(`&`, existe(conj), existe(enf))
-  # version ou dossier non déterminés : un atome vrai devient inconnu
+  e_conj <- existe(conj)
+  e_enf <- existe(enf)
+  atome <- switch(code, rente_conjoint = e_conj, rente_education = e_enf, .k3_op(`&`, e_conj, e_enf))
+  # version ou source (dossier, couverture) non déterminées : un atome vrai devient inconnu
   nd_t <- which((tri$w_nd | tri$d_nd) & atome$v %in% TRUE)
   atome$v[nd_t] <- NA
   for (z in nd_t) {
     if (tri$w_nd[z]) atome <- .k3_index(atome, "garanties_souscrites", z, tri$w[z], nt)
-    if (tri$d_nd[z]) atome <- .k3_index(atome, "dossiers", z, p$j[tri$q[z]], nt)
+    if (tri$d_nd[z]) atome <- .k3_index(atome, src_tc[tri$q[z]], z, src_l[tri$q[z]], nt)
   }
   r <- .k3_op(`&`, .k3(base_ok), .k3_par(tri$i, atome, ns, "un"), .k3(!de3$v, de3$index))
   # limite non déterminable qui peut décider : sinistre retenu non détecté, sans dossier
-  # double_effet visible, triplet au conjoint possible et sans enfant sous sa limite déterminé
+  # de la garantie visible, triplet au conjoint possible et sans enfant sous sa limite déterminé
+  # (double_effet) ; sans enfant compté déterminé (rente_education) ; sans conjoint compté
+  # déterminé (rente_conjoint)
   peut <- ctx$retenu$sinistres[tri$i] & simples[tri$i] & !(r$v[tri$i] %in% TRUE) & !(de3$v[tri$i] %in% TRUE) &
-    !(existe(conj)$v %in% FALSE) & !(existe(enf)$v %in% TRUE)
-  r$non_defini <- any(peut[t_l] & non_defini)
+    switch(code, rente_conjoint = !(e_conj$v %in% TRUE), rente_education = !(e_enf$v %in% TRUE),
+           !(e_conj$v %in% FALSE) & !(e_enf$v %in% TRUE))
+  r$non_defini_s <- tabulate(tri$i[t_l][peut[t_l] & non_defini], ns) > 0L
+  r$non_defini <- any(r$non_defini_s)
   r
 }
 
@@ -11313,8 +11541,16 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # pertinents d'un sinistre inconnu), `cellules` (le sinistre lit une cellule inconnue) et
 # `non_defini` : limite non déterminable qui peut décider, sur un sinistre retenu ou de visibilité
 # non déterminée (même formule que la règle bloquée, lue de façon existentielle, approximation par
-# excès : E-12 (d) de la spécification `donnees`, § 9.2).
-.verdict_d14_3 <- function(ctx, la, ne, complexes = rep(TRUE, NROW(ctx$base$sinistres))) {
+# excès : E-12 (d) de la spécification `donnees`, § 9.2) ; `non_defini_s` : de même, par sinistre.
+# `code` (spécification de B4b, § 1.2) : comme .verdict_d14() ; rente_conjoint : « conjoint visé »
+# porte aussi, pour une version temporaire, l'âge à la survenance sous age_terme (inconnues :
+# type_rente_conjoint, naissance, valeurs de age_terme ; représentants aux anniversaires où l'âge
+# atteint la limite) ; rente_education : « enfant compté » seul. Recherche de la version : OU des
+# triplets des dossiers `deces`, et, sans dossier retenu de code `deces` connu, « aucun dossier de la
+# vue présent de code `deces` ET OU, sur les contrats qui couvrent la survenance (.couverture3() à
+# trois valeurs), de « couvre ET version en vigueur (même (id_contrat, college) pour une affiliation,
+# même contrat pour un contrat individuel) ET atome » ».
+.verdict_d14_3 <- function(ctx, la, ne, complexes = rep(TRUE, NROW(ctx$base$sinistres)), code = "double_effet") {
   v <- function(t, c1) .valeurs(ctx, t, c1)
   gs <- "garanties_souscrites"
   a0 <- as.numeric(ctx$arrete)
@@ -11353,8 +11589,30 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   }
   p <- .paires(ifelse(base_possible, id_s, NA), ifelse(dans_d & (!is.na(code_d_id) | code_d %in% "deces"), sin_d, NA))
   igp <- ig[p$j]
-  g <- .garantie_en_vigueur3(ctx, "double_effet", list(contrat = v(gs, "id_contrat")[igp], college = v(gs, "college")[igp]),
+  g <- .garantie_en_vigueur3(ctx, code, list(contrat = v(gs, "id_contrat")[igp], college = v(gs, "college")[igp]),
                              surv[p$i], inconnues = list(survenance = s_id[p$i], college = cel(gs, "college", igp)))
+  # repli de la recherche de la version : sinistres sans dossier retenu de code `deces` connu,
+  # contrats qui couvrent la survenance (.couverture3() à trois valeurs, comme D10 (d))
+  deces_sur <- ctx$retenu$dossiers & is.na(code_d_id) & code_d %in% "deces"
+  sans <- which(base_possible & !(!is.na(id_s) & id_s %in% sin_d[deces_sur & !is.na(sin_d)]))
+  cv_s <- vector("list", ns)
+  if (length(sans) > 0L) {
+    cv <- .couverture3(ctx, v("sinistres", "id_assure")[sans], surv[sans], inconnues = list(date = s_id[sans]))
+    if (nrow(cv) > 0L) {
+      aff <- cv$affiliation
+      s_cv <- surv[sans][cv$i]
+      sid_cv <- s_id[sans][cv$i]
+      g_a <- .garantie_en_vigueur3(ctx, code, list(contrat = cv$contrat, college = cv$college), s_cv, aff,
+                                   inconnues = list(survenance = sid_cv, college = cv$college_id))
+      g_c <- .garantie_en_vigueur3(ctx, code, list(contrat = cv$contrat), s_cv, !aff, college = FALSE,
+                                   inconnues = list(survenance = sid_cv, college = rep(NA_character_, nrow(cv))))
+      fe <- attr(cv, "feuilles")
+      for (k in seq_len(nrow(cv))) {
+        gk <- if (aff[k]) g_a else g_c
+        cv_s[[sans[cv$i[k]]]] <- c(cv_s[[sans[cv$i[k]]]], list(list(fe = fe[[k]], g = gk, k = k)))
+      }
+    }
+  }
   # membres de la famille du sinistre : versions retenues ou en jeu
   fam_r <- ctx$retenu$famille
   fam_j <- .famille_en_jeu(ctx)
@@ -11380,6 +11638,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   ph <- v(gs, "prolongation_handicap")
   dom_cv <- .domaine3(ctx, gs, "conjoint_vise")
   dom_ph <- .domaine3(ctx, gs, "prolongation_handicap")
+  ty_v <- v(gs, "type_rente_conjoint")
+  dom_ty <- .domaine3(ctx, gs, "type_rente_conjoint")
   nom_par <- .valeurs_vue(ctx, "parametres", "parametre")
   gs_par <- .valeurs(ctx, "parametres", "id_garantie_souscrite")
   val_par <- as.numeric(.valeurs(ctx, "parametres", "valeur"))
@@ -11460,21 +11720,57 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     .feuille3(c(ids, ids_par), dom, f)
   }
   conjoint_feuille <- function(i, l, w) {
+    terme <- code == "rente_conjoint"
     ids <- c(s = s_id[i], p = if (!fam_r[l]) paste0("famille\r", l) else NA_character_, lien = lien_id[l], dd = dd_id[l],
-             cv = cel(gs, "conjoint_vise", w))
+             cv = cel(gs, "conjoint_vise", w), n = if (terme) naiss_id[l] else NA_character_,
+             ty = if (terme) cel(gs, "type_rente_conjoint", w) else NA_character_)
+    # rente temporaire (rente_conjoint) : paramètre age_terme lu sous `la` seulement (sans
+    # convention, le conjoint né est évalué sous les deux valeurs de `ne` ; candidat si les
+    # verdicts diffèrent)
+    kt <- if (!terme || is.null(la)) integer(0) else lignes_par(w, "age_terme")
+    ids_par <- ifelse(par_u[kt], paste0("parametres.valeur\r", kt), NA_character_)
     dom <- function(sigs) {
+      fx <- function(k, x, pl) if (is.na(ids[[k]])) x else { y <- .fixees3(sigs, ids[[k]], numeric(0)); if (length(y)) y else pl }
       out <- list()
+      lims <- numeric(0)
+      if (terme && !is.null(la)) {
+        lims_inc <- unlist(lapply(ids_par[!is.na(ids_par)], function(z) .fixees3(sigs, z, numeric(0))), use.names = FALSE)
+        lims <- unique(c(val_par[kt][!par_u[kt]], lims_inc) + dep)
+      }
       if (!is.na(ids[["s"]])) {
-        ddv <- if (is.na(ids[["dd"]])) dd[l] else { y <- .fixees3(sigs, ids[["dd"]], numeric(0)); if (length(y)) y else plage_dd }
-        out[[ids[["s"]]]] <- .reps_date3(plage_s, abs_s, ddv)
+        ddv <- fx("dd", dd[l], plage_dd)
+        pts <- ddv
+        if (terme) {
+          nv <- fx("n", naiss[l], plage_n)
+          pts <- c(pts, nv)
+          for (L in lims[!is.na(lims)]) pts <- c(pts, .points_age3(la$age, L, L, plage_s, nv, ref = TRUE))
+        }
+        out[[ids[["s"]]]] <- .reps_date3(plage_s, abs_s, pts)
       }
       if (!is.na(ids[["dd"]])) {
-        sv <- if (is.na(ids[["s"]])) surv[i] else { y <- .fixees3(sigs, ids[["s"]], numeric(0)); if (length(y)) y else plage_s }
+        sv <- fx("s", surv[i], plage_s)
         out[[ids[["dd"]]]] <- .reps_date3(plage_dd, TRUE, sv)
+      }
+      if (!is.na(ids[["n"]])) {
+        sv <- fx("s", surv[i], plage_s)
+        pts <- sv
+        for (L in lims[!is.na(lims)]) pts <- c(pts, .points_age3(la$age, L, L, plage_n, sv))
+        out[[ids[["n"]]]] <- .reps_date3(plage_n, abs_n, pts)
       }
       if (!is.na(ids[["p"]])) out[[ids[["p"]]]] <- c(TRUE, FALSE)
       if (!is.na(ids[["lien"]])) out[[ids[["lien"]]]] <- dom_lien
       if (!is.na(ids[["cv"]])) out[[ids[["cv"]]]] <- dom_cv
+      if (!is.na(ids[["ty"]])) out[[ids[["ty"]]]] <- dom_ty
+      # limite inconnue : âges atteignables (bornes des dates possibles), leur successeur
+      if (any(!is.na(ids_par))) {
+        nv <- fx("n", naiss[l], plage_n)
+        sv <- fx("s", surv[i], plage_s)
+        ages <- age_de(rep(range(nv), each = 2L), rep(range(sv), 2L))
+        ages <- ages[!is.na(ages)]
+        r <- if (length(ages) > 0L) seq(min(ages), max(ages) + 1L) else 0
+        reps <- unique(c(val_par[kt][!par_u[kt]], r - dep))
+        for (z in ids_par[!is.na(ids_par)]) out[[z]] <- reps
+      }
       out
     }
     f <- function(a, n) {
@@ -11483,10 +11779,20 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
       li <- .val3(a, ids[["lien"]], lien[l], n)
       vise <- .LIENS_CONJOINT_VISE[as.character(.val3(a, ids[["cv"]], cv[w], n))]
       r <- (is.na(d1) | d1 >= s) & vapply(seq_len(n), function(k) li[k] %in% vise[[k]], NA)
+      if (terme) {
+        ty <- .val3(a, ids[["ty"]], ty_v[w], n)
+        b <- .val3(a, ids[["n"]], naiss[l], n)
+        sous <- if (is.null(la)) rep_len(ne, n) else {
+          limite <- valeur_par(a, kt, n)$val + dep
+          age <- age_de(b, s)
+          (!is.na(age) & !is.na(limite) & age < limite) | (is.na(b) & ne)
+        }
+        r <- r & (ty %in% "viagere" | (ty %in% "temporaire" & sous))
+      }
       if (!is.na(ids[["p"]])) r <- r & a[[ids[["p"]]]]
       r %in% TRUE
     }
-    .feuille3(ids, dom, f)
+    .feuille3(c(ids, ids_par), dom, f)
   }
   base_feuille <- function(i) {
     ids <- c(nat = nat_id[i], s = s_id[i], ins = in_id[i])
@@ -11508,23 +11814,34 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   res_v <- rep(FALSE, ns)
   pert <- vector("list", ns)
   cellules <- rep(FALSE, ns)
-  non_defini <- FALSE
+  non_defini_s <- rep(FALSE, ns)
+  # atome d'un triplet : double_effet, conjoint visé et enfant compté ; rente_conjoint, conjoint
+  # visé (age_terme compris) ; rente_education, enfant compté
+  atome <- function(conj, enf) switch(code, rente_conjoint = list(conj), rente_education = list(enf), list(conj, enf))
   for (i in which(base_possible)) {
     membres <- which((fam_r | fam_j) & !is.na(sin_f) & sin_f %in% id_s[i])
     triplets <- list()
     sous_arbres <- list()
+    ajouter_triplet <- function(origine, feuille_w, w) {
+      conj <- if (length(membres) > 0L) .noeud3("ou", lapply(membres, function(l) conjoint_feuille(i, l, w))) else .constante3(FALSE)
+      enf <- if (length(membres) > 0L) .noeud3("ou", lapply(membres, function(l) enfant_feuille(i, l, w))) else .constante3(FALSE)
+      triplets[[length(triplets) + 1L]] <<- .noeud3("et", c(list(origine, feuille_w), atome(conj, enf)))
+      sous_arbres[[length(sous_arbres) + 1L]] <<- list(conj = conj, enf = enf, w = w, dv = .noeud3("et", list(origine, feuille_w)))
+    }
     for (q in par_i[[i]]) {
       d <- p$j[q]
-      for (w in g$candidates[[q]]) {
-        conj <- if (length(membres) > 0L) .noeud3("ou", lapply(membres, function(l) conjoint_feuille(i, l, w))) else .constante3(FALSE)
-        enf <- if (length(membres) > 0L) .noeud3("ou", lapply(membres, function(l) enfant_feuille(i, l, w))) else .constante3(FALSE)
-        triplets[[length(triplets) + 1L]] <- .noeud3("et", list(terme_dossier(d, "deces"), g$feuille(q, w), conj, enf))
-        sous_arbres[[length(sous_arbres) + 1L]] <- list(conj = conj, enf = enf, w = w,
-                                                        dv = .noeud3("et", list(terme_dossier(d, "deces"), g$feuille(q, w))))
+      for (w in g$candidates[[q]]) ajouter_triplet(terme_dossier(d, "deces"), g$feuille(q, w), w)
+    }
+    # repli : aucun dossier de la vue présent de code `deces` ET un contrat qui couvre la survenance
+    if (length(cv_s[[i]]) > 0L) {
+      absent <- .noeud3("non", list(if (length(par_i[[i]]) > 0L) .noeud3("ou", lapply(p$j[par_i[[i]]], terme_dossier, "deces"))
+                                     else .constante3(FALSE)))
+      for (z in cv_s[[i]]) {
+        for (w in z$g$candidates[[z$k]]) ajouter_triplet(.noeud3("et", list(absent, z$fe)), z$g$feuille(z$k, w), w)
       }
     }
     autres <- which(dans_d & !is.na(sin_d) & sin_d %in% id_s[i])
-    de3 <- if (length(autres) > 0L) .noeud3("ou", lapply(autres, terme_dossier, "double_effet")) else .constante3(FALSE)
+    de3 <- if (length(autres) > 0L) .noeud3("ou", lapply(autres, terme_dossier, code)) else .constante3(FALSE)
     arbre <- .noeud3("et", list(base_feuille(i), if (length(triplets) > 0L) .noeud3("ou", triplets) else .constante3(FALSE),
                                 .noeud3("non", list(de3))))
     ordre <- c("sinistres.date_survenance", "parametres.valeur")
@@ -11535,22 +11852,41 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     cellules[i] <- length(tous) > 0L
     # limite non déterminable qui peut décider (même formule que la règle bloquée, lue de façon
     # existentielle : #105, lot V, G2b, réserve Q5 d'`actuary`, E-12 (d)) : sinistre retenu ou de
-    # visibilité non déterminée, non détecté de façon certaine, sans dossier double_effet certain,
-    # dossier deces et version possiblement en vigueur, triplet au conjoint possible et sans enfant
-    # compté certain, et un membre qui peut être un enfant né (lien possible, pas certainement à
-    # naître ni posthume, pas certainement décédé avant la survenance, naissance non manquante) dont
-    # le handicap n'est pas certain et dont la limite peut être non déterminable (paramètre absent,
-    # ou à plusieurs valeurs possibles)
+    # visibilité non déterminée, non détecté de façon certaine, sans dossier de la garantie
+    # certain, source (dossier deces ou couverture) et version possiblement en vigueur ; double_effet
+    # et rente_education : triplet au conjoint possible (double_effet) et sans enfant compté certain,
+    # et un membre qui peut être un enfant né (lien possible, pas certainement à naître ni posthume,
+    # pas certainement décédé avant la survenance, naissance non manquante) dont le handicap n'est
+    # pas certain et dont la limite peut être non déterminable (paramètre absent, ou à plusieurs
+    # valeurs possibles) ; rente_conjoint : sans conjoint compté certain, et un membre qui peut être
+    # un conjoint (lien possible, pas certainement décédé avant la survenance, naissance non
+    # manquante) d'une version possiblement temporaire dont la limite age_terme peut être non
+    # déterminable, ou de type manquant
     if (!is.null(la) && (ctx$retenu$sinistres[i] || .nd_vue(ctx, "sinistres")[i]) && !(x$v %in% TRUE) &&
         !(.arbre3(de3, ordre)$v %in% TRUE)) {
       for (z in sous_arbres) {
-        if (non_defini) break
-        # dossier deces et version possiblement en vigueur à la survenance (E-12 (d))
+        if (non_defini_s[i]) break
+        # source et version possiblement en vigueur à la survenance (E-12 (d))
         if (.arbre3(z$dv, ordre)$v %in% FALSE) next
-        if (.arbre3(z$conj, ordre)$v %in% FALSE || .arbre3(z$enf, ordre)$v %in% TRUE) next
         w <- z$w
+        s_connue <- is.na(s_id[i])
+        if (code == "rente_conjoint") {
+          if (.arbre3(z$conj, ordre)$v %in% TRUE) next
+          tys <- if (is.na(cel(gs, "type_rente_conjoint", w))) ty_v[w] else dom_ty
+          if (!any(tys %in% "temporaire" | is.na(tys))) next
+          for (l in membres) {
+            if (is.na(lien_id[l]) && !(lien[l] %in% unlist(.LIENS_CONJOINT_VISE))) next
+            if (is.na(naiss_id[l]) && is.na(naiss[l])) next
+            if (s_connue && is.na(dd_id[l]) && !is.na(dd[l]) && dd[l] < surv[i]) next
+            if (any(is.na(tys)) || .limite_nd_possible3(lignes_par(w, "age_terme"), integer(0), val_par, par_u, NA_character_)) {
+              non_defini_s[i] <- TRUE
+              break
+            }
+          }
+          next
+        }
+        if ((code == "double_effet" && .arbre3(z$conj, ordre)$v %in% FALSE) || .arbre3(z$enf, ordre)$v %in% TRUE) next
         for (l in membres) {
-          s_connue <- is.na(s_id[i])
           if (is.na(lien_id[l]) && !(lien[l] %in% "enfant")) next
           if (is.na(sit_id[l]) && sit[l] %in% "a_naitre") next
           if (is.na(naiss_id[l]) && is.na(naiss[l])) next
@@ -11561,14 +11897,14 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
           if (ph_w %in% TRUE && identical(unique(sits %in% SITUATION_HANDICAP), TRUE)) next
           if (any(vapply(sits, function(st) .limite_nd_possible3(lignes_par(w, "age_limite"), lignes_par(w, PARAMETRE_ETUDES),
                                                                  val_par, par_u, st), NA))) {
-            non_defini <- TRUE
+            non_defini_s[i] <- TRUE
             break
           }
         }
       }
     }
   }
-  list(v = res_v, pert = pert, cellules = cellules, non_defini = non_defini)
+  list(v = res_v, pert = pert, cellules = cellules, non_defini = any(non_defini_s), non_defini_s = non_defini_s)
 }
 
 # Valeur d'un paramètre de garantie souscrite sur `n` affectations `a` de .arbre3() (une seule
@@ -11612,12 +11948,20 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # survenance, instruction ; dossiers du sinistre dans la vue, code et collège de leur garantie,
 # versions de leur contrat, .inconnues_versions3() ; membres de la famille du sinistre, retenus ou en
 # jeu) ; .verdict_d14_3() sur les autres. Rend `v`, `pert` et `non_defini` (réunion des deux).
-# `forcer` : comme .verdict_d10c().
-.verdict_d14_k <- function(ctx, la, ne, forcer = FALSE) {
+# `forcer` : comme .verdict_d10c(). `code` : comme .verdict_d14() ; rente_conjoint : une version de
+# type_rente_conjoint refusé est aussi une inconnue de version ; repli de la recherche de la
+# version (sinistre sans dossier retenu de code `deces` connu) : affiliation ou contrat de l'assuré
+# qui lit une cellule inconnue ou est non déterminé (comme D10 (d)). `non_defini_s` : par sinistre,
+# lecture brute sur les sinistres simples, .verdict_d14_3() sur les autres.
+.verdict_d14_k <- function(ctx, la, ne, forcer = FALSE, code = "double_effet") {
   gs <- "garanties_souscrites"
   ns <- NROW(ctx$base$sinistres)
   u <- function(t, c1) .inconnu(ctx, t, c1)
   inc_v <- .inconnues_versions3(ctx)
+  if (code == "rente_conjoint") {
+    ty_inc <- (ctx$retenu[[gs]] | .nd_vue(ctx, gs)) & u(gs, "type_rente_conjoint")
+    inc_v$contrats <- unique(c(inc_v$contrats, stats::na.omit(.cle_manquante(as.character(.valeurs(ctx, gs, "id_contrat")))[ty_inc])))
+  }
   nd_d <- .nd_vue(ctx, "dossiers")
   ig <- .index_jointure(ctx, gs, "id_garantie_souscrite", .valeurs(ctx, "dossiers", "id_garantie_souscrite"))
   ig1 <- ifelse(is.na(ig), 1L, ig)
@@ -11630,18 +11974,36 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
                     u("famille", "date_deces"))
   sin_inc <- c(sin_inc, .cle_manquante(as.character(.valeurs(ctx, "famille", "id_sinistre")))[f_inc])
   id_s <- .cle_manquante(as.character(.valeurs(ctx, "sinistres", "id_sinistre")))
+  # repli : sinistres sans dossier retenu de code `deces` connu, dont l'assuré a une affiliation ou un
+  # contrat qui lit une cellule inconnue ou est non déterminé (comme D10 (d))
+  deces_sur <- ctx$retenu$dossiers & !is.na(ig) & !u(gs, "code_garantie")[ig1] & .valeurs(ctx, gs, "code_garantie")[ig1] %in% "deces"
+  sin_ret <- .cle_manquante(as.character(.valeurs(ctx, "dossiers", "id_sinistre")))[deces_sur]
+  assures_inc <- character(0)
+  for (tc in intersect(c("affiliations", "contrats"), names(ctx$base))) {
+    uc <- function(c1) if (c1 %in% names(ctx$base[[tc]])) .inconnu(ctx, tc, c1) else rep(FALSE, NROW(ctx$base[[tc]]))
+    nd_c <- .nd_vue(ctx, tc)
+    partie <- if (.vue_totale(ctx)) NULL else .visibilite_a(ctx, "vue")$parties[[tc]]
+    x <- (ctx$retenu[[tc]] | nd_c) & (nd_c | uc("date_debut") | uc("date_effet") | uc("date_fin") | uc("date_terme") |
+                                        uc("nature_contrat") | uc("college") | (if (is.null(partie)) FALSE else is.na(partie)) |
+                                        .cle_manquante(as.character(.valeurs(ctx, tc, "id_contrat"))) %in% inc_v$contrats)
+    assures_inc <- c(assures_inc, .cle_manquante(as.character(.valeurs(ctx, tc, "id_assure")))[x])
+  }
+  assure_s <- .cle_manquante(as.character(.valeurs(ctx, "sinistres", "id_assure")))
+  repli_inc <- !(!is.na(id_s) & id_s %in% sin_ret[!is.na(sin_ret)]) & !is.na(assure_s) &
+    assure_s %in% assures_inc[!is.na(assures_inc)]
   complexes <- forcer | u("sinistres", "nature_sinistre") | u("sinistres", "date_survenance") | u("sinistres", "date_instruction") |
-    (!is.na(id_s) & id_s %in% sin_inc[!is.na(sin_inc)])
+    (!is.na(id_s) & id_s %in% sin_inc[!is.na(sin_inc)]) | repli_inc
   complexes <- rep_len(complexes, ns)
-  b <- .verdict_d14(ctx, la, ne, !complexes)
+  b <- .verdict_d14(ctx, la, ne, !complexes, code)
   # garde du chemin rapide : hors des lignes complexes, la lecture brute est déterminée
   if (any((ctx$retenu$sinistres | .nd_vue(ctx, "sinistres")) & !complexes & is.na(b$v))) {
     stop("erreur interne de provie : D14 : lecture brute ind\u00e9termin\u00e9e hors du chemin \u00e0 trois valeurs", call. = FALSE)
   }
-  x <- .verdict_d14_3(ctx, la, ne, complexes)
+  x <- .verdict_d14_3(ctx, la, ne, complexes, code)
   v <- b$v
   v[complexes] <- x$v[complexes]
-  list(v = v, pert = x$pert, non_defini = b$non_defini || x$non_defini)
+  nd_s <- ifelse(complexes, x$non_defini_s, b$non_defini_s)
+  list(v = v, pert = x$pert, non_defini = b$non_defini || x$non_defini, non_defini_s = nd_s)
 }
 
 # Égalité terme à terme de deux verdicts à trois valeurs (NA égal à NA).
