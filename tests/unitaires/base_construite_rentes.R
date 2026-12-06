@@ -247,6 +247,12 @@ b_10f$evenements <- rbind(b_10f$evenements,
 d_10f <- b4_declarations_rentes()
 d_10f$hypotheses <- c(d_10f$hypotheses, list(list(motif = "D10f", referentiel = "comptes_sociaux", poste = "rentes_en_service", valeur = "regle"),
                                              list(motif = "D10f", referentiel = "solvabilite_2", poste = "tous", valeur = "signalement")))
+# D14 (#315, repli de la recherche de la version par l'affiliation qui couvre la survenance,
+# spécification de B4b, § 1.2) : SI4, sans dossier deces dans la base, couvert par CT1 qui porte
+# GS5 double_effet, conjoint ME6 et enfants, sans dossier double_effet : détecté ; déclaré en
+# signalement pour les deux référentiels (sans effet sur les rentes de SI1 lues ci-dessous)
+d_10f$hypotheses <- c(d_10f$hypotheses, list(list(motif = "D14", referentiel = "comptes_sociaux", poste = "tous", valeur = "signalement"),
+                                             list(motif = "D14", referentiel = "solvabilite_2", poste = "tous", valeur = "signalement")))
 r_10f <- tryCatch(calc_r3(base = b_10f, plan = plan_r3(d_10f)), error = function(e) conditionMessage(e))
 verifier_egal("§ B.16, critère 5 : D10f sous H (second_deces de DD1 au 2025-11-10) : RC1 éteinte, futurs 0, échus 1 414 (octobre et novembre 2025), codes D10f",
               if (is.character(r_10f)) r_10f else
@@ -988,3 +994,32 @@ r_23 <- calc_r3(base = b_23, plan = plan_r3(garanties = GAR_RENTES))
 verifier_egal("reprise #281, M1 : ME2 né le 2023-06-01, entre la survenance et l'arrêté : rente_education valorisée, rentes_en_service 984 566,60976007546, arrerages_echus 6 363",
               list(cel_g(r_23, "rente_education", "rentes_en_service")$montant, cel_g(r_23, "rente_education", "arrerages_echus")$montant),
               list(984566.60976007546, 6363), tolerance = TOL4)
+
+section("#315 : dossier de rente non ouvert dans R1 à R3 (spécification de B4b, § 1.3 ; critère 2 du § 1.4)")
+# Contrôle dossier_rente_non_ouvert (D14 transposé aux rentes, S2b) sur le bilan de la vue des couples
+# R1 à R3 (plans de référence), et prédicat verdict_dossier_rente_non_ouvert() par garantie.
+# Mesuré au rang 1 : R1 SI0164 et SI0209 (rente_conjoint : capitaux non réclamés, conjoint connu,
+# aucune rente ouverte par le simulateur), SI0171 (rente_education : enfants MR0009 scolarisé, 24 ans,
+# et MR0011 apprenti, 21 ans, sous age_limite_etudes 26 à la survenance du 2024-06-08, sans dossier
+# rente_education) ; R2 SI0164 et SI0171 ; R3 aucun (spécification de B4b, erratum de la version
+# 1.0.1, § 1.3 : R1 3, R2 2 ; SI0171 est un S2b, règle de D07 (c) gardée).
+s2b_315 <- function(cc) {
+  e <- entrees_couple(match(cc, COUPLES_REFERENCE$couple))
+  vue <- asNamespace("provie")$vue_a_date(e$base, e$plan$arrete, e$plan$donnees, e$plan$conventions)
+  co <- vue$bilan$controles[vue$bilan$controles$code == "dossier_rente_non_ouvert", , drop = FALSE]
+  si <- vue$bilan$signalements[vue$bilan$signalements$code == "dossier_rente_non_ouvert", , drop = FALSE]
+  ne <- vue$bilan$controles_non_executes[vue$bilan$controles_non_executes$code == "dossier_rente_non_ouvert", , drop = FALSE]
+  pr <- vapply(c("rente_conjoint", "rente_education"), function(g) {
+    p <- asNamespace("provie")$verdict_dossier_rente_non_ouvert(vue, g)
+    paste(p$id_sinistre[p$verdict %in% TRUE], collapse = ";")
+  }, "")
+  list(controles = co$identifiants, signalements = si$identifiants, non_executes = nrow(ne), predicat = pr)
+}
+verifier_egal("#315, R1 à R3 : détections du contrôle (controles et signalements, une ligne), aucune ligne de controles_non_executes ; prédicat par garantie : R1 SI0164;SI0209 (rente_conjoint), SI0171 (rente_education) ; R2 SI0164, SI0171 ; R3 aucun",
+              lapply(c(R1 = "R1", R2 = "R2", R3 = "R3"), s2b_315),
+              list(R1 = list(controles = "SI0164;SI0171;SI0209", signalements = "SI0164;SI0171;SI0209", non_executes = 0L,
+                             predicat = c(rente_conjoint = "SI0164;SI0209", rente_education = "SI0171")),
+                   R2 = list(controles = "SI0164;SI0171", signalements = "SI0164;SI0171", non_executes = 0L,
+                             predicat = c(rente_conjoint = "SI0164", rente_education = "SI0171")),
+                   R3 = list(controles = character(0), signalements = character(0), non_executes = 0L,
+                             predicat = c(rente_conjoint = "", rente_education = ""))))

@@ -37,7 +37,7 @@ Quand on te demande un point sur le projet ou une priorisation :
 - vérifie la cohérence entre `docs/exigences.md`, le code, la documentation et les tests, et nomme chaque écart ;
 - fixe le périmètre de la **prochaine branche de travail** (trois à cinq issues), en regroupant les issues qui touchent le même module et en ordonnant les commits qui changent un résultat ; désigne pour chaque tâche l'agent responsable et le circuit type à suivre (`CLAUDE.md`, « Sous-agents ») ;
 - signale les décisions qui reviennent au mainteneur (arbitrages de fond, changements de résultats, priorités métier) ;
-- tiens `docs/feuille-de-route.md` à jour : fiche de la branche en cours, branches suivantes, décisions du mainteneur numérotées (M1, M2…) ; à chaque point d'étape, applique la règle d'archivage écrite en tête du fichier (déplacement à l'identique vers `docs/feuille-de-route-archive.md`, seulement quand une seule branche est ouverte, ADR 0012).
+- tiens `docs/feuille-de-route.md` à jour : fiche de la branche en cours, branches suivantes, décisions du mainteneur numérotées (M1, M2…) ; à chaque point d'étape — premier commit de la branche de travail suivante, jamais une branche à lui seul (`CLAUDE.md`, « Revues périodiques ») —, applique la règle d'archivage écrite en tête du fichier (déplacement à l'identique vers `docs/feuille-de-route-archive.md`, seulement quand une seule branche est ouverte, ADR 0012).
 
 ## Architecture
 
