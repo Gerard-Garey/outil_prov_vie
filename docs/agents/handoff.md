@@ -2,7 +2,7 @@
 
 Le handoff est la passation d'une session à la suivante : le fichier unique `docs/handoff.md` de la branche de travail. Il est réécrit en entier à chaque passation, les précédents se lisant dans l'historique git (`git log -p -- docs/handoff.md`) ; il n'est jamais supprimé et arrive dans `main` à la fusion. La règle est dans `CLAUDE.md`, « Git et GitHub » ; la décision, dans l'ADR 0015 (alignée sur l'ADR 0004 du dépôt modèle `Gerard-Garey/Modele_vibe_code`). Ce document donne les étapes et la trame.
 
-Une **branche documentaire** (point d'étape, par exemple) suit les mêmes règles qu'une branche de travail (ADR 0015). Les handoffs antérieurs au 4 décembre 2026 sont en commentaires de PR et se citent par leur numéro de commentaire.
+Une **branche documentaire** suit les mêmes règles qu'une branche de travail (ADR 0015, point 14). Un point d'étape n'a pas de branche à lui : il est le premier commit de la branche de travail suivante (M1124 ; ADR 0015, annotation du 6 décembre 2026). Les handoffs antérieurs au 4 décembre 2026 sont en commentaires de PR et se citent par leur numéro de commentaire.
 
 ## Quand
 
