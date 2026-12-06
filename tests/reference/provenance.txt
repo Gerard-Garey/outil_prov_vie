@@ -1,13 +1,13 @@
 provie-liste 1
 version_references	integer	1
-commit	character	f84dc3aad247954ca294e9e8c6f25f767feaa248
-run	character	47522089099
+commit	character	bc4759a8dc41da03b62fed261e5650e0d51d1b83
+run	character	47683184561
 tentative	character	1
 image	character	rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
 plateforme/r	character	R version 4.3.3 (2024-02-29)
 plateforme/plateforme	character	x86_64-pc-linux-gnu
 plateforme/systeme	character	Linux
-plateforme/version_systeme	character	7.0.0-1018-aws
+plateforme/version_systeme	character	7.0.0-1020-azure
 plateforme/machine	character	x86_64
 plateforme/boutisme	character	little
 plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3
