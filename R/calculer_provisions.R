@@ -299,21 +299,26 @@ print.resultat_provie <- function(x, ...) {
 }
 
 # Usages exigés par les postes du plan, pour resoudre_tables() : data.frame (usage, garantie,
-# nature) ; nature de la série TME : `taux` ; autres usages : nature de usages_tables.csv.
+# nature, axes) ; série TME : nature `taux`, axes AXES_SERIE_TME de `tables` (seul format de
+# nature taux, que lisent les indicateurs) ; autres usages : nature et formes d'axes admises de usages_tables.csv
+# (spécification de B4, § B.25).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
+  ut <- catalogue$usages_tables
   for (i in seq_len(nrow(postes_plan))) {
     g <- postes_plan$garantie[i]
     for (u in .usages_poste(cp, g, postes_plan$poste[i], catalogue)) {
-      # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature de l'usage
+      # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature et axes de l'usage
       base <- sub("/[FM]$", "", u)
-      nature <- if (u == USAGE_SERIE_TME) "taux" else
-        catalogue$usages_tables$nature[catalogue$usages_tables$code_garantie == g & catalogue$usages_tables$usage == base]
-      lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, stringsAsFactors = FALSE)
+      j <- ut$code_garantie == g & ut$usage == base
+      nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
+      axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
+      lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, axes = axes, stringsAsFactors = FALSE)
     }
   }
   if (length(lignes) == 0L) {
-    return(data.frame(usage = character(0), garantie = character(0), nature = character(0), stringsAsFactors = FALSE))
+    return(data.frame(usage = character(0), garantie = character(0), nature = character(0), axes = character(0),
+                      stringsAsFactors = FALSE))
   }
   res <- unique(do.call(rbind, lignes))
   rownames(res) <- NULL
@@ -726,7 +731,7 @@ print.resultat_provie <- function(x, ...) {
 # --- Postes combinés (ADR 0013, points 5 à 11 ; spécification de B3b, § D.5 à § D.10) ---
 
 .echeanciers_vides_cp <- function() {
-  data.frame(cle = character(0), referentiel = character(0), poste = character(0),
+  data.frame(cle = character(0), garantie = character(0), referentiel = character(0), poste = character(0),
              date = structure(numeric(0), class = "Date"), etat = character(0), type_flux = character(0),
              flux = numeric(0), probabilite = numeric(0), actualisation = numeric(0), valeur_actuelle = numeric(0),
              stringsAsFactors = FALSE)
@@ -1098,13 +1103,16 @@ print.resultat_provie <- function(x, ...) {
 
 # Échéanciers restitués (ADR 0010, point 6) selon plan$restitution$echeanciers : NULL pour
 # `aucun` ; toutes les lignes pour `tous` ; sinon les lignes dont la clé (dossier ou contrat)
-# est déclarée. Triés par référentiel, poste, clé, date, type de flux (sort radix, stable).
+# est déclarée. Triés par référentiel, garantie, poste, clé, date, type de flux (sort radix,
+# stable : à clé égale, deux tranches d'une rente à la même date, l'ordre de production est
+# gardé ; spécification de B4, § B.25, erratum du § B.12, M1105, #293).
 .echeanciers_restitues <- function(sorties, restitution) {
   if (identical(restitution, "aucun")) return(NULL)
   e <- do.call(rbind, lapply(sorties, function(s) s$echeanciers[COLONNES_ECHEANCIERS]))
   if (is.null(e)) return(NULL)
   if (!identical(restitution, "tous")) e <- e[e$cle %in% restitution, , drop = FALSE]
-  e <- e[order(e$referentiel, e$poste, e$cle, as.numeric(e$date), e$type_flux, method = "radix"), , drop = FALSE]
+  e <- e[order(e$referentiel, e$garantie, e$poste, e$cle, as.numeric(e$date), e$type_flux, method = "radix"), ,
+         drop = FALSE]
   rownames(e) <- NULL
   e
 }

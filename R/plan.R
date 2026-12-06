@@ -91,7 +91,6 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   "sigma : \u03c3_ult, param\u00e8tre de processus de la queue au sens de Var(C_ult | C_{n-1}) = \u03c3\u00b2_ult \u00b7 ",
   "C_{n-1} (Mack 1999, p. 364) ; \u03c3\u00b2_ult a la dimension d'un nombre de dossiers compt\u00e9s, comme les \u03c3\u00b2_d ; ",
   "ce n'est pas l'\u00e9cart-type d'estimation du facteur (ecart_type_estimation, s_ult, sans dimension)")
-.LIENS_CONJOINT <- c("conjoint", "partenaire_pacs", "concubin")
 .CRITERES_NON_RECLAMES <- c("beneficiaire_non_identifie", "sans_evenement")
 
 # --- Refus ---------------------------------------------------------------------------
@@ -421,7 +420,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     probabilite_reconnaissance_iad = .v_reel(0, 1),
     structure_familiale = .v_noeud(list(taux_conjoint = .v_reel(0, 1), nombre_enfants = .v_reel(0))),
     age_limite_enfant_majoration = .v_entier(0L, 30L),
-    liens_conjoint_majoration = .v_ensemble(.LIENS_CONJOINT))
+    liens_conjoint_majoration = .v_ensemble(LIENS_CONJOINTS))
   cle <- paste(garantie, poste, champ, sep = "/")
   # postes de rente (spécification de B4, § B.2) : schéma tiré de la méthode, sans nom de
   # garantie (ADR 0014, point 28) ; ecart_age_conjoint admis ici, exigé par

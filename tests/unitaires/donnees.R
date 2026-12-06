@@ -12188,3 +12188,11 @@ verifier_egal("#191, C191-4 : dossier DO3 renommé « DO<U+00A0>3 » partout (do
 verifier("#191, C191-4 : témoin de non-vacuité, DO3 renommé « DO<U+00A0>3 » dans dossiers seulement : résultat de controler_base() différent de celui de base_ref",
          { b <- base_ref; b$dossiers$id_dossier[b$dossiers$id_dossier == "DO3"] <- "DO\u00a03"
            !identical(controler_base(b, A), controler_base(base_ref, A)) })
+
+section("donnees : une seule liste des liens de conjoint (#292, rang 2 de B4r)")
+# LIENS_CONJOINTS (R/donnees.R) fait foi ; plan et engagement la lisent ; .LIENS_CONJOINT_VISE
+# (valeur de conjoint_vise -> liens couverts) n'est pas une copie, ses valeurs restent dans la liste.
+verifier_egal("#292 : toutes les valeurs de .LIENS_CONJOINT_VISE (marie, marie_pacs, marie_pacs_concubin) sont dans LIENS_CONJOINTS ; chaque valeur de conjoint_vise couvre au moins un lien",
+              list(names(ns$.LIENS_CONJOINT_VISE), setdiff(unlist(ns$.LIENS_CONJOINT_VISE, use.names = FALSE), ns$LIENS_CONJOINTS),
+                   all(lengths(ns$.LIENS_CONJOINT_VISE) >= 1L)),
+              list(c("marie", "marie_pacs", "marie_pacs_concubin"), character(0), TRUE))

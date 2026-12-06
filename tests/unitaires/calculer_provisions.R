@@ -724,6 +724,42 @@ verifier_egal("tous : 16 lignes (8 P1, 2 P2, 6 P3) ; aucun : NULL ; identifiants
                    is.null(calculer_provisions(base, within(p_c1, restitution$echeanciers <- "aucun"), tid)$echeanciers),
                    unique(calculer_provisions(base, within(p_c1, restitution$echeanciers <- c("CTI1", "DOR4")), tid)$echeanciers$cle)),
               list(16L, 8L, TRUE, c("DOR4", "CTI1")))
+# Colonne `garantie` et tri des échéanciers (spécification de B4, § B.25, erratum du § B.12,
+# M1105 ; #293) : colonne après `cle`, contenu égal à la garantie du poste ; tri par référentiel,
+# garantie, poste, clé, date, type de flux, stable. Sorties fabriquées : deux garanties au même
+# référentiel et au même poste, dont les clés s'entrelacent (la garantie `g_b` a la clé `A1`,
+# la garantie `g_a` la clé `B1`), et trois lignes de même clé complète produites dans un ordre
+# que ne reproduit le tri d'aucune autre colonne (flux, état, probabilité, actualisation,
+# valeur actuelle) : un tri sans `garantie` met `A1` avant `B1`, un tri qui départage les ex
+# aequo par une autre colonne ou qui ne garde pas l'ordre de production les réordonne.
+COL_293 <- c("cle", "garantie", "referentiel", "poste", "date", "etat", "type_flux", "flux", "probabilite", "actualisation",
+             "valeur_actuelle")
+verifier_egal("échéanciers : colonnes cle, garantie, referentiel, poste, date, etat, type_flux, flux, probabilite, actualisation, valeur_actuelle (M1105) ; C1 : garantie deces sur toutes les lignes, celle du poste qui produit la ligne",
+              list(names(r_c1$echeanciers), ns$COLONNES_ECHEANCIERS, unique(r_c1$echeanciers$garantie),
+                   names(ns$.echeancier_vide()), names(ns$.echeanciers_vides_cp())),
+              list(COL_293, COL_293, "deces", COL_293, COL_293))
+ech_293 <- function(cle, garantie, poste, date, type_flux, flux, etat = rep("service", length(cle))) {
+  n <- length(cle)
+  data.frame(cle = cle, garantie = garantie, referentiel = rep("comptes_sociaux", n), poste = poste,
+             date = as.Date(date), etat = etat, type_flux = type_flux, flux = flux, probabilite = 1 - flux / 1000,
+             actualisation = 1 - flux / 2000, valeur_actuelle = flux * (1 - flux / 1000) * (1 - flux / 2000),
+             stringsAsFactors = FALSE)
+}
+sorties_293 <- list(
+  list(echeanciers = ech_293(rep("A1", 2L), "g_b", "p", c("2026-06-30", "2026-03-31"), "rente_periodique", c(50, 40))),
+  NULL,
+  list(echeanciers = ech_293(rep("B1", 5L), "g_a", "p", c("2026-06-30", "2026-06-30", "2026-06-30", "2026-06-30", "2026-03-31"),
+                             c("rente_periodique", "rente_periodique", "frais", "rente_periodique", "rente_periodique"),
+                             c(200, 100, 5, 300, 10), etat = c("m", "z", "service", "a", "service"))))
+e_293 <- ns$.echeanciers_restitues(sorties_293, "tous")
+verifier_egal("échéanciers : tri (référentiel, garantie, poste, clé, date, type de flux) stable ; garantie avant clé (g_a/B1 avant g_b/A1) ; trois lignes de même clé complète dans l'ordre de production (flux 200, 100, 300)",
+              list(e_293$garantie, e_293$cle, e_293$flux, e_293$etat, rownames(e_293)),
+              list(c(rep("g_a", 5L), rep("g_b", 2L)), c(rep("B1", 5L), rep("A1", 2L)), c(10, 5, 200, 100, 300, 40, 50),
+                   c("service", "service", "m", "z", "a", "service", "service"), as.character(1:7)))
+verifier_egal("échéanciers : restitution par identifiants sur les sorties fabriquées : lignes de A1 seules, dans l'ordre du tri ; montants inchangés ligne à ligne",
+              list(ns$.echeanciers_restitues(sorties_293, "A1")$flux, ns$.echeanciers_restitues(sorties_293, "A1")$valeur_actuelle,
+                   is.null(ns$.echeanciers_restitues(sorties_293, "aucun"))),
+              list(c(40, 50), c(40 * 0.96 * 0.98, 50 * 0.95 * 0.975), TRUE))
 
 section("rejeu d'une fiche (rejouer_fiche(), ADR 0007, point 6)")
 rj <- rejouer_fiche(base, r_c1$fiche, tid)
@@ -3598,3 +3634,73 @@ rownames(tot_syn) <- NULL
 verifier_egal("M1062, critère (iii) : total de g : ensemble 2 dossiers (D2 dans A et B, compté une fois ; C : 0), segment x 1, segment y 1 ; montants inchangés (somme des postes)",
               tot_syn, data.frame(segmentation = c("ensemble", "s", "s"), segment = c("ensemble", "x", "y"), montant = c(42, 17, 25),
                                   nombre_dossiers = c(2L, 1L, 1L), stringsAsFactors = FALSE))
+
+section("calculer_provisions : refus nommé d'une table aux axes non admis et témoin « forme admise lisible » (#294 ; ADR 0014, point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25)")
+# Corps de #294 : sur C1, la table lx_generation rentes_fictive_b4_f (tests/b4_bases.R) déclarée
+# pour mortalite_tarif sortait une simpleError de probabilite() ; refus plan_invalide attendu à la
+# résolution des tables, avant tout calcul.
+t_gen <- b4_tables_rentes()$mortalite_conjoint_cs_f
+p_294 <- p_c1
+p_294$tables$mortalite_tarif$identifiant <- t_gen$identifiant
+p_294$tables$mortalite_tarif$empreinte <- t_gen$origine$empreinte
+tid_294 <- tid
+tid_294[[t_gen$identifiant]] <- t_gen
+r_294 <- tryCatch(calculer_provisions(base, p_294, tid_294), refus_provie = function(e) e, error = function(e) e)
+verifier("#294 : C1, lx_generation déclarée pour mortalite_tarif : refus plan_invalide qui nomme l'usage, la table, ses axes et la forme admise (et non une erreur R brute)",
+         inherits(r_294, "refus_provie") && identical(r_294$motif, "plan_invalide") && identical(r_294$usage, "mortalite_tarif") &&
+           identical(r_294$recu, "rentes_fictive_b4_f") &&
+           identical(conditionMessage(r_294), paste0("plan : tables$mortalite_tarif : la table rentes_fictive_b4_f a pour axes age, ",
+                                                     "generation ; formes admises pour l'usage : age")))
+# Témoin « forme admise lisible » (avis d'architect sur #294, feuille de route, § 1.29, P2 ; ADR 0014,
+# point 15) : pour chaque ligne de usages_tables.csv et chaque forme admise, une table de cette forme
+# et de la nature de l'usage est lue par le lecteur de la méthode qui consomme l'usage : usages des
+# lois de rente (vap_rente) par .lire_loi_rente() du noyau ; usages de P3 (.USAGES_POSTES, hors
+# série TME) par .lire_mortalite_tarif() de `risque_en_cours`, seule lecture de mortalite_tarif dans
+# P3, que le témoin appelle au lieu d'en recopier l'appel. Un usage sans lecteur connu, ou une forme
+# sans table de témoin, fait échouer le témoin : un usage nouveau (B4b, B5) l'étend avec son lecteur.
+# Table du témoin : construite dans un format natif de la nature de l'usage et de la forme quand il
+# en existe un ; faute de format natif (remariage, nature incidence : aucun format de cette nature
+# dans formats_tables()), table de mortalité de même forme dont la nature est changée en mémoire.
+# Cette substitution ne vérifie que les axes (forme lisible par le lecteur), non la lecture d'une
+# table de la nature de l'usage : le verrou ci-dessous la fait retirer dès qu'un format natif
+# incidence existe.
+donnees_temoin <- list(
+  age = list(lx_age = data.frame(age = 60:80, lx = 100000 * 0.98^(0:20))),
+  "age;generation" = list(lx_generation = data.frame(generation = rep(1945:1955, each = 21L), age = rep(60:80, 11L),
+                                                     lx = rep(100000 * 0.98^(0:20), 11L))))
+table_temoin <- function(axes, nature) {
+  candidats <- donnees_temoin[[axes]]
+  if (is.null(candidats)) return(NULL)
+  f <- ns$formats_tables()
+  natifs <- intersect(names(candidats), f$format[f$nature == nature])
+  format <- if (length(natifs)) natifs[1L] else names(candidats)[1L]
+  t <- ns$construire_table(candidats[[format]], format, paste0("temoin_", format), "fictive",
+                           "table fictive, sans source (tests #294)")
+  if (!length(natifs)) t$nature <- nature
+  t
+}
+verifier("verrou du témoin pour remariage : aucun format natif de nature incidence dans formats_tables() (s'il en apparaît un, donner à table_temoin() une table de ce format pour remariage et retirer la substitution de nature ; #294, B5)",
+         !("incidence" %in% ns$formats_tables()$nature))
+lisible_par <- function(catalogue) {
+  usages_rente <- ns$.usages_rente_catalogue(catalogue)
+  usages_p3 <- setdiff(ns$.USAGES_POSTES$usage, ns$USAGE_SERIE_TME)
+  u <- catalogue$usages_tables
+  unlist(lapply(seq_len(nrow(u)), function(i) {
+    vapply(strsplit(u$axes[i], "|", fixed = TRUE)[[1L]], function(forme) {
+      t <- table_temoin(forme, u$nature[i])
+      if (is.null(t)) return("forme sans table de témoin")
+      v <- tryCatch(
+        if (u$usage[i] %in% usages_rente) ns$.lire_loi_rente(t, 70:72, 1950, "refus")$valeurs else
+          if (u$usage[i] %in% usages_p3) ns$.lire_mortalite_tarif(t, 70:72, "refus") else "usage sans lecteur connu",
+        error = function(e) paste("erreur :", conditionMessage(e)))
+      if (is.character(v)) v else if (is.numeric(v) && length(v) == 3L && all(is.finite(v))) "lisible" else "valeurs non finies"
+    }, "", USE.NAMES = FALSE)
+  }))
+}
+k_294 <- catalogue_garanties()
+verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (6 formes, 4 usages) est lue par la méthode qui consomme l'usage",
+              lisible_par(k_294), rep("lisible", 6L))
+k_mut <- k_294
+k_mut$usages_tables$axes[k_mut$usages_tables$usage == "mortalite_tarif"] <- "age|age;generation"
+verifier("témoin « forme admise lisible » : une forme age;generation admise pour mortalite_tarif (que P3 ne lit pas) le fait échouer",
+         identical(lisible_par(k_mut)[1:2], c("lisible", "erreur : probabilite() : axes attendus, dans cet ordre : age, generation")))

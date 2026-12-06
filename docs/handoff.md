@@ -1,39 +1,37 @@
-# Handoff
+# Handoff — claude/reliquats-rentes (5 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* Fichier unique, réécrit à chaque passation (M1097, M1102 ; règle dans `CLAUDE.md`, « Handoff dans `docs/handoff.md` »). Les handoffs précédents sont dans l'historique Git de ce fichier ; ceux d'avant le 4 décembre 2026 sont en commentaires de PR (le dernier : PR #278, commentaire 7406151330).
+> *Rédigé par la session principale (IA).* État mesuré : tête `8f8a1b8`, égale à `origin/claude/reliquats-rentes` ; batteries sur la CI de `8f8a1b8` (run 47571002644, job 145833556778) : unitaires 4240 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 166 OK, 0 ECHEC, 1 ATTENDU ; concordance `--strict` 45 OK ; CI : « Tests (R 4.3.3) », « Invariance du bilan », « Contrôles du dépôt » et « Documents LaTeX » `success`.
 
-## Fin du correctif rapide `claude/correctif-couloir-handoff` (#305), 4 décembre 2026
+## 1. Suite prévue
 
-### État
+La branche est terminée : périmètre (#294, #292, #288, #293, #291) commité, documenté, validé ; fin de branche faite (annotations d'`architect` `c8f97f2`, version 0.26.0 `21125e9`, revue finale complète et ses corrections `e892f02`, `3a75754`, `8f8a1b8`). La PR #307 sort du brouillon une fois la CI verte sur le commit du présent handoff.
 
-- **Branche terminée.** Elle part de `main` à `8830e7c`, la fusion de la PR #300 (point d'étape de la soixante-quatorzième série).
-- **Commits** :
-  - `0abc56c` (`tests:`) : `docs/handoff.md` dans `RECOUVREMENTS_MAITRISES` de `tests/controles/couloir.sh`, avec un témoin positif étendu et un témoin négatif nouveau ;
-  - `bb8ddb8` (`tests:`) : commentaires du script, reprise du mineur M3 de l'audit ;
-  - le présent commit de handoff, le dernier de la branche.
-- **Conditions du correctif rapide** :
-  - un seul domaine de fond (`tests:`) ;
-  - aucune documentation de fond modifiée ;
-  - résultats strictement identiques : aucun fichier sous `R/`, `inst/` ni `tests/reference/`.
-- **Mesures** :
-  - `bash tests/controles/couloir.sh --temoins` : 75 cas conformes, statut 0 (74 cas avant) ;
-  - un mutant privé de la ligne ajoutée fait échouer 1 cas sur 75 (statut 1) ;
-  - caractères de contrôle : OK.
-  - La batterie unitaire complète n'a pas été lancée en local (plus d'une heure). La condition du contrôle `tests/unitaires/controles.R:1569`, rejouée par l'audit, donne `TRUE`. La CI tranche.
-- **Audit léger** (`audit`, fiche de base) : conforme avec réserves, aucun constat bloquant ni majeur.
-  - Les modes couloir et intersection ont été mesurés dans un clone jetable : `docs/handoff.md` est admis dans les deux, et le mutant échoue.
-  - Seul le chemin exact est admis.
+Prochaine session : après la fusion de la PR #307 par le mainteneur (commit de fusion), vérifier que #294, #292, #288, #293 et #291 sont fermées, puis point d'étape par `architect` (archivage de la fiche du § 1.29, rangement de #308 à #311 au § 3, M1118, prochaine branche).
 
-### Points ouverts
+## 2. En cours, et pourquoi
 
-- **Mineurs M1 et M2 de l'audit**, à confier à `architect` au plan de B4r ou au prochain point d'étape (domaine `docs:`, donc hors du correctif rapide) :
-  - `CONTEXT.md`, entrée « Recouvrement maîtrisé » : la mention « à aligner par #305 » devient « alignée par #305 » ;
-  - ADR 0012, annotation du 4 décembre 2026 : ajouter une annotation de suivi courte (« alignée par #305 », avec le SHA et la date).
-- **Après la fusion** :
-  - vérifier que #305 est fermée ;
-  - ouvrir **B4r** `claude/reliquats-rentes` sur `main` (M1098 : #294, #291, #293, #288, #292), avec sa PR brouillon ;
-  - faire rédiger la fiche et le plan 0a par `architect-approfondi`. Le premier point de décision est #294 (colonne `axes` de `usages_tables.csv` normative ? amendement de l'ADR 0014, point 15).
+Rien n'est engagé sans être commité. Ce qui n'est écrit nulle part ailleurs :
 
-### Escalades et compteurs
+- **Écart de 13 tests entre la CI et le poste** (mesuré, levé) : unitaires 4253 OK en local contre 4240 sur la CI de `8f8a1b8` ; le journal du job porte `[INFO] SAUTE : 13 témoin(s) de la voie git -- git absent du PATH ; rejoués par tests/temoins_voie_git.R dans le job « Contrôles du dépôt »`. Citer un décompte en disant d'où il vient.
+- **#311 sans échec attendu**, volontairement : l'issue demande une mesure de fréquence (#117) et une décision d'`actuary` sur l'extension du cas (ii) de D07 (a) aux rentes d'invalidité ; un `attendu_echec` fixerait une décision non prise.
+- **#310** : l'échec attendu (`tests/unitaires/risque_en_cours.R`, fin du fichier) est neutre entre les traitements (ni Inf ni NaN) ; une garde ordinaire vérifie le calcul sans erreur. Si la correction rend un NA logique plutôt que `NA_real_`, la garde `is.numeric` échouera : rendre `NA_real_`.
+- **Batterie unitaire locale** : plus de 30 minutes ; lancée en arrière-plan avec la limite par défaut, elle est tuée. Donner une limite longue, et ne pas la lancer en même temps qu'un agent qui la lance aussi.
 
-- Aucune escalade ni relance. Une reprise sur constat mineur (M3).
+## 3. En attente du mainteneur
+
+1. **Issue proposée par `actuary`, non créée** : « tests : recoupement B4 — vérifier l'accord noyau / simulateur pour une naissance un 29 février et retirer la réserve » (`ready-for-agent`). Accord mesuré à 4,4e-16 près sur cinq naissances un 29 février (script hors dépôt) ; réserve du § B.25 / § B.26 (b) sans objet, non bloquante. Corps complet : journal de la PR #307, « Escalades, relances, reprises » (résumé) ; à rédiger de nouveau par `actuary` si l'accord est donné.
+2. **Mineur de `/code-review` non traité** : les fiches Sonnet (`coder`, `app-review`) portent `autoCompactWindow: 1000000` (M1114), alors que `docs/agents/routage.md` dit que la valeur ne peut dépasser la fenêtre du modèle. À vérifier sur le modèle servi (`bash .claude/outils/bilan_journal.sh`) ; décision du mainteneur, hors périmètre de B4r.
+3. **Fusion de la PR #307** (commit de fusion).
+
+## 4. Renvois
+
+- PR #307 : journal des commits, escalades, relances et reprises, contrôles.
+- Décisions du 5 décembre 2026 : M1115 à M1119 (`docs/feuille-de-route.md`, § 4.10, `c8f97f2`) ; prochain numéro **M1120**.
+- Fiche : `docs/feuille-de-route.md`, § 1.29 ; ADR 0014 et ADR 0010 annotés (`c8f97f2`) ; ADR 0015 (handoff).
+- Références : `833d45f` (#293), `cc79a23` (#291).
+- Issues ouvertes nées de la branche : #308, #309, #310, #311.
+
+## 5. Skills, agents et workflows suggérés
+
+- `architect` (fiche de base) pour le point d'étape après la fusion.
+- `actuary` pour rédiger l'issue du 29 février si le mainteneur l'accepte, et pour trancher #310 et #311 le moment venu.

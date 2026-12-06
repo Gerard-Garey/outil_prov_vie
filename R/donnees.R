@@ -7226,10 +7226,14 @@ age_limite_effectif <- function(limite, regle) limite + (regle == "depassement")
 #     (premier ouverture_service), fin_payee (plus grande fin_periode des prestations arrerage de
 #     nature paiement de la rente ; NA sans paiement de période connue), fin_programmee (premier
 #     fin_service de date d'effet postérieure à l'arrêté), date_deces_connu (plus ancien des cas
-#     (i) à (iii) de D07 (a), .regle_v_extinctions() : survenance d'un sinistre deces de l'assuré
-#     famille.id_assure_membre du membre ; second_deces d'un dossier double_effet du sinistre du
-#     membre, de lien conjoint, hors rente de conjoint du même sinistre ; fin_service
-#     deces_beneficiaire d'une autre rente du membre ; dates d'effet au plus l'arrêté),
+#     (i) à (iii) de D07 (a), .regle_v_extinctions() ; cas (i), .cas_d07a() : survenance d'un
+#     sinistre deces de l'assuré du sinistre du dossier pour une rente invalidite (sinistres.
+#     id_assure ; ni cas (i) par le membre ni cas (ii), même si rentes.id_membre est renseigné), de
+#     l'assuré famille.id_assure_membre du membre pour une autre rente ; cas (ii) : second_deces
+#     d'un dossier double_effet du sinistre du membre, de lien conjoint, hors rente de conjoint du
+#     même sinistre ; cas (iii) : fin_service deces_beneficiaire d'une autre rente du membre
+#     (rentes.id_membre, pour toute garantie) ; dates d'effet au plus l'arrêté ; même lecture que
+#     .verdict_d07a_brut(), spécification `donnees` v1.6, § 8.1),
 #     ligne_second_deces et date_second_deces (premier second_deces d'effet au plus l'arrêté d'un
 #     dossier double_effet du sinistre d'une rente de conjoint, D10 (f) ; NA sinon),
 #     conjoints_non_eteints (rentes de conjoint retenues du même sinistre de classe service ou
@@ -7313,12 +7317,13 @@ rentes_a_date <- function(vue, famille) {
   paiements_sans_periode <- data.frame(id_rente = id_rente[sans$j], ligne = sans$i,
                                        date_reglement = vv("prestations", "date_reglement")[sans$i], stringsAsFactors = FALSE)
   # D07 (a) : décès connu ailleurs, plus ancien des cas (i) à (iii)
-  i_f <- apparier_cles(id_membre, vv("famille", "id_membre"))
-  f_assure <- vv("famille", "id_assure_membre")[i_f]
+  # cas (i) et (ii) : cible de .cas_d07a(), une seule lecture avec .verdict_d07a_brut()
+  i_f <- apparier_cles(.membre_vise_d07a(code, id_membre), vv("famille", "id_membre"))
   f_sinistre <- vv("famille", "id_sinistre")[i_f]
-  f_lien <- vv("famille", "lien")[i_f]
+  cible <- .cas_d07a(code, vv("sinistres", "id_assure")[apparier_cles(id_sinistre, vv("sinistres", "id_sinistre"))], id_sinistre,
+                     vv("famille", "id_assure_membre")[i_f], f_sinistre, vv("famille", "lien")[i_f])
   s_ok <- vv("sinistres", "nature_sinistre") %in% "deces" & as.numeric(vv("sinistres", "date_survenance")) <= a
-  ps <- .paires(f_assure, ifelse(s_ok %in% TRUE, vv("sinistres", "id_assure"), NA))
+  ps <- .paires(cible$assure, ifelse(s_ok %in% TRUE, vv("sinistres", "id_assure"), NA))
   d_i <- rep(NA_real_, n)
   if (nrow(ps)) {
     sv <- as.numeric(vv("sinistres", "date_survenance"))
@@ -7326,8 +7331,7 @@ rentes_a_date <- function(vue, famille) {
   }
   sd <- type %in% "second_deces" & !is.na(effet) & effet <= a & code_dossier(vv("evenements", "id_dossier")) %in% "double_effet"
   sin_sd <- ifelse(sd, sinistre_dossier(vv("evenements", "id_dossier")), NA)
-  p2 <- .paires(ifelse(f_lien %in% LIENS_CONJOINTS & !(code %in% "rente_conjoint" & (f_sinistre == id_sinistre) %in% TRUE),
-                       f_sinistre, NA), sin_sd)
+  p2 <- .paires(ifelse(cible$admis_ii, f_sinistre, NA), sin_sd)
   d_ii <- rep(NA_real_, n)
   if (nrow(p2)) d_ii <- unname(vapply(split(effet[p2$j], factor(p2$i, levels = seq_len(n))),
                                       function(x) if (length(x)) min(x) else NA_real_, 0))
@@ -7371,8 +7375,9 @@ rentes_a_date <- function(vue, famille) {
 # de son sinistre) ; représentants des classes d'un type inconnu (service, suspension, extinction).
 .TYPES_PORTEURS <- c(.TYPES_SERVICE, "suspension", "fin_service")
 .TYPES_INCONNU_SERVICE <- c("ouverture_service", "suspension", "fin_service")
-# Liens de famille d'un conjoint ; sans point : lue aussi par `engagement` (rentes : clé `conjoint`
-# de D03b, D03a sous `regle`).
+# Liens de famille d'un conjoint ; seule liste, qui fait foi ; sans point : lue aussi par `plan`
+# (admission de liens_conjoint_majoration) et par `engagement` (rentes : clé `conjoint` de D03b,
+# D03a sous `regle`).
 LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # Ordre du conditionnement des arbres de G3b (E-14 (c), E-15 (h), jugement d'expert ; constant par
 # règle, indépendant de l'ordre des lignes) : dates, présences, puis types, motifs, natures, lien,
@@ -7812,6 +7817,25 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   invisible(NULL)
 }
 
+# Cibles de D07 (a), cas (i) et (ii) (spécification `donnees` v1.6, § 8.1), une seule écriture pour
+# la lecture brute (.verdict_d07a_brut()) et pour rentes_a_date() ; l'arbre de Kleene (.verdict_d07a())
+# les écrit à part, en feuilles, et se tient d'accord avec elles. En deux temps, le membre devant
+# être apparié à famille avant que ses lignes ne se lisent :
+#   .membre_vise_d07a() : le membre dont la version de famille se lit, NA pour une rente invalidite
+#     (rentes.id_membre est sans effet sur les cas (i) et (ii) d'une rente d'invalidité) ;
+#   .cas_d07a() : par ligne, `assure` (cas (i) : assuré du sinistre du dossier, `assure_sinistre`,
+#     pour une rente invalidite ; famille.id_assure_membre du membre sinon) et `admis_ii` (cas (ii) :
+#     lien de conjoint (LIENS_CONJOINTS), hors rente de conjoint du même sinistre, configuration de
+#     D10 (f) comptée sous D10 (f) seul, M335). `code` est le code de garantie de la rente,
+#     `sinistre` le sinistre de son dossier ; `f_*` les valeurs de la ligne de famille visée.
+# Le cas (iii) passe par rentes.id_membre pour toute garantie, hors de ces deux fonctions. Sans
+# point : appelées par la lecture brute et par rentes_a_date().
+.membre_vise_d07a <- function(code, membre) ifelse(code %in% "invalidite", NA, membre)
+.cas_d07a <- function(code, assure_sinistre, sinistre, f_assure, f_sinistre, f_lien) {
+  list(assure = ifelse(code %in% "invalidite", assure_sinistre, f_assure),
+       admis_ii = f_lien %in% LIENS_CONJOINTS & !(code %in% "rente_conjoint" & (f_sinistre == sinistre) %in% TRUE))
+}
+
 # Lecture brute de D07 (a) (règle du mode bloquee, inchangée ; chemin rapide de la règle V en mode
 # Kleene, exact sur les unités qui ne lisent aucune cellule inconnue ni ligne de visibilité non
 # déterminée ; #105, lot V, G3b) : verdicts à trois valeurs (.k3_op()) : statut de service
@@ -7835,33 +7859,31 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     unite <- code_dossier(v("dossiers", "id_dossier")) %in% "incapacite"
     return(.k3_resultat(.k3_op(`&`, .k3(unite), ne, deces_assure(assure))))
   }
-  conjoints <- c("conjoint", "partenaire_pacs", "concubin")
   nr <- nrow(ctx$base$rentes)
   ne <- .k3_entree(.service3(ctx, .statut_service(ctx, "rentes"), .NON_ETEINT))
   dossier <- v("rentes", "id_dossier")
   code <- code_dossier(dossier)
   sinistre <- as.character(.joindre(ctx, "dossiers", "id_dossier", "id_sinistre", dossier))
   membre <- as.character(v("rentes", "id_membre"))
-  # (i) rente d'invalidité : l'assuré du sinistre
+  # (i) et (ii) : cible de .cas_d07a() ; membre visé NA pour une rente d'invalidité (version : absence)
   invalidite <- code %in% "invalidite"
-  d_inv <- deces_assure(ifelse(invalidite, as.character(.joindre(ctx, "sinistres", "id_sinistre", "id_assure", sinistre)), NA))
-  d_inv$v <- d_inv$v & invalidite
-  # (i) et (ii) par la version valable du membre (rente autre que d'invalidité)
-  p <- .versions_membre(ctx, ifelse(invalidite, NA, membre))
+  p <- .versions_membre(ctx, .membre_vise_d07a(code, membre))
   j <- p$j
-  f_assure <- as.character(v("famille", "id_assure_membre"))[j]
   f_sinistre <- as.character(v("famille", "id_sinistre"))[j]
-  a_i <- deces_assure(f_assure)
+  assure_sinistre <- as.character(.joindre(ctx, "sinistres", "id_sinistre", "id_assure", sinistre))
+  cible <- .cas_d07a(code[p$i], assure_sinistre[p$i], sinistre[p$i], as.character(v("famille", "id_assure_membre"))[j],
+                     f_sinistre, v("famille", "lien")[j])
+  a_i <- deces_assure(cible$assure)
   # second_deces d'un dossier double_effet, d'effet au plus l'arrêté, rattaché au sinistre
   type <- v("evenements", "type_evenement")
   ev_dossier <- v("evenements", "id_dossier")
   sd <- type %in% "second_deces" & as.numeric(v("evenements", "date_effet")) <= a & code_dossier(ev_dossier) %in% "double_effet"
   a_ii <- .k3_entree(.existe_vue3(ctx, "evenements", f_sinistre,
                                   as.character(.joindre(ctx, "dossiers", "id_dossier", "id_sinistre", ev_dossier)), sd))
-  conj <- v("famille", "lien")[j] %in% conjoints & !(code[p$i] %in% "rente_conjoint" & (f_sinistre == sinistre[p$i]) %in% TRUE)
-  a_ii$v <- a_ii$v & conj
+  a_ii$v <- a_ii$v & cible$admis_ii
   atome <- .k3_op(`|`, a_i, a_ii)
-  atome$v <- atome$v & !is.na(j)
+  # absence du membre : sans effet, sauf rente d'invalidité (cas (i) par l'assuré du sinistre)
+  atome$v <- atome$v & (!is.na(j) | invalidite[p$i])
   d_m <- .k3_par(p$i, atome, nr, "tous", nd = p$nd)
   # (iii) fin_service deces_beneficiaire d'une autre rente du même membre
   fs <- type %in% "fin_service" & v("evenements", "motif") %in% "deces_beneficiaire"
@@ -7879,7 +7901,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     d_iii$index$evenements <- vector("list", nr)
     d_iii$index$evenements[inc] <- unname(split(q2$j, q2$i)[as.character(inc)])
   }
-  .k3_resultat(.k3_op(`&`, ne, .k3_op(`|`, d_inv, d_m, d_iii)))
+  .k3_resultat(.k3_op(`&`, ne, .k3_op(`|`, d_m, d_iii)))
 }
 
 # Verdict à trois valeurs de D07 (a) sur `table` (rentes ou dossiers ; #105, lot V, G3b ; erratum
@@ -8009,6 +8031,11 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
         for (z in seq_along(rows)) {
           q <- rows[z]
           if (is.na(p$j[q])) next
+          # cas (ii) en feuilles : même condition que .cas_d07a()$admis_ii (lien de conjoint, hors rente de
+          # conjoint du même sinistre) ; les versions du membre se lisent pour toute rente
+          # (.versions_membre(ctx, membre), non .membre_vise_d07a() comme la lecture brute) : pour une rente
+          # invalidite, d_m est masqué (non code_est invalidite) et seul d_inv décide des cas (i) et (ii) (le cas (iii),
+          # fs_existe(), reste lu)
           lien <- .feuille_valeurs3(list(g$cel("famille.lien", p$j[q])), function(y, n) y[[1L]] %in% LIENS_CONJOINTS)
           meme <- (f_sinistre[q] == sin[l]) %in% TRUE
           conj <- .et_arbre3(list(lien, .non_arbre3(.et_arbre3(list(code_est(ig[l], "rente_conjoint"), .constante_forcee3(meme))))))

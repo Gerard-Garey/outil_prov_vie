@@ -17,15 +17,16 @@
 # --- Constantes ------------------------------------------------------------------
 
 # Colonnes des éléments rendus par une famille de calcul (ADR 0010, point 6, annoté par la
-# spécification de B2, § 9, point 6 : `cle` et `type_flux` dans l'échéancier), dans cet ordre ;
-# lues aussi par `risque_en_cours`.
+# spécification de B2, § 9, point 6 : `cle` et `type_flux` dans l'échéancier ; puis par la
+# spécification de B4, § B.25, erratum du § B.12, M1105 : `garantie` du poste après `cle`, #293),
+# dans cet ordre ; lues aussi par `risque_en_cours`.
 COLONNES_CELLULES <- c("garantie", "referentiel", "poste", "famille", "provision", "segmentation", "segment",
                        "niveau", "montant", "nombre_dossiers", "methode", "statut_methode", "statut_resultat",
                        "statut_calcul", "motif_arret")
 COLONNES_DOSSIERS <- c("id_dossier", "id_sinistre", "garantie", "referentiel", "poste", "etat", "date_entree_etat",
                        "montant", "methode", "statut_resultat", "hypotheses_defaut")
-COLONNES_ECHEANCIERS <- c("cle", "referentiel", "poste", "date", "etat", "type_flux", "flux", "probabilite",
-                          "actualisation", "valeur_actuelle")
+COLONNES_ECHEANCIERS <- c("cle", "garantie", "referentiel", "poste", "date", "etat", "type_flux", "flux",
+                          "probabilite", "actualisation", "valeur_actuelle")
 # Statuts de résultat lus en B2, du plus fort au plus faible (le statut d'une cellule est le
 # plus faible de ses dossiers ou contrats, spécification de B2, § 7.7) ; lus par
 # statut_le_plus_faible() seule, que `risque_en_cours` et `calculer_provisions` appellent.
@@ -211,8 +212,8 @@ facteur_revalorisation <- function(debut, fin, taux_par_annee, prorata, conventi
 # de la grille. Rend L(t), survie depuis grille[1] ; la survie de t1 à t2 est L(t2) / L(t1).
 # Seule implémentation de la règle (ADR 0014, point 17 ; Q-A6 (a), M1023), déplacée de
 # `risque_en_cours` avec l'argument `grille` (spécification de B4, § B.4, point 4) : P3 y passe
-# les anniversaires d'effet, vap_rente() les dates d'atteinte des âges. Sans point : lue par
-# `risque_en_cours` ; non exportée.
+# les anniversaires d'effet, vap_rente() les veilles D_k - 1 des dates d'atteinte des âges
+# (§ B.25, #291). Sans point : lue par `risque_en_cours` ; non exportée.
 survie_effet <- function(grille, dates, q, conventions) {
   ks <- .pas_fraction(grille, dates, q, "survie_effet", conventions)
   k <- ks$k
@@ -255,8 +256,8 @@ survie_effet <- function(grille, dates, q, conventions) {
 #     x produit des (1 - q_j), k_o < j < k_t, x (1 - s_t q_kt) ;
 #   force_constante : k_t = k_o : (1 - q_ko)^(s_t - s_o) ; sinon (1 - q_ko)^(1 - s_o) x produit
 #     des (1 - q_j), k_o < j < k_t, x (1 - q_kt)^s_t ;
-# 0^0 vaut 1 (t = o : survie 1). Sans point : lue par vap_rente() (.arrerages_rente()) ; non
-# exportée.
+# 0^0 vaut 1 (t = o : survie 1). Sans point : lue par vap_rente() (.arrerages_rente()) et par
+# .echeancier_contrat() de risque_en_cours (P3, #288) ; non exportée.
 survie_conditionnelle <- function(grille, origine, dates, q, conventions) {
   fin_grille <- grille[length(grille)]
   if (length(origine) != 1L || any(dates < origine) || any(dates > fin_grille) || origine < grille[1L] ||
@@ -585,8 +586,14 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     }
     # S3 (spécification de B4, § B.10) : un point lu hors des axes sous derniere_valeur
     hors_axes_lu <- any(vapply(lois_lues, function(x) length(attr(x$valeurs, "hors_axes")) > 0L, NA))
-    # survie nulle à la fin de l'âge k_borne (q = 1) : aucun mois dû après cette date
-    horizon <- if (is.na(k_borne)) Inf else as.numeric(date_atteinte_age(nai, k_borne + 1L, conventions$age))
+    # survie nulle à la fin de l'âge k_borne (q = 1), soit à la fin de la journée D_{k_borne+1} - 1
+    # (§ B.25) : un mois est dû si p_m < D_{k_borne+1}, comme sous une fin déterministe ; le mois
+    # qui commence le jour D_{k_borne+1}, de survie nulle, n'est pas dû (cette seule ligne est
+    # retirée ; avis d'actuary, rang de #291). Sous force_constante, la survie est nulle dès
+    # l'intérieur de l'année d'âge k_borne ((1 - q)^s = 0 pour s > 0) : les mois dus dont
+    # l'instant y tombe gardent une ligne de probabilité 0, sans effet sur les montants
+    # (spécification de B4, § B.26 (e))
+    horizon <- if (is.na(k_borne)) Inf else as.numeric(date_atteinte_age(nai, k_borne + 1L, conventions$age)) - 1
   }
   # mois dus (point 1) : début <= p_m < fin, et p_m au plus l'horizon (survie nulle au-delà)
   mois <- .mois_dus(deb, fin, horizon)
@@ -597,15 +604,19 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
                                  lois_lues = lois_lues))
   # survie (points 4 et 5) : S_m = produit, dans l'ordre radix des usages, des survies de
   # p_m - 1 conditionnelles à l'origine (survie_conditionnelle() : L(p_m - 1) / L(o), forme
-  # directe si L(o) = 0) de chaque loi, sur la grille des dates d'atteinte des âges
-  # k0..k_end + 1 ; 1 avant l'origine
+  # directe si L(o) = 0) de chaque loi, sur la grille des veilles D_k - 1 des dates
+  # d'atteinte D_k des âges k0..k_end + 1 : l'âge k est atteint au début du jour D_k, soit à la
+  # fin de la journée D_k - 1 sous instant_date = fin_journee (§ B.25, Q-181 (b), #291) ; 1
+  # avant l'origine et à l'origine (instant = o : survie 1, sans lecture de la grille, dont o
+  # peut être la dernière date si k_end = k0)
   instant <- pmax(mois$p - 1, o)
   survie <- rep(1, nrow(mois))
-  if (length(lois_lues)) {
-    grille <- as.numeric(date_atteinte_age(nai, k0:(k_end + 1L), conventions$age))
+  apres <- instant > o
+  if (length(lois_lues) && any(apres)) {
+    grille <- as.numeric(date_atteinte_age(nai, k0:(k_end + 1L), conventions$age)) - 1
     for (x in lois_lues) {
       q <- as.vector(x$valeurs)
-      survie <- survie * survie_conditionnelle(grille, o, instant, q, conventions)
+      survie[apres] <- survie[apres] * survie_conditionnelle(grille, o, instant[apres], q, conventions)
     }
   }
   # montant mensuel revalorisé (point 7) : ancre = max(A, date d'effet du montant), 1er janvier
@@ -679,6 +690,12 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
   .controler_entrees_rente(tranches, lois, actualisation, frais, revalorisation, conventions, arrete, etiquettes)
   switch(conventions$fractionnement, echeances_exactes = NULL,
          .interne_rente("fractionnement ", conventions$fractionnement, " sans branche de calcul"))
+  # la grille de survie des veilles D_k - 1, l'instant p_m - 1 du mois et l'origine en fin de
+  # journée (§ B.4, point 1 ; § B.25) supposent instant_date = fin_journee, seule valeur de
+  # INSTANTS_DATE : une autre valeur demande une branche de calcul
+  if (!identical(conventions$instant_date, "fin_journee")) {
+    .interne_rente("instant_date ", format(conventions$instant_date), " sans branche de calcul")
+  }
   tranches <- tranches[order(tranches$cle, tranches$id_rente, as.numeric(tranches$debut), method = "radix"), ,
                        drop = FALSE]
   ids <- unique(tranches$id_rente)
@@ -1610,7 +1627,7 @@ statut_le_plus_faible <- function(statuts) {
 }
 
 .echeancier_vide <- function() {
-  data.frame(cle = character(0), referentiel = character(0), poste = character(0),
+  data.frame(cle = character(0), garantie = character(0), referentiel = character(0), poste = character(0),
              date = structure(numeric(0), class = "Date"), etat = character(0), type_flux = character(0),
              flux = numeric(0), probabilite = numeric(0), actualisation = numeric(0), valeur_actuelle = numeric(0),
              stringsAsFactors = FALSE)
@@ -2042,8 +2059,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   dossiers <- dossiers[order(dossiers$id_dossier, method = "radix"), COLONNES_DOSSIERS, drop = FALSE]
   rownames(dossiers) <- NULL
   e <- vap$echeancier
-  echeanciers <- data.frame(cle = e$cle, referentiel = rep(.REFERENTIEL_B2, nrow(e)), poste = rep(poste, nrow(e)),
-                            date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
+  echeanciers <- data.frame(cle = e$cle, garantie = rep(garantie, nrow(e)), referentiel = rep(.REFERENTIEL_B2, nrow(e)),
+                            poste = rep(poste, nrow(e)), date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
                             probabilite = e$probabilite, actualisation = e$actualisation,
                             valeur_actuelle = e$valeur_actuelle, stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
   # indicateurs R132_3_1 : années de taux_par_annee employées par les facteurs du poste
@@ -2819,9 +2836,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   rownames(dossiers) <- NULL
   echeanciers <- .echeancier_vide()
   if (!is.null(e_poste) && nrow(e_poste)) {
-    echeanciers <- data.frame(cle = e_poste$cle, referentiel = rep(.REFERENTIEL_RENTE, nrow(e_poste)),
-                              poste = rep(poste, nrow(e_poste)), date = e_poste$date, etat = e_poste$etat,
-                              type_flux = e_poste$type_flux, flux = e_poste$flux, probabilite = e_poste$probabilite,
+    echeanciers <- data.frame(cle = e_poste$cle, garantie = rep(garantie, nrow(e_poste)),
+                              referentiel = rep(.REFERENTIEL_RENTE, nrow(e_poste)), poste = rep(poste, nrow(e_poste)),
+                              date = e_poste$date, etat = e_poste$etat, type_flux = e_poste$type_flux, flux = e_poste$flux, probabilite = e_poste$probabilite,
                               actualisation = e_poste$actualisation, valeur_actuelle = e_poste$valeur_actuelle,
                               stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
   }

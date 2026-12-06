@@ -2206,6 +2206,11 @@ section("engagement : noyau vap_rente() (#281, rang 4a ; ADR 0014 ; spécificati
 # Tables du § B.13 (statut fictive, provenance « table fictive, sans source (tests B4) ») et
 # table generation_fictive_b4 du § A.9 ; valeurs en dur N1 à N6 du § B.13 (mesure N),
 # tolérance relative 1e-10 (§ B.13). Les autres cas sont des valeurs écrites à la main.
+# Grille de survie du noyau (§ B.25, Q-181 (b), #291) : l'âge k est atteint au début du jour
+# d'anniversaire D_k, soit à la fin de la journée D_k - 1 ; les valeurs de N1, N2, N4, N5, S1,
+# du trou, de la troncature et de M1071 (b) sont les formes fermées sur cette grille (écrites à la
+# main en R de base, sans le package), qui remplacent celles du § B.13 et de l'audit du rang 4a
+# (grille des D_k : N1 1 615,4252370349, mutant tué).
 PROV_B4 <- "table fictive, sans source (tests B4)"
 t_age1 <- ns$construire_table(data.frame(age = 70:73, lx = c(100000, 90000, 72000, 0)), "lx_age", "age_fictive_b4_1",
                               "fictive", PROV_B4)
@@ -2246,31 +2251,44 @@ vr <- function(tranches, lois, taux = 0, gestion = 0, psap = 0, en_cours = 0, re
 arrerages <- function(x) x$echeancier[x$echeancier$type_flux == "rente_periodique", , drop = FALSE]
 interne_r <- function(expr) tryCatch({ expr; "aucune erreur" }, error = function(e) startsWith(conditionMessage(e), "erreur interne de provie"))
 
+# N1 (§ B.25) : née le 1955-01-01, origine A = 2025-12-31 = D_71 - 1 (L(o) = 0,9) ; instants
+# p_m - 1 de 2026 à d = 0, 31, ..., 334 jours de A (moyenne 166,5), s = d / 365 ; 2026 : S = 1 -
+# 0,2 s, moyenne 331,7 / 365 ; 2027 : S = 0,8 (1 - s), moyenne 158,8 / 365 ; janvier 2028 (p_m =
+# D_73, survie nulle, q72 = 1) non dû : horizon D_73 - 1 (§ B.25, détail du rang : aucune ligne
+# de probabilité 0) ; valeur 1 200 x 490,5 / 365 = 588 600 / 365
 n1 <- vr(tranche_r("N1", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m1", t_age1))))
-verifier_egal("N1 (§ B.13) : viagère sous age_fictive_b4_1, 1 200 €/an annuelle échue, i = 0 : 1 615,4252370349 ; trois termes (12 mois, 12 mois, 1 mois de 100 €) aux probabilités en dur ; survie nulle au 73e anniversaire",
+verifier_egal("N1 (§ B.13, § B.25) : viagère sous age_fictive_b4_1, 1 200 €/an annuelle échue, i = 0 : 588 600 / 365 ; deux termes de 12 mois, de probabilités 331,7 / 365 et 158,8 / 365 ; janvier 2028 (73e anniversaire, survie nulle) non dû",
               list(n1$rentes$valeur_futurs, arrerages(n1)$date, arrerages(n1)$flux, arrerages(n1)$probabilite),
-              list(1615.4252370349, D(c("2026-12-31", "2027-12-31", "2028-12-31")), c(1200, 1200, 100),
-                   c(0.9090180564008927, 0.4369875458346053, 0.0021851435235079)), tolerance = TOL)
+              list(588600 / 365, D(c("2026-12-31", "2027-12-31")), c(1200, 1200),
+                   c(331.7 / 365, 158.8 / 365)), tolerance = TOL)
 n2 <- vr(tranche_r("N2", "1955-01-01", "2026-01-01", "2027-01-01", 1200), list(E = list(loi_r("m1", t_age1))))
-verifier_egal("N2 (§ B.13) : temporaire finie le 2027-01-01 (fin déterministe au 1er du mois : janvier 2027 non dû) : 1 090,8216676811, un terme",
-              list(n2$rentes$valeur_futurs, nrow(arrerages(n2))), list(1090.8216676811, 1L), tolerance = TOL)
+verifier_egal("N2 (§ B.13, § B.25) : temporaire finie le 2027-01-01 (fin déterministe au 1er du mois : janvier 2027 non dû) : 1 200 x 331,7 / 365 = 398 040 / 365, un terme",
+              list(n2$rentes$valeur_futurs, nrow(arrerages(n2))), list(398040 / 365, 1L), tolerance = TOL)
 n3 <- vr(rbind(tranche_r("N3", "1955-01-01", "2026-01-01", "2026-05-15", 1200, "trimestrielle"),
                tranche_r("N3", "1955-01-01", "2026-05-15", "2027-01-01", 2400, "trimestrielle")),
          list(E = list()), taux = 0.02)
 verifier_egal("N3 (§ B.13) : service certain, deux tranches, trimestrielle échue, i = 0,02 : 1 874,0439831857 ; deux lignes le 2026-06-30 : 200 (tranche 1, avril et mai) puis 200 (tranche 2, juin)",
               list(n3$rentes$valeur_futurs, arrerages(n3)$date[2:3], arrerages(n3)$flux[2:3], arrerages(n3)$rang[2:3]),
               list(1874.0439831857, D(c("2026-06-30", "2026-06-30")), c(200, 200), 1:2), tolerance = TOL)
+# N4 (§ B.25) : s de N1 ; 2026 : S = (1 - 0,2 s)(1 - 0,05 s) ; 2027 : 0,8 (1 - s) x 0,95 (1 - 0,05 s)
+s_n <- as.numeric(seq(D("2026-01-01"), by = "month", length.out = 12L) - 1 - A) / 365
+p_n4 <- c(mean((1 - 0.2 * s_n) * (1 - 0.05 * s_n)), mean(0.8 * (1 - s_n) * 0.95 * (1 - 0.05 * s_n)))
 n4 <- vr(tranche_r("N4", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m1", t_age1), loi_r("m2", t_age2))))
-verifier_egal("N4 (§ B.13) : N1 sous age_fictive_b4_1 x age_fictive_b4_2 : 1 557,6992521604 ; 2026-12-31 : probabilité 0,8891089177830382",
-              list(n4$rentes$valeur_futurs, arrerages(n4)$probabilite[1L]), list(1557.6992521604, 0.8891089177830382),
+verifier_egal("N4 (§ B.13, § B.25) : N1 sous age_fictive_b4_1 x age_fictive_b4_2 : 1 200 x (moyennes de (1 - 0,2 s)(1 - 0,05 s) et de 0,76 (1 - s)(1 - 0,05 s)) (1 555,0812114843) ; 2026-12-31 : probabilité 0,8888675048476887",
+              list(n4$rentes$valeur_futurs, arrerages(n4)$probabilite[1L]), list(1200 * sum(p_n4), p_n4[1L]),
               tolerance = TOL)
 verifier("composition (ADR 0014, point 18) : produit dans l'ordre radix des usages, indépendant de l'ordre des lois reçues (identical())",
          identical(vr(tranche_r("N4", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m2", t_age2), loi_r("m1", t_age1)))),
                    n4))
+# N5 (§ B.25) : née le 1951-06-30, âge 74 à A, pas 2025-06-29 -> 2026-06-29 (365 jours), q74 = 1
+# - 86 978 / 91 077 ; origine à 185 jours du début du pas, instants p_m - 1 à 185, 216, 244, 275,
+# 305 et 336 jours ; S = (1 - q74 d / 365) / (1 - q74 x 185 / 365)
+q74_n5 <- 1 - 86978 / 91077
+p_n5 <- (1 - q74_n5 * c(185, 216, 244, 275, 305, 336) / 365) / (1 - q74_n5 * 185 / 365)
 n5 <- vr(tranche_r("N5", "1951-06-30", "2026-01-01", "2026-06-30", 1200, "mensuelle"), list(E = list(loi_r("m1", t_gen))))
-verifier_egal("N5 (§ B.13) : table par génération (1951), finie le 2026-06-30, mensuelle échue : 594,3099039182 ; probabilités 1, 0,9960888474825963, ..., 0,9809489022539368",
+verifier_egal("N5 (§ B.13, § B.25) : table par génération (1951), finie le 2026-06-30, mensuelle échue : 100 x somme des (1 - q74 d / 365) / (1 - q74 x 185 / 365) (594,3091859298) ; probabilités 1, 0,9960883539650404, ..., 0,9809464983458412",
               list(n5$rentes$valeur_futurs, nrow(arrerages(n5)), arrerages(n5)$probabilite[c(1L, 2L, 6L)]),
-              list(594.3099039182, 6L, c(1, 0.9960888474825963, 0.9809489022539368)), tolerance = TOL)
+              list(100 * sum(p_n5), 6L, p_n5[c(1L, 2L, 6L)]), tolerance = TOL)
 n5b <- vr(tranche_r("N5b", "1951-06-30", "2026-01-01", NA, 1200, "mensuelle"), list(E = list(loi_r("m1", t_gen, "refus"))))
 n5c <- vr(tranche_r("N5c", "1951-06-30", "2026-01-01", NA, 1200, "mensuelle"), list(E = list(loi_r("m1", t_gen, "derniere_valeur"))))
 n6 <- vr(tranche_r("N6", "1950-06-30", "2022-01-01", NA, 1200, origine = D("2021-12-31")), list(E = list(loi_r("m1", t_gen))),
@@ -2398,11 +2416,13 @@ verifier_egal("S1 sous force_constante (L(o) = 0) : valeur 100 exactement, sans 
                    arrerages(s1_fc)$probabilite),
               list(100, NA_character_, "exact", seq(D("2026-02-01"), by = "month", length.out = 6L) - 1,
                    c(1, 0, 0, 0, 0, 0)))
-verifier_egal("S1 sous uniforme (L(o) > 0, quotient inchangé) : 63 500 / 181 ; sous force_constante, deux lois (age_fictive_b4_1 x age_fictive_b4_2) : 100",
+# S1 sous uniforme (§ B.25) : pas 2025-06-29 -> 2026-06-29, origine à 185 jours, instants à 185,
+# 216, 244, 275, 305, 336 jours ; S = (365 - d) / 180 ; valeur 100 x 629 / 180 = 62 900 / 180
+verifier_egal("S1 sous uniforme (L(o) > 0, quotient inchangé) : 62 900 / 180 ; sous force_constante, deux lois (age_fictive_b4_1 x age_fictive_b4_2) : 100",
               list(vr(s1_tr, list(E = list(loi_r("m1", t_age1))))$rentes$valeur_futurs,
                    vr(s1_tr, list(E = list(loi_r("m1", t_age1), loi_r("m2", t_age2))),
                       conventions = modifyList(conv_r, list(repartition_annee = "force_constante")))$rentes$valeur_futurs),
-              list(63500 / 181, 100), tolerance = TOL)
+              list(62900 / 180, 100), tolerance = TOL)
 g_sc <- as.numeric(D(c("2020-01-01", "2021-01-01", "2022-01-01")))
 o_sc <- as.numeric(D("2021-07-02"))
 verifier_egal("survie_conditionnelle() : L(o) = 0 (q = 1 au premier pas), forme directe depuis le pas de l'origine (o = 2021-07-02, t = 2021-10-01) : uniforme 457/548, force_constante 0,5^(91/365) ; t = o : 1 sous les deux",
@@ -2458,10 +2478,10 @@ verifier_egal("S17 (février 2026 dû, instant 2026-01-31 postérieur à l'origi
 # veille du dernier mois dû, toutes tranches ; une dernière tranche sans mois dû, après un trou,
 # ne fait lire aucun âge de plus. Née le 1953-03-15, table t_nb (q de 70 à 72 ans, refus, q72 =
 # 0,125), A = origine = 2025-12-31 ; janvier et février 2026 dus, instants 2025-12-31 et
-# 2026-01-31 (291 et 322 jours après les 72 ans, année de 365 jours) : uniforme 100 + 100 (1 -
-# 0,125 x 322/365) / (1 - 0,125 x 291/365) = 198,82084442753899, force_constante 100 + 100 x
-# 0,875^(31/365) = 198,87230445834018 (valeurs mesurées sur la tranche seule, égales au calcul
-# à la main) ; la tranche du 2026-06-02 au 2026-06-20 n'a aucun mois dû
+# 2026-01-31 (292 et 323 jours après la veille des 72 ans, D_72 - 1 = 2025-03-14, § B.25 ; pas
+# de 365 jours) : uniforme 100 + 100 (1 - 0,125 x 323/365) / (1 - 0,125 x 292/365) =
+# 198,82039573820396, force_constante 100 + 100 x 0,875^(31/365) = 198,87230445834018 (inchangée :
+# seul l'écart des instants compte) ; la tranche du 2026-06-02 au 2026-06-20 n'a aucun mois dû
 t_nb <- ns$construire_table(data.frame(age = 70:73, lx = c(100000, 90000, 80000, 70000)), "lx_age", "nb_fictive_b4",
                             "fictive", PROV_B4)
 trou_1 <- tranche_r("G", "1953-03-15", "2026-01-01", "2026-03-01", 1200, "mensuelle")
@@ -2469,9 +2489,10 @@ trou_2 <- rbind(trou_1, tranche_r("G", "1953-03-15", "2026-06-02", "2026-06-20",
 trou <- lapply(list(conv_r, modifyList(conv_r, list(repartition_annee = "force_constante"))), function(cv)
   list(seule = vr(trou_1, list(E = list(loi_r("m1", t_nb))), conventions = cv),
        trou = vr(trou_2, list(E = list(loi_r("m1", t_nb))), conventions = cv)))
-verifier_egal("dernière tranche sans mois dû après un trou : futurs 198,82084442753899 (uniforme) et 198,87230445834018 (force_constante), sans arrêt, sous la tranche seule comme avec la tranche vide",
+verifier_egal("dernière tranche sans mois dû après un trou : futurs 100 + 100 (1 - 0,125 x 323/365) / (1 - 0,125 x 292/365) (uniforme) et 100 + 100 x 0,875^(31/365) (force_constante), sans arrêt, sous la tranche seule comme avec la tranche vide",
               lapply(trou, function(x) list(x$seule$rentes$valeur_futurs, x$seule$rentes$arret, x$trou$rentes$arret)),
-              list(list(198.82084442753899, NA_character_, NA_character_), list(198.87230445834018, NA_character_, NA_character_)),
+              list(list(100 + 100 * (1 - 0.125 * 323 / 365) / (1 - 0.125 * 292 / 365), NA_character_, NA_character_),
+                   list(100 + 100 * 0.875^(31 / 365), NA_character_, NA_character_)),
               tolerance = TOL)
 verifier("dernière tranche sans mois dû après un trou : résultat identique (identical()) à celui de la tranche seule, sous les deux répartitions",
          all(vapply(trou, function(x) identical(x$seule$rentes, x$trou$rentes) && identical(x$seule$echeancier, x$trou$echeancier) &&
@@ -2479,13 +2500,18 @@ verifier("dernière tranche sans mois dû après un trou : résultat identique (
 
 # troncature de la survie avant l'origine (instant max(p_m - 1, o) ; demande d'actuary) : rente
 # trimestrielle échue d'octobre 2025 à juin 2026, première période non payée, age_fictive_b4_1 ;
-# probabilités d'actuary recalculées par un chemin indépendant (L uniforme écrit à la main)
+# probabilités recalculées à la main sur la grille des veilles des anniversaires (§ B.25) : pas
+# 2024-12-31 -> 2025-12-31 (q70 = 0,1), puis 2025-12-31 -> 2026-12-31 (q71 = 0,2) ; L(d) = 1 -
+# 0,1 d / 365 en 2025 (d : jours depuis le 2024-12-31), origine A = 2025-11-15 (d = 319) ;
+# décembre 2025 : instant d = 334 ; 2026 : instants à 0, 31, 59, puis 90, 120, 151 jours de A
+l_q1 <- function(d) 1 - 0.1 * d / 365
 q1 <- function(a1) vr(tranche_r("Q1", "1955-01-01", "2025-10-01", "2026-07-01", 1200, "trimestrielle", origine = D(a1),
                                 effet = "2025-01-01"), list(E = list(loi_r("m1", t_age1))), arrete = D(a1))
 q1a <- arrerages(q1("2025-11-15"))
 q1b <- arrerages(q1("2025-11-30"))
-verifier_egal("troncature avant l'origine : A = 2025-11-15 : probabilités 0,9984993997599040, 0,9701480592236895, 0,9214285714285715",
-              q1a$probabilite, c(0.9984993997599040, 0.9701480592236895, 0.9214285714285715), tolerance = TOL)
+verifier_egal("troncature avant l'origine : A = 2025-11-15 : probabilités (2 + L(334) / L(319)) / 3, 0,9 (3 - 0,2 x 90/365) / (3 L(319)), 0,9 (3 - 0,2 x 361/365) / (3 L(319)) (0,9984989492644852 ; 0,9699789852897028 ; 0,9211648153707596)",
+              q1a$probabilite, c((2 + l_q1(334) / l_q1(319)) / 3, 0.9 * (3 - 0.2 * (31 + 59) / 365) / (3 * l_q1(319)),
+                                 0.9 * (3 - 0.2 * (90 + 120 + 151) / 365) / (3 * l_q1(319))), tolerance = TOL)
 verifier_egal("troncature avant l'origine : A = 2025-11-30 : terme du 2025-12-31 futur (echu FALSE), probabilité exactement 1",
               list(q1b$date[1L], q1b$echu[1L], q1b$probabilite[1L]), list(D("2025-12-31"), FALSE, 1))
 
@@ -2493,14 +2519,88 @@ verifier_egal("troncature avant l'origine : A = 2025-11-30 : terme du 2025-12-31
 # 1953-02-01 (73 ans le 2026-02-01), table t_nb, tranche du 2026-01-01 au 2026-02-02, mensuelle,
 # A = 2025-12-31, hors_axes = refus : janvier et février dus, instants 2025-12-31 et 2026-01-31,
 # âge le plus élevé lu 72 (veille du dernier mois dû) ; lire l'âge au premier jour du dernier mois
-# dû (73 ans) sortirait des axes. Valeurs du compte rendu de l'audit (M1071) : 198,80170081175106
-# (uniforme) et 198,87230445834018 (force_constante), sans arrêt. Couverture d'un code antérieur
-# juste (G7, M1063) : mutant max(max(dus$p), o) tué (mesure du rang 4b).
+# dû (73 ans) sortirait des axes. Valeurs sur la grille des veilles (§ B.25 ; pas 2025-01-31 ->
+# 2026-01-31, origine à 334 jours, février : instant à la dernière date de la grille) : 100 +
+# 100 x 0,875 / (1 - 0,125 x 334/365) = 198,80123743232792 (uniforme ; 198,80170081175106 sur la
+# grille des anniversaires, M1071) et 100 + 100 x 0,875^(31/365) = 198,87230445834018
+# (force_constante), sans arrêt. Couverture d'un code antérieur juste (G7, M1063) : mutant
+# max(max(dus$p), o) tué (mesure du rang 4b).
 kfin <- lapply(list(conv_r, modifyList(conv_r, list(repartition_annee = "force_constante"))), function(cv)
   vr(tranche_r("K", "1953-02-01", "2026-01-01", "2026-02-02", 1200, "mensuelle"), list(E = list(loi_r("m1", t_nb))), conventions = cv)$rentes)
-verifier_egal("M1071 (b) : née le 1953-02-01, tranche du 2026-01-01 au 2026-02-02, t_nb sous refus : futurs 198,80170081175106 (uniforme) et 198,87230445834018 (force_constante), sans arrêt",
+verifier_egal("M1071 (b) : née le 1953-02-01, tranche du 2026-01-01 au 2026-02-02, t_nb sous refus : futurs 100 + 100 x 0,875 / (1 - 0,125 x 334/365) (uniforme) et 100 + 100 x 0,875^(31/365) (force_constante), sans arrêt",
               lapply(kfin, function(x) list(x$valeur_futurs, x$arret)),
-              list(list(198.80170081175106, NA_character_), list(198.87230445834018, NA_character_)), tolerance = TOL)
+              list(list(100 + 100 * 0.875 / (1 - 0.125 * 334 / 365), NA_character_), list(100 + 100 * 0.875^(31 / 365), NA_character_)),
+              tolerance = TOL)
+
+# origine à la dernière date de la grille (§ B.25, #291) : née le 1953-01-01, A = origine =
+# 2025-12-31 = D_73 - 1, âge 72 (q72 = 1 sous age_fictive_b4_1) : k_end = k0 = 72, grille
+# (2024-12-31, 2025-12-31) dont l'origine est la dernière date ; horizon D_73 - 1 = A : seul
+# décembre 2025 est dû (tranche du 2025-12-01, mensuelle échue), d'instant max(p_m - 1, o) = o :
+# survie 1 sans lecture de la grille (survie_conditionnelle() refuserait une origine à la
+# dernière date) ; terme du 2025-12-31 échu (100), janvier 2026 non dû (futurs 0).
+og <- lapply(c("uniforme", "force_constante"), function(r)
+  vr(tranche_r("OG", "1953-01-01", "2025-12-01", NA, 1200, "mensuelle"), list(E = list(loi_r("m1", t_age1))),
+     conventions = modifyList(conv_r, list(repartition_annee = r))))
+verifier_egal("origine à la dernière date de la grille (née le 1953-01-01, A = veille du 73e anniversaire, q72 = 1, tranche du 2025-12-01, mensuelle), uniforme puis force_constante : un terme (2025-12-31, 100, probabilité 1, échu), futurs 0, échus 100, sans arrêt ni erreur interne",
+              lapply(og, function(x) list(arrerages(x)$date, arrerages(x)$flux, arrerages(x)$probabilite, arrerages(x)$echu,
+                                          x$rentes$valeur_futurs, x$rentes$valeur_echus, x$rentes$arret)),
+              rep(list(list(D("2025-12-31"), 100, 1, TRUE, 0, 100, NA_character_)), 2L), tolerance = TOL)
+verifier_egal("vap_rente() : instant_date autre que fin_journee (absente, debut_journee) : erreur interne (grille des veilles, § B.25)",
+              list(interne_r(vr(tranche_r("N1", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m1", t_age1))),
+                                conventions = conv_r[setdiff(names(conv_r), "instant_date")])),
+                   interne_r(vr(tranche_r("N1", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m1", t_age1))),
+                                conventions = modifyList(conv_r, list(instant_date = "debut_journee"))))),
+              list(TRUE, TRUE))
+
+# recoupement du noyau et des flux espérés du simulateur (§ B.25, § B.11, § A.16 ; Q-181 (b),
+# #291) : sous un plan égal à la loi vraie de v1-modeste-08 (mortalité vraie des rentes de
+# .qx_vrai_rentes(), en table lx_age par rente ; revolu, uniforme, decompte_jours = exact_365),
+# la probabilité de chaque terme de vap_rente() égale celle de flux_esperes_rentes, à l'arrondi
+# près (résultat exact). Rentes de conjoint des contrats collectifs de la fenêtre (hors CS1 et
+# CS2, contrats du stock), viagères, sans remariage ni handicap, hors naissance un 29 février :
+# 12 rentes, 2 564 termes trimestriels (2 559 complets et 5 coupés par l'horizon). Le dernier
+# terme d'une rente, coupé par l'horizon (D_111), a moins de mois dus que la période
+# calendaire : le noyau moyenne sur les mois dus, le
+# simulateur sur les mois de la période ; la somme des survies mensuelles du terme est égale
+# (5 termes). Un mois qui commence le jour D_111, de survie nulle, n'est pas dû (§ B.25, détail
+# du rang : ligne retirée) : chaque terme du noyau a sa période du simulateur, et réciproquement
+# (avant le retrait, RR0008 et RR0019 portaient une ligne de probabilité 0 sans période).
+# Mesure : écarts de 4,4e-16 (probabilités) et 1,8e-15 (sommes) ; sur la grille des
+# anniversaires D_k, 2,0e-4 et 5,9e-4 (mutant tué).
+j8_r <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", "v1-modeste-08"))
+rv_r <- j8_r$verite$rentes_vraies
+fe_r <- j8_r$verite$flux_esperes_rentes
+gs_r <- j8_r$base$dossiers$id_garantie_souscrite[match(rv_r$id_dossier, j8_r$base$dossiers$id_dossier)]
+ct_r <- j8_r$base$garanties_souscrites$id_contrat[match(gs_r, j8_r$base$garanties_souscrites$id_garantie_souscrite)]
+sel_r <- rv_r[!is.na(rv_r$id_rente) & rv_r$id_rente %in% fe_r$id_rente & rv_r$code_garantie == "rente_conjoint" &
+                !(ct_r %in% c("CS1", "CS2")) & !rv_r$handicape & format(rv_r$date_naissance, "%m-%d") != "02-29", ]
+conv_365 <- modifyList(conv_r, list(decompte_jours = "exact_365"))
+rec <- do.call(rbind, lapply(seq_len(nrow(sel_r)), function(r) {
+  w <- sel_r[r, ]
+  q <- ns$.qx_vrai_rentes(j8_r$loi_vraie, w$sexe, as.integer(format(w$date_naissance, "%Y")), FALSE)
+  tv <- ns$construire_table(data.frame(age = 0:111, lx = 1e5 * c(1, cumprod(1 - q))), "lx_age", paste0("vraie_", w$id_rente),
+                            "fictive", "loi vraie de v1-modeste-08 (tests B4r)")
+  f <- fe_r[fe_r$id_rente == w$id_rente, ]
+  dp <- function(x) as.POSIXlt(x)
+  P <- (dp(f$fin_periode[1L])$year - dp(f$debut_periode[1L])$year) * 12L + dp(f$fin_periode[1L])$mon -
+    dp(f$debut_periode[1L])$mon + 1L
+  x <- vr(tranche_r(w$id_rente, format(w$date_naissance), "2026-01-01", NA, 1200,
+                    names(ns$MOIS_PERIODE_COTISATION)[ns$MOIS_PERIODE_COTISATION == P],
+                    if (all(f$date_echeance == f$fin_periode)) "echu" else "a_echoir"),
+          list(E = list(loi_r("m", tv))), conventions = conv_365)
+  e <- arrerages(x)
+  m <- match(e$date, f$date_echeance)
+  data.frame(id = w$id_rente, date = e$date, mois = e$flux / 100, mois_periode = P, p = e$probabilite,
+             p_sim = f$probabilite[m], n_sim = nrow(f), stringsAsFactors = FALSE)
+}))
+complet <- rec$mois == rec$mois_periode & !is.na(rec$p_sim)
+coupe <- rec$mois < rec$mois_periode & !is.na(rec$p_sim)
+verifier_egal("recoupement (§ B.25, #291) : 12 rentes de conjoint de v1-modeste-08 ; chaque période du simulateur a un terme du noyau à sa date ; probabilités égales sur les termes complets (2 559) et sommes des survies mensuelles égales sur les termes coupés par l'horizon (5), à 1e-14 près ; aucun terme du noyau sans période du simulateur, aucune probabilité nulle",
+              list(nrow(sel_r), sum(!is.na(rec$p_sim)) == sum(fe_r$id_rente %in% sel_r$id_rente), sum(complet), sum(coupe),
+                   max(abs(rec$p - rec$p_sim)[complet]) <= 1e-14,
+                   max(abs(rec$p * rec$mois - rec$p_sim * rec$mois_periode)[coupe]) <= 1e-14,
+                   sum(is.na(rec$p_sim)), sum(rec$p == 0)),
+              list(12L, TRUE, 2559L, 5L, TRUE, TRUE, 0L, 0L))
 
 section("engagement : branche des rentes en service (#281, rang 4b ; ADR 0014, points 10 et 22 à 29 ; spécification de B4, § B.3 à § B.12)")
 # forme (ADR 0014, point 10 ; G1) : la branche des rentes n'écrit le nom d'aucune garantie du
