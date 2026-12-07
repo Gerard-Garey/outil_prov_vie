@@ -1705,13 +1705,13 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{lignes\_visibilite\_nd\_vue()} & \code{vue}, \code{table} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa visibilité entière est non déterminée à l'arrêté (inscriptions de \code{visibilite\_non\_determinee} de colonne absente, quel que soit le motif, \code{parente\_non\_determinee} compris), sans la limite de dix identifiants de la publication\fsp; un statut, jamais une valeur\fsp; tout faux à une vue totale. Lue par \code{engagement} pour \code{postes\_arretes} d'une ligne refusée hors de la vue (spécification \code{donnees}, §~9.2, erratum~1.9.6, (iii)\fsp; issue~175). \\
 \code{lignes\_refus\_ligne\_vue()} & \code{vue}, \code{table}, \code{colonne}, \code{motif} & Rend, pour chaque ligne de la table, vrai si sa valeur de \code{colonne} est refusée par un refus de portée ligne (refus~R de valeur identifié par ligne sur une colonne non clé, de motif \code{motif} s'il est donné\fsp; issue~72), la valeur restant lisible par \code{valeurs\_vue()}. Appelée par les familles \code{engagement} et \code{risque\_en\_cours} (arrêt par unité). Non exportée. \\
 \code{table\_refusee\_vue()} & \code{vue}, \code{table} & Rend vrai si la table est refusée en portée table dans la vue, quelle qu'en soit la cause (même source que le masquage de la vue et que les lignes de \code{refus\_tables} de portée \code{table})\fsp; vraie aussi à une vue totale. Lue par \code{engagement} (voie du capital, spécification \code{donnees}, erratum~1.9.4, (iii)\,(e)\fsp; issue~175). Non exportée. \\
-\code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c) et D14) et les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. \\
+\code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c), D14 et le contrôle \code{dossier\_rente\_non\_ouvert}) et les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. \\
 \code{apparier\_cles()} & \code{x}, \code{table} & Rend la position de chaque clé de \code{x} dans \code{table} (première occurrence, comme \code{match()}), \code{NA} pour une clé manquante ou vide de l'un ou l'autre côté~: une clé manquante ou vide ne s'apparie à rien (point «~Clé vide~» de la section~\ref{sec:donnees-bilan}, issue~154)\fsp; une appartenance s'écrit \code{!is.na(apparier\_cles())}. Seule implémentation de l'appariement sous la règle (issue~158)~: appelée par \code{garanties\_couverture\_exclue()}, \code{etats\_a\_date()}, \code{segments\_vue()}, les jointures, entrées existentielles, règles~V, visibilité et cascade d'exclusion du module, et par les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. Non exportée. \\
 \code{rentes\_a\_date()} & \code{vue}, \code{famille} & Rentes retenues de la vue à l'arrêté, pour une famille de calcul (spécification de B4, §~B.3)~: statut de service (\code{.statut\_service()}, seule implémentation\fsp; non déterminé si un événement non déterminé qui peut suivre est d'une autre classe), ouverture, fin de la dernière période payée, fin de service programmée, date du décès connu ailleurs (D07a, plus ancien des cas~(i) à~(iii), cas~(i) et~(ii) lus par les mêmes auxiliaires que le contrôle du défaut, section~\ref{sec:donnees-bilan}, paragraphe «~Contrôles écrits à la fermeture partielle de l'issue~34~») et second décès du sinistre (D10f)\fsp; événements de montant, paiements sans période (D03f) et statut de service des dossiers. Lue par l'adaptateur des rentes en service de \code{engagement} (issue~281). Non exportée. \\
-\code{verdict\_dossier\_rente\_non\_ouvert()} & \code{vue}, \code{garantie} & Prédicat du dossier de rente non ouvert (spécification de B4b, §~1.1 et §~1.2, issue~315)~: pour la garantie \code{rente\_conjoint} ou \code{rente\_education} (toute autre valeur refusée), rend un \code{data.frame} (\code{id\_sinistre}, \code{verdict}), une ligne par sinistre retenu dans la vue, dans l'ordre de la base, verdict à trois valeurs~: vrai pour un sinistre \code{deces} instruit à l'arrêté, couvert à la survenance par une version de la garantie, dont la famille compte un bénéficiaire possible vivant à la survenance et sans dossier de la garantie dans la vue\fsp; \code{NA} (inconnu) quand une donnée qui peut décider est inconnue ou refusée. Prédicat unique, par les mêmes auxiliaires que D14, lu par le contrôle \code{dossier\_rente\_non\_ouvert} (constante \code{CONTROLES\_HORS\_DICTIONNAIRE}) et par le poste \code{rentes\_a\_constituer} de \code{engagement}\fsp; sans \code{conventions\$limite\_age}, il rend un verdict par sinistre alors que le contrôle n'est pas exécuté (\code{declaration\_absente}) dès qu'un sinistre de la vue est candidat. Non exportée. \\
+\code{verdict\_dossier\_rente\_non\_ouvert()} & \code{vue}, \code{garantie} & Prédicat du dossier de rente non ouvert (spécification de B4b, §~1.1 et §~1.2, issue~315)~: pour la garantie \code{rente\_conjoint} ou \code{rente\_education} (toute autre valeur refusée), rend un \code{data.frame} (\code{id\_sinistre}, \code{verdict}), une ligne par sinistre retenu dans la vue, dans l'ordre de la base, verdict à trois valeurs~: vrai pour un sinistre \code{deces} instruit à l'arrêté, dont une version de la garantie est en vigueur à la survenance pour le (contrat, collège) d'un dossier \code{deces} du sinistre, à défaut d'une affiliation ou d'un contrat individuel qui couvre la survenance, dont la famille compte un bénéficiaire possible vivant à la survenance (pour \code{rente\_conjoint}, un membre de lien couvert par \code{conjoint\_vise} et, pour une rente temporaire, d'âge sous \code{age\_terme}\fsp; pour \code{rente\_education}, un enfant à naître ou sous sa limite d'âge) et sans dossier de la garantie dans la vue\fsp; \code{NA} (inconnu) quand une donnée qui peut décider est inconnue ou refusée. Prédicat unique, par les mêmes auxiliaires que D14, lu par le contrôle \code{dossier\_rente\_non\_ouvert} (constante \code{CONTROLES\_HORS\_DICTIONNAIRE}) et par le poste \code{rentes\_a\_constituer} de \code{engagement}\fsp; sans \code{conventions\$limite\_age}, il rend un verdict par sinistre alors que le contrôle n'est pas exécuté (\code{declaration\_absente}) dès qu'un sinistre de la vue est candidat. Non exportée. \\
 \code{situations\_rentes\_a\_constituer()} & \code{vue}, \code{garantie} & Situations du poste \code{rentes\_a\_constituer} (spécification de B4b, §~4.2, issue~316) pour \code{rente\_conjoint} ou \code{rente\_education}~: dossiers sans rente (avec ou sans famille, bénéficiaires) et sinistres d'instruction pendante ou absente (version en vigueur, clé composite), une ligne par unité\fsp; seule implémentation, lue par le poste et par la population de D03d. Non exportée. \\
-\code{age\_limite\_effectif()} & \code{limite}, \code{regle} & Âge limite effectif d'une fin déterministe~: \code{limite}, plus un an sous la règle \code{depassement} de \code{conventions\$limite\_age}. Seule implémentation, lue par D07~(c), D14 et l'adaptateur des rentes en service (issue~281). Non exportée. \\
-\code{etat\_fin\_charge()} & \code{situation}, \code{ph} & Rend l'état de fin de charge d'un enfant~: \code{handicap} (prolongation pour handicap vraie, situation \code{handicape}), sinon \code{etudes} (situation de \code{SITUATIONS\_ETUDES}), sinon \code{charge}\fsp; une situation manquante se lit «~autre~» (décision M2~(a) du mainteneur). Seule règle, lue par D07~(c), D14 et l'adaptateur des rentes en service (issue~282). Non exportée. \\
+\code{age\_limite\_effectif()} & \code{limite}, \code{regle} & Âge limite effectif d'une fin déterministe~: \code{limite}, plus un an sous la règle \code{depassement} de \code{conventions\$limite\_age}. Seule implémentation, lue par D07~(c), D14, le contrôle \code{dossier\_rente\_non\_ouvert} et l'adaptateur des rentes en service (issue~281). Non exportée. \\
+\code{etat\_fin\_charge()} & \code{situation}, \code{ph} & Rend l'état de fin de charge d'un enfant~: \code{handicap} (prolongation pour handicap vraie, situation \code{handicape}), sinon \code{etudes} (situation de \code{SITUATIONS\_ETUDES}), sinon \code{charge}\fsp; une situation manquante se lit «~autre~» (décision M2~(a) du mainteneur). Seule règle, lue par D07~(c), D14, le contrôle \code{dossier\_rente\_non\_ouvert} et l'adaptateur des rentes en service (issue~282). Non exportée. \\
 \code{periode\_cotisation\_regle()} & \code{date\_mouvement}, \code{periodicite} & Rend la période couverte d'une cotisation sous l'hypothèse par défaut de D03f (dictionnaire de la base, §~9)~: du premier jour du mois du mouvement à ce jour plus $p$~mois moins un jour, $p = 12$, 6, 3 ou 1 pour une périodicité annuelle, semestrielle, trimestrielle ou mensuelle\fsp; \code{NA} pour la périodicité \code{unique}, une valeur illisible ou un mouvement manquant\fsp; seule implémentation de la règle, appelée par la famille \code{risque\_en\_cours} (section~\ref{sec:risque-en-cours-p3}). Non exportée. \\
 \code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles de \code{REGLES\_SEGMENTATION}, toutes admises, contrôlées par \code{valider\_plan()}\fsp; sous \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, clés lues dans les seules colonnes de \code{LECTURES\_SEGMENTATION}, unité de clé indéterminée rangée sous le libellé \code{segment\_non\_determine} de la segmentation, refus \code{plan\_invalide} si ce libellé est égal à une valeur de clé lue ou à une valeur de segment déterminée, refus étendu à toute segmentation qui porte le libellé, y compris de règle sans segment désigné (M904)\fsp; ne reçoit que les postes dont l'unité est une ligne de la vue (\code{dossiers}, \code{contrats}), les unités \code{survenances} ayant leurs segments dans la sortie de leur poste (ADR~0013, point~12)\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
 \code{parties\_ligne()} & Aucun & Rend les parties de ligne (table, colonnes)\fsp; une colonne d'une partie vaut pour toute la partie. Non exportée, passée par les familles de calcul à \code{postes\_a\_arreter()}. \\
@@ -1795,7 +1795,11 @@ traitement d'un code de contrôle de structure est celui de la colonne
 lue en un seul endroit du module\fsp; elle remplace la règle provisoire
 de l'ADR~0010 (portée \code{ligne} traitée en signalement, toute autre en
 refus)\fsp; les deux codes de portée \code{ligne} y sont traités en
-signalement et tous les autres en refus, comme sous cette règle.
+signalement et tous les autres en refus, comme sous cette règle. Le
+traitement d'un contrôle hors dictionnaire est celui de la constante
+\code{CONTROLES\_HORS\_DICTIONNAIRE}, fixé et non déclarable (paragraphe
+«~Contrôle hors dictionnaire~: dossier de rente non ouvert~» ci-dessous,
+issue~315).
 
 \textbf{Maintien de la garantie décès} (dictionnaire de la base,
 version~1.6, P6\fsp; spécification, version~1.9, §~9.6, et erratum~1.9.1,
@@ -2273,11 +2277,11 @@ règle~P.
   écartées. Recensement (mesuré par la batterie unitaire, qui trace la
   règle commune des règles~V sur la base de référence des tests, à deux
   arrêtés, sous les déclarations qui exécutent D02c, D07b, D07c et
-  D14)~: 31 des 52~clés du registre des règles~V ont pour colonne propre
+  D14)~: 31 des 53~clés du registre des règles~V ont pour colonne propre
   une colonne refusable pour sa valeur, toutes en logique de Kleene, dont
   7 de type \code{character}~: D03b sur \code{assures} et sur
   \code{famille}, D03e, D05, D06, D10e et D12 (critère C147-3\fsp;
-  décompte exact sur le registre des règles~V, dont les 52~clés sont
+  décompte exact sur le registre des règles~V, dont les 53~clés sont
   atteintes par cette trace\fsp; le registre est lui-même relevé sur la
   base de référence des tests, et sa complétude n'est contrôlée que pour
   les sites à clé littérale). Pour
@@ -2354,7 +2358,8 @@ règle~P.
   l'issue~34~» ci-dessous). La règle vaut aussi
   pour les clés composites, qui ne sont plus mises bout à bout en texte
   (issue~153\fsp; décision du mainteneur du 15~novembre~2026, M613)~: la
-  garantie en vigueur à la survenance, commune à D10~(c), D10~(d) et D14
+  garantie en vigueur à la survenance, commune à D10~(c), D10~(d), D14 et
+  au contrôle \code{dossier\_rente\_non\_ouvert}
   (\code{.garantie\_en\_vigueur3()}), apparie sa clé (contrat, collège)
   composante par composante (\code{.code\_groupe()}), de sorte qu'un
   contrat ou un collège manquant ou vide ne s'apparie à rien et qu'un
@@ -2405,7 +2410,8 @@ règle~P.
   membre de visibilité non déterminée d'une rente pour D07~(c),
   l'événement sans dossier de D10~(d), la rente de conjoint de D10~(f),
   le sinistre de D13, les paramètres de garantie souscrite lus par
-  D07~(c) et D14 (\code{.parametre\_garantie()}) et l'ascendante d'une
+  D07~(c), D14 et le contrôle \code{dossier\_rente\_non\_ouvert}
+  (\code{.parametre\_garantie()}) et l'ascendante d'une
   ligne de visibilité non déterminée dans la recherche de sa cause
   (\code{.cause\_nd()}, où une clé de lien manquante ou vide conduit
 désormais, comme une clé manquante avant l'issue~158, à une erreur
@@ -3223,10 +3229,10 @@ s'exécute désormais en logique de Kleene, en lecture existentielle.
   de forme ou un refus de portée table bloque toujours la règle, qui en
   prend la cause, la valeur refusée n'en étant pas une. Les règles~B ne
   changent pas (paragraphe «~Règle~B à trois valeurs, par strates~»).
-  Mesure sur le code~: les 47 appels de la règle commune des règles~V
-  (\code{.regle\_vue()}) de \code{R/donnees.R}, pour 27 codes, sont tous
+  Mesure sur le code~: les 46 appels de la règle commune des règles~V
+  (\code{.regle\_vue()}) de \code{R/donnees.R}, pour 28 codes, sont tous
   en mode Kleene\fsp; le registre des règles~V de la batterie unitaire
-  recense 52 clés (code, table, colonne) qui lisent comme valeur une
+  recense 53 clés (code, table, colonne) qui lisent comme valeur une
   colonne refusable, toutes en mode Kleene, aucune bloquée
   (critère~C-G3-1). Le mode «~bloquée~» ne subsiste que comme valeur par
   défaut de l'argument et comme chemin de code non atteint, dont le
@@ -3384,7 +3390,8 @@ s'exécute désormais en logique de Kleene, en lecture existentielle.
   et pour D14, des seules lignes retenues pour D07c sur \code{rentes} et
   pour le sinistre~S2 de D08. Le paramètre est lu par une seule fonction
   pour D07c, D08 et D14 (\code{.valeur\_parametre3()}), la limite d'âge
-  par une seule règle pour D07c et D14 (\code{.limite\_enfant3()}), dont
+  par une seule règle pour D07c, D14 et le contrôle
+  \code{dossier\_rente\_non\_ouvert} (\code{.limite\_enfant3()}), dont
   l'état de fin de charge (handicap, études ou charge, une situation
   manquante se lisant «~autre~») vient d'\code{etat\_fin\_charge()},
   règle partagée avec les rentes en service (issue~282\fsp;
@@ -3500,7 +3507,7 @@ ordre~:
 \begin{tabular}{@{}p{4.2cm}p{10.9cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Élément}} & \textcolor{financeblue}{\textbf{Contenu}} \\
-\code{controles} & Toute détection~: code, table, colonne, détection (exacte ou présomptive), nombre de lignes, identifiants. \\
+\code{controles} & Toute détection~: code (du dictionnaire, ou d'un contrôle hors dictionnaire de \code{CONTROLES\_HORS\_DICTIONNAIRE}), table, colonne, détection (exacte ou présomptive), nombre de lignes, identifiants. \\
 \code{controles\_non\_executes} & Contrôle empêché, ou exécuté en partie (détection partielle), une ligne par (code, table, colonne), avec sa cause (ci-dessous). \\
 \code{refus\_tables} & Refus~R~: table, colonne, motif, portée effective (\code{ligne}, \code{colonne} ou \code{table}), origine d'un refus induit, nombre de lignes, lignes visibles à l'arrêté (\code{NA} si indéterminé), identifiants, dossiers rattachés à l'arrêté (\code{NA} si le rattachement d'un dossier n'est pas déterminé), postes arrêtés (\code{NA} dans le bilan de \code{controler\_base()}\fsp; dans le résultat de \code{calculer\_provisions()}, postes que la ligne arrête\fsp; pour une ligne de portée \code{ligne}, postes exposés à la ligne, arrêtés par elle ou par une autre cause, remplis après les familles de calcul, section~\ref{sec:garanties-arrets}). \\
 \code{exclusions} & Exclusions déclarées~: motif, famille de calcul, action (\code{exclure} ou \code{conserver}), nombre de lignes (de sinistres pour D12, dont l'exclusion porte sur le sinistre) et de dossiers rattachés à l'arrêté. \\
@@ -4464,7 +4471,14 @@ simulés est renvoyée à l'issue~117.
 \item \textbf{D14}, dossier double effet non ouvert. Sinistre
   \code{deces} instruit à l'arrêté, dont un dossier \code{deces} a une
   garantie \code{double\_effet} en vigueur à la survenance pour son
-  (contrat, collège), dont la famille rattachée compte un conjoint de
+  (contrat, collège), à défaut (aucun dossier \code{deces} du sinistre
+  dans la vue) une affiliation qui couvre la survenance, sous son
+  (contrat, collège), ou un contrat individuel qui la couvre, sous ce
+  contrat (couverture définie au point de D11a ci-dessus\fsp; repli
+  ajouté par l'issue~315, spécification du module \code{donnees},
+  erratum~1.9.9, visé par le mainteneur le 6~décembre~2026, pour que la
+  règle soit commune avec le contrôle du dossier de rente non ouvert,
+  paragraphe suivant), dont la famille rattachée compte un conjoint de
   lien visé par \code{conjoint\_vise}, non décédé avant la survenance, et
   un enfant à naître ou à charge sous sa limite à la survenance (mêmes
   fonctions que D07~(c)), et qui n'a aucun dossier \code{double\_effet}.
@@ -4484,6 +4498,62 @@ simulés est renvoyée à l'issue~117.
   les seuls enfants à naître. Traitement hypothèse par défaut ou
   signalement, détection exacte, constat sur \code{sinistres}.
 \end{itemize}
+
+\textbf{Contrôle hors dictionnaire~: dossier de rente non ouvert}
+(spécification de la branche B4b,
+\code{docs/specifications/b4b-rentes-a-constituer-v1.md}, §~1.1 et~§~1.2,
+erratum~1.0.1\fsp; décision du mainteneur Q-194~(b), M1132\fsp;
+issue~315). Le contrôle \code{dossier\_rente\_non\_ouvert} transpose
+D14 aux garanties \code{rente\_conjoint} et \code{rente\_education}~:
+il détecte un sinistre \code{deces} instruit à l'arrêté, couvert à la
+survenance par une version de l'une de ces garanties (même recherche de
+la version que D14, repli compris), dont la famille rattachée compte un
+bénéficiaire possible vivant à la survenance et qui n'a aucun dossier de
+cette garantie dans la vue. Pour \code{rente\_conjoint}, le bénéficiaire
+possible est un membre de lien couvert par \code{conjoint\_vise} de la
+version et, pour une rente temporaire, d'âge à la survenance inférieur à
+\code{age\_terme} (règle de \code{conventions\$limite\_age})\fsp; pour
+\code{rente\_education}, un enfant à naître ou sous sa limite d'âge à la
+survenance, par la règle de D07~(c) et de D14. Le constat porte sur
+\code{sinistres}, colonne manquante, détection exacte\fsp; c'est la
+disjonction, par sinistre, des verdicts des deux garanties. Le verdict
+par sinistre et par garantie est rendu par
+\code{verdict\_dossier\_rente\_non\_ouvert()}, prédicat unique, lu par
+le contrôle et par le poste \code{rentes\_a\_constituer} du module
+\code{engagement}~; il passe par la règle
+commune de D14 (\code{.regle\_v\_dossier\_non\_ouvert()}, verdicts
+\code{.verdict\_d14()}, \code{.verdict\_d14\_3()} et
+\code{.verdict\_d14\_k()}, argument \code{code}), sans seconde
+implémentation. Un \code{type\_rente\_conjoint} manquant, ou un
+\code{age\_terme} absent ou à plusieurs valeurs, rendent la limite non
+déterminable. Les causes de non-exécution sont celles de D14~: sans
+\code{conventions\$limite\_age}, le verdict est calculé deux fois,
+chaque membre né (enfant, ou conjoint d'une rente temporaire) comptant
+comme sous sa limite, puis aucun ne comptant~; un sinistre dont les deux
+verdicts diffèrent est candidat, et un candidat rend le contrôle non
+exécuté (\code{declaration\_absente}). Le prédicat, lui, rend encore un
+verdict par sinistre, inconnu là seulement où les deux verdicts
+diffèrent~: il peut être vrai pour un sinistre que le bilan ne signale
+pas (limite déclarée, tenue par un test).
+
+Le contrôle n'a de code ni dans \code{controles.csv} ni dans
+\code{defauts.csv}~: le dictionnaire de la base reste inchangé. Il est
+inscrit dans la constante \code{CONTROLES\_HORS\_DICTIONNAIRE} (liste
+fermée des contrôles hors dictionnaire, forme fixée par l'agent
+\code{architect}), d'où le traitement et la détection sont lus~; le
+traitement est fixé à signalement et n'est pas déclarable (aucun motif
+d'\code{exclusions} ni d'\code{hypotheses}). Le constat figure donc à la
+fois dans \code{controles} et dans \code{signalements}. Motif du
+signalement (jugement d'expert, décision Q-194~(b))~: le poste ne
+valorise pas un dossier absent. C'est une \textbf{limite déclarée, non
+prudente en comptes sociaux}~: ces rentes probables ne sont pas
+provisionnées. L'extension de D14, avec un traitement par hypothèse par
+défaut qui reconstituerait le dossier, demande une version du
+dictionnaire de la base et va à l'issue~317. L'alternative écartée,
+l'extension de D14 dans un dictionnaire en version~1.7, aurait refusé
+toutes les bases en version~1.6 et imposé la régénération de tous les
+couples de référence~; l'indicateur du poste seul ne signalerait rien
+quand la garantie est hors du périmètre.
 
 \textbf{État partiel déclaré.} Le bilan dit lui-même qu'il est partiel~:
 les contrôles prévus par la spécification et reportés par décision du
