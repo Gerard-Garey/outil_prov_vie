@@ -82,10 +82,10 @@ donnees/controles/colonne	character	taux_technique_tarif	sexe	date_naissance	dat
 donnees/controles/detection	character	exacte	exacte	exacte	exacte	exacte	presomptive	exacte	exacte
 donnees/controles/nombre	integer	3	4	3	3	3	11	12	14
 donnees/controles/identifiants	character	GR03;GR04;GR09	MR0001|2019-08-14;MR0014|2025-11-29;MR0024|1999-01-07;MR0085|2014-09-03	MR0008|2025-06-28;MR0068|2010-02-03;MR0101|1996-12-12	MR0008|2025-06-28;MR0068|2010-02-03;MR0101|1996-12-12	SI0164;SI0171;SI0209	RR0005;RR0015;RR0027;RR0031;RR0033;RR0042;RR0050;RR0067;RR0089;RR0097	RR0005;RR0010;RR0015;RR0027;RR0031;RR0033;RR0042;RR0050;RR0067;RR0089	ER00069;ER00122;ER00172;ER00178;ER00274;ER00376;ER00421;ER00426;ER00676;ER00832
-donnees/controles_non_executes/code	character	D09	D03d	D09	D09	D09	D09
-donnees/controles_non_executes/table	character	parametres	assures	affiliations	evenements	prestations	cotisations
-donnees/controles_non_executes/colonne	character	\N	situation_familiale	\N	\N	\N	\N
-donnees/controles_non_executes/cause	character	non_implemente	non_implemente	non_implemente	non_implemente	non_implemente	non_implemente
+donnees/controles_non_executes/code	character	D09	D09	D09	D09	D09
+donnees/controles_non_executes/table	character	parametres	affiliations	evenements	prestations	cotisations
+donnees/controles_non_executes/colonne	character	\N	\N	\N	\N	\N
+donnees/controles_non_executes/cause	character	non_implemente	non_implemente	non_implemente	non_implemente	non_implemente
 donnees/refus_tables/table	character
 donnees/refus_tables/colonne	character
 donnees/refus_tables/motif	character
