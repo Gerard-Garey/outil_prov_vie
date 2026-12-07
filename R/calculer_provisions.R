@@ -158,7 +158,12 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   # unités lignes de la vue seules (ADR 0013, point 12) : les unités `survenances` ont leurs
   # segments dans la sortie de leur poste
   pv <- postes_plan[postes_plan$unite %in% c("dossiers", "contrats"), c("garantie", "famille", "unite"), drop = FALSE]
-  segments <- segments_vue(vue, cp$perimetre$segmentations, pv)
+  # unités d'unité `dossiers` sans dossier de la base (rentes à constituer, S3, #316), rangées comme
+  # le dossier qu'elles désignent (élément unites_sans_dossier de la sortie de la famille)
+  sans_dossier <- do.call(rbind, c(list(data.frame(cle = character(0), id_sinistre = character(0),
+                                                   id_garantie_souscrite = character(0), stringsAsFactors = FALSE)),
+                                   lapply(sorties, function(x) x$unites_sans_dossier)))
+  segments <- segments_vue(vue, cp$perimetre$segmentations, pv, sans_dossier)
   # agregats : poste dont une cellule de segment n'est pas finie arrêté entier (#190), puis cellules
   sorties <- .arreter_segments_non_finis(postes_plan, sorties, segments, names(cp$perimetre$segmentations))
   provisions <- .agreger(postes_plan, sorties, segments, names(cp$perimetre$segmentations), cp, catalogue)
@@ -269,14 +274,29 @@ print.resultat_provie <- function(x, ...) {
 # de `postes_plan` (.postes_plan()) : argument `lecteurs_famille` de vue_a_date(), population de
 # D03d (Q-196 (a), M1136 ; ADR 0010, annotation du 6 décembre 2026 ; spécification de B4b, § 3).
 # Colonnes lues par colonnes_lues() de `garanties`, seule dérivation de ce qu'un poste lit. Vecteur
-# character, vide si aucun poste ne la lit (aujourd'hui : aucune ligne de lectures.csv ; le poste
-# rentes_a_constituer, #316, l'ajoute) ; jamais NULL : l'orchestration transmet toujours la
-# population.
+# character, vide si aucun poste ne la lit (poste rentes_a_constituer, #316 : rente_conjoint et
+# rente_education) ; jamais NULL : l'orchestration transmet toujours la population. Un poste
+# lecteur doit être le poste à champs dont le champ famille_inconnue porte la méthode
+# .METHODE_FAMILLE_INCONNUE (catalogue) : la population de D03d est celle que lit ce champ, et le
+# domaine de l'argument de vue_a_date() est celui de ces garanties ; un autre lecteur est une
+# incohérence du catalogue, erreur interne (non un plan_invalide : constat C2 de l'audit de #116).
+.METHODE_FAMILLE_INCONNUE <- "ouverture_ponderee"
 .lecteurs_famille <- function(postes_plan, catalogue) {
   parties <- parties_ligne()
   lit <- vapply(seq_len(nrow(postes_plan)), function(i) {
     "situation_familiale" %in% colonnes_lues(catalogue, postes_plan$garantie[i], postes_plan$poste[i], "assures", parties)
   }, NA)
+  cp <- catalogue$postes
+  champ_inconnu <- vapply(seq_len(nrow(postes_plan)), function(i) {
+    l <- cp[cp$code_garantie == postes_plan$garantie[i] & cp$poste == postes_plan$poste[i], , drop = FALSE]
+    m <- methodes_poste(l$methodes, l$poste, "methodes", l$composantes)
+    any(m$champ == "famille_inconnue" & m$methode == .METHODE_FAMILLE_INCONNUE)
+  }, NA)
+  if (any(lit & !champ_inconnu)) {
+    i <- which(lit & !champ_inconnu)[1L]
+    stop("erreur interne de provie : .lecteurs_famille() : le poste ", postes_plan$poste[i], " de ", postes_plan$garantie[i],
+         " lit assures.situation_familiale sans champ famille_inconnue (", .METHODE_FAMILLE_INCONNUE, ")", call. = FALSE)
+  }
   unique(as.character(postes_plan$garantie[lit]))
 }
 
@@ -285,6 +305,10 @@ print.resultat_provie <- function(x, ...) {
 # .USAGES_POSTES (constat 9 de l'ADR 0014) ; la série TME est lue par le poste vap_rente
 # (indicateurs A132_1, spécification de B4, § B.8).
 .METHODES_RENTE_CP <- c("vap_rente", "termes_echus_non_payes")
+# Méthodes du poste à champs des rentes à constituer (spécification de B4b, § 4.1) : usages des
+# lois de sortie de la garantie, sans la série TME (aucun indicateur A132_1 : la PSAP vie n'a pas
+# de règle de taux, D1).
+.METHODES_CONSTITUER_CP <- c("vap_rente_reconstituee", "ouverture_ponderee")
 # Absence déclarée d'une loi au plan (ADR 0014, point 14 ; M1021).
 .ABSENCE_LOI_CP <- "aucun"
 
@@ -294,7 +318,11 @@ print.resultat_provie <- function(x, ...) {
 # poste vap_rente.
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
-  if (!is.null(m) && m %in% .METHODES_RENTE_CP) {
+  if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
+      cp$postes[[garantie]][[poste]]$famille_connue$methode %in% .METHODES_CONSTITUER_CP) {
+    m <- cp$postes[[garantie]][[poste]]$famille_connue$methode
+  }
+  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP)) {
     res <- character(0)
     for (us in unique(lois_garantie(catalogue, garantie)$usage)) {
       x <- cp$tables[[us]]

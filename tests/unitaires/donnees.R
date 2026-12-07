@@ -12523,9 +12523,11 @@ verifier_egal("#315, concordance site <-> CONTROLES_HORS_DICTIONNAIRE : un site,
 
 section("donnees : D03d, situation de famille absente ou périmée (#116, rang 3 de B4b ; spécification de B4b, § 3 ; M1136)")
 # Population : sinistres lus par le champ famille_inconnue du poste rentes_a_constituer (#316, rang
-# 4) ; tant que le poste n'est pas écrit, elle est vide (point d'accroche .population_d03d()). Les
-# cas à population non vide sont construits dans une copie de l'espace de noms dont la population
-# est donnée (lignes de sinistres). Base de référence : AS1, marie, situation déclarée le
+# 4 : .population_d03d(), réunion des situations de .situations_rente() ; population non vide sur
+# construite-rentes-02 : tests/unitaires/base_construite_rentes.R, section #316). La base de
+# référence n'a aucune garantie de rente : population vide. Les cas à population non vide sont
+# construits ici dans une copie de l'espace de noms dont la population est donnée (lignes de
+# sinistres). Base de référence : AS1, marie, situation déclarée le
 # 2015-01-05 ; SI1 (deces, 2025-01-10) et SI2 (arret_travail, 2024-03-01), tous deux d'AS1.
 pop_d03d <- function(lignes) {
   env <- copie_ns()
@@ -12549,8 +12551,8 @@ verifier_egal("#116 : D03d hors de CONTROLES_NON_IMPLEMENTES (critère de l'issu
               list(sum(ns$CONTROLES_NON_IMPLEMENTES$code == "D03d"), d$defauts$traitements[d$defauts$code == "D03d"],
                    ns$SEUIL_MOIS_D03D, unname(ns$.RANGS_CAUSES[c("non_implemente", "vue_empechee", "population_non_transmise")])),
               list(0L, "H", "d03d_mois", c(1L, 7L, 8L)))
-# appel autonome, population transmise vide (orchestration), lecteurs non vides au rang 3
-verifier_egal("#116 : appel autonome (lecteurs_famille NULL) : D03d non exécuté, cause population_non_transmise, aucun seuil requis ; lecteurs_famille vide : exécuté à vide (aucune ligne) ; rente_conjoint et rente_education au rang 3 : population vide (point d'accroche de #316), aucune ligne, sans seuil",
+# appel autonome, population transmise vide (orchestration), lecteurs non vides sans garantie de rente
+verifier_egal("#116 : appel autonome (lecteurs_famille NULL) : D03d non exécuté, cause population_non_transmise, aucun seuil requis ; lecteurs_famille vide : exécuté à vide (aucune ligne) ; rente_conjoint et rente_education sur la base de référence, sans garantie de rente : population vide (#316), aucune ligne, sans seuil",
               list(vu_d03d(controler_base(base_ref, A)), vu_d03d(controler_base(base_ref, A, lecteurs_famille = character(0))),
                    vu_d03d(controler_base(base_ref, A, lecteurs_famille = c("rente_conjoint", "rente_education")))),
               list(list(controles = character(0), non_executes = "population_non_transmise", requises = character(0)), aucun_d03d, aucun_d03d))

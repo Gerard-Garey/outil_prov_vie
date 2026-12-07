@@ -772,7 +772,22 @@ LISTE_BLANCHE <- c(
   "R/donnees.R | .bilan | match ( requises $ rubrique , c ( RUBRIQUES_DECLARATIONS , \"conventions\" ) )" =
     "metadonnee",
   "R/donnees.R | .bilan | match ( requises $ cle , c ( FAMILLES_CALCUL , REFERENTIELS ) )" =
-    "metadonnee"
+    "metadonnee",
+  # #316 (poste rentes_a_constituer, situations de .situations_rente(), population de D03d) :
+  "R/engagement.R | .engagement_rentes_a_constituer | champs_cat %in% u $ champ" =
+    "metadonnee",
+  "R/donnees.R | .population_d03d | hy $ poste %in% c ( .POSTE_RENTES_A_CONSTITUER , \"tous\" )" =
+    "code",
+  "R/donnees.R | .situations_rente | code_d %in% garantie" =
+    "code",
+  "R/donnees.R | .situations_rente | b_qual [ kb ] %in% qualite" =
+    "code",
+  "R/donnees.R | .situations_rente | f_lien [ kf ] %in% liens_g" =
+    "code",
+  "R/donnees.R | .situations_rente | f_lien [ kf ] %in% .LIENS_CONJOINT_VISE [[ as.character ( vv ( gs , \"conjoint_vise\" ) [ i_gs_d [ d ] ] ) ] ]" =
+    "code",
+  "R/donnees.R | .situations_rente | lien_sit [ z ] %in% vise [[ z ] ]" =
+    "code"
 )
 
 # Constantes de la table de recherche : chaines, nombres, TRUE, FALSE, c() de constantes

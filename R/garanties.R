@@ -34,13 +34,17 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # chain_ladder_nombres (`triangle`), cout_moyen_capital et cout_moyen_capital_reglement
 # (`engagement`). Méthodes des postes de rente en service (ADR 0014, points 2 et 22 ;
 # spécification de B4, § B.1) : vap_rente (rentes_en_service) et termes_echus_non_payes
-# (arrerages_echus).
+# (arrerages_echus). Méthodes du poste des rentes à constituer (ADR 0014, point 31 ;
+# spécification de B4b, § 4.1) : vap_rente_reconstituee (champ famille_connue) et
+# ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente().
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
-                        "vap_rente", "termes_echus_non_payes")
-CHAMPS_POSTE <- c("individuel", "collectif")
+                        "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee")
+# Champs d'un poste à champs : individuel et collectif (P3), famille_connue et famille_inconnue
+# (rentes à constituer, spécification de B4b, § 4.1 : les deux méthodes se partagent la population).
+CHAMPS_POSTE <- c("individuel", "collectif", "famille_connue", "famille_inconnue")
 # Usage commun du plan, connu de `plan` et de `tables` sans ligne de catalogue (recensement,
 # § 8.4) : réservé, il ne peut pas être un usage du catalogue.
 USAGE_SERIE_TME <- "serie_tme"
@@ -63,7 +67,9 @@ USAGE_SERIE_TME <- "serie_tme"
 # implémente une famille de composante ou une règle.
 .FAMILLES_COMPOSANTE <- c("triangle", "engagement")
 .REGLES_COMBINAISON <- "produit"
-.LIENS <- c("maintien_garantie_deces", "passage", "double_effet")
+# Liens entre garanties (liens.csv) : ouverture_rente, nombre moyen de rentes ouvertes par décès
+# couvert, déclaré au plan (section `liens`, spécification de B4b, § 4.3 ; Q-191 (a), M1127).
+.LIENS <- c("maintien_garantie_deces", "passage", "double_effet", "ouverture_rente")
 
 # --- Lecture du catalogue ----------------------------------------------------------
 

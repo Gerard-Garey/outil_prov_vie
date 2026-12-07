@@ -666,8 +666,11 @@ msg192 <- function(motif, poste, tables, admis) {
 # postes qui lisent affiliations et evenements : P1, P2 et, depuis #259, tardifs (composante cout_moyen)
 admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardifs"
 # postes des rentes (rentes_en_service, arrerages_echus ; #281, rang 4b) : ils lisent evenements,
-# sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue
-RENTES_192 <- ", rentes_en_service, arrerages_echus"
+# sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue ;
+# rentes_a_constituer (#316) lit aussi affiliations (assiette du montant reconstitué) : admis pour
+# D03c après les postes du capital décès
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -675,16 +678,16 @@ r <- refus_de(valider_plan(plan192(typo192)))
 verifier_egal("C192-1 D03c déclarée pour un poste mal orthographié (sinistres_declares_non_regle) : plan_invalide par valider_plan(), message nommant motif, référentiel, poste et postes admis",
               if (is.null(r)) NULL else list(r$motif, r$attendu, conditionMessage(r)),
               list("plan_invalide", "donnees$hypotheses",
-                   msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_p1p2)))
+                   msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_aff)))
 r <- refus_de(calculer_provisions(b192, plan192(typo192), par_identifiant(tb192)))
 verifier_egal("C192-1 calculer_provisions() refuse le même plan plan_invalide avant tout calcul (avant : declaration_manquante, affiliations, salaire_reference, AF1)",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
-              list("plan_invalide", msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_p1p2)))
+              list("plan_invalide", msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_aff)))
 # échoue sur a3219d4 : valider_plan() accepte
 r <- refus_de(valider_plan(plan192(d03c_p3)))
 verifier_egal("C192-2 D03c déclarée pour P3 (qui ne lit pas affiliations) : plan_invalide par valider_plan()",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
-              list("plan_invalide", msg192("D03c", "provision_mathematique_temporaire_deces", "affiliations", admis_p1p2)))
+              list("plan_invalide", msg192("D03c", "provision_mathematique_temporaire_deces", "affiliations", admis_aff)))
 # échoue sur a3219d4 : D05 pour P3 acceptée
 r <- refus_de(valider_plan(plan192(hyp192("D05", "motif=sans_suite;decompte=compte", "provision_mathematique_temporaire_deces"))))
 verifier_egal("C192-3 D05 déclarée pour P3 (qui ne lit pas evenements) : plan_invalide",
