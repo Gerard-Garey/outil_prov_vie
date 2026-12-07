@@ -1,0 +1,205 @@
+provie-liste 1
+plan/version_plan	integer	1
+plan/arrete	date	2025-12-31
+plan/perimetre/garanties	character	rente_conjoint	rente_education
+plan/perimetre/referentiels	character	comptes_sociaux
+plan/perimetre/segmentations	liste
+plan/tables/mortalite_conjoint_cs/F/identifiant	character	rentes_fictive_b4_f
+plan/tables/mortalite_conjoint_cs/F/empreinte	character	d7406477d43cd6ad391f8a4b7a649e2b
+plan/tables/mortalite_conjoint_cs/F/statut	character	fictive
+plan/tables/mortalite_conjoint_cs/F/hors_axes	character	refus
+plan/tables/mortalite_conjoint_cs/M/identifiant	character	rentes_fictive_b4_m
+plan/tables/mortalite_conjoint_cs/M/empreinte	character	e405a305fda04edf72e3c8467d2d87d5
+plan/tables/mortalite_conjoint_cs/M/statut	character	fictive
+plan/tables/mortalite_conjoint_cs/M/hors_axes	character	refus
+plan/tables/mortalite_handicape/F/identifiant	character	rentes_fictive_b4_f
+plan/tables/mortalite_handicape/F/empreinte	character	d7406477d43cd6ad391f8a4b7a649e2b
+plan/tables/mortalite_handicape/F/statut	character	fictive
+plan/tables/mortalite_handicape/F/hors_axes	character	refus
+plan/tables/mortalite_handicape/M/identifiant	character	rentes_fictive_b4_m
+plan/tables/mortalite_handicape/M/empreinte	character	e405a305fda04edf72e3c8467d2d87d5
+plan/tables/mortalite_handicape/M/statut	character	fictive
+plan/tables/mortalite_handicape/M/hors_axes	character	refus
+plan/tables/remariage	character	aucun
+plan/tables/serie_tme/identifiant	character	tme_fictive_b4
+plan/tables/serie_tme/empreinte	character	09918db9ef59ad2dbf86df4d32e73298
+plan/tables/serie_tme/statut	character	fictive
+plan/tables/serie_tme/hors_axes	character	refus
+plan/tables/serie_tme/decalage_publication_mois	integer	1
+plan/taux/rente_conjoint/rentes_en_service/comptes_sociaux	character	taux_tarif
+plan/taux/rente_conjoint/rentes_a_constituer/comptes_sociaux	character	taux_tarif
+plan/taux/rente_education/rentes_en_service/comptes_sociaux	character	taux_tarif
+plan/taux/rente_education/rentes_a_constituer/comptes_sociaux	character	taux_tarif
+plan/frais/rente_conjoint/arrerages_echus/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/rente_conjoint/rentes_a_constituer/comptes_sociaux/taux_chargement_gestion	double	0.029999999999999999
+plan/frais/rente_conjoint/rentes_a_constituer/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/rente_conjoint/rentes_en_service/comptes_sociaux/taux_chargement_gestion	double	0.029999999999999999
+plan/frais/rente_education/arrerages_echus/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/rente_education/rentes_a_constituer/comptes_sociaux/taux_chargement_gestion	double	0.029999999999999999
+plan/frais/rente_education/rentes_a_constituer/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/rente_education/rentes_en_service/comptes_sociaux/taux_chargement_gestion	double	0.029999999999999999
+plan/revalorisation/rentes/rente_conjoint/regle	character	palier_1er_janvier
+plan/revalorisation/rentes/rente_conjoint/contrat_en_cours/taux_futur	double	0.01
+plan/revalorisation/rentes/rente_conjoint/contrat_resilie/taux_futur	double	0
+plan/revalorisation/rentes/rente_education/regle	character	palier_1er_janvier
+plan/revalorisation/rentes/rente_education/contrat_en_cours/taux_futur	double	0.01
+plan/revalorisation/rentes/rente_education/contrat_resilie/taux_futur	double	0
+plan/conventions/age	character	revolu
+plan/conventions/instant_date	character	fin_journee
+plan/conventions/repartition_annee	character	uniforme
+plan/conventions/fractionnement	character	echeances_exactes
+plan/conventions/decompte_jours	character	exact_exact
+plan/conventions/limite_age/regle	character	atteinte
+plan/conventions/limite_age/age	character	revolu
+plan/postes/rente_conjoint/arrerages_echus/methode	character	termes_echus_non_payes
+plan/postes/rente_conjoint/arrerages_echus/parametres	liste
+plan/postes/rente_conjoint/rentes_a_constituer/famille_connue/methode	character	vap_rente_reconstituee
+plan/postes/rente_conjoint/rentes_a_constituer/famille_connue/parametres/origine_survie	character	arrete
+plan/postes/rente_conjoint/rentes_a_constituer/famille_connue/parametres/debut_service	character	mois_suivant_survenance
+plan/postes/rente_conjoint/rentes_a_constituer/famille_connue/parametres/ecart_age_conjoint	integer	3
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/methode	character	ouverture_ponderee
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/parametres/origine_survie	character	arrete
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/parametres/debut_service	character	mois_suivant_survenance
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/ecart_age_conjoint	integer	3
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/sexe_conjoint	character	oppose_assure
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/loi_age_enfant/age	integer	0	1	2	3	4	5	6	7	8	9	10	11	12	13	14	15	16	17
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/loi_age_enfant/probabilite	double	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552
+plan/postes/rente_conjoint/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/situation_enfant	character	scolarise
+plan/postes/rente_conjoint/rentes_en_service/methode	character	vap_rente
+plan/postes/rente_conjoint/rentes_en_service/parametres/origine_survie	character	arrete
+plan/postes/rente_conjoint/rentes_en_service/parametres/rente_suspendue	character	reprise_certaine
+plan/postes/rente_conjoint/rentes_en_service/parametres/ecart_age_conjoint	integer	3
+plan/postes/rente_education/arrerages_echus/methode	character	termes_echus_non_payes
+plan/postes/rente_education/arrerages_echus/parametres	liste
+plan/postes/rente_education/rentes_a_constituer/famille_connue/methode	character	vap_rente_reconstituee
+plan/postes/rente_education/rentes_a_constituer/famille_connue/parametres/origine_survie	character	arrete
+plan/postes/rente_education/rentes_a_constituer/famille_connue/parametres/debut_service	character	mois_suivant_survenance
+plan/postes/rente_education/rentes_a_constituer/famille_connue/parametres/ecart_age_conjoint	integer	3
+plan/postes/rente_education/rentes_a_constituer/famille_connue/parametres/poursuite_etudes	character	certaine
+plan/postes/rente_education/rentes_a_constituer/famille_connue/parametres/loi_age_enfant/age	integer	0	1	2	3	4	5	6	7	8	9	10	11	12	13	14	15	16	17
+plan/postes/rente_education/rentes_a_constituer/famille_connue/parametres/loi_age_enfant/probabilite	double	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/methode	character	ouverture_ponderee
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/origine_survie	character	arrete
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/debut_service	character	mois_suivant_survenance
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/poursuite_etudes	character	certaine
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/ecart_age_conjoint	integer	3
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/sexe_conjoint	character	oppose_assure
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/loi_age_enfant/age	integer	0	1	2	3	4	5	6	7	8	9	10	11	12	13	14	15	16	17
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/loi_age_enfant/probabilite	double	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552
+plan/postes/rente_education/rentes_a_constituer/famille_inconnue/parametres/structure_familiale/situation_enfant	character	scolarise
+plan/postes/rente_education/rentes_en_service/methode	character	vap_rente
+plan/postes/rente_education/rentes_en_service/parametres/origine_survie	character	arrete
+plan/postes/rente_education/rentes_en_service/parametres/rente_suspendue	character	reprise_certaine
+plan/postes/rente_education/rentes_en_service/parametres/ecart_age_conjoint	integer	3
+plan/postes/rente_education/rentes_en_service/parametres/poursuite_etudes	character	certaine
+plan/postes/rente_education/rentes_en_service/parametres/loi_age_enfant/age	integer	0	1	2	3	4	5	6	7	8	9	10	11	12	13	14	15	16	17
+plan/postes/rente_education/rentes_en_service/parametres/loi_age_enfant/probabilite	double	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552
+plan/donnees/hypotheses/1/motif	character	D03a
+plan/donnees/hypotheses/1/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/1/poste	character	tous
+plan/donnees/hypotheses/1/valeur	character	regle
+plan/donnees/hypotheses/2/motif	character	D03a
+plan/donnees/hypotheses/2/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/2/poste	character	tous
+plan/donnees/hypotheses/2/valeur	character	regle
+plan/donnees/hypotheses/3/motif	character	D03d
+plan/donnees/hypotheses/3/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/3/poste	character	tous
+plan/donnees/hypotheses/3/valeur	character	regle
+plan/donnees/hypotheses/4/motif	character	D03d
+plan/donnees/hypotheses/4/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/4/poste	character	tous
+plan/donnees/hypotheses/4/valeur	character	regle
+plan/donnees/hypotheses/5/motif	character	D13
+plan/donnees/hypotheses/5/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/5/poste	character	tous
+plan/donnees/hypotheses/5/valeur	character	1
+plan/donnees/hypotheses/6/motif	character	D13
+plan/donnees/hypotheses/6/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/6/poste	character	tous
+plan/donnees/hypotheses/6/valeur	character	1
+plan/donnees/seuils/d02c_age_max/assures_affiliation	integer	70
+plan/donnees/seuils/d02c_age_max/assures_sinistre	integer	80
+plan/donnees/seuils/d02c_age_max/famille	integer	110
+plan/donnees/seuils/d02c_age_min/assures_affiliation	integer	16
+plan/donnees/seuils/d02c_age_min/assures_sinistre	integer	16
+plan/donnees/seuils/d02c_age_min/famille	integer	0
+plan/donnees/seuils/d03d_mois	integer	24
+plan/donnees/seuils/d07b_mois	integer	6
+plan/restitution/echeanciers	character	tous
+plan/restitution/triangles	character	aucun
+plan/liens/rente_conjoint/deces/ouverture_rente/taux_ouverture/comptes_sociaux	double	0.59999999999999998
+plan/liens/rente_education/deces/ouverture_rente/taux_ouverture/comptes_sociaux	double	1.2
+plan/graine	integer	1
+parametres_retenus/postes/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education	rente_conjoint	rente_education
+parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+parametres_retenus/postes/poste	character	rentes_en_service	arrerages_echus	rentes_a_constituer	rentes_en_service	arrerages_echus	rentes_a_constituer	total	total
+parametres_retenus/postes/famille	character	engagement	engagement	engagement	engagement	engagement	engagement	\N	\N
+parametres_retenus/postes/methode	character	vap_rente	termes_echus_non_payes	famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee	vap_rente	termes_echus_non_payes	famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee	\N	\N
+parametres_retenus/postes/statut_methode	character	recommandee	recommandee	recommandee	recommandee	recommandee	recommandee	\N	\N
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/famille_connue/methode\tcharacter\tvap_rente_reconstituee\ndeclaration/famille_connue/parametres/origine_survie\tcharacter\tarrete\ndeclaration/famille_connue/parametres/debut_service\tcharacter\tmois_suivant_survenance\ndeclaration/famille_connue/parametres/ecart_age_conjoint\tinteger\t3\ndeclaration/famille_inconnue/methode\tcharacter\touverture_ponderee\ndeclaration/famille_inconnue/parametres/origine_survie\tcharacter\tarrete\ndeclaration/famille_inconnue/parametres/debut_service\tcharacter\tmois_suivant_survenance\ndeclaration/famille_inconnue/parametres/structure_familiale/ecart_age_conjoint\tinteger\t3\ndeclaration/famille_inconnue/parametres/structure_familiale/sexe_conjoint\tcharacter\toppose_assure\ndeclaration/famille_inconnue/parametres/structure_familiale/loi_age_enfant/age\tinteger\t0\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\ndeclaration/famille_inconnue/parametres/structure_familiale/loi_age_enfant/probabilite\tdouble\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\ndeclaration/famille_inconnue/parametres/structure_familiale/situation_enfant\tcharacter\tscolarise\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\ndeclaration/parametres/poursuite_etudes\tcharacter\tcertaine\ndeclaration/parametres/loi_age_enfant/age\tinteger\t0\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\ndeclaration/parametres/loi_age_enfant/probabilite\tdouble\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/famille_connue/methode\tcharacter\tvap_rente_reconstituee\ndeclaration/famille_connue/parametres/origine_survie\tcharacter\tarrete\ndeclaration/famille_connue/parametres/debut_service\tcharacter\tmois_suivant_survenance\ndeclaration/famille_connue/parametres/ecart_age_conjoint\tinteger\t3\ndeclaration/famille_connue/parametres/poursuite_etudes\tcharacter\tcertaine\ndeclaration/famille_connue/parametres/loi_age_enfant/age\tinteger\t0\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\ndeclaration/famille_connue/parametres/loi_age_enfant/probabilite\tdouble\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\ndeclaration/famille_inconnue/methode\tcharacter\touverture_ponderee\ndeclaration/famille_inconnue/parametres/origine_survie\tcharacter\tarrete\ndeclaration/famille_inconnue/parametres/debut_service\tcharacter\tmois_suivant_survenance\ndeclaration/famille_inconnue/parametres/poursuite_etudes\tcharacter\tcertaine\ndeclaration/famille_inconnue/parametres/structure_familiale/ecart_age_conjoint\tinteger\t3\ndeclaration/famille_inconnue/parametres/structure_familiale/sexe_conjoint\tcharacter\toppose_assure\ndeclaration/famille_inconnue/parametres/structure_familiale/loi_age_enfant/age\tinteger\t0\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\ndeclaration/famille_inconnue/parametres/structure_familiale/loi_age_enfant/probabilite\tdouble\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\ndeclaration/famille_inconnue/parametres/structure_familiale/situation_enfant\tcharacter\tscolarise\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\trentes_a_constituer\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\trentes_a_constituer\n
+parametres_retenus/postes/usages_tables	character	rentes_fictive_b4_f;rentes_fictive_b4_m;tme_fictive_b4	rentes_fictive_b4_f;rentes_fictive_b4_m	rentes_fictive_b4_f;rentes_fictive_b4_m	rentes_fictive_b4_f;rentes_fictive_b4_m;tme_fictive_b4	rentes_fictive_b4_f;rentes_fictive_b4_m	rentes_fictive_b4_f;rentes_fictive_b4_m		
+parametres_retenus/tables/usage	character	mortalite_conjoint_cs/F	mortalite_conjoint_cs/M	mortalite_handicape/F	mortalite_handicape/M	remariage	serie_tme	serie_tme
+parametres_retenus/tables/garantie	character	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_conjoint	rente_conjoint	rente_education
+parametres_retenus/tables/identifiant	character	rentes_fictive_b4_f	rentes_fictive_b4_m	rentes_fictive_b4_f	rentes_fictive_b4_m	aucun	tme_fictive_b4	tme_fictive_b4
+parametres_retenus/tables/statut	character	fictive	fictive	fictive	fictive	\N	fictive	fictive
+parametres_retenus/tables/format_natif	character	lx_generation	lx_generation	lx_generation	lx_generation	\N	serie_tme_mensuelle	serie_tme_mensuelle
+parametres_retenus/tables/provenance	character	table fictive, sans source (tests B4)	table fictive, sans source (tests B4)	table fictive, sans source (tests B4)	table fictive, sans source (tests B4)	\N	série fictive, sans source (tests B4)	série fictive, sans source (tests B4)
+parametres_retenus/tables/conversion	character	convertir_lx_qx_generation	convertir_lx_qx_generation	convertir_lx_qx_generation	convertir_lx_qx_generation	\N	convertir_pourcent	convertir_pourcent
+parametres_retenus/tables/empreinte	character	d7406477d43cd6ad391f8a4b7a649e2b	e405a305fda04edf72e3c8467d2d87d5	d7406477d43cd6ad391f8a4b7a649e2b	e405a305fda04edf72e3c8467d2d87d5	\N	09918db9ef59ad2dbf86df4d32e73298	09918db9ef59ad2dbf86df4d32e73298
+parametres_retenus/hypotheses_defaut/motif	character	D03a	D03a	D03d	D03d	D13	D13
+parametres_retenus/hypotheses_defaut/referentiel	character	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2
+parametres_retenus/hypotheses_defaut/poste	character	tous	tous	tous	tous	tous	tous
+parametres_retenus/hypotheses_defaut/valeur	character	regle	regle	regle	regle	1	1
+parametres_retenus/hypotheses_defaut/nombre	integer	1	1	2	2	1	1
+parametres_retenus/exclusions/motif	character
+parametres_retenus/exclusions/famille	character
+parametres_retenus/exclusions/action	character
+parametres_retenus/exclusions/nombre_lignes	integer
+parametres_retenus/exclusions/nombre_dossiers	integer
+parametres_retenus/plafonds/regle	character
+parametres_retenus/plafonds/garantie	character
+parametres_retenus/plafonds/poste	character
+parametres_retenus/plafonds/valeur	double
+parametres_retenus/colonnes_ecrasees/table	character
+parametres_retenus/colonnes_ecrasees/colonne	character
+parametres_retenus/tables_absentes/table	character	catastrophes	victimes	evaluations_gestion	designations	ayants_droit_sante
+empreintes/donnees/extraction	character	a6f4305d0dbd6d949944bf763c9b8955
+empreintes/donnees/adherents	character	91ddbb0004a21543648a4ea2bd9cd5ea
+empreintes/donnees/contrats	character	085eee443fc40fe5aef966ef03f12523
+empreintes/donnees/garanties_souscrites	character	77f4b43e8974aac94cb86e1b2fc6d6f8
+empreintes/donnees/parametres	character	ce5c0b32d778f58e7bc1c318ab31aa1a
+empreintes/donnees/assures	character	ee9376a6de4ed9c1d15750163381f5e9
+empreintes/donnees/affiliations	character	8e9fc9d7c3006529b04ee35f6952dc75
+empreintes/donnees/famille	character	b68c55dff2b98cc3b547b04b273f8f04
+empreintes/donnees/sinistres	character	cbb34d68f1f2dfe260e700c8eb0d1051
+empreintes/donnees/dossiers	character	d55acf5196642d3a376b1111baa2458f
+empreintes/donnees/beneficiaires	character	f3d9210bce8b131e8d93908d5c6e64e6
+empreintes/donnees/rentes	character	25df13a1a2641093764f2c3186e5e67b
+empreintes/donnees/evenements	character	6ca696837466c5093281dec16980254b
+empreintes/donnees/prestations	character	fa3b17bbf785b2a0f927e329fd47905d
+empreintes/donnees/cotisations	character	e426d18ae4d157546bc12d54a62e2f2d
+empreintes/fichiers	null
+empreintes/tables/rentes_fictive_b4_f	character	d7406477d43cd6ad391f8a4b7a649e2b
+empreintes/tables/rentes_fictive_b4_m	character	e405a305fda04edf72e3c8467d2d87d5
+empreintes/tables/tme_fictive_b4	character	09918db9ef59ad2dbf86df4d32e73298
+empreintes/resultat	character	5c43c7607633c2f0e90746fe85e712b2
+empreintes/code	character	a10510f548b4cc9e72e49cdb138b3b1e
+empreintes/representation	character	provie-resultat-2
+versions/r	character	4.3.3
+versions/provie	character	0.26.0
+versions/fiche	integer	1
+versions/dictionnaire	character	1.6
+plateforme/r	character	R version 4.3.3 (2024-02-29)
+plateforme/plateforme	character	x86_64-pc-linux-gnu
+plateforme/systeme	character	Linux
+plateforme/version_systeme	character	7.0.0-1020-azure
+plateforme/machine	character	x86_64
+plateforme/boutisme	character	little
+plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3
+plateforme/lapack	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.20.so
+plateforme/lapack_version	character	3.10.0
+plateforme/pcre	character	10.39 2021-10-29
+plateforme/icu	character	70.1
+graine/valeur	integer	1
+graine/generateur	character	Mersenne-Twister	Inversion	Rejection
