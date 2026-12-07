@@ -463,3 +463,65 @@ b4_declarations_rentes_02 <- function() {
   }
   c(d, list(hypotheses = hy))
 }
+
+# Base construite `construite-rentes-03` (couple R5 ; spécification de B4b, § 5 et § 6.2, lignes
+# K8, K12 et K13 ; M1139, M1142 à M1144 : construite-rentes-02, figée, plus K8, K12 et K13 ;
+# #299) : les tables de construite-rentes-02, inchangées, auxquelles s'ajoutent quatre sinistres
+# instruits de CT1, choix de construction dans
+# les bornes du § 6.2 (assurés célibataires sans conjoint dans la famille : aucun dossier de rente
+# de conjoint attendu, aucun signalement S2b) :
+#   K8 (#299, enfant à naître, rente non ouverte, S1) : AS8 décédé le 2025-11-20, instruit le
+#      2025-12-01 ; DE8 et RE8 (rente d'éducation non ouverte, saisie le 2025-12-10, sans
+#      événement), bénéficiaire ME8, ligne de famille `a_naitre` saisie le 2025-12-01, valable à
+#      l'arrêté ; correction saisie le 2026-01-20 (née le 2026-01-14, situation autre), hors de la
+#      vue à l'arrêté ;
+#   K12 (#299, naissance enregistrée postérieure à l'arrêté, S2a avec famille) : AS12 décédé le
+#      2025-10-25, instruit le 2025-11-12 ; DE12, dossier de rente d'éducation sans rente ni
+#      bénéficiaire ; ME12, enfant de la famille du sinistre, naissance enregistrée au 2026-01-15
+#      (ligne saisie le 2025-11-12, avant l'arrêté). Il couvre la seconde branche de la population
+#      du § 5 et la situation S2a, que K8 (S1) ne couvre pas ;
+#   K13 (#299, enfant posthume né entre la survenance et l'arrêté, erratum 1.0.7 du § 5, G1 et G2 ;
+#      M1144) : deux sinistres instruits. Rentes à constituer (G1) : AS13 décédé le 2025-10-08,
+#      instruit le 2025-10-27 ; DE13 et RE13 (rente d'éducation non ouverte, saisie le 2025-11-24,
+#      sans événement), bénéficiaire ME13 né le 2025-11-15 (ligne saisie le 2025-11-20) : premier
+#      mois dû décembre 2025, terme échu du 2025-12-31. Rentes en service (G2) : AS14 décédé le
+#      2025-09-10, instruit le 2025-09-29 ; DE14 et RE14, ouverture_service d'effet 2025-10-01
+#      (début du service, antérieur à la naissance ; saisi le 2025-12-01, montant 4 600 =
+#      46 000 x 0,10), aucun paiement ; bénéficiaire ME14 né le 2025-11-20 (ligne saisie le
+#      2025-11-25) : premier mois dû décembre 2025, arrérage échu du 2025-12-31.
+# Dossiers deces DD8, DD12, DD13 et DD14 (sans prestation), comme DD1 à DD4 et DD11 (erratum 1.0.6
+# du § 6.2 : sans eux, D10c). Elle ne change jamais en place : une base modifiée prend le numéro
+# suivant.
+b4_base_construite_rentes_03 <- function() {
+  b <- b4_base_construite_rentes_02()
+  ajouter <- function(table, ...) b[[table]] <<- rbind(b[[table]], b2_tab(table, ...))
+  surv <- D(c("2025-11-20", "2025-10-25", "2025-10-08", "2025-09-10"))
+  decl <- D(c("2025-11-24", "2025-10-30", "2025-10-15", "2025-09-18"))
+  ajouter("assures", id_assure = c("AS8", "AS12", "AS13", "AS14"), sexe = "M",
+          date_naissance = D(c("1985-04-12", "1980-09-30", "1988-02-20", "1983-06-05")),
+          situation_familiale = "celibataire", nombre_enfants_charge = 0L, date_situation_familiale = D("2020-01-01"))
+  ajouter("affiliations", id_affiliation = c("AF8", "AF12", "AF13", "AF14"), id_assure = c("AS8", "AS12", "AS13", "AS14"),
+          id_contrat = "CT1", college = "ensemble", type_affiliation = "cotisant", date_debut = D("2010-01-01"), date_fin = surv,
+          motif_fin = "deces", date_saisie = D("2010-01-05"), date_saisie_fin = decl, salaire_reference = c(48000, 52000, 50000, 46000))
+  ajouter("sinistres", id_sinistre = c("SI8", "SI12", "SI13", "SI14"), id_assure = c("AS8", "AS12", "AS13", "AS14"),
+          nature_sinistre = "deces", date_survenance = surv, date_declaration = decl,
+          date_instruction = D(c("2025-12-01", "2025-11-12", "2025-10-27", "2025-09-29")), canal_declaration = "beneficiaire",
+          gestionnaire = "interne", date_saisie = decl + 1)
+  ajouter("dossiers", id_dossier = c("DE8", "DD8", "DE12", "DD12", "DE13", "DD13", "DE14", "DD14"),
+          id_sinistre = c("SI8", "SI8", "SI12", "SI12", "SI13", "SI13", "SI14", "SI14"),
+          id_garantie_souscrite = rep(c("GS3", "GS1"), 4L),
+          date_ouverture = D(c("2025-12-03", "2025-12-03", "2025-11-14", "2025-11-14", "2025-10-29", "2025-10-29", "2025-09-30",
+                               "2025-09-30")))
+  ajouter("famille", id_membre = c("ME8", "ME8", "ME12", "ME13", "ME14"), id_assure = c("AS8", "AS8", "AS12", "AS13", "AS14"),
+          lien = "enfant", sexe = c("F", "F", "M", "F", "M"),
+          date_naissance = D(c(NA, "2026-01-14", "2026-01-15", "2025-11-15", "2025-11-20")),
+          id_sinistre = c("SI8", "SI8", "SI12", "SI13", "SI14"), situation = c("a_naitre", "autre", "autre", "autre", "autre"),
+          date_saisie = D(c("2025-12-01", "2026-01-20", "2025-11-12", "2025-11-20", "2025-11-25")))
+  ajouter("beneficiaires", id_beneficiaire = c("BE5", "BE6", "BE7"), id_dossier = c("DE8", "DE13", "DE14"),
+          id_membre = c("ME8", "ME13", "ME14"), qualite = "enfant_a_charge", part = 1, date_saisie = D(c("2025-12-05", "2025-11-21", "2025-11-26")))
+  ajouter("rentes", id_rente = c("RE8", "RE13", "RE14"), id_dossier = c("DE8", "DE13", "DE14"), id_membre = c("ME8", "ME13", "ME14"),
+          date_saisie = D(c("2025-12-10", "2025-11-24", "2025-11-28")))
+  ajouter("evenements", id_evenement = "EV6", id_sinistre = "SI14", id_dossier = "DE14", id_rente = "RE14",
+          type_evenement = "ouverture_service", date_effet = D("2025-10-01"), date_saisie = D("2025-12-01"), montant = 4600)
+  b
+}

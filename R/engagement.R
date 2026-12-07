@@ -437,7 +437,9 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   }
   for (x in setdiff(names(tranches), admis_na)) if (anyNA(tranches[[x]])) .interne_rente("`tranches$", x, "` manquant")
   # bénéficiaire né au plus à l'origine de survie (.rentes_calcul() arrête une naissance de
-  # conjoint imputée par D03a postérieure à la survenance, et toute naissance postérieure à l'arrêté)
+  # conjoint imputée par D03a postérieure à la survenance, et toute naissance postérieure à l'arrêté,
+  # sauf la naissance substituée de l'enfant posthume des rentes à constituer, d'origine de survie
+  # sa naissance, #299)
   if (any(tranches$date_naissance > tranches$origine_survie)) {
     .interne_rente("`tranches$date_naissance` post\u00e9rieure \u00e0 `tranches$origine_survie`")
   }
@@ -2348,8 +2350,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # famille_connue), `loi_fictif` (loi de l'âge de l'enfant fictif). Le corps du calcul par rente
 # (version, fin de charge, paliers, tranches, noyau) est alors celui des rentes en service ; seuls
 # changent le début (debut_service), le montant (toujours reconstitué : taux_rente x assiette,
-# r$assiette), le bénéficiaire fictif et la pondération (.ponderer_lignes()), les frais et le taux
-# du poste, et les hypothèses lues pour `poste` ou `tous` ; ni unités ni indicateurs rendus.
+# r$assiette), le bénéficiaire fictif et la pondération (.ponderer_lignes()), la naissance
+# substituée de l'enfant posthume (#299 : lendemain de l'arrêté, origine de survie, S4), les frais
+# et le taux du poste, et les hypothèses lues pour `poste` ou `tous` ; ni unités ni indicateurs
+# rendus. Enfant posthume, rentes en service comme à constituer (#299) : début et palier de la
+# date d'effet au plus tôt à la naissance retenue.
 .rentes_calcul <- function(vue, plan, tables, catalogue, garantie, poste, p_rente, p_echus, constituer = NULL) {
   a <- vue$bilan$vue$date_arrete
   conv <- plan$conventions
@@ -2537,6 +2542,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # âge qu'aucun palier ne couvre (§ B.6, montant inconnu, valorisées à 0 puis contrôlées) ;
   # lignes palier_non_enregistre (§ B.6)
   lit_sexe <- rep(FALSE, n)
+  # enfant posthume (#299) ; naissance substituée (lendemain de l'arrêté, rentes à constituer, S4)
+  posthume <- rep(FALSE, n)
+  substituee <- rep(FALSE, n)
+  # survenance du sinistre de l'unité de chaque rente (enfant posthume, #299)
+  surv_u <- vv("sinistres", "date_survenance")[apparier_cles(u_sin[apparier_cles(r$id_dossier, u_id)], vv("sinistres", "id_sinistre"))]
   non_couvert <- vector("list", n)
   ind_palier <- list()
   refus_d03b_dm <- character(0)
@@ -2625,6 +2635,19 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     }
     lit_sexe[i] <- any(par_sexe[lg$etat %in% etat_r])
     nai <- if (fict) r$f_naissance[i] else vv("famille", "date_naissance")[f]
+    # enfant posthume (#299 ; spécification de B4b, § 5, erratum 1.0.7, G1 et G2, M1144) : enfant
+    # de la famille dont la ligne valable à l'arrêté est `a_naitre` ou porte une naissance
+    # postérieure à la survenance du sinistre de l'unité ; rentes à constituer et rentes en
+    # service. Naissance retenue : l'enregistrée si elle est antérieure ou égale à l'arrêté
+    # (constatée ; origine de survie l'arrêté) ; sinon, rentes à constituer seules, le lendemain de
+    # l'arrêté (substituée, jugement d'expert S4 ; vivante et certaine, origine de survie la
+    # naissance). Rentes en service, naissance inconnue ou postérieure à l'arrêté : arrêt maintenu
+    # ci-dessous (§ B.24 de la spécification de B4). Mois antérieurs à la naissance non dus et
+    # palier de la naissance (début et paliers ci-dessous)
+    posthume[i] <- !fict && lien %in% "enfant" &&
+      (vv("famille", "situation")[f] %in% "a_naitre" || (nai > surv_u[i]) %in% TRUE)
+    substituee[i] <- p6 && posthume[i] && (is.na(nai) || nai > a)
+    if (substituee[i]) nai <- structure(as.numeric(a) + 1, class = "Date")
     if (is.na(nai) && !is.na(age_imp[i])) {
       # D03a sous H `regle`, enfant (#100) : naissance imputée de la sous-rente (.naissance_enfant_d03a()) ;
       # enfant fictif (rentes à constituer) : même imputation, sans code D03a
@@ -2659,8 +2682,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     }
     # naissance (enregistrée ou imputée) postérieure (stricte) à l'arrêté : bénéficiaire non
     # déterminé à l'arrêté, rente arrêtée (les arrêts parametre_non_determine posés plus haut
-    # dans la boucle gardent la priorité, § B.10)
-    if (nai > a) { arret[i] <- "famille_non_determinee"; next }
+    # dans la boucle gardent la priorité, § B.10) ; sauf naissance substituée d'un enfant posthume
+    # des rentes à constituer (#299, naissance tenue au lendemain de l'arrêté)
+    if (!substituee[i] && nai > a) { arret[i] <- "famille_non_determinee"; next }
     # sexe, lu si une loi d'un état payeur de la rente est déclarée par sexe (D03b)
     if (lit_sexe[i] && fict) {
       # sexe du conjoint fictif (sexe_conjoint de la structure) ; inconnu : non déterminé
@@ -2696,13 +2720,17 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     # extrait, n'est pas tenu pour échu) ; début inconnu (dont celui de l'historique) : arrêt
     debut <- if (p6) {
       # rentes à constituer : début du service, premier jour du mois qui suit la survenance
-      # (spécification de B4b, § 4.3 et § 4.4)
+      # (spécification de B4b, § 4.3 et § 4.4) ; enfant posthume (#299, § 5) : mois antérieurs à la
+      # naissance non dus, début au plus tôt à la naissance (un mois est dû si début <= p_m)
       as.numeric(r$debut_service[i])
     } else if (is.na(fin_payee)) {
       max(as.numeric(r$date_ouverture[i]), debut_hist)
     } else {
       ajouter_mois(as.numeric(.premier_du_mois(fin_payee)), 1L)
     }
+    # enfant posthume (#299, § 5, G1 et G2) : début au plus tôt à la naissance retenue (mois
+    # commencés avant la naissance non dus ; rentes en service : ouverture antérieure à la naissance)
+    if (posthume[i]) debut <- max(debut, as.numeric(nai))
     if (is.na(debut)) { arret[i] <- "parametre_non_determine"; next }
     if (d06[i]) {
       codes_f[i] <- ajouter(codes_f[i], "D06")
@@ -2743,11 +2771,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     if (p6 && !is.na(r$assiette[i])) {
       # montant reconstitué (rentes à constituer, § 4.4) : taux_rente (palier de l'âge au début)
       # x salaire_reference de l'affiliation qui couvre la survenance, d'effet au début ; le rapport
-      # des paliers ci-dessous donne le taux du palier de chaque mois
+      # des paliers ci-dessous donne le taux du palier de chaque mois. Enfant posthume (#299, § 5) :
+      # montant d'effet au début du service, qui fixe celui du premier mois dû au palier de la
+      # naissance retenue (taux lu à l'âge au début, postérieur ou égal à la naissance)
       tx <- if (is.null(pal)) pt$valeur else .taux_palier(pal, calculer_age(nai, structure(debut, class = "Date"), conv$age))$valeur
       if (is.na(tx)) { arret[i] <- "parametre_non_determine"; next }
-      m <- data.frame(id_rente = r$id_rente[i], date_effet = structure(debut, class = "Date"), montant = r$assiette[i] * tx,
-                      stringsAsFactors = FALSE)
+      m <- data.frame(id_rente = r$id_rente[i], date_effet = structure(as.numeric(r$debut_service[i]), class = "Date"),
+                      montant = r$assiette[i] * tx, stringsAsFactors = FALSE)
     }
     if (anyNA(m$montant) || anyNA(m$date_effet)) { arret[i] <- "parametre_non_determine"; next }
     avant <- which(as.numeric(m$date_effet) <= debut)
@@ -2807,7 +2837,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     if (!is.null(pal)) {
       en_date <- function(x) structure(as.numeric(x), class = "Date")
       tb <- .taux_palier(pal, calculer_age(rep(nai, length(bornes)), en_date(bornes), conv$age))
-      te <- .taux_palier(pal, calculer_age(rep(nai, length(effets)), en_date(effets), conv$age))
+      # palier de la date d'effet ; enfant posthume (#299, G1 et G2) : lu à max(date d'effet,
+      # naissance retenue), palier de la naissance pour un effet antérieur à la naissance
+      te <- .taux_palier(pal, calculer_age(rep(nai, length(effets)), en_date(if (posthume[i]) pmax(effets, as.numeric(nai)) else effets),
+                                           conv$age))
       if (any(tb$ambigu) || any(te$ambigu) || anyNA(te$valeur)) { arret[i] <- "parametre_non_determine"; next }
       zero <- te$valeur == 0
       nc <- is.na(tb$valeur) | (zero & !(!is.na(tb$palier) & tb$palier == te$palier))
@@ -2841,11 +2874,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       }
     }
     nt <- length(bornes)
+    # origine de survie : l'arrêté ; naissance substituée (#299) : la naissance, vivante et certaine
     tranches[[i]] <- data.frame(cle = r$id_dossier[i], id_rente = id_calc[i], etat = etat_t,
                                 debut = structure(bornes, class = "Date"),
                                 fin = structure(c(bornes[-1L], fin), class = "Date"), montant_annuel = as.double(montants),
                                 date_effet_montant = structure(effets, class = "Date"), date_naissance = nai,
-                                date_entree_etat = structure(NA_real_, class = "Date"), origine_survie = a,
+                                date_entree_etat = structure(NA_real_, class = "Date"), origine_survie = if (substituee[i]) nai else a,
                                 periodicite = periodicite, terme = terme, sexe = sexe[i], stringsAsFactors = FALSE)[seq_len(nt), ]
   }
   # noyau, par groupe de sexe (lois résolues ; spécification de B4, § B.2, QB6)
@@ -2945,6 +2979,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   val_e[!is.na(j_rn)] <- rn$valeur_echus[j_rn[!is.na(j_rn)]]
   statut[!is.na(j_rn)] <- rn$statut_resultat[j_rn[!is.na(j_rn)]]
   hal[!is.na(j_rn)] <- rn$hors_axes_lu[j_rn[!is.na(j_rn)]]
+  # S4 (#299 ; spécification de B4b, § 4.4, erratum 1.0.7) : naissance substituée, jugement
+  # d'expert non déclaré dans le plan, sans code dans hypotheses_defaut ; montant inchangé
+  statut[substituee] <- "jugement_expert"
   # mélange des âges imputés (#100) : lignes des sous-rentes pondérées par π(a)
   # (.ponderer_lignes()) et rendues sous l'identifiant de leur rente ; valeurs de la rente :
   # sommes communes de ses lignes pondérées futures et échues ; statut le plus faible, codes réunis

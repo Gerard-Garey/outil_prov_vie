@@ -20,22 +20,27 @@ source(file.path(racine, "tests", "b4_bases.R"))
 # Couple R4 des rentes à constituer (spécification de B4b, § 6.1 ; Q-192 (a), M1131 ; #316) :
 # construite-rentes-02, plan `recommandees` à 2025-12-31, échéanciers restitués (`tous`), déclaré
 # `a_produire` au rang 4, produit par la régénération du rang 4 (be2f592).
+# Couple R5 de l'enfant posthume ou né après l'arrêté (spécification de B4b, § 5 et § 6.2 ; #299) :
+# construite-rentes-03 = construite-rentes-02 + K8, K12 et K13 (M1139, décisions du mainteneur
+# du 7 décembre 2026 consignées M1142 à M1144), plan `recommandees` à 2025-12-31, échéanciers
+# restitués (`tous`), déclaré `a_produire` au rang 5.
 COUPLES_REFERENCE <- data.frame(
-  couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4"),
+  couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
-              "v1-modeste-06", "v1-modeste-06", "v1-modeste-08", "v1-modeste-08", "construite-rentes-01", "construite-rentes-02"),
-  plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 6L)),
+              "v1-modeste-06", "v1-modeste-06", "v1-modeste-08", "v1-modeste-08", "construite-rentes-01", "construite-rentes-02",
+              "construite-rentes-03"),
+  plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 7L)),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
-             "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31"),
-  etat = rep("produit", 14L),
-  issue = c(rep("#67", 10L), rep("#281", 3L), "#316"),
+             "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31"),
+  etat = c(rep("produit", 14L), "a_produire"),
+  issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
 # Les dix couples du capital décès (B2, B3b), seuls parcourus par les tests qui portent sur eux.
 COUPLES_DECES <- c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2")
 # Couples des rentes (spécification de B4, § A.19).
-COUPLES_RENTES <- c("R1", "R2", "R3", "R4")
-BASES_CONSTRUITES <- c("construite-deces-02", "construite-rentes-01", "construite-rentes-02")
+COUPLES_RENTES <- c("R1", "R2", "R3", "R4", "R5")
+BASES_CONSTRUITES <- c("construite-deces-02", "construite-rentes-01", "construite-rentes-02", "construite-rentes-03")
 DOSSIER_REFERENCES <- file.path(racine, "tests", "reference")
 VERSION_REFERENCES <- 1L
 # Tolérance mixte (ADR 0011, point 8) : |x - r| <= EPS_REFERENCE x max(1, |r|) ; jugement
@@ -107,7 +112,7 @@ b2_plan_reference <- function(nom, arrete, tables) {
 # Tables d'un couple, indexées par usage (forme des plans de référence) ; couples des rentes :
 # b4_tables_rentes() (tests/b4_bases.R).
 tables_reference <- function(donnees) {
-  if (donnees %in% c("construite-rentes-01", "construite-rentes-02", "v1-modeste-08")) return(b4_tables_rentes())
+  if (donnees %in% c("construite-rentes-01", "construite-rentes-02", "construite-rentes-03", "v1-modeste-08")) return(b4_tables_rentes())
   if (donnees %in% BASES_CONSTRUITES) b2_tables() else b2_tables_v1_03()
 }
 
@@ -165,6 +170,10 @@ entrees_couple <- function(i) {
     plan <- b4_plan_rentes(arrete, tables, b4_declarations_rentes(), "tous")
   } else if (donnees == "construite-rentes-02") {
     base <- b4_base_construite_rentes_02()
+    plan <- b4_plan_rentes(arrete, tables, b4_declarations_rentes_02(), "tous")
+  } else if (donnees == "construite-rentes-03") {
+    # R5 : déclarations de R4 (D03a, D03d, D13 ; seuil d03d_mois), plan de R4
+    base <- b4_base_construite_rentes_03()
     plan <- b4_plan_rentes(arrete, tables, b4_declarations_rentes_02(), "tous")
   } else if (donnees %in% BASES_CONSTRUITES) {
     base <- switch(donnees, "construite-deces-02" = b2_base_construite_deces_02())
