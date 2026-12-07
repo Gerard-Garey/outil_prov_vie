@@ -23,7 +23,7 @@ source(file.path(racine, "tests", "b4_bases.R"))
 # Couple R5 de l'enfant posthume ou né après l'arrêté (spécification de B4b, § 5 et § 6.2 ; #299) :
 # construite-rentes-03 = construite-rentes-02 + K8, K12 et K13 (M1139, décisions du mainteneur
 # du 7 décembre 2026 consignées M1142 à M1144), plan `recommandees` à 2025-12-31, échéanciers
-# restitués (`tous`), déclaré `a_produire` au rang 5.
+# restitués (`tous`), déclaré `a_produire` au rang 5, produit par la régénération du rang 5 (bf8295b).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
@@ -32,7 +32,7 @@ COUPLES_REFERENCE <- data.frame(
   plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 7L)),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31"),
-  etat = c(rep("produit", 14L), "a_produire"),
+  etat = rep("produit", 15L),
   issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
