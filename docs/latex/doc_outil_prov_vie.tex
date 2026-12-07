@@ -5760,7 +5760,7 @@ pas l'ordre des étapes. Les motifs sont les suivants~:
 \code{affiliation\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: affiliation qui porte l'assiette d'un capital à reconstituer non déterminée (section~\ref{sec:engagement-capital}). \\
 \code{assiette\_non\_determinee} & Mêmes postes~: salaire de référence de l'affiliation retenue manquant, sans aucune hypothèse D03c appliquée à sa ligne (conservation)\fsp; une hypothèse D03c déclarée pour un autre poste seulement donne un refus \code{declaration\_manquante}, non un arrêt. Les deux motifs valent aussi pour les rentes à constituer (section~\ref{sec:engagement-constituer}). \\
 \code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3})\fsp; postes des rentes en service~: classe de service non déterminée, événement exclu, paramètre de la rente absent, à plusieurs valeurs ou exclu, périodicité ou terme hors liste, fin de contrat non déterminée, montant en vigueur ou début non déterminé, fin payée non déterminée (D03f), date du décès connu ailleurs inconnue sous D07a, palier d'âge de \code{taux\_rente} ambigu, non déterminé ou absent, prolongation pour handicap ou \code{age\_limite\_etudes} non déterminés quand ils décident (section~\ref{sec:engagement-rentes})\fsp; rentes à constituer~: mêmes causes, version non unique ou survenance inconnue (section~\ref{sec:engagement-constituer}). \\
-\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint ou un enfant (enfant depuis l'issue~100), survenance inconnue pour l'imputation de l'âge d'un enfant, naissance de conjoint imputée par D03a \code{regle} postérieure à la survenance du sinistre du dossier de la rente, ou survenance inconnue, naissance d'un bénéficiaire, enregistrée ou imputée, postérieure à l'arrêté, plusieurs rentes de conjoint non éteintes sous D10f\fsp; rentes à constituer~: mêmes causes, naissance ou sexe d'un bénéficiaire fictif non déterminé. \\
+\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint ou un enfant (enfant depuis l'issue~100), survenance inconnue pour l'imputation de l'âge d'un enfant, naissance de conjoint imputée par D03a \code{regle} postérieure à la survenance du sinistre du dossier de la rente, ou survenance inconnue, naissance d'un bénéficiaire, enregistrée ou imputée, postérieure à l'arrêté (sauf celle de l'enfant posthume d'une rente à constituer, tenue au lendemain de l'arrêté, issue~299), plusieurs rentes de conjoint non éteintes sous D10f\fsp; rentes à constituer~: mêmes causes, naissance ou sexe d'un bénéficiaire fictif non déterminé. \\
 \code{hors\_domaine} & Postes de rente~: point lu hors du domaine d'une table à plusieurs axes, quelle que soit la déclaration hors des axes (section~\ref{sec:tables-indicateurs}). \\
 \code{horizon\_non\_borne} & Postes de rente~: tranche sans fin qu'aucune loi lue ne borne (aucun $q$ égal à~1). \\
 \code{montant\_non\_fini} & Les trois postes, et les postes de rente~: somme commune des montants d'unité du poste non finie (infinie ou \code{NaN}), que le débordement naisse de la somme de montants finis ou d'un montant d'unité déjà non fini\fsp; aucun identifiant publié (ci-dessous). \\
@@ -6459,7 +6459,9 @@ montant (spécification de la branche B2, version~1.0.16, §~5.8~;
 décisions du mainteneur du 12~novembre~2026, M310 et M311~; issues~87,
 91 et~92 du dépôt). La règle s'ajoute aux autres causes de
 \code{jugement\_expert} propres à chaque poste (méthode «~règlement~»,
-structure familiale du plan, facteur d'issue). La composante
+structure familiale du plan, facteur d'issue, naissance substituée d'un
+enfant posthume des rentes à constituer, cas~S4 de la
+section~\ref{sec:engagement-constituer}). La composante
 \code{cout\_moyen} du poste \code{tardifs} lit les sources S1 et S2 des
 dossiers retenus de sa fenêtre par les mêmes fonctions, et les reporte
 sur le coût d'un tardif de chaque unité
@@ -7637,9 +7639,10 @@ signale, sans rien corriger.
   survenance est admise. Une survenance inconnue dans la vue (date
   tenue pour inconnue sous l'hypothèse de D02a) ne permet pas la
   comparaison et arrête de même (spécification, §~B.24, option~(a) visée par le
-  mainteneur le 3~décembre~2026). Une divergence entre
-  \code{famille.id\_sinistre} et le sinistre du dossier n'est pas
-  contrôlée (contrôle de liaison absent).
+  mainteneur le 3~décembre~2026). Un \code{famille.id\_sinistre} qui désigne un sinistre d'un autre assuré
+  est refusé par le bilan (\code{hors\_domaine})\fsp; un autre sinistre du
+  même assuré n'est ni refusé ni signalé, la survenance comparée restant
+  celle du sinistre du dossier.
 \item Naissance postérieure à l'arrêté~: une date de naissance du
   bénéficiaire, enregistrée ou imputée, conjoint ou enfant, strictement
   postérieure à l'arrêté arrête la rente
@@ -7649,7 +7652,22 @@ signale, sans rien corriger.
   (relation R11, M662)~; pour un conjoint, le contrôle double la borne de
   la survenance de R11 sous l'action \code{exclure} ou sous l'hypothèse
   de D02a, et il est le seul garde-fou sous l'action \code{conserver}.
-  Le traitement de l'enfant posthume reste à spécifier (issue~299).
+  Cet arrêt est maintenu pour l'enfant posthume né après l'arrêté
+  (spécification de la branche B4b, §~5, erratum~1.0.7\fsp; une rente
+  en service à l'arrêté ne peut avoir un bénéficiaire qui n'est pas né).
+\item Enfant posthume (spécification de la branche B4b, §~5,
+  erratum~1.0.7, règles G1 et G2\fsp; décision M1144\fsp; issue~299)~:
+  enfant (lien \code{enfant}) dont la ligne valable à l'arrêté est
+  \code{a\_naitre}, ou dont la naissance enregistrée est postérieure à
+  la survenance du sinistre du dossier de la rente. Né au plus tard à
+  l'arrêté, sa rente est valorisée~: le premier mois dû est le premier
+  mois commencé à la plus tardive de l'ouverture du service et de la
+  naissance (les mois commencés avant la naissance ne sont pas dus), et le
+  palier de \code{taux\_rente} de la date d'effet d'un événement de
+  montant se lit à la plus tardive de cette date et de la naissance, de
+  sorte qu'un montant antérieur à la naissance fixe celui du premier mois
+  dû au palier de la naissance. La même règle vaut pour les rentes à
+  constituer (section~\ref{sec:engagement-constituer}).
 \item D03b (sexe)~: lu seulement si une loi d'un état payeur de la rente
   est déclarée par sexe, sous l'hypothèse déclarée (clés \code{conjoint},
   \code{enfant}, \code{autre}\fsp; \code{oppose\_assure} et
@@ -7782,13 +7800,16 @@ spécification (§~B.23). Le taux de la rente est le taux déclaré, ou, sous
   et les paiements partiels d'une période ne sont pas traités~; un
   arrérage réellement impayé avant le début de l'historique n'est pas
   détecté (Q1~(a)).
-\item Une rente dont le bénéficiaire est né après l'arrêté, dont un
-  enfant posthume, n'est pas valorisée~: elle est arrêtée
-  (\code{famille\_non\_determinee}) jusqu'à la spécification de son
-  traitement (issue~299)~; le
-  rattachement de la ligne \code{famille} au sinistre du dossier
-  (\code{famille.id\_sinistre}) n'est pas contrôlé, la survenance
-  comparée sous D03a étant celle du sinistre du dossier.
+\item Une rente en service dont le bénéficiaire est né après l'arrêté,
+  ou dont l'enfant posthume a une ligne \code{a\_naitre}, n'est pas
+  valorisée~: elle est arrêtée (\code{famille\_non\_determinee}), la
+  base se contredisant (spécification de la branche B4, §~B.24, maintenu
+  par la spécification de B4b, §~5)\fsp; la survenance comparée sous
+  D03a et pour l'enfant posthume est celle du sinistre du dossier, non
+  celle de \code{famille.id\_sinistre}. Un \code{famille.id\_sinistre} qui désigne un sinistre d'un autre assuré
+  est refusé par le bilan (\code{hors\_domaine})\fsp; un autre sinistre du
+  même assuré n'est ni refusé ni signalé, la survenance comparée restant
+  celle du sinistre du dossier.
 \item Seule la fin de la dernière période payée est lue (spécification,
   §~B.17)~: le premier mois non payé est le mois qui suit cette fin, et
   un terme impayé antérieur à cette fin, suivi d'un paiement plus tardif,
@@ -7983,7 +8004,55 @@ début et l'arrêté ne sont pas reconstituées (limite, comme sous D06
 les hypothèses du plan, abaissé à \code{jugement\_expert} par les seules
 sources S1 à S3 de la section~\ref{sec:statut-unite} (hypothèse par défaut
 entrée dans le poste, ligne sous une hypothèse de la vue, point lu hors des
-axes)~; la situation de l'unité (S1, S2a) n'abaisse pas le statut.
+axes)~; la situation de l'unité (S1, S2a) n'abaisse pas le statut. Un
+quatrième cas, propre au poste, l'abaisse aussi~: S4, naissance substituée
+d'un enfant posthume (paragraphe suivant).
+
+\textbf{Enfant posthume ou né après l'arrêté} (spécification, §~5 et
+§~4.4, erratum~1.0.7, règles G1 et G2\fsp; décisions QB4b-7~(a) du visa
+du 6~décembre~2026 et du mainteneur du 7~décembre~2026, M1142 à
+M1144\fsp; issue~299). Est \textbf{posthume} tout enfant (lien
+\code{enfant}) dont la ligne de \code{famille} valable à l'arrêté est
+\code{a\_naitre}, ou dont la naissance enregistrée est postérieure à la
+survenance du sinistre du dossier de l'unité. Sa \textbf{naissance
+retenue} est la naissance enregistrée si elle est au plus l'arrêté
+(naissance constatée, origine de survie l'arrêté)~; sinon~--- ligne
+\code{a\_naitre}, ou naissance enregistrée postérieure à l'arrêté, même
+saisie avant lui~--- c'est le lendemain de l'arrêté (naissance
+substituée), la naissance vivante étant tenue pour certaine (service
+certain en comptes sociaux) et l'origine de survie étant la naissance. Une
+date future est une date prévue ou une erreur, non un fait constaté~: la
+règle ne dépend pas de la saisie d'une date prévisionnelle. Le service
+commence au plus tard du début contractuel et de la naissance retenue~;
+les mois commencés avant la naissance ne sont pas dus, et, sous un arrêté
+de fin de mois, la naissance au lendemain de l'arrêté tombe un premier du
+mois, dont le terme est dû (probabilité~1 au premier mois, convention du
+noyau). Le montant reconstitué prend effet au début contractuel, au
+palier de l'âge à la naissance~: le palier de la date d'effet se lit à
+la plus tardive de cette date et de la naissance, et les mois suivants
+suivent les paliers. La revalorisation garde son ancre, le plus tard de
+l'arrêté et du début contractuel~: le droit naît du décès, la règle ne
+crée aucun saut de valeur entre une naissance à l'arrêté et une naissance
+le lendemain, et elle donne la valeur d'une rente en service de même
+échéancier. La situation \code{a\_naitre} se lit par
+\code{etat\_fin\_charge()} sans études ni handicap~: charge jusqu'à
+\code{age\_limite} (décision M1143, option~(a)). Une naissance
+substituée fait le cas \textbf{S4}~: l'unité est \code{jugement\_expert},
+sans code dans \code{hypotheses\_defaut} (la situation \code{a\_naitre}
+n'est pas un défaut de données) et sans effet sur le montant~; une
+naissance constatée n'entre pas dans S4. Ces choix sont des jugements
+d'expert, avec leurs alternatives écartées~: une naissance tenue à la
+survenance plus neuf mois, ou à la date enregistrée future (moins prudente
+quand le taux technique dépasse la revalorisation)\fsp; un montant d'effet
+à la naissance plutôt qu'au début contractuel\fsp; pour la fin de charge,
+la situation \code{situation\_enfant} de la structure familiale par
+défaut, écartée par le mainteneur. La prudence de la naissance au
+lendemain de l'arrêté suppose un taux au moins égal à la revalorisation.
+La règle de l'enfant posthume (premier mois dû, palier) vaut aussi pour
+les rentes en service, où une naissance postérieure à l'arrêté reste un
+arrêt (section~\ref{sec:engagement-rentes}). Une ligne \code{a\_naitre}
+qui porte une date de naissance est refusée en amont
+(\code{hors\_domaine}, \code{famille.date\_naissance}).
 
 \textbf{Méthode \code{ouverture\_ponderee}} (champ \code{famille\_inconnue}\fsp;
 spécification, §~4.5 et §~4.6\fsp; décisions Q-189~(a) et Q-190~(a)).
@@ -8087,6 +8156,16 @@ aucun indicateur.
   prudent en comptes sociaux, S3a étant valorisé).
 \item Un sinistre instruit après l'arrêté dont le capital est réglé à
   l'arrêté n'est d'aucune situation.
+\item L'enfant posthume est lu sans poursuite d'études, à la différence
+  de l'enfant fictif \code{scolarise} des plans de référence (M1143)\fsp;
+  sous une loi par génération, sa génération est l'année du lendemain de
+  l'arrêté, et une table dont l'axe s'arrête avant serait lue hors de ses
+  axes (limite latente, inatteignable avec le catalogue livré).
+\item Un \code{famille.id\_sinistre} qui désigne un autre sinistre du même
+  assuré n'est ni refusé ni signalé~: la survenance comparée à la
+  naissance reste celle du sinistre du dossier de l'unité (spécification,
+  §~5 et §~8, erratum~1.0.8)\fsp; un sinistre d'un autre assuré est refusé
+  par le bilan (\code{hors\_domaine}).
 \end{itemize}
 
 
@@ -11534,7 +11613,7 @@ pas~: la justesse vient des cas à valeurs en dur de la spécification, des
 recoupements et des contre-vérifications, qui restent des tests de la
 batterie unitaire.
 
-\textbf{Couples.} Quatorze couples sont déclarés dans \code{tests/references.R}
+\textbf{Couples.} Quinze couples sont déclarés dans \code{tests/references.R}
 (\code{COUPLES\_REFERENCE})~: quatre sur les jeux \code{v1-modeste-04} et
 \code{v1-modeste-07}, deux sur le jeu \code{v1-modeste-06}, et quatre sur
 la \textbf{base construite} \code{construite-deces-02}, base fictive écrite
@@ -11552,8 +11631,17 @@ la base construite \code{construite-rentes-02} (R4), écrite par la même
 source, au 31~décembre~2025, échéanciers restitués, qui porte les
 situations absentes des jeux (dossier sans rente, instruction pendante ou
 absente, D03d, dossier de rente non ouvert) et la méthode
-\code{ouverture\_ponderee}, qu'aucun jeu ne couvrirait. Les dix premiers
-couples portent sur le capital décès.
+\code{ouverture\_ponderee}, qu'aucun jeu ne couvrirait~; et, pour
+l'enfant posthume ou né après l'arrêté (spécification de la branche B4b,
+§~5 et §~6.2, erratum~1.0.7\fsp; décision M1142\fsp; issue~299), un sur
+la base construite \code{construite-rentes-03} (R5), même plan et même
+arrêté que R4~: c'est \code{construite-rentes-02}, inchangée, plus trois
+cas, un enfant \code{a\_naitre} d'une rente non ouverte, un enfant
+enregistré né après l'arrêté dans un dossier sans rente (deux naissances
+substituées, cas~S4), et une naissance constatée entre la survenance et
+l'arrêté, dans une rente non ouverte et dans une rente en service. Une base
+construite ne change jamais en place~: une base modifiée prend le numéro
+suivant. Les dix premiers couples portent sur le capital décès.
 Les plans de référence sont écrits en R dans \code{tests/references.R}
 et, pour les rentes, dans \code{tests/b4\_bases.R} (plan
 \code{recommandees} limité aux garanties de rente, comptes sociaux, tables
@@ -11651,15 +11739,19 @@ issue~: la batterie de reproductibilité rend alors sa comparaison et le
 contrôle de l'arbre en échecs attendus (\code{[ATTENDU]}), jusqu'au premier
 commit de référence sous visa, que suit un commit qui lève les marques en
 passant le couple à l'état \code{produit} (ADR~0011, point~25)~; la pull
-request ne sort pas du brouillon dans cet état. Dans l'état du code, les
-quatorze couples sont à l'état \code{produit}, les couples R1 à R3 l'étant
+request ne sort pas du brouillon dans cet état. Dans l'état du code,
+quatorze couples sont à l'état \code{produit} et le couple R5 à l'état
+\code{a\_produire} (issue~299), sa référence devant être produite par la
+régénération sur la plateforme de référence, sous le visa du mainteneur
+sur ses provisions totales (M1145)\fsp; les couples R1 à R3 sont produits
 depuis leur premier commit de référence (\code{685f573}), suivi du commit
 qui a levé leurs marques (\code{3dcfeb3}), et le couple R4 depuis le
 commit de référence \code{be2f592}, suivi de \code{cb50a43}~: le premier commit de référence a
 écrit l'arbre \code{tests/\allowbreak reference/} (un répertoire par couple,
 la provenance et les empreintes à sa racine), et la batterie de
-reproductibilité ne rend plus d'échec attendu au titre des couples~; seul
-reste celui de la couverture de l'issue~262 (ci-dessus).
+reproductibilité ne rend d'échec attendu au titre des couples que pour
+R5, tant qu'il est à produire, outre celui de la couverture de
+l'issue~262 (ci-dessus).
 
 % =============================================================================
 \section{Harnais}
