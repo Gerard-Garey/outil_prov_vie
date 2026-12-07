@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 6 décembre 2026 (consultation 0b de la branche `claude/rentes-a-constituer`, PR #314 ; périmètre M1120 : T-l #315, #100, #116, T-k #316, #299). Mesures sur `623f217`, R 4.3.3, `provie` 0.26.0 installé depuis `git archive`.*
 >
-> *Décisions appliquées (mainteneur, 06/12/2026) : Q-189 (a), Q-190 (a), Q-191 (a), Q-193 (a) (M1125 à M1128). Statut : *Version `1.0.5` (errata des rangs 1 à 3, #315, #100, #116).* **visée par le mainteneur le 06/12/2026 (visa 0d : Q-192 (a), Q-194 (b), option recommandée aux questions QB4b-3 à QB4b-9, tableau prévisionnel validé ; § 10)** ; versée par la session au rang 0, avant le code. Consignation des décisions : `docs/feuille-de-route.md`, § 4.10, à partir de M1131.*
+> *Décisions appliquées (mainteneur, 06/12/2026) : Q-189 (a), Q-190 (a), Q-191 (a), Q-193 (a) (M1125 à M1128). Statut : *Version `1.0.6` (errata des rangs 1 à 4, #315, #100, #116, #316).* **visée par le mainteneur le 06/12/2026 (visa 0d : Q-192 (a), Q-194 (b), option recommandée aux questions QB4b-3 à QB4b-9, tableau prévisionnel validé ; § 10)** ; versée par la session au rang 0, avant le code. Consignation des décisions : `docs/feuille-de-route.md`, § 4.10, à partir de M1131.*
 >
 > *Renvois : feuille de route, § 1.30 et son plan 0a ; recensement, § 3.5 à § 3.7, § 8.5, § 8.6, § 14 (D1) ; spécification de B4 (`b4-rentes-en-service-v1.md`, v `1.2.1`), dont ce document ne réécrit rien ; ADR 0014, points 4, 10, 19, 21 à 23, 27, 28, 31 et 32 ; dictionnaire `1.6`, § 8 (l. 720) et § 9 (D03a, D03c, D03d, D13, D14). Un renvoi s'écrit « spécification de B4b, § n ».*
 
@@ -34,7 +34,7 @@
 |---|---|---|---|
 | S1 — rente non ouverte | rente retenue de classe `non_ouvert` (`rentes_a_date()`, `.statut_service()`), dossier non clos | phénomène | délai normal entre instruction, création de la rente et début du service (R2 : rentes créées entre le 13 et le 26/12/2024 pour des décès du 4 et du 14/12/2024, service au 1er janvier 2025 : M2) |
 | S2a — dossier sans rente | dossier retenu de garantie `rente_conjoint` ou `rente_education`, non clos, sans rente retenue | phénomène | même délai, entre l'ouverture du dossier et la création des rentes |
-| S3a — instruction pendante | sinistre `deces` (ou `iad`) visible à A, `date_instruction` inconnue à A, sans prestation `capital` réglée, garantie de rente en vigueur à la survenance | phénomène | le dictionnaire le qualifie ainsi (`date_instruction`, l. 444) |
+| S3a — instruction pendante | sinistre `deces` ~~(ou `iad`)~~ *(erratum 1.0.6)* visible à A, `date_instruction` inconnue à A, sans prestation `capital` réglée, garantie de rente en vigueur à la survenance | phénomène | le dictionnaire le qualifie ainsi (`date_instruction`, l. 444) |
 | S3b — instruction absente | D13 | défaut existant | dictionnaire, l. 787 |
 | **S2b — dossier de rente non ouvert** | sinistre instruit à A ; version de la garantie en vigueur à la survenance ; famille du sinistre valable à A qui compte, pour `rente_conjoint`, un membre de lien couvert par `conjoint_vise` (`.LIENS_CONJOINT_VISE`) vivant à la survenance et, pour une rente temporaire, sous `age_terme` (règle de `conventions$limite_age`, comme P5 ; sans convention, verdict comparé sous les deux valeurs, candidat s'ils diffèrent ; `type_rente_conjoint` refusé : cause du refus) *(erratum 1.0.1)* ; pour `rente_education`, un enfant à naître ou sous sa limite à la survenance (`.enfant_eteint()`, règle de D07 (c) et D14) ; aucun dossier de cette garantie pour le sinistre dans la vue | **défaut de données** | transposition exacte de D14 (l. 788), qui qualifie déjà de défaut le même manque pour le double effet |
 
@@ -139,8 +139,8 @@ rente_education,deces,ouverture_rente
 | Situation | Champ | Bénéficiaires |
 |---|---|---|
 | S1 | `famille_connue` | membre de la rente (`rentes.id_membre`) |
-| S2a avec famille | `famille_connue` | membres `beneficiaires` du dossier (qualité `conjoint_survivant` ou `enfant_a_charge`), à défaut membres éligibles de la famille du sinistre (prédicat du § 1.1) |
-| S2a sans famille | `famille_inconnue` | ouverture certaine (poids 1 pour la rente de conjoint, max(1, τ_education) pour la rente d'éducation : jugement d'expert) |
+| S2a avec famille | `famille_connue` | membres `beneficiaires` du dossier (qualité `conjoint_survivant` ou `enfant_a_charge`), à défaut membres de la famille du sinistre vivants à la survenance et de lien couvert (`conjoint_vise` de la version pour `rente_conjoint`, lien `enfant` pour `rente_education`) *(erratum 1.0.6)* |
+| S2a sans famille *(erratum 1.0.6)* : aucun bénéficiaire de la qualité de la garantie et aucun membre de la famille du sinistre d'un lien de la garantie (`conjoint`, `partenaire_pacs`, `concubin` ; `enfant`) | `famille_inconnue` | ouverture certaine (poids 1 pour la rente de conjoint, max(1, τ_education) pour la rente d'éducation : jugement d'expert) |
 | S3a | `famille_inconnue` | structure par défaut, ou situation récente (§ 3) |
 | S3b (D13) | `famille_inconnue` sous `H` ; hors population sous `S` | valeur de S3a × p_D13 (QB4b-6 (a)) |
 | S2b | aucun en B4b (signalement, § 1.2) | — |
@@ -150,6 +150,11 @@ Frontières :
 - avec P7 : un décès non visible à A (saisie postérieure) relève de P7 ;
 - avec le double effet (B6) : dossiers distincts d'un même sinistre, même structure par défaut.
 
+- *Erratum 1.0.6 (#316, avis de l'agent actuary (IA)) :*
+  - **Unité de montant nul.** La limite d'âge (enfant au-delà de sa limite, conjoint d'une rente temporaire au-delà de `age_terme`) n'est pas un critère de liste des bénéficiaires d'une unité S2a. Elle est appliquée par le calcul (`.enfant_eteint()`, règle de D07 (c) et D14 ; `age_terme` sous `conventions$limite_age`), une seule fois, avec la situation de l'enfant (études, handicap). Un membre du lien au-delà de sa limite reste donc listé, sa rente n'a aucun terme et l'unité vaut 0. Il en va de même d'un membre du lien sans droit (lien non couvert par `conjoint_vise`, décès antérieur à la survenance) : l'unité reste « avec famille » (`famille_connue`), de montant nul, restituée, et n'est pas basculée en `famille_inconnue`. Le prédicat du § 1.1 reste celui du signalement S2b (§ 1.2).
+  - **Instruction inconnue.** Un sinistre `deces` sans dossier de la garantie, dont `sinistres.date_instruction` manque, est S3a (S3b sous D13), conformément au dictionnaire (« manquant = non instruit »). Si la colonne facultative est absente de la base, tous ces sinistres sont S3a ou S3b, y compris ceux qui seraient S2b, et le contrôle `dossier_rente_non_ouvert` ne détecte rien. Mesure de l'audit léger sur R4 sans la colonne : 9 unités au lieu de 6 (`rente_conjoint`), 8 au lieu de 4 (`rente_education`). Le sens est prudent en comptes sociaux (S3a valorisé à τ, S2b non provisionné). L'absence de la colonne n'est pas restituée au bilan : limite (§ 8).
+  - **S3 sur `deces` seul.** Le catalogue ne déclenche aucune rente de conjoint ni d'éducation sur une `iad` (`option_iad` requise pour `deces` seul, `colonnes.csv`, l. 35). Un sinistre dont l'instruction est datée après A et dont le dossier `deces` porte un capital réglé à A n'est d'aucune situation : limite (§ 8) ; aucun cas dans `v1-modeste-08` aux deux arrêtés.
+
 ### 4.3 Plan (exigences tirées de la méthode, ADR 0014, point 28 ; forme fixée par `architect` et `coder`)
 
 | Chemin | Domaine | Exigence |
@@ -157,7 +162,7 @@ Frontières :
 | `postes$<g>$rentes_a_constituer$famille_connue` | `list(methode = "vap_rente_reconstituee", parametres)` | toujours |
 | `postes$<g>$rentes_a_constituer$famille_inconnue` | `list(methode = "ouverture_ponderee", parametres)` | toujours |
 | `...$parametres$origine_survie` | `"arrete"` | toujours |
-| `...$parametres$debut_service` | `"mois_suivant_survenance"` (liste fermée) | toujours ; un `ouverture_service` programmé et visible l'emporte |
+| `...$parametres$debut_service` | `"mois_suivant_survenance"` (liste fermée) | toujours ~~; un `ouverture_service` programmé et visible l'emporte~~ *(erratum 1.0.6)* |
 | `...$parametres$poursuite_etudes` | `"certaine"` | `rente_education` |
 | `...$famille_connue$parametres$ecart_age_conjoint`, `loi_age_enfant` | § 2.1 | sous D03a `regle` |
 | `...$famille_inconnue$parametres$structure_familiale` | `list(ecart_age_conjoint, sexe_conjoint ∈ {oppose_assure, identique_assure, F, M}, loi_age_enfant, situation_enfant ∈ {autre, scolarise})` | toujours ; `sexe_conjoint` lu seulement si la loi du conjoint est déclarée par sexe ; `situation_enfant` = `scolarise` dans les plans de référence (QB4b-8 (a)) |
@@ -167,18 +172,21 @@ Frontières :
 | idem `rente_education` | réel ≥ 0 (nombre moyen de rentes) | idem |
 | `donnees$seuils$d03d_mois` | § 3 | requis par le bilan |
 
+- *Erratum 1.0.6 (#316) :* `structure_familiale$ecart_age_conjoint` et `structure_familiale$loi_age_enfant` entrent dans le contrôle d'égalité de QB4b-5 avec les mêmes paramètres des autres nœuds du plan (`famille_connue`, `rentes_en_service`, P1, P2, `cout_moyen`) ; une valeur différente est refusée en `plan_invalide`. Une seule structure familiale par défaut par plan (§ 2.1 ; § 4.2) ; alternative écartée : une structure du champ `famille_inconnue` indépendante de la loi de D03a ; la sensibilité se mesure par des plans variantes (E2.24). Effet nul sur les couples de référence.
+- *Erratum 1.0.6 (#316, M1140) :* taux d'ouverture des plans de référence (R1 à R4) : 0,6 pour `rente_conjoint`, 1,2 pour `rente_education`, ceux de `structure_familiale` du P1 des plans de référence du capital décès. Jugement d'expert sans calibration, au-dessus du constat de `-08` (0,444 et 0,407, § 8 ; alternative écartée, biaisée : effet sur R4 −36 350,2880 et −176 898,2041 sur le poste).
+
 Les tables, la revalorisation (`revalorisation$rentes$<g>`) et les conventions sont celles de P5. Il n'y a aucune ligne `A132_1` : la PSAP vie n'a pas de règle de taux (D1) ; l'alignement du taux est une hypothèse déclarée. `solvabilite_2` est refusé (G3).
 
 ### 4.4 `vap_rente_reconstituee`
 
 - **Montant** :
-  - celui d'un `ouverture_service` programmé et visible ;
-  - sinon `taux_rente` × `salaire_reference` de l'affiliation qui couvre la survenance (même recherche et mêmes motifs que l'assiette de P1, `affiliation_non_determinee` et `assiette_non_determinee` ; D03c lu comme dans P1) ;
+  - ~~celui d'un `ouverture_service` programmé et visible ; sinon~~ *(erratum 1.0.6)* `taux_rente` × `salaire_reference` de l'affiliation qui couvre la survenance (même recherche et mêmes motifs que l'assiette de P1, `affiliation_non_determinee` et `assiette_non_determinee` ; D03c lu comme dans P1) ;
   - pour `rente_education`, le taux est celui du palier de l'âge au mois (par enfant : `parametres.csv`, l. 10).
+- *Erratum 1.0.6 (#316) :* sous le dictionnaire 1.6, aucun `ouverture_service` d'effet postérieur à A n'est visible à A : le type n'est pas programmable (`types_evenements.csv`, l. 10) ; saisi avant son effet, il est D02b, que l'hypothèse rend visible à sa date d'effet seulement ; à un arrêté égal à l'extraction, sa date d'effet postérieure est refusée (D02c, traitement R) et le poste est arrêté (mesure du rang 4, test de la variante). Une rente `non_ouvert` est toujours valorisée au montant reconstitué ; une rente `non_ouvert` à date d'ouverture visible est une erreur interne, vérifiée après les arrêts. La règle de l'événement programmé reviendra avec un dictionnaire qui rendrait le type programmable.
 - **Début** : premier jour du mois qui suit la survenance (`debut_service`).
 - **Termes** : les termes de date ≤ A sont échus (probabilité 1, sans actualisation, frais `taux_chargement_psap`) et restent dans P6 (PSAP vie, D1).
 - **Revalorisation** : ancre = max(A, début) ; les revalorisations passées entre le début contractuel et A ne sont pas reconstituées (limite, comme sous D06 `H` de B4, § B.17).
-- **Statut** : `exact` sous les hypothèses du plan ; abaissé à `jugement_expert` par S1 à S3 (spécification de B4, § B.10).
+- **Statut** : `exact` sous les hypothèses du plan ; abaissé à `jugement_expert` par les cas S1 à S3 de la spécification de B4, § B.10 (hypothèse `H` entrée dans le poste, ligne sous hypothèse de la vue, point lu hors des axes), et non par les situations S1 à S3 du § 1.1 : une unité `famille_connue` sans aucun de ces cas est `exact` *(erratum 1.0.6)*.
 
 ### 4.5 `ouverture_ponderee`
 
@@ -190,6 +198,7 @@ Les tables, la revalorisation (`revalorisation$rentes$<g>`) et les conventions s
   - τ_g (taux d'ouverture du lien = **nombre moyen de rentes de g ouvertes par décès couvert** ; probabilité pour g = `rente_conjoint`) (QB4b-3 (a)), ou le poids de la situation récente (§ 3) ;
   - × π(a) pour l'enfant ;
   - × p_D13 sous D13 `H` (QB4b-6 (a) : p multiplie la valeur pondérée ; p = 1 en comptes sociaux).
+- *Erratum 1.0.6 (#316) :* les τ (ou n) enfants fictifs suivent tous la loi de l'âge du plus jeune enfant (§ 2.1) : biais prudent en comptes sociaux, limite (§ 8). L'enfant fictif n'a pas de sexe (la structure ne porte aucun `sexe_enfant`) : sous une loi de survie de l'enfant déclarée par sexe, le poste est arrêté `famille_non_determinee` (motif existant, § 4.7) ; remède dans le plan (loi unisexe pour l'enfant) ; alternative écartée : un sexe imputé sans paramètre déclaré. Constat de lecture du code, non encore mesuré par un test. Limite (§ 8).
 - **Statut** : `jugement_expert`.
 
 ### 4.6 Pondération (Q-189 (a))
@@ -210,7 +219,9 @@ Motifs existants seuls : ceux de l'adaptateur de B4 et ceux de l'assiette de P1,
 ### 4.8 Restitution
 
 - `dossiers` : une ligne par unité. `etat` vaut le code de situation (`rente_non_ouverte`, `dossier_sans_rente`, `instruction_pendante`, `instruction_absente`). `date_entree_etat` vaut `rentes.date_saisie`, `dossiers.date_ouverture` ou `sinistres.date_declaration`. `hypotheses_defaut` porte D03a, D03c, D03d, D13.
-- **Clé d'une unité sans dossier de rente (S3)** : forme fixée par `architect` (QB4b-11) ; recommandation de la consultation : une clé tirée de la paire (sinistre, garantie), identité d'un dossier selon G19.
+- **Clé d'une unité sans dossier de rente (S3)** : identifiant composite (`id_sinistre`, garantie), écrit par `.identifiant_composite()` (feuille de route, § 1.30, « Forme retenue pour QB4b-11 », point 1), identité d'un dossier selon G19 *(erratum 1.0.6)*.
+- *Erratum 1.0.6 (#316, avis de l'agent actuary (IA)) :* une unité S3 est rangée par `segments_vue()` comme le dossier qu'elle désigne (G19) : sinistre de l'unité pour `annee_survenance` et `gestionnaire` ; garantie souscrite de sa version pour `college` ; contrat de sa version pour `nature_contrat`, `contrat`, `adherent` et `secteur_activite`. Elle n'est jamais rangée comme une ligne de contrat (`hors_survenance`) : c'est un dossier à ouvrir, provisionné au titre de ce sinistre. Une unité S3 dont la garantie souscrite est hors de la population est une erreur interne.
+- *Erratum 1.0.6 (#316) :* méthode de la cellule : « champ:méthode » des champs présents parmi ses unités, joints par « ; » (les deux champs pour une cellule sans unité), comme les cellules de segment de P3 ; la méthode de chaque unité est dans `dossiers$methode`.
 - Aucune colonne nouvelle (ADR 0014, point 27).
 - *Erratum 1.0.3 (#100, avis de l'agent actuary (IA)) :* sous le mélange de `loi_age_enfant` (§ 2.1) et sous `ouverture_ponderee` (§ 4.6), l'échéancier garde une ligne par âge du support censuré et par terme, sans colonne d'âge (ADR 0014, point 27 ; M1022) : `probabilite` et `valeur_actuelle` portent le poids π(a), `flux` le montant de l'âge a (les paliers le font varier d'un âge à l'autre). La clé (cle, poste, date, type_flux) n'est pas unique ; à clé égale, les lignes suivent l'ordre de production, âges croissants (tri stable, § B.12 de B4). Mesure (R1, `echeanciers = "tous"`) : DR0010, 1 918 lignes pour 204 clés, au plus 12 lignes par clé (âges 0 à 10 et l'enfant connu MR0007), 130 clés à flux hétérogène ; Σ `valeur_actuelle` = poste ; `valeur_actuelle` = `flux` × `probabilite` × `actualisation` à 2,3e-13 près.
 
@@ -225,11 +236,11 @@ Motifs existants seuls : ceux de l'adaptateur de B4 et ceux de l'assiette de P1,
 |---|---|---|---|
 | R1 | `rente_conjoint` | 0 (Q-194 (b)) | M9 |
 | R1 | `rente_education` | 0 (aucune situation) | M1 |
-| R2 | `rente_education` | **≈ +244 568,6829** (S1, 3 rentes) | M9, approximation (ouverture rendue effective à A, montant / 1,01 pour neutraliser la revalorisation de janvier ; écart attendu nul sous la règle du § 4.4) |
+| R2 | `rente_education` | **+244 568,6829078157** (S1, 3 rentes ; visée, M1140) *(erratum 1.0.6)* | M9, approximation (ouverture rendue effective à A, montant / 1,01 pour neutraliser la revalorisation de janvier ; écart attendu nul sous la règle du § 4.4) |
 | R2 | `rente_conjoint` | 0 (Q-194 (b)) | M9 |
 | R3 | les deux | 0 (poste calculé à 0, aucune unité) | M1 |
 | dix couples du décès | `deces` | inchangés | aucun plan ne réunit `deces` et une rente (P0.2) |
-| R4 | les deux | couple nouveau | non mesuré |
+| R4 | les deux | couple nouveau (taux d'ouverture 0,6 et 1,2) : `rente_conjoint` 1 682 542,9926622724, `rente_education` 759 836,8309695657 (mesure du rang 4) | provisions totales visées (M1140) ; valeurs de référence produites par la régénération sur la CI *(erratum 1.0.6)* |
 
 Les plans de R1 à R3 changent (poste exigé, liens, frais, paramètres) : régénération certaine, visa du mainteneur sur les valeurs exactes.
 
@@ -239,7 +250,7 @@ Les plans de R1 à R3 changent (poste exigé, liens, frais, paramètres) : rég�
 2. Tests du § 4.6.
 3. Chaque situation restituée à part.
 4. Valeurs en dur de la base R4 calculées par deux chemins (package ; R de base sans `provie`) à 1e-10.
-5. Couverture : chaque jeton `champ:méthode` × garantie est porté par au moins un couple (R2 pour `famille_connue` de l'éducation, R4 pour les autres).
+5. Couverture : chaque jeton `champ:méthode` × garantie est porté par au moins un couple (R2 pour `famille_connue` de l'éducation, R4 pour les autres). *Erratum 1.0.6 :* les deux champs partagent la cellule ; un jeton est couvert par un couple dont une cellule `calcul` calculée le contient et qui a un dossier du poste de cette méthode, de montant non nul (ADR 0011, point 15, annoté le 7 décembre 2026).
 6. Tableau avant / après, visa, références régénérées sur la CI.
 
 ## 5. #299 — enfant posthume ou né après l'arrêté (QB4b-7 (a))
@@ -267,7 +278,7 @@ R3 n'est pas étendue : ses valeurs visées restent intactes.
 
 ### 6.2 Cas de `construite-rentes-02`
 
-Cadre : `institution_prevoyance`, extraction et A le 2025-12-31, début de l'historique le 2016-01-01. CT1 est un collectif obligatoire (effet 2010-01-01) qui porte trois garanties :
+Cadre : `institution_prevoyance`, ~~extraction et A le 2025-12-31~~ extraction le 2026-01-31, A le 2025-12-31 (K10 exige une saisie postérieure à A) *(erratum 1.0.6)*, début de l'historique le 2016-01-01. CT1 est un collectif obligatoire (effet 2010-01-01) qui porte trois garanties :
 - GS1 `deces` ;
 - GS2 `rente_conjoint` viagère 0,20, `marie_pacs`, `non_remariage` FALSE, trimestrielle échue ;
 - GS3 `rente_education` (paliers 0-11 : 0,10 ; 12-17 : 0,15 ; 18 et plus : 0,20 ; `age_limite` 18, `age_limite_etudes` 26, `prolongation_handicap` TRUE).
@@ -276,19 +287,21 @@ Le taux du tarif vaut 0,0125. Dates et salaires sont à arrêter par `coder-appr
 
 | Cas | Situation | Contenu |
 |---|---|---|
-| K1 | S1, ouverture programmée | décès le 2025-12-05, instruit ; conjoint ; dossier et rente ; `ouverture_service` d'effet 2026-01-01 saisi avant A, montant 0,20 × salaire |
+| K1 | S1, ouverture d'effet postérieur à l'arrêté, saisie après A *(erratum 1.0.6)* | décès le 2025-12-05, instruit ; conjoint ; dossier et rente ; `ouverture_service` d'effet 2026-01-01 ~~saisi avant A~~ saisi le 2026-01-03, 10 000 = 0,20 × 50 000, hors de la vue : montant reconstitué, égal à celui de l'événement |
 | K2 | S1, sans événement | décès le 2025-12-08 ; enfant né en 2012, `scolarise` ; montant reconstitué (palier 12-17) |
 | K3 | S2a avec famille | décès en octobre 2025, instruit ; conjoint `partenaire_pacs` ; dossier sans rente ; termes échus de novembre et décembre |
 | K4 | S2a sans famille | dossier `rente_conjoint` sans famille |
 | K5 | S3a, situation récente | assuré `marie` (déclaration de moins de 24 mois), `nombre_enfants_charge` 2, non instruit |
 | K6 | S3a, situation périmée | D03d `H`, structure par défaut |
 | K7 | S3b | capital réglé sans instruction (D13 `H`, p = 1) |
-| K8 | #299 | enfant `a_naitre` d'un sinistre instruit, rente non ouverte |
+| ~~K8~~ | ~~#299~~ | ~~enfant `a_naitre` d'un sinistre instruit, rente non ouverte~~ retiré de `construite-rentes-02` (il arrêterait la rente d'éducation avant le traitement du rang 5) ; porté par `construite-rentes-03` (= `-02` + K8) au rang 5, couple éventuel décidé à ce rang (M1139, option (a)) *(erratum 1.0.6)* |
 | K9 | S2b | conjoint connu, aucun dossier de rente : signalement seul |
 | K10 | frontière P7 | décès du 2025-12-20, saisi en 2026 : hors population |
 | K11 | #100 dans P5 | enfant en service sans naissance, un enfant connu plus âgé (borne) |
 
-Valeurs en dur : **non mesurées** ; elles seront calculées au rang 4 par deux chemins.
+- *Erratum 1.0.6 (#316, A2 retenu) :* les sinistres à dossier de rente (SI1 à SI4, SI11) portent un dossier `deces` sans prestation (DD1 à DD4, DD11) ; DD7 (K7, capital réglé, D13) est inchangé. Sans ces dossiers, la garantie décès souscrite rendait D10c ; avec eux, D10c n'est plus détecté, aucune autre détection n'apparaît et P6 est identique. SI5, SI6 et SI9 restent sans dossier (repli de la recherche de version, S3 et S2b). La base ne change jamais en place : une base modifiée prend le numéro suivant.
+
+Valeurs en dur : ~~**non mesurées** ; elles seront calculées au rang 4 par deux chemins~~ calculées au rang 4 par deux chemins (package ; R de base sans `provie`), concordants à 1e-10 *(erratum 1.0.6)*.
 
 ## 7. Textes
 
@@ -302,6 +315,10 @@ Aucune lecture amont n'est requise : Q-193 (a) est confirmée. `regulatory` inte
 - Aucun handicap chez les enfants fictifs.
 - Aléa de processus d'`ouverture_ponderee` non défini (§ 4.9).
 - Taux d'ouverture déclaré seul, sans diagnostic. Constat empirique de `-08`, 27 décès : 0,444 (conjoint) et 0,407 rente d'éducation par décès (M11), biaisé par l'exclusion des capitaux non réclamés.
+- Colonne facultative `sinistres.date_instruction` absente : tout décès sans dossier de la garantie est classé S3a ou S3b, le signalement S2b ne détecte rien, et l'absence de la colonne n'est pas restituée au bilan (§ 4.2 ; issue proposée) *(erratum 1.0.6)*.
+- Enfant fictif sans sexe : arrêt `famille_non_determinee` sous une loi de l'enfant par sexe (§ 4.5) *(erratum 1.0.6)*.
+- Enfants fictifs tous à la loi de l'âge du plus jeune enfant (§ 4.5) *(erratum 1.0.6)*.
+- Sinistre instruit après A dont le capital est réglé à A : hors population (§ 4.2) *(erratum 1.0.6)*.
 
 ## 9. Écarts à annoter
 
@@ -363,3 +380,4 @@ Toutes les mesures ont été lancées par `Rscript <script>` dans le répertoire
 | `1.0.3` | 06/12/2026 | Erratum du rang 2 (#100), d'après l'avis de l'agent actuary (IA) sur les questions de l'audit léger : naissance imputée d'un enfant quand la survenance est un 29 février (§ 2.1) ; forme de l'échéancier sous le mélange (§ 4.8). Aucune provision changée. |
 | `1.0.4` | 07/12/2026 | Erratum du rang 3 (#116), d'après l'avis de l'agent actuary (IA) : effet sur le bilan des treize couples (ligne D03d `non_implemente` retirée ; aucune provision), cause `population_non_transmise` et argument `lecteurs_famille` (M1136), règle de la plus tardive survenance et refus de l'assuré (§ 3). Aucune provision changée. |
 | `1.0.5` | 07/12/2026 | Erratum du rang 3 (#116), d'après la mesure de l'audit léger : un refus de `sinistres.id_assure` bloque D03d entier (cause de colonne), au lieu de l'exécution partielle écrite en 1.0.4 ; situation sans date refusée en amont (§ 3). Aucune provision changée. |
+| `1.0.6` | 07/12/2026 | Erratum du rang 4 (#316), d'après les avis de l'agent actuary (IA) (actuary-approfondi au rang 4, actuary sur la reprise) et les questions de coder et de l'audit léger : S3 sur `deces` seul (§ 1.1, § 4.2) ; S2a sans famille lu par garantie, limite d'âge appliquée par le calcul, unité de montant nul (§ 4.2) ; instruction inconnue et colonne `date_instruction` absente (§ 4.2, § 8) ; ouverture programmée inatteignable sous le dictionnaire 1.6 (§ 4.3, § 4.4) ; statut (§ 4.4) ; structure par défaut dans le contrôle d'égalité de QB4b-5, taux d'ouverture 0,6 et 1,2 (§ 4.3, M1140) ; enfants fictifs à la loi du plus jeune et sans sexe (§ 4.5, § 8) ; clé composite, segment d'une unité S3, méthode de la cellule (§ 4.8) ; couverture (§ 4.11, ADR 0011 point 15) ; cadre, K1, K8 (M1139) et dossiers `deces` de `construite-rentes-02` (§ 6.2) ; valeurs de R2 et R4 (§ 4.10). Aucune provision changée par l'erratum. |
