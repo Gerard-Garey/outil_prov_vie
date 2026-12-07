@@ -905,7 +905,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       refuser(paste0("plan : ", chemin, " : ", sub("^controler_base\\(\\) : ", "", conditionMessage(e))),
               e$motif, module = "plan", attendu = chemin)
     })
-    seuils_connus <- c(SEUIL_DELAI_D03G, SEUILS_AGE_D02C, SEUIL_MOIS_D07B)
+    seuils_connus <- c(SEUIL_DELAI_D03G, SEUILS_AGE_D02C, SEUIL_MOIS_D07B, SEUIL_MOIS_D03D)
     if (!is.null(x[["seuils"]])) {
       inconnus <- setdiff(names(x[["seuils"]]), seuils_connus)
       if (length(inconnus) > 0L) .refus_invalide(.sous_chemin(.sous_chemin(chemin, "seuils"), inconnus[1L]), "entr\u00e9e inconnue du sch\u00e9ma")
@@ -962,7 +962,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 }
 
 # Seuils canoniques : noms triés à deux niveaux, valeurs en integer ; un seuil à un niveau
-# (d07b_mois, nombre) reste un nombre ; un seuil au-delà des entiers de R
+# (d07b_mois, d03d_mois : nombre) reste un nombre ; un seuil au-delà des entiers de R
 # (.Machine$integer.max) est refusé (as.integer() rendrait NA en silence).
 .seuils_canoniques <- function(seuils, chemin) {
   if (length(seuils) == 0L) return(list())

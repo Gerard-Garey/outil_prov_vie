@@ -18,17 +18,20 @@
 # (visibilité non déterminée ; hypothèse déclarée de D02b, hypothèse ou exclusion déclarée
 # de D03g appliquées), en règle V
 # somme_parts, D01b, D02a, D02c (âge), D03a à D03c, D03e, D03f, D03h, D05, D06, D07 (a) à (c),
-# D08, D10 (b) à (f), D11 (a) à (c), D12, D13, D14, et le contrôle hors dictionnaire
-# dossier_rente_non_ouvert (CONTROLES_HORS_DICTIONNAIRE) ;
+# D03d (population transmise par l'orchestration, `lecteurs_famille`), D08, D10 (b) à (f), D11 (a)
+# à (c), D12, D13, D14, et le contrôle hors dictionnaire dossier_rente_non_ouvert
+# (CONTROLES_HORS_DICTIONNAIRE) ;
 # placement de chaque constat selon les déclarations (exclusions, hypotheses_defaut,
 # declarations_requises), enjeu (COMPOSANTES_ENJEU), nombre_visibles et nombre_dossiers.
 # L'état partiel est porté par l'objet rendu : chaque contrôle prévu par la spécification et
 # reporté (CONTROLES_NON_IMPLEMENTES : report déclaré à la fermeture de #18) figure dans
 # controles_non_executes avec la cause `non_implemente` ; un sous-cas que la base ne permet
-# pas de lire, avec la cause `non_lisible` (CAUSE_NON_LISIBLE). Contrôles reportés : D03d (B4,
-# #116) et D09 aux seuils. D09 aux seuils reste `non_implemente` (M336, #115) :
-# aucun de ses seuils n'est attendu dans declarations_requises ; le seuil de D07 (b),
-# d07b_mois, l'est (SEUIL_MOIS_D07B).
+# pas de lire, avec la cause `non_lisible` (CAUSE_NON_LISIBLE). Contrôle reporté : D09 aux
+# seuils, qui reste `non_implemente` (M336, #115) : aucun de ses seuils n'est attendu dans
+# declarations_requises ; le seuil de D07 (b), d07b_mois, l'est (SEUIL_MOIS_D07B), comme celui de
+# D03d, d03d_mois (SEUIL_MOIS_D03D), sous population non vide. D03d (#116) est écrit ; sans
+# population transmise (appel autonome de controler_base()), il n'est pas exécuté, cause
+# `population_non_transmise` (.CAUSE_POPULATION_NON_TRANSMISE ; M1136).
 
 # --- Constantes ------------------------------------------------------------------
 
@@ -61,6 +64,16 @@ SEUIL_MOIS_D07B <- "d07b_mois"
 # ajouter_mois(as.Date("9999-12-31"), k) rend une date pour k = .MOIS_D07B_MAX, NA (débordement
 # d'entier) pour k = .MOIS_D07B_MAX + 1.
 .MOIS_D07B_MAX <- .Machine$integer.max - (12L * 9999L + 11L)
+# Nombre de mois de D03d, péremption de la situation de famille (spécification de B4b, § 3 ;
+# QB4b-9) : entier positif ou nul, au plus .MOIS_D07B_MAX (même limite de calcul de
+# ajouter_mois()), sans valeur par défaut, commun aux deux référentiels ; requis par le bilan
+# quand la population de D03d n'est pas vide (précédent de d07b_mois). Sans point : lue aussi
+# par `plan`.
+SEUIL_MOIS_D03D <- "d03d_mois"
+# D03d non exécuté faute de population transmise (`lecteurs_famille` NULL : appel autonome de
+# controler_base() ; Q-196 (a), M1136 ; ADR 0010, annotation du 6 décembre 2026) : cause de
+# controles_non_executes, rang 8 de .RANGS_CAUSES, non déclarable.
+.CAUSE_POPULATION_NON_TRANSMISE <- "population_non_transmise"
 .EMPLOIS_D02C <- c(assures_sinistre = "assures", assures_affiliation = "assures", famille = "famille",
                    designations = "designations", ayants_droit_sante = "ayants_droit_sante")
 # Âge non défini (date de référence antérieure à la naissance, spécification, § 5.2) : le
@@ -124,7 +137,7 @@ ENTREES_CONVENTIONS <- c("age", "instant_date", "repartition_annee", "fractionne
 # controles_non_executes avec la cause `non_implemente` (CAUSE_NON_IMPLEMENTE), pour que le
 # bilan dise lui-même qu'il est partiel. Écrits à la fermeture partielle de #34 (spécification
 # `donnees` v1.6, § 8 ; M335) : D07 (a) et (b), D08, D10 (d) à (f), D11 (forme D11a), D12, D14 ;
-# restent D03d (renvoyé à B4, #116) et D09 aux seuils (#115, M336).
+# reste D09 aux seuils (#115, M336) ; D03d est écrit par #116 (.regle_v_d03d()).
 # Colonne NA : contrôle qui porte sur plusieurs colonnes, ou sous-cas qui ne doit pas se
 # confondre avec un contrôle écrit sur la même colonne (D09 aux seuils).
 # Priorité des causes : un contrôle non implémenté porte `non_implemente`, avant toute
@@ -144,12 +157,9 @@ CAUSE_NON_LISIBLE <- "non_lisible"
 # États transitoires du dictionnaire 1.6 (spécification `donnees` v1.9, § 9.8, liste fermée),
 # chacun retiré par le commit qui l'écrit : T2 (D03i) et T3 (D03g sur dossiers, catastrophes et
 # victimes, avec sa garde) sont levés au commit 60b de #60 ; T4 (parente_posterieure) et T5
-# (D02b sur prestations) au commit de #83 ; T9 (D11b et D11c) au commit de #81. Restent les six
-# rangées de e881de8.
-CONTROLES_NON_IMPLEMENTES <- rbind(
-  .ni("D03d", "assures", "situation_familiale"),
-  .ni("D09", c("parametres", "affiliations", "evenements", "prestations", "cotisations"))
-)
+# (D02b sur prestations) au commit de #83 ; T9 (D11b et D11c) au commit de #81. Des six
+# rangées de e881de8, D03d est retirée par #116 ; restent les cinq rangées de D09 aux seuils.
+CONTROLES_NON_IMPLEMENTES <- .ni("D09", c("parametres", "affiliations", "evenements", "prestations", "cotisations"))
 
 # Règle de limite d'âge de D07 (c) (M155) et conventions d'âge admises pour cet emploi
 # (spécification, § 5.3 ; M154 : naissance réelle de l'enfant).
@@ -261,14 +271,20 @@ CONVENTIONS_LIMITE_AGE <- c("revolu", "millesime")
 # d'arrêté `arrete` (Date de longueur 1, obligatoire, sans valeur par défaut, M147), sous
 # les déclarations du sous-schéma `donnees` du plan (`declarations`, NULL : aucune
 # déclaration fournie, M148) et la section `conventions` du plan (`conventions`, NULL :
-# aucune convention fournie, M153). Ne modifie aucune donnée.
+# aucune convention fournie, M153). `lecteurs_famille` (Q-196 (a), M1136 ; ADR 0010, annotation
+# du 6 décembre 2026) : codes des garanties du périmètre dont un poste lit
+# assures.situation_familiale au catalogue, calculés et transmis par l'orchestration
+# (calculer_provisions()) ; population de D03d (.population_d03d()) ; NULL (appel autonome) : non
+# transmis, D03d non exécuté (cause population_non_transmise) ; vecteur vide : transmis, D03d
+# exécuté sur une population vide. Ne modifie aucune donnée.
 # Refus d'appel (M143 ; ADR 0010, cinquième série, (a) 1) : `arrete` absent
 # (plan_incomplet) ou mal formé (plan_invalide) ; `donnees` qui n'est pas une liste nommée
 # de data.frame, table inconnue (liste_invalide) ; table obligatoire absente
 # (table_base_absente) ; toute anomalie de la table extraction (extraction_invalide, ou
 # colonne_absente, colonne_inconnue, type_incompatible portant table = "extraction") ;
 # arrêté postérieur à la date d'extraction (arrete_posterieur_extraction) ; déclaration ou
-# convention mal formée, convention hors de sa liste fermée (plan_invalide).
+# convention mal formée, convention hors de sa liste fermée, `lecteurs_famille` mal formé
+# (plan_invalide, .controler_lecteurs_famille()).
 # Toute autre anomalie est enregistrée au bilan, rendu en liste nommée, dans cet ordre :
 #   controles : toute détection, une ligne par (code, table, colonne) ;
 #   controles_non_executes : contrôle empêché par un refus (cause = son motif), par une
@@ -299,19 +315,20 @@ CONVENTIONS_LIMITE_AGE <- c("revolu", "millesime")
 # puis famille ou référentiel dans l'ordre de leur liste) ; `identifiants` porte les dix premières valeurs de la clé primaire,
 # triées (sort radix), jointes par « ; » (colonnes d'une clé composite jointes par « | »).
 # Le bilan est celui de la vue à l'arrêté (vue_a_date()$bilan, spécification de B2, § 4.2).
-controler_base <- function(donnees, arrete, declarations = NULL, conventions = NULL) {
+controler_base <- function(donnees, arrete, declarations = NULL, conventions = NULL, lecteurs_famille = NULL) {
   if (missing(arrete)) {
     refuser("controler_base() : date d'arr\u00eat\u00e9 absente (`arrete`, obligatoire, sans valeur par d\u00e9faut)",
             "plan_incomplet", module = "donnees")
   }
-  vue_a_date(donnees, arrete, declarations, conventions)$bilan
+  vue_a_date(donnees, arrete, declarations, conventions, lecteurs_famille)$bilan
 }
 
 # Vue à l'arrêté (spécification de B2, docs/specifications/b2-capital-deces-v1.md, § 4.2 ;
 # ADR 0010, point 14, annoté) : construite une seule fois par `donnees`, lue par les familles
 # de calcul (etats_a_date(), valeurs_vue()), jamais la base brute. Mêmes arguments et mêmes
 # refus d'appel que controler_base(), sans valeur par défaut (`declarations` et `conventions` :
-# NULL pour aucune déclaration, aucune convention). Rend une liste de classe `vue_provie` :
+# NULL pour aucune déclaration, aucune convention), sauf `lecteurs_famille`, NULL (non transmis)
+# comme dans controler_base() : l'orchestration le transmet toujours. Rend une liste de classe `vue_provie` :
 #   bilan : la liste que rend controler_base() (controler_base() en est la lecture) ;
 #   retenu : par table, lignes retenues dans la vue (logique ; .construire_vue()) ;
 #   parties : par table à partie de ligne, logique de Kleene (.visibilite_a(), mode "vue") :
@@ -326,7 +343,7 @@ controler_base <- function(donnees, arrete, declarations = NULL, conventions = N
 #   ctx : environnement interne, lu par valeurs_vue() et etats_a_date() seulement.
 # Sans point : appelée hors du module par les familles de calcul et l'orchestration (B2),
 # non exportée.
-vue_a_date <- function(donnees, arrete, declarations, conventions) {
+vue_a_date <- function(donnees, arrete, declarations, conventions, lecteurs_famille = NULL) {
   if (missing(arrete)) {
     refuser("vue_a_date() : date d'arr\u00eat\u00e9 absente (`arrete`, obligatoire, sans valeur par d\u00e9faut)",
             "plan_incomplet", module = "donnees")
@@ -345,10 +362,12 @@ vue_a_date <- function(donnees, arrete, declarations, conventions) {
   }
   conventions <- .lire_conventions(conventions)
   declarations <- lire_declarations(declarations, dico)
+  .controler_lecteurs_famille(lecteurs_famille)
 
   ctx <- .contexte(donnees, dico, extraction, arrete)
   ctx$declarations <- declarations
   ctx$conventions <- conventions
+  ctx$lecteurs_famille <- lecteurs_famille
   .regle_forme(ctx)
   .regle_domaine(ctx)
   .regle_cles(ctx)
@@ -1047,6 +1066,21 @@ eclater_champ <- function(x) if (identical(x, "") || is.na(x)) character(0) else
   refuser(paste0("controler_base() : ", message), "plan_invalide", module = "donnees")
 }
 
+# Argument `lecteurs_famille` de controler_base() et de vue_a_date() (Q-196 (a), M1136) : NULL
+# (non transmis), ou vecteur character sans attribut, sans NA ni doublon, de codes de garanties
+# de rente dont le poste rentes_a_constituer peut lire assures.situation_familiale
+# (.GARANTIES_DOSSIER_RENTE ; spécification de B4b, § 4.1), vide admis ; sinon plan_invalide.
+# `donnees` ne lit pas le catalogue (aucune arête vers `garanties`) : l'appartenance au catalogue
+# est celle que calcule l'orchestration (.lecteurs_famille() de `calculer_provisions`).
+.controler_lecteurs_famille <- function(x) {
+  if (is.null(x)) return(invisible(NULL))
+  if (!(is.character(x) && is.null(attributes(x)) && !anyNA(x) && !anyDuplicated(x) && all(x %in% .GARANTIES_DOSSIER_RENTE))) {
+    .refus_plan(paste0("lecteurs_famille : NULL (non transmis) ou vecteur de codes de garanties distincts parmi ",
+                       paste(.GARANTIES_DOSSIER_RENTE, collapse = ", "), " (vide admis)"))
+  }
+  invisible(NULL)
+}
+
 # Section `conventions` du plan (M153) : NULL (aucune convention fournie) ou liste nommée
 # d'entrées connues (ENTREES_CONVENTIONS) ; seules `age` et `limite_age` sont lues ici,
 # chacune contrôlée contre sa liste fermée (plan_invalide). Rend la liste (vide si NULL).
@@ -1096,7 +1130,8 @@ eclater_champ <- function(x) if (identical(x, "") || is.na(x)) character(0) else
 # unique (.MOTIFS_TRAITEMENT_UNIQUE) ne se déclare pas dans les deux rubriques (D8).
 # `seuils` : liste nommée ; d03g_delai_jours (liste nommée par table de D03g, jours entiers
 # positifs ou nuls), d02c_age_min et d02c_age_max (listes nommées par emploi de D02c) et
-# d07b_mois (nombre, entier de 1 à .MOIS_D07B_MAX) sont lus ; `evaluations_gestion` : liste réduite à `diagnostics`
+# d07b_mois (nombre, entier de 1 à .MOIS_D07B_MAX) et d03d_mois (nombre, entier de 0 à
+# .MOIS_D07B_MAX) sont lus ; `evaluations_gestion` : liste réduite à `diagnostics`
 # (logical), lue par les diagnostics (B2), jamais par le bilan. Sans point : appelée aussi par
 # valider_plan() (`plan`), non exportée.
 lire_declarations <- function(declarations, dico) {
@@ -1141,6 +1176,12 @@ lire_declarations <- function(declarations, dico) {
   if (!is.null(mois) && !(is.numeric(mois) && is.null(dim(mois)) && length(mois) == 1L && is.finite(mois) && mois >= 1 &&
                           mois == round(mois) && mois <= .MOIS_D07B_MAX)) {
     .refus_plan(paste0("declarations$seuils$", SEUIL_MOIS_D07B, " : nombre de mois de D07 (b), entier au moins \u00e9gal \u00e0 1",
+                       " et au plus ", format(.MOIS_D07B_MAX, scientific = FALSE), " (limite de calcul de ajouter_mois())"))
+  }
+  mois <- declarations$seuils[[SEUIL_MOIS_D03D]]
+  if (!is.null(mois) && !(is.numeric(mois) && is.null(dim(mois)) && length(mois) == 1L && is.finite(mois) && mois >= 0 &&
+                          mois == round(mois) && mois <= .MOIS_D07B_MAX)) {
+    .refus_plan(paste0("declarations$seuils$", SEUIL_MOIS_D03D, " : nombre de mois de D03d, entier positif ou nul",
                        " et au plus ", format(.MOIS_D07B_MAX, scientific = FALSE), " (limite de calcul de ajouter_mois())"))
   }
   amin <- declarations$seuils[[SEUILS_AGE_D02C[1L]]]
@@ -4970,6 +5011,7 @@ parties_ligne <- function() lapply(.PARTIES_LIGNE, function(p) list(table = p$ta
   .regle_v_suites(ctx)
   .regle_v_double_effet(ctx)
   .regle_v_dossier_rente(ctx)
+  .regle_v_d03d(ctx)
   invisible(NULL)
 }
 
@@ -11165,6 +11207,110 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   })
 }
 
+# D03d, situation de famille absente ou périmée (dictionnaire, § 9 ; spécification de B4b, § 3 ;
+# #116), sur la vue, constat sur assures, colonne situation_familiale, traitement H (structure
+# familiale par défaut, forme `regle`), détection exacte. Population : l'assuré décédé de chaque
+# sinistre de .population_d03d(). Défaut d'un assuré de la population : situation_familiale
+# manquante, ou ajouter_mois(date_situation_familiale, d03d_mois) < date_survenance d'un sinistre
+# de la population de l'assuré (comparaison stricte, comme D07 (b) ; une situation datée de
+# d03d_mois mois exactement avant la survenance n'est pas périmée). Sans `lecteurs_famille`
+# (NULL, appel autonome) : non exécuté, cause population_non_transmise (M1136). Population vide :
+# exécuté à vide (aucune ligne, aucun seuil requis). Population non vide sans seuils$d03d_mois :
+# non exécuté (cause declaration_absente, avec les causes de forme ou de portée table de la
+# règle bloquée) et déclaration requise (rubrique seuils, clé d03d_mois), précédent de D07 (b).
+# Règle V en mode Kleene : situation, date de la situation et survenance à trois valeurs.
+.regle_v_d03d <- function(ctx) {
+  if (is.null(ctx$lecteurs_famille)) {
+    .ajouter_non_execute(ctx, "D03d", "assures", "situation_familiale", .CAUSE_POPULATION_NON_TRANSMISE)
+    return(invisible(NULL))
+  }
+  population <- .population_d03d(ctx)
+  n <- NROW(ctx$base$sinistres)
+  if (!is.logical(population) || length(population) != n || anyNA(population) ||
+      any(population & !ctx$retenu$sinistres)) {
+    stop("erreur interne de provie : population de D03d hors de son contrat (logique sans NA, sinistres retenus)",
+         call. = FALSE)
+  }
+  if (!any(population)) return(invisible(NULL))
+  lit <- c("assures.date_situation_familiale", "sinistres.id_sinistre", "sinistres.id_assure", "sinistres.date_survenance")
+  mois <- ctx$declarations$seuils[[SEUIL_MOIS_D03D]]
+  if (is.null(mois)) {
+    .ajouter_non_execute(ctx, "D03d", "assures", "situation_familiale", "declaration_absente")
+    .regle_vue(ctx, "D03d", "assures", "situation_familiale", lit, "H", "exacte", NULL, vue = ctx$lit_vue$sinistres,
+               mode = "kleene")
+    .requerir(ctx, "seuils", "D03d", SEUIL_MOIS_D03D)
+    return(invisible(NULL))
+  }
+  .regle_vue(ctx, "D03d", "assures", "situation_familiale", lit, "H", "exacte", function() .verdict_d03d(ctx, population, mois),
+             vue = ctx$lit_vue$sinistres, mode = "kleene")
+  invisible(NULL)
+}
+
+# Population de D03d (spécification de B4b, § 3 et § 4.2 ; ADR 0010, annotation du 6 décembre
+# 2026, Q-196 (a)) : sinistres que lit le champ famille_inconnue du poste rentes_a_constituer
+# (S2a sans famille, S3a, S3b sous H) pour une garantie de ctx$lecteurs_famille. Contrat : vecteur
+# logique sans NA, une valeur par ligne de sinistres, vrai sur des sinistres retenus seulement
+# (contrôlé par .regle_v_d03d()). Point d'accroche du rang 4 (#316) : tant que le poste n'est pas
+# écrit, aucun sinistre n'est lu par son champ famille_inconnue, et la population est vide pour
+# tout `lecteurs_famille` ; le catalogue n'a aucune lecture de assures.situation_familiale, et
+# l'orchestration transmet un vecteur vide. #316 remplace ce corps par la réunion, sur
+# ctx$lecteurs_famille, des prédicats de situation qu'il écrit (une seule implémentation, lue par
+# le poste et par D03d).
+.population_d03d <- function(ctx) rep(FALSE, NROW(ctx$base$sinistres))
+
+# Verdict à trois valeurs de D03d sur les lignes de assures (.regle_v_d03d()) : `population`,
+# sinistres de la population ; `mois`, seuils$d03d_mois. Entrées : appartenance de l'assuré à la
+# population (connue, clé sinistres.id_assure) ; situation_familiale manquante (.manquant3()) ;
+# date_situation_familiale (.date3()) ; plus tardive survenance des sinistres de la population de
+# l'assuré (le défaut est monotone en la survenance : il existe un sinistre où la situation est
+# périmée si et seulement si elle l'est à la plus tardive), inconnue si une survenance d'un de ces
+# sinistres est refusée pour sa valeur, de domaine propre [plus tardive connue ; borne haute de la
+# plage], lignes de sinistres inconnues en `index`. Un refus de valeur de sinistres.id_assure
+# (manquant_obligatoire, chaine_vide, D04b) est une cause de colonne lue : .regle() bloque la règle
+# avant le verdict (cause le motif du refus), qui ne lit donc jamais un assuré refusé ; le lire ici
+# est une erreur interne.
+.verdict_d03d <- function(ctx, population, mois) {
+  ida <- .valeurs(ctx, "assures", "id_assure")
+  na <- length(ida)
+  k <- which(population)
+  if (any(.inconnu(ctx, "sinistres", "id_assure")[k])) {
+    stop("erreur interne de provie : D03d : assur\u00e9 d'un sinistre de la population refus\u00e9 pour sa valeur, ",
+         "lu par le verdict (la r\u00e8gle aurait d\u00fb \u00eatre bloqu\u00e9e)", call. = FALSE)
+  }
+  ia <- apparier_cles(.valeurs(ctx, "sinistres", "id_assure")[k], .cle_manquante(ida))
+  k <- k[!is.na(ia)]
+  ia <- ia[!is.na(ia)]
+  surv <- as.numeric(.valeurs(ctx, "sinistres", "date_survenance"))
+  surv_u <- .inconnu(ctx, "sinistres", "date_survenance")
+  plage <- .plage_date3(ctx, "sinistres", "date_survenance")
+  membre <- rep(FALSE, na)
+  membre[ia] <- TRUE
+  plus_tardive <- rep(NA_real_, na)
+  inconnu <- rep(FALSE, na)
+  index <- vector("list", na)
+  domaines <- vector("list", na)
+  for (j in unique(ia)) {
+    s <- k[ia == j]
+    connues <- s[!surv_u[s] & !is.na(surv[s])]
+    if (length(connues) > 0L) plus_tardive[j] <- max(surv[connues])
+    u <- s[surv_u[s]]
+    if (length(u) > 0L) {
+      inconnu[j] <- TRUE
+      index[[j]] <- u
+      domaines[[j]] <- unique(c(if (is.na(plus_tardive[j])) plage[1L] else max(plus_tardive[j], plage[1L]), plage[2L]))
+    }
+  }
+  survenance <- list(tc = "sinistres.date_survenance", valeurs = plus_tardive, inconnu = inconnu,
+                     index = if (any(inconnu)) index, domaine = plage, domaines = if (any(inconnu)) domaines)
+  r <- .verdict3(list(membre = .connue3("sinistres.id_assure", membre),
+                      manquante = .manquant3(ctx, "assures.situation_familiale"),
+                      date = .date3(ctx, "assures.date_situation_familiale"), survenance = survenance), function(x) {
+    perimee <- !is.na(x$date) & !is.na(x$survenance) & as.numeric(ajouter_mois(x$date, mois)) < x$survenance
+    x$membre & (x$manquante | perimee)
+  })
+  r
+}
+
 # Règle V d'un dossier non ouvert (D14 pour `garanties` = double_effet ; dossier_rente_non_ouvert
 # pour les garanties de rente) : `code`, code du constat ; `executer(lit, f, vue)`, appel de
 # .regle_vue() du contrôle (site littéral, registre des règles V). Verdict : disjonction par
@@ -13491,7 +13637,8 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
 
 # Rangs de la priorité des causes de controles_non_executes (spécification, § 3.1 ; M185,
 # M194, M195) : rang 3 pour toute cause directe (.RANG_CAUSE_DIRECTE, motif du refus d'une
-# colonne lue). À tenir à jour : toute nouvelle cause qui n'est pas un motif de refus (code de
+# colonne lue) ; population_non_transmise au rang 8, ajouté sans renuméroter (M1136) : toute
+# autre cause de la même clé l'emporte. À tenir à jour : toute nouvelle cause qui n'est pas un motif de refus (code de
 # controles.csv ou de defauts.csv, sous-cas lettrés compris depuis le dictionnaire 1.6)
 # reçoit un rang ici, sinon .dedoublonner_non_executes() s'arrête (test d'exhaustivité,
 # tests/unitaires/donnees.R). visibilite_non_determinee n'a pas de rang : elle n'est jamais
@@ -13504,7 +13651,8 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
 .RANGS_CAUSES <- c(stats::setNames(1:2, c(CAUSE_NON_IMPLEMENTE, CAUSE_NON_LISIBLE)),
                    stats::setNames(4:7, c(.CAUSE_AGE_NON_DEFINI, .CAUSE_PARAMETRE_NON_DEFINI,
                                           "declaration_absente", "refus_induit")),
-                   stats::setNames(.RANG_INDUIT, "vue_empechee"))
+                   stats::setNames(.RANG_INDUIT, "vue_empechee"),
+                   stats::setNames(8L, .CAUSE_POPULATION_NON_TRANSMISE))
 
 # Ordre déclaré des causes à rang égal (spécification `donnees` v1.6, § 3.1, départage à rang
 # égal, #59 ; M335) : codes du dictionnaire, lignes de controles.csv puis lignes de

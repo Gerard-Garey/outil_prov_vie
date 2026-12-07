@@ -379,6 +379,14 @@ verifier_egal("sous-schéma donnees canonique : lignes triées, noms 1, 2 ; seui
                                      `2` = list(motif = "D04b", famille = "triangle", action = "exclure")),
                    seuils = list(d02c_age_min = list(assures_sinistre = 16L, famille = 0L),
                                  d03g_delai_jours = list(contrats = 30L, sinistres = 5L))))
+# D03d (#116) : seuil d03d_mois admis au sous-schéma donnees (SEUIL_MOIS_D03D), nombre canonisé en
+# integer, 0 admis ; négatif refusé par lire_declarations(), chemin du seuil
+verifier_egal("#116 : donnees$seuils$d03d_mois admis, canonisé en integer (24 et 0)",
+              list(canoniser_plan(avec(plan_min(), "donnees", list(seuils = list(d03d_mois = 24))))$donnees,
+                   canoniser_plan(avec(plan_min(), "donnees", list(seuils = list(d03d_mois = 0))))$donnees$seuils$d03d_mois),
+              list(list(seuils = list(d03d_mois = 24L)), 0L))
+verifier_refus("#116 : donnees$seuils$d03d_mois négatif refusé (plan_invalide)",
+               valider_plan(avec(plan_min(), "donnees", list(seuils = list(d03d_mois = -1)))), "plan_invalide")
 verifier_egal("restitution$echeanciers : ensemble trié (radix), mêmes octets quel que soit l'ordre",
               ecrire_plan(avec(plan_min(), c("restitution", "echeanciers"), c("DO2", "DO10", "DO1"))),
               ecrire_plan(avec(plan_min(), c("restitution", "echeanciers"), c("DO1", "DO10", "DO2"))))

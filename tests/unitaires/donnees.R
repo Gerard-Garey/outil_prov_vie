@@ -149,6 +149,17 @@ partition <- function(r) {
   !any(vapply(dans, anyDuplicated, 0L) > 0L) && all(places %in% c0) &&
     all(reste == 0L | (reste == 1L & code %in% motifs_attente))
 }
+# Copie de l'espace de noms dont les fonctions ont la copie pour environnement : un auxiliaire
+# remplacé dans la copie est lu par toutes ses fonctions (mutants, points d'accroche).
+copie_ns <- function() {
+  env <- new.env(parent = ns)
+  for (nom in fonctions_de(ns)) {
+    g <- get(nom, envir = ns)
+    environment(g) <- env
+    assign(nom, g, envir = env)
+  }
+  env
+}
 ni_present <- function(b) {
   ni <- ns$CONTROLES_NON_IMPLEMENTES
   ni[ni$table %in% names(b), , drop = FALSE]
@@ -178,12 +189,15 @@ verifier_egal("colonnes de enjeu (table longue, M152)", names(r0$enjeu),
               c("table", "colonne", "motif", "famille", "action", "garantie", "poste", "composante", "unite",
                 "montant", "nombre_dossiers", "nombre_valeurs", "cause"))
 # sans conventions ni seuils : D02c (âge, quatre tables), D07c (rentes, dossiers) et D07b (rentes,
-# RE1 en service) non exécutés, cause declaration_absente (une clé par sous-cas de D07, M660)
-verifier("base de référence : aucun constat ; seuls les contrôles non implémentés et D02c (âge), D07b et D07c sans déclaration sont non exécutés (D03h non lisible retiré par P6, dictionnaire 1.6) ; aucune table absente",
+# RE1 en service) non exécutés, cause declaration_absente (une clé par sous-cas de D07, M660) ;
+# appel autonome (sans lecteurs_famille) : D03d non exécuté, cause population_non_transmise (#116,
+# M1136)
+verifier("base de référence : aucun constat ; seuls les contrôles non implémentés, D02c (âge), D07b et D07c sans déclaration et D03d sans population transmise sont non exécutés (D03h non lisible retiré par P6, dictionnaire 1.6) ; aucune table absente",
          nrow(r0$controles) == 0L && nrow(r0$refus_tables) == 0L && length(r0$tables_absentes) == 0L &&
-           all(r0$controles_non_executes$cause %in% c("non_implemente", "declaration_absente")) &&
+           all(r0$controles_non_executes$cause %in% c("non_implemente", "declaration_absente", "population_non_transmise")) &&
            sum(r0$controles_non_executes$cause == "declaration_absente") == 7L &&
-           nrow(r0$controles_non_executes) == nrow(ni_present(base_ref)) + 7L)
+           identical(r0$controles_non_executes$code[r0$controles_non_executes$cause == "population_non_transmise"], "D03d") &&
+           nrow(r0$controles_non_executes) == nrow(ni_present(base_ref)) + 8L)
 verifier_egal("état partiel porté par l'objet : chaque contrôle non implémenté est une ligne non exécutée",
               ns$.trier(r0$controles_non_executes[r0$controles_non_executes$cause == "non_implemente",
                                                   c("code", "table", "colonne")], d),
@@ -226,6 +240,25 @@ regles_tracees <- function(b, arrete, ...) {
 }
 tr <- regles_tracees(base_ref, A, declarations = list(seuils = list(d07b_mois = 6)),
                      conventions = list(limite_age = list(regle = "depassement", age = "revolu")))
+# D03d (#116) : population vide tant que le poste rentes_a_constituer n'est pas écrit (#316) ; la
+# règle est relevée dans une copie de l'espace de noms dont la population est SI1 (point
+# d'accroche .population_d03d()), seuil déclaré
+regles_tracees_d03d <- function(b, arrete, ...) {
+  env <- copie_ns()
+  env$.population_d03d <- function(ctx) seq_len(NROW(ctx$base$sinistres)) == 1L
+  journal <- new.env()
+  journal$l <- list()
+  regle0 <- env$.regle
+  env$.regle <- function(ctx, code, table, colonne, lit, ...) {
+    journal$l[[length(journal$l) + 1L]] <- data.frame(code = code, table = table, colonne = colonne,
+                                                      lue = unique(c(table, sub("\\..*$", "", lit))), stringsAsFactors = FALSE)
+    regle0(ctx, code, table, colonne, lit, ...)
+  }
+  env$controler_base(b, arrete, ..., lecteurs_famille = character(0))
+  x <- unique(do.call(rbind, journal$l))
+  x[x$code == "D03d", , drop = FALSE]
+}
+tr <- rbind(tr, regles_tracees_d03d(base_ref, A, declarations = list(seuils = list(d03d_mois = 24))))
 defaut_de <- function(code) ifelse(code %in% d$defauts$code | !grepl("^D[0-9]{2}[a-z]$", code), code, sub("[a-z]$", "", code))
 tr$defaut <- defaut_de(tr$code)
 ni <- ns$CONTROLES_NON_IMPLEMENTES
@@ -291,16 +324,15 @@ verifier("CONTROLES_NON_IMPLEMENTES : codes connus, tables et colonnes du dictio
 verifier("D02c (âge) : écrit, plus déclaré ; D02b, D03g, D03i, D04a, D04b, somme_parts, parente_posterieure : écrits, plus déclarés (T4 et T5 levés, § 9.8)",
          !any(c("D02c", "D02b", "D03g", "D03i", "D04a", "D04b", "somme_parts", "parente_posterieure") %in% ni$code))
 # Report déclaré à la fermeture de #18 (décision du mainteneur ; #34, #18) :
-# CONTROLES_NON_IMPLEMENTES ne contient que les contrôles reportés, liste figée de six rangées :
-# D03d (renvoyé à B4, #116) et D09 aux seuils (#115, M336) ; D07 (a) et (b), D08, D10 (d) à (f),
+# CONTROLES_NON_IMPLEMENTES ne contient que les contrôles reportés, liste figée de cinq rangées :
+# D09 aux seuils (#115, M336), D03d étant écrit par #116 ; D07 (a) et (b), D08, D10 (d) à (f),
 # D11, D12 et D14 sont écrits (spécification `donnees` v1.6, § 8.0). Dictionnaire 1.6 : les
 # rangées des états transitoires de la spécification `donnees` v1.9, § 9.8, sont toutes
 # retirées : T2 (D03i) et T3 (D03g) au commit 60b de #60, T4 (parente_posterieure) et T5 (D02b
 # sur prestations) au commit de #83, T9 (D11b, D11c) au commit de #81 (C81-6) ; la liste égale
-# celle de e881de8.
-verifier_egal("CONTROLES_NON_IMPLEMENTES : contrôles reportés (#18, #115, #116), six rangées (T9 levé à #81, § 9.8)",
-              cle3(ni), c("D03d assures situation_familiale",
-                          "D09 parametres NA", "D09 affiliations NA", "D09 evenements NA", "D09 prestations NA",
+# celle de e881de8, moins D03d (#116).
+verifier_egal("CONTROLES_NON_IMPLEMENTES : contrôles reportés (#18, #115), cinq rangées (T9 levé à #81, § 9.8 ; D03d écrit, #116)",
+              cle3(ni), c("D09 parametres NA", "D09 affiliations NA", "D09 evenements NA", "D09 prestations NA",
                           "D09 cotisations NA"))
 # États transitoires du dictionnaire 1.6 (spécification `donnees` v1.9, § 9.8, liste fermée T1 à
 # T12 ; M687, M689) : rangées de CONTROLES_NON_IMPLEMENTES (T9, levé à #81) et échecs attendus
@@ -1220,9 +1252,9 @@ verifier("aucun code de portée ligne (signalement) dans refus_tables ; portée 
            all(r$refus_tables$portee %in% c("ligne", "colonne", "table")) &&
            all(r$refus_tables$portee[r$refus_tables$motif %in% c("chaine_vide", "D09", "hors_domaine") &
                                        r$refus_tables$portee != "table"] == "ligne"))
-verifier("controles_non_executes : causes parmi les codes de refus et declaration_absente",
+verifier("controles_non_executes : causes parmi les codes de refus, declaration_absente et population_non_transmise (D03d, #116)",
          all(r$controles_non_executes$cause %in% c(d$controles$code, d$defauts$code, "declaration_absente",
-                                                   "non_implemente", "non_lisible")))
+                                                   "non_implemente", "non_lisible", "population_non_transmise")))
 verifier("controler_base() ne rend aucun poste arrêté (B2) ; nombre_visibles au plus nombre (à l'extraction, égal)",
          all(is.na(r$refus_tables$postes_arretes)) &&
            identical(r$refus_tables$nombre_visibles[!is.na(r$refus_tables$nombre_visibles)],
@@ -3223,16 +3255,8 @@ verifier("#42, garde de la règle B à trois valeurs : verdict inconnu sans refu
 # écartée si et seulement si le verdict varie, sinon elle a le verdict commun. Les règles de
 # portée colonne de la colonne substituée sont exclues (auto-lecture). Règle B seule, sur une
 # copie de l'espace de noms dont .regle() consigne les verdicts et dont .refus_valeur_de() rend,
-# pour les essais, l'état de la base hors la cellule substituée, lue comme connue.
-copie_ns <- function() {
-  env <- new.env(parent = ns)
-  for (nom in fonctions_de(ns)) {
-    g <- get(nom, envir = ns)
-    environment(g) <- env
-    assign(nom, g, envir = env)
-  }
-  env
-}
+# pour les essais, l'état de la base hors la cellule substituée, lue comme connue (copie_ns(),
+# définie en tête du fichier).
 verdicts_b <- function(b, etat = NULL, cellule = NULL) {
   env <- copie_ns()
   journal <- new.env()
@@ -5499,14 +5523,14 @@ verifier_egal("#81 : CAUSE_NON_LISIBLE sans producteur : deux lignes de code de 
                 ".RANGS_CAUSES <- c(stats::setNames(1:2, c(CAUSE_NON_IMPLEMENTE, CAUSE_NON_LISIBLE)),"))
 rangee <- causes_vues %in% names(ns$.RANGS_CAUSES)
 motif_refus <- !rangee & causes_vues %in% c(d$controles$code, d$defauts$code)
-verifier_egal("M185, #36, C-VE5 : causes de controles_non_executes toutes rangées ou motifs de refus (appels du fichier, cinq causes non directes émises couvertes, vue_empechee comprise ; non_lisible sans producteur depuis #81, jamais émise) ; rangs 1 à 7 de M195, vue_empechee au rang 7 (M684)",
+verifier_egal("M185, #36, C-VE5 : causes de controles_non_executes toutes rangées ou motifs de refus (appels du fichier, six causes non directes émises couvertes, vue_empechee et population_non_transmise comprises ; non_lisible sans producteur depuis #81, jamais émise) ; rangs 1 à 7 de M195, vue_empechee au rang 7 (M684), population_non_transmise au rang 8 (M1136)",
               list(causes_vues[!rangee & !motif_refus],
                    setdiff(c("non_implemente", "declaration_absente", "age_non_defini", "parametre_non_defini",
-                             "vue_empechee"), causes_vues), intersect("non_lisible", causes_vues),
+                             "vue_empechee", "population_non_transmise"), causes_vues), intersect("non_lisible", causes_vues),
                    ns$.RANGS_CAUSES, ns$.RANG_CAUSE_DIRECTE),
               list(character(0), character(0), character(0),
                    c(non_implemente = 1L, non_lisible = 2L, age_non_defini = 4L, parametre_non_defini = 5L,
-                     declaration_absente = 6L, refus_induit = 7L, vue_empechee = 7L), 3L))
+                     declaration_absente = 6L, refus_induit = 7L, vue_empechee = 7L, population_non_transmise = 8L), 3L))
 # M684 (S-1 (a)) : rang 7 à deux valeurs, départagées par .ordre_codes() (refus_induit d'abord) ;
 # toute cause d'un autre rang l'emporte (déclaration absente au rang 6)
 verifier_egal("M684 : départage du rang 7 : refus_induit avant vue_empechee, dans les deux ordres ; declaration_absente (rang 6) avant les deux ; cause directe (rang 3) avant tout",
@@ -8111,6 +8135,7 @@ registre_v105 <- c(
   "D03b assures sexe kleene G1 assures.sexe |",
   "D03b famille sexe kleene G1 famille.sexe | sinistres.date_saisie",
   "D03c affiliations salaire_reference kleene G1 affiliations.salaire_reference | affiliations.date_saisie contrats.date_effet",
+  "D03d assures situation_familiale kleene G2 assures.date_situation_familiale assures.situation_familiale sinistres.date_survenance | sinistres.date_saisie",
   "D03e evenements categorie_invalidite kleene G1 evenements.categorie_invalidite evenements.type_evenement | dossiers.date_ouverture evenements.date_saisie rentes.date_saisie sinistres.date_saisie",
   "D03f cotisations NA kleene G1 cotisations.debut_periode cotisations.fin_periode | contrats.date_effet cotisations.date_mouvement garanties_souscrites.date_effet",
   "D03f prestations NA kleene G1 prestations.debut_periode prestations.fin_periode prestations.type_prestation | dossiers.date_ouverture prestations.date_reglement prestations.date_saisie rentes.date_saisie sinistres.date_saisie",
@@ -8186,8 +8211,32 @@ appels_v105 <- function(b, arrete, ...) {
   invisible(provie::controler_base(b, arrete, ...))
   .GlobalEnv$.appels_v105
 }
+# D03d (#116) : population vide tant que le poste rentes_a_constituer n'est pas écrit (#316) ;
+# appels relevés dans une copie de l'espace de noms dont la population est SI1, avec et sans le
+# seuil d03d_mois (sites avec et sans `f`)
+appels_v105_d03d <- function(b, arrete, declarations) {
+  env <- copie_ns()
+  env$.population_d03d <- function(ctx) seq_len(NROW(ctx$base$sinistres)) == 1L
+  journal <- new.env()
+  journal$l <- list()
+  regle_vue0 <- env$.regle_vue
+  env$.regle_vue <- function(ctx, code, table, colonne, lit, traitement, detection, f, colonne_ne = colonne,
+                             vue = character(0), mode = "bloquee") {
+    if (code == "D03d") {
+      journal$l[[length(journal$l) + 1L]] <- list(code = code, table = table, colonne = colonne, mode = mode,
+                                                  valeur = unique(c(if (!is.na(colonne)) paste(table, colonne, sep = "."), lit)),
+                                                  vue = unique(c(vue, ctx$lit_vue[[table]])))
+    }
+    regle_vue0(ctx, code, table, colonne, lit, traitement, detection, f, colonne_ne, vue, mode)
+  }
+  env$controler_base(b, arrete, declarations, lecteurs_famille = character(0))
+  journal$l
+}
 executes_v105 <- c(appels_v105(base_ref, A0), appels_v105(base_ref, A), appels_v105(base_ref, A0, decl_v105, conv_v105),
-                   appels_v105(base_ref, A, decl_v105, conv_v105))
+                   appels_v105(base_ref, A, decl_v105, conv_v105),
+                   appels_v105_d03d(base_ref, A0, NULL), appels_v105_d03d(base_ref, A, NULL),
+                   appels_v105_d03d(base_ref, A0, list(seuils = list(d03d_mois = 24))),
+                   appels_v105_d03d(base_ref, A, list(seuils = list(d03d_mois = 24))))
 # écarts entre les appels exécutés et un registre : clés non classées, clés du registre non
 # atteintes, colonnes différentes, mode différent (ou plusieurs modes pour une clé)
 ecarts_v105 <- function(appels, reg) {
@@ -8210,20 +8259,21 @@ ecarts_v105 <- function(appels, reg) {
 }
 aucun_v105 <- list(non_classees = character(0), non_atteintes = character(0), colonnes = character(0), modes = character(0))
 # #315 : D14 et dossier_rente_non_ouvert partagent .regle_v_dossier_non_ouvert(), un site littéral
-# chacun (D14 avait trois sites) : 46 sites, 28 codes, 38 clés littérales
-verifier_egal("#105, lot V, registre des règles V (i) : 46 sites de .regle_vue() (G1 : site de D02c dédoublé ; #315 : un site pour D14, un pour dossier_rente_non_ouvert) dans R/donnees.R, code littéral, mode absent ou littéral (bloquee ou kleene) ; 28 codes ; tout code d'un site atteint par la trace ; 38 clés de sites littéraux, toutes au registre ou dans sans_refusable_v105",
+# chacun (D14 avait trois sites) : 46 sites, 28 codes, 38 clés littérales ; #116 : deux sites de D03d
+# (avec et sans `f`), une clé : 48 sites, 29 codes, 39 clés littérales
+verifier_egal("#105, lot V, registre des règles V (i) : 48 sites de .regle_vue() (G1 : site de D02c dédoublé ; #315 : un site pour D14, un pour dossier_rente_non_ouvert ; #116 : deux sites pour D03d) dans R/donnees.R, code littéral, mode absent ou littéral (bloquee ou kleene) ; 29 codes ; tout code d'un site atteint par la trace ; 39 clés de sites littéraux, toutes au registre ou dans sans_refusable_v105",
               list(length(sites_v105), sum(is.na(codes_sites_v105)), all(modes_sites_v105 %in% c("bloquee", "kleene")),
                    length(unique(codes_sites_v105)),
                    setdiff(codes_sites_v105, vapply(executes_v105, `[[`, "", "code")),
                    length(cles_sites_v105), setdiff(cles_sites_v105, c(reg_v105$cle, sans_refusable_v105))),
-              list(46L, 0L, TRUE, 28L, character(0), 38L, character(0)))
-verifier_egal("#105, lot V, registre des règles V (ii) : clés exécutées qui lisent comme valeur une colonne refusable = registre (53 clés), mêmes colonnes (à tout arrêté ; à l'extraction seulement), mode unique égal au registre ; état après la conversion G3c (C-G3-1) : 53 clés en mode kleene (G1 33, G2a 5 : D02c assures, D06, D13, D10b, D11c ; G2b 3 : D10c, D10d, D14 ; G2c 2 : D11a, D11b ; G3a 1 : D12 ; G3b 5 : D07a et D07b sur rentes et dossiers, D10f ; G3c 3 : D07c sur rentes et dossiers, D08 ; #315 : dossier_rente_non_ouvert, G2), aucune en mode bloquee ; les sites de D07b et de D07c, dont ceux sans `f`, en mode kleene",
+              list(48L, 0L, TRUE, 29L, character(0), 39L, character(0)))
+verifier_egal("#105, lot V, registre des règles V (ii) : clés exécutées qui lisent comme valeur une colonne refusable = registre (54 clés), mêmes colonnes (à tout arrêté ; à l'extraction seulement), mode unique égal au registre ; état après la conversion G3c (C-G3-1) : 54 clés en mode kleene (G1 33, G2a 5 : D02c assures, D06, D13, D10b, D11c ; G2b 3 : D10c, D10d, D14 ; G2c 2 : D11a, D11b ; G3a 1 : D12 ; G3b 5 : D07a et D07b sur rentes et dossiers, D10f ; G3c 3 : D07c sur rentes et dossiers, D08 ; #315 : dossier_rente_non_ouvert, G2 ; #116 : D03d, G2), aucune en mode bloquee ; les sites de D07b et de D07c, dont ceux sans `f`, en mode kleene",
               list(ecarts_v105(executes_v105, reg_v105), nrow(reg_v105),
                    as.vector(table(factor(paste(reg_v105$groupe, reg_v105$mode),
                                           levels = c("G1 kleene", "G2 kleene", "G2 bloquee", "G3 kleene", "G3 bloquee")))),
                    sort(unique(modes_sites_v105[codes_sites_v105 == "D07b"])), sort(unique(modes_sites_v105[codes_sites_v105 == "D07c"])),
                    sort(unique(modes_sites_v105))),
-              list(aucun_v105, 53L, c(33L, 11L, 0L, 9L, 0L), "kleene", "kleene", "kleene"))
+              list(aucun_v105, 54L, c(33L, 12L, 0L, 9L, 0L), "kleene", "kleene", "kleene"))
 # le contrôle échoue sur un site non classé (registre privé d'une clé) et sur un mode différent
 reg_moins <- reg_v105[reg_v105$cle != "D01b|prestations|NA", , drop = FALSE]
 reg_mode <- reg_v105
@@ -8292,8 +8342,9 @@ verifier("#147, C147-2 : témoin, base de référence intacte sans ligne D10a da
 # C147-3 : sites V dérivés de la trace de .regle_vue() du registre des règles V (executes_v105 :
 # base de référence à A0 et à A, sans et avec les déclarations qui exécutent D02c (âge), D07b,
 # D07c et D14) : clés dont la colonne propre est une colonne refusable (dl_v105) lue comme valeur.
-# 31 clés, dont les quatre de D02c, atteintes seulement sous les déclarations ; toutes en mode
-# kleene, à l'appel comme au registre ; 7 de type character.
+# 32 clés, dont les quatre de D02c, atteintes seulement sous les déclarations, et celle de D03d
+# (#116), atteinte seulement sous une population injectée (appels_v105_d03d()) ; toutes en mode
+# kleene, à l'appel comme au registre ; 8 de type character.
 cle_appel_147 <- vapply(executes_v105, function(k) paste(k$code, k$table, k$colonne, sep = "|"), "")
 auto_147 <- vapply(executes_v105, function(k) !is.na(k$colonne) && paste(k$table, k$colonne, sep = ".") %in% intersect(k$valeur, dl_v105), NA)
 auto_v_147 <- sort(unique(cle_appel_147[auto_147]), method = "radix")
@@ -8302,7 +8353,7 @@ type_147 <- function(cle) {
   d$colonnes$type[d$colonnes$table == z[2] & d$colonnes$colonne == z[3]]
 }
 car_v_147 <- Filter(function(k) type_147(k) == "character", auto_v_147)
-verifier_egal("#147, C147-3 : sites V qui lisent leur propre colonne, refusable pour sa valeur, comme valeur : 31 clés figées, aucune en mode bloquee (appels et registre) ; 7 de type character",
+verifier_egal("#147, C147-3 : sites V qui lisent leur propre colonne, refusable pour sa valeur, comme valeur : 32 clés figées (D03d depuis #116), aucune en mode bloquee (appels et registre) ; 8 de type character",
               list(auto_v_147, sort(unique(vapply(executes_v105[auto_147], `[[`, "", "mode")), method = "radix"),
                    unique(reg_v105$mode[match(auto_v_147, reg_v105$cle)]), car_v_147),
               list(c("D02a|affiliations|date_fin", "D02a|ayants_droit_sante|fin_couverture", "D02a|contrats|date_debut_gestion",
@@ -8312,12 +8363,12 @@ verifier_egal("#147, C147-3 : sites V qui lisent leur propre colonne, refusable 
                      "D02a|sinistres|date_survenance", "D02c|assures|date_naissance", "D02c|ayants_droit_sante|date_naissance",
                      "D02c|designations|date_naissance", "D02c|famille|date_naissance", "D03a|assures|date_naissance",
                      "D03a|famille|date_naissance", "D03b|assures|sexe", "D03b|famille|sexe",
-                     "D03c|affiliations|salaire_reference", "D03e|evenements|categorie_invalidite",
+                     "D03c|affiliations|salaire_reference", "D03d|assures|situation_familiale", "D03e|evenements|categorie_invalidite",
                      "D03h|garanties_souscrites|taux_technique_tarif", "D05|evenements|motif", "D06|evenements|justificatif",
                      "D10e|beneficiaires|qualite", "D11a|sinistres|date_survenance", "D12|evenements|type_evenement",
                      "D13|sinistres|date_instruction", "somme_parts|beneficiaires|part"),
                    "kleene", "kleene",
-                   c("D03b|assures|sexe", "D03b|famille|sexe", "D03e|evenements|categorie_invalidite", "D05|evenements|motif",
+                   c("D03b|assures|sexe", "D03b|famille|sexe", "D03d|assures|situation_familiale", "D03e|evenements|categorie_invalidite", "D05|evenements|motif",
                      "D06|evenements|justificatif", "D10e|beneficiaires|qualite", "D12|evenements|type_evenement")))
 # C147-4 : pour chaque cellule de la base de référence d'une colonne propre character d'une clé de
 # C147-3, et de prestations.type_prestation : bilans sous "" et sous "zz" identiques, hors la cause
@@ -8351,8 +8402,10 @@ c4_147 <- local({
   }
   list(n, ecarts)
 })
-verifier_egal("#147, C147-4 : 31 cellules (assures.sexe, famille.sexe, evenements.categorie_invalidite, motif, justificatif et type_evenement, beneficiaires.qualite, prestations.type_prestation) : bilans sous \"\" et \"zz\" identiques hors cause et hors refus de la cellule",
-              c4_147, list(31L, character(0)))
+# (#116 : assures.situation_familiale, deux cellules ; D03d, sans population hors orchestration, n'y
+# est pas exécuté : son invariance sous "" et "zz" est vérifiée par population injectée, section D03d)
+verifier_egal("#147, C147-4 : 33 cellules (assures.sexe, assures.situation_familiale, famille.sexe, evenements.categorie_invalidite, motif, justificatif et type_evenement, beneficiaires.qualite, prestations.type_prestation) : bilans sous \"\" et \"zz\" identiques hors cause et hors refus de la cellule",
+              c4_147, list(33L, character(0)))
 # D03b (défaut « manquant ») sur un sexe "" : verdict faux déterminé, sans ligne écartée ni
 # constat (E-16, (b) ; le domaine ne contient pas le manquant)
 d03b_147 <- unlist(lapply(list(c("assures", "1"), c("assures", "2"), c("famille", "1")), function(z) {
@@ -8589,11 +8642,14 @@ rm(".r4_v105", envir = .GlobalEnv)
 # (D14, sans version double_effet dans base_ref ni conventions$limite_age, n'est pas exécutée ici :
 # sa garde R4 est exercée par la section G2b, où une règle en mode kleene sans index_pertinent est
 # une erreur interne ; D07b, sans seuils$d07b_mois, et D07c, sans conventions$limite_age, ne passent
-# ici que par leur site sans `f` : leurs branches déclarées sont exercées par les sections G3b et G3c)
-verifier_egal("#105, G1 (11) : garde R4, les clés exécutées en mode kleene (53 depuis #315 ; D14 et les branches déclarées de D07b et de D07c non exécutées sur base_ref) rendent index_pertinent",
+# ici que par leur site sans `f` : leurs branches déclarées sont exercées par les sections G3b et G3c ;
+# D03d, sans population hors orchestration, n'est pas exécutée : sa garde R4 est exercée par la
+# section D03d, population injectée)
+verifier_egal("#105, G1 (11) : garde R4, les clés exécutées en mode kleene (54 depuis #116 ; D14, D03d et les branches déclarées de D07b et de D07c non exécutées sur base_ref) rendent index_pertinent",
               list(sort(unique(sub("\\|[^|]*$", "", cles_r4)), method = "radix"), all(endsWith(cles_r4, "|TRUE"))),
               list(sort(setdiff(reg_v105$cle[reg_v105$mode == "kleene"], c("D14|sinistres|NA", "D07b|rentes|NA", "D07b|dossiers|NA",
-                                                                         "D07c|rentes|NA", "D07c|dossiers|NA")),
+                                                                         "D07c|rentes|NA", "D07c|dossiers|NA",
+                                                                         "D03d|assures|situation_familiale")),
                         method = "radix"), TRUE))
 # (12) arrêté égal à l'extraction : date de saisie de SI1 refusée (date de visibilité de
 # sinistres, lue comme valeur par D01b à tout arrêté) : D01b sur sinistres s'exécute, sans ligne
@@ -8667,14 +8723,16 @@ inv_v105 <- unlist(lapply(cols_g1, function(tc) {
 # (colonne logique, maintien_deces et prolongation_handicap : deux valeurs refusées distinctes de
 # même type n'existent pas ; collège de garanties_souscrites, code opaque sans modalités : non
 # couvert par valeurs_refusees())
-verifier_egal("#105, G1 (14) : invariance à la valeur brute : chaque colonne refusable des clés en mode kleene (G1, G2a, G2b, G2c et G3a, et dossier_rente_non_ouvert depuis #315, hors colonne logique et collège opaque) refusée sous les deux valeurs, bilan identique, à A0 et à A",
+verifier_egal("#105, G1 (14) : invariance à la valeur brute : chaque colonne refusable des clés en mode kleene (G1, G2a, G2b, G2c et G3a, dossier_rente_non_ouvert depuis #315, D03d depuis #116, hors colonne logique et collège opaque) refusée sous les deux valeurs, bilan identique, à A0 et à A",
               # G2a : colonnes de D02c assures, D06, D13, D10b, D11c ajoutées par le registre (affiliations.date_debut) ;
               # G2b : D10c, D10d, D14 (famille.date_deces, garanties_souscrites.conjoint_vise, parametres.valeur) ;
               # G3a : D12, aucune colonne nouvelle (ses colonnes refusables sont déjà lues par G1 ; cas propres à
               # D12 : section D12, C-G3-6) ; #315 : dossier_rente_non_ouvert (G2),
-              # garanties_souscrites.type_rente_conjoint, à A0 et à A
+              # garanties_souscrites.type_rente_conjoint, à A0 et à A ; #116 : D03d (G2), assures.situation_familiale
+              # et assures.date_situation_familiale, à A0 et à A (D03d non exécuté hors orchestration : invariance
+              # sous population injectée, section D03d)
               list(sum(endsWith(inv_v105, " identique")), inv_v105[!endsWith(inv_v105, " identique")]),
-              list(108L,c("garanties_souscrites.college non teste", "garanties_souscrites.maintien_deces non teste",
+              list(112L,c("garanties_souscrites.college non teste", "garanties_souscrites.maintien_deces non teste",
                            "garanties_souscrites.prolongation_handicap non teste")))
 # (15) oracles par simulation (constat de simulation : nombre de cas tiré, graine locale
 # 20261125 sous le générateur de outils::avec_graine(), état global rétabli) : verdict du noyau
@@ -12462,3 +12520,169 @@ verifier_egal("#315, concordance site <-> CONTROLES_HORS_DICTIONNAIRE : un site,
                    nrow(ligne(r_c315$signalements, h_315$code))),
               list(1L, h_315$table, h_315$colonne, "h$traitement", "h$detection",
                    c(table = h_315$table, colonne = h_315$colonne, detection = h_315$detection), 1L))
+
+section("donnees : D03d, situation de famille absente ou périmée (#116, rang 3 de B4b ; spécification de B4b, § 3 ; M1136)")
+# Population : sinistres lus par le champ famille_inconnue du poste rentes_a_constituer (#316, rang
+# 4) ; tant que le poste n'est pas écrit, elle est vide (point d'accroche .population_d03d()). Les
+# cas à population non vide sont construits dans une copie de l'espace de noms dont la population
+# est donnée (lignes de sinistres). Base de référence : AS1, marie, situation déclarée le
+# 2015-01-05 ; SI1 (deces, 2025-01-10) et SI2 (arret_travail, 2024-03-01), tous deux d'AS1.
+pop_d03d <- function(lignes) {
+  env <- copie_ns()
+  env$.population_d03d <- function(ctx) seq_len(NROW(ctx$base$sinistres)) %in% lignes
+  env
+}
+s_d03d <- function(m) list(seuils = list(d03d_mois = m))
+cb_d03d <- function(b, declarations = s_d03d(24), lignes = 1L, lecteurs = character(0), env = pop_d03d(lignes)) {
+  env$controler_base(b, A, declarations, lecteurs_famille = lecteurs)
+}
+vu_d03d <- function(r) {
+  x <- ligne(r$controles, "D03d", "assures", "situation_familiale")
+  list(controles = paste(x$nombre, x$identifiants),
+       non_executes = ligne(r$controles_non_executes, "D03d", "assures", "situation_familiale")$cause,
+       requises = with(r$declarations_requises[r$declarations_requises$motif %in% "D03d", , drop = FALSE],
+                       paste(rubrique, cle, traitements_admis)))
+}
+aucun_d03d <- list(controles = character(0), non_executes = character(0), requises = character(0))
+
+verifier_egal("#116 : D03d hors de CONTROLES_NON_IMPLEMENTES (critère de l'issue) ; traitement H du dictionnaire ; seuil d03d_mois (SEUIL_MOIS_D03D) ; cause population_non_transmise au rang 8, sans renuméroter",
+              list(sum(ns$CONTROLES_NON_IMPLEMENTES$code == "D03d"), d$defauts$traitements[d$defauts$code == "D03d"],
+                   ns$SEUIL_MOIS_D03D, unname(ns$.RANGS_CAUSES[c("non_implemente", "vue_empechee", "population_non_transmise")])),
+              list(0L, "H", "d03d_mois", c(1L, 7L, 8L)))
+# appel autonome, population transmise vide (orchestration), lecteurs non vides au rang 3
+verifier_egal("#116 : appel autonome (lecteurs_famille NULL) : D03d non exécuté, cause population_non_transmise, aucun seuil requis ; lecteurs_famille vide : exécuté à vide (aucune ligne) ; rente_conjoint et rente_education au rang 3 : population vide (point d'accroche de #316), aucune ligne, sans seuil",
+              list(vu_d03d(controler_base(base_ref, A)), vu_d03d(controler_base(base_ref, A, lecteurs_famille = character(0))),
+                   vu_d03d(controler_base(base_ref, A, lecteurs_famille = c("rente_conjoint", "rente_education")))),
+              list(list(controles = character(0), non_executes = "population_non_transmise", requises = character(0)), aucun_d03d, aucun_d03d))
+verifier_egal("#116 : vue_a_date() porte la même règle (lecteurs_famille NULL par défaut : population_non_transmise ; vide : aucune ligne)",
+              list(vu_d03d(ns$vue_a_date(base_ref, A, NULL, NULL)$bilan)$non_executes,
+                   vu_d03d(ns$vue_a_date(base_ref, A, NULL, NULL, character(0))$bilan)$non_executes),
+              list("population_non_transmise", character(0)))
+# population non vide (SI1)
+verifier_egal("#116 : population SI1 sans seuil : non exécuté (declaration_absente), déclaration requise (seuils, d03d_mois) ; population vide sans seuil : rien",
+              list(vu_d03d(cb_d03d(base_ref, NULL)), vu_d03d(cb_d03d(base_ref, NULL, lignes = integer(0)))),
+              list(list(controles = character(0), non_executes = "declaration_absente", requises = "seuils d03d_mois NA"), aucun_d03d))
+b_manque <- within(base_ref, { assures$situation_familiale[1L] <- NA; assures$date_situation_familiale[1L] <- as.Date(NA) })
+b_recente <- within(base_ref, assures$date_situation_familiale[1L] <- as.Date("2024-01-01"))
+verifier_egal("#116 : seuil 24 : situation manquante : AS1 détecté ; situation de 2015-01-05, survenance 2025-01-10 : périmée, AS1 détecté ; situation de 2024-01-01 : récente, aucune ligne ; constat H sans hypothèse déclarée : hypotheses requises pour les deux référentiels",
+              list(vu_d03d(cb_d03d(b_manque)), vu_d03d(cb_d03d(base_ref)), vu_d03d(cb_d03d(b_recente))),
+              list(list(controles = "1 AS1", non_executes = character(0), requises = c("hypotheses comptes_sociaux H", "hypotheses solvabilite_2 H")),
+                   list(controles = "1 AS1", non_executes = character(0), requises = c("hypotheses comptes_sociaux H", "hypotheses solvabilite_2 H")),
+                   aucun_d03d))
+# limite stricte : survenance au 2025-01-05, situation au 2015-01-05 (120 mois exactement)
+b_limite <- within(base_ref, sinistres$date_survenance[1L] <- as.Date("2025-01-05"))
+verifier_egal("#116 : comparaison stricte : situation datée de 120 mois exactement avant la survenance : non périmée sous d03d_mois = 120, périmée sous 119 ; d03d_mois = 0 : toute date antérieure à la survenance",
+              list(vu_d03d(cb_d03d(b_limite, s_d03d(120)))$controles, vu_d03d(cb_d03d(b_limite, s_d03d(119)))$controles,
+                   vu_d03d(cb_d03d(b_recente, s_d03d(0)))$controles),
+              list(character(0), "1 AS1", "1 AS1"))
+h_d03d <- list(seuils = list(d03d_mois = 24),
+               hypotheses = data.frame(motif = "D03d", referentiel = c("comptes_sociaux", "solvabilite_2"),
+                                       poste = "tous", valeur = "regle", stringsAsFactors = FALSE))
+r_h <- cb_d03d(base_ref, h_d03d)
+verifier_egal("#116 : hypothèse D03d regle déclarée pour les deux référentiels : placée (hypotheses_defaut, une ligne par référentiel), aucune déclaration requise",
+              list(paste(r_h$hypotheses_defaut$motif, r_h$hypotheses_defaut$referentiel, r_h$hypotheses_defaut$valeur, r_h$hypotheses_defaut$nombre),
+                   vu_d03d(r_h)$requises),
+              list(c("D03d comptes_sociaux regle 1", "D03d solvabilite_2 regle 1"), character(0)))
+# deux sinistres de la population pour AS1 : la plus tardive survenance décide (d03d_mois = 115 :
+# 2015-01-05 + 115 mois = 2024-08-05, après la survenance de SI2, avant celle de SI1)
+verifier_egal("#116 : deux sinistres d'AS1 dans la population (SI1 2025-01-10, SI2 2024-03-01), d03d_mois = 115 : périmée au regard de SI1, AS1 détecté une fois ; SI2 seul : non périmée",
+              list(vu_d03d(cb_d03d(base_ref, s_d03d(115), lignes = 1:2))$controles, vu_d03d(cb_d03d(base_ref, s_d03d(115), lignes = 2L))$controles),
+              list("1 AS1", character(0)))
+# trois valeurs : survenance refusée (manquante), date de la situation refusée (manquante sous une
+# situation renseignée) : verdict inconnu, ligne écartée, cause le motif du refus
+b_surv <- within(base_ref, sinistres$date_survenance[1L] <- as.Date(NA))
+b_date <- within(base_ref, assures$date_situation_familiale[1L] <- as.Date(NA))
+verifier_egal("#116 : survenance de SI1 manquante, date de la situation d'AS1 manquante (situation renseignée) : aucune détection, D03d non exécuté, cause manquant_obligatoire",
+              list(vu_d03d(cb_d03d(b_surv))[1:2], vu_d03d(cb_d03d(b_date))[1:2]),
+              list(list(controles = character(0), non_executes = "manquant_obligatoire"), list(controles = character(0), non_executes = "manquant_obligatoire")))
+# invariance à la valeur brute sous population injectée (C147-4 et G1 (14) pour D03d) : situation
+# d'AS1 "" et "zz", puis "zz1" et "zz2" ; date de la situation et survenance de SI1 refusées sous deux
+# valeurs (valeurs_refusees() de G1 (14)) : bilans identiques hors cause et hors refus de la
+# cellule ; verdict inconnu, D03d non exécuté
+inv_d03d <- function(t, c1, v1, v2, b0 = base_ref) {
+  rs <- lapply(list(v1, v2), function(v) { b <- b0; b[[t]][[c1]][1L] <- v; cb_d03d(b) })
+  sans <- function(r) { r$controles_non_executes$cause <- NULL
+                        r$controles <- r$controles[!(r$controles$table == t & r$controles$colonne %in% c1), , drop = FALSE]
+                        r$refus_tables <- r$refus_tables[!(r$refus_tables$table == t & r$refus_tables$colonne %in% c1), , drop = FALSE]
+                        rownames(r$controles) <- rownames(r$refus_tables) <- NULL
+                        r$enjeu <- NULL
+                        r }
+  c(identical(sans(rs[[1L]]), sans(rs[[2L]])), vu_d03d(rs[[1L]])$controles, vu_d03d(rs[[1L]])$non_executes)
+}
+verifier_egal("#116 : D03d, invariance à la valeur brute sous population SI1 : situation \"\" / \"zz\" sous une date périmée (2015) : AS1 détecté (la date décide) ; sous une date récente (2024) : \"\" / \"zz\" et \"zz1\" / \"zz2\", verdict inconnu, non exécuté ; date de la situation 1850 / 2090, survenance de SI1 1850 / 2090 : verdict inconnu ; bilans identiques hors cause et hors refus",
+              list(inv_d03d("assures", "situation_familiale", "", "zz"),
+                   inv_d03d("assures", "situation_familiale", "", "zz", b_recente),
+                   inv_d03d("assures", "situation_familiale", "zz1", "zz2", b_recente),
+                   inv_d03d("assures", "date_situation_familiale", D("1850-01-01"), D("2090-01-01")),
+                   inv_d03d("sinistres", "date_survenance", D("1850-01-01"), D("2090-01-01"))),
+              list(c("TRUE", "1 AS1"), c("TRUE", "chaine_vide"), c("TRUE", "hors_domaine"), c("TRUE", "D02c"), c("TRUE", "D02c")))
+# assuré de SI1 refusé pour sa valeur (NA, "", assuré inconnu) : cause de colonne lue, la règle est
+# bloquée avant le verdict (jamais appelé), une ligne de controles_non_executes au motif du refus,
+# aucune détection (ces refus sont de colonne : .inconnu() reste faux, mesuré) ; un assuré refusé
+# par ligne, injecté par .inconnu(), arrête le verdict (erreur interne)
+bloque_d03d <- function(v) {
+  env <- pop_d03d(1L)
+  appels <- 0L
+  v0 <- env$.verdict_d03d
+  env$.verdict_d03d <- function(...) { appels <<- appels + 1L; v0(...) }
+  b <- base_ref
+  b$sinistres$id_assure[1L] <- v
+  r <- cb_d03d(b, env = env)
+  c(vu_d03d(r)$controles, vu_d03d(r)$non_executes, appels)
+}
+verifier_egal("#116 : sinistres.id_assure de SI1 NA, \"\", ZZ9 : D03d bloqué avant le verdict (0 appel), cause manquant_obligatoire, chaine_vide, D04b, aucune détection ; verdict appelé sur un assuré refusé : erreur interne",
+              list(bloque_d03d(NA_character_), bloque_d03d(""), bloque_d03d("ZZ9"),
+                   tryCatch({ env <- pop_d03d(1L)
+                              env$.inconnu <- function(ctx, table, colonne) {
+                                if (table == "sinistres" && colonne == "id_assure") seq_len(NROW(ctx$base$sinistres)) == 1L
+                                else ns$.inconnu(ctx, table, colonne)
+                              }
+                              cb_d03d(base_ref, env = env); "aucune" },
+                            error = function(e) grepl("erreur interne de provie : D03d", conditionMessage(e)))),
+              list(c("manquant_obligatoire", "0"), c("chaine_vide", "0"), c("D04b", "0"), TRUE))
+# refus d'appel
+seuil_d03d <- function(v) motif_de(cb_d03d(base_ref, s_d03d(v)))
+lect_d03d <- function(v) motif_de(controler_base(base_ref, A, lecteurs_famille = v))
+verifier_egal("#116 : d03d_mois : -1, 1,5, NA, \"24\", c(1, 2), Inf, .MOIS_D07B_MAX + 1 refusés (plan_invalide) ; 0 et .MOIS_D07B_MAX admis",
+              list(vapply(list(-1, 1.5, NA, "24", c(1, 2), Inf, ns$.MOIS_D07B_MAX + 1), seuil_d03d, ""),
+                   seuil_d03d(0), seuil_d03d(ns$.MOIS_D07B_MAX)),
+              list(rep("plan_invalide", 7L), "aucun", "aucun"))
+verifier_egal("#116 : lecteurs_famille : NA, deces, doublon, nombre, facteur, vecteur nommé refusés (plan_invalide) ; vide et rente_education admis",
+              list(vapply(list(NA_character_, "deces", c("rente_conjoint", "rente_conjoint"), 1, factor("rente_conjoint"),
+                               c(a = "rente_conjoint")), lect_d03d, ""), lect_d03d(character(0)), lect_d03d("rente_education")),
+              list(rep("plan_invalide", 6L), "aucun", "aucun"))
+# contrat du point d'accroche : une population qui désigne un sinistre non retenu est une erreur interne
+b_nr <- within(base_ref, sinistres$date_saisie[1L] <- as.Date("2026-01-01"))
+verifier_egal("#116 : population hors contrat (sinistre non retenu à l'arrêté, NA) : erreur interne",
+              list(tryCatch({ pop_d03d(1L)$controler_base(b_nr, A0, s_d03d(24), lecteurs_famille = character(0)); "aucune" },
+                            error = function(e) grepl("erreur interne de provie : population de D03d", conditionMessage(e))),
+                   tryCatch({ env <- copie_ns(); env$.population_d03d <- function(ctx) c(NA, FALSE)
+                              env$controler_base(base_ref, A, s_d03d(24), lecteurs_famille = character(0)); "aucune" },
+                            error = function(e) grepl("erreur interne de provie : population de D03d", conditionMessage(e)))),
+              list(TRUE, TRUE))
+# rang 8 : toute autre cause de la même clé l'emporte
+verifier_egal("#116 : rang 8 de population_non_transmise : non_implemente, cause directe, declaration_absente, refus_induit et vue_empechee l'emportent",
+              vapply(c("non_implemente", "manquant_obligatoire", "declaration_absente", "refus_induit", "vue_empechee"),
+                     function(x) ns$.cause_retenue(c("population_non_transmise", x), d), "", USE.NAMES = FALSE),
+              c("non_implemente", "manquant_obligatoire", "declaration_absente", "refus_induit", "vue_empechee"))
+# mutants : comparaison large, plus ancienne survenance, règle retirée
+mutant_d03d <- function(de, vers) {
+  env <- pop_d03d(1:2)
+  f <- env$.verdict_d03d
+  src <- paste(deparse(f), collapse = "\n")
+  stopifnot(grepl(de, src, fixed = TRUE))
+  f2 <- eval(parse(text = sub(de, vers, src, fixed = TRUE)))
+  environment(f2) <- env
+  env$.verdict_d03d <- f2
+  env
+}
+m_large <- mutant_d03d("< x$survenance", "<= x$survenance")
+m_min <- mutant_d03d("max(surv[connues])", "min(surv[connues])")
+m_retire <- pop_d03d(1L)
+m_retire$.regle_v_d03d <- function(ctx) invisible(NULL)
+verifier_egal("#116 : mutants : comparaison large (<=) : limite détectée ; plus ancienne survenance (min) : SI1 et SI2 sous d03d_mois = 115, non détecté ; règle retirée : situation manquante non détectée, et aucune ligne population_non_transmise hors orchestration",
+              list(vu_d03d(cb_d03d(b_limite, s_d03d(120), env = m_large))$controles,
+                   vu_d03d(cb_d03d(base_ref, s_d03d(115), env = m_min))$controles,
+                   vu_d03d(cb_d03d(b_manque, env = m_retire))$controles,
+                   vu_d03d(m_retire$controler_base(base_ref, A))$non_executes),
+              list("1 AS1", character(0), character(0), character(0)))

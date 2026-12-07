@@ -118,7 +118,7 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   rt <- resoudre_tables(.tables_plan_eclatees(cp$tables), tables, .usages_exiges(postes_plan, cp, catalogue))
   rt$parametres <- .absences_declarees(rt$parametres, cp, postes_plan, catalogue)
   # vue
-  vue <- vue_a_date(donnees, cp$arrete, cp$donnees, cp$conventions)
+  vue <- vue_a_date(donnees, cp$arrete, cp$donnees, cp$conventions, .lecteurs_famille(postes_plan, catalogue))
   # declarations
   .controler_declarations(vue$bilan)
   # arrets
@@ -263,6 +263,21 @@ print.resultat_provie <- function(x, ...) {
   res <- do.call(rbind, lignes)
   rownames(res) <- NULL
   res
+}
+
+# Garanties du périmètre dont un poste lit assures.situation_familiale au catalogue, dans l'ordre
+# de `postes_plan` (.postes_plan()) : argument `lecteurs_famille` de vue_a_date(), population de
+# D03d (Q-196 (a), M1136 ; ADR 0010, annotation du 6 décembre 2026 ; spécification de B4b, § 3).
+# Colonnes lues par colonnes_lues() de `garanties`, seule dérivation de ce qu'un poste lit. Vecteur
+# character, vide si aucun poste ne la lit (aujourd'hui : aucune ligne de lectures.csv ; le poste
+# rentes_a_constituer, #316, l'ajoute) ; jamais NULL : l'orchestration transmet toujours la
+# population.
+.lecteurs_famille <- function(postes_plan, catalogue) {
+  parties <- parties_ligne()
+  lit <- vapply(seq_len(nrow(postes_plan)), function(i) {
+    "situation_familiale" %in% colonnes_lues(catalogue, postes_plan$garantie[i], postes_plan$poste[i], "assures", parties)
+  }, NA)
+  unique(as.character(postes_plan$garantie[lit]))
 }
 
 # Méthodes des postes de rente (ADR 0014, points 13 et 22) : leurs usages sont ceux des lois de
