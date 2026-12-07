@@ -58,6 +58,8 @@ plan/postes/rente_education/rentes_en_service/parametres/origine_survie	characte
 plan/postes/rente_education/rentes_en_service/parametres/rente_suspendue	character	reprise_certaine
 plan/postes/rente_education/rentes_en_service/parametres/ecart_age_conjoint	integer	3
 plan/postes/rente_education/rentes_en_service/parametres/poursuite_etudes	character	certaine
+plan/postes/rente_education/rentes_en_service/parametres/loi_age_enfant/age	integer	0	1	2	3	4	5	6	7	8	9	10	11	12	13	14	15	16	17
+plan/postes/rente_education/rentes_en_service/parametres/loi_age_enfant/probabilite	double	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552	0.055555555555555552
 plan/donnees/hypotheses/1/motif	character	D03a
 plan/donnees/hypotheses/1/referentiel	character	comptes_sociaux
 plan/donnees/hypotheses/1/poste	character	tous
@@ -139,7 +141,7 @@ parametres_retenus/postes/poste	character	rentes_en_service	arrerages_echus	rent
 parametres_retenus/postes/famille	character	engagement	engagement	engagement	engagement	\N	\N
 parametres_retenus/postes/methode	character	vap_rente	termes_echus_non_payes	vap_rente	termes_echus_non_payes	\N	\N
 parametres_retenus/postes/statut_methode	character	recommandee	recommandee	recommandee	recommandee	\N	\N
-parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\ndeclaration/parametres/poursuite_etudes\tcharacter\tcertaine\nidentifiant_arret\tcharacter\tDR0010\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tcharacter\tDR0010\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/ecart_age_conjoint\tinteger\t3\ndeclaration/parametres/poursuite_etudes\tcharacter\tcertaine\ndeclaration/parametres/loi_age_enfant/age\tinteger\t0\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\ndeclaration/parametres/loi_age_enfant/probabilite\tdouble\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\t0.055555555555555552\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n
 parametres_retenus/postes/usages_tables	character	rentes_fictive_b4_f;rentes_fictive_b4_m;tme_fictive_b4	rentes_fictive_b4_f;rentes_fictive_b4_m	rentes_fictive_b4_f;rentes_fictive_b4_m;tme_fictive_b4	rentes_fictive_b4_f;rentes_fictive_b4_m		
 parametres_retenus/tables/usage	character	mortalite_conjoint_cs/F	mortalite_conjoint_cs/M	mortalite_handicape/F	mortalite_handicape/M	remariage	serie_tme	serie_tme
 parametres_retenus/tables/garantie	character	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_conjoint	rente_conjoint	rente_education
@@ -185,8 +187,8 @@ empreintes/fichiers	null
 empreintes/tables/rentes_fictive_b4_f	character	d7406477d43cd6ad391f8a4b7a649e2b
 empreintes/tables/rentes_fictive_b4_m	character	e405a305fda04edf72e3c8467d2d87d5
 empreintes/tables/tme_fictive_b4	character	09918db9ef59ad2dbf86df4d32e73298
-empreintes/resultat	character	5ee88a9ade8be645bd3cd67c6a388669
-empreintes/code	character	bf2cb4d7fe3ea58fd3d03ff3d909e057
+empreintes/resultat	character	b1dd983d336dc2de23bff3a838f3e25b
+empreintes/code	character	dc1534b8d1c86bd29b06cc30a709f2ab
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
 versions/provie	character	0.26.0
