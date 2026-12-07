@@ -1009,7 +1009,7 @@ documentera avec eux.
 \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Levé, dans l'état du code, par}} \\
 \endhead
 \code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
-\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage (section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
+\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée, argument \code{lecteurs\_famille} mal formé (issue~116)\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage (section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
 \code{liste\_invalide} & \code{ecrire\_valeurs()}, \code{ecrire\_liste()} et \code{lire\_liste()}~: valeur, liste ou texte que l'écriture canonique ou le format de liste n'admet pas (sections~\ref{sec:ecriture} et~\ref{sec:format-liste})\fsp; \code{controler\_types()}, \code{constater\_forme()} et \code{controler\_base()}~: base qui n'est pas une liste nommée de \code{data.frame} aux tables connues\fsp; \code{ecrire\_base()}~: valeur que le CSV ne relirait pas à l'identique\fsp; \code{construire\_fiche()}, \code{ecrire\_fiche()}, \code{lire\_fiche()} et les contrôles du rejeu~: objet ou liste qui n'a pas la forme d'une fiche de calcul. \\
 \code{fichier\_invalide} & \code{lire\_base()}, \code{ecrire\_base()}, \code{ecrire\_jeu()} et \code{lire\_jeu()}~: chemin qui n'est pas une chaîne unique, dossier introuvable, non vide ou impossible à créer, fichier inconnu du dictionnaire, fichier dont la lecture ne rendrait pas le texte exact (section~\ref{sec:lecture-base})\fsp; pour \code{lire\_jeu()}, disposition d'un jeu, liste d'empreintes, volumétrie ou tables de vérité non conformes (section~\ref{sec:lecture-jeu}). \\
 \code{table\_base\_absente} & \code{controler\_base()}~: table obligatoire absente. \\
@@ -1691,10 +1691,10 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \endhead
-\code{controler\_base()} & \code{donnees}, \code{arrete}, \code{declarations = NULL}, \code{conventions = NULL} & Contrôle la base entière et la vue à la date d'arrêté, sans rien modifier, sous les déclarations du sous-schéma \code{donnees} du plan et la section \code{conventions} du plan, et rend le bilan en onze éléments (section~\ref{sec:donnees-bilan})\fsp; chaque contrôle prévu et reporté figure dans les contrôles non exécutés avec la cause \code{non\_implemente}\fsp; refuse l'appel pour un arrêté absent ou mal formé, une liste mal formée, une table inconnue ou obligatoire absente, une anomalie de la table \code{extraction}, un arrêté postérieur à l'extraction, une déclaration ou une convention mal formée ou hors de sa liste fermée\fsp; ne contrôle pas le poste d'une hypothèse au catalogue (\code{valider\_plan()} seul, issue~192). \\
+\code{controler\_base()} & \code{donnees}, \code{arrete}, \code{declarations = NULL}, \code{conventions = NULL}, \code{lecteurs\_famille = NULL} & Contrôle la base entière et la vue à la date d'arrêté, sans rien modifier, sous les déclarations du sous-schéma \code{donnees} du plan et la section \code{conventions} du plan, et rend le bilan en onze éléments (section~\ref{sec:donnees-bilan})\fsp; chaque contrôle prévu et reporté figure dans les contrôles non exécutés avec la cause \code{non\_implemente}\fsp; \code{lecteurs\_famille}, garanties dont un poste lit la situation de famille, porte la population de D03d, que seule l'orchestration transmet (\code{NULL}~: D03d non exécuté, cause \code{population\_non\_transmise}\fsp; issue~116)\fsp; refuse l'appel pour un arrêté absent ou mal formé, une liste mal formée, une table inconnue ou obligatoire absente, une anomalie de la table \code{extraction}, un arrêté postérieur à l'extraction, une déclaration ou une convention mal formée ou hors de sa liste fermée\fsp; ne contrôle pas le poste d'une hypothèse au catalogue (\code{valider\_plan()} seul, issue~192). \\
 \code{eclater\_champ()} & \code{x} & Éclate un champ «~a;b~» d'un CSV du dictionnaire en vecteur de chaînes (vide pour une chaîne vide ou \code{NA}). Non exportée, appelée aussi par \code{plan}. \\
 \code{lire\_declarations()} & \code{declarations}, \code{dico} & Contrôle le sous-schéma \code{donnees} du plan (rubriques, motifs, familles, référentiels, seuils, \code{evaluations\_gestion}) et le rend, \code{exclusions} et \code{hypotheses} mises en \code{data.frame}\fsp; refus \code{plan\_invalide}, dont celui d'une hypothèse de D02a, D02b ou D03g déclarée pour un autre poste que \code{tous}, de valeurs différentes entre ses lignes (référentiels) ou en signalement (M717 pour D02a), et celui d'une valeur d'hypothèse, lue ou non, hors de la forme de son motif (seul lieu de ce contrôle, issue~99)\fsp; ne contrôle pas le poste d'une hypothèse au catalogue, contrôlé par \code{valider\_plan()} seul (issue~192). Non exportée, appelée par \code{vue\_a\_date()} et aussi par \code{valider\_plan()}. \\
-\code{vue\_a\_date()} & \code{donnees}, \code{arrete}, \code{declarations}, \code{conventions} & Construit une fois la vue à l'arrêté (classe \code{vue\_provie}), seule lecture de la base par les familles de calcul~: bilan de \code{controler\_base()}, lignes retenues, parties de ligne connues, lignes exclues par famille de calcul, hypothèses par défaut appliquées\fsp; mêmes refus d'appel que \code{controler\_base()}, poste d'une hypothèse non contrôlé. Non exportée. \\
+\code{vue\_a\_date()} & \code{donnees}, \code{arrete}, \code{declarations}, \code{conventions}, \code{lecteurs\_famille = NULL} & Construit une fois la vue à l'arrêté (classe \code{vue\_provie}), seule lecture de la base par les familles de calcul~: bilan de \code{controler\_base()}, lignes retenues, parties de ligne connues, lignes exclues par famille de calcul, hypothèses par défaut appliquées\fsp; mêmes refus d'appel et même argument \code{lecteurs\_famille} que \code{controler\_base()}, poste d'une hypothèse non contrôlé. Non exportée. \\
 \code{valeurs\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend les valeurs d'une colonne dans la vue\fsp; \code{NA} signifie «~hors de la vue~» ou, sous l'hypothèse de D02a, «~tenue pour inconnue~», jamais «~absente~»\fsp; une date d'effet de \code{mise\_a\_jour} rejetée y est remplacée par la règle écrite de R13. Non exportée. \\
 \code{dimensions\_parametre()} & \code{vue}, \code{garantie}, \code{parametre} & Rend les dimensions d'un paramètre d'une garantie dans le dictionnaire de la vue (colonne \code{dimension} de \code{parametres.csv}, ligne de la garantie, à défaut de \code{toutes})\fsp; vide sans dimension. Lue par l'adaptateur des rentes en service de \code{engagement} (paliers d'âge de \code{taux\_rente}, issue~282). Non exportée. \\
 \code{cles\_lignes\_hypothese()} & \code{vue}, \code{table}, \code{lignes}, \code{colonne} & Rend la valeur de la base d'une colonne d'identifiant (\code{id\_*}, clé primaire ou clé étrangère) pour des lignes placées sous une hypothèse de la vue, visibles ou non à l'arrêté, désignées par \code{lignes}, vecteur numérique d'indices entiers, finis et positifs\fsp; tout autre appel (dont un \code{lignes} logique, \code{TRUE} par exemple) est une erreur interne\fsp; seul rattachement d'une ligne cachée à son unité, pour un statut, jamais lu pour un montant. Non exportée, appelée par \code{engagement}. \\
@@ -1761,7 +1761,8 @@ sans valeur par défaut. \code{declarations} est le sous-schéma
 section \code{conventions} du plan, dont seules les entrées \code{age} et
 \code{limite\_age} sont lues ici. L'une et l'autre peuvent être omises
 (\code{NULL})~: cela se lit «~aucune déclaration fournie~», et non comme
-une valeur par défaut.
+une valeur par défaut. Le dernier argument, \code{lecteurs\_famille},
+porte la population de D03d (paragraphe «~D03d~» ci-dessous).
 
 \textbf{Ordre d'exécution.} (1)~Interruptions (refus d'appel)\fsp; (2)~forme\fsp;
 (3)~domaine, par strates (paragraphe «~Règle~B à trois valeurs~»
@@ -2277,11 +2278,12 @@ règle~P.
   écartées. Recensement (mesuré par la batterie unitaire, qui trace la
   règle commune des règles~V sur la base de référence des tests, à deux
   arrêtés, sous les déclarations qui exécutent D02c, D07b, D07c et
-  D14)~: 31 des 53~clés du registre des règles~V ont pour colonne propre
+  D14, et, pour D03d, sous une population transmise)~: 32 des 54~clés du
+  registre des règles~V ont pour colonne propre
   une colonne refusable pour sa valeur, toutes en logique de Kleene, dont
-  7 de type \code{character}~: D03b sur \code{assures} et sur
-  \code{famille}, D03e, D05, D06, D10e et D12 (critère C147-3\fsp;
-  décompte exact sur le registre des règles~V, dont les 53~clés sont
+  8 de type \code{character}~: D03b sur \code{assures} et sur
+  \code{famille}, D03d, D03e, D05, D06, D10e et D12 (critère C147-3\fsp;
+  décompte exact sur le registre des règles~V, dont les 54~clés sont
   atteintes par cette trace\fsp; le registre est lui-même relevé sur la
   base de référence des tests, et sa complétude n'est contrôlée que pour
   les sites à clé littérale). Pour
@@ -3229,10 +3231,10 @@ s'exécute désormais en logique de Kleene, en lecture existentielle.
   de forme ou un refus de portée table bloque toujours la règle, qui en
   prend la cause, la valeur refusée n'en étant pas une. Les règles~B ne
   changent pas (paragraphe «~Règle~B à trois valeurs, par strates~»).
-  Mesure sur le code~: les 46 appels de la règle commune des règles~V
-  (\code{.regle\_vue()}) de \code{R/donnees.R}, pour 28 codes, sont tous
+  Mesure sur le code~: les 48 appels de la règle commune des règles~V
+  (\code{.regle\_vue()}) de \code{R/donnees.R}, pour 29 codes, sont tous
   en mode Kleene\fsp; le registre des règles~V de la batterie unitaire
-  recense 53 clés (code, table, colonne) qui lisent comme valeur une
+  recense 54 clés (code, table, colonne) qui lisent comme valeur une
   colonne refusable, toutes en mode Kleene, aucune bloquée
   (critère~C-G3-1). Le mode «~bloquée~» ne subsiste que comme valeur par
   défaut de l'argument et comme chemin de code non atteint, dont le
@@ -3768,7 +3770,12 @@ exacte pour \code{famille}, que l'issue~49 demande.
   décide du verdict\fsp;
 \item \code{parametre\_non\_defini}~: limite d'âge non déterminable pour la
   fin de charge d'un enfant (D07~(c), D14), ou délai de rechute absent ou
-  à plusieurs valeurs pour une paire qui peut décider (D08).
+  à plusieurs valeurs pour une paire qui peut décider (D08)\fsp;
+\item \code{population\_non\_transmise}~: D03d non exécuté parce que
+  l'appel n'a pas transmis sa population (\code{lecteurs\_famille}
+  \code{NULL}, appel autonome de \code{controler\_base()}\fsp; issue~116,
+  M1136)\fsp; cause non déclarable, que l'orchestration ne produit
+  jamais.
 \end{itemize}
 
 Une composante de l'enjeu empêchée par un refus y figure aussi, sous le
@@ -3825,7 +3832,10 @@ position) décrit ci-dessous (décisions du mainteneur du
 \item \code{declaration\_absente}\fsp;
 \item \code{refus\_induit} et \code{vue\_empechee}, départagés par
   l'ordre des codes du dictionnaire, \code{refus\_induit} d'abord
-  (jugement d'expert, M684).
+  (jugement d'expert, M684)\fsp;
+\item \code{population\_non\_transmise} (issue~116, M1136), ajoutée au
+  dernier rang sans renuméroter les autres~: elle ne vise que D03d et ne
+  l'emporte sur aucune autre cause.
 \end{enumerate}
 
 Un refus induit, ou une vue empêchée, n'est donc retenu que si la clé
@@ -3840,7 +3850,7 @@ réordonner deux règles ou deux emplois ne change pas ce choix (l'alternative �
 faisait dépendre le bilan de cet agencement)\fsp; (b)~passent d'abord les
 causes que rien ne lève côté utilisateur (l'outil, puis le
 dictionnaire), puis le défaut de l'extraction, puis la grandeur que la
-base ne détermine pas\fsp; (c)~les deux derniers rangs vont aux causes
+base ne détermine pas\fsp; (c)~les rangs~6 et~7 vont aux causes
 dont l'information reste au bilan quand elles ne sont pas retenues~: une
 déclaration absente figure toujours dans \code{declarations\_requises},
 le refus d'origine d'un refus induit, et le défaut de forme d'une vue
@@ -3851,7 +3861,7 @@ masqués seraient perdus.
 \textbf{Départage à rang égal} (spécification, §~3.1, version~1.6\fsp;
 décision du mainteneur du 13~novembre~2026, M335\fsp; issue~59). Seul le
 rang~3 admet un nombre quelconque de causes, et le rang~7 en a
-deux (\code{refus\_induit} et \code{vue\_empechee})~: chacun des cinq
+deux (\code{refus\_induit} et \code{vue\_empechee})~: chacun des six
 autres rangs n'en a qu'une.
 À rang égal, la cause retenue est la première dans l'ordre des codes du
 dictionnaire~: les lignes de \code{controles.csv} dans l'ordre du
@@ -3995,7 +4005,7 @@ d'une composante empêchée par un rattachement illisible
 (\code{.cause\_lecture()}) passe aussi par \code{.cause\_colonnes()}, et
 celle d'une rangée de l'enjeu (\code{.rangees\_enjeu()}) par
 \code{.cause\_retenue()}. Les rangs sont lus dans deux constantes internes~:
-\code{.RANGS\_CAUSES}, qui donne les rangs des sept causes nommées
+\code{.RANGS\_CAUSES}, qui donne les rangs des huit causes nommées
 ci-dessus, et \code{.RANG\_CAUSE\_DIRECTE}, qui vaut~3. Le rang d'une
 cause est cherché dans \code{.RANGS\_CAUSES} avant de tester si elle est
 directe, parce que \code{refus\_induit} et \code{vue\_empechee} sont aussi
@@ -4014,10 +4024,11 @@ d'un jeu de cinq lignes d'une clé, deux cents permutations tirées sous
 graine locale d'un jeu de douze lignes sur trois clés), l'arrêt sur une cause inconnue (dont une lettre
 ajoutée à un code déjà lettré, comme D01ab, et un sous-cas non déclaré,
 comme D05z), et, sur l'ensemble des appels qu'elle fait, que toute cause
-émise est rangée ou directe, que cinq causes non directes autres que
+émise est rangée ou directe, que six causes non directes autres que
 \code{refus\_induit} sont émises (\code{non\_implemente},
 \code{age\_non\_defini}, \code{parametre\_non\_defini},
-\code{declaration\_absente} et \code{vue\_empechee}), que
+\code{declaration\_absente}, \code{vue\_empechee} et
+\code{population\_non\_transmise}), que
 \code{non\_lisible} ne l'est jamais et n'est nommée dans le code que par
 sa constante et son rang, et que
 \code{visibilite\_non\_determinee} ne l'est jamais.
@@ -4555,6 +4566,58 @@ toutes les bases en version~1.6 et imposé la régénération de tous les
 couples de référence~; l'indicateur du poste seul ne signalerait rien
 quand la garantie est hors du périmètre.
 
+\textbf{D03d, situation de famille absente ou périmée} (dictionnaire de la
+base, §~9\fsp; spécification de la branche B4b, §~3, errata~1.0.4
+et~1.0.5\fsp; décisions du mainteneur QB4b-9 et Q-196~(a), M1136\fsp;
+issue~116). Le contrôle porte sur \code{assures}, colonne
+\code{situation\_familiale}, détection exacte, traitement hypothèse par
+défaut (forme \code{regle}~: structure familiale par défaut du plan). Sa
+\textbf{population} est l'assuré décédé de chaque sinistre que lit le
+champ \code{famille\_inconnue} du poste \code{rentes\_a\_constituer}
+d'une garantie de rente du périmètre~: dossier sans rente et sans famille,
+instruction pendante, et instruction absente (D13) quand D13 est déclaré
+en hypothèse par défaut pour ce poste ou pour \code{tous} en comptes
+sociaux (\code{.population\_d03d()}, par la seule implémentation des
+situations, \code{.situations\_rente()}, que lit aussi le poste).
+Le module \code{donnees} ne lit pas le catalogue des garanties (ADR~0010,
+point~1)~: les garanties dont un poste lit \code{assures.situation\_familiale}
+au catalogue lui sont transmises par l'orchestration, argument
+\code{lecteurs\_famille} de \code{vue\_a\_date()} et de
+\code{controler\_base()} (section~\ref{sec:calculer-provisions}).
+\code{NULL} (appel autonome de \code{controler\_base()}) signifie «~non
+transmis~»~: D03d n'est pas exécuté, et \code{controles\_non\_executes}
+porte la ligne (\code{D03d}, \code{assures}, \code{situation\_familiale})
+de cause \code{population\_non\_transmise}~; un vecteur vide signifie
+«~transmis, aucun lecteur~» et exécute D03d à vide. Toute autre valeur
+qu'un vecteur de codes distincts parmi \code{rente\_conjoint} et
+\code{rente\_education} est refusée (\code{plan\_invalide}).
+\textbf{Défaut}~: \code{situation\_familiale} manquante, ou
+\code{ajouter\_mois(date\_situation\_familiale, d03d\_mois)} strictement
+antérieure à la survenance (une situation datée de \code{d03d\_mois} mois
+exactement avant la survenance n'est pas périmée). Il se lit par assuré à
+la plus tardive survenance des sinistres de sa population~: c'est une
+équivalence exacte, le défaut croissant avec la survenance. Règle~V en
+logique de Kleene~: une survenance refusée pour sa valeur rend le verdict
+inconnu. Un refus de valeur de \code{sinistres.id\_assure}
+(\code{manquant\_obligatoire}, \code{chaine\_vide}, D04b) est une
+cause de colonne lue~: la règle est bloquée avant le verdict, pour tous
+les assurés, et garde une ligne dans \code{controles\_non\_executes} avec
+le motif de ce refus\fsp; un assuré refusé lu par le verdict serait une
+erreur interne. Une situation renseignée sans
+\code{date\_situation\_familiale} est refusée en amont (colonne
+conditionnelle, \code{manquant\_obligatoire}). \textbf{Seuil}~:
+\code{seuils\$d03d\_mois} (\code{SEUIL\_MOIS\_D03D}), entier positif ou
+nul, au plus égal au plafond technique de D07~(b), commun aux deux
+référentiels, sans valeur par défaut. Il est requis par le bilan quand la
+population n'est pas vide~: sans lui, D03d n'est pas exécuté
+(\code{declaration\_absente}) et la ligne \code{seuils} \code{d03d\_mois}
+entre dans \code{declarations\_requises}\fsp; population vide, aucun seuil
+n'est requis. Les plans de référence des couples R4 et R5, dont la
+population n'est pas vide, déclarent 24~mois (jugement d'expert sans
+calibration). Le traitement par
+l'hypothèse \code{regle}, structure familiale par défaut, est lu par la
+méthode \code{ouverture\_ponderee} du poste des rentes à constituer.
+
 \textbf{État partiel déclaré.} Le bilan dit lui-même qu'il est partiel~:
 les contrôles prévus par la spécification et reportés par décision du
 mainteneur (M181, issue~34 du dépôt) figurent, pour chaque table
@@ -4563,16 +4626,14 @@ présente, dans les contrôles non exécutés, avec la cause
 \code{donnees}, version~1.6, §~8\fsp; M335 et M338)~: D07~(a) et~(b), D08,
 D10~(d) à~(f), D11 (D11a), D12 et D14 sont désormais écrits, et D11b et
 D11c le sont depuis l'issue~81 (spécification, version~1.9, §~9.5) (paragraphe
-«~Contrôles écrits à la fermeture partielle de l'issue~34~» ci-dessus). Il
-reste six lignes (code, table, colonne) sur deux codes dans la constante
-\code{CONTROLES\_NON\_IMPLEMENTES}~: D03d sur
-\code{assures.situation\_familiale}, renvoyé à la branche~B4 (issue~116),
-dont le poste fixe la population et le seuil de péremption\fsp; D09 aux
-seuils, sur cinq tables (\code{parametres}, \code{affiliations},
-\code{evenements}, \code{prestations}, \code{cotisations}), renvoyé à
-l'issue~115 (M336), qui porte le choix de la statistique et des seuils.
-Aucun seuil de ces deux contrôles n'est attendu dans
-\code{declarations\_requises}.
+«~Contrôles écrits à la fermeture partielle de l'issue~34~» ci-dessus), et
+D03d depuis l'issue~116 (paragraphe «~D03d~» ci-dessus). Il reste cinq
+lignes (code, table, colonne) sur un code dans la constante
+\code{CONTROLES\_NON\_IMPLEMENTES}~: D09 aux seuils, sur cinq tables
+(\code{parametres}, \code{affiliations}, \code{evenements},
+\code{prestations}, \code{cotisations}), renvoyé à l'issue~115 (M336),
+qui porte le choix de la statistique et des seuils. Aucun seuil de D09
+n'est attendu dans \code{declarations\_requises}.
 
 Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 
@@ -10248,6 +10309,23 @@ l'orchestration en données~: la population et les unités de la composante
 \code{empreinte\_code} & \code{rapport} & \code{empreinte\_code} & toujours \\
 \end{tabular}
 \end{center}
+
+\textbf{Population de D03d} (spécification de la branche B4b, §~3\fsp;
+décision du mainteneur Q-196~(a), M1136\fsp; ADR~0010, annotation du
+6~décembre~2026\fsp; issue~116). À l'étape \code{vue}, l'orchestration
+transmet toujours à \code{vue\_a\_date()} l'argument
+\code{lecteurs\_famille}~: les garanties du périmètre dont un poste lit
+\code{assures.situation\_familiale} au catalogue, dérivées par
+\code{colonnes\_lues()} du module \code{garanties}, seule dérivation de ce
+qu'un poste lit (\code{.lecteurs\_famille()})~; le vecteur est vide si
+aucun poste ne la lit, jamais \code{NULL}. Seul le poste
+\code{rentes\_a\_constituer} de \code{rente\_conjoint} et de
+\code{rente\_education} la lit~; un autre poste lecteur, qui n'aurait pas
+le champ \code{famille\_inconnue} de méthode \code{ouverture\_ponderee},
+serait une incohérence du catalogue et arrête le calcul par une erreur
+interne. Le module \code{donnees} n'appelle pas le catalogue (ADR~0010,
+point~1)~: c'est par cet argument qu'il connaît la population de D03d
+(section~\ref{sec:donnees-bilan}, paragraphe «~D03d~»).
 
 % =============================================================================
 \section{Restitution par segment et totaux}
