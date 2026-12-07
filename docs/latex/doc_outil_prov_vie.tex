@@ -11740,18 +11740,17 @@ contrôle de l'arbre en échecs attendus (\code{[ATTENDU]}), jusqu'au premier
 commit de référence sous visa, que suit un commit qui lève les marques en
 passant le couple à l'état \code{produit} (ADR~0011, point~25)~; la pull
 request ne sort pas du brouillon dans cet état. Dans l'état du code,
-quatorze couples sont à l'état \code{produit} et le couple R5 à l'état
-\code{a\_produire} (issue~299), sa référence devant être produite par la
-régénération sur la plateforme de référence, sous le visa du mainteneur
-sur ses provisions totales (M1145)\fsp; les couples R1 à R3 sont produits
-depuis leur premier commit de référence (\code{685f573}), suivi du commit
-qui a levé leurs marques (\code{3dcfeb3}), et le couple R4 depuis le
-commit de référence \code{be2f592}, suivi de \code{cb50a43}~: le premier commit de référence a
+les quinze couples sont à l'état \code{produit}\fsp; les couples R1 à R3
+le sont depuis leur premier commit de référence (\code{685f573}), suivi du
+commit qui a levé leurs marques (\code{3dcfeb3}), le couple R4 depuis le
+commit de référence \code{be2f592}, suivi de \code{cb50a43}, et le
+couple R5 (issue~299) depuis le commit de référence \code{bf8295b}, sous
+le visa du mainteneur sur ses provisions totales (M1145), suivi de
+\code{1219556}~: le premier commit de référence a
 écrit l'arbre \code{tests/\allowbreak reference/} (un répertoire par couple,
 la provenance et les empreintes à sa racine), et la batterie de
-reproductibilité ne rend d'échec attendu au titre des couples que pour
-R5, tant qu'il est à produire, outre celui de la couverture de
-l'issue~262 (ci-dessus).
+reproductibilité ne rend plus d'échec attendu au titre des couples,
+hors celui de la couverture de l'issue~262 (ci-dessus).
 
 % =============================================================================
 \section{Harnais}
