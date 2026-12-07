@@ -524,6 +524,13 @@ for (nom in c("v1-modeste-04", "v1-modeste-07")) {
   p$donnees <- jj$declarations$declarations
   p$conventions <- c(jj$declarations$conventions, list(instant_date = "fin_journee", repartition_annee = "uniforme",
                                                        fractionnement = "echeances_exactes", decompte_jours = "exact_exact"))
+  # D03a `regle` (v1-modeste-07) : loi_age_enfant exigée de P1, P2 et cout_moyen (#100, QB4b-5 (a))
+  if (b2_d03a_regle(p$donnees$hypotheses)) {
+    for (x in list(c("sinistres_declares_non_regles", "parametres"), c("capitaux_non_reclames", "parametres"),
+                   c("tardifs", "cout_moyen", "parametres"))) {
+      p[[c("postes", "deces", x, "loi_age_enfant")]] <- LOI_AGE_ENFANT_REFERENCE
+    }
+  }
   verifier(paste0(nom, " : declarations.txt dans plan$donnees et plan$conventions : valider_plan() l'accepte"),
            inherits(valider_plan(p), "plan_calcul"))
   cpj <- canoniser_plan(p)
@@ -855,6 +862,34 @@ for (x in list(list("structure_familiale", list(taux_conjoint = 0.5, nombre_enfa
   invalide(paste0("tardifs, cout_moyen : ", x[[1L]], " différent de celui de P1 (Q9)"), avec(plan_min(), c(CM, x[[1L]]), x[[2L]]),
            chemin_de(c(CM, x[[1L]])))
 }
+# #100 (spécification de B4b, § 2.1, QB4b-5 (a)) : loi_age_enfant admise dans P1, P2 et cout_moyen ;
+# exigée de chacun sous une hypothèse D03a `regle` de comptes_sociaux du poste ou de `tous`
+# (plan_incomplet) ; égale d'un poste à l'autre (plan_invalide, chemin du second poste dans l'ordre
+# du plan canonique) ; constante de plan égale à celle d'`engagement`
+P1P <- c("postes", "deces", "sinistres_declares_non_regles", "parametres")
+P2P <- c("postes", "deces", "capitaux_non_reclames", "parametres")
+d03a_100 <- function(p, poste = "tous") {
+  avec(p, c("donnees", "hypotheses"), list(list(motif = "D03a", referentiel = "comptes_sociaux", poste = poste, valeur = "regle")))
+}
+loi3 <- function(p, l = LOI_AGE_ENFANT_REFERENCE, ou = list(P1P, P2P, CM)) {
+  for (x in ou) p <- avec(p, c(x, "loi_age_enfant"), l)
+  p
+}
+verifier_egal("#100 : .PARAMETRE_FIN_CHARGE_PLAN de plan égal à .PARAMETRE_FIN_CHARGE d'engagement",
+              ns$.PARAMETRE_FIN_CHARGE_PLAN, ns$.PARAMETRE_FIN_CHARGE)
+verifier_egal("#100 : D03a regle de tous sans loi_age_enfant : plan_incomplet sur P2 (premier poste du plan canonique, capitaux_non_reclames) ; loi sur P1 seul : sur P2 ; sur P1 et P2 : sur cout_moyen ; sur les trois : valide ; D03a du seul poste capitaux_non_reclames, loi sur P2 seul : valide ; sans D03a : valide sans loi",
+              lapply(list(d03a_100(plan_min()), loi3(d03a_100(plan_min()), ou = list(P1P)), loi3(d03a_100(plan_min()), ou = list(P1P, P2P)),
+                          loi3(d03a_100(plan_min())), loi3(d03a_100(plan_min(), "capitaux_non_reclames"), ou = list(P2P)), plan_min()),
+                     function(p) { r <- refus_de(valider_plan(p)); if (is.null(r)) "valide" else c(r$motif, r$attendu) }),
+              list(c("plan_incomplet", chemin_de(c(P2P, "loi_age_enfant"))), c("plan_incomplet", chemin_de(c(P2P, "loi_age_enfant"))),
+                   c("plan_incomplet", chemin_de(c(CM, "loi_age_enfant"))), "valide", "valide", "valide"))
+invalide("#100 : loi_age_enfant de cout_moyen différente de celle de P1 (QB4b-5)",
+         loi3(loi3(d03a_100(plan_min())), list(age = 5L, probabilite = 1), list(CM)), chemin_de(c(CM, "loi_age_enfant")))
+invalide("#100 : loi_age_enfant de P1 différente de celle de P2, sans D03a (QB4b-5 ; P2 premier dans l'ordre canonique)",
+         loi3(loi3(plan_min(), ou = list(P1P)), list(age = 5L, probabilite = 1), list(P2P)), chemin_de(c(P1P, "loi_age_enfant")))
+verifier("#100 : loi_age_enfant somme à 1 à 1e-12 près : 1 - 5e-13 admis ; 1 - 2e-12 refusé (plan_invalide)",
+         inherits(valider_plan(loi3(plan_min(), list(age = 0:1, probabilite = c(0.5, 0.5 - 5e-13)))), "plan_calcul") &&
+           identical(refus_de(valider_plan(loi3(plan_min(), list(age = 0:1, probabilite = c(0.5, 0.5 - 2e-12)))))$motif, "plan_invalide"))
 verifier("tardifs, cout_moyen : liens_conjoint_majoration de P1 dans un autre ordre : admis (égalité des valeurs canoniques)",
          inherits(valider_plan(avec(plan_min(), c(CM, "liens_conjoint_majoration"), c("partenaire_pacs", "concubin", "conjoint"))),
                   "plan_calcul"))

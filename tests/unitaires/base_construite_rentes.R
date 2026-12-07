@@ -565,14 +565,18 @@ verifier_egal("§ B.6 : .taux_palier() : palier couvrant, âge sans palier (NA),
                                  c(5L, 13L, 16L, 30L, NA)),
               list(valeur = c(0.1, 0.15, NA, NA, NA), ambigu = c(FALSE, FALSE, TRUE, FALSE, FALSE),
                    palier = c("0-11", "12-17", NA, NA, NA)))
-# âge d'enfant inconnu (D03a, jusqu'à #100) : famille_non_determinee des deux postes ;
-# rente_conjoint calculée
+# âge d'enfant inconnu (D03a `regle`) : avant #100, famille_non_determinee des deux postes ;
+# depuis #100 (spécification de B4b, § 2.1), mélange sous loi_age_enfant, section #100 plus bas ;
+# sans hypothèse D03a `regle` du poste ou de `tous` (D03a de comptes_sociaux déclarée pour
+# sinistres_declares_non_regles seulement), l'arrêt famille_non_determinee reste (rente_conjoint
+# aussi arrêtée : RC5, conjoint ME9 sans date de naissance, lit la même hypothèse)
 b_na <- b4_base_construite_rentes_01()
 b_na$famille$date_naissance[b_na$famille$id_membre == "ME2"] <- NA
-r_na <- calc_r3(base = b_na, plan = plan_r3(garanties = GAR_RENTES))
-verifier_egal("§ B.6 : enfant sans date de naissance (ME2, D03a `regle`) : rentes_en_service et arrerages_echus de rente_education arrêtés famille_non_determinee ; rente_conjoint calculée",
-              list(arret_g(r_na, "rente_education"), arret_g(r_na, "rente_conjoint")),
-              list(rep("famille_non_determinee", 2L), rep(NA_character_, 2L)))
+d_autre <- b4_declarations_rentes()
+d_autre$hypotheses[[1L]]$poste <- "sinistres_declares_non_regles"
+r_na <- calc_r3(base = b_na, plan = plan_r3(decl = d_autre, garanties = GAR_RENTES))
+verifier_egal("§ B.6 (#100) : enfant sans date de naissance (ME2), D03a `regle` déclarée pour un autre poste seulement : rentes_en_service et arrerages_echus de rente_education arrêtés famille_non_determinee",
+              arret_g(r_na, "rente_education"), rep("famille_non_determinee", 2L))
 # plan (§ B.2) : poursuite_etudes exigé pour le poste vap_rente d'une garantie dont le flux lit
 # age_limite_etudes (plan_incomplet), liste fermée (plan_invalide) ; mortalite_handicape exigée,
 # sans absence admise (QB7) ; ecart_age_conjoint exigé sous D03a `regle` (M1078)
@@ -678,8 +682,10 @@ cp1 <- canoniser_plan(e1$plan)
 rt1 <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp1$tables), e1$tables, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp1, cat4), cp1, cat4))
 x1 <- b2_ns$.rentes_calcul(b2_ns$vue_a_date(e1$base, cp1$arrete, cp1$donnees, cp1$conventions), cp1, rt1$tables, cat4, "rente_education",
                            "rentes_en_service", "rentes_en_service", "arrerages_echus")
-verifier_egal("§ B.6, § B.15 : couple R1, rente_education arrêtée famille_non_determinee (DR0010, enfant sans date de naissance)",
-              list(x1$arret, x1$identifiant), list("famille_non_determinee", "DR0010"))
+# avant #100 : arrêt famille_non_determinee (DR0010, MR0008 sans date de naissance) ; depuis #100,
+# calculée (section #100 plus bas)
+verifier_egal("§ B.6, § B.15 (#100) : couple R1, rente_education calculée (DR0010, enfant sans date de naissance, D03a `regle`, mélange sous loi_age_enfant)",
+              list(x1$arret, x1$identifiant), list(NA_character_, NA_character_))
 
 # M2 (a) : situation manquante lue « autre » partout (dictionnaire, D07 (c)) ; ME2 (DE1) : mêmes
 # provisions, dossiers, échéanciers et indicateurs qu'en situation autre (DE1 : 85 486,3183284045
@@ -1023,3 +1029,132 @@ verifier_egal("#315, R1 à R3 : détections du contrôle (controles et signaleme
                              predicat = c(rente_conjoint = "SI0164", rente_education = "SI0171")),
                    R3 = list(controles = character(0), signalements = character(0), non_executes = 0L,
                              predicat = c(rente_conjoint = "", rente_education = ""))))
+
+section("#100 : âge par défaut d'un enfant sous D03a `regle` (spécification de B4b, § 2.1, § 2.2, § 4.6 ; QB4b-4 (a), QB4b-5 (a))")
+# loi_age_enfant π (âges révolus du plus jeune enfant à la survenance), censurée au plus jeune
+# enfant connu du sinistre, naissance imputée survenance - a ans ; rente d'éducation : mélange
+# exact Σ π(a) VAP(rente | a), lignes du noyau pondérées par .ponderer_lignes(). Base R3 : ME2
+# (RE1, DE1, SI1 survenu le 2020-05-10) sans date de naissance ; ME3, sœur connue, née le
+# 2006-09-01 (13 ans révolus à la survenance) : censure à 13.
+loi_100 <- function(age, p = 1) list(age = as.integer(age), probabilite = p)
+plan_100 <- function(l) {
+  p <- plan_r3(garanties = GAR_RENTES)
+  p$postes$rente_education$rentes_en_service$parametres$loi_age_enfant <- l
+  p
+}
+b_nai100 <- function(d) {
+  b <- b4_base_construite_rentes_01()
+  b$famille$date_naissance[b$famille$id_membre == "ME2"] <- D(d)
+  b
+}
+de1_100 <- function(r) {
+  vapply(c("rentes_en_service", "arrerages_echus"), function(po) dos_g(r, "rente_education", po)[["DE1"]], 0)
+}
+verifier_egal("#100 : .ages_enfant_d03a() : uniforme sur 0:17 censurée à 10 (âges 0 à 10, poids 1/18 et 8/18) ; sans borne : inchangée ; .borne_age_enfant() : plus jeune âge révolu (13), NA ignorés, aucun enfant né à la survenance : NA",
+              list(b2_ns$.ages_enfant_d03a(LOI_AGE_ENFANT_REFERENCE, 10L),
+                   b2_ns$.ages_enfant_d03a(list(age = c(5L, 2L), probabilite = c(0.75, 0.25)), NA_integer_),
+                   b2_ns$.borne_age_enfant(D(c("2006-09-01", NA, "2000-01-01")), D("2020-05-10")),
+                   b2_ns$.borne_age_enfant(D("2021-01-01"), D("2020-05-10"))),
+              list(data.frame(age = 0:10, poids = c(rep(1 / 18, 10L), 8 / 18)), data.frame(age = c(2L, 5L), poids = c(0.25, 0.75)),
+                   13L, NA_integer_), tolerance = 1e-15)
+# naissance imputée (erratum 1.0.3 du § 2.1) : date la plus tardive d'âge révolu a à la
+# survenance ; grille de survenances (29 février bissextile, 28 février, fins de mois), a = 0 à 30
+s_100 <- D(c("2024-02-29", "2024-02-28", "2025-02-28", "2025-01-31", "2024-04-30", "2023-12-31", "2025-03-01", "2020-05-10"))
+g_100 <- expand.grid(s = seq_along(s_100), a = 0:30)
+n_100 <- structure(b2_ns$.naissance_enfant_d03a(s_100[g_100$s], g_100$a), class = "Date")
+verifier_egal("#100, erratum 1.0.3 : .naissance_enfant_d03a() : âge révolu à la survenance = a (a de 0 à 30) ; lendemain : a - 1 (a >= 1) ; 2024-02-29, a = 1 : 2023-02-28 ; a = 4 : 2020-02-29",
+              list(all(b2_ns$calculer_age(n_100, s_100[g_100$s], "revolu") == g_100$a),
+                   all(b2_ns$calculer_age(n_100 + 1, s_100[g_100$s], "revolu")[g_100$a >= 1] == g_100$a[g_100$a >= 1] - 1L),
+                   structure(b2_ns$.naissance_enfant_d03a(D("2024-02-29"), c(1L, 4L)), class = "Date")),
+              list(TRUE, TRUE, D(c("2023-02-28", "2020-02-29"))))
+r_u100 <- calc_r3(base = b_na, plan = plan_r3(garanties = GAR_RENTES))
+verifier_egal("#100 : ME2 sans date de naissance, loi uniforme sur 0:17 censurée à 13 : DE1 rentes_en_service 177 293,3360044260, arrerages_echus 3 903,2291666667, jugement_expert, codes D03a ; poste rentes_en_service 887 697,0767261384, total 894 251,5558928050",
+              list(de1_100(r_u100), dos_g(r_u100, "rente_education", "rentes_en_service", "statut_resultat")[["DE1"]],
+                   dos_g(r_u100, "rente_education", "rentes_en_service", "hypotheses_defaut")[["DE1"]],
+                   dos_g(r_u100, "rente_education", "arrerages_echus", "hypotheses_defaut")[["DE1"]],
+                   cel_g(r_u100, "rente_education", "rentes_en_service")$montant, cel_g(r_u100, "rente_education", "total")$montant),
+              list(c(rentes_en_service = 177293.3360044260, arrerages_echus = 3903.2291666667), "jugement_expert", "D03a", "D03a",
+                   887697.0767261384, 894251.5558928050), tolerance = 1e-10)
+# loi dégénérée = imputation ponctuelle : même résultat que la naissance survenance - 8 ans
+# (2012-05-10) déclarée ; censure : loi dégénérée à 15 = naissance à 13 ans (2007-05-10)
+r_d8 <- calc_r3(base = b_na, plan = plan_100(loi_100(8L)))
+r_n8 <- calc_r3(base = b_nai100("2012-05-10"), plan = plan_r3(garanties = GAR_RENTES))
+ech_de1 <- function(r) { e <- r$echeanciers[r$echeanciers$cle == "DE1", , drop = FALSE]; rownames(e) <- NULL; e }
+verifier("#100 : loi dégénérée à 8 ans : DE1 identical() à la naissance déclarée le 2012-05-10 (montants des deux postes, échéancier)",
+         identical(de1_100(r_d8), de1_100(r_n8)) && identical(ech_de1(r_d8), ech_de1(r_n8)))
+verifier("#100 : censure au plus jeune enfant connu (ME3, 13 ans) : loi dégénérée à 15 ans identical() à la naissance déclarée le 2007-05-10 (13 ans)",
+         identical(de1_100(calc_r3(base = b_na, plan = plan_100(loi_100(15L)))),
+                   de1_100(calc_r3(base = b_nai100("2007-05-10"), plan = plan_r3(garanties = GAR_RENTES)))))
+# âge de poids nul retiré du support (constat 2 de l'audit léger) : loi (8, 3) de poids (1, 0)
+# identical() à la loi dégénérée à 8 ans (montants, échéancier), aucune sous-rente de poids nul
+verifier("#100 : âge de poids nul retiré : loi c(8, 3) de poids c(1, 0) identical() à la loi dégénérée à 8 ans (DE1, échéancier) ; .ages_enfant_d03a() rend le seul âge 8",
+         identical(de1_100(calc_r3(base = b_na, plan = plan_100(list(age = c(8L, 3L), probabilite = c(1, 0))))), de1_100(r_d8)) &&
+           identical(ech_de1(calc_r3(base = b_na, plan = plan_100(list(age = c(8L, 3L), probabilite = c(1, 0))))), ech_de1(r_d8)) &&
+           identical(b2_ns$.ages_enfant_d03a(list(age = c(3L, 8L), probabilite = c(0, 1)), 13L), data.frame(age = 8L, poids = 1)))
+# mélange par linéarité : Σ π'(a) DE1(a) des lois dégénérées a = 0 à 13 (π' censurée) égale DE1
+# sous la loi uniforme, à 1e-12 près en relatif
+v100 <- vapply(0:13, function(a) de1_100(calc_r3(base = b_na, plan = plan_100(loi_100(a)))), c(0, 0))
+w100 <- c(rep(1 / 18, 13L), 5 / 18)
+verifier_egal("#100 : mélange exact vérifié par linéarité contre la somme pondérée des calculs par âge (0 à 13, censure à 13)",
+              de1_100(r_u100), c(rentes_en_service = sum(w100 * v100[1L, ]), arrerages_echus = sum(w100 * v100[2L, ])), tolerance = 1e-12)
+# § 4.6 : lignes pondérées : valeur_actuelle = flux x probabilite x actualisation (1e-12) ; somme
+# des valeur_actuelle = poste ; lignes échues de DE1 de probabilité < 1
+e100 <- r_u100$echeanciers[r_u100$echeanciers$garantie == "rente_education", , drop = FALSE]
+verifier_egal("#100, § 4.6 : valeur_actuelle = flux x probabilite x actualisation à 1e-12 près ; somme des valeur_actuelle = montant de chaque poste ; lignes échues de DE1 de probabilité < 1",
+              list(max(abs(e100$valeur_actuelle - e100$flux * e100$probabilite * e100$actualisation) /
+                         pmax(1, abs(e100$valeur_actuelle))) <= 1e-12,
+                   sum(e100$valeur_actuelle[e100$poste == "rentes_en_service"]) - cel_g(r_u100, "rente_education", "rentes_en_service")$montant,
+                   sum(e100$valeur_actuelle[e100$poste == "arrerages_echus"]) - cel_g(r_u100, "rente_education", "arrerages_echus")$montant,
+                   any(e100$probabilite[e100$poste == "arrerages_echus" & e100$cle == "DE1"] < 1)),
+              list(TRUE, 0, 0, TRUE), tolerance = 1e-8)
+verifier_egal("#100, § 4.6 : .ponderer_lignes() multiplie probabilite et valeur_actuelle, rien d'autre ; poids NA : erreur interne",
+              list(b2_ns$.ponderer_lignes(data.frame(flux = c(10, 20), probabilite = c(1, 0.5), valeur_actuelle = c(10, 9)), c(0.25, 0.5)),
+                   tryCatch(b2_ns$.ponderer_lignes(data.frame(probabilite = 1, valeur_actuelle = 1), NA_real_), error = function(e) "erreur")),
+              list(data.frame(flux = c(10, 20), probabilite = c(0.25, 0.25), valeur_actuelle = c(2.5, 4.5)), "erreur"))
+# couple R1 (§ 2.2) : rente_education calculée sous le plan de référence (uniforme sur 0:17,
+# censure à 10 : MR0007, né le 2014-03-17, 10 ans à la survenance du 2025-03-14) ; rente_conjoint
+# inchangée (9 944 659,660798086, M5)
+r1_100 <- calculer_couple(entrees_couple(match("R1", COUPLES_REFERENCE$couple)))
+p1_100 <- r1_100$provisions[r1_100$provisions$segmentation == "ensemble", , drop = FALSE]
+verifier_egal("#100, § 2.2 : couple R1 : rente_education total 618 324,2232533173 (arrerages_echus 9 025,7943, rentes_en_service 609 298,4289533173), DR0010 jugement_expert, D03a;D07c ; rente_conjoint total 9 944 659,660798086",
+              list(p1_100$montant[p1_100$garantie == "rente_education"], p1_100$montant[p1_100$garantie == "rente_conjoint" & p1_100$poste == "total"],
+                   r1_100$dossiers$hypotheses_defaut[r1_100$dossiers$id_dossier == "DR0010" & r1_100$dossiers$poste == "rentes_en_service"]),
+              list(c(9025.7943, 609298.4289533173, 618324.2232533173), 9944659.660798086, "D03a;D07c"), tolerance = 1e-10)
+# plan (QB4b-5 (a)) : loi_age_enfant exigée au poste de rente_education sous D03a `regle`
+# (plan_incomplet), non exigée de rente_conjoint (sans fin de charge) ; formes refusées
+# (plan_invalide) ; égalité entre postes (loi_age_enfant, ecart_age_conjoint)
+p_100 <- function(f) { p <- plan_r3(garanties = GAR_RENTES); f(p) }
+refus_de <- function(expr) tryCatch({ expr; NULL }, refus_provie = function(e) e)
+verifier_egal("#100, plan : loi absente sous D03a regle (plan_incomplet, chemin du poste de rente_education) ; somme 0,9, âge 31, âge -1, âges en double, âge non entier, probabilité négative, longueurs différentes, loi d'une autre forme : plan_invalide ; loi déclarée au poste de rente_conjoint, différente : plan_invalide ; ecart_age_conjoint différent d'une garantie à l'autre : plan_invalide",
+              lapply(list(
+                p_100(function(p) { p$postes$rente_education$rentes_en_service$parametres$loi_age_enfant <- NULL; p }),
+                plan_100(list(age = 0:1, probabilite = c(0.5, 0.4))),
+                plan_100(loi_100(31L)), plan_100(list(age = -1L, probabilite = 1)),
+                plan_100(list(age = c(3L, 3L), probabilite = c(0.5, 0.5))), plan_100(list(age = 2.5, probabilite = 1)),
+                plan_100(list(age = 1:2, probabilite = c(1.5, -0.5))), plan_100(list(age = 1:2, probabilite = 1)),
+                plan_100(c(age = 1, probabilite = 1)),
+                p_100(function(p) { p$postes$rente_conjoint$rentes_en_service$parametres$loi_age_enfant <- loi_100(5L); p }),
+                p_100(function(p) { p$postes$rente_conjoint$rentes_en_service$parametres$ecart_age_conjoint <- 2L; p })),
+                function(p) { r <- refus_de(valider_plan(p)); list(r$motif, r$attendu) }),
+              list(list("plan_incomplet", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant$probabilite"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant$age"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant$age"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant$age"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant$age"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant$probabilite"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant$probabilite"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$loi_age_enfant"),
+                   list("plan_invalide", "postes$rente_education$rentes_en_service$parametres$ecart_age_conjoint")))
+verifier_egal("#100, plan : loi canonisée triée par âge, âges en integer ; non exigée sans D03a regle ; loi dégénérée admise ; même loi déclarée à rente_conjoint : plan valide",
+              list(canoniser_plan(plan_100(list(age = c(4, 1), probabilite = c(0.25, 0.75))))$postes$rente_education$rentes_en_service$parametres$loi_age_enfant,
+                   inherits(valider_plan(local({
+                     p <- plan_r3(decl = c(b4_declarations_mesure(), list(hypotheses = Filter(function(h) h$motif != "D03a", b4_declarations_rentes()$hypotheses))),
+                                  garanties = GAR_RENTES)
+                     p$postes$rente_education$rentes_en_service$parametres$loi_age_enfant <- NULL
+                     p })), "plan_calcul"),
+                   inherits(valider_plan(plan_100(loi_100(7L))), "plan_calcul"),
+                   inherits(valider_plan(p_100(function(p) {
+                     p$postes$rente_conjoint$rentes_en_service$parametres$loi_age_enfant <- LOI_AGE_ENFANT_REFERENCE; p })), "plan_calcul")),
+              list(list(age = c(1L, 4L), probabilite = c(0.75, 0.25)), TRUE, TRUE, TRUE))

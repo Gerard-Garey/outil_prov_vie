@@ -211,7 +211,9 @@ b4_tables_rentes <- function() {
 # résilié ; conventions `revolu`, `fin_journee`, `uniforme`, `echeances_exactes`, `exact_exact`,
 # limite d'âge (atteinte, revolu) ; poste rentes_en_service : origine `arrete`, `reprise_certaine`,
 # ecart_age_conjoint 3 (exigé sous D03a `regle` pour tout poste vap_rente, § B.22, M1078 ; sans
-# effet pour un enfant), plus poursuite_etudes `certaine` pour `rente_education` ; poste
+# effet pour un enfant), plus poursuite_etudes `certaine` et loi_age_enfant LOI_AGE_ENFANT_REFERENCE
+# (tests/b2_bases.R ; exigée sous D03a `regle`, #100, spécification de B4b, § 2.1) pour
+# `rente_education` ; poste
 # arrerages_echus : termes_echus_non_payes. `donnees` : sous-schéma donnees du plan ;
 # `echeanciers` : restitution des échéanciers. Une garantie hors de `garanties` n'a aucune
 # section.
@@ -221,7 +223,8 @@ b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("
   par_garantie <- function(x) x[intersect(names(x), garanties)]
   parametres <- list(origine_survie = "arrete", rente_suspendue = "reprise_certaine", ecart_age_conjoint = 3L)
   postes <- function(etudes) {
-    list(rentes_en_service = list(methode = "vap_rente", parametres = c(parametres, if (etudes) list(poursuite_etudes = "certaine"))),
+    list(rentes_en_service = list(methode = "vap_rente", parametres = c(parametres, if (etudes) list(poursuite_etudes = "certaine",
+                                                                                         loi_age_enfant = LOI_AGE_ENFANT_REFERENCE))),
          arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list()))
   }
   frais <- list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.03)),

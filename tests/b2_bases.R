@@ -79,6 +79,8 @@ b2_avec_tardifs <- function(plan, methode_cout = "cout_moyen_capital") {
               age_limite_enfant_majoration = p1$age_limite_enfant_majoration,
               liens_conjoint_majoration = p1$liens_conjoint_majoration, survenances_cout = 3L,
               date_deces = "milieu_periode", taux_evolution_capitaux = 0)
+  # loi de l'âge d'un enfant (D03a `regle`, #100) : celle de P1, égale d'un poste à l'autre (QB4b-5)
+  if (!is.null(p1$loi_age_enfant)) par$loi_age_enfant <- p1$loi_age_enfant
   if (identical(methode_cout, "cout_moyen_capital_reglement")) par$delai_reglement_jours <- 30L
   plan$postes$deces$tardifs <- list(
     nombre = list(methode = "chain_ladder_nombres",
@@ -90,6 +92,17 @@ b2_avec_tardifs <- function(plan, methode_cout = "cout_moyen_capital") {
   plan
 }
 
+# Loi de l'âge d'un enfant sans date de naissance sous D03a `regle` des plans de référence (#100 ;
+# spécification de B4b, § 2.1, QB4b-4 (a)) : uniforme sur 0:17 (jugement d'expert : âges à charge
+# sous l'age_limite de 18 ans des jeux), censurée au plus jeune enfant connu par le moteur.
+LOI_AGE_ENFANT_REFERENCE <- list(age = 0:17, probabilite = rep(1 / 18, 18L))
+# Vrai si les hypothèses `hypotheses` (rubrique donnees$hypotheses d'un plan) déclarent D03a
+# `regle` en comptes_sociaux (poste quelconque) : loi_age_enfant exigée (QB4b-5 (a)).
+b2_d03a_regle <- function(hypotheses) {
+  any(vapply(hypotheses, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
+               identical(h$valeur, "regle"), NA))
+}
+
 # Plan `recommandees` des jeux v1-modeste-01 à 03 (spécification de B2, § 7.9.6, couples J1 à
 # J4, V1, V2) : seuls changent l'arrêté et `donnees` / `conventions`, repris de
 # declarations.txt du jeu `jeu` (objet jeu_simule) ; `tables` : b2_tables_v1_03() ; triangles
@@ -98,6 +111,7 @@ plan_reference_jeu <- function(jeu, arrete, tables) {
   reconst <- list(taux_sans_suite = 0, probabilite_reconnaissance_iad = 1,
                   structure_familiale = list(taux_conjoint = 0.55, nombre_enfants = 0),
                   age_limite_enfant_majoration = 26L, liens_conjoint_majoration = c("concubin", "conjoint", "partenaire_pacs"))
+  if (b2_d03a_regle(jeu$declarations$declarations$hypotheses)) reconst$loi_age_enfant <- LOI_AGE_ENFANT_REFERENCE
   b2_avec_tardifs(list(version_plan = 1L, arrete = arrete,
     perimetre = list(garanties = "deces", referentiels = "comptes_sociaux", segmentations = list()),
     tables = list(

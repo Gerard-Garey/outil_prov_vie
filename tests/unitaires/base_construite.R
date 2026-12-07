@@ -245,3 +245,41 @@ verifier_egal("M704, C1 à l'extraction : prestations.date_reglement[1] -> P2 et
                             function(x) if (is.null(names(x))) x else unname(x[c(P2, P3, P1)]))),
               list(c("D03i", "calcule", "D03i"), c("D03i", "D03i", "D03i"), c("calcule", "D03i", "calcule"),
                    c("calcule", "D03i", "calcule"), c("calcule", "calcule", "calcule"), c("calcule", "D03i", "calcule")))
+
+section("#100 : P1, enfant sans date de naissance sous D03a `regle` (spécification de B4b, § 2.1, QB4b-4 (a), QB4b-5 (a))")
+# DOR5A (SIR5A, survenue le 2024-07-01, instruit, GSC1 : majoration_enfant 0,25) : MER5A2 (né le
+# 2014-01-01, 10 ans) sans date de naissance, D03a `regle` de tous ; MER5A3 (née le 1997-01-01,
+# 27 ans à la survenance, au-delà d'age_limite_enfant_majoration 26) borne la censure à 27.
+# Valeurs en dur mesurées sur la base : MER5A2 connu 86 604,672 (montant du plan recommandees),
+# sans majoration de MER5A2 78 731,52 (MER5A2 né le 1997-01-01) ; seconde voie du mélange :
+# 0,25 x 86 604,672 + 0,75 x 78 731,52 = 80 699,808.
+plan_100 <- function(loi) {
+  p <- b2_plan_reference("recommandees", A1, tb)
+  p$donnees$hypotheses <- lapply(c("comptes_sociaux", "solvabilite_2"), function(r) {
+    list(motif = "D03a", referentiel = r, poste = "tous", valeur = "regle")
+  })
+  for (k in c(P1, P2)) p$postes$deces[[k]]$parametres$loi_age_enfant <- loi
+  p$postes$deces$tardifs$cout_moyen$parametres$loi_age_enfant <- loi
+  p
+}
+b_100 <- b2_base_construite_deces_02()
+b_100$famille$date_naissance[b_100$famille$id_membre == "MER5A2"] <- as.Date(NA)
+dor5a <- function(loi) {
+  d <- calculer_provisions(b_100, plan_100(loi), tid)$dossiers
+  d[d$id_dossier == "DOR5A" & d$poste == P1, c("montant", "statut_resultat", "hypotheses_defaut")]
+}
+x100 <- lapply(list(list(age = 10L, probabilite = 1), list(age = 28L, probabilite = 1),
+                    list(age = c(10L, 28L), probabilite = c(0.25, 0.75))), dor5a)
+verifier("#100, P1 : DOR5A sous une loi dégénérée à 10 ans (majoration comptée) 86 604,672 ; à 28 ans (27 après censure : au-delà de 26 avec ou sans censure, sans majoration) 78 731,52 ; mélange 0,25 / 0,75 : 80 699,808 = 0,25 x 86 604,672 + 0,75 x 78 731,52",
+         egal_mixte(vapply(x100, function(x) x$montant, 0), c(86604.672, 78731.52, 0.25 * 86604.672 + 0.75 * 78731.52)))
+verifier_egal("#100, P1 : DOR5A jugement_expert, code D03a, sous les trois lois",
+              lapply(x100, function(x) c(x$statut_resultat, x$hypotheses_defaut)), rep(list(c("jugement_expert", "D03a")), 3L))
+# censure effective (constat 1 de l'audit léger) : MER5A3 née le 2004-07-01 (20 ans à la survenance,
+# sous la limite 26) ; loi dégénérée à 28 ans : censurée à 20, la majoration de MER5A2 est comptée,
+# 94 477,824 (= montant de MER5A2 connu à 20 ans, mesuré ; seconde voie : 86 604,672 + 7 873,152,
+# majoration d'un enfant de DOR5A = 86 604,672 - 78 731,52) ; sans censure, 28 >= 26 : 86 604,672
+b_100c <- b_100
+b_100c$famille$date_naissance[b_100c$famille$id_membre == "MER5A3"] <- as.Date("2004-07-01")
+d_100c <- calculer_provisions(b_100c, plan_100(list(age = 28L, probabilite = 1)), tid)$dossiers
+verifier("#100, P1, censure : sœur connue de 20 ans, loi dégénérée à 28 ans : âge censuré à 20 < 26, majoration comptée, DOR5A 94 477,824 = 86 604,672 + (86 604,672 - 78 731,52)",
+         egal_mixte(d_100c$montant[d_100c$id_dossier == "DOR5A" & d_100c$poste == P1], 86604.672 + (86604.672 - 78731.52)))
