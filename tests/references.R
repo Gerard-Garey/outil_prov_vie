@@ -19,7 +19,7 @@ source(file.path(racine, "tests", "b4_bases.R"))
 # #281) : déclarés `a_produire` au rang 4b, produits par la régénération du rang 4c (685f573).
 # Couple R4 des rentes à constituer (spécification de B4b, § 6.1 ; Q-192 (a), M1131 ; #316) :
 # construite-rentes-02, plan `recommandees` à 2025-12-31, échéanciers restitués (`tous`), déclaré
-# `a_produire` au rang 4, produit par la régénération.
+# `a_produire` au rang 4, produit par la régénération du rang 4 (be2f592).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
@@ -27,7 +27,7 @@ COUPLES_REFERENCE <- data.frame(
   plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 6L)),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31"),
-  etat = c(rep("produit", 13L), "a_produire"),
+  etat = rep("produit", 14L),
   issue = c(rep("#67", 10L), rep("#281", 3L), "#316"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")

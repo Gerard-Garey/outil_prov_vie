@@ -109,12 +109,13 @@ body(enregistreur) <- bquote({
   .rang <- NULL
   if (!missing(arrete) && identical(environment(sys.function()), .(ns))) {
     .rang <- .(collecte$ouvrir)(list(donnees = donnees, arrete = arrete,
-                                     declarations = declarations, conventions = conventions))
+                                     declarations = declarations, conventions = conventions,
+                                     lecteurs_famille = lecteurs_famille))
     on.exit(.(collecte$clore)(.rang, returnValue(.(sentinelle))))
   }
   withCallingHandlers(.(body(origine)), error = .(collecte$noter))
 })
-stopifnot(identical(noms_args, c("donnees", "arrete", "declarations", "conventions")))
+stopifnot(identical(noms_args, c("donnees", "arrete", "declarations", "conventions", "lecteurs_famille")))
 
 t0 <- Sys.time()
 unlockBinding("controler_base", ns)
