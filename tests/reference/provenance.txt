@@ -1,13 +1,13 @@
 provie-liste 1
 version_references	integer	1
-commit	character	da6c71900532390d22dea77241e8c5a4f1e99ba6
-run	character	47756274834
+commit	character	85ad5bc36f5a6f40c81646f137dc0e1bf180d1ae
+run	character	47819551811
 tentative	character	1
 image	character	rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
 plateforme/r	character	R version 4.3.3 (2024-02-29)
 plateforme/plateforme	character	x86_64-pc-linux-gnu
 plateforme/systeme	character	Linux
-plateforme/version_systeme	character	7.0.0-1020-azure
+plateforme/version_systeme	character	7.0.0-1018-aws
 plateforme/machine	character	x86_64
 plateforme/boutisme	character	little
 plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3
@@ -15,4 +15,4 @@ plateforme/lapack	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libopenbl
 plateforme/lapack_version	character	3.10.0
 plateforme/pcre	character	10.39 2021-10-29
 plateforme/icu	character	70.1
-couples	character	v1-modeste-04/recommandees/2025-12-31	v1-modeste-04/recommandees/2024-12-31	v1-modeste-07/recommandees/2025-12-31	v1-modeste-07/recommandees/2024-12-31	construite-deces-02/recommandees/2025-12-31	construite-deces-02/recommandees/2025-01-01	construite-deces-02/alternatives/2025-12-31	construite-deces-02/alternatives/2025-01-01	v1-modeste-06/recommandees/2025-12-31	v1-modeste-06/recommandees/2024-12-31	v1-modeste-08/recommandees/2025-12-31	v1-modeste-08/recommandees/2024-12-31	construite-rentes-01/recommandees/2025-12-31
+couples	character	v1-modeste-04/recommandees/2025-12-31	v1-modeste-04/recommandees/2024-12-31	v1-modeste-07/recommandees/2025-12-31	v1-modeste-07/recommandees/2024-12-31	construite-deces-02/recommandees/2025-12-31	construite-deces-02/recommandees/2025-01-01	construite-deces-02/alternatives/2025-12-31	construite-deces-02/alternatives/2025-01-01	v1-modeste-06/recommandees/2025-12-31	v1-modeste-06/recommandees/2024-12-31	v1-modeste-08/recommandees/2025-12-31	v1-modeste-08/recommandees/2024-12-31	construite-rentes-01/recommandees/2025-12-31	construite-rentes-02/recommandees/2025-12-31
