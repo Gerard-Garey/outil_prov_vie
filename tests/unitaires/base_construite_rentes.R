@@ -1827,6 +1827,16 @@ verifier_egal("CR5 : ME11B mort le jour de la survenance : DE11 rentes_en_servic
               vapply(c("rentes_en_service", "arrerages_echus"), function(p)
                 r_cr5$dossiers$montant[r_cr5$dossiers$id_dossier == "DE11" & r_cr5$dossiers$poste == p], 0, USE.NAMES = FALSE),
               c(160306.2991401958, 2948.779166666666), tolerance = 1e-10)
+# C3 : borne naissance = arrêté (R5, ME12 né le 2025-12-31) : naissance constatée, non substituée :
+# DE12 110 157,5855685511 (même montant que la naissance substituée au lendemain de l'arrêté),
+# exact, sans code ; le statut distingue les deux (jugement_expert sous la substitution)
+e_c3 <- e_r5
+e_c3$base$famille$date_naissance[e_c3$base$famille$id_membre == "ME12"] <- D("2025-12-31")
+r_c3 <- calculer_couple(e_c3)
+d_c3 <- r_c3$dossiers[r_c3$dossiers$id_dossier == "DE12", , drop = FALSE]
+verifier_egal("C3 : ME12 né à l'arrêté (2025-12-31) : DE12 110 157,5855685511, exact, sans code",
+              list(d_c3$montant, d_c3$statut_resultat, d_c3$hypotheses_defaut), list(110157.5855685511, "exact", ""),
+              tolerance = 1e-10)
 # CR4 : deux flux rente_periodique pour rente_conjoint au catalogue : erreur interne de
 # .rentes_constituer_calcul(), avant tout calcul
 k_cr4 <- k316
