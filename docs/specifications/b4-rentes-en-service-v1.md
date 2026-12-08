@@ -10,7 +10,7 @@
 >
 > *Statut de la partie B : **visée par le mainteneur le 02/12/2026** (visa 0d-2, option (a) de QB1 à QB14 ; Q-A4 (a) précisée ; ADR 0014 accepté). Annotations et amendements du rang 3 : § A.25 ; annotations du rang 4a : § B.21 ; du rang 4b : § B.22 ; du rang 5a : § B.23 ; de la revue finale : § B.24 ; errata de B4r : § B.25 ; annotations de fin de branche B4r : § B.26.*
 >
-> *Version `1.2.1` (parties A et B ; voir l'historique).*
+> *Version `1.2.2` (parties A et B ; voir l'historique).*
 
 ## A. Partie A : préalables (#107, #279, #280 ; visa 0d-1)
 
@@ -1239,6 +1239,13 @@ N3, N5b, N5c et N6 sont inchangés. Cas des tests des rangs 4a et 4b, jusqu'ici 
 
 **(g) Constats de la validation, sans effet sur les résultats.** La documentation de fond (« aucune ligne de probabilité nulle ») et le commentaire de `R/engagement.R:589-592` se corrigent selon (e). Le témoin rétrospectif de P3 n'est pas fini quand la survie à l'arrêté depuis l'effet est nulle (#288) : infini, ou indéterminé si la valeur accumulée est nulle ; il n'est jamais restitué (issue #310). La limite de la lecture du cas (ii) de D07 (a) pour une rente d'invalidité est déclarée dans la spécification `donnees` (erratum `1.9.8`, § 8.1 ; issue #311).
 
+### B.27 Erratum de la branche B4b (#100, 6 décembre 2026)
+
+D'après l'avis de l'agent actuary (IA) sur les questions de coder au rang 2 de B4b (PR #314 ; spécification de B4b, § 2.1, mélange exact sous `loi_age_enfant`).
+
+- **§ B.8 et annotation (b) du § B.23, `palier_non_enregistre` sous le mélange.** Une rente d'éducation dont l'enfant n'a pas de naissance, sous D03a `regle`, est valorisée âge par âge du support de `loi_age_enfant` censuré. L'indicateur est alors produit par âge imputé concerné : `detail` = `id_dossier=…;id_rente=…;palier_evenement=a-b;palier_arrete=a-b;age_impute=<a>` ; la clé (dossier, rente) n'est plus unique ; tri par (dossier, rente, âge imputé croissant). Le palier dépend de l'âge de l'enfant : une ligne unique perdrait l'information. Aucun couple de référence n'en produit (R1 : aucune ligne).
+- **§ B.9, D03a `regle` (enfant).** L'arrêt `famille_non_determinee` d'un enfant sans naissance est remplacé par le mélange (spécification de B4b, § 2.1) ; les arrêts « ligne exclue », « D03a sans `H` » et « naissance de l'assuré inconnue » restent. Le code D03a entre aussi dans les codes des échus de la rente d'éducation (la naissance imputée fixe la fin de charge).
+
 ## Historique
 
 | Version | Date | Objet |
@@ -1253,3 +1260,4 @@ N3, N5b, N5c et N6 sont inchangés. Cas des tests des rangs 4a et 4b, jusqu'ici 
 | `1.1.6` | 04/12/2026 | § B.24 : annotations de la survenance inconnue et du sinistre de référence (extension de l'option (a)), de la naissance d'un bénéficiaire postérieure à l'arrêté (constat M1 de l'audit) et de l'ordre des motifs dans une rente (§ B.10) ; validées par `actuary` ; aucune provision totale changée. |
 | `1.2.0` | 04/12/2026 | § B.25 : errata de la branche B4r (rang 0) : recoupement de #291 (§ B.11, § A.16, § B.4, point 4 ; Q-181 (b), quatre provisions totales visées par le mainteneur), colonne `garantie` des échéanciers (§ B.12, Q-182 (a)), formes admises de la colonne `axes` (Q-180 (a), `remariage` à `age`) ; consultation 0b d'`actuary-approfondi` ; visa 0d du mainteneur du 04/12/2026. |
 | `1.2.1` | 05/12/2026 | § B.26 : annotations de fin de branche B4r (validation d'`actuary`, règle 9) : valeurs du § B.13 et des cas S1, trou, troncature et M1071 (b) sur la grille des veilles ; recoupement sur termes complets et sur termes coupés par la somme des survies ; statut de non-régression des valeurs du § B.14 sous une loi ; § B.14, § B.15 et § B.22 (a) renvoyés aux références régénérées ; détail du rang tranché (ligne du mois D_{kb+1} retirée, portée sous `force_constante`) ; cas limite de la fin de table en jugement d'expert. Aucune provision totale changée (document). |
+| `1.2.2` | 06/12/2026 | § B.27 : erratum de la branche B4b (#100) : `palier_non_enregistre` sous le mélange de `loi_age_enfant` (§ B.8), mélange en lieu de l'arrêt de l'enfant sans naissance (§ B.9) ; avis de l'agent actuary (IA). |

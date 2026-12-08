@@ -350,8 +350,10 @@ for (arrete in list(A, A0)) {
   verifier(paste0("v1-modeste-04 à ", etiquette, " : aucun constat, aucune déclaration requise, vue définitive"),
            nrow(r1$controles) == 0L && nrow(r1$declarations_requises) == 0L && nrow(r1$refus_tables) == 0L &&
              !r1$vue$provisoire)
-  verifier(paste0("v1-modeste-04 à ", etiquette, " : seuls non exécutés, les reports et les états transitoires déclarés (non_implemente ; D03h non lisible retiré par P6)"),
-           all(r1$controles_non_executes$cause %in% "non_implemente"))
+  # D03d (#116) : écrit, non exécuté hors orchestration (appel autonome, population non transmise, M1136)
+  verifier(paste0("v1-modeste-04 à ", etiquette, " : seuls non exécutés, les reports et les états transitoires déclarés (non_implemente ; D03h non lisible retiré par P6), et D03d sans population transmise (population_non_transmise, #116)"),
+           all(r1$controles_non_executes$cause[r1$controles_non_executes$code != "D03d"] %in% "non_implemente") &&
+             identical(r1$controles_non_executes$cause[r1$controles_non_executes$code == "D03d"], "population_non_transmise"))
   r2 <- bilan_de(j2, arrete)
   verifier(paste0("v1-modeste-07 à ", etiquette, " : jeu de contrôle, D09 refuse prestations.montant (seul refus)"),
            identical(r2$refus_tables[, c("table", "colonne", "motif")],

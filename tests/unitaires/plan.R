@@ -379,6 +379,14 @@ verifier_egal("sous-schéma donnees canonique : lignes triées, noms 1, 2 ; seui
                                      `2` = list(motif = "D04b", famille = "triangle", action = "exclure")),
                    seuils = list(d02c_age_min = list(assures_sinistre = 16L, famille = 0L),
                                  d03g_delai_jours = list(contrats = 30L, sinistres = 5L))))
+# D03d (#116) : seuil d03d_mois admis au sous-schéma donnees (SEUIL_MOIS_D03D), nombre canonisé en
+# integer, 0 admis ; négatif refusé par lire_declarations(), chemin du seuil
+verifier_egal("#116 : donnees$seuils$d03d_mois admis, canonisé en integer (24 et 0)",
+              list(canoniser_plan(avec(plan_min(), "donnees", list(seuils = list(d03d_mois = 24))))$donnees,
+                   canoniser_plan(avec(plan_min(), "donnees", list(seuils = list(d03d_mois = 0))))$donnees$seuils$d03d_mois),
+              list(list(seuils = list(d03d_mois = 24L)), 0L))
+verifier_refus("#116 : donnees$seuils$d03d_mois négatif refusé (plan_invalide)",
+               valider_plan(avec(plan_min(), "donnees", list(seuils = list(d03d_mois = -1)))), "plan_invalide")
 verifier_egal("restitution$echeanciers : ensemble trié (radix), mêmes octets quel que soit l'ordre",
               ecrire_plan(avec(plan_min(), c("restitution", "echeanciers"), c("DO2", "DO10", "DO1"))),
               ecrire_plan(avec(plan_min(), c("restitution", "echeanciers"), c("DO1", "DO10", "DO2"))))
@@ -524,6 +532,13 @@ for (nom in c("v1-modeste-04", "v1-modeste-07")) {
   p$donnees <- jj$declarations$declarations
   p$conventions <- c(jj$declarations$conventions, list(instant_date = "fin_journee", repartition_annee = "uniforme",
                                                        fractionnement = "echeances_exactes", decompte_jours = "exact_exact"))
+  # D03a `regle` (v1-modeste-07) : loi_age_enfant exigée de P1, P2 et cout_moyen (#100, QB4b-5 (a))
+  if (b2_d03a_regle(p$donnees$hypotheses)) {
+    for (x in list(c("sinistres_declares_non_regles", "parametres"), c("capitaux_non_reclames", "parametres"),
+                   c("tardifs", "cout_moyen", "parametres"))) {
+      p[[c("postes", "deces", x, "loi_age_enfant")]] <- LOI_AGE_ENFANT_REFERENCE
+    }
+  }
   verifier(paste0(nom, " : declarations.txt dans plan$donnees et plan$conventions : valider_plan() l'accepte"),
            inherits(valider_plan(p), "plan_calcul"))
   cpj <- canoniser_plan(p)
@@ -651,8 +666,11 @@ msg192 <- function(motif, poste, tables, admis) {
 # postes qui lisent affiliations et evenements : P1, P2 et, depuis #259, tardifs (composante cout_moyen)
 admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardifs"
 # postes des rentes (rentes_en_service, arrerages_echus ; #281, rang 4b) : ils lisent evenements,
-# sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue
-RENTES_192 <- ", rentes_en_service, arrerages_echus"
+# sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue ;
+# rentes_a_constituer (#316) lit aussi affiliations (assiette du montant reconstitué) : admis pour
+# D03c après les postes du capital décès
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -660,16 +678,16 @@ r <- refus_de(valider_plan(plan192(typo192)))
 verifier_egal("C192-1 D03c déclarée pour un poste mal orthographié (sinistres_declares_non_regle) : plan_invalide par valider_plan(), message nommant motif, référentiel, poste et postes admis",
               if (is.null(r)) NULL else list(r$motif, r$attendu, conditionMessage(r)),
               list("plan_invalide", "donnees$hypotheses",
-                   msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_p1p2)))
+                   msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_aff)))
 r <- refus_de(calculer_provisions(b192, plan192(typo192), par_identifiant(tb192)))
 verifier_egal("C192-1 calculer_provisions() refuse le même plan plan_invalide avant tout calcul (avant : declaration_manquante, affiliations, salaire_reference, AF1)",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
-              list("plan_invalide", msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_p1p2)))
+              list("plan_invalide", msg192("D03c", "sinistres_declares_non_regle", "affiliations", admis_aff)))
 # échoue sur a3219d4 : valider_plan() accepte
 r <- refus_de(valider_plan(plan192(d03c_p3)))
 verifier_egal("C192-2 D03c déclarée pour P3 (qui ne lit pas affiliations) : plan_invalide par valider_plan()",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
-              list("plan_invalide", msg192("D03c", "provision_mathematique_temporaire_deces", "affiliations", admis_p1p2)))
+              list("plan_invalide", msg192("D03c", "provision_mathematique_temporaire_deces", "affiliations", admis_aff)))
 # échoue sur a3219d4 : D05 pour P3 acceptée
 r <- refus_de(valider_plan(plan192(hyp192("D05", "motif=sans_suite;decompte=compte", "provision_mathematique_temporaire_deces"))))
 verifier_egal("C192-3 D05 déclarée pour P3 (qui ne lit pas evenements) : plan_invalide",
@@ -855,6 +873,34 @@ for (x in list(list("structure_familiale", list(taux_conjoint = 0.5, nombre_enfa
   invalide(paste0("tardifs, cout_moyen : ", x[[1L]], " différent de celui de P1 (Q9)"), avec(plan_min(), c(CM, x[[1L]]), x[[2L]]),
            chemin_de(c(CM, x[[1L]])))
 }
+# #100 (spécification de B4b, § 2.1, QB4b-5 (a)) : loi_age_enfant admise dans P1, P2 et cout_moyen ;
+# exigée de chacun sous une hypothèse D03a `regle` de comptes_sociaux du poste ou de `tous`
+# (plan_incomplet) ; égale d'un poste à l'autre (plan_invalide, chemin du second poste dans l'ordre
+# du plan canonique) ; constante de plan égale à celle d'`engagement`
+P1P <- c("postes", "deces", "sinistres_declares_non_regles", "parametres")
+P2P <- c("postes", "deces", "capitaux_non_reclames", "parametres")
+d03a_100 <- function(p, poste = "tous") {
+  avec(p, c("donnees", "hypotheses"), list(list(motif = "D03a", referentiel = "comptes_sociaux", poste = poste, valeur = "regle")))
+}
+loi3 <- function(p, l = LOI_AGE_ENFANT_REFERENCE, ou = list(P1P, P2P, CM)) {
+  for (x in ou) p <- avec(p, c(x, "loi_age_enfant"), l)
+  p
+}
+verifier_egal("#100 : .PARAMETRE_FIN_CHARGE_PLAN de plan égal à .PARAMETRE_FIN_CHARGE d'engagement",
+              ns$.PARAMETRE_FIN_CHARGE_PLAN, ns$.PARAMETRE_FIN_CHARGE)
+verifier_egal("#100 : D03a regle de tous sans loi_age_enfant : plan_incomplet sur P2 (premier poste du plan canonique, capitaux_non_reclames) ; loi sur P1 seul : sur P2 ; sur P1 et P2 : sur cout_moyen ; sur les trois : valide ; D03a du seul poste capitaux_non_reclames, loi sur P2 seul : valide ; sans D03a : valide sans loi",
+              lapply(list(d03a_100(plan_min()), loi3(d03a_100(plan_min()), ou = list(P1P)), loi3(d03a_100(plan_min()), ou = list(P1P, P2P)),
+                          loi3(d03a_100(plan_min())), loi3(d03a_100(plan_min(), "capitaux_non_reclames"), ou = list(P2P)), plan_min()),
+                     function(p) { r <- refus_de(valider_plan(p)); if (is.null(r)) "valide" else c(r$motif, r$attendu) }),
+              list(c("plan_incomplet", chemin_de(c(P2P, "loi_age_enfant"))), c("plan_incomplet", chemin_de(c(P2P, "loi_age_enfant"))),
+                   c("plan_incomplet", chemin_de(c(CM, "loi_age_enfant"))), "valide", "valide", "valide"))
+invalide("#100 : loi_age_enfant de cout_moyen différente de celle de P1 (QB4b-5)",
+         loi3(loi3(d03a_100(plan_min())), list(age = 5L, probabilite = 1), list(CM)), chemin_de(c(CM, "loi_age_enfant")))
+invalide("#100 : loi_age_enfant de P1 différente de celle de P2, sans D03a (QB4b-5 ; P2 premier dans l'ordre canonique)",
+         loi3(loi3(plan_min(), ou = list(P1P)), list(age = 5L, probabilite = 1), list(P2P)), chemin_de(c(P1P, "loi_age_enfant")))
+verifier("#100 : loi_age_enfant somme à 1 à 1e-12 près : 1 - 5e-13 admis ; 1 - 2e-12 refusé (plan_invalide)",
+         inherits(valider_plan(loi3(plan_min(), list(age = 0:1, probabilite = c(0.5, 0.5 - 5e-13)))), "plan_calcul") &&
+           identical(refus_de(valider_plan(loi3(plan_min(), list(age = 0:1, probabilite = c(0.5, 0.5 - 2e-12)))))$motif, "plan_invalide"))
 verifier("tardifs, cout_moyen : liens_conjoint_majoration de P1 dans un autre ordre : admis (égalité des valeurs canoniques)",
          inherits(valider_plan(avec(plan_min(), c(CM, "liens_conjoint_majoration"), c("partenaire_pacs", "concubin", "conjoint"))),
                   "plan_calcul"))

@@ -718,12 +718,28 @@ verifier_egal("(4.9) D03c X pour engagement (conserver ailleurs) : P1 arrêté a
               p1_49(calculer_provisions(b_49, plan_49(exclusions = excl_fam("D03c", "engagement")$exclusions), tid)),
               list(NA_real_, NA_character_, "arrete", "affiliation_non_determinee"))
 # témoin D03a (IP6) : salaire renseigné, date de naissance de l'enfant ME2 (né le 2014-01-01)
-# manquante, D03a déclarée en H : valeur non lue, arrêt famille_non_determinee (inchangé)
+# manquante, D03a déclarée en H. Avant #100 : arrêt famille_non_determinee. Depuis #100
+# (spécification de B4b, § 2.1, QB4b-5 (a)) : loi_age_enfant exigée au plan de chaque poste qui
+# lit l'âge d'un enfant (plan_incomplet sans elle) ; sous une loi dégénérée à 10 ans (< 26),
+# majoration comptée : même montant que la date de naissance connue, code D03a, jugement_expert
 b_49a <- b2_base_capital(capital = NA)
 b_49a$famille$date_naissance[b_49a$famille$id_membre == "ME2"] <- as.Date(NA)
-verifier_egal("(4.9) témoin D03a : R5 (a), date de naissance de ME2 (né le 2014-01-01) manquante, D03a H : P1 arrêté famille_non_determinee (D03a non lue sous H, IP6)",
-              p1_49(calculer_provisions(b_49a, plan_49(hyp_d("D03a", "regle")), tid)),
-              list(NA_real_, NA_character_, "arrete", "famille_non_determinee"))
+avec_loi_49 <- function(q, loi) {
+  for (g in names(q$postes)) for (po in names(q$postes[[g]])) {
+    x <- q$postes[[g]][[po]]
+    if (!is.null(x$parametres$age_limite_enfant_majoration)) q$postes[[g]][[po]]$parametres$loi_age_enfant <- loi
+    if (is.null(x$methode)) for (k in names(x)) {
+      if (!is.null(x[[k]]$parametres$age_limite_enfant_majoration)) q$postes[[g]][[po]][[k]]$parametres$loi_age_enfant <- loi
+    }
+  }
+  q
+}
+verifier_egal("(4.9) témoin D03a (#100) : date de naissance de ME2 manquante, D03a H sans loi_age_enfant : plan_incomplet ; avec une loi dégénérée à 10 ans : DO1 au montant de la naissance connue, jugement_expert, D03a",
+              list(motif_de(calculer_provisions(b_49a, plan_49(hyp_d("D03a", "regle")), tid)),
+                   { r <- calculer_provisions(b_49a, avec_loi_49(plan_49(hyp_d("D03a", "regle")), list(age = 10L, probabilite = 1)), tid)
+                     d <- do1_49(r)
+                     list(d[[2L]] == do1_49(calculer_provisions(b2_base_capital(capital = NA), plan_49(), tid))[[2L]], d[[3L]], d[[4L]]) }),
+              list("plan_incomplet", list(TRUE, "jugement_expert", "D03a")))
 # cas de la règle hors des valeurs du critère : P2 lit D03c comme P1 ; hypothèse du poste de
 # préférence à celle de `tous` (comme D03h) ; refus de collège absent levé seulement si aucun
 # dossier n'arrête le poste (§ 5.9 : après les règles d'arrêt) ; valeur de forme invalide :
@@ -1508,14 +1524,14 @@ avant_retour_174 <- function(f, g) {
   length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese() et la branche des rentes .rentes_calcul() (#281) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()) et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281) et celle des rentes à constituer .rentes_constituer_calcul() (#316) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()) et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
               list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".engagement_capital"),
                    avant_retour_174(".lectures_dossiers", ".engagement_capital"),
                    appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
                    appelants_174(".lectures_contrats"), vapply(famille_p3_174, function(g) appels_174(".lectures_contrats", g), 0L),
                    appelants_174(".population_p3"), vapply(famille_p3_174, function(g) appels_174(".population_p3", g), 0L),
                    avant_retour_174(".lectures_contrats", "calculer_risque_en_cours"), appelants_174(".voie_capital")),
-              list(c(".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese", ".rentes_calcul"),
+              list(c(".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese", ".rentes_calcul", ".rentes_constituer_calcul"),
                    c(".cout_moyen_capital", ".engagement_capital"), 1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174), TRUE,

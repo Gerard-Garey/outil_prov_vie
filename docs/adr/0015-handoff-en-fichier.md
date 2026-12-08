@@ -91,3 +91,14 @@ Les raisons sont celles retenues pendant l'entretien du modèle, que le maintene
   - **évolutions ultérieures du modèle** : la règle suit l'ADR 0004 du modèle tel qu'il est lu le 5 décembre 2026 ; une évolution du modèle ne s'applique ici que par un nouvel ADR ou une annotation.
 
 Décisions : M1097, M1101, M1102 (remplacées pour le handoff), **M1113**. ADR : 0012 (annoté le 5 décembre 2026). Issues : aucune (#305 pour le recouvrement maîtrisé).
+
+## Annotation du 6 décembre 2026 — le point d'étape n'a plus de branche à lui (point 14 ; M1124)
+
+Décision du mainteneur du 6 décembre 2026, en session, après la fusion de la PR #312 (**M1124**, `docs/feuille-de-route.md`, § 4.10) : « il ne faut pas avoir des branches qui portent exclusivement un point d'étape ; le point d'étape est le premier commit d'une branche de travail, jamais l'unique commit ». `CLAUDE.md` (« Revues périodiques » ; puce « Handoff », qui ne nomme plus la branche documentaire de point d'étape) et la fiche d'`architect` ont été amendés par la session en `b77a1c3` (`claude:`, branche `claude/rentes-a-constituer`). Le texte de la décision ci-dessus reste tel quel ; il se lit avec les précisions suivantes.
+
+- **Point 14** : l'exemple « point d'étape » ne vaut plus. Un point d'étape n'ouvre plus de branche documentaire : il est le premier commit (`docs:`) de la branche de travail suivante, et son handoff est celui de cette branche (points 4 à 7). La règle du point 14 reste pour toute autre branche documentaire que le mainteneur ouvrirait (étape de documents seuls, par exemple) : traitée comme une branche de travail pour le handoff. La PR #312 (`claude/point-etape-75`, commit de fusion `65b15ac`) est la dernière branche de point d'étape.
+- **Option écartée « Branche documentaire hors de la règle »** : inchangée et non rouverte ; elle perd son principal cas d'application, la branche de point d'étape n'existant plus.
+- **M1102** (handoff exigé sur une branche documentaire de point d'étape), déjà remplacée par M1113 et maintenue sous la forme du point 14, est **sans objet pour le point d'étape** ; M1113 est amendée dans la même mesure.
+- **Contexte, deuxième puce** (« un commit du handoff … sur une branche documentaire ») : historique, inchangé.
+
+**Effet sur les résultats** : aucun (organisation du travail ; références inchangées). Autres textes à aligner, relevés par `architect` le 6 décembre 2026 (`grep -rn "branche documentaire" docs/ CONTEXT.md`) : `CONTEXT.md`, « Handoff » (aligné le même jour) ; `docs/agents/handoff.md`, ligne 5 (par la session, domaine `claude:` ou `docs:`) ; l'ADR 0012, annotations des 4 et 5 décembre 2026 (puces « Portée du handoff »), se lisent par la présente annotation, sans annotation propre ; `.github/pull_request_template.md`, ligne 23 (« branche de travail ou documentaire »), reste exacte. Décision **M1124** ; commit `b77a1c3` ; PR #312 et #314.

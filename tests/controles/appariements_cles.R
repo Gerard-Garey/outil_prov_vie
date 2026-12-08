@@ -611,6 +611,30 @@ LISTE_BLANCHE <- c(
     "cle_garantie : operande de gauche normalise par .cle_manquante() (NA pour \"\"), table de droite sans NA (filtre !is.na ou unique(...[!is.na])) : NA et \"\" hors appariement",
   "R/donnees.R | .verdict_d14_k | id_s %in% sin_inc [ ! is.na ( sin_inc ) ]" =
     "cle_garantie : operande de gauche normalise par .cle_manquante() (NA pour \"\"), table de droite sans NA (filtre !is.na ou unique(...[!is.na])) : NA et \"\" hors appariement",
+  "R/donnees.R | .verdict_d14_k | .cle_manquante ( as.character ( .valeurs ( ctx , tc , \"id_contrat\" ) ) ) %in% inc_v $ contrats" =
+    "cle_garantie : operande de gauche normalise par .cle_manquante() (NA pour \"\"), table de droite sans NA (filtre !is.na, na.omit ou unique(...[!is.na])) : NA et \"\" hors appariement (#315, repli comme D10 (d))",
+  "R/donnees.R | .verdict_d14_k | c1 %in% names ( ctx $ base [[ tc ] ] )" =
+    "metadonnee",
+  "R/donnees.R | .verdict_d14_k | id_s %in% sin_ret [ ! is.na ( sin_ret ) ]" =
+    "cle_garantie : operande de gauche normalise par .cle_manquante() (NA pour \"\"), garde !is.na() a la meme ligne, table de droite sans NA (filtre !is.na) : NA et \"\" hors appariement",
+  "R/donnees.R | .verdict_d14_k | assure_s %in% assures_inc [ ! is.na ( assures_inc ) ]" =
+    "cle_garantie : operande de gauche normalise par .cle_manquante() (NA pour \"\"), garde !is.na() a la meme ligne, table de droite sans NA (filtre !is.na) : NA et \"\" hors appariement",
+  "R/donnees.R | .verdict_d14 | code_d %in% code" =
+    "code",
+  "R/donnees.R | .verdict_d14_3 | id_s %in% sin_d [ deces_sur & ! is.na ( sin_d ) ]" =
+    "cle_garantie : operande de gauche normalise par .cle_manquante() (NA pour \"\"), garde !is.na() a la meme ligne, table de droite sans NA (filtre !is.na) : NA et \"\" hors appariement",
+  "R/donnees.R | .verdict_d14_3 | lien [ l ] %in% unlist ( .LIENS_CONJOINT_VISE )" =
+    "code",
+  "R/donnees.R | .regle_v_dossier_non_ouvert | .valeurs ( ctx , \"garanties_souscrites\" , \"code_garantie\" ) %in% garanties" =
+    "code",
+  "R/donnees.R | .lectures_dossier_non_ouvert | \"rente_conjoint\" %in% garanties" =
+    "code",
+  "R/donnees.R | .lectures_dossier_non_ouvert | .valeurs ( ctx , gs , \"code_garantie\" ) %in% garanties" =
+    "code",
+  "R/donnees.R | .lectures_dossier_non_ouvert | id_s %in% avec [ ! is.na ( avec ) ]" =
+    "cle_garantie : operande de gauche normalise par .cle_manquante() (NA pour \"\"), garde !is.na() a la meme ligne, table de droite sans NA (filtre !is.na) : NA et \"\" hors appariement",
+  "R/donnees.R | .lectures_dossier_non_ouvert | sub ( \"\\\\..*$\" , \"\" , lit_c ) %in% names ( ctx $ base )" =
+    "metadonnee",
   "R/donnees.R | .visibilite_a | liens $ table %in% tables" =
     "metadonnee",
   "R/donnees.R | .visibilite_a | liens $ table_cible %in% tables" =
@@ -748,7 +772,22 @@ LISTE_BLANCHE <- c(
   "R/donnees.R | .bilan | match ( requises $ rubrique , c ( RUBRIQUES_DECLARATIONS , \"conventions\" ) )" =
     "metadonnee",
   "R/donnees.R | .bilan | match ( requises $ cle , c ( FAMILLES_CALCUL , REFERENTIELS ) )" =
-    "metadonnee"
+    "metadonnee",
+  # #316 (poste rentes_a_constituer, situations de .situations_rente(), population de D03d) :
+  "R/engagement.R | .engagement_rentes_a_constituer | champs_cat %in% u $ champ" =
+    "metadonnee",
+  "R/donnees.R | .population_d03d | hy $ poste %in% c ( .POSTE_RENTES_A_CONSTITUER , \"tous\" )" =
+    "code",
+  "R/donnees.R | .situations_rente | code_d %in% garantie" =
+    "code",
+  "R/donnees.R | .situations_rente | b_qual [ kb ] %in% qualite" =
+    "code",
+  "R/donnees.R | .situations_rente | f_lien [ kf ] %in% liens_g" =
+    "code",
+  "R/donnees.R | .situations_rente | f_lien [ kf ] %in% .LIENS_CONJOINT_VISE [[ as.character ( vv ( gs , \"conjoint_vise\" ) [ i_gs_d [ d ] ] ) ] ]" =
+    "code",
+  "R/donnees.R | .situations_rente | lien_sit [ z ] %in% vise [[ z ] ]" =
+    "code"
 )
 
 # Constantes de la table de recherche : chaines, nombres, TRUE, FALSE, c() de constantes

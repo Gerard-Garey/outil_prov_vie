@@ -63,12 +63,33 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # de l'absence déclarée d'une loi (ADR 0014, point 14 ; M1021).
 .METHODE_RENTE <- "vap_rente"
 .METHODE_ECHUS <- "termes_echus_non_payes"
+# Méthodes du poste des rentes à constituer (spécification de B4b, § 4.1 et § 4.3 ; ADR 0014,
+# point 31) : champ famille_connue (rente reconstituée) et champ famille_inconnue (ouverture
+# pondérée) ; début du service (liste fermée en B4b) ; sexe du conjoint fictif et situation de
+# l'enfant fictif de la structure familiale par défaut (Q-190 (a), QB4b-8 (a)).
+.METHODE_RECONSTITUEE <- "vap_rente_reconstituee"
+.METHODE_PONDEREE <- "ouverture_ponderee"
+.DEBUTS_SERVICE <- "mois_suivant_survenance"
+.SEXES_CONJOINT_FICTIF <- c("oppose_assure", "identique_assure", "F", "M")
+.SITUATIONS_ENFANT_FICTIF <- c("autre", "scolarise")
+# Lien des taux d'ouverture (liens.csv ; spécification de B4b, § 4.3 ; Q-191 (a), M1127 ; ADR
+# 0010, point 17, annotation du 6 décembre 2026) : exigé dès que la garantie de la ligne est au
+# périmètre, même sans la garantie liée.
+.LIEN_OUVERTURE_RENTE <- "ouverture_rente"
 .ORIGINES_SURVIE <- "arrete"
 .RENTES_SUSPENDUES <- "reprise_certaine"
 # Poursuite d'études (spécification de B4, § B.2) : `certaine` seule en B4 (`loi` en B7), exigée
 # pour tout poste vap_rente d'une garantie dont le flux rente_periodique lit le paramètre
 # PARAMETRE_ETUDES de `donnees` (flux.csv ; exigence tirée du catalogue, sans nom de garantie).
 .POURSUITES_ETUDES <- "certaine"
+# Loi de l'âge d'un enfant sans date de naissance sous D03a `regle` (#100 ; spécification de B4b,
+# § 2.1, QB4b-4 (a), QB4b-5 (a)) : âges entiers distincts dans [.AGES_LOI_ENFANT[1] ;
+# .AGES_LOI_ENFANT[2]], probabilités de somme 1 à .TOLERANCE_LOI_ENFANT près. Paramètre du flux
+# rente_periodique qui fait lire l'âge d'un enfant à un poste vap_rente (fin de charge, flux.csv),
+# égal à .PARAMETRE_FIN_CHARGE d'`engagement` (égalité gardée par tests/unitaires/plan.R).
+.AGES_LOI_ENFANT <- c(0L, 30L)
+.TOLERANCE_LOI_ENFANT <- 1e-12
+.PARAMETRE_FIN_CHARGE_PLAN <- "age_limite"
 .REGLES_REVALORISATION_RENTES <- "palier_1er_janvier"
 .ABSENCE_LOI <- "aucun"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
@@ -159,6 +180,40 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                                      paste(setdiff(x, liste), collapse = ", ")))
     }
     sort(x, method = "radix")
+  }
+}
+
+# Loi de l'âge d'un enfant (#100 ; spécification de B4b, § 2.1) : list(age, probabilite) ; `age`
+# entiers (integer, ou double entier) distincts dans .AGES_LOI_ENFANT, `probabilite` doubles finis
+# >= 0, de même longueur, de somme 1 à .TOLERANCE_LOI_ENFANT près ; loi dégénérée admise.
+# Canonisée triée par âge (sort radix), âges en integer.
+.v_loi_age_enfant <- function() {
+  vecteur <- function(x) is.atomic(x) && is.null(attributes(x)) && length(x) >= 1L && !anyNA(x)
+  function(x, chemin) {
+    x <- .v_noeud(list(age = function(v, ch) {
+      if (!(vecteur(v) && (is.integer(v) || is.double(v)) && all(is.finite(v)) && all(v == trunc(v)))) {
+        .refus_invalide(ch, "vecteur d'entiers renseign\u00e9s non vide attendu")
+      }
+      if (any(v < .AGES_LOI_ENFANT[1L] | v > .AGES_LOI_ENFANT[2L])) {
+        .refus_invalide(ch, paste0("\u00e2ge hors du domaine [", .AGES_LOI_ENFANT[1L], " ; ", .AGES_LOI_ENFANT[2L], "]"))
+      }
+      if (anyDuplicated(v)) .refus_invalide(ch, paste0("doublon (", v[duplicated(v)][1L], ")"))
+      as.integer(v)
+    }, probabilite = function(v, ch) {
+      if (!(vecteur(v) && is.double(v) && all(is.finite(v)) && all(v >= 0))) {
+        .refus_invalide(ch, "vecteur de r\u00e9els (double) finis et >= 0 non vide attendu")
+      }
+      v
+    }))(x, chemin)
+    if (length(x$age) != length(x$probabilite)) {
+      .refus_invalide(.sous_chemin(chemin, "probabilite"), "longueur diff\u00e9rente de celle de age")
+    }
+    if (abs(sum(x$probabilite) - 1) > .TOLERANCE_LOI_ENFANT) {
+      .refus_invalide(.sous_chemin(chemin, "probabilite"), paste0("somme diff\u00e9rente de 1 (", format(sum(x$probabilite), digits = 17),
+                                                               ", tol\u00e9rance ", .TOLERANCE_LOI_ENFANT, ")"))
+    }
+    o <- order(x$age, method = "radix")
+    list(age = x$age[o], probabilite = x$probabilite[o])
   }
 }
 
@@ -307,6 +362,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   res$postes <- postes
   res$donnees <- .v_donnees(dico, catalogue)(x[["donnees"]], "donnees")
   .v_rentes_hypotheses(res, catalogue, methodes)
+  .v_loi_age_enfant_postes(res, catalogue)
   .v_decompte_tardifs(res$donnees, garanties, catalogue)
   res$restitution <- .v_noeud(list(
     echeanciers = .v_echeanciers(),
@@ -420,21 +476,41 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     probabilite_reconnaissance_iad = .v_reel(0, 1),
     structure_familiale = .v_noeud(list(taux_conjoint = .v_reel(0, 1), nombre_enfants = .v_reel(0))),
     age_limite_enfant_majoration = .v_entier(0L, 30L),
-    liens_conjoint_majoration = .v_ensemble(LIENS_CONJOINTS))
+    liens_conjoint_majoration = .v_ensemble(LIENS_CONJOINTS),
+    loi_age_enfant = .v_loi_age_enfant())
   cle <- paste(garantie, poste, champ, sep = "/")
   # postes de rente (spécification de B4, § B.2) : schéma tiré de la méthode, sans nom de
-  # garantie (ADR 0014, point 28) ; ecart_age_conjoint admis ici, exigé par
-  # .v_rentes_hypotheses() sous une hypothèse D03a `regle` ; poursuite_etudes admis ici, exigé par
-  # .v_rentes_hypotheses() selon le catalogue
+  # garantie (ADR 0014, point 28) ; ecart_age_conjoint et loi_age_enfant admis ici, exigés par
+  # .v_rentes_hypotheses() et .v_loi_age_enfant_postes() sous une hypothèse D03a `regle` ;
+  # poursuite_etudes admis ici, exigé par .v_rentes_hypotheses() selon le catalogue
   if (identical(methode, .METHODE_RENTE)) {
     return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), rente_suspendue = .v_chaine(.RENTES_SUSPENDUES),
-                         ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES)),
+                         ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
+                         loi_age_enfant = .v_loi_age_enfant()),
                     c("origine_survie", "rente_suspendue")))
   }
   if (identical(methode, .METHODE_ECHUS)) return(.v_vide("termes_echus_non_payes ne prend aucun param\u00e8tre"))
+  # poste des rentes à constituer (spécification de B4b, § 4.3) : schéma tiré de la méthode, sans
+  # nom de garantie ; ecart_age_conjoint et loi_age_enfant du champ famille_connue admis ici,
+  # exigés sous une hypothèse D03a `regle` (.v_rentes_hypotheses(), .v_loi_age_enfant_postes()) ;
+  # poursuite_etudes admis ici, exigé selon le catalogue (.v_rentes_hypotheses()) ; structure
+  # familiale par défaut du champ famille_inconnue toujours exigée
+  if (identical(methode, .METHODE_RECONSTITUEE)) {
+    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), debut_service = .v_chaine(.DEBUTS_SERVICE),
+                         ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
+                         loi_age_enfant = .v_loi_age_enfant()),
+                    c("origine_survie", "debut_service")))
+  }
+  if (identical(methode, .METHODE_PONDEREE)) {
+    structure <- .v_noeud(list(ecart_age_conjoint = .v_entier(-30L, 30L), sexe_conjoint = .v_chaine(.SEXES_CONJOINT_FICTIF),
+                               loi_age_enfant = .v_loi_age_enfant(), situation_enfant = .v_chaine(.SITUATIONS_ENFANT_FICTIF)))
+    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), debut_service = .v_chaine(.DEBUTS_SERVICE),
+                         poursuite_etudes = .v_chaine(.POURSUITES_ETUDES), structure_familiale = structure),
+                    c("origine_survie", "debut_service", "structure_familiale")))
+  }
   if (cle == "deces/sinistres_declares_non_regles/") {
     enfants <- c(familiaux, list(delai_reglement_jours = .v_entier(0L)))
-    exigees <- c(names(familiaux), if (methode == "capital_dossier_reglement") "delai_reglement_jours")
+    exigees <- c(setdiff(names(familiaux), "loi_age_enfant"), if (methode == "capital_dossier_reglement") "delai_reglement_jours")
     return(.v_noeud(enfants, exigees))
   }
   if (cle == "deces/capitaux_non_reclames/") {
@@ -443,7 +519,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       critere <- if (.liste_nommee(x) && !is.null(x[["critere"]])) {
         .v_ensemble(.CRITERES_NON_RECLAMES)(x[["critere"]], .sous_chemin(chemin, "critere"))
       } else character(0)
-      exigees <- c("critere", names(familiaux), if ("sans_evenement" %in% critere) "mois_sans_evenement")
+      exigees <- c("critere", setdiff(names(familiaux), "loi_age_enfant"), if ("sans_evenement" %in% critere) "mois_sans_evenement")
       .v_noeud(enfants, exigees)(x, chemin)
     })
   }
@@ -485,7 +561,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     enfants <- c(familiaux[names(familiaux) != "probabilite_reconnaissance_iad"],
                  list(survenances_cout = .v_entier(1L), date_deces = .v_chaine(.DATES_DECES_COUT_MOYEN),
                       taux_evolution_capitaux = evolution, delai_reglement_jours = .v_entier(0L)))
-    exigees <- c(setdiff(names(enfants), "delai_reglement_jours"),
+    exigees <- c(setdiff(names(enfants), c("delai_reglement_jours", "loi_age_enfant")),
                  if (methode == "cout_moyen_capital_reglement") "delai_reglement_jours")
     return(.v_noeud(enfants, exigees))
   }
@@ -648,6 +724,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                                                                              cp$composantes[i])$methode, NA)]
 }
 
+# Le flux rente_periodique de la garantie `g` lit le paramètre `parametre` (flux.csv) : exigences
+# tirées du catalogue, sans nom de garantie (ADR 0014, point 28).
+.flux_rente_lit <- function(catalogue, g, parametre) {
+  fl <- catalogue$flux[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique", , drop = FALSE]
+  any(unlist(lapply(fl$parametres, eclater_champ), use.names = FALSE) == parametre)
+}
+
 # Usages des lois de sortie des garanties de rente du catalogue (lois_garantie()).
 .usages_rente_catalogue <- function(catalogue) {
   unique(unlist(lapply(.garanties_rente_catalogue(catalogue), function(g) lois_garantie(catalogue, g)$usage)))
@@ -674,7 +757,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   .v_libre(intersect(c("deces", rentes_cat), catalogue$garanties$code_garantie),
            c(if (exige) "deces", rentes), function(g) {
     if (g %in% rentes_cat) {
-      postes <- .postes_methode(catalogue, g, .METHODE_RENTE)
+      # taux du poste des rentes à constituer (spécification de B4b, § 4.3) : même forme, exigé avec
+      # celui du poste vap_rente
+      postes <- c(.postes_methode(catalogue, g, .METHODE_RENTE), .postes_methode(catalogue, g, .METHODE_RECONSTITUEE))
       return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = .v_taux_technique()))),
                                       postes), if (g %in% rentes) postes else character(0)))
     }
@@ -705,13 +790,21 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   rentes_cat <- .garanties_rente_catalogue(catalogue)
   rentes <- intersect(.garanties_rente_plan(methodes), garanties)
   gestion <- function() .v_noeud(list(comptes_sociaux = .v_noeud(list(taux_chargement_gestion = .v_reel(0)))))
+  gestion_psap <- function() {
+    .v_noeud(list(comptes_sociaux = .v_noeud(list(taux_chargement_gestion = .v_reel(0), taux_chargement_psap = .v_reel(0)))))
+  }
   .v_libre(intersect(c("deces", rentes_cat), catalogue$garanties$code_garantie),
            c(if (au_perimetre) "deces", rentes), function(g) {
     if (g %in% rentes_cat) {
       p_rente <- .postes_methode(catalogue, g, .METHODE_RENTE)
       p_echus <- .postes_methode(catalogue, g, .METHODE_ECHUS)
-      return(.v_libre(c(p_rente, p_echus), if (g %in% rentes) c(p_rente, p_echus) else character(0),
-                      function(poste) if (poste %in% p_rente) gestion() else psap()))
+      # poste des rentes à constituer (spécification de B4b, § 4.3) : frais de gestion des termes
+      # futurs et chargement des termes échus, l'un et l'autre exigés
+      p_constituer <- .postes_methode(catalogue, g, .METHODE_RECONSTITUEE)
+      postes <- c(p_rente, p_echus, p_constituer)
+      return(.v_libre(postes, if (g %in% rentes) postes else character(0), function(poste) {
+        if (poste %in% p_rente) gestion() else if (poste %in% p_constituer) gestion_psap() else psap()
+      }))
     }
     .v_libre(names(enfants), exigees, function(poste) enfants[[poste]])
   })
@@ -788,6 +881,82 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
         .refus_incomplet(paste0("postes$", g, "$", p, "$parametres$poursuite_etudes"))
       }
     }
+    # poste des rentes à constituer (spécification de B4b, § 4.3) : ecart_age_conjoint du champ
+    # famille_connue sous une hypothèse D03a `regle` de comptes_sociaux du poste ou de `tous` ;
+    # poursuite_etudes de chaque champ si le flux rente_periodique lit PARAMETRE_ETUDES
+    for (p in .postes_methode(catalogue, g, .METHODE_RECONSTITUEE)) {
+      d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
+                           identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
+      if (d03a && is.null(res$postes[[g]][[p]]$famille_connue$parametres$ecart_age_conjoint)) {
+        .refus_incomplet(paste0("postes$", g, "$", p, "$famille_connue$parametres$ecart_age_conjoint"))
+      }
+      if (.flux_rente_lit(catalogue, g, PARAMETRE_ETUDES)) {
+        for (ch in names(res$postes[[g]][[p]])) {
+          if (is.null(res$postes[[g]][[p]][[ch]]$parametres$poursuite_etudes)) {
+            .refus_incomplet(paste0("postes$", g, "$", p, "$", ch, "$parametres$poursuite_etudes"))
+          }
+        }
+      }
+    }
+  }
+  invisible(NULL)
+}
+
+# Postes des garanties du périmètre du plan canonique `res` qui lisent l'âge d'un enfant (#100 ;
+# spécification de B4b, § 2.1, QB4b-5 (a)) : poste ou composante dont les paramètres portent age_limite_enfant_majoration
+# (reconstitution du capital : P1, P2, composante cout_moyen), et poste vap_rente d'une garantie
+# dont le flux rente_periodique lit .PARAMETRE_FIN_CHARGE_PLAN (flux.csv ; sans nom de garantie).
+# Sous une hypothèse D03a `regle` de comptes_sociaux déclarée pour le poste ou pour `tous`,
+# loi_age_enfant est exigée dans les paramètres de chacun (plan_incomplet). Les valeurs déclarées
+# de loi_age_enfant, puis celles d'ecart_age_conjoint, sont égales d'un poste à l'autre (premier
+# poste dans l'ordre du plan canonique ; sinon plan_invalide, précédent de
+# .PARAMETRES_RECONSTITUTION).
+.v_loi_age_enfant_postes <- function(res, catalogue) {
+  hy <- res$donnees$hypotheses
+  d03a <- function(p) {
+    any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
+                 identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
+  }
+  lit_enfant <- function(g, x) {
+    if (!is.null(x$parametres$age_limite_enfant_majoration)) return(TRUE)
+    if (!(identical(x$methode, .METHODE_RENTE) || identical(x$methode, .METHODE_RECONSTITUEE))) return(FALSE)
+    fl <- catalogue$flux[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique", , drop = FALSE]
+    any(unlist(lapply(fl$parametres, eclater_champ), use.names = FALSE) == .PARAMETRE_FIN_CHARGE_PLAN)
+  }
+  # noeuds déclarés des garanties du périmètre (poste, ou composante d'un poste combiné), dans
+  # l'ordre du plan canonique
+  noeuds <- list()
+  for (g in intersect(names(res$postes), res$perimetre$garanties)) for (p in names(res$postes[[g]])) {
+    x <- res$postes[[g]][[p]]
+    if (!is.null(x$methode)) {
+      noeuds[[length(noeuds) + 1L]] <- list(chemin = paste0("postes$", g, "$", p), poste = p, garantie = g, x = x)
+    } else for (k in names(x)) {
+      noeuds[[length(noeuds) + 1L]] <- list(chemin = paste0("postes$", g, "$", p, "$", k), poste = p, garantie = g, x = x[[k]])
+    }
+  }
+  for (nd in noeuds) {
+    if (lit_enfant(nd$garantie, nd$x) && d03a(nd$poste) && is.null(nd$x$parametres$loi_age_enfant)) {
+      .refus_incomplet(paste0(nd$chemin, "$parametres$loi_age_enfant"))
+    }
+  }
+  # valeurs déclarées : paramètre du noeud, ou de la structure familiale par défaut du champ
+  # famille_inconnue des rentes à constituer (une hypothèse du plan, Q-190 (a) ; spécification de
+  # B4b, § 4.3 et § 4.5)
+  for (n in c("loi_age_enfant", "ecart_age_conjoint")) {
+    premier <- NULL
+    valeur <- function(nd) {
+      if (!is.null(nd$x$parametres[[n]])) return(list(v = nd$x$parametres[[n]], chemin = paste0(nd$chemin, "$parametres$", n)))
+      v <- nd$x$parametres$structure_familiale[[n]]
+      if (is.null(v)) NULL else list(v = v, chemin = paste0(nd$chemin, "$parametres$structure_familiale$", n))
+    }
+    for (nd in noeuds) {
+      v <- valeur(nd)
+      if (is.null(v)) next
+      if (is.null(premier)) { premier <- v; next }
+      if (!identical(v$v, premier$v)) {
+        .refus_invalide(v$chemin, paste0("valeur diff\u00e9rente de celle de ", premier$chemin, " (QB4b-5)"))
+      }
+    }
   }
   invisible(NULL)
 }
@@ -808,7 +977,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       refuser(paste0("plan : ", chemin, " : ", sub("^controler_base\\(\\) : ", "", conditionMessage(e))),
               e$motif, module = "plan", attendu = chemin)
     })
-    seuils_connus <- c(SEUIL_DELAI_D03G, SEUILS_AGE_D02C, SEUIL_MOIS_D07B)
+    seuils_connus <- c(SEUIL_DELAI_D03G, SEUILS_AGE_D02C, SEUIL_MOIS_D07B, SEUIL_MOIS_D03D)
     if (!is.null(x[["seuils"]])) {
       inconnus <- setdiff(names(x[["seuils"]]), seuils_connus)
       if (length(inconnus) > 0L) .refus_invalide(.sous_chemin(.sous_chemin(chemin, "seuils"), inconnus[1L]), "entr\u00e9e inconnue du sch\u00e9ma")
@@ -865,7 +1034,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 }
 
 # Seuils canoniques : noms triés à deux niveaux, valeurs en integer ; un seuil à un niveau
-# (d07b_mois, nombre) reste un nombre ; un seuil au-delà des entiers de R
+# (d07b_mois, d03d_mois : nombre) reste un nombre ; un seuil au-delà des entiers de R
 # (.Machine$integer.max) est refusé (as.integer() rendrait NA en silence).
 .seuils_canoniques <- function(seuils, chemin) {
   if (length(seuils) == 0L) return(list())
@@ -900,20 +1069,46 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
 }
 
-# Section `liens` : vide en B2 ; un lien du catalogue entre deux garanties du périmètre
-# devrait y figurer (refus lien_non_declare).
+# Section `liens` (ADR 0010, point 17, annotation du 6 décembre 2026 ; Q-191 (a), M1127 ;
+# spécification de B4b, § 4.3) : liens$<garantie>$<garantie_liee>$<lien>, une entrée par ligne de
+# liens.csv. Seule forme fixée : le lien ouverture_rente, taux_ouverture$comptes_sociaux, nombre
+# moyen de rentes de la garantie ouvertes par décès couvert : réel dans [0 ; 1] (probabilité) pour
+# une garantie dont le flux rente_periodique ne lit pas .PARAMETRE_FIN_CHARGE_PLAN (un seul
+# bénéficiaire), réel >= 0 sinon (plusieurs enfants ; exigence tirée du catalogue, sans nom de
+# garantie). Exigée dès que la garantie de la ligne est au périmètre, même sans la garantie liée ;
+# une autre ligne de liens.csv (aucune au catalogue) l'est quand les deux garanties sont au
+# périmètre, sans forme fixée. Entrée exigée absente : refus lien_non_declare (premier lien
+# manquant dans l'ordre du catalogue) ; entrée inconnue ou mal formée : plan_invalide. Entrées
+# canonisées triées (clés libres).
 .v_liens <- function(catalogue, garanties) {
-  vide <- .v_vide("aucun lien en B2 (forme d'un lien fix\u00e9e avec la premi\u00e8re garantie li\u00e9e)")
+  l <- catalogue$liens
+  requis <- (l$lien == .LIEN_OUVERTURE_RENTE & l$garantie %in% garanties) |
+    (l$lien != .LIEN_OUVERTURE_RENTE & l$garantie %in% garanties & l$garantie_liee %in% garanties)
+  taux <- function(g) {
+    reel <- if (.flux_rente_lit(catalogue, g, .PARAMETRE_FIN_CHARGE_PLAN)) .v_reel(0) else .v_reel(0, 1)
+    .v_noeud(list(taux_ouverture = .v_noeud(list(comptes_sociaux = reel))))
+  }
+  lien <- function(i) {
+    if (l$lien[i] == .LIEN_OUVERTURE_RENTE) return(taux(l$garantie[i]))
+    .v_vide(paste0("forme du lien ", l$lien[i], " non fix\u00e9e"))
+  }
   function(x, chemin) {
-    res <- vide(x, chemin)
-    l <- catalogue$liens
-    requis <- l[l$garantie %in% garanties & l$garantie_liee %in% garanties, , drop = FALSE]
-    if (nrow(requis) > 0L) {
-      refuser(paste0("plan : liens : lien du catalogue non d\u00e9clar\u00e9 (", requis$garantie[1L], " -> ",
-                     requis$garantie_liee[1L], ", ", requis$lien[1L], ")"),
-              "lien_non_declare", module = "plan", nombre = nrow(requis))
+    manquant <- which(requis & !vapply(seq_len(nrow(l)), function(i) {
+      .liste_nommee(x) && .liste_nommee(x[[l$garantie[i]]]) && .liste_nommee(x[[l$garantie[i]]][[l$garantie_liee[i]]]) &&
+        !is.null(x[[l$garantie[i]]][[l$garantie_liee[i]]][[l$lien[i]]])
+    }, NA))
+    if (length(manquant) > 0L) {
+      refuser(paste0("plan : liens : lien du catalogue non d\u00e9clar\u00e9 (", l$garantie[manquant[1L]], " -> ",
+                     l$garantie_liee[manquant[1L]], ", ", l$lien[manquant[1L]], ")"),
+              "lien_non_declare", module = "plan", nombre = length(manquant))
     }
-    res
+    .v_libre(sort(unique(l$garantie), method = "radix"), character(0), function(g) {
+      lg <- which(l$garantie == g)
+      .v_libre(sort(unique(l$garantie_liee[lg]), method = "radix"), character(0), function(gl) {
+        k <- lg[l$garantie_liee[lg] == gl]
+        .v_noeud(stats::setNames(lapply(k, lien), l$lien[k]), character(0))
+      })
+    })(x, chemin)
   }
 }
 

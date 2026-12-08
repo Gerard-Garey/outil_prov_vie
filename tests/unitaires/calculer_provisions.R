@@ -110,6 +110,25 @@ verifier("V1 : total deces = P1 + P2 + P3 + tardifs (mesures m24 : 541 440,13 + 
              t$statut_resultat == "approximation_numerique"
          }))
 
+section("population de D03d transmise par l'orchestration (#116 ; Q-196 (a), M1136)")
+# lecteurs_famille : garanties du périmètre dont un poste lit assures.situation_familiale au
+# catalogue (.lecteurs_famille()) ; depuis #316, le poste rentes_a_constituer des garanties de
+# rente la lit ; aucun poste de deces : vecteur vide pour un plan du capital décès, D03d exécuté à
+# vide (aucune ligne population_non_transmise dans le bilan du résultat). Catalogue altéré : une
+# lecture de assures.situation_familiale pour (deces, P1), poste sans champ famille_inconnue :
+# erreur interne (constat C2 de l'audit de #116 ; avant #316 : deces, transmis à vue_a_date(), qui
+# le refusait plan_invalide).
+k116 <- catalogue_garanties()
+pp116 <- ns$.postes_plan(canoniser_plan(p_c1), k116)
+k116_l <- k116
+k116_l$lectures <- rbind(k116_l$lectures, data.frame(code_garantie = "deces", poste = "sinistres_declares_non_regles", composante = "",
+                                                     table = "assures", colonne = "situation_familiale", stringsAsFactors = FALSE))
+verifier_egal("#116, #316 : .lecteurs_famille() : catalogue livré, plan du capital décès : vide ; lecture de assures.situation_familiale ajoutée pour un poste de deces : erreur interne ; D03d absent de controles_non_executes de C1, J3 et V1",
+              list(ns$.lecteurs_famille(pp116, k116),
+                   tryCatch(ns$.lecteurs_famille(pp116, k116_l), error = function(e) startsWith(conditionMessage(e), "erreur interne")),
+                   vapply(list(r_c1, j3$r, v1$r), function(r) sum(r$donnees$controles_non_executes$code == "D03d"), 0L)),
+              list(character(0), TRUE, c(0L, 0L, 0L)))
+
 section("total arrêté et arrêt de poste (spécification de B2, § 6.1 et § 6.2 ; ADR 0010, point 11)")
 p3 <- j3$r$provisions
 # #72 (spécification `donnees` v1.9, § 9.2 ; erratum du projet de dictionnaire 1.6, § 2 et
