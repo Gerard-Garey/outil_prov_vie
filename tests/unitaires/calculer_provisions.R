@@ -3590,6 +3590,34 @@ verifier_egal(".triangles_restitues() : NULL sous aucun ; même clé lue deux fo
                    startsWith(interne_de(ns$.triangles_restitues(list(lu_v1, lu_mot), "postes")), "erreur interne de provie")),
               list(NULL, c("arret_travail/ensemble/ensemble/nombres", "deces/ensemble/ensemble/nombres"),
                    c("arret_travail", "arret_travail"), c("m2", "m1"), TRUE, TRUE, TRUE))
+# clé des triangles restitués (#266 ; spécification de B4c, § 2, Q-200 (a) ; ADR 0013, point 27) :
+# « <garantie du poste lecteur>/<segmentation>/<segment>/<grandeur> », écrite par .triangles_lus() ;
+# le catalogue embarqué n'ayant qu'un poste combiné, appel direct : le triangle des décès lu par
+# le poste tardifs de deces, puis, restreint (objet différent), par un poste de rente_conjoint
+# (plan et ligne de .postes_plan() construits) : deux clés, plus d'erreur interne ; l'objet garde
+# sa garantie (deces) ; pour deces, clé de la reconstitution inchangée ; motifs non vides (ceux de
+# lu_b : deux lignes pour rente_conjoint, une pour deces), lus dans l'ordre inverse : blocs rangés
+# deces puis rente_conjoint, lignes d'un bloc dans leur ordre
+cp_rc <- cp_v1
+cp_rc$postes$rente_conjoint <- list(tardifs = cp_v1$postes$deces$tardifs)
+pp_rc <- pp_v1
+pp_rc$garantie <- "rente_conjoint"
+s1_rc <- s1_v1
+s1_rc$triangles[[1L]]$cumule[1L, 1L] <- 99L
+s1_rc$motifs <- lu_b$motifs
+lu_rc <- ns$.triangles_lus(cp_rc, pp_rc, "nombre", s1_rc)
+lu_dm <- lu_v1
+lu_dm$motifs <- lu_b$motifs[2L, , drop = FALSE]
+tr_rc <- ns$.triangles_restitues(list(lu_rc, lu_dm), "postes")
+verifier_egal(".triangles_lus() (#266) : clé du poste lecteur ; deces : clé de la reconstitution ; rente_conjoint : sa clé, objet de garantie deces ; réunion sans erreur interne, deux clés en tri radix, objets tels quels",
+              list(identical(names(lu_v1$triangles), names(s1_v1$triangles)), names(lu_v1$triangles), names(lu_rc$triangles),
+                   lu_rc$triangles[[1L]]$garantie, interne_de(ns$.triangles_restitues(list(lu_v1, lu_rc), "postes")),
+                   names(tr_rc$triangles),
+                   identical(unname(tr_rc$triangles), c(unname(s1_v1$triangles), unname(s1_rc$triangles))),
+                   tr_rc$motifs$garantie, tr_rc$motifs$motif),
+              list(TRUE, "deces/ensemble/ensemble/nombres", "rente_conjoint/ensemble/ensemble/nombres", "deces", "aucune",
+                   c("deces/ensemble/ensemble/nombres", "rente_conjoint/ensemble/ensemble/nombres"), TRUE,
+                   c("deces", "rente_conjoint", "rente_conjoint"), c("m1", "m2", "m1")))
 # garde des colonnes de `motifs` (COLONNES_MOTIFS_TRIANGLE, motifs_vides_triangle()) : rbind() ne
 # fixe pas les colonnes d'après un argument sans ligne ; colonne en trop (sans ligne ou avec une
 # ligne), colonnes permutées, type différent (nombre double) : erreur interne ; le modèle rend les

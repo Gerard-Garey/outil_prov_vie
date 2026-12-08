@@ -367,12 +367,54 @@ verifier_egal("règle produit (#276) : composantes inversées, une seule (triang
 # « r.{1,8}gle » tolère le rendu du è selon la locale (comme les tests voisins)
 verifier("règle produit (#276) : message qui nomme le poste, la garantie, la forme attendue et la colonne lue (composantes inversées), message exact",
          grepl(paste0("^catalogue des garanties : postes[.]csv, composantes du poste tardifs de la garantie deces : r.{1,8}gle produit : ",
-                      "exactement 2 composantes, de familles triangle puis engagement dans cet ordre [(]nom:triangle;nom:engagement[)] ; ",
+                      "exactement 2 composantes, de familles triangle puis engagement dans cet ordre [(]<nom>:triangle;<nom>:engagement[)] ; ",
                       "lu : cout_moyen:engagement;nombre:triangle$"), conditionMessage(refus_produit$inversees)))
 verifier("règle produit (#276) : noms libres, forme conforme (n:triangle;c:engagement, méthodes renommées) : pas de refus de la règle produit (refus suivant : lectures.csv, composantes nombre et cout_moyen devenues inconnues du poste)",
          grepl("^catalogue_invalide .*lectures[.]csv : composante inconnue du poste",
                refus_cat("postes.csv", lt, ligne_tardifs("n:triangle;c:engagement",
                          "n:chain_ladder_nombres;c:cout_moyen_capital;c:cout_moyen_capital_reglement"))))
+
+# unicité du poste combiné par garantie (#266 ; spécification de B4c, § 2 ; M1155, M1168 ; ADR 0013,
+# point 27) : un second poste combiné de deces (tardifs_bis, même forme que tardifs) est refusé à
+# la lecture, colonne composantes, message qui nomme la garantie et les deux postes ; un poste
+# combiné pour deces et un pour rente_conjoint sont admis par cette règle (le refus suivant, s'il y
+# en a un, n'est pas le sien)
+ligne_bis <- function(garantie) {
+  paste0(garantie, ",tardifs_bis,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,",
+         m_nombre, ";", m_cout, ",")
+}
+r_bis <- refus_de(lire_catalogue(copie_alteree("postes.csv", lt, paste0(lt, "\n", ligne_bis("deces"))), d))
+verifier_egal("unicité (#266) : deux postes combinés de deces (tardifs, tardifs_bis) : refus catalogue_invalide, colonne composantes, attendu 1, reçu deces:2",
+              if (is.null(r_bis)) "aucun refus" else list(r_bis$motif, r_bis$colonne, r_bis$attendu, r_bis$recu),
+              list("catalogue_invalide", "composantes", "1", "deces:2"))
+verifier("unicité (#266) : message qui nomme la garantie, ses postes, la règle et la clé (message exact)",
+         !is.null(r_bis) &&
+           grepl(paste0("^catalogue des garanties : postes[.]csv, composantes de postes combin.{1,8}s d'une m.{1,8}me garantie : ",
+                        "garantie deces [(]tardifs, tardifs_bis[)] ; au plus un poste combin.{1,8} par garantie : la cl.{1,8} des triangles ",
+                        "restitu.{1,8}s est <garantie>/<segmentation>/<segment>/<grandeur> et la v1 n'a qu'une grandeur ",
+                        "[(]ADR 0013, point 27 ; M1155 ; M1168[)]$"), conditionMessage(r_bis)))
+# deux garanties en doublon (deces : tardifs, tardifs_bis ; rente_conjoint : tardifs_rc, tardifs_rc_bis) :
+# un seul refus qui les nomme toutes, dans l'ordre de postes.csv
+ligne_rc <- function(poste) sub("^rente_conjoint,tardifs_bis,", paste0("rente_conjoint,", poste, ","), ligne_bis("rente_conjoint"))
+r_deux <- refus_de(lire_catalogue(copie_alteree("postes.csv", lt, paste(lt, ligne_bis("deces"), ligne_rc("tardifs_rc"),
+                                                                        ligne_rc("tardifs_rc_bis"), sep = "\n")), d))
+verifier_egal("unicité (#266) : deux garanties en doublon (deces, rente_conjoint) : un seul refus catalogue_invalide, colonne composantes, attendu 1, reçu deces:2;rente_conjoint:2",
+              if (is.null(r_deux)) "aucun refus" else list(r_deux$motif, r_deux$colonne, r_deux$attendu, r_deux$recu),
+              list("catalogue_invalide", "composantes", "1", "deces:2;rente_conjoint:2"))
+verifier("unicité (#266) : deux garanties en doublon : le message nomme les deux garanties et leurs postes (message exact)",
+         !is.null(r_deux) &&
+           grepl(paste0("^catalogue des garanties : postes[.]csv, composantes de postes combin.{1,8}s d'une m.{1,8}me garantie : ",
+                        "garantie deces [(]tardifs, tardifs_bis[)] ; garantie rente_conjoint [(]tardifs_rc, tardifs_rc_bis[)] ; ",
+                        "au plus un poste combin.{1,8} par garantie : la cl.{1,8} des triangles restitu.{1,8}s est ",
+                        "<garantie>/<segmentation>/<segment>/<grandeur> et la v1 n'a qu'une grandeur [(]ADR 0013, point 27 ; M1155 ; M1168[)]$"),
+                 conditionMessage(r_deux)))
+r_rc <- refus_de(lire_catalogue(copie_alteree("postes.csv", lt, paste0(lt, "\n", ligne_bis("rente_conjoint"))), d))
+verifier("unicité (#266) : un poste combiné pour deces et un pour rente_conjoint : pas de refus de la règle d'unicité (refus suivant : lectures.csv, le poste tardifs_bis de rente_conjoint n'a aucune colonne lue)",
+         !is.null(r_rc) && grepl("^catalogue des garanties : lectures[.]csv : un poste de postes[.]csv n'a aucune colonne lue$",
+                                 conditionMessage(r_rc)))
+verifier("verrou de la règle d'unicité (#266) : une seule grandeur de triangle, celle de .GRANDEURS_TRIANGLE ; si ce test échoue, la règle d'unicité par garantie de .valider_postes_combines() ne vaut plus celle de M1155 (par garantie et grandeur) : décision d'architecture requise, ADR 0013, point 17",
+         length(unique(ns$METHODES_TRIANGLE$grandeur)) == 1L &&
+           identical(unique(ns$METHODES_TRIANGLE$grandeur), ns$.GRANDEURS_TRIANGLE))
 
 section("garanties : catalogue de la rente de conjoint en service (#281, rang 4b ; ADR 0014, points 12 à 14, 19, 22 ; spécification de B4, § B.1)")
 verifier_egal("§ B.1 : lignes de rente_conjoint (flux, transitions, usages, postes)",

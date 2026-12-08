@@ -64,9 +64,13 @@ USAGE_SERIE_TME <- "serie_tme"
 # Poste combiné (ADR 0013, points 1, 5, 16 et 17 ; spécification de B3b, § D.2) : familles de
 # calcul qu'une composante peut déclarer (colonne `composantes`, « nom:famille ») et règles de
 # combinaison (colonne `regle_combinaison`) ; listes fermées, étendues par la branche qui
-# implémente une famille de composante ou une règle.
+# implémente une famille de composante ou une règle. .FORMES_COMBINAISON : forme de chaque règle
+# (familles des composantes, dans l'ordre), lieu unique, d'où se tire la liste des règles (#276,
+# remarque m-b d'actuary au rang 1 de B4c) ; règle `produit` : un nombre (triangle) puis un coût
+# (engagement).
 .FAMILLES_COMPOSANTE <- c("triangle", "engagement")
-.REGLES_COMBINAISON <- "produit"
+.FORMES_COMBINAISON <- list(produit = c("triangle", "engagement"))
+.REGLES_COMBINAISON <- names(.FORMES_COMBINAISON)
 # Liens entre garanties (liens.csv) : ouverture_rente, nombre moyen de rentes ouvertes par décès
 # couvert, déclaré au plan (section `liens`, spécification de B4b, § 4.3 ; Q-191 (a), M1127).
 .LIENS <- c("maintien_garantie_deces", "passage", "double_effet", "ouverture_rente")
@@ -300,29 +304,52 @@ composantes_catalogue <- function(x, poste) {
   data.frame(nom = nom, famille = famille, stringsAsFactors = FALSE)
 }
 
-# Règles des postes combinés au catalogue (ADR 0013, points 1 et 17 ; spécification de B4c, § 1 et
-# § 2) : lieu unique des contrôles qui portent sur la forme d'un poste combiné au-delà du découpage
-# de composantes_catalogue(), appelé par .valider_catalogue() une fois les composantes, la règle et
-# les méthodes de chaque poste validées. Règle `produit` (#276) : exactement deux composantes, de
-# familles triangle puis engagement, dans cet ordre (l'orchestration lit le nombre en première
-# position et le coût en seconde) ; sinon refus catalogue_invalide (colonne `composantes`) qui nomme
-# le poste et la forme attendue. `p` : postes.csv lu.
+# Règles des postes combinés au catalogue (ADR 0013, points 1, 17 et 27 ; spécification de B4c, § 1
+# et § 2) : lieu unique des contrôles qui portent sur la forme d'un poste combiné au-delà du
+# découpage de composantes_catalogue(), appelé par .valider_catalogue() une fois les composantes, la
+# règle et les méthodes de chaque poste validées. (1) Forme de la règle (#276) : composantes de
+# familles .FORMES_COMBINAISON[[règle]], dans cet ordre (règle `produit` : exactement deux, triangle
+# puis engagement ; l'orchestration lit le nombre en première position et le coût en seconde) ;
+# sinon refus catalogue_invalide (colonne `composantes`) qui nomme le poste et la forme attendue.
+# (2) Unicité (#266 ; M1155, M1168) : au plus un poste combiné par garantie, la clé des triangles
+# restitués étant <garantie du poste lecteur>/<segmentation>/<segment>/<grandeur> (.triangles_lus()
+# de `calculer_provisions`) ; la v1 n'a qu'une grandeur de triangle, et la règle « par garantie »
+# vaut alors celle « par garantie et par grandeur » de M1155 (verrou : test de `garanties`, sur
+# METHODES_TRIANGLE ; la grandeur n'est pas lue ici, `garanties` n'appelant pas `triangle`) ;
+# sinon un seul refus catalogue_invalide (colonne `composantes`) qui nomme toutes les garanties en
+# cause (dans l'ordre de leur deuxième occurrence dans postes.csv), chacune avec ses postes combinés
+# (ordre de postes.csv) ; attendu "1" (postes combinés
+# par garantie), reçu « garantie:nombre » par garantie en cause, joints par « ; ». `p` : postes.csv lu.
 .valider_postes_combines <- function(p) {
   for (i in which(p$famille == "combinaison")) {
     comp <- composantes_catalogue(p$composantes[i], p$poste[i])
-    attendu <- switch(p$regle_combinaison[i],
-      produit = c("triangle", "engagement"),
+    attendu <- .FORMES_COMBINAISON[[p$regle_combinaison[i]]]
+    if (is.null(attendu)) {
       stop("erreur interne de provie : r\u00e8gle de combinaison ", p$regle_combinaison[i], " sans forme",
-           call. = FALSE))
+           call. = FALSE)
+    }
     if (!identical(comp$famille, attendu)) {
       .refus_catalogue(paste0("postes.csv, composantes du poste ", p$poste[i], " de la garantie ", p$code_garantie[i],
                               " : r\u00e8gle ", p$regle_combinaison[i], " : exactement ", length(attendu),
                               " composantes, de familles ", paste(attendu, collapse = " puis "),
-                              " dans cet ordre (", paste0("nom:", attendu, collapse = ";"), ") ; lu : ",
+                              " dans cet ordre (", paste0("<nom>:", attendu, collapse = ";"), ") ; lu : ",
                               p$composantes[i]),
                        colonne = "composantes", attendu = paste(attendu, collapse = ";"),
                        recu = paste(comp$famille, collapse = ";"))
     }
+  }
+  combines <- p[p$famille == "combinaison", , drop = FALSE]
+  doublons <- unique(combines$code_garantie[duplicated(combines$code_garantie)])
+  if (length(doublons) > 0L) {
+    en_cause <- lapply(doublons, function(g) combines$poste[combines$code_garantie == g])
+    .refus_catalogue(paste0("postes.csv, composantes de postes combin\u00e9s d'une m\u00eame garantie : ",
+                            paste0("garantie ", doublons, " (", vapply(en_cause, paste, "", collapse = ", "), ")",
+                                   collapse = " ; "),
+                            " ; au plus un poste combin\u00e9 par garantie : ",
+                            "la cl\u00e9 des triangles restitu\u00e9s est <garantie>/<segmentation>/<segment>/<grandeur> ",
+                            "et la v1 n'a qu'une grandeur (ADR 0013, point 27 ; M1155 ; M1168)"),
+                     colonne = "composantes", attendu = "1",
+                     recu = paste0(doublons, ":", lengths(en_cause), collapse = ";"))
   }
   invisible(NULL)
 }

@@ -987,12 +987,21 @@ print.resultat_provie <- function(x, ...) {
 # (ligne de .postes_plan()), sortie `s1` de composante_triangle() (spécification de B3b, § D.4,
 # point 2) : list(triangles, motifs) tels quels, avec la garantie, la segmentation (maille de la
 # déclaration, ou "ensemble") et la grandeur de la méthode (METHODES_TRIANGLE), qui préfixent les
-# lignes de `motifs` à la restitution (§ D.16).
+# lignes de `motifs` à la restitution (§ D.16). Clé des triangles (#266 ; spécification de B4c,
+# § 2, Q-200 (a) ; ADR 0013, point 27 ; ADR 0010, point 6), écrite ici seulement :
+# « <garantie du poste lecteur>/<segmentation>/<segment>/<grandeur> », de pp$garantie et des
+# champs segmentation, segment et grandeur de chaque objet ; l'objet garde sa garantie (ce qui est
+# compté), la clé dit quel poste l'a lu : deux postes de garanties différentes qui lisent le même
+# triangle ont deux clés. Pour un poste qui lit le triangle de sa garantie, clé de la
+# reconstitution inchangée ; une clé n'est en double que par deux postes combinés d'une même
+# garantie, refusés à la lecture du catalogue (.valider_postes_combines() de `garanties`).
 .triangles_lus <- function(cp, pp, composante, s1) {
   decl <- cp$postes[[pp$garantie]][[pp$poste]][[composante]]
+  cles <- vapply(s1$triangles, function(t) paste(pp$garantie, t$segmentation, t$segment, t$grandeur, sep = "/"), "",
+                 USE.NAMES = FALSE)
   list(garantie = pp$garantie, segmentation = decl$parametres$maille,
        grandeur = METHODES_TRIANGLE$grandeur[METHODES_TRIANGLE$code == decl$methode],
-       triangles = s1$triangles, motifs = s1$motifs)
+       triangles = stats::setNames(s1$triangles, cles), motifs = s1$motifs)
 }
 
 # Champ `triangles` de l'objet retourné (ADR 0010, point 6 ; spécification de B3b, § D.16 ; M948,
