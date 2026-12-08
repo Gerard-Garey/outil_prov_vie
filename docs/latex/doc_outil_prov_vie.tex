@@ -1018,7 +1018,7 @@ documentera avec eux.
 \code{type\_incompatible} & Mêmes fonctions que \code{colonne\_absente}~: colonne d'un autre type que son type déclaré\fsp; \code{construire\_table()} et \code{lire\_table()}~: colonne d'une table d'un autre type que celui de son format. \\
 \code{extraction\_invalide} & \code{controler\_version\_extraction()}, et par elle \code{controler\_types()}, \code{ecrire\_base()}, \code{lire\_base()} et \code{controler\_base()}~: version du dictionnaire autre que \code{VERSION\_DICTIONNAIRE\_ATTENDUE}\fsp; \code{controler\_types()} et \code{controler\_base()}~: table \code{extraction} qui n'a pas exactement une ligne, et, pour \code{controler\_base()} seule, valeur manquante ou hors domaine, date antérieure au 1er~janvier~1901 ou début d'historique qui ne précède pas la date d'extraction. \\
 \code{arrete\_posterieur\_extraction} & \code{controler\_base()}~: date d'arrêté postérieure à la date d'extraction. \\
-\code{declaration\_manquante} & \code{calculer\_provisions()}~: déclaration requise par le bilan et absente du plan (section~\ref{sec:etapes})\fsp; \code{calculer\_risque\_en\_cours()}, après tous les arrêts du poste, les deux champs compris, le champ individuel avant le champ collectif~: taux du tarif manquant sans hypothèse D03h du poste ou de tous les postes appliquée à la garantie souscrite, la plus petite garantie souscrite en cause étant nommée (colonne \code{taux\_technique\_tarif}), puis période couverte manquante d'une cotisation sans hypothèse D03f du poste ou de tous les postes, mais avec une hypothèse D03f déclarée pour un autre poste, la plus petite cotisation en cause étant nommée avec la colonne de sa borne manquante, \code{fin\_periode} si les deux manquent (section~\ref{sec:risque-en-cours-p3})\fsp; \code{calculer\_engagement()}, après tous les arrêts du poste et avant le refus \code{plan\_incomplet}~: salaire de référence manquant de l'affiliation qui porte l'assiette, sans hypothèse D03c du poste ou de tous les postes, mais avec une hypothèse D03c déclarée pour un autre poste, la plus petite affiliation en cause étant nommée (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital}). \\
+\code{declaration\_manquante} & \code{calculer\_provisions()}~: déclaration requise par le bilan et absente du plan (section~\ref{sec:etapes})\fsp; \code{calculer\_risque\_en\_cours()}, après tous les arrêts du poste, les deux champs compris, le champ individuel avant le champ collectif~: taux du tarif manquant sans hypothèse D03h du poste ou de tous les postes appliquée à la garantie souscrite, la plus petite garantie souscrite en cause étant nommée (colonne \code{taux\_technique\_tarif}), puis période couverte manquante d'une cotisation sans hypothèse D03f du poste ou de tous les postes, mais avec une hypothèse D03f déclarée pour un autre poste, la plus petite cotisation en cause étant nommée avec la colonne de sa borne manquante, \code{fin\_periode} si les deux manquent (section~\ref{sec:risque-en-cours-p3})\fsp; \code{calculer\_engagement()}, après tous les arrêts du poste et avant le refus \code{plan\_incomplet}~: salaire de référence manquant de l'affiliation qui porte l'assiette, sans hypothèse D03c du poste ou de tous les postes, mais avec une hypothèse D03c déclarée pour un autre poste, la plus petite affiliation en cause étant nommée (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; pour les rentes à constituer, de plus, situation familiale absente ou périmée de l'assuré (D03d, le plus petit assuré en cause étant nommé, table \code{assures}, colonne \code{situation\_familiale}) et instruction absente du sinistre (D13, le plus petit sinistre en cause, table \code{sinistres}, colonne \code{date\_instruction}), sans hypothèse du poste ou de tous les postes, mais avec une hypothèse de comptes sociaux déclarée pour un autre poste, tous les refus \code{declaration\_manquante} du poste précédant tout refus \code{plan\_incomplet} (issue~316, section~\ref{sec:engagement-constituer}). \\
 \code{table\_absente} & \code{resoudre\_tables()}~: usage exigé sans entrée dans le plan, ou sans table reçue sous l'identifiant déclaré (section~\ref{sec:tables-indicateurs})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table importée de la fiche non reçue (section~\ref{sec:plan-fiche}). \\
 \code{empreinte\_discordante} & \code{lire\_jeu()}~: fichier d'un jeu dont le MD5 diffère de celui de \code{empreintes.md5}, avec l'empreinte attendue et l'empreinte reçue\fsp; \code{resoudre\_tables()}~: table reçue dont l'empreinte diffère de celle du plan\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table de la base ou table importée dont l'empreinte diffère de celle de la fiche (section~\ref{sec:plan-fiche}). \\
 \code{version\_discordante} & \code{lire\_liste()}, et par elle \code{lire\_plan()} et \code{lire\_fiche()}~: en-tête d'une autre version du format de liste, avec la version attendue (\code{attendu}) et la version reçue (\code{recu})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu (module \code{plan})~: fiche d'une autre version que \code{VERSION\_FICHE} (section~\ref{sec:plan-fiche}). \\
@@ -5760,7 +5760,7 @@ pas l'ordre des étapes. Les motifs sont les suivants~:
 \code{affiliation\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: affiliation qui porte l'assiette d'un capital à reconstituer non déterminée (section~\ref{sec:engagement-capital}). \\
 \code{assiette\_non\_determinee} & Mêmes postes~: salaire de référence de l'affiliation retenue manquant, sans aucune hypothèse D03c appliquée à sa ligne (conservation)\fsp; une hypothèse D03c déclarée pour un autre poste seulement donne un refus \code{declaration\_manquante}, non un arrêt. Les deux motifs valent aussi pour les rentes à constituer (section~\ref{sec:engagement-constituer}). \\
 \code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3})\fsp; postes des rentes en service~: classe de service non déterminée, événement exclu, paramètre de la rente absent, à plusieurs valeurs ou exclu, périodicité ou terme hors liste, fin de contrat non déterminée, montant en vigueur ou début non déterminé, fin payée non déterminée (D03f), date du décès connu ailleurs inconnue sous D07a, palier d'âge de \code{taux\_rente} ambigu, non déterminé ou absent, prolongation pour handicap ou \code{age\_limite\_etudes} non déterminés quand ils décident (section~\ref{sec:engagement-rentes})\fsp; rentes à constituer~: mêmes causes, version non unique ou survenance inconnue (section~\ref{sec:engagement-constituer}). \\
-\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint ou un enfant (enfant depuis l'issue~100), survenance inconnue pour l'imputation de l'âge d'un enfant, naissance de conjoint imputée par D03a \code{regle} postérieure à la survenance du sinistre du dossier de la rente, ou survenance inconnue, naissance d'un bénéficiaire, enregistrée ou imputée, postérieure à l'arrêté (sauf celle de l'enfant posthume d'une rente à constituer, tenue au lendemain de l'arrêté, issue~299), plusieurs rentes de conjoint non éteintes sous D10f\fsp; rentes à constituer~: mêmes causes, naissance ou sexe d'un bénéficiaire fictif non déterminé. \\
+\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint ou un enfant (enfant depuis l'issue~100), survenance inconnue pour l'imputation de l'âge d'un enfant, naissance de conjoint imputée par D03a \code{regle} postérieure à la survenance du sinistre du dossier de la rente, ou survenance inconnue, naissance d'un bénéficiaire, enregistrée ou imputée, postérieure à l'arrêté (sauf celle de l'enfant posthume d'une rente à constituer, tenue au lendemain de l'arrêté, issue~299), plusieurs rentes de conjoint non éteintes sous D10f\fsp; rentes à constituer~: mêmes causes, naissance ou sexe d'un bénéficiaire fictif non déterminé, second décès d'un sinistre qui n'a pas une seule rente de conjoint non éteinte (issue~316). \\
 \code{hors\_domaine} & Postes de rente~: point lu hors du domaine d'une table à plusieurs axes, quelle que soit la déclaration hors des axes (section~\ref{sec:tables-indicateurs}). \\
 \code{horizon\_non\_borne} & Postes de rente~: tranche sans fin qu'aucune loi lue ne borne (aucun $q$ égal à~1). \\
 \code{montant\_non\_fini} & Les trois postes, et les postes de rente~: somme commune des montants d'unité du poste non finie (infinie ou \code{NaN}), que le débordement naisse de la somme de montants finis ou d'un montant d'unité déjà non fini\fsp; aucun identifiant publié (ci-dessous). \\
@@ -5840,7 +5840,7 @@ aucune de ses fonctions n'est exportée.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \endhead
-\code{calculer\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste} & Point d'appel d'un poste de la famille «~engagement~» (sinistres déclarés non réglés ou capitaux non réclamés\fsp; rentes en service, arrérages échus ou rentes à constituer d'une garantie de rente), la branche étant choisie par la méthode déclarée, celle du champ \code{famille\_connue} pour le poste à champs des rentes à constituer, une méthode sans branche étant une erreur interne (sections~\ref{sec:engagement-rentes} et~\ref{sec:engagement-constituer})\fsp; rend les cellules, les dossiers (dont les unités restituées à montant nul), les échéanciers et les indicateurs, et, pour les rentes à constituer, les unités sans dossier de la base (\code{unites\_sans\_dossier}), lues par l'orchestration pour leur segment\fsp; un poste arrêté rend une cellule \code{arrete} sans montant, avec l'identifiant en cause\fsp; toute cellule rendue, arrêtée ou non, porte dans l'attribut \code{refus\_ligne} les lignes de portée ligne de \code{refus\_tables} auxquelles le poste est exposé, évaluées avant tout retour sans tenir compte des autres causes d'arrêt (issues~72 et~175)\fsp; refus \code{plan\_invalide} d'un dossier lu sous D03c dont le capital, le solde ou le montant n'est pas fini, levé après les arrêts du poste (issue~113)\fsp; refus de lecture de D03c, \code{declaration\_manquante} puis \code{plan\_incomplet}, levés après tous les arrêts du poste et avant ce refus \code{plan\_invalide} (issue~108)\fsp; l'exposition aux lignes de portée ligne est évaluée par \code{.exposition\_refus\_ligne()}, seule implémentation, partagée avec la composante \code{cout\_moyen}. \\
+\code{calculer\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste} & Point d'appel d'un poste de la famille «~engagement~» (sinistres déclarés non réglés ou capitaux non réclamés\fsp; rentes en service, arrérages échus ou rentes à constituer d'une garantie de rente), la branche étant choisie par la méthode déclarée, celle du champ \code{famille\_connue} pour le poste à champs des rentes à constituer, une méthode sans branche étant une erreur interne (sections~\ref{sec:engagement-rentes} et~\ref{sec:engagement-constituer})\fsp; rend les cellules, les dossiers (dont les unités restituées à montant nul), les échéanciers et les indicateurs, et, pour les rentes à constituer, les unités sans dossier de la base (\code{unites\_sans\_dossier}), lues par l'orchestration pour leur segment\fsp; un poste arrêté rend une cellule \code{arrete} sans montant, avec l'identifiant en cause\fsp; toute cellule rendue, arrêtée ou non, porte dans l'attribut \code{refus\_ligne} les lignes de portée ligne de \code{refus\_tables} auxquelles le poste est exposé, évaluées avant tout retour sans tenir compte des autres causes d'arrêt (issues~72 et~175)\fsp; refus \code{plan\_invalide} d'un dossier lu sous D03c dont le capital, le solde ou le montant n'est pas fini, levé après les arrêts du poste (issue~113)\fsp; refus de lecture de D03c, \code{declaration\_manquante} puis \code{plan\_incomplet}, levés après tous les arrêts du poste et avant ce refus \code{plan\_invalide} (issue~108)\fsp; pour les rentes à constituer, refus de lecture levés après tous les arrêts du poste, tous les \code{declaration\_manquante} (D03c, D03d, D13, puis D03b et D03h du calcul par rente) avant tout \code{plan\_incomplet} (D03c, puis D03b\fsp; issue~316)\fsp; l'exposition aux lignes de portée ligne est évaluée par \code{.exposition\_refus\_ligne()}, seule implémentation, partagée avec la composante \code{cout\_moyen}. \\
 \code{composante\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante}, \code{unites}, \code{population} & Point d'appel d'une composante de la famille «~engagement~» (ADR~0013)\fsp; composante \code{cout\_moyen} (coût d'un tardif) du poste \code{tardifs} du capital décès, méthodes \code{cout\_moyen\_capital} et \code{cout\_moyen\_capital\_reglement}, une seule implémentation (\code{.cout\_moyen\_capital()}) qui ne reçoit que l'horizon de revalorisation\fsp; lit la seule déclaration de sa composante\fsp; reçoit de l'orchestration les unités de la maille et la population des triangles\fsp; rend les unités à valoriser, l'arrêt, les lignes de portée ligne et les indicateurs\fsp; une méthode sans branche est une erreur interne (issue~258\fsp; section~\ref{sec:engagement-cout-moyen}). \\
 \code{capital\_deces\_dossier()} & \code{vue}, \code{plan}, \code{etats}, \code{methode}, \code{parametres}, \code{prestations}, \code{poste} & Calcule, sous l'une des quatre méthodes, le capital, le solde revalorisé à l'arrêté, le montant à l'horizon de la méthode et la date du flux de chaque dossier\fsp; signale le salaire déclaré sous l'hypothèse D03c du poste (colonne \code{d03c}), l'âge d'un enfant imputé sous l'hypothèse D03a \code{regle} (colonne \code{d03a}, issue~100) et le capital reconstitué (colonne \code{reconstitue}, qui décide des lignes lues pour la détection S2)\fsp; marque, sans le lever, le refus de lecture de D03c né du dossier (colonne \code{refus}~: \code{declaration\_manquante} ou \code{plan\_incomplet}\fsp; colonnes \code{refus\_ligne}, affiliation en cause, \code{refus\_valeur} et \code{refus\_college}), le capital restant alors manquant. Le capital est lu par \code{.capital\_dossiers()}, seule lecture du capital d'un dossier de la famille, partagée avec la composante \code{cout\_moyen} (section~\ref{sec:engagement-cout-moyen}). \\
 \code{facteur\_revalorisation()} & \code{debut}, \code{fin}, \code{taux\_par\_annee}, \code{prorata}, \code{conventions}, \code{arrete}, \code{taux\_futur}, \code{chemin} & Facteur de revalorisation légale entre deux dates, produit sur les années civiles, au prorata simple ou composé, ou par paliers au 1er~janvier sans prorata (\code{palier\_1er\_janvier}, revalorisation d'une rente)\fsp; \code{taux\_par\_annee} vide admis\fsp; refus \code{plan\_incomplet} pour une année sans taux, qui nomme le chemin du plan \code{chemin} (ADR~0014, point~8). Seule implémentation du package. \\
@@ -6484,10 +6484,13 @@ seules~:
   mathématique (section~\ref{sec:risque-en-cours-p3}), D03a, D03b, D03f,
   D03h, D06, D07a, D07c et D10f pour les rentes en service
   (section~\ref{sec:engagement-rentes})\fsp; pour les rentes à constituer
-  (section~\ref{sec:engagement-constituer}), D03a, D03b, D03h et, pour une
-  rente de conjoint dont le sinistre porte une autre rente de conjoint non
-  éteinte, D10f, lus par leur calcul par rente, et D03c, D03d et D13 (D03f,
-  D06, D07a et D07c n'atteignent pas une rente non ouverte)\fsp;
+  (section~\ref{sec:engagement-constituer}), D03a, D03b et D03h, lus par
+  leur calcul par rente, et D03c, D03d et D13 (D03f, D06, D07a et D07c
+  n'atteignent pas une rente non ouverte\fsp; D10f non plus, mesuré~: le
+  défaut n'est détecté qu'en présence d'une rente de conjoint en service
+  ou suspendue du sinistre, et le poste est alors arrêté avant toute
+  lecture de D10f, paragraphe «~Second décès~» de la
+  section~\ref{sec:engagement-constituer})\fsp;
 \item \textbf{S2, hypothèse appliquée par la vue}~: une ligne lue pour
   l'unité figure parmi les lignes d'une hypothèse D02a, D02b ou D03g
   placée par la vue (comptes sociaux, poste du calcul ou tous les postes),
@@ -7909,7 +7912,7 @@ S1, \code{rente\_non\_ouverte} & \code{famille\_connue} & Dossier retenu de la g
 S2a, \code{dossier\_sans\_rente}, avec famille & \code{famille\_connue} & Dossier retenu de la garantie, non clos, sans rente retenue~; bénéficiaires~: les membres des lignes de \code{beneficiaires} du dossier de qualité \code{conjoint\_survivant} (rente de conjoint) ou \code{enfant\_a\_charge} (rente d'éducation), à défaut les membres de la famille du sinistre vivants à la survenance et de lien couvert (\code{conjoint\_vise} de la version, ou lien \code{enfant}). \\
 S2a, sans famille & \code{famille\_inconnue} & Même dossier, sans aucun bénéficiaire de la qualité de la garantie et sans aucun membre de la famille du sinistre d'un lien de la garantie~; bénéficiaire fictif, ouverture certaine. \\
 S3a, \code{instruction\_pendante} & \code{famille\_inconnue} & Sinistre retenu \code{deces}, de survenance connue, sans dossier retenu de la garantie, d'instruction inconnue à l'arrêté (date manquante ou postérieure à l'arrêté), sans prestation \code{capital} d'un dossier \code{deces}, couvert par une version de la garantie~; bénéficiaire fictif. \\
-S3b, \code{instruction\_absente} & \code{famille\_inconnue} & Même sinistre, date d'instruction manquante et capital réglé (défaut D13)~; dans la population sous l'hypothèse par défaut de D13 seulement, hors de la population sous le signalement. \\
+S3b, \code{instruction\_absente} & \code{famille\_inconnue} & Même sinistre, date d'instruction manquante et capital réglé (défaut D13)~; dans la population sous l'hypothèse par défaut de D13 déclarée pour ce poste ou pour tous seulement, hors de la population sous le signalement\fsp; sous une hypothèse D13 de comptes sociaux appliquée au sinistre pour un autre poste seulement, refus \code{declaration\_manquante} (paragraphe «~Arrêts~»). \\
 S2b, dossier de rente non ouvert & aucun & Signalé par le module \code{donnees} (section~\ref{sec:donnees-bilan}, contrôle \code{dossier\_rente\_non\_ouvert}), jamais valorisé~: un sinistre que détecte \code{verdict\_dossier\_rente\_non\_ouvert()} dans la population du poste est une erreur interne. \\
 \end{tabular}
 \end{center}
@@ -8060,6 +8063,41 @@ arrêt (section~\ref{sec:engagement-rentes}). Une ligne \code{a\_naitre}
 qui porte une date de naissance est refusée en amont
 (\code{hors\_domaine}, \code{famille.date\_naissance}).
 
+\textbf{Décès connu d'un bénéficiaire} (décisions M1146 et M1147 du
+mainteneur du 8~décembre~2026\fsp; issue~316). Pour une unité S1 ou S2a
+avec famille, le décès d'un bénéficiaire connu au plus tard à l'arrêté
+est lu comme un \textbf{fait}, non comme une hypothèse par défaut. Sa
+date est la plus ancienne de \code{famille.date\_deces} du membre et,
+pour une rente non ouverte (S1), de la date du décès connu ailleurs
+(cas~(i) à~(iii) de D07a, lus par \code{rentes\_a\_date()}) et de la
+date du second décès quand elle est lue (paragraphe suivant). Les mois
+sont dus jusqu'au mois du décès inclus, comme sous D07a~; un décès au
+plus tard à la survenance, le jour même compris, ne laisse aucun mois
+dû, le service commençant le mois qui suit la survenance~: l'unité est
+gardée, de valeur nulle. La règle vaut avant comme après la survenance~:
+en S2a, un membre de la famille décédé avant la survenance n'est déjà
+pas bénéficiaire à défaut de ligne de \code{beneficiaires}, et un
+bénéficiaire désigné décédé avant la survenance est valorisé à~0. Un
+décès postérieur à l'arrêté n'est pas lu. Le décès n'abaisse pas le
+statut et n'écrit aucun code dans \code{hypotheses\_defaut}~: l'unité
+reste \code{exact}, sauf autre cause (sources S1 à S4). Le bénéficiaire
+fictif n'est pas concerné. Les rentes en service, elles, ne lisent pas
+\code{famille.date\_deces} (section~\ref{sec:engagement-rentes}). Un
+décès antérieur à la survenance n'est signalé par aucun contrôle du
+bilan (issue~323).
+
+\textbf{Second décès} (décision M1148 du mainteneur du 8~décembre~2026).
+Le second décès (événement \code{second\_deces}, d'effet au plus
+l'arrêté, d'un dossier \code{double\_effet} du sinistre) ne se rattache
+à aucun membre. Pour une rente de conjoint non ouverte, il n'est lu que
+si le sinistre n'a qu'une seule rente de conjoint non éteinte, toutes
+classes comprises (non ouverte, en service, suspendue\fsp; une rente de
+classe non déterminée n'est pas comptée\fsp; appariement par sinistre,
+une clé vide ne comptant rien, M396). Sinon, la rente est arrêtée
+(\code{famille\_non\_determinee}) avant toute lecture de D10f, et le
+poste avec elle~: faute de membre, le décès ne peut être attribué à
+l'une des rentes plutôt qu'à l'autre.
+
 \textbf{Méthode \code{ouverture\_ponderee}} (champ \code{famille\_inconnue}\fsp;
 spécification, §~4.5 et §~4.6\fsp; décisions Q-189~(a) et Q-190~(a)).
 L'unité reçoit un \textbf{bénéficiaire fictif}, construit à partir de la
@@ -8072,7 +8110,9 @@ postérieure à la survenance, ou sexe nécessaire et inconnu~:
 comme sous D03a), de situation \code{situation\_enfant}, sans handicap.
 Une garantie est «~à plusieurs bénéficiaires~» quand son flux
 \code{rente\_periodique} lit \code{age\_limite}, sans nom de garantie dans
-le code. Le montant est reconstitué sur le salaire du décédé, le début
+le code~; comme pour les rentes en service, un nombre de flux
+\code{rente\_periodique} de la garantie au catalogue différent de un est
+une erreur interne (\code{.rentes\_constituer\_calcul()}, issue~316). Le montant est reconstitué sur le salaire du décédé, le début
 est celui de \code{debut\_service}. Les lignes rendues par le noyau sont
 multipliées par la \textbf{probabilité d'ouverture} de l'unité~:
 \begin{itemize}[itemsep=2pt]
@@ -8080,7 +8120,8 @@ multipliées par la \textbf{probabilité d'ouverture} de l'unité~:
   un bénéficiaire, $\max(1, \tau)$ sinon\fsp;
 \item S3 sous l'hypothèse D03d \code{regle} placée sur l'assuré~: le taux
   d'ouverture $\tau$ de la garantie\fsp;
-\item S3 sans elle (situation récente)~: pour la rente de conjoint, 1 si
+\item S3 sans elle, la situation déclarée étant récente (défaut D03d non
+  détecté)~: pour la rente de conjoint, 1 si
   la situation déclarée de l'assuré se lit en un lien couvert par
   \code{conjoint\_vise} de la version, 0 sinon (les situations
   \code{marie}, \code{pacse} et \code{concubin} se lisent en liens
@@ -8089,6 +8130,11 @@ multipliées par la \textbf{probabilité d'ouverture} de l'unité~:
 \item S3b~: le poids précédent multiplié par la valeur $p$ déclarée pour
   D13 (décision QB4b-6~(a)\fsp; $p = 1$ en comptes sociaux)\fsp;
 \end{itemize}
+\noindent Une hypothèse D03d (ou D13) de comptes sociaux appliquée à
+l'assuré (ou au sinistre) pour un autre poste seulement ne vaut pas pour
+ce poste~: elle ne donne ni le taux $\tau$ ni le poids de la situation
+déclarée, et le poste est refusé (\code{declaration\_manquante},
+paragraphe «~Arrêts~»\fsp; décision M1149 du mainteneur).
 \noindent et, pour un enfant, par la probabilité $\pi(a)$ de son âge. La
 pondération multiplie \code{probabilite} et \code{valeur\_actuelle} de
 chaque ligne par le poids (\code{.ponderer\_lignes()}, seule pondération,
@@ -8111,10 +8157,31 @@ portée ligne lue par une unité\fsp; une rente de la garantie de classe non
 déterminée ou d'événement exclu, une version S3 non unique ou une
 survenance inconnue (\code{parametre\_non\_determine})\fsp; l'assiette
 (\code{affiliation\_non\_determinee}, \code{assiette\_non\_determinee})\fsp;
-puis les motifs du calcul par rente, ceux des rentes en service. Le
+puis les motifs du calcul par rente, ceux des rentes en service, auxquels
+s'ajoute le second décès ambigu (\code{famille\_non\_determinee},
+paragraphe «~Second décès~»). Le
 poste publie l'identifiant d'unité en cause le plus petit (tri radix). Les
-refus nés à la lecture (D03c, puis ceux du calcul par rente) suivent les
-arrêts, puis \code{montant\_non\_fini}.
+refus nés à la lecture suivent les arrêts~; tous les refus
+\code{declaration\_manquante} (R2) précèdent tout refus
+\code{plan\_incomplet} (R1), comme dans la spécification de la
+branche~B2, §~6.2 (décision M1149). Les R2 se lèvent dans l'ordre
+suivant~: D03c (salaire de référence manquant, sans hypothèse D03c du
+poste ou de tous, avec une hypothèse déclarée pour un autre poste)\fsp;
+D03d (situation familiale absente ou périmée, le plus petit assuré en
+cause étant nommé, table \code{assures}, colonne
+\code{situation\_familiale}) et D13 (instruction absente, le plus petit
+sinistre en cause, table \code{sinistres}, colonne
+\code{date\_instruction}), sous une hypothèse de comptes sociaux
+appliquée pour un autre poste seulement\fsp; puis D03b et D03h du calcul
+par rente. Les R1 viennent ensuite~: D03c (collège absent de la valeur
+déclarée), puis D03b du calcul par rente (clé absente).
+\code{.rentes\_constituer\_calcul()} appelle pour cela
+\code{.refuser\_lecture\_d03c()} et le refus différé de
+\code{.rentes\_calcul()} une fois par rang (argument \code{rang},
+\code{"R2"} puis \code{"R1"}), les rentes en service gardant l'ordre
+par défaut, R2 puis R1. L'ordre entre motifs d'un même rang est un
+jugement d'expert, aucun texte ne le fixant. \code{montant\_non\_fini}
+vient en dernier.
 
 \textbf{Restitution} (spécification, §~4.8, errata~1.0.3 et~1.0.6). Une
 ligne de \code{dossiers} par unité~: \code{etat} vaut le code de la
