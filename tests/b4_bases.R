@@ -543,8 +543,21 @@ b4_base_construite_rentes_03 <- function() {
 #   CT3 : GS5 rente_conjoint et GS6 rente_education, sans garantie décès ; dossiers de rente DC13
 #      (SI13, 2022), DE14 (SI14, 2024) et DC15 (SI15, 2015, avant la fenêtre), sans rente ni dossier
 #      deces (indicateur rentes_sans_garantie_deces).
-# Aucune rente en service, aucune prestation, aucune cotisation. Elle ne change jamais en place :
-# une base modifiée prend le numéro suivant.
+# Rentes de la fenêtre des trois dernières survenances (2023 à 2025 ; composante cout_moyen
+# vap_moyenne_ouverture, spécification de B4c, § 4 ; ajoutées au rang 4, #327, la base étant sans
+# couple ni référence : feuille de route, § 1.31, P6.2) ; montants d'ouverture 0,20 x 40 000 et
+# paliers 0,10 / 0,15 de 40 000 :
+#   rente_conjoint : DC5 (SI5, 2023-02-02) et RC5 en service (ouverture le 2023-03-01, 8 000 ;
+#      conjoint ME5, homme né le 1966-03-10) ; DC8 (SI8, 2025-03-03) et RC8 non ouverte, sans
+#      événement (conjoint ME8, homme né le 1970-05-20) ; DC6 (SI6, 2023-06-06), sans rente ni
+#      famille (dossier sans rente de la fenêtre) ;
+#   rente_education : DE7 (SI7, 2023-12-15), RE7A (ME7A, fille née le 2010-02-14, scolarisée,
+#      6 000) et RE7B (ME7B, garçon né le 2015-09-01, situation autre, 4 000) en service (ouverture
+#      le 2024-01-01) ; DE9 (SI9, 2025-08-08) et RE9 non ouverte (ME9, garçon né le 2008-03-03,
+#      scolarisé).
+# Rentes en service payées par trimestre échu jusqu'au 2025-09-30 (deux derniers termes) ; aucune
+# cotisation. Sans couple, elle est complétée en place au rang 4 (#327) ; une base de couple ne
+# change jamais en place.
 b4_base_construite_rentes_04 <- function() {
   k <- 1:18
   as_ <- paste0("AS", k)
@@ -557,11 +570,31 @@ b4_base_construite_rentes_04 <- function() {
               "2025-09-01", "2024-05-01", "2025-01-10", "2025-07-01", "2022-06-01", "2024-08-01", "2015-03-01", "2016-05-02",
               "2017-06-01", "2018-07-02"))
   dd <- c(1:12, 16:18)
-  dos <- data.frame(id_dossier = c(paste0("DD", dd), "DC1", "DE3", "DC13", "DE14", "DC15"),
-                    id_sinistre = c(si_[dd], "SI1", "SI3", "SI13", "SI14", "SI15"),
-                    id_garantie_souscrite = c(rep("GS1", 9L), rep("GS4", 3L), rep("GS1", 3L), "GS2", "GS3", "GS5", "GS6", "GS5"),
+  dos <- data.frame(id_dossier = c(paste0("DD", dd), "DC1", "DE3", "DC13", "DE14", "DC15", "DC5", "DC6", "DC8", "DE7", "DE9"),
+                    id_sinistre = c(si_[dd], "SI1", "SI3", "SI13", "SI14", "SI15", "SI5", "SI6", "SI8", "SI7", "SI9"),
+                    id_garantie_souscrite = c(rep("GS1", 9L), rep("GS4", 3L), rep("GS1", 3L), "GS2", "GS3", "GS5", "GS6", "GS5",
+                                              "GS2", "GS2", "GS2", "GS3", "GS3"),
                     stringsAsFactors = FALSE)
   dos$date_ouverture <- decl[match(dos$id_sinistre, si_)] + 5
+  # rentes de la fenêtre : (rente, dossier, membre, saisie) ; famille : (membre, assuré, sinistre,
+  # lien, sexe, naissance, situation)
+  ren <- data.frame(id_rente = c("RC5", "RC8", "RE7A", "RE7B", "RE9"), id_dossier = c("DC5", "DC8", "DE7", "DE7", "DE9"),
+                    id_membre = c("ME5", "ME8", "ME7A", "ME7B", "ME9"),
+                    date_saisie = D(c("2023-03-10", "2025-04-20", "2024-01-20", "2024-01-20", "2025-09-20")), stringsAsFactors = FALSE)
+  fam <- data.frame(id_membre = ren$id_membre, id_assure = c("AS5", "AS8", "AS7", "AS7", "AS9"),
+                    id_sinistre = c("SI5", "SI8", "SI7", "SI7", "SI9"), lien = c("conjoint", "conjoint", "enfant", "enfant", "enfant"),
+                    sexe = c("M", "M", "F", "M", "M"), date_naissance = D(c("1966-03-10", "1970-05-20", "2010-02-14", "2015-09-01",
+                                                                           "2008-03-03")),
+                    situation = c(NA, NA, "scolarise", "autre", "scolarise"), stringsAsFactors = FALSE)
+  fam$date_saisie <- dos$date_ouverture[match(ren$id_dossier, dos$id_dossier)]
+  eve <- data.frame(id_evenement = paste0("EV", 1:3), id_rente = c("RC5", "RE7A", "RE7B"),
+                    date_effet = D(c("2023-03-01", "2024-01-01", "2024-01-01")), date_saisie = D(c("2023-03-10", "2024-01-20", "2024-01-20")),
+                    montant = c(8000, 6000, 4000), stringsAsFactors = FALSE)
+  eve$id_dossier <- ren$id_dossier[match(eve$id_rente, ren$id_rente)]
+  eve$id_sinistre <- dos$id_sinistre[match(eve$id_dossier, dos$id_dossier)]
+  pr <- data.frame(id_rente = rep(eve$id_rente, each = 2L), debut_periode = D(rep(c("2025-04-01", "2025-07-01"), 3L)),
+                   fin_periode = D(rep(c("2025-06-30", "2025-09-30"), 3L)), date_reglement = D(rep(c("2025-07-10", "2025-10-10"), 3L)),
+                   montant = rep(eve$montant / 4, each = 2L), stringsAsFactors = FALSE)
   gs_ct <- c("CT1", "CT1", "CT1", "CT2", "CT3", "CT3")
   code <- c("deces", "rente_conjoint", "rente_education", "deces", "rente_conjoint", "rente_education")
   rc <- code == "rente_conjoint"
@@ -595,12 +628,27 @@ b4_base_construite_rentes_04 <- function() {
     affiliations = b2_tab("affiliations", id_affiliation = paste0("AF", k), id_assure = as_, id_contrat = ct, college = "ensemble",
                           type_affiliation = "cotisant", date_debut = D("2010-01-01"), date_fin = surv, motif_fin = "deces",
                           date_saisie = D("2010-01-05"), date_saisie_fin = decl, salaire_reference = 40000),
-    famille = b2_tab("famille"),
+    famille = b2_tab("famille", id_membre = fam$id_membre, id_assure = fam$id_assure, lien = fam$lien, sexe = fam$sexe,
+                     date_naissance = fam$date_naissance, id_sinistre = fam$id_sinistre, situation = fam$situation,
+                     date_saisie = fam$date_saisie),
     sinistres = b2_tab("sinistres", id_sinistre = si_, id_assure = as_, nature_sinistre = "deces", date_survenance = surv,
                        date_declaration = decl, date_instruction = decl + 10, canal_declaration = "beneficiaire",
                        gestionnaire = "interne", date_saisie = decl + 1),
     dossiers = b2_tab("dossiers", id_dossier = dos$id_dossier, id_sinistre = dos$id_sinistre,
                       id_garantie_souscrite = dos$id_garantie_souscrite, date_ouverture = dos$date_ouverture),
-    beneficiaires = b2_tab("beneficiaires"), rentes = b2_tab("rentes"), evenements = b2_tab("evenements"),
-    prestations = b2_tab("prestations"), cotisations = b2_tab("cotisations"))
+    beneficiaires = b2_tab("beneficiaires", id_beneficiaire = paste0("BE", seq_len(nrow(ren))), id_dossier = ren$id_dossier,
+                           id_membre = ren$id_membre, qualite = ifelse(startsWith(ren$id_rente, "RC"), "conjoint_survivant",
+                                                                       "enfant_a_charge"),
+                           part = c(1, 1, 0.5, 0.5, 1), date_saisie = fam$date_saisie),
+    rentes = b2_tab("rentes", id_rente = ren$id_rente, id_dossier = ren$id_dossier, id_membre = ren$id_membre,
+                    date_saisie = ren$date_saisie),
+    evenements = b2_tab("evenements", id_evenement = eve$id_evenement, id_sinistre = eve$id_sinistre, id_dossier = eve$id_dossier,
+                        id_rente = eve$id_rente, type_evenement = "ouverture_service", date_effet = eve$date_effet,
+                        date_saisie = eve$date_saisie, montant = eve$montant),
+    prestations = b2_tab("prestations", id_prestation = paste0("PR", seq_len(nrow(pr))),
+                         id_dossier = ren$id_dossier[match(pr$id_rente, ren$id_rente)], id_rente = pr$id_rente,
+                         type_prestation = "arrerage", nature_mouvement = "paiement", date_reglement = pr$date_reglement,
+                         debut_periode = pr$debut_periode, fin_periode = pr$fin_periode, montant = pr$montant,
+                         date_saisie = pr$date_reglement),
+    cotisations = b2_tab("cotisations"))
 }

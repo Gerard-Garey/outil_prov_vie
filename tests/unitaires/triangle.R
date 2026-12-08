@@ -1808,12 +1808,19 @@ verifier_egal("clé du verdict refusée : college de GS1 manquant (manquant_obli
 # code_garantie refusé d'une version du contrat d'une unité possible : la version peut être celle
 # de la rente ; GS7 de CT2 au code « rente_conjoin » (hors_domaine) : arrêt, 3 unités de CT2 ;
 # cas de l'audit : sans DC1, code de GS2 (CT1) à « inconnue » : arrêt, 12 unités de CT1 (témoin
-# sans refus : N̂ 2025 = 6/7, 12 unités)
+# sans refus : N̂ 2025 = 6/7, 12 unités) ; depuis le rang 4 (#327), la base porte aussi les dossiers
+# de GS2 DC5, DC6 et DC8 (rentes de la fenêtre) : retirés avec DC1 et leurs rentes, pour qu'aucun
+# dossier ne désigne GS2 (cas de l'audit inchangé)
 code_r4 <- function(f) {
   r <- comp_r4(vue_r4(f(b_r4)), "rente_conjoint")
   list(r$arret, r$motifs[c("motif", "table", "colonne", "nombre")], r$refus_ligne)
 }
-sans_dc1 <- function(b) { b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DC1", , drop = FALSE]; b }
+sans_dc1 <- function(b) {
+  for (t in c("dossiers", "rentes", "evenements", "prestations", "beneficiaires")) {
+    b[[t]] <- b[[t]][!(b[[t]]$id_dossier %in% c("DC1", "DC5", "DC6", "DC8")), , drop = FALSE]
+  }
+  b
+}
 attendu_code <- function(id, n) {
   list(list(motif = "hors_domaine", identifiant = id),
        data.frame(motif = "hors_domaine", table = "garanties_souscrites", colonne = "code_garantie", nombre = n,

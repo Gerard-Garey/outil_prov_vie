@@ -109,9 +109,9 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/engagement.R | .exposition_refus_ligne | cle_poste %in% x" =
     "metadonnee",
-  "R/engagement.R | .cout_moyen_capital | c ( \"segment\" , \"survenance\" , \"debut\" , \"fin\" , \"a_valoriser\" ) %in% names ( unites )" =
+  "R/engagement.R | .controler_entrees_cout | c ( \"segment\" , \"survenance\" , \"debut\" , \"fin\" , \"a_valoriser\" ) %in% names ( unites )" =
     "metadonnee",
-  "R/engagement.R | .cout_moyen_capital | c ( \"segment\" , \"survenance\" , \"id_dossier\" , \"id_sinistre\" ) %in% names ( population )" =
+  "R/engagement.R | .controler_entrees_cout | c ( \"segment\" , \"survenance\" , \"id_dossier\" , \"id_sinistre\" ) %in% names ( population )" =
     "metadonnee",
   "R/engagement.R | .cout_moyen_capital | l $ table %in% differees" =
     "metadonnee",
