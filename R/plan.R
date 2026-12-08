@@ -72,10 +72,6 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .DEBUTS_SERVICE <- "mois_suivant_survenance"
 .SEXES_CONJOINT_FICTIF <- c("oppose_assure", "identique_assure", "F", "M")
 .SITUATIONS_ENFANT_FICTIF <- c("autre", "scolarise")
-# Lien des taux d'ouverture (liens.csv ; spécification de B4b, § 4.3 ; Q-191 (a), M1127 ; ADR
-# 0010, point 17, annotation du 6 décembre 2026) : exigé dès que la garantie de la ligne est au
-# périmètre, même sans la garantie liée.
-.LIEN_OUVERTURE_RENTE <- "ouverture_rente"
 .ORIGINES_SURVIE <- "arrete"
 .RENTES_SUSPENDUES <- "reprise_certaine"
 # Poursuite d'études (spécification de B4, § B.2) : `certaine` seule en B4 (`loi` en B7), exigée
@@ -84,12 +80,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .POURSUITES_ETUDES <- "certaine"
 # Loi de l'âge d'un enfant sans date de naissance sous D03a `regle` (#100 ; spécification de B4b,
 # § 2.1, QB4b-4 (a), QB4b-5 (a)) : âges entiers distincts dans [.AGES_LOI_ENFANT[1] ;
-# .AGES_LOI_ENFANT[2]], probabilités de somme 1 à .TOLERANCE_LOI_ENFANT près. Paramètre du flux
-# rente_periodique qui fait lire l'âge d'un enfant à un poste vap_rente (fin de charge, flux.csv),
-# égal à .PARAMETRE_FIN_CHARGE d'`engagement` (égalité gardée par tests/unitaires/plan.R).
+# .AGES_LOI_ENFANT[2]], probabilités de somme 1 à .TOLERANCE_LOI_ENFANT près. Un poste vap_rente
+# lit l'âge d'un enfant si sa garantie a plusieurs bénéficiaires (garantie_plusieurs_beneficiaires()
+# de `garanties`, fin de charge, flux.csv).
 .AGES_LOI_ENFANT <- c(0L, 30L)
 .TOLERANCE_LOI_ENFANT <- 1e-12
-.PARAMETRE_FIN_CHARGE_PLAN <- "age_limite"
 .REGLES_REVALORISATION_RENTES <- "palier_1er_janvier"
 .ABSENCE_LOI <- "aucun"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
@@ -905,7 +900,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # Postes des garanties du périmètre du plan canonique `res` qui lisent l'âge d'un enfant (#100 ;
 # spécification de B4b, § 2.1, QB4b-5 (a)) : poste ou composante dont les paramètres portent age_limite_enfant_majoration
 # (reconstitution du capital : P1, P2, composante cout_moyen), et poste vap_rente d'une garantie
-# dont le flux rente_periodique lit .PARAMETRE_FIN_CHARGE_PLAN (flux.csv ; sans nom de garantie).
+# à plusieurs bénéficiaires (garantie_plusieurs_beneficiaires() ; flux.csv ; sans nom de garantie).
 # Sous une hypothèse D03a `regle` de comptes_sociaux déclarée pour le poste ou pour `tous`,
 # loi_age_enfant est exigée dans les paramètres de chacun (plan_incomplet). Les valeurs déclarées
 # de loi_age_enfant, puis celles d'ecart_age_conjoint, sont égales d'un poste à l'autre (premier
@@ -920,8 +915,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   lit_enfant <- function(g, x) {
     if (!is.null(x$parametres$age_limite_enfant_majoration)) return(TRUE)
     if (!(identical(x$methode, .METHODE_RENTE) || identical(x$methode, .METHODE_RECONSTITUEE))) return(FALSE)
-    fl <- catalogue$flux[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique", , drop = FALSE]
-    any(unlist(lapply(fl$parametres, eclater_champ), use.names = FALSE) == .PARAMETRE_FIN_CHARGE_PLAN)
+    garantie_plusieurs_beneficiaires(catalogue, g)
   }
   # noeuds déclarés des garanties du périmètre (poste, ou composante d'un poste combiné), dans
   # l'ordre du plan canonique
@@ -1073,23 +1067,24 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # spécification de B4b, § 4.3) : liens$<garantie>$<garantie_liee>$<lien>, une entrée par ligne de
 # liens.csv. Seule forme fixée : le lien ouverture_rente, taux_ouverture$comptes_sociaux, nombre
 # moyen de rentes de la garantie ouvertes par décès couvert : réel dans [0 ; 1] (probabilité) pour
-# une garantie dont le flux rente_periodique ne lit pas .PARAMETRE_FIN_CHARGE_PLAN (un seul
+# une garantie qui n'a pas plusieurs bénéficiaires (garantie_plusieurs_beneficiaires() ; un seul
 # bénéficiaire), réel >= 0 sinon (plusieurs enfants ; exigence tirée du catalogue, sans nom de
 # garantie). Exigée dès que la garantie de la ligne est au périmètre, même sans la garantie liée ;
 # une autre ligne de liens.csv (aucune au catalogue) l'est quand les deux garanties sont au
 # périmètre, sans forme fixée. Entrée exigée absente : refus lien_non_declare (premier lien
 # manquant dans l'ordre du catalogue) ; entrée inconnue ou mal formée : plan_invalide. Entrées
-# canonisées triées (clés libres).
+# canonisées triées (clés libres). Lien des taux d'ouverture : LIEN_OUVERTURE_RENTE (`garanties`,
+# seule constante du lien ; spécification de B4c, § 3.4 ; Q-201 (a), M1156).
 .v_liens <- function(catalogue, garanties) {
   l <- catalogue$liens
-  requis <- (l$lien == .LIEN_OUVERTURE_RENTE & l$garantie %in% garanties) |
-    (l$lien != .LIEN_OUVERTURE_RENTE & l$garantie %in% garanties & l$garantie_liee %in% garanties)
+  requis <- (l$lien == LIEN_OUVERTURE_RENTE & l$garantie %in% garanties) |
+    (l$lien != LIEN_OUVERTURE_RENTE & l$garantie %in% garanties & l$garantie_liee %in% garanties)
   taux <- function(g) {
-    reel <- if (.flux_rente_lit(catalogue, g, .PARAMETRE_FIN_CHARGE_PLAN)) .v_reel(0) else .v_reel(0, 1)
+    reel <- if (garantie_plusieurs_beneficiaires(catalogue, g)) .v_reel(0) else .v_reel(0, 1)
     .v_noeud(list(taux_ouverture = .v_noeud(list(comptes_sociaux = reel))))
   }
   lien <- function(i) {
-    if (l$lien[i] == .LIEN_OUVERTURE_RENTE) return(taux(l$garantie[i]))
+    if (l$lien[i] == LIEN_OUVERTURE_RENTE) return(taux(l$garantie[i]))
     .v_vide(paste0("forme du lien ", l$lien[i], " non fix\u00e9e"))
   }
   function(x, chemin) {

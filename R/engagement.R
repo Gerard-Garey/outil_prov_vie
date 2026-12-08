@@ -2256,12 +2256,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 .REFERENTIEL_RENTE <- "comptes_sociaux"
 # Configuration de la fin de charge (spécification de B4, § B.6 ; rente d'éducation, sans
 # fonction propre à la garantie) : lue quand le flux rente_periodique de la garantie lit le
-# paramètre .PARAMETRE_FIN_CHARGE (flux.csv) ; états payeurs du catalogue (etats.csv) de chaque
+# paramètre PARAMETRE_FIN_CHARGE (flux.csv ; garantie_plusieurs_beneficiaires() de `garanties`) ; états payeurs du catalogue (etats.csv) de chaque
 # état de fin de charge d'etat_fin_charge() de `donnees` (règle commune avec D07 (c)) : charge
 # avant age_limite, poursuite d'études jusqu'au paramètre PARAMETRE_ETUDES de `donnees`,
 # prolongation pour handicap sans limite d'âge. Valeurs de poursuite_etudes : `certaine` seule
 # en B4 (service certain jusqu'à age_limite_etudes, E2.15).
-.PARAMETRE_FIN_CHARGE <- "age_limite"
 .ETATS_FIN_CHARGE <- c(charge = "enfant_a_charge", etudes = "enfant_etudes", handicap = "enfant_handicape")
 # Paramètre à paliers d'âge du montant d'une rente (spécification de B4, § B.3 et § B.6, QB5).
 .PARAMETRE_TAUX_RENTE <- "taux_rente"
@@ -2460,7 +2459,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
          " (un seul attendu)", call. = FALSE)
   }
   params_flux <- eclater_champ(params_flux)
-  fin_charge <- any(params_flux == .PARAMETRE_FIN_CHARGE)
+  fin_charge <- garantie_plusieurs_beneficiaires(catalogue, garantie)
   if (if (fin_charge) !setequal(etats, .ETATS_FIN_CHARGE) else length(etats) != 1L) {
     stop("erreur interne de provie : .rentes_calcul() : \u00e9tats payeurs de l'arr\u00e9rage inattendus (", garantie, ")",
          call. = FALSE)
@@ -2624,7 +2623,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       if (efc == "handicap") {
         etat_r <- .ETATS_FIN_CHARGE[["handicap"]]
       } else {
-        p1 <- parametre_vue(vue, .PARAMETRE_FIN_CHARGE, gs_id[ig], "engagement")
+        p1 <- parametre_vue(vue, PARAMETRE_FIN_CHARGE, gs_id[ig], "engagement")
         if (is.na(p1$valeur) || p1$ambigu || p1$exclu) { arret[i] <- "parametre_non_determine"; next }
         l_charge <- p1$valeur
         if (fin_etudes && efc == "etudes") {
@@ -3168,7 +3167,6 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # `etat` de `dossiers`) et champ de chaque situation (§ 4.2).
 .SITUATIONS_CONSTITUER <- c(rente_non_ouverte = "famille_connue", dossier_sans_rente = "famille_connue",
                             instruction_pendante = "famille_inconnue", instruction_absente = "famille_inconnue")
-.LIEN_OUVERTURE <- "ouverture_rente"
 
 # Population, arrêts et calcul du poste des rentes à constituer de la garantie `garantie`
 # (spécification de B4b, § 4.2 à § 4.7) : unités par situation, une seule chacune :
@@ -3186,7 +3184,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 #     l'assuré), sinon poids de la situation récente (conjoint : 1 si la situation se lit en un lien
 #     couvert par conjoint_vise, 0 sinon ; enfants : nombre_enfants_charge, à défaut τ) ; S3b : x p.
 # Une garantie à plusieurs bénéficiaires est celle dont le flux rente_periodique lit le paramètre
-# de fin de charge (.PARAMETRE_FIN_CHARGE ; sans nom de garantie). Bénéficiaire fictif (structure
+# de fin de charge (garantie_plusieurs_beneficiaires() ; sans nom de garantie). Bénéficiaire fictif (structure
 # familiale par défaut, § 4.5, une seule construction) : conjoint né à la naissance de l'assuré +
 # ecart_age_conjoint ans (naissance de l'assuré inconnue, ou postérieure à la survenance : non
 # déterminé), sexe selon sexe_conjoint (oppose_assure, identique_assure : sexe de l'assuré) ;
@@ -3213,24 +3211,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   p_echus <- .poste_methode(catalogue, garantie, "termes_echus_non_payes")
   dc <- plan$postes[[garantie]][[poste]]
   sf <- dc$famille_inconnue$parametres$structure_familiale
-  l <- catalogue$liens
-  liee <- l$garantie_liee[l$garantie == garantie & l$lien == .LIEN_OUVERTURE]
-  if (length(liee) != 1L) {
-    stop("erreur interne de provie : .rentes_constituer_calcul() : un lien ", .LIEN_OUVERTURE, " attendu au catalogue (",
-         garantie, ")", call. = FALSE)
-  }
-  tau <- plan$liens[[garantie]][[liee]][[.LIEN_OUVERTURE]]$taux_ouverture[[.REFERENTIEL_RENTE]]
-  if (is.null(tau)) {
-    stop("erreur interne de provie : .rentes_constituer_calcul() : taux d'ouverture absent (plan valid\u00e9)", call. = FALSE)
-  }
-  # un seul flux rente_periodique par garantie de rente (flux.csv), comme .rentes_calcul()
-  params_flux <- catalogue$flux$parametres[catalogue$flux$code_garantie == garantie &
-                                             catalogue$flux$type_flux == "rente_periodique"]
-  if (length(params_flux) != 1L) {
-    stop("erreur interne de provie : .rentes_constituer_calcul() : ", length(params_flux), " flux rente_periodique pour ",
-         garantie, " (un seul attendu)", call. = FALSE)
-  }
-  plusieurs <- any(eclater_champ(params_flux) == .PARAMETRE_FIN_CHARGE)
+  # taux d'ouverture du lien ouverture_rente : seule lecture, lien_ouverture_rente() de `garanties`
+  # (spécification de B4c, § 3.4 ; Q-201 (a), M1156)
+  # et règle des plusieurs bénéficiaires (garantie_plusieurs_beneficiaires(), qui exige un seul flux
+  # rente_periodique, comme .rentes_calcul())
+  lien <- lien_ouverture_rente(catalogue, plan, garantie, .REFERENTIEL_RENTE)
+  tau <- lien$taux_ouverture
+  plusieurs <- !lien$un_beneficiaire
   dos_id <- vv("dossiers", "id_dossier")
   dos_gs <- vv("dossiers", "id_garantie_souscrite")
   dos_sin <- vv("dossiers", "id_sinistre")

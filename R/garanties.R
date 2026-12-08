@@ -73,7 +73,16 @@ USAGE_SERIE_TME <- "serie_tme"
 .REGLES_COMBINAISON <- names(.FORMES_COMBINAISON)
 # Liens entre garanties (liens.csv) : ouverture_rente, nombre moyen de rentes ouvertes par décès
 # couvert, déclaré au plan (section `liens`, spécification de B4b, § 4.3 ; Q-191 (a), M1127).
-.LIENS <- c("maintien_garantie_deces", "passage", "double_effet", "ouverture_rente")
+# LIEN_OUVERTURE_RENTE : seule constante du lien des taux d'ouverture (spécification de B4c,
+# § 3.4 ; Q-201 (a), M1156), lue par lien_ouverture_rente() et par la validation de la section
+# `liens` du plan (.v_liens()). Sans point ; non exportée.
+LIEN_OUVERTURE_RENTE <- "ouverture_rente"
+# Paramètre de fin de charge d'une rente à plusieurs bénéficiaires (spécification de B4, § B.6 :
+# âge limite de l'enfant) : seule constante, lue par garantie_plusieurs_beneficiaires() et, pour
+# la valeur du paramètre, par l'adaptateur des rentes en service de `engagement`. Sans point ; non
+# exportée.
+PARAMETRE_FIN_CHARGE <- "age_limite"
+.LIENS <- c("maintien_garantie_deces", "passage", "double_effet", LIEN_OUVERTURE_RENTE)
 
 # --- Lecture du catalogue ----------------------------------------------------------
 
@@ -381,6 +390,48 @@ methodes_poste <- function(x, poste, colonne, composantes) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste, " : m\u00e9thode en double"), colonne = colonne)
   }
   data.frame(champ = champ, methode = methode, stringsAsFactors = FALSE)
+}
+
+# --- Taux d'ouverture (spécification de B4c, § 3.4 ; Q-201 (a), M1156) ---------------------
+
+# Lien ouverture_rente de la garantie de rente `garantie` (seule lecture du taux d'ouverture ;
+# spécification de B4b, § 4.3 ; M1127) : garantie liée, lue au catalogue (liens.csv, lien
+# LIEN_OUVERTURE_RENTE de la garantie), et taux d'ouverture déclaré au plan canonique `plan`
+# pour le référentiel `referentiel` (plan$liens[[garantie]][[garantie_liee]][[lien]]
+# $taux_ouverture[[referentiel]] : nombre moyen de rentes de la garantie ouvertes par décès
+# couvert), et `un_beneficiaire` : négation de garantie_plusieurs_beneficiaires() (même règle que
+# le domaine du taux, [0 ; 1], de .v_liens() : rentes ouvertes par décès de loi de Bernoulli,
+# spécification de B4c, § 3.5 ; plusieurs bénéficiaires : seule l'espérance est déclarée). Rend
+# list(garantie_liee, taux_ouverture, un_beneficiaire). Un lien absent ou multiple au catalogue, un
+# taux absent d'un plan validé sont des erreurs internes (la validation du plan exige le lien,
+# lien_non_declare). Sans point : lue par les rentes à constituer de `engagement`
+# (ouverture_ponderee) et par la composante nombre de `triangle` (deces_tardifs_taux_ouverture) ;
+# non exportée.
+lien_ouverture_rente <- function(catalogue, plan, garantie, referentiel) {
+  interne <- function(...) stop("erreur interne de provie : lien_ouverture_rente() : ", ..., call. = FALSE)
+  l <- catalogue$liens
+  liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_OUVERTURE_RENTE]
+  if (length(liee) != 1L) interne("un lien ", LIEN_OUVERTURE_RENTE, " attendu au catalogue (", garantie, ")")
+  tau <- plan$liens[[garantie]][[liee]][[LIEN_OUVERTURE_RENTE]]$taux_ouverture[[referentiel]]
+  if (is.null(tau)) interne("taux d'ouverture absent (plan valid\u00e9)")
+  list(garantie_liee = liee, taux_ouverture = tau, un_beneficiaire = !garantie_plusieurs_beneficiaires(catalogue, garantie))
+}
+
+# Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;
+# spécification de B4c, § 3.5) : vrai si les paramètres de son flux rente_periodique (flux.csv,
+# colonne `parametres`, champs joints par « ; », valeur vide ou NA : aucun) comprennent
+# PARAMETRE_FIN_CHARGE, faux sinon. Un nombre de flux rente_periodique de la garantie autre que un
+# est une erreur interne (le flux configure l'arrérage unique de la rente). Sans point : lue par
+# `plan` (domaine du taux d'ouverture, loi de l'âge de l'enfant), par `engagement` (rentes en
+# service et à constituer) et par lien_ouverture_rente() ; non exportée.
+garantie_plusieurs_beneficiaires <- function(catalogue, g) {
+  params <- catalogue$flux$parametres[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique"]
+  if (length(params) != 1L) {
+    stop("erreur interne de provie : garantie_plusieurs_beneficiaires() : ", length(params), " flux rente_periodique pour ", g,
+         " (un seul attendu)", call. = FALSE)
+  }
+  champs <- if (is.na(params) || identical(params, "")) character(0) else .eclater_catalogue(params)
+  any(champs == PARAMETRE_FIN_CHARGE)
 }
 
 # --- Lois de sortie des états payeurs (ADR 0014, point 13) ---------------------------------

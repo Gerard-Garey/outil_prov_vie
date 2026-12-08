@@ -886,8 +886,10 @@ loi3 <- function(p, l = LOI_AGE_ENFANT_REFERENCE, ou = list(P1P, P2P, CM)) {
   for (x in ou) p <- avec(p, c(x, "loi_age_enfant"), l)
   p
 }
-verifier_egal("#100 : .PARAMETRE_FIN_CHARGE_PLAN de plan égal à .PARAMETRE_FIN_CHARGE d'engagement",
-              ns$.PARAMETRE_FIN_CHARGE_PLAN, ns$.PARAMETRE_FIN_CHARGE)
+verifier_egal("#100 (B4c, #326) : une seule constante du paramètre de fin de charge, PARAMETRE_FIN_CHARGE de garanties ; les copies de plan et d'engagement ont disparu",
+              list(ns$PARAMETRE_FIN_CHARGE, exists(".PARAMETRE_FIN_CHARGE_PLAN", envir = ns, inherits = FALSE),
+                   exists(".PARAMETRE_FIN_CHARGE", envir = ns, inherits = FALSE)),
+              list("age_limite", FALSE, FALSE))
 verifier_egal("#100 : D03a regle de tous sans loi_age_enfant : plan_incomplet sur P2 (premier poste du plan canonique, capitaux_non_reclames) ; loi sur P1 seul : sur P2 ; sur P1 et P2 : sur cout_moyen ; sur les trois : valide ; D03a du seul poste capitaux_non_reclames, loi sur P2 seul : valide ; sans D03a : valide sans loi",
               lapply(list(d03a_100(plan_min()), loi3(d03a_100(plan_min()), ou = list(P1P)), loi3(d03a_100(plan_min()), ou = list(P1P, P2P)),
                           loi3(d03a_100(plan_min())), loi3(d03a_100(plan_min(), "capitaux_non_reclames"), ou = list(P2P)), plan_min()),

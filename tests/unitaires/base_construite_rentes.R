@@ -1837,14 +1837,15 @@ d_c3 <- r_c3$dossiers[r_c3$dossiers$id_dossier == "DE12", , drop = FALSE]
 verifier_egal("C3 : ME12 né à l'arrêté (2025-12-31) : DE12 110 157,5855685511, exact, sans code",
               list(d_c3$montant, d_c3$statut_resultat, d_c3$hypotheses_defaut), list(110157.5855685511, "exact", ""),
               tolerance = 1e-10)
-# CR4 : deux flux rente_periodique pour rente_conjoint au catalogue : erreur interne de
-# .rentes_constituer_calcul(), avant tout calcul
+# CR4 : deux flux rente_periodique pour rente_conjoint au catalogue : erreur interne, avant tout
+# calcul (depuis #326 : levée par garantie_plusieurs_beneficiaires(), règle unique lue par
+# .rentes_constituer_calcul() à travers lien_ouverture_rente())
 k_cr4 <- k316
 k_cr4$flux <- rbind(k_cr4$flux, k_cr4$flux[k_cr4$flux$code_garantie == "rente_conjoint" & k_cr4$flux$type_flux == "rente_periodique", ,
                                            drop = FALSE])
-verifier("CR4 : deux flux rente_periodique : erreur interne de .rentes_constituer_calcul()",
+verifier("CR4 : deux flux rente_periodique : erreur interne de garantie_plusieurs_beneficiaires(), lue par .rentes_constituer_calcul()",
          tryCatch({ b2_ns$calculer_engagement(v_316, cp_316, rt_316(cp_316), k_cr4, "rente_conjoint", "rentes_a_constituer"); FALSE },
-                  error = function(x) grepl("^erreur interne de provie : \\.rentes_constituer_calcul\\(\\) : 2 flux rente_periodique",
+                  error = function(x) grepl("^erreur interne de provie : garantie_plusieurs_beneficiaires\\(\\) : 2 flux rente_periodique",
                                             conditionMessage(x))))
 # rang des refus de lecture (spécification de B2, § 6.2) : tous les R2 (declaration_manquante)
 # avant tout R1 (plan_incomplet). AF3 sans salaire et D03c cadres=40000 (collège ensemble absent) :

@@ -61,8 +61,30 @@ COLONNES_MOTIFS_TRIANGLE <- c("motif", "table", "colonne", "segment", "nombre", 
 # Table de correspondance des méthodes de la famille triangle (ADR 0013, point 25 ; spécification
 # de B3b, § D.1, point 4) : code de méthode du catalogue, estimateur (fonction du module) et
 # grandeur du triangle. La clé de l'objet reste methodes$<estimateur>.
-METHODES_TRIANGLE <- data.frame(code = "chain_ladder_nombres", estimateur = "chain_ladder", grandeur = "nombres",
-                                stringsAsFactors = FALSE)
+# Colonne ouverture_rente (spécification de B4c, § 3.3 ; #326) : vrai si la méthode reconstitue le
+# triangle de la garantie liée du lien ouverture_rente (lien_ouverture_rente() de `garanties`),
+# restreint aux sinistres couverts par la garantie de rente du poste (§ 3.2), et multiplie le
+# nombre estimé par le taux d'ouverture (§ 3.1) ; faux sinon (triangle de la garantie du poste).
+METHODES_TRIANGLE <- data.frame(code = c("chain_ladder_nombres", "deces_tardifs_taux_ouverture"),
+                                estimateur = c("chain_ladder", "chain_ladder"), grandeur = c("nombres", "nombres"),
+                                ouverture_rente = c(FALSE, TRUE), stringsAsFactors = FALSE)
+# Colonnes de garanties_souscrites lues par la restriction de la population (spécification de B4c,
+# § 3.2 ; QB4c-1 (a) ; garantie_en_vigueur_dossiers() de `donnees`), hors de LECTURES_TRIANGLE
+# (code_garantie et id_contrat y sont déjà) : leur refus de portée colonne arrête toute la maille.
+.LECTURES_RESTRICTION_TRIANGLE <- data.frame(table = "garanties_souscrites", colonne = c("date_effet", "date_fin", "college"),
+                                             stringsAsFactors = FALSE)
+# Référentiel du taux d'ouverture lu par la composante (spécification de B4c : comptes sociaux
+# seuls ; section `liens` du plan, taux_ouverture$comptes_sociaux, M1127).
+.REFERENTIEL_OUVERTURE_TRIANGLE <- "comptes_sociaux"
+# Colonnes de la garantie souscrite d'une unité qui forment la clé du verdict de la restriction.
+.COLONNES_CLE_RESTRICTION <- c("college", "id_contrat")
+# Motif de l'écart-type d'une unité dont la variance du nombre de rentes ouvertes par décès n'est
+# pas définie (garantie à plusieurs bénéficiaires : seule l'espérance est déclarée ; spécification
+# de B4c, § 3.5 ; QB4c-4 (a)).
+.MOTIF_VARIANCE_OUVERTURE <- "variance_ouverture_non_definie"
+# Indicateur des dossiers de rente sans dossier décès (spécification de B4c, § 5.4 ; QB4c-2 (a),
+# M1160).
+.INDICATEUR_SANS_DECES <- "rentes_sans_garantie_deces"
 # Traitement déclaré des survenances de tête sans unité (spécification de B3b, § D.1, M899).
 .TETES_SANS_UNITE <- c("retirer", "arreter")
 
@@ -107,15 +129,28 @@ METHODES_TRIANGLE <- data.frame(code = "chain_ladder_nombres", estimateur = "cha
 # tri radix joints par « ; ». Le résultat ne dépend pas de l'ordre des lignes de la base.
 # Précondition : aucune déclaration requise dans le bilan (l'orchestration refuse
 # declaration_manquante avant toute famille) ; sa violation, une garantie, une grandeur, une
-# période ou une maille hors des listes fermées sont des erreurs internes. Sans point : appelée
-# par la future famille de calcul (B3b) ; non exportée.
-reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
+# période ou une maille hors des listes fermées sont des erreurs internes.
+# `restriction` (spécification de B4c, § 3.2 ; QB4c-1 (a) ; #326) : NULL (P4 : population, motifs
+# et triangles inchangés), ou le code d'une garantie de rente : population restreinte par
+# .population_triangle() aux unités dont le sinistre a, à sa survenance, une version de cette
+# garantie en vigueur de même (id_contrat, college) que la garantie souscrite du dossier ; les
+# colonnes de .LECTURES_RESTRICTION_TRIANGLE entrent à l'étape 1 ; une unité possible de verdict
+# inconnu (version de visibilité non déterminée) arrête toute la maille
+# (garantie_non_determinee, table garanties_souscrites, identifiants des dossiers), de même
+# qu'une clé du verdict (college, id_contrat de la garantie souscrite d'une unité gardée)
+# refusée en portée ligne (.refus_cle_triangle()) et qu'une ligne refusée en portée ligne d'une version de la garantie de rente appariée à une unité
+# possible (.refus_restriction_triangle() : motif du refus, colonne, nombre d'unités touchées).
+# Sans point : appelée par la famille de calcul (composante_triangle()) ; non exportée.
+reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille, restriction = NULL) {
   if (!inherits(vue, "vue_provie")) stop("reconstituer_triangles() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   interne <- function(...) stop("erreur interne de provie : reconstituer_triangles() : ", ..., call. = FALSE)
   un_code <- function(x, admis) is.character(x) && length(x) == 1L && !is.na(x) && x %in% admis
   if (!un_code(garantie, .GARANTIES_TRIANGLE)) interne("garantie admise : ", paste(.GARANTIES_TRIANGLE, collapse = ", "))
   if (!un_code(grandeur, .GRANDEURS_TRIANGLE)) interne("grandeur admise : ", paste(.GRANDEURS_TRIANGLE, collapse = ", "))
   if (!un_code(periode, .PERIODES_TRIANGLE)) interne("p\u00e9riode admise : ", paste(.PERIODES_TRIANGLE, collapse = ", "))
+  if (!is.null(restriction) && !(is.character(restriction) && length(restriction) == 1L && !is.na(restriction))) {
+    interne("restriction : NULL ou un code de garantie")
+  }
   ensemble <- identical(maille, "ensemble")
   if (!ensemble) {
     regles <- setdiff(REGLES_SEGMENTATION, .REGLES_EXCLUES_TRIANGLE)
@@ -159,14 +194,14 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
     for (j in seq_len(nrow(r))) ajouter(r$motif[j], t, r$colonne[j], NA_character_, r$nombre[j], r$identifiants[j])
   }
   lues <- paste(LECTURES_TRIANGLE$table, LECTURES_TRIANGLE$colonne, sep = ".")
-  lues_cles <- c(lues, paste(cles$table, cles$colonne, sep = "."))
+  lues_cles <- c(lues, paste(cles$table, cles$colonne, sep = "."), .lues_restriction_triangle(restriction))
   r <- rt[rt$portee == "colonne" & paste(rt$table, rt$colonne, sep = ".") %in% lues_cles, , drop = FALSE]
   for (j in seq_len(nrow(r))) ajouter(r$motif[j], r$table[j], r$colonne[j], NA_character_, r$nombre[j], r$identifiants[j])
   if (length(motifs) > 0L) return(rendre(maille_vide))
 
   # (2) unités possibles : dossiers de la garantie, hors exclusions pour la famille triangle
   a <- as.numeric(vue$bilan$vue$date_arrete)
-  pop <- .population_triangle(vue, garantie)
+  pop <- .population_triangle(vue, garantie, restriction)
   et <- pop$et
   i_d <- pop$i_d
   i_s <- pop$i_s
@@ -196,6 +231,26 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   if (any(d_refuse)) {
     ajouter("garantie_non_determinee", "garanties_souscrites", "code_garantie", NA_character_, sum(d_refuse),
             ids10(id_dos_vue[d_refuse]))
+  }
+
+  # (3 bis) restriction (spécification de B4c, § 3.2) : verdict inconnu d'une unité possible, puis
+  # ligne refusée en portée ligne d'une version de la garantie de rente appariée : toute la maille
+  if (!is.null(restriction)) {
+    inconnu <- pop$inconnu & !hors_nature[i_d]
+    if (any(inconnu)) {
+      ajouter("garantie_non_determinee", "garanties_souscrites", NA_character_, NA_character_, sum(inconnu),
+              ids10(et$id_dossier[inconnu]))
+    }
+    rc <- .refus_cle_triangle(vue, pop)
+    for (j in seq_len(nrow(rc$refus))) {
+      ajouter(rc$refus$motif[j], "garanties_souscrites", rc$refus$colonne[j], NA_character_, sum(rc$touchees[[j]]),
+              ids10(et$id_dossier[rc$touchees[[j]]]))
+    }
+    rr <- .refus_restriction_triangle(vue, pop, restriction)
+    for (j in seq_len(nrow(rr$refus))) {
+      ajouter(rr$refus$motif[j], "garanties_souscrites", rr$refus$colonne[j], NA_character_, sum(rr$touchees[[j]]),
+              ids10(pop$tous$id_dossier[rr$touchees[[j]]]))
+    }
   }
 
   # (4) visibilité non déterminée d'une ligne de sinistres ou de dossiers : toute la maille
@@ -369,7 +424,17 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
 # (vue$exclu$triangle$dossiers, garanties_couverture_exclue()) ; i_d et i_s : lignes de dossiers
 # et de sinistres de la vue de chaque état ; hors_nature : .hors_nature_triangle() sur les lignes
 # de dossiers. Un état sans ligne de dossiers ou de sinistres est une erreur interne.
-.population_triangle <- function(vue, garantie) {
+# `restriction` (spécification de B4c, § 3.2 ; #326) : NULL, population ci-dessus, inchangée ;
+# sinon code d'une garantie de rente : verdict de garantie_en_vigueur_dossiers() (`donnees`) par
+# ligne, sur la survenance lue par la reconstitution (.survenance_triangle()) ; une ligne de
+# verdict faux est retirée si son verdict est lisible (survenance connue et non refusée en portée
+# ligne, garantie souscrite du dossier dans la vue, de code non refusé, de collège et de contrat
+# non refusés en portée ligne) ; sinon elle reste, et sa cause (survenance, garantie, clé du
+# verdict : .refus_cle_triangle()) arrête la reconstitution. `inconnu` (une valeur par
+# ligne gardée) : verdict inconnu (toujours faux sans restriction). `tous` : list(i_d,
+# id_dossier) des lignes avant la restriction (unités possibles de .refus_restriction_triangle() :
+# une version dont une valeur est refusée ne retire aucune unité avant d'être lue comme refusée).
+.population_triangle <- function(vue, garantie, restriction = NULL) {
   interne <- function(...) stop("erreur interne de provie : reconstituer_triangles() : ", ..., call. = FALSE)
   et <- etats_a_date(vue, garantie, "triangle")
   id_dos_vue <- valeurs_vue(vue, "dossiers", "id_dossier")
@@ -382,8 +447,88 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
   i_d <- i_d[garde]
   i_s <- apparier_cles(et$id_sinistre, valeurs_vue(vue, "sinistres", "id_sinistre"))
   if (anyNA(i_s)) interne("unit\u00e9 d'etats_a_date() sans ligne de sinistres dans la vue")
+  inconnu <- rep(FALSE, nrow(et))
+  tous <- list(i_d = i_d, id_dossier = et$id_dossier)
+  if (!is.null(restriction)) {
+    sv <- .survenance_triangle(vue, i_s)
+    verdict <- garantie_en_vigueur_dossiers(vue, restriction, i_d, sv$surv)
+    gs_id <- valeurs_vue(vue, "garanties_souscrites", "id_garantie_souscrite")
+    # clé du verdict (college, id_contrat de la garantie souscrite du dossier) refusée en portée
+    # ligne, tous motifs : verdict illisible (arrêt à l'étape 3 bis, .refus_cle_triangle())
+    cle_refusee <- Reduce(`|`, lapply(.COLONNES_CLE_RESTRICTION, function(c1) lignes_refus_ligne_vue(vue, "garanties_souscrites", c1)))
+    gs_lisible <- gs_id[setdiff(seq_along(gs_id), c(.garanties_code_refuse_triangle(vue), which(cle_refusee)))]
+    lisible <- !is.na(sv$surv) & !sv$refus & !is.na(apparier_cles(gs_dos_vue[i_d], gs_lisible))
+    garde <- !(verdict %in% FALSE & lisible)
+    et <- et[garde, , drop = FALSE]
+    i_d <- i_d[garde]
+    i_s <- i_s[garde]
+    inconnu <- is.na(verdict[garde])
+  }
   list(et = et, i_d = i_d, i_s = i_s, id_dos_vue = id_dos_vue, gs_dos_vue = gs_dos_vue,
-       hors_nature = .hors_nature_triangle(vue))
+       hors_nature = .hors_nature_triangle(vue), inconnu = inconnu, tous = tous)
+}
+
+# Lignes de refus_tables de portée ligne (tous motifs) sur une colonne de .COLONNES_CLE_RESTRICTION
+# de garanties_souscrites dont une ligne refusée est la garantie souscrite du dossier d'une unité
+# possible gardée de `pop` (.population_triangle(), restreinte ; nature deces, iad ou refusée) : clé
+# du verdict de la restriction (spécification de B4c, § 3.2). Rend list(refus : data.frame
+# (indice, motif, colonne), touchees : liste alignée, logique sur les lignes de `pop$et`), dans
+# l'ordre de refus_tables.
+.refus_cle_triangle <- function(vue, pop) {
+  rt <- vue$bilan$refus_tables
+  k <- which(rt$portee == "ligne" & rt$table == "garanties_souscrites" & rt$colonne %in% .COLONNES_CLE_RESTRICTION)
+  gs_id <- valeurs_vue(vue, "garanties_souscrites", "id_garantie_souscrite")
+  possible <- !pop$hors_nature[pop$i_d]
+  gs_u <- pop$gs_dos_vue[pop$i_d]
+  touchees <- lapply(k, function(j) {
+    lignes <- lignes_refus_ligne_vue(vue, "garanties_souscrites", rt$colonne[j], rt$motif[j])
+    possible & !is.na(apparier_cles(gs_u, gs_id[lignes]))
+  })
+  garde <- vapply(touchees, any, NA)
+  list(refus = data.frame(indice = k[garde], motif = rt$motif[k[garde]], colonne = rt$colonne[k[garde]],
+                          stringsAsFactors = FALSE),
+       touchees = touchees[garde])
+}
+
+# Colonnes de la restriction lues à l'étape 1 (« table.colonne ») : aucune sans restriction.
+.lues_restriction_triangle <- function(restriction) {
+  if (is.null(restriction)) return(character(0))
+  paste(.LECTURES_RESTRICTION_TRIANGLE$table, .LECTURES_RESTRICTION_TRIANGLE$colonne, sep = ".")
+}
+
+# Lignes de refus_tables de portée ligne sur une colonne de garanties_souscrites lue par la
+# restriction (.LECTURES_RESTRICTION_TRIANGLE, code_garantie, id_contrat) dont une ligne refusée
+# est une version retenue de la garantie de rente `restriction` (code de la vue ; toute version
+# retenue pour un refus de code_garantie, son code ne disant pas si elle l'est) appariée à une
+# unité possible de la population `pop` avant la restriction (pop$tous ; nature deces, iad ou
+# refusée), c'est-à-dire de même id_contrat que la garantie souscrite de son dossier (appariement
+# par contrat, plus large que celui du verdict : la valeur refusée, collège ou dates, n'est pas
+# lue pour le restreindre ; spécification de B4c, § 3.2). Rend list(refus : data.frame (indice
+# dans refus_tables, motif, colonne), touchees : liste alignée, unités touchées, logique sur les
+# lignes de `pop$tous`), dans l'ordre de refus_tables. Une version de visibilité non déterminée
+# n'est pas lue ici : elle rend le verdict inconnu (garantie_non_determinee).
+.refus_restriction_triangle <- function(vue, pop, restriction) {
+  rt <- vue$bilan$refus_tables
+  cols <- c(.LECTURES_RESTRICTION_TRIANGLE$colonne, "code_garantie", "id_contrat")
+  k <- which(rt$portee == "ligne" & rt$table == "garanties_souscrites" & rt$colonne %in% cols)
+  vide <- list(refus = data.frame(indice = integer(0), motif = character(0), colonne = character(0), stringsAsFactors = FALSE),
+               touchees = list())
+  if (length(k) == 0L) return(vide)
+  gs_id <- valeurs_vue(vue, "garanties_souscrites", "id_garantie_souscrite")
+  gs_ct <- valeurs_vue(vue, "garanties_souscrites", "id_contrat")
+  rente <- valeurs_vue(vue, "garanties_souscrites", "code_garantie") %in% restriction
+  possible <- !pop$hors_nature[pop$tous$i_d]
+  ct_u <- gs_ct[apparier_cles(pop$gs_dos_vue[pop$tous$i_d], gs_id)]
+  touchees <- lapply(k, function(j) {
+    lignes <- lignes_refus_ligne_vue(vue, "garanties_souscrites", rt$colonne[j], rt$motif[j])
+    # un code refusé ne dit pas si la version est celle de la rente : toute version refusée du contrat
+    if (rt$colonne[j] != "code_garantie") lignes <- lignes & rente
+    possible & !is.na(apparier_cles(ct_u, gs_ct[lignes]))
+  })
+  garde <- vapply(touchees, any, NA)
+  list(refus = data.frame(indice = k[garde], motif = rt$motif[k[garde]], colonne = rt$colonne[k[garde]],
+                          stringsAsFactors = FALSE),
+       touchees = touchees[garde])
 }
 
 # Fenêtre de la reconstitution (§ A.4) sur les lignes de la population `pop`
@@ -395,18 +540,35 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille) {
 # portée ligne sous un motif de refus_tables ; hors (§ A.7, erratum 1.1.1, M910) : survenance
 # lue, non refusée, antérieure à la première période.
 .fenetre_triangle <- function(vue, pop, periode) {
-  surv <- as.numeric(valeurs_vue(vue, "sinistres", "date_survenance"))[pop$i_s]
-  surv[dates_inconnues_vue(vue, "sinistres", "date_survenance")[pop$i_s]] <- NA_real_
-  idx_surv <- .index_periode(surv, periode)
+  sv <- .survenance_triangle(vue, pop$i_s)
+  idx_surv <- .index_periode(sv$surv, periode)
+  premier <- .premiere_periode_triangle(vue, periode)
+  refus_surv <- sv$refus
+  list(premier = premier, idx_surv = idx_surv, refus_surv = refus_surv,
+       hors = !is.na(idx_surv) & !refus_surv & idx_surv < premier)
+}
+
+# Survenance des lignes `i_s` de sinistres de la vue, seule lecture de la reconstitution (lue par
+# .fenetre_triangle(), la restriction de .population_triangle() et l'indicateur
+# .rentes_sans_deces_triangle()) : surv, date (numérique ; NA si inconnue, tenue pour inconnue par
+# D02a sous H) ; refus, survenance refusée en portée ligne sous un motif de refus_tables.
+.survenance_triangle <- function(vue, i_s) {
+  surv <- as.numeric(valeurs_vue(vue, "sinistres", "date_survenance"))[i_s]
+  surv[dates_inconnues_vue(vue, "sinistres", "date_survenance")[i_s]] <- NA_real_
+  rt <- vue$bilan$refus_tables
+  mo <- unique(rt$motif[rt$portee == "ligne" & rt$table == "sinistres" & rt$colonne == "date_survenance"])
+  refus <- Reduce(`|`, lapply(mo, function(m) lignes_refus_ligne_vue(vue, "sinistres", "date_survenance", m)[i_s]),
+                  rep(FALSE, length(i_s)))
+  list(surv = surv, refus = refus)
+}
+
+# Index de la première période de la fenêtre (§ A.4) : premier jour au moins
+# extraction.debut_historique.
+.premiere_periode_triangle <- function(vue, periode) {
   dh <- as.numeric(valeurs_vue(vue, "extraction", "debut_historique"))
   premier <- .index_periode(dh, periode)
   if (.premier_jour_periode(premier, periode) < dh) premier <- premier + 1L
-  rt <- vue$bilan$refus_tables
-  mo <- unique(rt$motif[rt$portee == "ligne" & rt$table == "sinistres" & rt$colonne == "date_survenance"])
-  refus_surv <- Reduce(`|`, lapply(mo, function(m) lignes_refus_ligne_vue(vue, "sinistres", "date_survenance", m)[pop$i_s]),
-                       rep(FALSE, length(pop$i_s)))
-  list(premier = premier, idx_surv = idx_surv, refus_surv = refus_surv,
-       hors = !is.na(idx_surv) & !refus_surv & idx_surv < premier)
+  premier
 }
 
 # Motifs de non-détermination vides (COLONNES_MOTIFS_TRIANGLE, dans l'ordre), colonnes typées :
@@ -1171,6 +1333,18 @@ diagnostiquer_triangle <- function(triangle) {
 #   - segments : segment de chaque unité pour chaque segmentation déclarée (segments_survenances()) ;
 #   - triangles, motifs : valeur de la reconstitution, triangles complétés de leurs diagnostics et
 #     de leur méthode (source de la restitution, rang 5a).
+# Méthode de colonne ouverture_rente vraie (deces_tardifs_taux_ouverture ; spécification de B4c,
+# § 3 ; #326) : garantie liée et taux d'ouverture τ lus par lien_ouverture_rente() (`garanties`,
+# référentiel .REFERENTIEL_OUVERTURE_TRIANGLE) ; triangle de la garantie liée, population
+# restreinte à la garantie `garantie` (reconstituer_triangles(), `restriction`), exposition de
+# même ; par unité, deces = N̂ (provision de la méthode, identique à ultime - diagonale),
+# taux_ouverture = τ, valeur = deces * taux_ouverture (nombre de rentes) ; statut `exact` si
+# N̂ = 0, `jugement_expert` sinon (τ déclaré sans diagnostic, § 3.3) ; parts de variance (§ 3.5,
+# somme composée, B nombre de rentes ouvertes par décès) : garantie à un bénéficiaire (Bernoulli),
+# variance_processus = τ² P + N̂ τ (1 - τ), variance_estimation = τ² E ; à plusieurs, là où N̂ ≠ 0,
+# NA et motif .MOTIF_VARIANCE_OUVERTURE (à défaut d'un motif de Mack, gardé), τ² P et τ² E
+# ailleurs (erratum du § 3.5) ; indicateurs : une ligne
+# .INDICATEUR_SANS_DECES (.rentes_sans_deces_triangle()), sauf arrêt par la reconstitution.
 # Une méthode hors de METHODES_TRIANGLE ou une grandeur discordante sont des erreurs internes.
 # Sans point : appelée par l'orchestration (`calculer_provisions`) ; non exportée.
 composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, composante) {
@@ -1185,7 +1359,16 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
   if (!identical(par$maille, "ensemble") && (length(maille) != 1L || is.null(maille[[1L]]))) {
     interne("maille ", par$maille, " absente des segmentations du plan")
   }
-  rec <- reconstituer_triangles(vue, garantie, mt$grandeur, par$periode, maille)
+  # garantie reconstituée et restriction (spécification de B4c, § 3.2 à § 3.4)
+  lien <- NULL
+  garantie_rec <- garantie
+  restriction <- NULL
+  if (mt$ouverture_rente) {
+    lien <- lien_ouverture_rente(catalogue, plan, garantie, .REFERENTIEL_OUVERTURE_TRIANGLE)
+    garantie_rec <- lien$garantie_liee
+    restriction <- garantie
+  }
+  rec <- reconstituer_triangles(vue, garantie_rec, mt$grandeur, par$periode, maille, restriction)
   triangles <- lapply(rec$triangles, function(t) {
     t <- diagnostiquer_triangle(t)
     if (!identical(t$grandeur, mt$grandeur)) interne("grandeur ", t$grandeur, " du triangle, ", mt$grandeur, " attendue")
@@ -1195,7 +1378,7 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
   })
   segmentation <- if (identical(par$maille, "ensemble")) "ensemble" else par$maille
   sortie <- list(unites = .unites_nombre_vides(), arret = NA,
-                 refus_ligne = .exposition_triangle(vue, garantie, maille, par$periode),
+                 refus_ligne = .exposition_triangle(vue, garantie_rec, maille, par$periode, restriction),
                  indicateurs = data.frame(regle = character(0), poste = character(0), garantie = character(0),
                                           valeur_regle = numeric(0), valeur_retenue = numeric(0), depassement = logical(0),
                                           detail = character(0), stringsAsFactors = FALSE),
@@ -1212,6 +1395,9 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
       NA_character_)
     return(sortie)
   }
+  if (!is.null(lien)) {
+    sortie$indicateurs <- .rentes_sans_deces_triangle(vue, garantie, lien$garantie_liee, par$periode, poste)
+  }
   # (b) motifs de la méthode qui portent sur la provision (§ D.7, (ii) b ; Q13)
   arret <- .arret_methode_triangle(triangles, mt$estimateur)
   if (!is.null(arret)) {
@@ -1221,6 +1407,7 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
   unites <- do.call(rbind, c(list(.unites_nombre_vides()), lapply(triangles, function(t) .unites_nombre(t, mt$estimateur))))
   unites <- unites[order(unites$segment, as.numeric(unites$debut), method = "radix"), , drop = FALSE]
   rownames(unites) <- NULL
+  if (!is.null(lien)) unites <- .unites_ouverture(unites, lien)
   population <- do.call(rbind, c(list(sortie$population), lapply(triangles, function(t) {
     data.frame(segment = rep(t$segment, nrow(t$unites)), survenance = t$unites$survenance, id_dossier = t$unites$id_dossier,
                id_sinistre = t$unites$id_sinistre, stringsAsFactors = FALSE)
@@ -1249,6 +1436,62 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
     return(list(motif = mo$motif, identifiant = if (length(premier)) paste0(t$segment, "/", premier) else t$segment))
   }
   NULL
+}
+
+# Unités de la méthode deces_tardifs_taux_ouverture (spécification de B4c, § 3.1, § 3.3 et § 3.5)
+# à partir des unités `unites` de l'estimateur sur le triangle restreint (.unites_nombre()) et du
+# lien `lien` (lien_ouverture_rente()) : colonnes du § D.4, puis deces (N̂) et taux_ouverture (τ).
+.unites_ouverture <- function(unites, lien) {
+  tau <- lien$taux_ouverture
+  n_d <- unites$valeur
+  p <- unites$variance_processus
+  e <- unites$variance_estimation
+  unites$valeur <- n_d * tau
+  unites$statut_resultat <- ifelse(n_d == 0, "exact", "jugement_expert")
+  if (lien$un_beneficiaire) {
+    unites$variance_processus <- tau^2 * p + n_d * (tau * (1 - tau))
+    unites$variance_estimation <- tau^2 * e
+  } else {
+    # Var(B) non définie : sans effet où N̂ = 0 (Var(R) = τ² Var(N), erratum du § 3.5)
+    nz <- n_d != 0
+    unites$variance_processus <- ifelse(nz, NA_real_, tau^2 * p)
+    unites$variance_estimation <- ifelse(nz, NA_real_, tau^2 * e)
+    unites$motif_variance[nz & is.na(unites$motif_variance)] <- .MOTIF_VARIANCE_OUVERTURE
+  }
+  unites$deces <- n_d
+  unites$taux_ouverture <- rep(tau, nrow(unites))
+  unites
+}
+
+# Indicateur .INDICATEUR_SANS_DECES (spécification de B4c, § 5.4 ; QB4c-2 (a), M1160) du poste
+# `poste` de la garantie de rente `garantie` : dossiers retenus de la garantie (code de la garantie
+# souscrite dans la vue), non exclus pour la famille triangle, dont la survenance du sinistre
+# (.survenance_triangle(), connue, non refusée) est dans la fenêtre du triangle de période
+# `periode` (§ A.4 : de .premiere_periode_triangle() à la période de l'arrêté) et dont le sinistre
+# n'a aucun dossier retenu de la garantie liée `liee` : leurs tardifs ne sont pas estimés (limite
+# déclarée, § 8). Minorant : un dossier de rente dont la survenance du sinistre est inconnue ou
+# refusée, ou dont le code de la garantie souscrite est refusé ou hors de la vue, n'est pas compté
+# (constat mineur 3 de l'audit du rang 3). Une ligne : valeur_regle 0, valeur_retenue le nombre de dossiers, depassement
+# s'il est non nul, detail « id_dossier= » suivi des dix premiers identifiants (tri radix) joints
+# par « , ».
+.rentes_sans_deces_triangle <- function(vue, garantie, liee, periode, poste) {
+  vv <- function(t, c1) valeurs_vue(vue, t, c1)
+  code_d <- vv("garanties_souscrites", "code_garantie")[apparier_cles(vv("dossiers", "id_garantie_souscrite"),
+                                                                     vv("garanties_souscrites", "id_garantie_souscrite"))]
+  id_d <- vv("dossiers", "id_dossier")
+  sin_d <- vv("dossiers", "id_sinistre")
+  k <- which(!is.na(id_d) & code_d %in% garantie & !vue$exclu$triangle$dossiers)
+  i_s <- apparier_cles(sin_d[k], vv("sinistres", "id_sinistre"))
+  sv <- .survenance_triangle(vue, i_s)
+  idx <- .index_periode(sv$surv, periode)
+  dans <- !is.na(i_s) & !is.na(idx) & !sv$refus & idx >= .premiere_periode_triangle(vue, periode) &
+    idx <= .index_periode(as.numeric(vue$bilan$vue$date_arrete), periode)
+  avec_deces <- sin_d[!is.na(id_d) & code_d %in% liee]
+  sans <- k[dans & is.na(apparier_cles(sin_d[k], avec_deces))]
+  ids <- utils::head(sort(unique(id_d[sans]), method = "radix"), 10L)
+  data.frame(regle = .INDICATEUR_SANS_DECES, poste = poste, garantie = garantie, valeur_regle = 0,
+             valeur_retenue = as.numeric(length(sans)), depassement = length(sans) > 0L,
+             detail = paste0("id_dossier=", paste(ids, collapse = ",")), stringsAsFactors = FALSE)
 }
 
 # Unités de la composante nombre, vides (colonnes du § D.4, point 2, dans l'ordre).
@@ -1340,21 +1583,31 @@ segments_survenances <- function(unites, segmentations, maille) {
 # reconstitution), contrat de cette garantie, ligne d'extraction. Calculée que la maille soit
 # arrêtée ou non, dès que la population est lue ; vide si la reconstitution s'arrête à
 # l'étape 1 (refus de portée table ou colonne). Triés.
-.exposition_triangle <- function(vue, garantie, maille, periode) {
+# `restriction` (spécification de B4c, § 3.2 ; #326) : NULL, exposition ci-dessus ; sinon
+# population restreinte (.population_triangle()), colonnes de .LECTURES_RESTRICTION_TRIANGLE lues
+# en plus ; une ligne de garanties_souscrites est aussi exposée si elle est une version refusée de
+# la garantie de rente appariée à une unité possible (.refus_restriction_triangle()), ou la
+# garantie souscrite d'une unité gardée dont le collège ou le contrat, clé du verdict, est refusé
+# (.refus_cle_triangle() : la reconstitution s'arrête sur ce refus) ; les dates d'effet et de fin
+# de la garantie souscrite d'une unité ne sont pas lues.
+.exposition_triangle <- function(vue, garantie, maille, periode, restriction = NULL) {
   rt <- vue$bilan$refus_tables
   cles <- LECTURES_SEGMENTATION[0L, c("table", "colonne")]
   if (!identical(maille, "ensemble")) {
     lsg <- LECTURES_SEGMENTATION[LECTURES_SEGMENTATION$regle == maille[[1L]]$regle, , drop = FALSE]
     if (!any(lsg$segment_non_determine)) cles <- lsg[lsg$unite == "dossiers", c("table", "colonne"), drop = FALSE]
   }
-  lues <- c(paste(LECTURES_TRIANGLE$table, LECTURES_TRIANGLE$colonne, sep = "."), paste(cles$table, cles$colonne, sep = "."))
+  lues <- c(paste(LECTURES_TRIANGLE$table, LECTURES_TRIANGLE$colonne, sep = "."), paste(cles$table, cles$colonne, sep = "."),
+            .lues_restriction_triangle(restriction))
   if (any(vapply(.TABLES_TRIANGLE, function(t) table_refusee_vue(vue, t), NA)) ||
       any(rt$portee == "colonne" & paste(rt$table, rt$colonne, sep = ".") %in% lues)) {
     return(integer(0))
   }
   candidates <- which(rt$portee == "ligne" & paste(rt$table, rt$colonne, sep = ".") %in% lues)
   if (length(candidates) == 0L) return(integer(0))
-  pop <- .population_triangle(vue, garantie)
+  pop <- .population_triangle(vue, garantie, restriction)
+  versions <- if (is.null(restriction)) integer(0) else
+    c(.refus_restriction_triangle(vue, pop, restriction)$refus$indice, .refus_cle_triangle(vue, pop)$refus$indice)
   u <- !pop$hors_nature[pop$i_d]
   i_d <- pop$i_d[u]
   i_s <- pop$i_s[u]
@@ -1371,7 +1624,11 @@ segments_survenances <- function(unites, segmentations, maille) {
       sinistres = any(lignes[i_s] & (lue_dev | !dev)),
       dossiers = any(lignes[i_d] & (lue_dev | !dev)),
       extraction = any(lignes),
-      garanties_souscrites = if (identical(rt$colonne[j], "code_garantie")) {
+      garanties_souscrites = if (j %in% versions) {
+        TRUE
+      } else if (rt$colonne[j] %in% c("date_effet", "date_fin")) {
+        FALSE
+      } else if (identical(rt$colonne[j], "code_garantie")) {
         any(!is.na(pop$id_dos_vue) & !vue$exclu$triangle$dossiers & !pop$hors_nature &
               !is.na(apparier_cles(pop$gs_dos_vue, gs_id[lignes])))
       } else {

@@ -275,8 +275,10 @@ verifier_egal("colonnes_lues() de tardifs : réunion des deux composantes, 46 co
               list(length(lues_t), setdiff(paste(lec_t$table, lec_t$colonne)[lec_t$composante == "nombre"],
                                            paste(lec_t$table, lec_t$colonne)[lec_t$composante == "cout_moyen"])),
               list(46L, "extraction debut_historique"))
-verifier_egal("METHODES_TRIANGLE (rang 4b) : ses codes = méthodes du catalogue des composantes de la famille triangle (ADR 0013, point 25)",
-              sort(ns$METHODES_TRIANGLE$code, method = "radix"),
+# deces_tardifs_taux_ouverture (#326, rang 3 de B4c) n'a pas encore de ligne au catalogue : elle
+# entre avec le poste tardifs des rentes (#328, rang 5), qui retire cette exception.
+verifier_egal("METHODES_TRIANGLE (rang 4b) : ses codes = méthodes du catalogue des composantes de la famille triangle (ADR 0013, point 25), deces_tardifs_taux_ouverture excepté jusqu'à #328",
+              sort(setdiff(ns$METHODES_TRIANGLE$code, "deces_tardifs_taux_ouverture"), method = "radix"),
               sort(unique(unlist(lapply(seq_len(nrow(k$postes)), function(i) {
                 comp <- ns$composantes_catalogue(k$postes$composantes[i], k$postes$poste[i])
                 m <- ns$methodes_poste(k$postes$methodes[i], k$postes$poste[i], "methodes", k$postes$composantes[i])
