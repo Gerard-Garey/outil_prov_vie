@@ -2510,8 +2510,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     supports <- vector("list", n)
     for (i in cand) {
       s_i <- surv_r[i]
+      # enfants connus du sinistre vivants à la survenance : date_deces manquante, ou postérieure ou
+      # égale à la survenance (spécification de B4b, erratum 1.0.2)
       autres <- which(cle_renseignee(f_sin) & f_sin == sin_r[i] & vv("famille", "lien") %in% "enfant" & !exclu$famille &
-                        !is.na(f_nai) & (is.na(f_deces) | f_deces > as.numeric(s_i)))
+                        !is.na(f_nai) & (is.na(f_deces) | f_deces >= as.numeric(s_i)))
       supports[[i]] <- .ages_enfant_d03a(decl$loi_age_enfant, .borne_age_enfant(f_nai[autres], s_i))
     }
     # enfant fictif de la structure familiale par défaut (rentes à constituer, ouverture_ponderee ;

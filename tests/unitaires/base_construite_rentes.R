@@ -1818,6 +1818,15 @@ e_d07h$plan$donnees$hypotheses <- c(e_d07$plan$donnees$hypotheses, lapply(c("com
 verifier_egal("CR1, date_deces_connu (S1) : DC1 0, exact, sans code ; D07a regle sans effet",
               list(unite_299(e_d07, "DC1"), unite_299(e_d07h, "DC1")),
               rep(list(list(0, "exact", "", 1682542.9926622724 - 310869.1612544446)), 2L), tolerance = 1e-10)
+# CR5 : enfant mort le jour de la survenance (ME11B, SI11, 2019-03-10) : vivant à la survenance
+# (erratum 1.0.2), il borne l'âge imputé de ME11A (D03a) comme sans décès : DE11 à ses valeurs de
+# R4, en service 160 306,2991401958 (avant : 151 253,7803650702, -9 052,52) et arrérages échus
+# 2 948,779166666666 (avant : 2 970,381944444444)
+r_cr5 <- calculer_couple(deces_me(e_r4, "ME11B", "2019-03-10"))
+verifier_egal("CR5 : ME11B mort le jour de la survenance : DE11 rentes_en_service 160 306,2991401958 et arrerages_echus 2 948,779166666666, valeurs de R4",
+              vapply(c("rentes_en_service", "arrerages_echus"), function(p)
+                r_cr5$dossiers$montant[r_cr5$dossiers$id_dossier == "DE11" & r_cr5$dossiers$poste == p], 0, USE.NAMES = FALSE),
+              c(160306.2991401958, 2948.779166666666), tolerance = 1e-10)
 # CR4 : deux flux rente_periodique pour rente_conjoint au catalogue : erreur interne de
 # .rentes_constituer_calcul(), avant tout calcul
 k_cr4 <- k316
