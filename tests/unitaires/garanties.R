@@ -337,6 +337,43 @@ verifier("catalogue_invalide : ligne de lectures.csv de composante inconnue du p
          grepl("^catalogue_invalide .*composante inconnue du poste", refus_cat("lectures.csv", "deces,tardifs,nombre,extraction,", "deces,tardifs,catastrophe,extraction,")) &&
            grepl("^catalogue_invalide .*composante inconnue du poste", refus_cat("lectures.csv", "deces,sinistres_declares_non_regles,,extraction,", "deces,sinistres_declares_non_regles,nombre,extraction,")))
 
+# ordre et nombre des composantes de la règle produit, refusés à la lecture (#276 ; spécification de
+# B4c, § 1) : catalogues du test de #265 (composantes inversées, une seule composante, trois
+# composantes) et familles autres ; méthodes ajustées pour que seule la règle produit soit enfreinte
+# (sinon le refus du préfixe hors des composantes, plus tôt, masquerait la règle)
+lt <- "deces,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital;cout_moyen:cout_moyen_capital_reglement,"
+m_nombre <- "nombre:chain_ladder_nombres"
+m_cout <- "cout_moyen:cout_moyen_capital;cout_moyen:cout_moyen_capital_reglement"
+ligne_tardifs <- function(composantes, methodes) {
+  paste0("deces,tardifs,combinaison,survenances,", composantes, ",produit,psap_vie,TRUE,", methodes, ",")
+}
+cas_produit <- list(
+  inversees = ligne_tardifs("cout_moyen:engagement;nombre:triangle", paste(m_cout, m_nombre, sep = ";")),
+  une_triangle = ligne_tardifs("nombre:triangle", m_nombre),
+  une_engagement = ligne_tardifs("cout_moyen:engagement", m_cout),
+  deux_triangle = ligne_tardifs("nombre:triangle;cout_moyen:triangle", paste(m_nombre, m_cout, sep = ";")),
+  deux_engagement = ligne_tardifs("nombre:engagement;cout_moyen:engagement", paste(m_nombre, m_cout, sep = ";")),
+  trois = ligne_tardifs("nombre:triangle;cout_moyen:engagement;frais:engagement",
+                        paste(m_nombre, m_cout, "frais:cout_moyen_capital", sep = ";")))
+refus_produit <- lapply(cas_produit, function(v) refus_de(lire_catalogue(copie_alteree("postes.csv", lt, v), d)))
+verifier_egal("règle produit (#276) : composantes inversées, une seule (triangle, engagement), deux triangle, deux engagement, trois : refus catalogue_invalide, colonne composantes, attendu triangle;engagement, familles lues",
+              lapply(refus_produit, function(r) if (is.null(r)) "aucun refus" else list(r$motif, r$colonne, r$attendu, r$recu)),
+              list(inversees = list("catalogue_invalide", "composantes", "triangle;engagement", "engagement;triangle"),
+                   une_triangle = list("catalogue_invalide", "composantes", "triangle;engagement", "triangle"),
+                   une_engagement = list("catalogue_invalide", "composantes", "triangle;engagement", "engagement"),
+                   deux_triangle = list("catalogue_invalide", "composantes", "triangle;engagement", "triangle;triangle"),
+                   deux_engagement = list("catalogue_invalide", "composantes", "triangle;engagement", "engagement;engagement"),
+                   trois = list("catalogue_invalide", "composantes", "triangle;engagement", "triangle;engagement;engagement")))
+# « r.{1,8}gle » tolère le rendu du è selon la locale (comme les tests voisins)
+verifier("règle produit (#276) : message qui nomme le poste, la garantie, la forme attendue et la colonne lue (composantes inversées), message exact",
+         grepl(paste0("^catalogue des garanties : postes[.]csv, composantes du poste tardifs de la garantie deces : r.{1,8}gle produit : ",
+                      "exactement 2 composantes, de familles triangle puis engagement dans cet ordre [(]nom:triangle;nom:engagement[)] ; ",
+                      "lu : cout_moyen:engagement;nombre:triangle$"), conditionMessage(refus_produit$inversees)))
+verifier("règle produit (#276) : noms libres, forme conforme (n:triangle;c:engagement, méthodes renommées) : pas de refus de la règle produit (refus suivant : lectures.csv, composantes nombre et cout_moyen devenues inconnues du poste)",
+         grepl("^catalogue_invalide .*lectures[.]csv : composante inconnue du poste",
+               refus_cat("postes.csv", lt, ligne_tardifs("n:triangle;c:engagement",
+                         "n:chain_ladder_nombres;c:cout_moyen_capital;c:cout_moyen_capital_reglement"))))
+
 section("garanties : catalogue de la rente de conjoint en service (#281, rang 4b ; ADR 0014, points 12 à 14, 19, 22 ; spécification de B4, § B.1)")
 verifier_egal("§ B.1 : lignes de rente_conjoint (flux, transitions, usages, postes)",
               list(k$flux[k$flux$code_garantie == "rente_conjoint", c("flux", "type_flux", "etat_payeur", "parametres")],

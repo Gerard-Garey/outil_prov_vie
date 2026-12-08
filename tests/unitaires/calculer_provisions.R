@@ -3368,9 +3368,10 @@ pp_v1 <- ns$.postes_plan(cp_v1, cat_v1)
 pp_v1 <- pp_v1[pp_v1$poste == "tardifs", , drop = FALSE]
 comp_v1 <- ns$.composantes_combinees(cat_v1, pp_v1)
 # garde interne de .composantes_combinees() (#265 ; constat m-2 de la revue finale de B3b) : la règle
-# `produit` exige deux composantes, de familles triangle puis engagement ; un catalogue qui s'en
-# écarte (la validation de composantes_catalogue() ne contrôle ni l'ordre ni le nombre) est une
-# erreur interne, non une règle appliquée à des composantes de mauvaise famille
+# `produit` exige deux composantes, de familles triangle puis engagement ; un catalogue lu qui s'en
+# écarte est refusé catalogue_invalide à la lecture (.valider_postes_combines(), #276) ; la garde
+# reste une erreur interne, défense contre un catalogue construit hors de catalogue_garanties(),
+# exercée ici sur un catalogue modifié en mémoire
 cat_comp <- function(composantes) {
   ct <- cat_v1
   ct$postes$composantes[ct$postes$code_garantie == "deces" & ct$postes$poste == "tardifs"] <- composantes

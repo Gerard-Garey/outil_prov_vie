@@ -809,7 +809,9 @@ print.resultat_provie <- function(x, ...) {
 # composantes_catalogue() de `garanties`, data.frame (nom, famille), attribut `regle` (colonne `regle_combinaison`), lu par le switch() à branches
 # explicites de calculer_provisions() (ADR 0013, point 5 ; ADR 0010, point 16) ; règle `produit`
 # en B3b : deux composantes, un nombre de la famille `triangle` puis un coût de la famille
-# `engagement` (toute autre forme est une erreur interne).
+# `engagement`. Garde inatteignable sur un catalogue lu : la forme est refusée catalogue_invalide à
+# la lecture (.valider_postes_combines() de `garanties`, #276) ; elle reste une erreur interne,
+# défense contre un catalogue construit hors de catalogue_garanties() (test de #265).
 .composantes_combinees <- function(catalogue, pp) {
   ligne <- catalogue$postes[catalogue$postes$code_garantie == pp$garantie & catalogue$postes$poste == pp$poste, ,
                             drop = FALSE]

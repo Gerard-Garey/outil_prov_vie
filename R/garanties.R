@@ -251,6 +251,7 @@ catalogue_garanties <- function() {
     exiger(all(champs == "") || all(champs != ""),
            paste0("postes.csv : poste ", p$poste[i], " : m\u00e9thodes avec et sans champ m\u00eal\u00e9es"))
   }
+  .valider_postes_combines(p)
 
   l <- catalogue$liens
   exiger(l$garantie %in% garanties & l$garantie_liee %in% garanties, "liens.csv : garantie absente de garanties.csv")
@@ -282,7 +283,8 @@ catalogue_garanties <- function() {
 # Composantes d'un poste combiné (colonne `composantes` de postes.csv, « nom:famille » joints
 # par « ; » ; ADR 0013, points 1 et 17) : data.frame (nom, famille), aucune ligne pour une
 # colonne vide ; refus catalogue_invalide si un élément est mal formé, si un nom est en double ou
-# est un champ de CHAMPS_POSTE, ou si une famille est hors de .FAMILLES_COMPOSANTE. Seule
+# est un champ de CHAMPS_POSTE, ou si une famille est hors de .FAMILLES_COMPOSANTE (ordre et
+# nombre des composantes selon la règle : .valider_postes_combines(), #276). Seule
 # implémentation du découpage de la colonne. Sans point : appelée aussi par
 # `plan` et `calculer_provisions` ; non exportée.
 composantes_catalogue <- function(x, poste) {
@@ -296,6 +298,33 @@ composantes_catalogue <- function(x, poste) {
                             paste(.FAMILLES_COMPOSANTE, collapse = ", ")), colonne = "composantes")
   }
   data.frame(nom = nom, famille = famille, stringsAsFactors = FALSE)
+}
+
+# Règles des postes combinés au catalogue (ADR 0013, points 1 et 17 ; spécification de B4c, § 1 et
+# § 2) : lieu unique des contrôles qui portent sur la forme d'un poste combiné au-delà du découpage
+# de composantes_catalogue(), appelé par .valider_catalogue() une fois les composantes, la règle et
+# les méthodes de chaque poste validées. Règle `produit` (#276) : exactement deux composantes, de
+# familles triangle puis engagement, dans cet ordre (l'orchestration lit le nombre en première
+# position et le coût en seconde) ; sinon refus catalogue_invalide (colonne `composantes`) qui nomme
+# le poste et la forme attendue. `p` : postes.csv lu.
+.valider_postes_combines <- function(p) {
+  for (i in which(p$famille == "combinaison")) {
+    comp <- composantes_catalogue(p$composantes[i], p$poste[i])
+    attendu <- switch(p$regle_combinaison[i],
+      produit = c("triangle", "engagement"),
+      stop("erreur interne de provie : r\u00e8gle de combinaison ", p$regle_combinaison[i], " sans forme",
+           call. = FALSE))
+    if (!identical(comp$famille, attendu)) {
+      .refus_catalogue(paste0("postes.csv, composantes du poste ", p$poste[i], " de la garantie ", p$code_garantie[i],
+                              " : r\u00e8gle ", p$regle_combinaison[i], " : exactement ", length(attendu),
+                              " composantes, de familles ", paste(attendu, collapse = " puis "),
+                              " dans cet ordre (", paste0("nom:", attendu, collapse = ";"), ") ; lu : ",
+                              p$composantes[i]),
+                       colonne = "composantes", attendu = paste(attendu, collapse = ";"),
+                       recu = paste(comp$famille, collapse = ";"))
+    }
+  }
+  invisible(NULL)
 }
 
 # Méthodes ou témoins d'un poste (`methodes` ou `temoins` de postes.csv) : data.frame
