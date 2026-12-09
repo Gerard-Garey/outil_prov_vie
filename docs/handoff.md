@@ -1,58 +1,55 @@
-# Handoff — claude/rentes-a-constituer (8 décembre 2026, fin de branche)
+# Handoff — claude/tardifs-rentes (9 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `31d2c76` (dernier commit avant ce handoff).
+> *Rédigé par la session principale (IA).* État mesuré : tête `8572f3a` (dernier commit avant ce handoff ; commit de référence du rang 5, unique parent `51a5f7b`).
 >
-> **Batteries** (sur l'arbre des corrections `9f9d5e3`, dont le code et les tests sont identiques à `31d2c76` ; depuis, seuls des documents et `DESCRIPTION` ont changé)
-> - `Rscript tests/test_reproductibilite.R` : 184 OK, 0 ECHEC, 1 ATTENDU (#262), 0 SUCCES INATTENDU ; quinze couples sans écart à leur référence (mesure d'`audit`, dernier tour).
-> - `Rscript tests/concordance_doc_moteur.R --strict` : 45 OK, 0 ECHEC (mesure d'`audit`, puis de `docwriter` après `bcf85a6`).
-> - Les 13 scripts `tests/controles/*.R` : tous EXIT 0 ; `commit_reference.sh main..HEAD` : 46 commits conformes.
-> - Unitaires en isolé : `base_construite_rentes.R` 144 OK (145 annoncé par `coder` sous `test_unitaires.R`, écart non mesuré, vraisemblablement la ligne d'exécution du fichier), `engagement.R` 258 OK, 1 ATTENDU (#189), `controles.R` 449 OK. La batterie unitaire complète (plus de 30 minutes) n'a pas été lancée localement : c'est le job « Tests (R 4.3.3) ».
-> - Compilation pdfLaTeX en trois passes (après `bcf85a6`) : 0 erreur, 0 Overfull, 0 référence indéfinie.
+> **Batteries sur `8572f3a`** (poste de la session, Rscript)
+> - `Rscript tests/test_reproductibilite.R` : 188 OK, 0 ECHEC, 1 ATTENDU (#262), 0 SUCCES INATTENDU ; les quinze couples sont sans écart à leur référence régénérée.
+> - `Rscript tests/concordance_doc_moteur.R --strict` : 45 OK, 0 ECHEC.
+> - Les 13 scripts `tests/controles/*.R` : tous au statut 0. `bash tests/controles/commit_reference.sh 51a5f7b..HEAD` : `8572f3a` conforme.
+> - Batterie unitaire complète : non lancée localement (plus de 30 minutes) ; c'est le job « Tests (R 4.3.3) ». Sur l'arbre du rang 5, avant commit, les fichiers isolés passaient (mesures d'`audit` : `triangle.R` 227 OK, `base_construite_rentes.R` 167 OK, `garanties.R` 85 OK, `plan.R` 447 OK, `calculer_provisions.R` 343 OK + 1 ATTENDU, `engagement.R` 258 OK + 1 ATTENDU). « Invariance du bilan » `--complet` : 6 OK (mesure de `coder`, avant deux retouches non fonctionnelles).
+> - Compilation pdfLaTeX de `doc_outil_prov_vie.tex` après `51a5f7b` : 0 Overfull.
 >
-> **CI**
-> - `31d2c76` : « Contrôles du dépôt » et « Documents LaTeX » verts ; « Tests (R 4.3.3) » et « Invariance du bilan » en cours à la rédaction (le push de ce handoff les annule ; ils tournent sur ce commit, au code identique).
-> - `bcf85a6`, `e73305e` : runs annulés par les commits suivants ; « Contrôles du dépôt » et « Documents LaTeX » verts sur `bcf85a6`.
+> **CI de `8572f3a`** (run 48252714099) : quatre jobs verts. Lignes « Bilan » du job « Tests (R 4.3.3) » (148126789533) : unitaires 4 426 OK, 0 ECHEC, 5 ATTENDU, 0 SUCCES INATTENDU ; reproductibilité 188 OK, 0 ECHEC, 1 ATTENDU ; concordance `--strict` 45 OK.
 
 ## 1. Suite prévue
 
-La branche est terminée. Il reste à la session ou au mainteneur :
+Les rangs 0 à 5 sont faits ; reste la **fin de branche** (`docs/feuille-de-route.md`, § 1.31, plan P4), dans cet ordre :
 
-1. **CI verte** sur le commit de ce handoff (les quatre jobs, dont « Tests (R 4.3.3) »).
-2. `bash .claude/outils/controle_handoff.sh origin/claude/rentes-a-constituer` au statut 0 ; cases de la PR #314 cochées, sortie du script citée.
-3. **Sortie du brouillon** de la PR #314, puis fusion par le mainteneur (commit de fusion).
-4. Après la fusion : vérifier que #315, #100, #116, #316 et #299 sont fermées ; point d'étape d'`architect` en premier commit de la branche suivante (M1124). La prochaine branche n'est pas décidée : B4c `claude/tardifs-rentes` est candidate (feuille de route, § 1.30, puce « Suite »).
+1. **Revue finale complète** (règle 10) : `audit` avec `effort: "high"` sur `git diff main...HEAD`, et `/code-review` ; toute correction est revue sur son diff.
+2. **Passage unique de `docwriter`** (règle 9), un commit `docs:` par issue à surface documentaire (#276, #266, #326, #327, #328), plus le commit des catalogues `plan_incomplet` et `declaration_manquante` (Q-198 (b), M1153), hors `Closes`. Surfaces d'impact : messages de `1644391`, `ab3dce0`, `beae02d`, `e359dfb`, `68319a7`. Y verser aussi les **errata de la spécification** `docs/specifications/b4c-tardifs-rentes-v1.md` et les **limites du § 8**, listés dans le corps de la PR #324 (lignes des rangs 3, 4 et 5). Puis validation du diff documentaire par `actuary-approfondi`, et par `regulatory` pour les textes cités de P7.
+3. **Version `0.28.0`** : commit `repo:` de la session (`DESCRIPTION`, aujourd'hui `0.27.0`).
+4. **Annotations de fin de branche par `architect`** (plan P4.4) : ADR 0013 (points 17 et 27), ADR 0014 (point 31, ligne B4c), ADR 0010 (point 6), `CONTEXT.md` ; et la fiche du § 1.31, où les rangs 2 à 5 ne sont pas encore cochés (SHA : `ab3dce0` ; `beae02d`, `a820f3b`, `39796f3` ; `e359dfb` ; `68319a7`, `51a5f7b`, `8572f3a`).
+5. Handoff de fin de branche en dernier commit, `bash .claude/outils/controle_handoff.sh origin/claude/tardifs-rentes` au statut 0, CI verte, sortie du brouillon.
+
+Première action : lancer la revue finale (point 1).
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. Points relevés et laissés hors de la branche, faute d'objet ou de décision :
+Rien d'engagé ni de non commité. Points relevés au rang 5 qui ne sont écrits nulle part ailleurs :
 
-- **Cas limite de D10f non mesuré** (réserve d'`actuary`, validation de `bcf85a6`) : une rente de conjoint de classe non déterminée n'est pas comptée dans `n_conj` ; si le verdict D10f du second décès est « inconnu », la ligne `R/engagement.R:2768` ajouterait le code D10f à la rente S1 seulement si une hypothèse D10f était posée sur cette ligne. Non vérifié ; un test pourrait le fixer (suivi de #316, ou d'une issue).
-- **Mutation `cle` survivante** (audit, dernier tour) : `conj_ne & cle_renseignee(sin_conj)` (`R/engagement.R:3449`) n'est couvert par aucun test (rente de conjoint à `id_sinistre` vide). Le code est correct ; le cas est probablement arrêté plus tôt par les contrôles de la base (non mesuré).
-- **Garde redondante** `sd_present & n_conj == 1L` : gardée et commentée (mutation équivalente).
+- **Lecture d'`actuary` non expliquée au détail** : sur R1, le coût de `rente_education` est inférieur de 6,4 % au prévisionnel du § 5.7 (termes futurs −5,4 %). Observé, pas expliqué ; hypothèse d'`actuary` : paliers de taux par âge et montant reconstitué face au montant servi revalorisé. Dans les ≈ 10 % annoncés et visé ; à garder en tête si `docwriter` cite les écarts.
+- **Non vérifiés par `actuary`** : l'effet de `ecart_age_conjoint` (3) sur `rente_education` (exigé sous D03a comme pour P5 et P6 ; s'il est sans effet, la question vaut déjà pour P5) ; le 0 cas de la règle #299 étendue sur l'unité `rente_education` de R1 (mesuré par `coder`, `actuary` ne l'a confirmé qu'en partie).
+- **Granularité du plan** relevée par l'audit, pas un défaut du rang : une hypothèse se rattache à un poste par son seul nom, donc une hypothèse déclarée pour `tardifs` vaut pour le décès et pour les deux rentes (D03d désormais admise pour `tardifs`). À écrire comme limite (§ 8) au passage de `docwriter`.
 
 ## 3. En attente du mainteneur
 
-- **Issue proposée par `architect`** (annotation de l'ADR 0014, `d69c251`) : « engagement : naissance imputée du conjoint écrite deux fois (D03a des rentes en service, conjoint fictif d'ouverture_ponderee) », `R/engagement.R:2678` et `:3426-3427` à `9f9d5e3` ; M1126 tenue pour l'enfant seulement ; aucun résultat faux ; circuit 3. Corps dans le rapport d'`architect` (à reprendre : titre, lieux, forme cible, critère d'acceptation aux bornes).
-- **Issue proposée par `docwriter`** : compléter les catalogues `plan_incomplet` et `declaration_manquante` de la documentation (refus D03b et D03h des rentes en service, antérieurs à la branche). Mineure ; peut aussi entrer au prochain passage de `docwriter` sans issue.
-- **Issues du handoff précédent, toujours non créées** (`0a16aac`, § 3) : poursuite d'études future d'un jeune enfant connu (`actuary`, rang 5) ; A (colonnes facultatives absentes dans le bilan), B (`sexe_enfant` de `structure_familiale`), C (en-tête de `tests/controles/invariance_bilan.R`).
-- **Commentaire de #289** proposé par `actuary` (bénéficiaire S2a mort, connu seulement par les sources D07a) : non posté, non approuvé.
-- **Branches distantes à supprimer** : `ccr-372b49e9-wypyvr` et `ccr-a51a966b-9gcpbb` (branche assignée de cette session, contenu déjà dans `main` ; suppression refusée à la session par les permissions).
-- **Fichiers hors dépôt** `/repro.log` et `/conc.log`, écrits par erreur par un agent sur le conteneur ; suppression refusée par les permissions. Sans effet sur le dépôt ; disparaissent avec le conteneur.
-- Issues créées le 8 décembre 2026, à ranger au prochain point d'étape (M1150) : #319, #320, #321, #322, #323.
+- Rien de bloquant pour la fin de branche.
+- **Toujours en attente, repris du handoff précédent** (`git show 140b2f0:docs/handoff.md`, § 3) et non traités par cette branche : issue d'`architect` sur la naissance imputée du conjoint écrite deux fois ; issues A, B, C et poursuite d'études future d'un jeune enfant connu ; suppression des branches distantes `ccr-372b49e9-wypyvr` et `ccr-a51a966b-9gcpbb`, refusée par les permissions de la session (*supposé* encore présentes, non revérifié). L'issue des catalogues `plan_incomplet` et `declaration_manquante` est absorbée par le passage de `docwriter` (Q-198 (b), M1153).
+- **Branche assignée de cette session** (`ccr-497445d2-9s3w6e`) : jamais poussée ; rien à supprimer côté distant (*mesuré* : `git branch -a` ne la montre pas).
 
 ## 4. Renvois
 
-- PR #314 : journal des commits, résultats modifiés et escalades (complétés à la fin de branche).
-- Revue finale (règle 10) : `audit` (effort `high`) et `/code-review` ; constats C1 à C3 et CR1 à CR5 ; arbitrage d'`actuary-approfondi` ; décisions du mainteneur du 8 décembre 2026 : **M1146** (décès connu d'un bénéficiaire), **M1147** (décès antérieur à la survenance), **M1148** (second décès), **M1149** (extension de R2 à D03d et D13), **M1150** (issues #319 à #323) ; `docs/feuille-de-route.md`, § 4.10 ; prochain numéro **M1151**.
-- Corrections : `5cd6ce4` (#316), `ecb8b47` (#100), `9f9d5e3` (#299), avec leurs tableaux avant / après. Aucune provision totale de référence ni aucun verdict ne change.
-- Documentation : `18b803b` (#100), `bcf85a6` (#316), validées par `actuary` ; spécification B4b v1.0.9 en `e73305e`.
-- Feuille de route `281d139` ; ADR 0014 annoté en `d69c251` ; version `0.27.0` en `31d2c76`.
-- Handoff précédent : `0a16aac`.
+- **PR** #324 (brouillon) : journal des rangs, tableau « Résultats modifiés », errata ; visa du rang 5 : commentaire https://github.com/Gerard-Garey/outil_prov_vie/pull/324#issuecomment-7543793969.
+- **Commits de la branche** : rang 1 `1644391` (#276) ; rang 2 `ab3dce0` (#266) ; rang 3 `beae02d`, `a820f3b`, `39796f3` (#326) ; rang 4 `e359dfb` (#327) ; rang 5 `68319a7` (`moteur:`), `51a5f7b` (`docs:` de concordance, intercalé, M716), `8572f3a` (références, run 48240438196, empreinte `eca916fd7998a4745a601d6d3ae0d404`).
+- **Visas du rang 5** (09/12/2026) : mainteneur sur les quatre totaux de R1 et R2 et prise d'acte du 0 de R3 ; `actuary-approfondi` sur la structure des dix couples du décès et les changements hors totaux.
+- **Issues créées le 09/12/2026, sur accord du mainteneur** : #333 (taux d'ouverture observé), #334 (lectures de `cout_moyen` réduites), #335 (rattachement d'une rente au segment de son dossier décès), #336 (naissance substituée S4 dans `hypotheses_defaut` ; changerait R5).
+- **Fiche et plan** : `docs/feuille-de-route.md`, § 1.31 (plan P1 à P6) ; décisions M1151 à M1168.
+- **Spécification** : `docs/specifications/b4c-tardifs-rentes-v1.md` (`1.0.0`, `1bbe033`).
+- **CI** : run 48252714099 sur `8572f3a`, vert ; le push de ce handoff relance les quatre jobs sur un arbre de code identique.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Fin de cette branche : aucun agent ; contrôle `bash .claude/outils/controle_handoff.sh origin/claude/rentes-a-constituer`, puis CI.
-- Branche suivante : `architect` (point d'étape en premier commit) ; `regulatory` puis le mainteneur pour #319 (règle des comourants) avant tout code.
-- Leçons de cette session :
-  - les agents de réalisation ne lançaient que les fichiers de tests touchés ; deux contrôles du dépôt (`appariements_cles.R`, `graphe_modules.R`) ont échoué sans qu'ils le voient : demander d'office les 13 scripts `tests/controles/*.R` à `coder` ;
-  - un redémarrage du conteneur peut perdre les rapports d'agents en cours et les bibliothèques du scratchpad ; sauvegarder le diff non commité avant chaque délégation longue.
+- `audit` (`effort: "high"`) et la skill `code-review` pour la revue finale ; `coder-approfondi` pour toute correction qui en sort (circuit 1).
+- `docwriter` une seule fois, puis `actuary-approfondi` (validation du diff documentaire) et `regulatory` (textes de P7).
+- `architect` pour les annotations de fin de branche et la fiche.
+- Leçon de cette branche : après tout commit `docs:` qui touche un tableau, compiler et chercher « Overfull » dans le journal (le job « Documents LaTeX » échoue sur le moindre Overfull : `a820f3b` → `39796f3`).
