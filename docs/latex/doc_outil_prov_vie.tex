@@ -1023,7 +1023,7 @@ documentera avec eux.
 \code{empreinte\_discordante} & \code{lire\_jeu()}~: fichier d'un jeu dont le MD5 diffère de celui de \code{empreintes.md5}, avec l'empreinte attendue et l'empreinte reçue\fsp; \code{resoudre\_tables()}~: table reçue dont l'empreinte diffère de celle du plan\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table de la base ou table importée dont l'empreinte diffère de celle de la fiche (section~\ref{sec:plan-fiche}). \\
 \code{version\_discordante} & \code{lire\_liste()}, et par elle \code{lire\_plan()} et \code{lire\_fiche()}~: en-tête d'une autre version du format de liste, avec la version attendue (\code{attendu}) et la version reçue (\code{recu})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu (module \code{plan})~: fiche d'une autre version que \code{VERSION\_FICHE} (section~\ref{sec:plan-fiche}). \\
 \code{lien\_non\_declare} & \code{valider\_plan()}~: lien du catalogue exigé et absent de la section \code{liens} du plan~: lien \code{ouverture\_rente} d'une garantie de rente du périmètre, même sans la garantie liée, ou autre lien entre deux garanties du périmètre (issue~316). \\
-\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue, dont une colonne \code{axes} de \code{usages\_tables.csv} hors de sa grammaire\fsp; \code{methodes\_poste()}~: préfixe (champ ou composante) ou méthode inconnus, méthode en double\fsp; \code{composantes\_catalogue()}~: composantes d'un poste combiné mal formées\fsp; validation du catalogue (\code{.valider\_postes\_combines()})~: ordre ou nombre des composantes d'un poste combiné contraire à sa règle\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
+\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue, dont une colonne \code{axes} de \code{usages\_tables.csv} hors de sa grammaire\fsp; \code{methodes\_poste()}~: préfixe (champ ou composante) ou méthode inconnus, méthode en double\fsp; \code{composantes\_catalogue()}~: composantes d'un poste combiné mal formées\fsp; validation du catalogue (\code{.valider\_postes\_combines()})~: ordre ou nombre des composantes d'un poste combiné contraire à sa règle, deux postes combinés d'une même garantie\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
 \code{dictionnaire\_invalide} & \code{dictionnaire()}, et par elle toute fonction qui lit le dictionnaire~: dictionnaire embarqué incohérent (par exemple d'une autre version, d'une empreinte discordante ou d'une référence interne invalide). \\
 \code{format\_table\_inconnu} & \code{construire\_table()}, et par elle \code{lire\_table()}~: contenu qui ne respecte pas son format\fsp; \code{lire\_table()}~: format hors de \code{formats\_tables()}, colonnes autres que celles du format (section~\ref{sec:tables-indicateurs}). \\
 \code{jeu\_invalide} & \code{simuler\_base()}~: argument qui ne définit pas un jeu simulé (loi vraie, graines, date d'extraction, nom, description, date de visa, déclarations) ou contraire aux contrôles d'entrée (section~\ref{sec:simulation-tirage})\fsp; \code{ecrire\_jeu()}~: objet qui n'a pas la forme d'un jeu simulé ou que \code{lire\_jeu()} ne relirait pas identique. \\
@@ -5493,6 +5493,28 @@ attendue, \code{<nom>:triangle;<nom>:engagement}~; les noms des
 composantes restent libres. L'orchestration garde sa propre garde sur
 l'ordre des composantes, erreur interne inatteignable sur un catalogue lu
 par \code{catalogue\_garanties()}.
+
+\textbf{Unicité du poste combiné par garantie} (issue~266\fsp;
+spécification de la branche B4c, §~2\fsp; ADR~0013, points~17 et~27\fsp;
+décisions M1155 et M1168). Une garantie porte au plus un poste combiné.
+La règle protège la clé des triangles restitués,
+«~<garantie du poste lecteur>/<segmentation>/<segment>/<grandeur>~»
+(section~\ref{sec:poste-combine}), qui ne nomme ni le poste ni la période~:
+deux postes combinés d'une même garantie et d'une même grandeur
+écriraient la même clé. La décision M1155 portait la règle «~par garantie
+et par grandeur~»~; la v1 n'ayant qu'une grandeur de triangle
+(\code{nombres}, \code{METHODES\_TRIANGLE}), elle vaut la règle «~par
+garantie~», retenue (M1168) parce que \code{garanties} n'appelle pas
+\code{triangle} et ne lit donc pas la grandeur d'une méthode~; un test de
+\code{garanties} verrouille l'unicité de la grandeur dans
+\code{METHODES\_TRIANGLE}, de sorte qu'une seconde grandeur ferait
+rouvrir la règle. Deux postes combinés d'une même garantie sont refusés
+(\code{catalogue\_invalide}, colonne \code{composantes}) par un seul
+refus qui nomme toutes les garanties en cause, chacune avec ses postes
+combinés, attendu \code{1}, reçu «~garantie:nombre~» par garantie en
+cause. Le catalogue embarqué porte un poste combiné, \code{tardifs}, pour
+chacune des garanties \code{deces}, \code{rente\_conjoint} et
+\code{rente\_education}.
 
 Les constantes du module sont citées d'après le code
 (\code{R/garanties.R})~:
@@ -11204,8 +11226,20 @@ changeraient le sens (ADR~0013, point~26). Sous \code{aucun}, le champ
   par la composante \code{nombre} de chaque poste combiné, tels quels,
   diagnostics et méthode compris, réunis sous la clé
   «~garantie/\allowbreak segmentation/\allowbreak segment/\allowbreak grandeur~»
-  (par exemple \code{deces/ensemble/ensemble/nombres}) et rangés en tri
-  radix des clés\fsp;
+  et rangés en tri radix des clés. La garantie de la clé est celle du
+  poste qui lit le triangle, non celle de l'objet (issue~266\fsp;
+  spécification de la branche B4c, §~2\fsp; ADR~0013, point~27, et
+  ADR~0010, point~6, annotés\fsp; décision M1155)~: l'objet garde sa
+  garantie, qui dit ce qui est compté, et la clé dit quel poste l'a lu.
+  Sous une maille \code{ensemble}, le triangle des décès restreint lu par
+  les tardifs de la rente de conjoint
+  (section~\ref{sec:triangle-composante}) est ainsi rendu sous
+  \code{rente\_conjoint/ensemble/ensemble/nombres}, et le triangle entier
+  des tardifs du décès sous \code{deces/ensemble/ensemble/nombres}, sans
+  collision. La clé est écrite en un seul lieu, à la lecture des
+  triangles d'une composante, et n'est en double que pour deux postes
+  combinés d'une même garantie, refusés à la lecture du catalogue
+  (section~\ref{sec:garanties-catalogue})\fsp;
 \item \code{motifs}~: les motifs de non-détermination de la
   reconstitution, préfixés des colonnes \code{garantie},
   \code{segmentation} (nom de la maille déclarée, ou \code{ensemble}) et
@@ -11223,7 +11257,7 @@ d'un autre ordre ou d'autres types est une erreur interne. Une même clé, ou
 un même bloc de motifs, lus deux fois (par deux postes combinés ou deux
 référentiels) doivent porter des objets identiques, et sont rendus une
 fois~; sinon, c'est une erreur interne, inatteignable dans l'état du code
-(un seul poste combiné, un seul référentiel). Les triangles d'un poste
+(un poste combiné au plus par garantie, un seul référentiel). Les triangles d'un poste
 arrêté sont rendus, y compris sous l'arrêt du bilan, puisque la composante
 \code{nombre} est appelée dans tous les cas (décision M973)~: le relecteur
 y lit la reconstitution et ses motifs. \textbf{Aucun recalcul}~: la restitution choisit
@@ -11256,8 +11290,10 @@ clé est échappé, et les motifs sous \code{triangles/motifs/<colonne>}.
   paramètres de méthode ni référentiel (erratum~1.1.1)~: deux postes ou
   deux référentiels qui liraient sous une même clé des triangles différents
   (autre période, autre queue, autre traitement des têtes) feraient lever
-  une erreur interne, inatteignable avec un seul poste combiné et un seul
-  référentiel.
+  une erreur interne, inatteignable avec un poste combiné au plus par
+  garantie, la garantie du poste lecteur étant dans la clé (issue~266), et
+  un seul référentiel~; le référentiel reste hors de la clé jusqu'à la
+  branche de la meilleure estimation (B7, spécification de la branche B4c, §~2).
 \item Sur les couples de référence des jeux \code{v1-modeste-04} et
   \code{v1-modeste-07} arrêtés au 31~décembre~2024, le nombre de tardifs
   repose sur un premier facteur de développement, $\hat f_0 = 3$, estimé
