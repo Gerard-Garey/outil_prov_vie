@@ -1704,7 +1704,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{dates\_inconnues\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa date \code{colonne} est tenue pour inconnue dans la vue par D02a sous \code{H} (annexe~B du dictionnaire de la base, version~1.6), hors date substituée par la règle écrite de R13\fsp; tout faux sans D02a placé en \code{H}. Seule lecture de ce statut par les familles de calcul (lecture de Kleene, issue~90)~: appelée par \code{etats\_a\_date()} et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
 \code{lignes\_visibilite\_nd\_vue()} & \code{vue}, \code{table} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa visibilité entière est non déterminée à l'arrêté (inscriptions de \code{visibilite\_non\_determinee} de colonne absente, quel que soit le motif, \code{parente\_non\_determinee} compris), sans la limite de dix identifiants de la publication\fsp; un statut, jamais une valeur\fsp; tout faux à une vue totale. Lue par \code{engagement} pour \code{postes\_arretes} d'une ligne refusée hors de la vue (spécification \code{donnees}, §~9.2, erratum~1.9.6, (iii)\fsp; issue~175). \\
 \code{lignes\_refus\_ligne\_vue()} & \code{vue}, \code{table}, \code{colonne}, \code{motif} & Rend, pour chaque ligne de la table, vrai si sa valeur de \code{colonne} est refusée par un refus de portée ligne (refus~R de valeur identifié par ligne sur une colonne non clé, de motif \code{motif} s'il est donné\fsp; issue~72), la valeur restant lisible par \code{valeurs\_vue()}. Appelée par les familles \code{engagement} et \code{risque\_en\_cours} (arrêt par unité). Non exportée. \\
-\code{garantie\_en\_vigueur\_dossiers()} & \code{vue}, \code{code}, \code{dossiers}, \code{survenance} & Verdict à trois valeurs (vrai, faux, \code{NA} si seule une version de visibilité non déterminée satisfait), par dossier, de la garantie \code{code} en vigueur à la survenance pour le même \code{id\_contrat} et le même \code{college} que la garantie souscrite du dossier (prédicat de la couverture d'une date)\fsp; lue par la restriction du triangle des tardifs des rentes (issue~\#326). Non exportée. \\
+\code{garantie\_en\_vigueur\_dossiers()} & \code{vue}, \code{code}, \code{dossiers}, \code{survenance} & Verdict à trois valeurs, par dossier, de la garantie \code{code} en vigueur à la survenance (effet au plus la survenance, fin manquante ou au moins la survenance) pour le même \code{id\_contrat} et le même \code{college} que la garantie souscrite du dossier~: vrai si une version retenue le satisfait\fsp; \code{NA} si aucune ne le satisfait et qu'une version de visibilité non déterminée le satisfait, ou qu'une version retenue dont une date est tenue pour inconnue par D02a sous \code{H} le satisfait peut-être (lecture de Kleene~: ses dates connues ne l'excluent pas), une telle version ne rendant jamais vrai\fsp; faux sinon, survenance inconnue et garantie souscrite hors de la vue comprises (l'appelant distingue ces cas). Une version de visibilité non déterminée est hors de la population de D02a (M222, précision~P2)~: jamais masquée, ses dates sont lues brutes. Seule écriture de la couverture d'une date, par le prédicat de la lecture brute de D10~(c), D10~(d) et D14 (\code{.gev\_brut()}), sans repli par l'affiliation\fsp; lue par la restriction du triangle des tardifs des rentes (section~\ref{sec:triangle-reconstitution}, issue~326). Non exportée. \\
 \code{table\_refusee\_vue()} & \code{vue}, \code{table} & Rend vrai si la table est refusée en portée table dans la vue, quelle qu'en soit la cause (même source que le masquage de la vue et que les lignes de \code{refus\_tables} de portée \code{table})\fsp; vraie aussi à une vue totale. Lue par \code{engagement} (voie du capital, spécification \code{donnees}, erratum~1.9.4, (iii)\,(e)\fsp; issue~175). Non exportée. \\
 \code{cle\_renseignee()} & \code{x} & Rend, pour chaque valeur de clé de \code{x}, vrai si elle n'est ni manquante ni une chaîne vide (\code{.cle\_manquante()}, point «~Clé vide~» de la section~\ref{sec:donnees-bilan})\fsp; une garantie souscrite d'identifiant manquant ou vide n'appartient à aucune population (issue~154)\fsp; une clé composée, (assuré, contrat) ou de la détection S2, n'est formée que si chacune de ses composantes est renseignée (issue~158). Non exportée, appelée par \code{garanties\_couverture\_exclue()}, \code{segments\_vue()}, \code{.parametre\_garantie()} (paramètres de garantie souscrite lus par D07~(c), D14 et le contrôle \code{dossier\_rente\_non\_ouvert}) et les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. \\
 \code{apparier\_cles()} & \code{x}, \code{table} & Rend la position de chaque clé de \code{x} dans \code{table} (première occurrence, comme \code{match()}), \code{NA} pour une clé manquante ou vide de l'un ou l'autre côté~: une clé manquante ou vide ne s'apparie à rien (point «~Clé vide~» de la section~\ref{sec:donnees-bilan}, issue~154)\fsp; une appartenance s'écrit \code{!is.na(apparier\_cles())}. Seule implémentation de l'appariement sous la règle (issue~158)~: appelée par \code{garanties\_couverture\_exclue()}, \code{etats\_a\_date()}, \code{segments\_vue()}, les jointures, entrées existentielles, règles~V, visibilité et cascade d'exclusion du module, et par les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle}. Non exportée. \\
@@ -5292,8 +5292,8 @@ ne peut appeler que \code{dictionnaire} et \code{outils}. Sa fonction
 \code{composantes\_catalogue()} & \code{x}, \code{poste} & Découpe la colonne \code{composantes} de \code{postes.csv} («~nom:famille~» joints par «~;~», ADR~0013, points~1 et~17) et rend un \code{data.frame} (\code{nom}, \code{famille}), sans ligne pour une colonne vide\fsp; refus \code{catalogue\_invalide} pour un élément mal formé, un nom en double ou de \code{CHAMPS\_POSTE}, ou une famille inconnue~; l'ordre et le nombre des composantes sont contrôlés par la validation du catalogue (section~\ref{sec:garanties-catalogue}, issue~276). Seule implémentation du découpage, appelée aussi par \code{plan} et \code{calculer\_provisions} (issue~259). Non exportée. \\
 \code{methodes\_poste()} & \code{x}, \code{poste}, \code{colonne}, \code{composantes} & Lit le champ \code{methodes} ou \code{temoins} d'un poste de \code{postes.csv} et rend un \code{data.frame} (\code{champ}, \code{methode})\fsp; le préfixe est un champ, ou une composante pour un poste combiné (ADR~0013, point~16)\fsp; refus \code{catalogue\_invalide} pour un préfixe ou une méthode inconnus, ou une méthode en double. Non exportée, appelée aussi par \code{plan}. \\
 \code{etats\_payeurs()} & \code{catalogue}, \code{garantie}, \code{type\_flux = NULL} & États payeurs des flux d'une garantie (colonne \code{etat\_payeur} de \code{flux.csv}, un ou plusieurs états joints par «~;~», ADR~0014, point~12), réduits aux flux d'un type si demandé, uniques, dans l'ordre du fichier. Non exportée. \\
-\code{lien\_ouverture\_rente()} & \code{catalogue}, \code{plan}, \code{garantie}, \code{referentiel} & Seule lecture du taux d'ouverture d'une garantie de rente (lien \code{LIEN\_OUVERTURE\_RENTE} de \code{liens.csv}, taux du plan pour le référentiel)\fsp; rend la garantie liée, le taux et \code{un\_beneficiaire}\fsp; erreur interne si le lien est absent ou multiple, ou le taux absent du plan. Non exportée, appelée par \code{engagement} et \code{triangle} (issue~\#326). \\
-\code{garantie\_plusieurs\_beneficiaires()} & \code{catalogue}, \code{g} & Seule règle «~rente à plusieurs bénéficiaires~»~: vrai si l'unique flux \code{rente\_periodique} de la garantie lit le paramètre \code{PARAMETRE\_FIN\_CHARGE}\fsp; erreur interne si la garantie n'a pas exactement un tel flux. Non exportée, appelée par \code{plan}, \code{engagement} et \code{lien\_ouverture\_rente()} (issue~\#326). \\
+\code{lien\_ouverture\_rente()} & \code{catalogue}, \code{plan}, \code{garantie}, \code{referentiel} & Seule lecture du taux d'ouverture d'une garantie de rente (lien \code{LIEN\_OUVERTURE\_RENTE} de \code{liens.csv}, taux du plan pour le référentiel)\fsp; rend la garantie liée, le taux et \code{un\_beneficiaire}\fsp; erreur interne si le lien est absent ou multiple, ou le taux absent du plan. Non exportée, appelée par \code{engagement} et \code{triangle} (issue~326). \\
+\code{garantie\_plusieurs\_beneficiaires()} & \code{catalogue}, \code{g} & Seule règle «~rente à plusieurs bénéficiaires~»~: vrai si l'unique flux \code{rente\_periodique} de la garantie lit le paramètre \code{PARAMETRE\_FIN\_CHARGE}\fsp; erreur interne si la garantie n'a pas exactement un tel flux. Non exportée, appelée par \code{plan}, \code{engagement} et \code{lien\_ouverture\_rente()} (issue~326). \\
 \code{lois\_garantie()} & \code{catalogue}, \code{garantie} & Lois de sortie des états payeurs d'une garantie (ADR~0014, point~13)~: seule dérivation flux $\to$ états payeurs $\to$ transitions $\to$ usages, avec la nature, l'absence admise (\code{usages\_tables.csv}) et l'indicateur de loi à plusieurs causes, lu sur la structure du catalogue\fsp; lue par \code{plan}, l'orchestration et la branche des rentes de \code{engagement} (issue~281). Non exportée. \\
 \code{postes\_a\_arreter()} & \code{catalogue}, \code{bilan}, \code{postes}, \code{parties} & Détermine les postes du plan arrêtés par le bilan (refus de tables, visibilité non déterminée et constats D03i), d'après les colonnes que lit chaque poste (\code{colonnes\_lues()}), et la famille de chaque lecteur pour un motif traité~X (\code{colonnes\_lues\_famille()})\fsp; rend chaque poste avec le motif de la première ligne qui l'arrête, les refus de tables complétés des postes arrêtés, et, pour chaque ligne de portée \code{ligne}, les postes candidats de l'arrêt par unité (issue~72). Non exportée. \\
 \end{longtable}
@@ -5530,8 +5530,8 @@ Les constantes du module sont citées d'après le code
 \code{METHODES\_CATALOGUE} & \code{capital\_dossier}, \code{capital\_dossier\_reglement}, \code{capital\_revalorise}, \code{capital\_revalorise\_reglement}, \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}, \code{prorata\_cotisation}, \code{retrospective}, \code{chain\_ladder\_nombres}, \code{cout\_moyen\_capital}, \code{cout\_moyen\_capital\_reglement}, \code{vap\_rente}, \code{termes\_echus\_non\_payes}, \code{vap\_rente\_reconstituee}, \code{ouverture\_ponderee}, \code{deces\_tardifs\_taux\_ouverture}, \code{vap\_moyenne\_ouverture}~: méthodes et témoins implémentés (\code{chain\_ladder\_nombres} et les deux méthodes \code{cout\_moyen}, méthodes des composantes du poste combiné \code{tardifs}, issue~259\fsp; \code{vap\_rente} et \code{termes\_echus\_non\_payes}, postes des rentes en service, issue~281\fsp; \code{vap\_rente\_reconstituee} et \code{ouverture\_ponderee}, champs du poste des rentes à constituer, issue~316\fsp; \code{deces\_tardifs\_taux\_ouverture} et \code{vap\_moyenne\_ouverture}, composantes des tardifs des rentes, issue~328). \\
 \code{CHAMPS\_POSTE} & \code{individuel}, \code{collectif}, \code{famille\_connue}, \code{famille\_inconnue}~: champs d'un poste à champs (les deux derniers, poste des rentes à constituer, issue~316). \\
 \code{USAGE\_SERIE\_TME} & \code{"serie\_tme"}~: usage commun de la série des taux, connu du plan et du module \code{tables} sans ligne de catalogue. \\
-\code{LIEN\_OUVERTURE\_RENTE} & \code{"ouverture\_rente"}~: seule constante du lien d'ouverture d'une garantie de rente, lue par \code{lien\_ouverture\_rente()} et par le contrôle des liens du plan (issue~\#326). \\
-\code{PARAMETRE\_FIN\_CHARGE} & \code{"age\_limite"}~: seul nom du paramètre de fin de charge, lu par \code{garantie\_plusieurs\_beneficiaires()} et par l'engagement (issue~\#326). \\
+\code{LIEN\_OUVERTURE\_RENTE} & \code{"ouverture\_rente"}~: seule constante du lien d'ouverture d'une garantie de rente, lue par \code{lien\_ouverture\_rente()} et par le contrôle des liens du plan (issue~326). \\
+\code{PARAMETRE\_FIN\_CHARGE} & \code{"age\_limite"}~: seul nom du paramètre de fin de charge, lu par \code{garantie\_plusieurs\_beneficiaires()} et par l'engagement (issue~326). \\
 \end{tabular}
 \end{center}
 
@@ -8155,9 +8155,15 @@ postérieure à la survenance, ou sexe nécessaire et inconnu~:
 comme sous D03a), de situation \code{situation\_enfant}, sans handicap.
 Une garantie est «~à plusieurs bénéficiaires~» quand son flux
 \code{rente\_periodique} lit \code{age\_limite}, sans nom de garantie dans
-le code~; comme pour les rentes en service, un nombre de flux
+le code, par la seule règle \code{garantie\_plusieurs\_beneficiaires()}
+du module \code{garanties}, lue aussi par le plan et par les rentes en
+service~; comme pour les rentes en service, un nombre de flux
 \code{rente\_periodique} de la garantie au catalogue différent de un est
-une erreur interne (\code{.rentes\_constituer\_calcul()}, issue~316). Le montant est reconstitué sur le salaire du décédé, le début
+une erreur interne, levée par cette règle (issues~316 et~326). Le taux
+d'ouverture $\tau$ est lu par \code{lien\_ouverture\_rente()}, seule
+lecture du lien \code{ouverture\_rente}, partagée avec la composante
+\code{nombre} des tardifs des rentes
+(section~\ref{sec:triangle-composante}). Le montant est reconstitué sur le salaire du décédé, le début
 est celui de \code{debut\_service}. Les lignes rendues par le noyau sont
 multipliées par la \textbf{probabilité d'ouverture} de l'unité~:
 \begin{itemize}[itemsep=2pt]
@@ -8303,7 +8309,9 @@ diagnostics. Il ne peut appeler que \code{garanties}, \code{donnees} et
 diagnostics (issue~247, section~\ref{sec:triangle-chain-ladder})\fsp;
 l'orchestration l'appelle par la composante \code{nombre} du poste combiné
 \code{tardifs}, le nombre de tardifs (issue~259,
-section~\ref{sec:triangle-composante}).
+section~\ref{sec:triangle-composante}), et, pour les tardifs d'une
+garantie de rente, le nombre de rentes tardives, tiré du triangle des
+décès restreint aux sinistres couverts par la rente (issue~326).
 
 \begin{center}
 \small
@@ -8312,12 +8320,12 @@ section~\ref{sec:triangle-composante}).
 \begin{tabular}{@{}p{5.6cm}>{\raggedright\arraybackslash}p{3.0cm}p{6.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
-\code{reconstituer\_triangles()} & \code{vue}, \code{garantie}, \code{grandeur}, \code{periode}, \code{maille} & Reconstitue de la vue à l'arrêté les triangles d'une grandeur (en~v1~: \code{nombres} de la garantie \code{deces}), par période civile (\code{an}, \code{trimestre}, \code{mois}) et par maille (\code{ensemble} ou une segmentation)\fsp; rend les objets \code{triangle\_reconstitue} et les motifs de non-détermination, sans valeur de repli (issue~246). \\
+\code{reconstituer\_triangles()} & \code{vue}, \code{garantie}, \code{grandeur}, \code{periode}, \code{maille}, \code{restriction = NULL} & Reconstitue de la vue à l'arrêté les triangles d'une grandeur (en~v1~: \code{nombres} de la garantie \code{deces}), par période civile (\code{an}, \code{trimestre}, \code{mois}) et par maille (\code{ensemble} ou une segmentation), restreints aux sinistres couverts par la garantie de rente \code{restriction}\fsp; rend les objets \code{triangle\_reconstitue} et les motifs de non-détermination, sans valeur de repli (issues~246 et~326). \\
 \code{chain\_ladder()} & \code{triangle}, \code{queue}, \code{tete\_sans\_unite} & Calcule sur un triangle reconstitué Chain Ladder (facteurs, base des facteurs, $\sigma^2$, ultimes, provisions par période de survenance et totale) et l'écart-type de Mack (par période de survenance et total, parts processus et estimation), sous le facteur de queue et le sort des têtes sans unité déclarés, sans valeur par défaut\fsp; rend le triangle avec \code{methodes\$chain\_ladder}, chaque grandeur non déterminée valant \code{NA} avec un seul motif, jamais une valeur de repli\fsp; ne lit pas la vue (issues~247 et~259). \\
 \code{diagnostiquer\_triangle()} & \code{triangle} & Rend le triangle avec \code{facteurs\_individuels} et \code{diagnostics}~: résidus, test de corrélation des facteurs successifs et test calendaire de Mack (1994), avec leurs motifs, sans verdict\fsp; ne dépend pas du facteur de queue, et lit les facteurs et les $\sigma^2$ par le même calcul que \code{chain\_ladder()} (issue~247). \\
 \code{format.triangle\_reconstitue()} & \code{x}, \code{...} & Décrit un triangle reconstitué en lignes de texte, par des décomptes seuls~: garantie, segmentation et segment, grandeur, période, arrêté, fin de période, statut, nombre de périodes de survenance, nombre d'unités et nombre hors fenêtre (non déterminés pour un triangle non déterminé)\fsp; puis, par méthode exécutée, nombre de provisions et d'écarts-types de période de survenance déterminés, provision totale et écart-type total déterminés ou non, nombre de lignes de motifs (issue~247). \\
 \code{print.triangle\_reconstitue()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend le triangle, invisible. \\
-\code{composante\_triangle()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante} & Point d'appel de la composante \code{nombre} (ADR~0013)~: reconstitution, diagnostics, méthode de \code{METHODES\_TRIANGLE}\fsp; rend unités, arrêt, exposition, population, segments et triangles (issue~259, section~\ref{sec:triangle-composante}). \\
+\code{composante\_triangle()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante} & Point d'appel de la composante \code{nombre} (ADR~0013)~: reconstitution, diagnostics, méthode de \code{METHODES\_TRIANGLE}\fsp; rend unités, arrêt, exposition, indicateurs, population, segments et triangles (issues~259 et~326, section~\ref{sec:triangle-composante}). \\
 \code{segments\_survenances()} & \code{unites}, \code{segmentations}, \code{maille} & Segment de chaque unité \code{survenances} par segmentation (règle~U2, seule implémentation\fsp; issue~259). \\
 \code{motifs\_vides\_triangle()} & Aucun & Motifs vides typés (colonnes \code{COLONNES\_MOTIFS\_TRIANGLE})\fsp; seul modèle, lu par la restitution (issue~260). \\
 \end{tabular}
@@ -8334,7 +8342,7 @@ Les constantes du module sont citées d'après le code
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \code{LECTURES\_TRIANGLE} & Colonnes lues par la reconstitution du triangle des nombres (table, colonne), quatorze lignes\fsp; égale, par un test, aux lignes de \code{lectures.csv} de la composante \code{nombre} du poste \code{tardifs}\fsp; pour une règle sans libellé de segment non déterminé, les colonnes de clé de la maille de calcul sont lues dans \code{LECTURES\_SEGMENTATION}, hors de \code{lectures.csv} (section~\ref{sec:triangle-reconstitution}). \\
 \code{COLONNES\_MOTIFS\_TRIANGLE} & \code{motif}, \code{table}, \code{colonne}, \code{segment}, \code{nombre}, \code{identifiants}~: colonnes des motifs de non-détermination d'une reconstitution, dans cet ordre (spécification de B3, §~A.5)\fsp; seule liste, lue aussi par la restitution des triangles (issue~260). \\
-\code{METHODES\_TRIANGLE} & Table de correspondance des méthodes de la famille «~triangle~» (ADR~0013, point~25)\fsp; une ligne~: code \code{chain\_ladder\_nombres}, estimateur \code{chain\_ladder}, grandeur \code{nombres} (issue~259). \\
+\code{METHODES\_TRIANGLE} & Table de correspondance des méthodes de la famille «~triangle~» (ADR~0013, point~25), colonnes \code{code}, \code{estimateur}, \code{grandeur} et \code{ouverture\_rente}\fsp; deux lignes, l'une pour \code{chain\_ladder\_nombres} (estimateur \code{chain\_ladder}, grandeur \code{nombres}, \code{ouverture\_rente} faux, issue~259), l'autre pour \code{deces\_tardifs\_taux\_ouverture} (même estimateur, même grandeur, \code{ouverture\_rente} vrai~: triangle de la garantie liée par le lien \code{ouverture\_rente}, restreint, nombre multiplié par le taux d'ouverture, issue~326)\fsp; une seule grandeur, verrouillée par un test de \code{garanties} (section~\ref{sec:garanties-catalogue}). \\
 \end{tabular}
 \end{center}
 
@@ -8652,10 +8660,58 @@ l'hypothèse appliquée par la vue, la date à laquelle la vue retient le
 dossier est celle que \code{max3} retient. D12 et D10h ne touchent pas
 les colonnes lues.
 
+\textbf{Restriction de la population} (spécification de la branche B4c,
+§~3.2, et ses errata\fsp; décision QB4c-1~(a), M1159\fsp; issue~326).
+L'argument facultatif \code{restriction} vaut \code{NULL} ou le code d'une
+garantie de rente. Sous \code{NULL}, la population, les motifs et les
+triangles sont ceux décrits ci-dessus. Sous un code, la population des
+dossiers \code{deces} est restreinte aux unités dont le sinistre a, à sa
+survenance, une version de la garantie de rente en vigueur de même
+(\code{id\_contrat}, \code{college}) que la garantie souscrite du dossier
+\code{deces} (\code{garantie\_en\_vigueur\_dossiers()},
+section~\ref{sec:donnees}). La population reste unique~: la restriction
+est un argument de sa seule implémentation, non une seconde population.
+Elle traduit la ligne du recensement des méthodes qui restreint le
+triangle des décès «~aux contrats qui ont souscrit la rente~»~; c'est
+une convention de méthode, au statut de jugement d'expert. Alternative
+écartée~: le triangle entier multiplié par la part des décès déclarés
+couverts par la rente, qui garde le volume du triangle entier mais
+suppose une même cadence de déclaration pour les deux sous-populations,
+hypothèse que la base ne permet pas de vérifier. La couverture d'un
+contrat par l'affiliation (issue~148) n'est jamais lue~: chaque unité a
+un dossier \code{deces}, dont la garantie souscrite donne le contrat et
+le collège. Une unité de verdict faux n'est retirée que si ce verdict
+est lisible (survenance connue et non refusée, garantie souscrite du
+dossier dans la vue, de code, de collège et de contrat non refusés en
+portée ligne)~; sinon elle reste, et sa cause arrête la reconstitution.
+Les colonnes \code{date\_effet}, \code{date\_fin} et \code{college} de
+\code{garanties\_souscrites} sont lues en plus de
+\code{LECTURES\_TRIANGLE}~: leur refus de portée colonne arrête toute la
+maille à la première étape. Après les causes de garantie et avant la
+visibilité non déterminée, trois causes arrêtent ensuite toute la
+maille, dans cet ordre~: (i)~\code{garantie\_non\_determinee}, table
+\code{garanties\_souscrites}, avec les identifiants des dossiers
+\code{deces} en cause, pour une unité possible de verdict inconnu\fsp;
+(ii)~sous le motif du refus, un refus de portée ligne du collège ou du
+contrat de la garantie souscrite d'une unité gardée, clé du
+verdict\fsp; (iii)~sous le motif du refus, un refus de portée ligne
+d'une colonne lue par la restriction (\code{date\_effet},
+\code{date\_fin}, \code{college}, \code{code\_garantie},
+\code{id\_contrat}) sur une version de la garantie de rente de même
+contrat qu'une unité possible, toute version refusée du contrat pour un
+refus de \code{code\_garantie}, puisque le code inconnu peut être celui
+de la rente. Une même ligne de refus relevée par (ii) et~(iii) ne donne
+qu'une ligne de motif, à sa première place, sur la réunion des unités
+touchées. L'exposition de la composante lit la même population
+restreinte et y ajoute les lignes de \code{garanties\_souscrites} en
+cause en~(ii) et~(iii)~; les dates de la garantie souscrite d'une unité
+n'y sont pas lues.
+
 \textbf{Appel par l'orchestration.} La reconstitution est appelée par la
 composante \code{nombre} du poste \code{tardifs}
 (section~\ref{sec:triangle-composante}), sous la période et la maille
-que déclare cette composante. Les triangles qu'elle a lus sont restitués
+que déclare cette composante~; pour les tardifs d'une garantie de rente,
+sur la garantie liée (\code{deces}), restreinte à la garantie du poste. Les triangles qu'elle a lus sont restitués
 dans le champ \code{triangles} de l'objet retourné sous la déclaration
 \code{postes} (section~\ref{sec:poste-combine}, paragraphe
 «~Restitution des triangles~»\fsp; issue~260).
@@ -9070,7 +9126,11 @@ tardifs $\hat N_i$, provision de la méthode du triangle des nombres, dossiers
 sans suite compris (règle~S1, ADR~0013, point~4). Elle est décrite d'après
 la spécification de la branche B3b (§~D.4, D.7 et D.8, version~1.1.4\fsp;
 issue~259)~; la règle de combinaison et le poste sont à la
-section~\ref{sec:poste-combine}.
+section~\ref{sec:poste-combine}. Pour les tardifs d'une garantie de rente,
+elle rend un nombre de rentes tardives (méthode
+\code{deces\_tardifs\_taux\_ouverture}, paragraphe «~Tardifs d'une
+garantie de rente~» ci-dessous\fsp; spécification de la branche B4c,
+§~3\fsp; issue~326).
 
 \textbf{Point d'appel.} \code{composante\_triangle()} lit la seule
 déclaration de sa composante (méthode et paramètres \code{periode},
@@ -9095,7 +9155,8 @@ n'appelle pas \code{engagement}~: le graphe des modules est inchangé.
   début de période~: \code{segment} (segment de la maille),
   \code{survenance}, \code{debut} et \code{fin} (bornes de la période, par
   la seule arithmétique des périodes du module), \code{valeur}
-  ($\hat N_i$), \code{statut\_resultat} (\code{exact}),
+  ($\hat N_i$), \code{statut\_resultat} (\code{exact} pour
+  \code{chain\_ladder\_nombres}),
   \code{variance\_processus} et \code{variance\_estimation} (carrés des
   parts de l'écart-type de Mack), \code{motif\_variance} (motif de
   l'écart-type de la période, ou \code{NA}), \code{diagonale},
@@ -9104,7 +9165,9 @@ n'appelle pas \code{engagement}~: le graphe des modules est inchangé.
   diminué de la diagonale\fsp;
 \item \code{arret}~: motif et identifiant, ou \code{NA}\fsp;
 \item \code{refus\_ligne}~: l'exposition (ci-dessous)\fsp;
-\item \code{indicateurs}~: aucun\fsp;
+\item \code{indicateurs}~: aucun pour \code{chain\_ladder\_nombres}\fsp;
+  une ligne \code{rentes\_sans\_garantie\_deces} pour
+  \code{deces\_tardifs\_taux\_ouverture} (ci-dessous)\fsp;
 \item \code{population}~: segment, période de survenance, dossier et
   sinistre des unités comptées des triangles, passée par l'orchestration à
   la composante \code{cout\_moyen} (section~\ref{sec:engagement-cout-moyen})\fsp;
@@ -9149,7 +9212,87 @@ d'une telle unité restent lues (M933). Le prédicat «~hors fenêtre~» a une
 seule implémentation, partagée avec la reconstitution. L'exposition est
 calculée que la maille soit arrêtée ou non, dès que la population est
 lue~; elle est vide si la reconstitution s'arrête sur un refus de portée
-table ou colonne.
+table ou colonne. Sous la restriction d'une garantie de rente, elle lit
+la population restreinte et les lignes de \code{garanties\_souscrites}
+qui arrêtent la restriction (section~\ref{sec:triangle-reconstitution},
+«~Restriction de la population~»).
+
+\textbf{Tardifs d'une garantie de rente} (spécification de la branche
+B4c, §~3, et ses errata\fsp; décisions QB4c-1~(a), QB4c-2~(a) et
+QB4c-4~(a), M1159, M1160 et M1162\fsp; issue~326). La méthode
+\code{deces\_tardifs\_\allowbreak taux\_\allowbreak ouverture}, de
+colonne \code{ouverture\_rente} vraie dans \code{METHODES\_TRIANGLE},
+compte des rentes tardives. Pour la garantie de rente $g$ du poste, la
+composante lit une seule fois, par \code{lien\_ouverture\_rente()}
+(section~\ref{sec:garanties}), la garantie liée par le lien
+\code{ouverture\_rente} (\code{deces}) et le taux d'ouverture $\tau_g$
+déclaré au plan en comptes sociaux, nombre moyen de rentes de $g$
+ouvertes par décès couvert (section~\ref{sec:engagement-constituer}).
+Elle reconstitue le triangle de la garantie liée, restreint à $g$, avec
+les mêmes paramètres, fonctions et arrêts que
+\code{chain\_ladder\_nombres}, plus les arrêts de la restriction. Pour
+une unité $i$ de nombre de décès tardifs $\hat N_i$ sur ce triangle, la
+valeur est le nombre de rentes tardives
+\[
+R_i = \hat N_i \times \tau_g ,
+\]
+et deux colonnes s'ajoutent aux unités~: \code{deces} ($\hat N_i$,
+identique au bit près à l'ultime diminué de la diagonale) et
+\code{taux\_ouverture} ($\tau_g$)\fsp; \code{valeur} est identique au bit
+près à leur produit (testé). Le nombre du poste étant un nombre de
+rentes, le coût du poste est un coût par rente
+(section~\ref{sec:engagement-cout-moyen}), condition de cohérence du
+produit pour la rente d'éducation, dont le taux peut dépasser~1.
+\emph{Statut}~: \code{exact} si $\hat N_i = 0$, \code{jugement\_expert}
+sinon, $\tau_g$ étant une hypothèse déclarée sans diagnostic, y compris
+quand $\tau_g = 0$ rend la valeur nulle (ADR~0013, point~6\fsp; M947).
+\emph{Parts de variance}. Le nombre de rentes est modélisé par une somme
+composée $R = \sum_{j \le N} B_j$, où $N$ est le nombre de décès tardifs,
+de parts $P_i$ et $E_i$ sous le modèle de Mack, et $B_j$ le nombre de
+rentes ouvertes par le décès~$j$, indépendant de $N$, d'espérance
+$\tau_g$~; sous ce modèle,
+$\mathrm{Var}(R) = \mathrm{E}[N]\,\mathrm{Var}(B) + \tau_g^2\,\mathrm{Var}(N)$
+(résultat exact). Pour une garantie à un bénéficiaire (rente de
+conjoint), $B$ suit une loi de Bernoulli et
+\[
+\mathrm{processus} = \tau_g^2 P_i + \hat N_i\, \tau_g (1 - \tau_g), \qquad
+\mathrm{estimation} = \tau_g^2 E_i ,
+\]
+au statut d'approximation numérique, $\hat N_i$, $P_i$ et $E_i$ étant
+substitués, comme sous \code{chain\_ladder\_nombres}~; $\tau_g$, déclaré,
+n'a aucune erreur d'estimation propre. Pour une garantie à plusieurs
+bénéficiaires (rente d'éducation, \code{garantie\_plusieurs\_\allowbreak
+beneficiaires()}), seule l'espérance de $B$ est déclarée~: là où
+$\hat N_i \ne 0$, les deux parts valent \code{NA}, sous le motif
+\code{variance\_\allowbreak ouverture\_\allowbreak non\_\allowbreak definie}
+à défaut d'un motif de Mack, qui est gardé~; là où $\hat N_i = 0$, la
+variance vaut $\tau_g^2\,\mathrm{Var}(N)$, et les parts $\tau_g^2 P_i$ et
+$\tau_g^2 E_i$ sont rendues. Pour $\tau_g = 0$, dans les deux cas,
+$B \ge 0$ d'espérance nulle donne $R = 0$ presque sûrement~: les deux
+parts valent~0 (résultat exact), sans motif, là où $\hat N_i$ est
+connu, même si les parts de Mack ne le sont pas\fsp; elles valent
+\code{NA}, le motif de Mack étant gardé, là où $\hat N_i$ ne l'est pas.
+Un écart-type non déterminé n'arrête pas le poste (M905). Ces parts ne
+mesurent ni l'incertitude de $\tau_g$ ni l'erreur de modèle de la
+restriction.
+\emph{Indicateur} \code{rentes\_sans\_\allowbreak garantie\_\allowbreak deces}
+(QB4c-2~(a), M1160). Le poste suppose que les décès qui ouvrent la rente
+sont comptés par le triangle des décès~: un contrat qui a souscrit la
+rente sans la garantie \code{deces} n'a aucun dossier \code{deces}, et
+ses tardifs ne sont pas estimés. Sauf arrêt par la reconstitution, la
+composante rend une ligne d'indicateur~: valeur de règle~0, valeur
+retenue le nombre de dossiers retenus de $g$ dont la survenance du
+sinistre, connue et non refusée, est dans la fenêtre du triangle (de la
+première période à celle de l'arrêté) et dont le sinistre n'a aucun
+dossier retenu de la garantie liée, dépassement s'il est non nul, détail
+«~\code{id\_dossier=}~» suivi des dix premiers identifiants en tri radix.
+La ligne est rendue même à~0. Des deux côtés, la population est celle de
+la reconstitution~: un dossier exclu pour la famille «~triangle~», ou
+dont la garantie souscrite est à couverture exclue pour elle, n'est ni
+compté ni ne retire le sinistre du décompte. L'indicateur est un
+minorant~: un dossier de rente dont la survenance est inconnue ou
+refusée, ou dont le code de la garantie souscrite est refusé ou hors de
+la vue, n'est pas compté.
 
 
 \partie{Partie XI}{Module risque\_en\_cours}
@@ -11118,7 +11261,10 @@ $P_i = E_i = 0$, et \code{NA} sinon, avec le motif
 \code{cout\_non\_demande}~: le coût n'est pas lu, puisque le lire
 exposerait l'appel au refus d'une année sans taux, que le zéro exact
 écarte. Le motif d'un écart-type non déterminé est le premier
-applicable~: motif de l'écart-type du nombre, puis motif de variance du
+applicable~: motif de l'écart-type du nombre (dont
+\code{variance\_\allowbreak ouverture\_\allowbreak non\_\allowbreak definie}
+des tardifs d'une rente à plusieurs bénéficiaires,
+section~\ref{sec:triangle-composante}), puis motif de variance du
 coût, \code{variance\_capitaux\_non\_definie} (coût sur moins de deux
 dossiers) ou \code{montant\_non\_fini} (part de variance du coût non
 finie, section~\ref{sec:engagement-cout-moyen}\fsp; erratum~1.1.3,
