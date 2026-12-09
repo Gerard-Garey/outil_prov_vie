@@ -5886,7 +5886,7 @@ aucune de ses fonctions n'est exportée.
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \endhead
 \code{calculer\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste} & Point d'appel d'un poste de la famille «~engagement~» (sinistres déclarés non réglés ou capitaux non réclamés\fsp; rentes en service, arrérages échus ou rentes à constituer d'une garantie de rente), la branche étant choisie par la méthode déclarée, celle du champ \code{famille\_connue} pour le poste à champs des rentes à constituer, une méthode sans branche étant une erreur interne (sections~\ref{sec:engagement-rentes} et~\ref{sec:engagement-constituer})\fsp; rend les cellules, les dossiers (dont les unités restituées à montant nul), les échéanciers et les indicateurs, et, pour les rentes à constituer, les unités sans dossier de la base (\code{unites\_sans\_dossier}), lues par l'orchestration pour leur segment\fsp; un poste arrêté rend une cellule \code{arrete} sans montant, avec l'identifiant en cause\fsp; toute cellule rendue, arrêtée ou non, porte dans l'attribut \code{refus\_ligne} les lignes de portée ligne de \code{refus\_tables} auxquelles le poste est exposé, évaluées avant tout retour sans tenir compte des autres causes d'arrêt (issues~72 et~175)\fsp; refus \code{plan\_invalide} d'un dossier lu sous D03c dont le capital, le solde ou le montant n'est pas fini, levé après les arrêts du poste (issue~113)\fsp; refus de lecture de D03c, \code{declaration\_manquante} puis \code{plan\_incomplet}, levés après tous les arrêts du poste et avant ce refus \code{plan\_invalide} (issue~108)\fsp; pour les rentes à constituer, refus de lecture levés après tous les arrêts du poste, tous les \code{declaration\_manquante} (D03c, D03d, D13, puis D03b et D03h du calcul par rente) avant tout \code{plan\_incomplet} (D03c, puis D03b\fsp; issue~316)\fsp; l'exposition aux lignes de portée ligne est évaluée par \code{.exposition\_refus\_ligne()}, seule implémentation, partagée avec la composante \code{cout\_moyen}. \\
-\code{composante\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante}, \code{unites}, \code{population} & Point d'appel d'une composante de la famille «~engagement~» (ADR~0013)\fsp; composante \code{cout\_moyen} (coût d'un tardif) du poste \code{tardifs} du capital décès, méthodes \code{cout\_moyen\_capital} et \code{cout\_moyen\_capital\_reglement}, une seule implémentation (\code{.cout\_moyen\_capital()}) qui ne reçoit que l'horizon de revalorisation\fsp; lit la seule déclaration de sa composante\fsp; reçoit de l'orchestration les unités de la maille et la population des triangles\fsp; rend les unités à valoriser, l'arrêt, les lignes de portée ligne et les indicateurs\fsp; une méthode sans branche est une erreur interne (issue~258\fsp; section~\ref{sec:engagement-cout-moyen}). \\
+\code{composante\_engagement()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste}, \code{composante}, \code{unites}, \code{population} & Point d'appel d'une composante de la famille «~engagement~» (ADR~0013)\fsp; composante \code{cout\_moyen} (coût d'un tardif) du poste \code{tardifs} du capital décès, méthodes \code{cout\_moyen\_capital} et \code{cout\_moyen\_capital\_reglement}, une seule implémentation (\code{.cout\_moyen\_capital()}) qui ne reçoit que l'horizon de revalorisation, et du poste \code{tardifs} d'une garantie de rente, méthode \code{vap\_moyenne\_ouverture} (\code{.cout\_moyen\_rentes()}, issue~327, section~\ref{sec:engagement-cout-rentes})\fsp; lit la seule déclaration de sa composante\fsp; reçoit de l'orchestration les unités de la maille et la population des triangles\fsp; rend les unités à valoriser, l'arrêt, les lignes de portée ligne et les indicateurs\fsp; une méthode sans branche est une erreur interne (issue~258\fsp; section~\ref{sec:engagement-cout-moyen}). \\
 \code{capital\_deces\_dossier()} & \code{vue}, \code{plan}, \code{etats}, \code{methode}, \code{parametres}, \code{prestations}, \code{poste} & Calcule, sous l'une des quatre méthodes, le capital, le solde revalorisé à l'arrêté, le montant à l'horizon de la méthode et la date du flux de chaque dossier\fsp; signale le salaire déclaré sous l'hypothèse D03c du poste (colonne \code{d03c}), l'âge d'un enfant imputé sous l'hypothèse D03a \code{regle} (colonne \code{d03a}, issue~100) et le capital reconstitué (colonne \code{reconstitue}, qui décide des lignes lues pour la détection S2)\fsp; marque, sans le lever, le refus de lecture de D03c né du dossier (colonne \code{refus}~: \code{declaration\_manquante} ou \code{plan\_incomplet}\fsp; colonnes \code{refus\_ligne}, affiliation en cause, \code{refus\_valeur} et \code{refus\_college}), le capital restant alors manquant. Le capital est lu par \code{.capital\_dossiers()}, seule lecture du capital d'un dossier de la famille, partagée avec la composante \code{cout\_moyen} (section~\ref{sec:engagement-cout-moyen}). \\
 \code{facteur\_revalorisation()} & \code{debut}, \code{fin}, \code{taux\_par\_annee}, \code{prorata}, \code{conventions}, \code{arrete}, \code{taux\_futur}, \code{chemin} & Facteur de revalorisation légale entre deux dates, produit sur les années civiles, au prorata simple ou composé, ou par paliers au 1er~janvier sans prorata (\code{palier\_1er\_janvier}, revalorisation d'une rente)\fsp; \code{taux\_par\_annee} vide admis\fsp; refus \code{plan\_incomplet} pour une année sans taux, qui nomme le chemin du plan \code{chemin} (ADR~0014, point~8). Seule implémentation du package. \\
 \code{survie\_effet()} & \code{grille}, \code{dates}, \code{q}, \code{conventions} & Survie aux dates données sur une grille annuelle~: produit des $(1-q)$ des pas complets, puis la fraction du pas en cours sous \code{conventions\$repartition\_annee}. Seule implémentation de la survie sur une fraction de pas (ADR~0014, point~17)\fsp; lue par \code{risque\_en\_cours} (anniversaires d'effet~: directement par le témoin rétrospectif, par \code{survie\_conditionnelle()} pour l'échéancier des contrats individuels) et, par \code{survie\_conditionnelle()}, pour \code{vap\_rente()} (veilles des dates d'atteinte des âges, issue~291). \\
@@ -6841,7 +6841,9 @@ période, ni la maille, ni la queue du triangle, déclarées dans la seule
 composante \code{nombre} (ADR~0013, point~18). Les deux méthodes ont une
 seule implémentation, \code{.cout\_moyen\_capital()}, choisie par un
 aiguillage à branches explicites qui ne lui transmet que l'horizon de
-revalorisation (\code{arrete} ou \code{reglement})\fsp; toute autre
+revalorisation (\code{arrete} ou \code{reglement})\fsp; la troisième
+branche, \code{vap\_moyenne\_ouverture}, est le coût d'une rente tardive
+(section~\ref{sec:engagement-cout-rentes})\fsp; toute autre
 méthode est une erreur interne. Aucune famille n'en appelle une autre~:
 ce que la composante doit au triangle lui est passé par l'orchestration,
 en données (ADR~0013, point~24, et son annotation du 1er~décembre~2026,
@@ -8093,8 +8095,11 @@ le lendemain, et elle donne la valeur d'une rente en service de même
 \code{age\_limite} (décision M1143, option~(a)). Une naissance
 substituée fait le cas \textbf{S4}~: l'unité est \code{jugement\_expert},
 sans code dans \code{hypotheses\_defaut} (la situation \code{a\_naitre}
-n'est pas un défaut de données) et sans effet sur le montant~; une
-naissance constatée n'entre pas dans S4. Ces choix sont des jugements
+n'est pas un défaut de données\fsp; traçage proposé par l'issue~336) et
+sans effet sur le montant~; une
+naissance constatée n'entre pas dans S4. La même règle vaut pour une
+naissance transposée postérieure à l'arrêté dans le coût d'une rente
+tardive (section~\ref{sec:engagement-cout-rentes}). Ces choix sont des jugements
 d'expert, avec leurs alternatives écartées~: une naissance tenue à la
 survenance plus neuf mois, ou à la date enregistrée future (moins prudente
 quand le taux technique dépasse la revalorisation)\fsp; un montant d'effet
@@ -8290,6 +8295,229 @@ aucun indicateur.
   naissance reste celle du sinistre du dossier de l'unité (spécification,
   §~5 et §~8, erratum~1.0.8)\fsp; un sinistre d'un autre assuré est refusé
   par le bilan (\code{hors\_domaine}).
+\end{itemize}
+
+
+% =============================================================================
+\section{Rentes~: coût d'une rente tardive (composante cout\_moyen)}
+\label{sec:engagement-cout-rentes}
+% =============================================================================
+
+Le poste \code{tardifs} d'une garantie de rente (\code{rente\_conjoint},
+\code{rente\_education}) est un poste combiné de règle \code{produit},
+comme celui du capital décès (section~\ref{sec:poste-combine})~: son
+nombre est un nombre de rentes tardives (méthode
+\code{deces\_tardifs\_taux\_ouverture},
+section~\ref{sec:triangle-composante}), et sa composante
+\code{cout\_moyen}, méthode \code{vap\_moyenne\_ouverture}, rend le
+\textbf{coût d'une rente tardive}. La section suit la spécification de la
+branche B4c (§~4, version~1.0.0, et ses errata\fsp; décisions QB4c-3~(a)
+et QB4c-4~(a), M1161 et M1162\fsp; issue~327). Le recensement des
+méthodes définit ce coût comme la valeur actuelle probable moyenne à
+l'ouverture des dossiers récents, recalculée avec le plan courant, ramenée
+à l'arrêté, arrérages courus depuis le décès compris.
+
+\textbf{Point d'appel et services communs.} \code{composante\_engagement()}
+appelle \code{.cout\_moyen\_rentes()} pour la méthode
+\code{vap\_moyenne\_ouverture}, avec les entrées que l'orchestration
+passe à toute composante \code{cout\_moyen}~: les unités de la maille,
+avec leurs bornes et le drapeau \code{a\_valoriser}, et la population du
+nombre, c'est-à-dire les dossiers \code{deces} du triangle restreint
+(section~\ref{sec:engagement-cout-moyen}, «~Point d'appel~»). Les
+préconditions sur ces entrées, la fenêtre, la sélection des unités à
+valoriser, la date de décès conventionnelle et la forme des lignes
+\code{dossier\_fenetre\_exclu} sont des services communs aux deux
+implémentations de la composante, écrits une fois. La composante n'écrit
+aucun nom de garantie.
+
+\textbf{Paramètres} (spécification, §~4.5). Ils sont déclarés sous
+\code{postes\$<garantie>\$\allowbreak tardifs\$\allowbreak cout\_moyen},
+sans valeur par défaut. Ce sont
+\code{survenances\_cout} ($K$, entier $\ge 1$), \code{date\_deces}
+(\code{milieu\_periode}), \code{taux\_\allowbreak evolution\_\allowbreak rentes} ($e$, réel fini
+$> -1$, 0 admis), \code{origine\_survie} (\code{arrete}) et
+\code{debut\_service} (\code{mois\_\allowbreak suivant\_\allowbreak survenance})\fsp; et, comme
+au champ \code{famille\_connue} des rentes à constituer,
+\code{poursuite\_etudes}, \code{ecart\_age\_conjoint} et
+\code{loi\_age\_enfant} (section~\ref{sec:plan-schema}). La composante
+lit aussi le taux technique et les frais du poste en comptes sociaux
+(\code{taux\_\allowbreak chargement\_\allowbreak gestion} des termes futurs,
+\code{taux\_\allowbreak chargement\_\allowbreak psap} des termes échus), la revalorisation des
+rentes de la garantie, les conventions et les tables des lois de sortie,
+partagées avec les rentes en service.
+
+\textbf{Fenêtre et rentes de la fenêtre} (spécification, §~4.2, et ses
+errata). La fenêtre d'un segment est celle du capital décès~: ses $K$
+unités de plus grand début de période, sans troncature
+(\code{fenetre\_cout\_incomplete} s'il en a moins). Les sinistres de la
+fenêtre sont ceux des dossiers \code{deces} de la population dont la
+période est dans la fenêtre. Les rentes de la fenêtre sont les rentes
+retenues dans la vue (\code{rentes\_a\_date()}, toutes classes~:
+service, suspension, extinction, non ouverte) des dossiers retenus de la
+garantie, ou d'un code de garantie refusé (lecture de Kleene), de ces
+sinistres. La moyenne porte sur des \textbf{rentes}, une par bénéficiaire,
+non sur des dossiers~: le nombre du poste est un nombre de rentes. Un
+dossier exclu pour la famille «~engagement~», ou de garantie souscrite à
+couverture exclue, et une rente exclue sortent de la moyenne~; ils sont
+décomptés par segment (\code{exclus\_engagement\_fenetre}) et restitués
+par une ligne d'indicateur \code{dossier\_fenetre\_exclu}, de détail
+\code{id\_dossier=}<dossier>\code{;segment=}<segment> pour un dossier et
+\code{id\_dossier=}<dossier>\code{;id\_rente=}<rente>\code{;segment=}<segment>
+pour une rente, triées par segment, dossier et rente. Deux diagnostics
+par segment décomptent ce qui sort de la moyenne sans exclusion~: les
+dossiers non exclus sans rente retenue (\code{dossiers\_\allowbreak sans\_\allowbreak rente\_\allowbreak fenetre},
+situation S2a des rentes à constituer) et les sinistres de la fenêtre
+sans dossier retenu de la garantie (\code{sinistres\_\allowbreak sans\_\allowbreak dossier\_\allowbreak fenetre},
+dont ceux de la situation S3), un dossier exclu comptant parmi les
+exclusions.
+
+\textbf{Transposition} (spécification, §~4.1, et ses errata). Pour une
+unité $u$ de date de décès conventionnelle $t_u$ (règle
+\code{milieu\_periode} du capital décès), chaque rente $r$ de la fenêtre,
+de sinistre survenu le $s_r$, est valorisée comme si le décès était
+survenu le $t_u$~: même bénéficiaire, même sexe, même lien et même
+situation, à âge au décès constant. La naissance du bénéficiaire,
+enregistrée ou imputée sous D03a, est décalée de $t_u - s_r$ jours, les
+contrôles de la naissance portant sur la naissance non décalée~; une
+naissance déjà substituée d'un enfant posthume (cas S4,
+section~\ref{sec:engagement-constituer}) n'est pas décalée, et une
+naissance décalée postérieure à l'arrêté est tenue au lendemain de
+l'arrêté et substituée, sous la même règle et le même statut. Le service
+commence le premier jour du mois qui suit $t_u$, et au plus tôt à la
+naissance retenue. Le montant est reconstitué par la règle des rentes à
+constituer, \code{taux\_rente} multiplié par le salaire de référence de
+l'affiliation qui couvre $s_r$ (au palier d'âge pour la rente
+d'éducation), puis par $(1 + e)^{\delta(s_r,\, t_u)}$, $\delta$ étant la
+durée en années de \code{duree\_annees()}. Aucun événement de la rente ni
+aucun décès connu du bénéficiaire n'est lu~; l'origine de survie est
+l'arrêté, et l'ancre de la revalorisation le plus tard de l'arrêté et du
+début transposé. La rente transposée est valorisée par le chemin du champ
+\code{famille\_connue} des rentes à constituer, puis par le noyau
+\code{vap\_rente()}, inchangé (ADR~0014, point~31, ligne B4c)~: sa valeur
+$X_{r,u}$ est la somme commune de la valeur actuelle probable des termes
+futurs, frais de gestion compris, et des arrérages courus de début de
+service à l'arrêté, échus avec probabilité~1, frais
+\code{taux\_\allowbreak chargement\_\allowbreak psap} compris, exactement comme une unité du champ
+\code{famille\_connue}. Une rente de la fenêtre dont $s_r = t_u$ a la
+valeur d'une rente à constituer de même bénéficiaire et de même montant
+(égalité de contrôle testée au bit près). Motifs~:
+c'est la lecture littérale du recensement, et le seul chemin qui ne
+demande aucune seconde implémentation du montant, du début, des termes
+échus, des frais ni de la revalorisation. Alternatives écartées~: le
+montant observé à l'ouverture de la rente (il porte les revalorisations
+passées, et une rente non ouverte n'en a pas, d'où deux règles de montant
+dans la fenêtre)\fsp; la valeur actuelle probable à l'ouverture,
+capitalisée au taux technique jusqu'à l'arrêté (elle ignore la survie
+entre l'ouverture et l'arrêté et les termes échus).
+
+\textbf{Coût et parts de variance} (spécification, §~4.1 et §~4.3). Avec
+$n_u$ le nombre de rentes de la fenêtre du segment de l'unité,
+\[
+v_u = \frac{1}{n_u} \sum_{r} X_{r,u},\qquad
+s^2_u = \frac{1}{n_u - 1} \sum_{r} \bigl(X_{r,u} - v_u\bigr)^2
+\quad (n_u \ge 2),
+\]
+la somme de $v_u$ étant la somme commune des montants
+(\code{somme\_montants()}) et celle de $s^2_u$ portant sur les termes
+triés. Les moyennes des termes futurs et des termes échus sont rendues
+(\code{valeur\_futurs}, \code{valeur\_echus})~; $v_u$ est égal à leur
+somme à une unité du dernier chiffre près en double précision, non au bit
+près, chaque moyenne étant arrondie séparément (écart d'une unité du
+dernier chiffre constaté sur un couple de référence). La part de
+processus est $s^2_u$, variance du coût d'une rente tardive tirée dans la
+population de la fenêtre (hétérogénéité des bénéficiaires et des
+montants)~; la part d'estimation est $s^2_u / n_u$, variance de la
+moyenne, sous l'hypothèse de rentes de la fenêtre indépendantes et de
+même loi. Les frais sont compris dans $X_{r,u}$~: aucun facteur de frais
+séparé. Pour $n_u < 2$, les deux parts valent \code{NA}, sous le motif
+\code{variance\_rentes\_non\_definie} (le motif
+\code{variance\_capitaux\_non\_definie} du capital décès désigne des
+capitaux), sans arrêt du poste (M905)~; pour $n_u \ge 2$, une part non
+finie pose les deux à \code{NA}, sous le motif \code{montant\_non\_fini},
+sans arrêt. Le coefficient de variation \code{cv\_\allowbreak valeurs\_\allowbreak fenetre} vaut
+$\sqrt{s^2_u}/v_u$, \code{NA} pour $n_u < 2$, $v_u = 0$ ou une valeur non
+finie. Le statut des parts est celui d'une approximation numérique. La
+part de processus ne comprend pas l'aléa viager de chaque rente,
+variance de sa valeur actualisée autour de son espérance à
+caractéristiques données, que le noyau ne rend pas~: elle est
+sous-estimée (limite, ci-dessous).
+
+\textbf{Statut} (spécification, §~4.4). Le coût est
+\code{jugement\_expert} si une rente de la fenêtre est valorisée sous une
+hypothèse par défaut ou de la vue (codes réunis dans
+\code{hypotheses\_defaut}, dont D03c de l'assiette), lit un point hors
+des axes d'une table, porte une naissance substituée (S4), ou si
+$e \ne 0$~; il est \code{approximation\_numerique} sinon~: la moyenne de
+la fenêtre tient lieu d'espérance du coût d'une rente tardive, la date de
+décès est conventionnelle et la transposition se fait à âge au décès
+constant. Il n'est jamais \code{exact}.
+
+\textbf{Arrêts}, dans cet ordre (spécification, §~4.5, et ses errata\fsp;
+aucun motif nouveau)~; le plus petit dossier s'entend en tri radix.
+\begin{enumerate}[itemsep=2pt]
+\item \code{fenetre\_cout\_incomplete}, puis \code{cout\_moyen\_non\_determine}
+  pour un segment sans rente retenue non exclue, identifiant le segment.
+  Le seul remède est un plan à $K$ plus grand.
+\item Garantie invisible d'un dossier retenu d'un sinistre de la
+  fenêtre, quelle que soit sa garantie, puisque son code est masqué
+  (\code{dossiers\_garantie\_\allowbreak invisible()})~: \code{parametre\_non\_\allowbreak determine},
+  plus petit dossier.
+\item Ligne refusée de portée ligne lue pour un dossier dont une rente
+  entre dans la moyenne (lignes de \code{lectures.csv} de la composante,
+  seconde dérivation)~: motif du refus.
+\item Rente de classe non déterminée, survenance ou version de la
+  garantie inconnue~: \code{parametre\_non\_\allowbreak determine}, plus petit dossier.
+\item Assiette de l'affiliation qui couvre la survenance~: le motif est
+  pris dans l'ordre \code{affiliation\_non\_\allowbreak determinee}, puis
+  \code{assiette\_non\_\allowbreak determinee}, et l'identifiant est le plus petit
+  dossier en cause sous ce motif, tous segments confondus.
+\item Arrêts du calcul par rente, ceux des rentes à constituer, dans
+  l'ordre des unités à valoriser.
+\item Refus de lecture différés~: tous les R2 (D03c, puis ceux du calcul
+  par rente) avant tout R1.
+\item En dernier, \code{montant\_non\_fini}, sans identifiant, si le coût,
+  l'une de ses deux moyennes ou la plus grande valeur de la fenêtre n'est
+  pas finie~: la valeur non finie arrête la composante, elle n'est jamais
+  rendue.
+\end{enumerate}
+
+\textbf{Sortie.} Une ligne par unité à valoriser, dans cet ordre~:
+\code{segment}, \code{survenance}, \code{valeur} ($v_u$),
+\code{valeur\_futurs}, \code{valeur\_echus},
+\code{date\_\allowbreak deces\_\allowbreak conventionnelle} ($t_u$), \code{dossiers\_fenetre}
+(dossiers dont une rente entre dans la moyenne), \code{rentes\_fenetre}
+($n_u$), \code{variance\_processus}, \code{variance\_\allowbreak estimation},
+\code{motif\_variance}, \code{statut\_resultat},
+\code{hypotheses\_defaut}, puis les diagnostics
+\code{cv\_\allowbreak valeurs\_\allowbreak fenetre}, \code{valeur\_\allowbreak max\_\allowbreak fenetre} (plus grande
+valeur $X_{r,u}$ de la fenêtre),
+\code{exclus\_\allowbreak engagement\_\allowbreak fenetre},
+\code{dossiers\_\allowbreak sans\_\allowbreak rente\_\allowbreak fenetre} et
+\code{sinistres\_\allowbreak sans\_\allowbreak dossier\_\allowbreak fenetre}. Aucun échéancier n'est rendu
+(unité \code{survenances}, ADR~0013, point~9). Les colonnes communes avec
+la composante du capital décès gardent leur sens et leur nom dans le champ
+\code{survenances}, les autres y sont ajoutées
+(section~\ref{sec:poste-combine}).
+
+\textbf{Limites déclarées} (spécification, §~4.7 et §~8).
+\begin{itemize}[itemsep=2pt]
+\item L'aléa viager des rentes n'est pas compris dans la part de
+  processus, qui est donc sous-estimée~: il demanderait un second moment
+  au noyau (issue~332).
+\item Les revalorisations entre $t_u$ et l'arrêté ne sont pas
+  reconstituées (règle des rentes à constituer)~: biais faible, non
+  prudent.
+\item La situation de l'enfant transposé est celle de l'enfant de la
+  fenêtre à la dernière information, sans reconstitution de sa scolarité
+  à un autre âge.
+\item Les dossiers sans rente et les sinistres sans dossier de la
+  garantie sortent de la moyenne~; ils sont décomptés, non valorisés.
+\item Une rente de la fenêtre est rattachée au segment de la population
+  du nombre par son sinistre, non par son dossier décès de même (contrat,
+  collège)~: le rattachement par le dossier décès est proposé par
+  l'issue~335.
+\item La naissance substituée (S4) abaisse le statut sans code dans
+  \code{hypotheses\_defaut} (issue~336).
 \end{itemize}
 
 
