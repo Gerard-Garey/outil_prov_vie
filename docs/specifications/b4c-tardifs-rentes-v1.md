@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 8 décembre 2026 (consultation 0b de la branche `claude/tardifs-rentes`, PR #324 ; périmètre M1151 et Q-199 (a) : #276, #266, T-q #326, T-r #327, T-s #328 ; Q-200 (a), Q-201 (a), Q-202 (a)). Mesures sur `04f31c9`, R 4.3.3, `provie` installé par `git archive HEAD` puis `R CMD INSTALL --no-test-load` dans une bibliothèque hors dépôt (§ 11).*
 >
-> *Statut : **version `1.0.0`, visée par le mainteneur le 08/12/2026** (visa 0d, en session : option recommandée aux questions QB4c-1 à QB4c-7, tableau prévisionnel du § 5.7 validé comme annonce et valeurs des plans du § 5.2 acceptées (QB4c-8), issue I-1 créée : #332). Versé par la session au rang 0 ; décisions consignées par `architect` à partir de M1159 (`docs/feuille-de-route.md`, § 4.10). Valeurs exactes du rang 5 soumises au visa du mainteneur.*
+> *Statut : **version `1.0.1`** (erratum de fin de branche : rangs 3 à 5, #326, #327, #328, et revue finale ; aucune provision ni aucun verdict changé par l'erratum). **Version `1.0.0` visée par le mainteneur le 08/12/2026** (visa 0d, en session : option recommandée aux questions QB4c-1 à QB4c-7, tableau prévisionnel du § 5.7 validé comme annonce et valeurs des plans du § 5.2 acceptées (QB4c-8), issue I-1 créée : #332). Versé par la session au rang 0 ; décisions consignées par `architect` à partir de M1159 (`docs/feuille-de-route.md`, § 4.10). Valeurs exactes du rang 5 visées par le mainteneur le 09/12/2026 (§ 5.7, erratum 1.0.1).*
 >
 > *Renvois : feuille de route, § 1.31 et son plan 0a ; recensement, § 3.4, § 3.4 bis, § 3.6, § 3.7, § 8.5, § 8.6 ; spécification de B3b (`b3b-tardifs-capital-deces-v1.md`, parties C et D, modèle du premier poste combiné) ; spécification de B4b (`b4b-rentes-a-constituer-v1.md`, § 4 et § 10 : taux d'ouverture, adaptateur `vap_rente_reconstituee`) ; ADR 0013 (points 2 à 9, 15, 17, 18, 24, 25, 27), ADR 0014 (points 4 et 31, ligne B4c), ADR 0010 (point 6). Ce document ne réécrit rien des spécifications de B3b ni de B4b. Un renvoi s'écrit « spécification de B4c, § n ».*
 
@@ -76,6 +76,16 @@ Le « nombre » du poste est donc un **nombre de rentes**, et le coût du § 4 u
 - verdict inconnu pour une unité possible : la maille est arrêtée, motif existant `garantie_non_determinee`, table `garanties_souscrites`, identifiants des dossiers `deces` en cause ;
 - refus de portée table ou colonne sur une colonne lue par la restriction (`garanties_souscrites.date_effet`, `date_fin`, `college`, `code_garantie`, `id_contrat`) : étape 1 de la reconstitution (toute la maille) ;
 - refus de portée ligne sur une version de la garantie de rente appariée à une unité possible : toute la maille, motif du refus (règle des clés de maille, § A.7 de la spécification de B3) ; ces lignes entrent dans l'exposition de la composante (`.exposition_triangle()`, même population restreinte).
+- *Erratum 1.0.1 (#326, rang 3, `beae02d` ; étape 3 bis complétée par `68319a7`) :* deux causes de plus arrêtent toute la maille, à l'étape 3 bis de la reconstitution, après le verdict inconnu, sous le motif du refus :
+  - **clé du verdict refusée** : `college` ou `id_contrat` de la garantie souscrite du dossier `deces` d'une unité possible, refusé en portée ligne sous tout motif (`.refus_cle_triangle()`). Le verdict n'est pas lisible : l'unité n'est pas retirée, elle arrête la maille ;
+  - **version de code refusé** : un refus de portée ligne de `code_garantie` sur une version du contrat d'une unité possible. Un code refusé ne dit pas si la version est celle de la rente : toute version refusée du contrat est tenue pour appariée (`.refus_restriction_triangle()`). Pour les refus de portée ligne des versions de la rente, l'appariement se fait par `id_contrat` seul, plus large que celui du verdict : la valeur refusée (collège, dates) n'est pas lue pour le restreindre.
+  - Une même ligne de `refus_tables` relevée par les deux lectures (collège refusé sur une garantie souscrite qui est à la fois celle d'une unité et une version de la rente) ne donne qu'une ligne de motif. Cette ligne est à sa première place et porte sur la réunion des unités touchées (`68319a7`, constat mineur de l'audit du rang 3).
+- *Erratum 1.0.1 (revue finale, `e9c5a87`, `92d5c13`) :* **D02a sous `H`.**
+  - Une version retenue de la garantie de rente dont `date_effet` ou `date_fin` est tenue pour inconnue dans la vue ne rend jamais le verdict vrai.
+  - Si ses dates connues ne l'excluent pas, elle « satisfait peut-être » : le verdict est inconnu (lecture de Kleene) et la maille est arrêtée par `garantie_non_determinee` (`garantie_en_vigueur_dossiers()`).
+  - `.gev_brut()` est inchangée.
+  - Une version de visibilité non déterminée est hors de la population de D02a (P2, M222) : elle n'est jamais masquée, ses dates sont lues brutes, et elle rend le verdict inconnu comme ci-dessus.
+  - Aucun couple de référence n'emprunte ces chemins ; tests unitaires de `92d5c13` (masques D02a partiels ou mêlés).
 
 **Lecture B (alternative, écartée) : triangle entier × part couverte.** N_deces_u(entier) × (part des décès déclarés de la survenance couverts par la rente). Elle garde le volume du triangle entier, mais suppose une même cadence de déclaration pour les deux sous-populations, hypothèse non vérifiable ici. Mesure (M2, arithmétique de la consultation sur les sorties du package) :
 
@@ -95,6 +105,12 @@ Les deux garanties de rente sont souscrites sur les mêmes contrats dans `-08` :
 - **Zéro exact** : N_deces_u = 0 ⇒ `valeur` = 0 (τ fini), unité non demandée au coût (ADR 0013, point 6).
 - **Statut** : N̂ = 0 : `exact`. Sinon **`jugement_expert`** : τ est une hypothèse déclarée sans diagnostic (spécification de B4b, § 8, « Taux d'ouverture déclaré seul ») ; le recensement écrit « comme P4 ; produit en approximation » (§ 3.7), ce qui vaut pour N̂ ; le facteur déclaré abaisse le statut, comme le facteur d'issue τ > 0 abaisse celui du coût de P4 (spécification de B3b, § C.10).
 - **Arrêts** : ceux de P4 (§ D.7 (ii) de la spécification de B3b), plus ceux du § 3.2.
+- *Erratum 1.0.1 (#326, #328 ; revue finale `e9c5a87`, `92d5c13`) :* **τ = 0.**
+  - `valeur` = N̂ × 0 = 0 sur chaque unité.
+  - Le statut ne dépend pas de τ : `exact` si N̂ = 0, `jugement_expert` si N̂ ≠ 0. Le zéro vient alors d'un taux déclaré, non d'un fait : ADR 0013, point 6, amendement M947, même règle que le coût nul tiré de `taux_sans_suite = 1`. L'unité nulle n'est pas demandée au coût, et son montant prend ce statut (§ 5.3, erratum 1.0.1).
+  - **Parts de variance** : 0, exactes, motif `NA`, partout où N̂ est connu, dans les deux branches du § 3.5 (un ou plusieurs bénéficiaires), même si les parts de Mack de N̂ sont `NA`. Motif : B ≥ 0 et E[B] = τ = 0, donc R = 0 presque sûrement et Var(R) = 0 (résultat exact).
+  - Là où N̂ est `NA` (cas défensif) : parts `NA`, motif de Mack conservé.
+  - Aucun couple de référence n'a τ = 0 (τ = 0,6 et 1,2) ; tests unitaires de `e9c5a87` et `92d5c13`.
 
 ### 3.4 Taux d'ouverture : une lecture (Q-201 (a), décidée)
 
@@ -112,6 +128,14 @@ Modèle : nombre de rentes R = Σ_{j ≤ N} B_j, où N est le nombre de décès 
   - `rente_education` : Var(B) **non définie** (seule l'espérance est déclarée ; spécification de B4b, § 4.9) : les deux parts sont `NA`, avec un motif nouveau de la liste du § D.6.3 de la spécification de B3b (`variance_ouverture_non_definie`, nom fixé par `coder`) ; l'écart-type de l'unité est non déterminé, le poste n'est **pas** arrêté (M905).
 - Statut : approximation (code `approximation_numerique`) une fois N̂, P et E substitués, comme en P4. La formule du produit (§ D.6 de la spécification de B3b) s'applique sans changement, N̂ y étant lu comme le nombre de rentes.
 - Ce qu'elle ne mesure pas : l'incertitude de τ, déclaré ; l'erreur de modèle de la restriction.
+- *Erratum 1.0.1 (#326, rang 3, `beae02d` ; précise la lettre de QB4c-4 (a)) :*
+  - **Branches.** La branche « éducation » est celle d'une garantie à plusieurs bénéficiaires (`garantie_plusieurs_beneficiaires()`, sans nom de garantie) ; la branche de Bernoulli est celle d'un seul bénéficiaire.
+  - **Plusieurs bénéficiaires.** Var(B) n'intervient qu'à N̂ ≠ 0 : les parts `NA` et le motif `variance_ouverture_non_definie` ne sont posés que là. À N̂ = 0, Var(R) = τ²·Var(N) : parts τ²P et τ²E, sans motif propre (`NA` avec le motif de Mack si P ou E l'est).
+  - **Mesure sur les références régénérées** (`8572f3a`, `rente_education`) :
+    - R3 : écart-type 0 sur les dix survenances, au lieu de « non déterminé » sous la lettre initiale du § 3.5 ;
+    - R4 et R5 : 0 de 2016 à 2024 ; `NA` en 2025, avec le motif de Mack `variance_non_definie`, comme pour `rente_conjoint` ;
+    - R1 et R2 : `NA`, motif `variance_ouverture_non_definie`, sur la seule survenance où N̂ ≠ 0 (2025 et 2024).
+  - τ = 0 : § 3.3, erratum 1.0.1.
 
 ### 3.6 Critères (T-q)
 
@@ -135,6 +159,13 @@ où X_{r,u} est la valeur, à l'arrêté A et sous le **plan courant**, de la re
 - **transposition** : naissance du bénéficiaire décalée de (t_u − s_r) jours ; début de service le premier jour du mois qui suit t_u (`debut_service = "mois_suivant_survenance"`) ; ancre de revalorisation max(A, début) ; origine de survie `arrete` (spécification de B4b, § 4.3 et § 4.4) ;
 - **montant** : reconstitué par la règle de P6, `taux_rente` × `salaire_reference` de l'affiliation qui couvre s_r (palier d'âge pour l'éducation, `parametres.csv`), × (1 + e)^durée(s_r → t_u), e = `taux_evolution_rentes` déclaré (0 admis ; jugement d'expert s'il est non nul ; même forme que `taux_evolution_capitaux` de P4, spécification de B3b, § C.5) ;
 - **date de décès conventionnelle** t_u : la fonction de P4, seule implémentation (`date_deces = "milieu_periode"`, spécification de B3b, § C.6).
+- *Erratum 1.0.1 (#327, rang 4, `e359dfb` et sa reprise) :* précisions de la transposition.
+  - **Faits postérieurs à s_r** : aucun événement de la rente r ni aucun décès connu du bénéficiaire n'est lu (situation de l'enfant : § 4.7).
+  - **Naissance décalée** : la naissance enregistrée, ou imputée sous D03a, est décalée de t_u − s_r jours. Une loi par génération est lue à la génération de la naissance décalée.
+  - **Naissance décalée postérieure à A** (enfant né peu avant le décès ou posthume, t_u > s_r) : elle est tenue au lendemain de A et substituée. C'est la règle de #299 (spécification de B4b, § 5 ; S4 du § 4.4), étendue à ce cas : une hypothèse par défaut existante, dans un champ nouveau, au statut `jugement_expert`, sans code dans `hypotheses_defaut` (#336). La reprise du rang 4 a corrigé l'erreur interne de `vap_rente()` que ce cas provoquait.
+  - **Mesure** (`coder`, rang 5 ; confirmée en partie seulement par `actuary`) : 0 cas sur R1 à R5 ; témoin positif sur `construite-rentes-04`.
+  - **Naissance déjà substituée** (enfant à naître de P6, #299) : elle n'est pas décalée.
+  - **Mois dus et revalorisation** : les mois sont dus au plus tôt à partir de la naissance (règle de l'enfant posthume) ; l'ancre de revalorisation est max(A, début transposé).
 
 Motifs : c'est la lecture littérale de la ligne du recensement (« valeur actuelle probable moyenne à l'ouverture des dossiers récents, recalculée avec le plan courant, ramenée à l'arrêté, arrérages courus depuis le décès compris », § 3.7), et le seul chemin qui ne demande aucune seconde implémentation (montant, début, termes échus, frais, revalorisation : ceux de P6).
 
@@ -152,6 +183,16 @@ Motifs : c'est la lecture littérale de la ligne du recensement (« valeur actue
 - **Rentes de classe non déterminée** dans la fenêtre : arrêt `parametre_non_determine` (règle de P5 et P6).
 
 Mesure (M3) : R1 (A = 2025-12-31, K = 3) : 5 dossiers et 5 rentes de `rente_conjoint`, 4 dossiers et 7 rentes de `rente_education` ; R2 (A = 2024-12-31) : 3 et 3, 3 et 4 (dont RR0016 à RR0018, `non_ouvert`).
+
+*Erratum 1.0.1 (#327, rang 4, `e359dfb`) :*
+- **Sinistres sans dossier** : un sinistre de la population du nombre, dans la fenêtre, sans dossier retenu de la garantie g, est hors de la moyenne. Il est décompté par un diagnostic nouveau, `sinistres_sans_dossier_fenetre`. Un dossier exclu compte parmi les exclusions, non ici.
+- **Exclusions** : `exclus_engagement_fenetre` compte les dossiers exclus et les rentes exclues d'un dossier retenu. La ligne `dossier_fenetre_exclu` porte `id_dossier`, `id_rente` pour une rente exclue, et `segment` (tri radix par segment, dossier, rente).
+- **Dossier de code de garantie refusé** : il entre dans la fenêtre (lecture de Kleene, comme P6) et arrête le poste par sa ligne refusée.
+- **Mesure** (références régénérées, `8572f3a`) :
+  - fenêtre de R1 : 5 dossiers et 5 rentes (`rente_conjoint`), 4 dossiers et 7 rentes (`rente_education`), conformes à M3 ;
+  - `sinistres_sans_dossier_fenetre` : 6 et 7 sur R1, 7 et 7 sur R2 ;
+  - `dossiers_sans_rente_fenetre` et `exclus_engagement_fenetre` sur R1 : 0.
+  - Le ratio des rentes aux sinistres de la fenêtre est un taux d'ouverture observé : § 8, #333.
 
 ### 4.3 Parts de variance du coût (révision 6 : « à définir en B4 ») (QB4c-4)
 
@@ -181,6 +222,16 @@ variance_estimation_u = s2_u / n_u
 
 **Sortie** : `list(unites, arret, refus_ligne, indicateurs)` (ADR 0013, point 3) ; par unité : `valeur` (v_u), `valeur_futurs` et `valeur_echus` (moyennes des deux parts, `valeur` est `identical()` à leur somme `somme_montants()` dans cet ordre, à défaut au plus 1 ulp : point de mesure de `coder`), `date_deces_conventionnelle`, `dossiers_fenetre`, `rentes_fenetre` (n_u), `variance_processus`, `variance_estimation`, `motif_variance`, `statut_resultat`, `hypotheses_defaut` ; diagnostics par segment : `cv_valeurs_fenetre`, `valeur_max_fenetre`, `exclus_engagement_fenetre`, `dossiers_sans_rente_fenetre`. Aucun échéancier (unité `survenances`, ADR 0013, point 9).
 
+*Erratum 1.0.1 (#327 ; rang 4 `e359dfb`, revue finale `e9c5a87`) :*
+- **Sortie** : un diagnostic de plus, `sinistres_sans_dossier_fenetre` (§ 4.2, erratum 1.0.1).
+- **Arrêt de l'assiette** : le motif est pris d'abord dans l'ordre de la liste (`affiliation_non_determinee`, puis `assiette_non_determinee`). L'identifiant est ensuite le plus petit dossier en cause pour ce motif, tous segments confondus.
+- **Valeur non finie** : une valeur, une part ou un maximum non fini donne l'arrêt `montant_non_fini`, sans identifiant et sans erreur R (test : valeur NaN sur deux rentes). Une part de variance non finie d'une unité de valeur finie donne des parts `NA`, motif `montant_non_fini`, sans arrêt.
+- **Identité `valeur` = `valeur_futurs` + `valeur_echus`.**
+  - `valeur` est la moyenne des sommes par rente ; les deux parts sont les moyennes de chaque part. L'identité n'est donc pas exacte en général.
+  - Écart mesuré (§ 11) : 0 sur R1 `rente_conjoint` et sur les deux garanties de R2 ; 1 ulp (7,28 × 10⁻¹²) sur R1 `rente_education`.
+  - L'identité est `identical()` sur les unités de `construite-rentes-04` (test).
+  - « Au plus 1 ulp » est un constat sur ces unités. Aucune borne générale n'est démontrée.
+
 ### 4.6 Critères (T-r)
 
 1. Une branche de `composante_engagement()` ; corps de `vap_rente()` inchangé (`git diff` de la fonction vide) ; aucune seconde implémentation de la valeur actuelle probable d'une rente, du montant reconstitué, de la date conventionnelle ni de la fenêtre (recherches citées).
@@ -208,6 +259,12 @@ rente_education,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engag
 - `lectures.csv` (colonne `composante`) : `nombre` = `LECTURES_TRIANGLE` (14 lignes) + colonnes de la restriction (`garanties_souscrites` : `date_effet`, `date_fin`, `college` ; les autres y sont déjà) ; `cout_moyen` = lectures de `rentes_a_constituer` de la même garantie, champ `famille_connue` (spécification de B4b, § 4.1), plus `rentes` et `evenements` de P5 pour les classes. Tests d'égalité ensembliste contre `LECTURES_TRIANGLE` (∪ restriction) et contre les lectures de P6, comme en B3b (§ D.2, point 3).
 - `.USAGES_POSTES` : tables de P5 pour la composante `cout_moyen`.
 - #276 et la règle d'unicité du § 2 sont satisfaites (une ligne combinée par garantie).
+- *Erratum 1.0.1 (#328, rang 5, `68319a7`) :*
+  - **Lectures** (`lectures.csv` livré, décompte au § 11) :
+    - `nombre` : 17 lignes par garantie, les 14 de `LECTURES_TRIANGLE` et les trois colonnes de la restriction (`garanties_souscrites` : `date_effet`, `date_fin`, `college`) ;
+    - `cout_moyen` : 86 lignes par garantie, les 89 de `rentes_a_constituer` moins les trois colonnes d'`assures` du champ `famille_inconnue` (`situation_familiale`, `date_situation_familiale`, `nombre_enfants_charge`) ;
+    - la réduction aux colonnes réellement lues relève de #334.
+  - **Usages** : la composante `cout_moyen` n'a pas de ligne dans `.USAGES_POSTES`. Ses usages sont les lois de sortie de la garantie, sans la série TME, comme le champ `famille_connue` de P6 (`.METHODES_TARDIFS_RENTE_CP`) : aucun indicateur A132_1 ni R132_3_1, la PSAP vie n'ayant pas de règle de taux.
 
 ### 5.2 Plan
 
@@ -224,11 +281,23 @@ rente_education,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engag
 - `.v_postes_combines()` (`R/plan.R:595`) lit aujourd'hui les chemins du décès en dur : à étendre aux postes de rente (égalité de `ecart_age_conjoint` et `loi_age_enfant`, QB4b-5).
 - `solvabilite_2` refusé (G3), comme P5 et P6.
 - **Valeurs des plans de référence** (QB4c-8) : `an`, `ensemble`, queue (1, 0, 0), `retirer`, K = 3, e = 0, `taux_tarif`, frais égaux à ceux de `rentes_a_constituer` (0,03 et 0,01, `tests/b4_bases.R:255-257`) ; τ inchangés (0,6 et 1,2, M1140).
+- *Erratum 1.0.1 (#328, rang 5, `68319a7` ; revue finale `e9c5a87`) :*
+  - **Exigences sous D03a** (`.v_rentes_hypotheses()`, `.v_loi_age_enfant_postes()`) : la composante `cout_moyen` a les exigences du champ `famille_connue` de P6.
+    - `ecart_age_conjoint` est exigé, pour chacune des deux garanties, sous une hypothèse D03a `regle` de comptes sociaux déclarée pour `tardifs` ou `tous`. Son effet sur `rente_education` n'est pas vérifié ; la question vaut déjà pour P5 et P6.
+    - `poursuite_etudes` est exigé si le flux de la garantie lit la poursuite d'études (`rente_education`).
+    - `loi_age_enfant` est exigé sous la même hypothèse pour une garantie à plusieurs bénéficiaires.
+    - `loi_age_enfant` et `ecart_age_conjoint` sont égaux aux autres nœuds du plan (QB4b-5).
+  - **Taux et frais du poste** : exigés avec ceux du poste `vap_rente`.
+  - **Hypothèse rattachée par le nom du poste** : une hypothèse se rattache à un poste par son seul nom. Une hypothèse déclarée pour `tardifs` vaut à la fois pour le poste du décès et pour ceux des deux rentes, et D03d est admise pour `tardifs`. Limite (§ 8).
+  - **D05** : la forme `H` `decompte=non_compte`, déclarée pour un poste d'unité `survenances` ou pour `tous`, est refusée `plan_invalide` (`.v_decompte_tardifs()`, M884). Ce refus vaut aussi pour `tous` sur un périmètre de rentes seules : c'est voulu et testé (`e9c5a87`). Les postes du message sont dédoublonnés.
 
 ### 5.3 Orchestration
 
 - Séquence et combinaison de B3b (§ D.5) inchangées : `composante_triangle()` lit la garantie liée et la restriction par la méthode ; l'unité `survenances`, le zéro exact, le statut d'une unité (plancher `approximation_numerique`), l'écart-type par unité (§ D.6), l'agrégation non restituée (Q14), `nombre_dossiers` = 0 (Q16).
 - Frontière avec P6 (spécification de B4b, § 4.2) : un décès visible à A relève de P6 (S1 à S3) ; P7 ne compte que les décès non visibles. Recouvrement résiduel : un sinistre visible à A dont le dossier `deces` s'ouvre après A est compté par P6 (S3) et, par la cadence, par le Chain Ladder de P7 (axe `max3`, la date d'ouverture du dossier entre dans le développement) : double compte prudent, limite déclarée (§ 8). Mesure : S3 vaut 0 dans R1 et R2 (spécification de B4b, § 1.3) ; aucun effet sur les références.
+- *Erratum 1.0.1 (#328, rang 5, `68319a7`) :*
+  - **Statut d'une unité nulle** : c'est celui du nombre (τ = 0 : § 3.3, erratum 1.0.1).
+  - **Refus du bilan** : le poste est arrêté par les refus du bilan sur ses lectures (§ 5.1), même à N̂ = 0. C'est un changement de comportement du rang 5 (test M1077 mis à jour). Les postes de R1 à R5 sont calculés, sans arrêt, ce qui vérifie l'*hypothèse* du § 5.7.
 
 ### 5.4 Contrats sans garantie décès (QB4c-2)
 
@@ -238,12 +307,24 @@ rente_education,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engag
 **(b)** arrêt du poste dès que l'indicateur est non nul : honnête, mais il arrête la provision totale des deux garanties de R3 (perte de deux références visées) pour une condition que l'actuaire peut lire.
 **(c)** population étendue aux sinistres sans dossier `deces` : seconde population du triangle, contraire à « une méthode, une implémentation » ; c'est le témoin `chain_ladder_dossiers_rentes` du recensement, hors périmètre.
 
+*Erratum 1.0.1 (#326, #328 ; revue finale `e9c5a87`) :*
+- **Population** : c'est celle de `.population_triangle()`, des deux côtés. Un dossier exclu pour la famille `triangle`, ou de garantie souscrite à couverture exclue pour elle, n'est ni un dossier de rente compté ni un dossier `deces` qui retire le sinistre du décompte.
+- **Minorant** : un dossier de rente dont la survenance est inconnue ou refusée, ou dont le code de garantie est refusé ou hors de la vue, n'est pas compté.
+- **Émission** : une ligne par garantie et par poste calculé, émise même à 0 (`valeur_retenue` 0, `depassement` faux, `detail` « id_dossier= »). `detail` cite au plus les dix premiers dossiers.
+- **Mesure** (références régénérées, `8572f3a`) :
+  - R3 : 6 (`rente_conjoint`) et 2 (`rente_education`), `depassement` vrai. Ce 0 non prudent est pris acte par le mainteneur le 09/12/2026 (QB4c-2 (a), M1160) ;
+  - R1, R2, R4 et R5 : 0 et 0.
+
 ### 5.5 Champ `survenances` (QB4c-5)
 
 **Constat mesuré.** Le champ `survenances` a des colonnes fixes (`COLONNES_SURVENANCES`, `R/calculer_provisions.R:76-86`), et sa représentation écrit chaque colonne, même à zéro ligne : 41 lignes `survenances/…` dans le `resultat.txt` de V1 et dans celui de R3 (*vérifié*, `grep -c`). Toute colonne nouvelle change donc la représentation **des quinze couples**, dont les dix du décès, sans changer aucune provision. Le plan 0a (P1, rang 5 : « dix couples du décès `identical()` ») ne l'a pas vu.
 
 **Recommandé (a)** : sept colonnes nouvelles, `NA` pour le poste du décès : `nombre_deces`, `nombre_taux_ouverture`, `cout_moyen_valeur_futurs`, `cout_moyen_valeur_echus`, `cout_moyen_rentes_fenetre`, `cout_moyen_cv_valeurs_fenetre`, `cout_moyen_valeur_max_fenetre` (et `cout_moyen_dossiers_sans_rente_fenetre`, huitième, si QB4c-2 (a) le garde au niveau de l'unité) ; colonnes réemployées à sens égal : `cout_moyen_valeur`, `_date_deces_conventionnelle`, `_dossiers_fenetre`, `_variance_processus`, `_variance_estimation`, `_motif_variance`, `_statut_resultat`, `_hypotheses_defaut`, `_exclus_engagement_fenetre`. Effet : régénération **de structure** des dix couples du décès au rang 5 (même régénération sur la CI que R1 à R5), provisions, dossiers et fiches identiques hors représentation de `survenances` : visa d'`actuary` (aucune provision ni verdict). Facteurs restitués, identités testables (ADR 0013, points 4 et 15).
 **(b)** aucune colonne nouvelle : `nombre_valeur` = N̂τ sans N̂ ni τ séparés (τ = `nombre_valeur` / (`nombre_ultime` − `nombre_diagonale`), à recalculer par le lecteur), valeurs futures et échues confondues, n_u dans `dossiers_fenetre` (sens changé) : dix couples `identical()`, mais facteurs non restitués et sens de colonne détourné.
+
+*Erratum 1.0.1 (#327, #328 ; `68319a7`) :*
+- **Neuf colonnes nouvelles**, non sept ou huit : les sept du (a), puis `cout_moyen_dossiers_sans_rente_fenetre` et `cout_moyen_sinistres_sans_dossier_fenetre` (§ 4.2, erratum 1.0.1). Elles sont placées dans cet ordre après les colonnes existantes de `COLONNES_SURVENANCES` (41 → 50 lignes `survenances/…` par résultat, § 11), `NA` pour le poste du décès.
+- La régénération de structure des dix couples du décès a été visée par `actuary` le 09/12/2026 (`8572f3a`).
 
 ### 5.6 Restitution des triangles
 
@@ -269,6 +350,23 @@ Clé du § 2. Dans les plans de référence : *recommandé*, `restitution$triang
 - *Hypothèse* : aucun arrêt par le bilan. Aucun refus de portée table ou colonne dans la vue de R1 ni de R2 (M3, 0 ligne) ; R3 à R5 non mesurés sur les lectures du coût (non lues : N̂ = 0), triangle reconstitué sans motif (M2).
 - Écart-type : pour `rente_education`, non déterminé (§ 3.5) ; pour `rente_conjoint`, déterminé si P et E de la survenance le sont.
 
+*Erratum 1.0.1 (#328, rang 5, `68319a7`, références `8572f3a`) : valeurs exactes.*
+
+Comptes sociaux. Totaux visés par le mainteneur le 09/12/2026 ; leur statut (`jugement_expert`) est inchangé.
+
+| Couple | Garantie | Total avant | Total après | Écart | N̂ restreint | τ | Coût d'une rente tardive | Coût / prévisionnel | Variation relative |
+|---|---|---|---|---|---|---|---|---|---|
+| R1 | `rente_conjoint` | 9 944 659,6607980859 | 10 031 051,575505385 | +86 391,914707299 | 0,380952380952 | 0,6 | 377 964,62684443162 (`approximation_numerique`) | +0,63 % | +0,87 % |
+| R1 | `rente_education` | 618 324,22325331729 | 648 022,30931523826 | +29 698,086061921 | 0,380952380952 | 1,2 | 64 964,563260451971 (`jugement_expert`, D03a) | −6,39 % | +4,80 % |
+| R2 | `rente_conjoint` | 9 119 317,3828626201 | 9 231 900,3391043395 | +112 582,95624172 | 0,625 | 0,6 | 300 221,21664458263 (`approximation_numerique`) | +0,34 % | +1,23 % |
+| R2 | `rente_education` | 491 503,5120922986 | 556 337,13790066261 | +64 833,625808364 | 0,625 | 1,2 | 86 444,8344111521 (`approximation_numerique`) | +0,52 % | +13,19 % |
+| R3 à R5 | les deux | inchangés | inchangés | 0 | 0 | — | non demandé | — | 0 (poste 0, `exact`) |
+
+- **Poste et statut de l'unité.** Le montant de l'unité vaut N̂ × τ × coût (vérifié au bit, § 11). Le statut de l'unité est `jugement_expert`.
+- **Statut du coût.** Le coût de `rente_education` de R1 est `jugement_expert` (hypothèse D03a de la fenêtre), comme l'annonçait le § 4.4 ; les trois autres coûts sont `approximation_numerique`.
+- **Écart-type de l'unité.** R1 `rente_conjoint` : 211 836,49374214938 ; R2 `rente_conjoint` : 207 938,51283434621. `rente_education` : `NA`, motif `variance_ouverture_non_definie`.
+- **Écart au prévisionnel du coût.** Tous les écarts restent dans les ≈ 10 % annoncés. Celui du coût de `rente_education` de R1 (−6,4 %) est observé, non expliqué au détail : limite (§ 8).
+
 ### 5.8 Critères (T-s)
 
 1. Deux lignes de catalogue au format courant ; lectures par composante ; `.v_postes_combines()` étendue.
@@ -276,6 +374,7 @@ Clé du § 2. Dans les plans de référence : *recommandé*, `restitution$triang
 3. Couverture (ADR 0011, point 15) : `nombre:deces_tardifs_taux_ouverture` et `cout_moyen:vap_moyenne_ouverture` portés par R1 et R2 (montant non nul attendu) ; aucun couple nouveau requis.
 4. Tableau avant / après de chaque provision totale modifiée de R1 à R5, une ligne par grandeur, chacune expliquée ; visa du mainteneur ; sous QB4c-5 (a), tableau de structure des dix couples (visa d'`actuary`).
 5. Références régénérées par la CI (enfant direct), plateforme au message.
+6. *Erratum 1.0.1 (#328, rang 5) :* la couverture de `tests/test_reproductibilite.R` passe de 18 à 22 jetons : `nombre:deces_tardifs_taux_ouverture` et `cout_moyen:vap_moyenne_ouverture`, pour chacune des deux garanties, portés par R1 et R2. C'est une sortie du couloir listé, mécanique, justifiée par l'audit. Références régénérées par la CI : run 48240438196, `8572f3a`.
 
 ## 6. Données (Q-202 (a) ; QB4c-7)
 
@@ -301,6 +400,16 @@ Aucune lecture amont de `regulatory` n'est requise (Q-202 (a) confirmée). Ratta
 - Revalorisations entre t_u et A non reconstituées ; situation de l'enfant transposé prise telle quelle (§ 4.7).
 - Survenances antérieures à la fenêtre du triangle : aucun tardif (limite de P4, recensement § 3.4 bis (vi)).
 - Écart-type agrégé du poste non restitué (Q14 de B3b) ; covariance entre `rente_conjoint` et `rente_education` (même N̂) non restituée.
+- Granularité du plan : une hypothèse se rattache à un poste par son seul nom. Une hypothèse déclarée pour `tardifs` vaut pour le poste du décès et pour ceux des deux rentes, et D03d est admise pour `tardifs` (§ 5.2) *(erratum 1.0.1)*.
+- Aléa viager des rentes non restitué (§ 4.3) : #332 *(erratum 1.0.1)*.
+- Taux d'ouverture observé de la fenêtre non restitué face au τ déclaré : #333 *(erratum 1.0.1)*.
+- Lectures de la composante `cout_moyen` plus larges que les colonnes lues. Un refus ou une hypothèse sur une colonne non lue peut arrêter le poste ou abaisser son statut sans effet sur la valeur (§ 5.1) : #334 *(erratum 1.0.1)*.
+- Rente de la fenêtre non rattachée au segment de son dossier décès de même (contrat, collège) : #335 *(erratum 1.0.1)*.
+- Naissance substituée (règle de #299, étendue aux naissances transposées postérieures à A, § 4.1) : statut `jugement_expert`, sans code dans `hypotheses_defaut` : #336 *(erratum 1.0.1)*.
+- 0 non prudent de R3 : indicateur `rentes_sans_garantie_deces` 6 et 2, pris acte par le mainteneur (M1160, § 5.4) *(erratum 1.0.1)*.
+- Coût de `rente_education` de R1 inférieur de 6,4 % au prévisionnel du § 5.7 (termes futurs −5,4 %) : constat, non expliqué au détail *(erratum 1.0.1)*.
+  - *Hypothèse non vérifiée* : paliers de taux par âge de la transposition, et montant reconstitué face au montant servi revalorisé.
+  - Le prévisionnel est lui-même un ordre de grandeur (§ 5.7).
 
 ## 9. Écarts à annoter (par `architect`, rang 0 et fin de branche)
 
@@ -343,6 +452,24 @@ Environnement : `git archive HEAD | tar -x -C <src>` à `04f31c9`, `R CMD INSTAL
 - **M4** (`m4_collision.R`) : deux éléments `lus` (triangle entier de R1, triangle privé de trois unités), même clé : `.triangles_restitues(lus, "postes")` → « erreur interne de provie : restitution des triangles : deces/ensemble/ensemble/nombres lu deux fois (postes ou référentiels) avec des objets différents » ; clé du second renommée `rente_conjoint/…` : deux triangles restitués, sans erreur.
 - **Comptage de la représentation** : `grep -c "survenances" tests/reference/construite-rentes-01/recommandees/2025-12-31/resultat.txt` → 41 ; `grep -c "survenances/" tests/reference/v1-modeste-06/recommandees/2025-12-31/resultat.txt` → 41.
 - **Non mesuré** : valeur exacte du coût sous la transposition (§ 5.7, ordre de grandeur) ; arrêt par le bilan sur les lectures du coût pour R3 à R5 ; indicateur exact du § 5.4 sur R3 ; temps de calcul.
+- **Erratum 1.0.1 (fin de branche)** : mesures de l'agent actuary (IA) à `92d5c13`.
+  - **Références** : lecture des `resultat.txt` de `tests/reference/` (régénérés par la CI, `8572f3a` ; R1 et R2 `v1-modeste-08/recommandees/2025-12-31` et `/2024-12-31` ; R3 à R5 `construite-rentes-01` à `-03`).
+    - Colonnes `survenances/montant`, `nombre_deces`, `nombre_taux_ouverture`, `cout_moyen_valeur`, `_valeur_futurs`, `_valeur_echus`, `_statut_resultat`, `_hypotheses_defaut`, `_dossiers_fenetre`, `_rentes_fenetre`, `_sinistres_sans_dossier_fenetre`, `ecart_type`, `motif_ecart_type`.
+    - Lignes `indicateurs/` de règle `rentes_sans_garantie_deces`.
+    - Valeurs aux § 3.5, § 4.2, § 5.4 et § 5.7.
+  - **Arithmétique**, en R de base, sur ces valeurs (`Rscript -e`, `options(digits = 17)`) :
+    - N̂ × τ × coût est égal au montant de chaque unité, écart 0 ;
+    - futurs + échus − valeur : 0, 7,2759576141834259e-12 (1 ulp), 0, 0 ;
+    - après − avant : +86 391,914707299322, +29 698,086061920971, +112 582,956241719425, +64 833,625808364013, égaux à 1e-9 près aux écarts visés ;
+    - coût / prévisionnel − 1 : +0,630 %, −6,391 %, +0,341 %, +0,517 %.
+  - **Totaux avant / après** : message de `8572f3a` et visa du mainteneur (PR #324, commentaire 7543793969), recoupés.
+  - **Lectures** : décompte par `awk` de `inst/extdata/garanties/lectures.csv` par garantie, poste et composante : `tardifs` `nombre` 17 et `cout_moyen` 86 par garantie de rente ; `rentes_a_constituer` 89. `comm -3` des colonnes de `cout_moyen` et de `rentes_a_constituer` : les trois colonnes d'`assures` seules.
+  - **Représentation** : `grep -c "^survenances/"` sur les `resultat.txt` de `construite-rentes-01` et `v1-modeste-06` : 50 (41 à `04f31c9`).
+  - **Comportement du code** : lu à `92d5c13`, sans exécution par actuary : `.unites_ouverture()`, `.rentes_sans_deces_triangle()`, `.population_triangle()`, `.refus_cle_triangle()`, `.refus_restriction_triangle()` (`R/triangle.R`) ; `garantie_en_vigueur_dossiers()` (`R/donnees.R`) ; `.cout_moyen_rentes()` (`R/engagement.R`) ; `.v_decompte_tardifs()` et les exigences de `vap_moyenne_ouverture` (`R/plan.R`) ; `.USAGES_POSTES` et `.METHODES_TARDIFS_RENTE_CP` (`R/calculer_provisions.R`).
+  - **Batteries rapportées par les commits** (non remesurées ici) :
+    - `e9c5a87` : unitaires 4447 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 188 OK, 1 ATTENDU (#262) ; concordance `--strict` 45 OK ;
+    - `92d5c13` : `triangle.R` et `calculer_provisions.R` 579 OK, 1 ATTENDU ; reproductibilité 188 OK, 1 ATTENDU ; concordance 45 OK.
+  - **Non mesuré par actuary** : tests unitaires de la revue finale (τ = 0, D02a, `montant_non_fini`, D05) ; 0 cas de la règle #299 étendue sur R1 à R5 (mesure de `coder`) ; effet d'`ecart_age_conjoint` sur `rente_education` ; explication de l'écart de −6,4 %.
 
 ## Historique
 
@@ -350,3 +477,4 @@ Environnement : `git archive HEAD | tar -x -C <src>` à `04f31c9`, `R CMD INSTAL
 |---|---|---|
 | `0.1.0` | 08/12/2026 | Projet de la consultation 0b (`actuary-approfondi`), non visé. |
 | `1.0.0` | 08/12/2026 | Visa 0d du mainteneur (option recommandée à QB4c-1 à QB4c-8) ; I-1 créée (#332) ; versée au rang 0 par la session. |
+| `1.0.1` | 09/12/2026 | Erratum de fin de branche, d'après l'avis de l'agent actuary (IA), sur les rangs 3 à 5 (`beae02d`, `e359dfb`, `68319a7`) et la revue finale (`e9c5a87`, `92d5c13`). Restriction : clé du verdict, code refusé et D02a sous `H` (§ 3.2). τ = 0 (§ 3.3, § 5.3). Parts du nombre sous plusieurs bénéficiaires (§ 3.5). Transposition et règle de #299 étendue (§ 4.1). Sinistres sans dossier et exclusions (§ 4.2). Arrêts, `montant_non_fini` et identité à 1 ulp (§ 4.5). Lectures 17 et 86, usages (§ 5.1). Exigences sous D03a, hypothèse par nom de poste, D05 (§ 5.2). Indicateur (§ 5.4). Neuf colonnes (§ 5.5). Valeurs exactes visées (§ 5.7). Couverture 22 (§ 5.8). Limites, dont #333 à #336 (§ 8). Mesures (§ 11). Aucune provision ni aucun verdict changé par l'erratum. |
