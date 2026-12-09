@@ -1008,7 +1008,7 @@ documentera avec eux.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Levé, dans l'état du code, par}} \\
 \endhead
-\code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}, pour le calcul par rente des rentes en service, des rentes à constituer et des tardifs des rentes, après tous les arrêts du poste et après ses refus \code{declaration\_manquante}~: clé du membre absente de la valeur de l'hypothèse D03b lue pour un sexe manquant, le plus petit membre en cause étant nommé (table \code{famille}, colonne \code{sexe}\fsp; section~\ref{sec:engagement-rentes})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
+\code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()} pour le calcul par rente des rentes en service et des rentes à constituer, et \code{composante\_engagement()} pour celui du coût d'une rente tardive, après tous les arrêts du poste ou de la composante et après leurs refus \code{declaration\_manquante}~: clé du membre absente de la valeur de l'hypothèse D03b lue pour un sexe manquant, le plus petit membre en cause étant nommé (table \code{famille}, colonne \code{sexe}\fsp; section~\ref{sec:engagement-rentes})\fsp; \code{composante\_engagement()}, pour le coût d'un tardif du capital décès et le coût d'une rente tardive, après tous les arrêts de la composante et après ses refus \code{declaration\_manquante}~: collège de l'affiliation absent de la valeur de l'hypothèse D03c lue (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; sections~\ref{sec:engagement-cout-moyen} et~\ref{sec:engagement-cout-rentes})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
 \code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée, argument \code{lecteurs\_famille} mal formé (issue~116)\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage (section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
 \code{liste\_invalide} & \code{ecrire\_valeurs()}, \code{ecrire\_liste()} et \code{lire\_liste()}~: valeur, liste ou texte que l'écriture canonique ou le format de liste n'admet pas (sections~\ref{sec:ecriture} et~\ref{sec:format-liste})\fsp; \code{controler\_types()}, \code{constater\_forme()} et \code{controler\_base()}~: base qui n'est pas une liste nommée de \code{data.frame} aux tables connues\fsp; \code{ecrire\_base()}~: valeur que le CSV ne relirait pas à l'identique\fsp; \code{construire\_fiche()}, \code{ecrire\_fiche()}, \code{lire\_fiche()} et les contrôles du rejeu~: objet ou liste qui n'a pas la forme d'une fiche de calcul. \\
 \code{fichier\_invalide} & \code{lire\_base()}, \code{ecrire\_base()}, \code{ecrire\_jeu()} et \code{lire\_jeu()}~: chemin qui n'est pas une chaîne unique, dossier introuvable, non vide ou impossible à créer, fichier inconnu du dictionnaire, fichier dont la lecture ne rendrait pas le texte exact (section~\ref{sec:lecture-base})\fsp; pour \code{lire\_jeu()}, disposition d'un jeu, liste d'empreintes, volumétrie ou tables de vérité non conformes (section~\ref{sec:lecture-jeu}). \\
@@ -1018,7 +1018,7 @@ documentera avec eux.
 \code{type\_incompatible} & Mêmes fonctions que \code{colonne\_absente}~: colonne d'un autre type que son type déclaré\fsp; \code{construire\_table()} et \code{lire\_table()}~: colonne d'une table d'un autre type que celui de son format. \\
 \code{extraction\_invalide} & \code{controler\_version\_extraction()}, et par elle \code{controler\_types()}, \code{ecrire\_base()}, \code{lire\_base()} et \code{controler\_base()}~: version du dictionnaire autre que \code{VERSION\_DICTIONNAIRE\_ATTENDUE}\fsp; \code{controler\_types()} et \code{controler\_base()}~: table \code{extraction} qui n'a pas exactement une ligne, et, pour \code{controler\_base()} seule, valeur manquante ou hors domaine, date antérieure au 1er~janvier~1901 ou début d'historique qui ne précède pas la date d'extraction. \\
 \code{arrete\_posterieur\_extraction} & \code{controler\_base()}~: date d'arrêté postérieure à la date d'extraction. \\
-\code{declaration\_manquante} & \code{calculer\_provisions()}~: déclaration requise par le bilan et absente du plan (section~\ref{sec:etapes})\fsp; \code{calculer\_risque\_en\_cours()}, après tous les arrêts du poste, les deux champs compris, le champ individuel avant le champ collectif~: taux du tarif manquant sans hypothèse D03h du poste ou de tous les postes appliquée à la garantie souscrite, la plus petite garantie souscrite en cause étant nommée (colonne \code{taux\_technique\_tarif}), puis période couverte manquante d'une cotisation sans hypothèse D03f du poste ou de tous les postes, mais avec une hypothèse D03f déclarée pour un autre poste, la plus petite cotisation en cause étant nommée avec la colonne de sa borne manquante, \code{fin\_periode} si les deux manquent (section~\ref{sec:risque-en-cours-p3})\fsp; \code{calculer\_engagement()}, après tous les arrêts du poste et avant le refus \code{plan\_incomplet}~: salaire de référence manquant de l'affiliation qui porte l'assiette, sans hypothèse D03c du poste ou de tous les postes, mais avec une hypothèse D03c déclarée pour un autre poste, la plus petite affiliation en cause étant nommée (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; pour les rentes à constituer, de plus, situation familiale absente ou périmée de l'assuré (D03d, le plus petit assuré en cause étant nommé, table \code{assures}, colonne \code{situation\_familiale}) et instruction absente du sinistre (D13, le plus petit sinistre en cause, table \code{sinistres}, colonne \code{date\_instruction}), sans hypothèse du poste ou de tous les postes, mais avec une hypothèse de comptes sociaux déclarée pour un autre poste, tous les refus \code{declaration\_manquante} du poste précédant tout refus \code{plan\_incomplet} (issue~316, section~\ref{sec:engagement-constituer})\fsp; pour le calcul par rente des rentes en service, des rentes à constituer et des tardifs des rentes, après tous les arrêts du poste, sans hypothèse du motif de comptes sociaux appliquée pour le poste (\code{rentes\_en\_service} pour les deux postes des rentes en service) ou pour tous les postes~: sexe manquant d'un membre de la famille quand une loi d'un état payeur de la rente est déclarée par sexe (D03b, le plus petit membre en cause, table \code{famille}, colonne \code{sexe}), puis taux du tarif manquant de la garantie souscrite de la rente (D03h, la plus petite garantie souscrite en cause, table \code{garanties\_souscrites}, colonne \code{taux\_technique\_tarif}\fsp; section~\ref{sec:engagement-rentes}). \\
+\code{declaration\_manquante} & \code{calculer\_provisions()}~: déclaration requise par le bilan et absente du plan (section~\ref{sec:etapes})\fsp; \code{calculer\_risque\_en\_cours()}, après tous les arrêts du poste, les deux champs compris, le champ individuel avant le champ collectif~: taux du tarif manquant sans hypothèse D03h du poste ou de tous les postes appliquée à la garantie souscrite, la plus petite garantie souscrite en cause étant nommée (colonne \code{taux\_technique\_tarif}), puis période couverte manquante d'une cotisation sans hypothèse D03f du poste ou de tous les postes, mais avec une hypothèse D03f déclarée pour un autre poste, la plus petite cotisation en cause étant nommée avec la colonne de sa borne manquante, \code{fin\_periode} si les deux manquent (section~\ref{sec:risque-en-cours-p3})\fsp; \code{calculer\_engagement()}, après tous les arrêts du poste et avant le refus \code{plan\_incomplet}~: salaire de référence manquant de l'affiliation qui porte l'assiette, sans hypothèse D03c du poste ou de tous les postes, mais avec une hypothèse D03c déclarée pour un autre poste, la plus petite affiliation en cause étant nommée (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; pour les rentes à constituer, de plus, situation familiale absente ou périmée de l'assuré (D03d, le plus petit assuré en cause étant nommé, table \code{assures}, colonne \code{situation\_familiale}) et instruction absente du sinistre (D13, le plus petit sinistre en cause, table \code{sinistres}, colonne \code{date\_instruction}), sans hypothèse du poste ou de tous les postes, mais avec une hypothèse de comptes sociaux déclarée pour un autre poste, tous les refus \code{declaration\_manquante} du poste précédant tout refus \code{plan\_incomplet} (issue~316, section~\ref{sec:engagement-constituer})\fsp; \code{composante\_engagement()}, pour le coût d'un tardif du capital décès et le coût d'une rente tardive, après tous les arrêts de la composante~: salaire de référence manquant de l'affiliation qui porte l'assiette, sans hypothèse D03c du poste ou de tous les postes, mais avec une hypothèse D03c déclarée pour un autre poste (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; sections~\ref{sec:engagement-cout-moyen} et~\ref{sec:engagement-cout-rentes}), avant tout refus \code{plan\_incomplet}\fsp; pour le calcul par rente des rentes en service et des rentes à constituer (\code{calculer\_engagement()}) et du coût d'une rente tardive (\code{composante\_engagement()}), après tous les arrêts du poste ou de la composante, sans hypothèse du motif de comptes sociaux appliquée pour le poste (\code{rentes\_en\_service} pour les deux postes des rentes en service) ou pour tous les postes~: sexe manquant d'un membre de la famille quand une loi d'un état payeur de la rente est déclarée par sexe (D03b, le plus petit membre en cause, table \code{famille}, colonne \code{sexe}), puis taux du tarif manquant de la garantie souscrite de la rente (D03h, la plus petite garantie souscrite en cause, table \code{garanties\_souscrites}, colonne \code{taux\_technique\_tarif}\fsp; section~\ref{sec:engagement-rentes}). \\
 \code{table\_absente} & \code{resoudre\_tables()}~: usage exigé sans entrée dans le plan, ou sans table reçue sous l'identifiant déclaré (section~\ref{sec:tables-indicateurs})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table importée de la fiche non reçue (section~\ref{sec:plan-fiche}). \\
 \code{empreinte\_discordante} & \code{lire\_jeu()}~: fichier d'un jeu dont le MD5 diffère de celui de \code{empreintes.md5}, avec l'empreinte attendue et l'empreinte reçue\fsp; \code{resoudre\_tables()}~: table reçue dont l'empreinte diffère de celle du plan\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table de la base ou table importée dont l'empreinte diffère de celle de la fiche (section~\ref{sec:plan-fiche}). \\
 \code{version\_discordante} & \code{lire\_liste()}, et par elle \code{lire\_plan()} et \code{lire\_fiche()}~: en-tête d'une autre version du format de liste, avec la version attendue (\code{attendu}) et la version reçue (\code{recu})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu (module \code{plan})~: fiche d'une autre version que \code{VERSION\_FICHE} (section~\ref{sec:plan-fiche}). \\
@@ -5501,8 +5501,9 @@ ordre, parce que l'orchestration lit le nombre en première position et le
 coût en seconde. Une autre forme est refusée (\code{catalogue\_invalide},
 colonne \code{composantes}, attendu \code{triangle;engagement}, reçu les
 familles lues), le message nommant le poste, sa garantie et la forme
-attendue, \code{<nom>:triangle;<nom>:engagement}~; les noms des
-composantes restent libres. L'orchestration garde sa propre garde sur
+attendue, \code{<nom>:triangle;<nom>:engagement}~; les noms ne sont
+pas contrôlés par cette règle (le champ \code{survenances} suppose
+\code{nombre} et \code{cout\_moyen}). L'orchestration garde sa propre garde sur
 l'ordre des composantes, erreur interne inatteignable sur un catalogue lu
 par \code{catalogue\_garanties()}.
 
@@ -8432,15 +8433,23 @@ s^2_u = \frac{1}{n_u - 1} \sum_{r} \bigl(X_{r,u} - v_u\bigr)^2
 la somme de $v_u$ étant la somme commune des montants
 (\code{somme\_montants()}) et celle de $s^2_u$ portant sur les termes
 triés. Les moyennes des termes futurs et des termes échus sont rendues
-(\code{valeur\_futurs}, \code{valeur\_echus})~; $v_u$ est égal à leur
-somme à une unité du dernier chiffre près en double précision, non au bit
-près, chaque moyenne étant arrondie séparément (écart d'une unité du
-dernier chiffre constaté sur un couple de référence). La part de
+(\code{valeur\_futurs}, \code{valeur\_echus})~; $v_u$ n'est pas en
+général identique à leur somme, chaque moyenne étant arrondie
+séparément~: l'écart est nul sur les unités de la base construite des
+tests et sur trois des quatre unités des couples de référence R1 et R2,
+et d'une unité du dernier chiffre en double précision sur la quatrième
+(constat, sans borne générale démontrée). La part de
 processus est $s^2_u$, variance du coût d'une rente tardive tirée dans la
 population de la fenêtre (hétérogénéité des bénéficiaires et des
 montants)~; la part d'estimation est $s^2_u / n_u$, variance de la
 moyenne, sous l'hypothèse de rentes de la fenêtre indépendantes et de
-même loi. Les frais sont compris dans $X_{r,u}$~: aucun facteur de frais
+même loi. Pour une garantie à plusieurs bénéficiaires, les rentes d'un
+même dossier (même décès, même salaire de référence, même survenance) ne
+sont pas indépendantes~: l'unité d'échantillonnage est alors le dossier,
+et $s^2_u/n_u$ sous-estime probablement la variance de la moyenne
+(jugement non mesuré)~; cette part n'entre dans aucun écart-type
+restitué, celui de l'unité étant non déterminé dès que le nombre n'est
+pas nul (section~\ref{sec:triangle-composante}). Les frais sont compris dans $X_{r,u}$~: aucun facteur de frais
 séparé. Pour $n_u < 2$, les deux parts valent \code{NA}, sous le motif
 \code{variance\_rentes\_non\_definie} (le motif
 \code{variance\_capitaux\_non\_definie} du capital décès désigne des
@@ -8467,9 +8476,10 @@ constant. Il n'est jamais \code{exact}.
 \textbf{Arrêts}, dans cet ordre (spécification, §~4.5, et ses errata\fsp;
 aucun motif nouveau)~; le plus petit dossier s'entend en tri radix.
 \begin{enumerate}[itemsep=2pt]
-\item \code{fenetre\_cout\_incomplete}, puis \code{cout\_moyen\_non\_determine}
-  pour un segment sans rente retenue non exclue, identifiant le segment.
-  Le seul remède est un plan à $K$ plus grand.
+\item \code{fenetre\_cout\_incomplete} (segment de moins de $K$
+  unités), puis \code{cout\_moyen\_non\_determine} (segment sans rente
+  retenue non exclue), identifiant le segment~; à ce second arrêt, le
+  seul remède en~v1 est un plan à $K$ plus grand.
 \item Garantie invisible d'un dossier retenu d'un sinistre de la
   fenêtre, quelle que soit sa garantie, puisque son code est masqué
   (\code{dossiers\_garantie\_\allowbreak invisible()})~: \code{parametre\_non\_\allowbreak determine},
@@ -8516,9 +8526,14 @@ la composante du capital décès gardent leur sens et leur nom dans le champ
 \item L'aléa viager des rentes n'est pas compris dans la part de
   processus, qui est donc sous-estimée~: il demanderait un second moment
   au noyau (issue~332).
+\item Pour une garantie à plusieurs bénéficiaires, les rentes d'un même
+  dossier ne sont pas indépendantes, et la part d'estimation
+  $s^2_u/n_u$ sous-estime probablement la variance de la moyenne
+  (jugement non mesuré)~; elle n'entre dans aucun écart-type restitué.
 \item Les revalorisations entre $t_u$ et l'arrêté ne sont pas
-  reconstituées (règle des rentes à constituer)~: biais faible, non
-  prudent.
+  reconstituées (règle des rentes à constituer)~: biais non prudent,
+  d'ampleur non mesurée (jugement~: faible, les tardifs se concentrant
+  sur les survenances récentes).
 \item La situation de l'enfant transposé est celle de l'enfant de la
   fenêtre à la dernière information, sans reconstitution de sa scolarité
   à un autre âge.
@@ -8913,7 +8928,11 @@ section~\ref{sec:donnees}). La population reste unique~: la restriction
 est un argument de sa seule implémentation, non une seconde population.
 Elle traduit la ligne du recensement des méthodes qui restreint le
 triangle des décès «~aux contrats qui ont souscrit la rente~»~; c'est
-une convention de méthode, au statut de jugement d'expert. Alternative
+la lecture de cette ligne retenue par jugement d'expert (décision
+QB4c-1~(a), M1159), un choix de population qui n'abaisse pas le statut du
+nombre (section~\ref{sec:triangle-composante}), dont l'effet face à
+l'alternative est mesuré à la spécification de la branche B4c, §~3.2.
+Alternative
 écartée~: le triangle entier multiplié par la part des décès déclarés
 couverts par la rente, qui garde le volume du triangle entier mais
 suppose une même cadence de déclaration pour les deux sous-populations,
@@ -9487,12 +9506,14 @@ produit pour la rente d'éducation, dont le taux peut dépasser~1.
 sinon, $\tau_g$ étant une hypothèse déclarée sans diagnostic, y compris
 quand $\tau_g = 0$ rend la valeur nulle (ADR~0013, point~6\fsp; M947).
 \emph{Parts de variance}. Le nombre de rentes est modélisé par une somme
-composée $R = \sum_{j \le N} B_j$, où $N$ est le nombre de décès tardifs,
-de parts $P_i$ et $E_i$ sous le modèle de Mack, et $B_j$ le nombre de
-rentes ouvertes par le décès~$j$, indépendant de $N$, d'espérance
+composée $R = \sum_{j \le N} B_j$, où $N$ est le nombre de décès tardifs
+et $B_j$ le nombre de rentes ouvertes par le décès~$j$, les $B_j$
+indépendants entre eux, de même loi, indépendants de $N$ et d'espérance
 $\tau_g$~; sous ce modèle,
 $\mathrm{Var}(R) = \mathrm{E}[N]\,\mathrm{Var}(B) + \tau_g^2\,\mathrm{Var}(N)$
-(résultat exact). Pour une garantie à un bénéficiaire (rente de
+(résultat exact), $\mathrm{Var}(N)$ étant estimée par la part de
+processus $P_i$ de Mack, et l'erreur d'estimation de $\hat N_i$, $E_i$,
+s'ajoutant à l'erreur de prédiction de $\tau_g \hat N_i$. Pour une garantie à un bénéficiaire (rente de
 conjoint), $B$ suit une loi de Bernoulli et
 \[
 \mathrm{processus} = \tau_g^2 P_i + \hat N_i\, \tau_g (1 - \tau_g), \qquad
@@ -11487,7 +11508,13 @@ décisions M899 à M905, M945 à M949, M955 et M967 à M981\fsp; issue~259).
 errata\fsp; décisions M1159 à M1166\fsp; issue~328). Les garanties
 \code{rente\_conjoint} et \code{rente\_education} portent chacune un
 poste \code{tardifs} de même forme, rattaché lui aussi à \code{psap\_vie},
-en comptes sociaux seuls~: composante \code{nombre} de méthode
+en comptes sociaux seuls (le règlement ANC n\textsuperscript{o}~2015-11,
+art.~333-4, recueil en vigueur au 1er~janvier~2025, consolidation, porte
+les provisions pour sinistres tardifs à des sous-comptes distincts du
+compte~320 «~Provisions pour sinistre à payer Vie -- Affaires
+directes~»~; aucun texte n'en fixe le calcul, et l'alignement des bases
+sur celles des rentes à constituer est une hypothèse déclarée,
+section~\ref{sec:engagement-constituer})~: composante \code{nombre} de méthode
 \code{deces\_tardifs\_taux\_ouverture}, le nombre de rentes tardives
 (section~\ref{sec:triangle-composante}), et composante \code{cout\_moyen}
 de méthode \code{vap\_moyenne\_ouverture}, le coût d'une rente tardive
@@ -11527,14 +11554,15 @@ faire refuser l'appel. Le montant du poste est la somme commune
 \code{nombre}~: \code{exact} pour $\hat N_i = 0$, \code{jugement\_expert}
 pour un nombre de rentes nul tiré d'un taux d'ouverture nul (ADR~0013,
 point~6\fsp; M947\fsp; issue~328). Sinon, son
-statut est le plus faible de ceux du nombre (\code{exact}), du coût
+statut est le plus faible de ceux du nombre (\code{exact} pour le
+capital décès, \code{jugement\_expert} pour les tardifs d'une rente), du coût
 (section~\ref{sec:engagement-cout-moyen}) et
 d'\code{approximation\_numerique}~: ce plancher est le statut du produit, qui tient l'espérance de la charge
 des tardifs pour le produit des espérances du nombre et du coût (identité
 de Wald, exacte sous l'indépendance du capital et du délai de
 déclaration, qui est supposée~; section~\ref{sec:engagement-cout-moyen},
 «~Limites déclarées~»). Le coût n'étant jamais \code{exact}, le plancher
-est sans effet sur le statut dans l'état du code. Un coût nul tiré de $\tau = 1$ donne un montant nul au statut
+est sans effet sur le statut dans l'état du code. Un coût nul tiré de \code{taux\_sans\_suite}~$= 1$ (capital décès) donne un montant nul au statut
 \code{jugement\_expert}. La cellule \code{ensemble} porte la famille
 \code{combinaison}, le statut le plus faible de ses unités, la méthode
 «~\code{nombre:}<méthode>\code{;cout\_moyen:}<méthode>~» et le statut de
@@ -11567,7 +11595,8 @@ applicable~: motif de l'écart-type du nombre (dont
 des tardifs d'une rente à plusieurs bénéficiaires,
 section~\ref{sec:triangle-composante}), puis motif de variance du
 coût, \code{variance\_capitaux\_non\_definie} (coût sur moins de deux
-dossiers) ou \code{montant\_non\_fini} (part de variance du coût non
+dossiers), ou \code{variance\_rentes\_non\_definie} (coût d'une rente
+tardive sur moins de deux rentes), ou \code{montant\_non\_fini} (part de variance du coût non
 finie, section~\ref{sec:engagement-cout-moyen}\fsp; erratum~1.1.3,
 issue~269), puis \code{cout\_non\_demande}, enfin
 \code{montant\_non\_fini} (variance de l'unité non finie). Un écart-type non
@@ -11654,8 +11683,10 @@ identique au bit près à \code{nombre\_valeur} $\times$
 \code{cout\_moyen\_valeur} est identique au produit de ses quatre
 facteurs pour le capital décès\fsp; pour les rentes,
 \code{nombre\_valeur} est identique au produit de \code{nombre\_deces} et
-de \code{nombre\_\allowbreak taux\_\allowbreak ouverture}, et \code{cout\_moyen\_valeur} égal à
-la somme de ses deux moyennes à une unité du dernier chiffre près\fsp; la somme commune des montants d'un poste est identique à sa
+de \code{nombre\_\allowbreak taux\_\allowbreak ouverture}, et \code{cout\_moyen\_valeur}
+identique à la somme commune de ses deux moyennes sur les unités de la
+base construite des tests (en général égal à quelques unités du dernier
+chiffre près, section~\ref{sec:engagement-cout-rentes})\fsp; la somme commune des montants d'un poste est identique à sa
 cellule \code{ensemble}\fsp; aucune ligne pour un poste arrêté, aucune
 ligne de \code{dossiers} pour le poste\fsp; le résultat ne dépend pas de
 l'ordre des lignes de la base.
@@ -11690,7 +11721,8 @@ Pour une garantie de rente, la composante \code{nombre} rend la ligne
 \code{dossier\_fenetre\_exclu}~; les usages du poste sont les lois de
 sortie de la garantie, sans la série des taux, aucun indicateur
 \code{R132\_3\_1} ni \code{A132\_1} n'étant écrit pour la provision pour
-sinistres à payer vie des rentes (section~\ref{sec:engagement-constituer}).
+sinistres à payer vie des rentes, aucun texte lu ne fixant de règle de
+taux pour la PSAP vie (section~\ref{sec:engagement-constituer}).
 
 \textbf{Restitution des triangles} (spécification de la branche B3b,
 §~D.16, erratum~1.1.1\fsp; ADR~0013, points~26 à~28\fsp; décisions M942,
@@ -11797,8 +11829,9 @@ la branche B4c, §~8, et ses errata).
 \item Le taux d'ouverture est déclaré, sans diagnostic, et son
   incertitude n'est pas mesurée~: la restitution d'un taux observé sur la
   fenêtre est proposée par l'issue~333.
-\item Le nombre de rentes d'éducation n'a pas de variance définie (seule
-  l'espérance du nombre de rentes par décès est déclarée), et l'aléa
+\item La variance du nombre de rentes d'éducation n'est pas déterminée
+  là où le nombre de décès tardifs n'est pas nul (seule l'espérance du
+  nombre de rentes par décès est déclarée), et l'aléa
   viager est absent de la part de processus du coût (issue~332)~; la
   covariance entre les postes \code{tardifs} des deux rentes, qui
   partagent leur nombre de décès quand les deux garanties sont souscrites
