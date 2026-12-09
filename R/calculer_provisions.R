@@ -72,18 +72,26 @@ POSTE_TOTAL <- "total"
 # de B3b, § D.10), dans cet ordre : colonnes génériques de l'orchestration, puis colonnes de
 # chaque composante, préfixées par « <composante>_ » (Q-surv, M979) : nombre (§ D.4, point 2),
 # cout_moyen (§ C.12, 12 colonnes par unité et 6 de diagnostic). Étendue par la branche qui
-# ajoute une composante.
+# ajoute une composante. Tardifs des rentes (spécification de B4c, § 5.5 ; QB4c-5 (a), M1163 ;
+# #328) : colonnes des facteurs du nombre (deces, taux_ouverture) et du coût d'une rente tardive
+# (valeur_futurs, valeur_echus, rentes_fenetre, cv_valeurs_fenetre, valeur_max_fenetre,
+# dossiers_sans_rente_fenetre, sinistres_sans_dossier_fenetre), après celles de la composante,
+# NA pour le poste des tardifs du décès ; les autres colonnes de la composante cout_moyen des
+# rentes sont réemployées à sens égal.
 COLONNES_SURVENANCES <- c(
   "garantie", "referentiel", "poste", "segmentation", "segment", "survenance", "debut", "fin", "methode", "montant",
   "statut_resultat", "ecart_type", "ecart_type_processus", "ecart_type_estimation", "motif_ecart_type",
   "nombre_valeur", "nombre_statut_resultat", "nombre_variance_processus", "nombre_variance_estimation",
-  "nombre_motif_variance", "nombre_diagonale", "nombre_ultime", "nombre_retiree",
+  "nombre_motif_variance", "nombre_diagonale", "nombre_ultime", "nombre_retiree", "nombre_deces",
+  "nombre_taux_ouverture",
   "cout_moyen_valeur", "cout_moyen_capital_moyen", "cout_moyen_facteur_revalorisation", "cout_moyen_facteur_issue",
   "cout_moyen_facteur_frais", "cout_moyen_date_deces_conventionnelle", "cout_moyen_dossiers_fenetre",
   "cout_moyen_variance_processus", "cout_moyen_variance_estimation", "cout_moyen_motif_variance",
   "cout_moyen_statut_resultat", "cout_moyen_hypotheses_defaut", "cout_moyen_capitaux_reconstitues_fenetre",
   "cout_moyen_part_sans_suite_observee", "cout_moyen_cv_capitaux_fenetre", "cout_moyen_capital_max_fenetre",
-  "cout_moyen_exclus_engagement_fenetre", "cout_moyen_dossiers_iad_fenetre")
+  "cout_moyen_exclus_engagement_fenetre", "cout_moyen_dossiers_iad_fenetre", "cout_moyen_valeur_futurs",
+  "cout_moyen_valeur_echus", "cout_moyen_rentes_fenetre", "cout_moyen_cv_valeurs_fenetre", "cout_moyen_valeur_max_fenetre",
+  "cout_moyen_dossiers_sans_rente_fenetre", "cout_moyen_sinistres_sans_dossier_fenetre")
 # Colonnes génériques du champ `survenances` (les 15 premières de COLONNES_SURVENANCES).
 .COLONNES_SURVENANCES_GENERIQUES <- COLONNES_SURVENANCES[seq_len(15L)]
 .COLONNES_COLONNES_ECRASEES <- c("table", "colonne")
@@ -309,20 +317,29 @@ print.resultat_provie <- function(x, ...) {
 # lois de sortie de la garantie, sans la série TME (aucun indicateur A132_1 : la PSAP vie n'a pas
 # de règle de taux, D1).
 .METHODES_CONSTITUER_CP <- c("vap_rente_reconstituee", "ouverture_ponderee")
+# Méthode de la composante cout_moyen du poste des tardifs des rentes (spécification de B4c, § 5.1 ;
+# #328) : chemin du champ famille_connue des rentes à constituer, mêmes usages (lois de sortie de la
+# garantie, sans la série TME).
+.METHODES_TARDIFS_RENTE_CP <- "vap_moyenne_ouverture"
 # Absence déclarée d'une loi au plan (ADR 0014, point 14 ; M1021).
 .ABSENCE_LOI_CP <- "aucun"
 
 # Usages lus par un poste du plan (.USAGES_POSTES), identifiés par leur nom d'usage ; pour un
 # poste de rente, usages des lois de sortie déclarés par une table (une table par sexe : usages
 # « <usage>/F » et « <usage>/M » ; une absence déclarée n'est pas lue), plus serie_tme pour le
-# poste vap_rente.
+# poste vap_rente ; poste des rentes à constituer (champ famille_connue) et poste des tardifs des
+# rentes (composante cout_moyen, .METHODES_TARDIFS_RENTE_CP) : usages des lois de sortie.
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
       cp$postes[[garantie]][[poste]]$famille_connue$methode %in% .METHODES_CONSTITUER_CP) {
     m <- cp$postes[[garantie]][[poste]]$famille_connue$methode
   }
-  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP)) {
+  if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$cout_moyen$methode) &&
+      cp$postes[[garantie]][[poste]]$cout_moyen$methode %in% .METHODES_TARDIFS_RENTE_CP) {
+    m <- cp$postes[[garantie]][[poste]]$cout_moyen$methode
+  }
+  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP, .METHODES_TARDIFS_RENTE_CP)) {
     res <- character(0)
     for (us in unique(lois_garantie(catalogue, garantie)$usage)) {
       x <- cp$tables[[us]]
@@ -793,14 +810,17 @@ print.resultat_provie <- function(x, ...) {
              ecart_type_estimation = nu, motif_ecart_type = ch,
              nombre_valeur = nu, nombre_statut_resultat = ch, nombre_variance_processus = nu,
              nombre_variance_estimation = nu, nombre_motif_variance = ch, nombre_diagonale = en, nombre_ultime = nu,
-             nombre_retiree = logical(0),
+             nombre_retiree = logical(0), nombre_deces = nu, nombre_taux_ouverture = nu,
              cout_moyen_valeur = nu, cout_moyen_capital_moyen = nu, cout_moyen_facteur_revalorisation = nu,
              cout_moyen_facteur_issue = nu, cout_moyen_facteur_frais = nu, cout_moyen_date_deces_conventionnelle = da,
              cout_moyen_dossiers_fenetre = en, cout_moyen_variance_processus = nu, cout_moyen_variance_estimation = nu,
              cout_moyen_motif_variance = ch, cout_moyen_statut_resultat = ch, cout_moyen_hypotheses_defaut = ch,
              cout_moyen_capitaux_reconstitues_fenetre = en, cout_moyen_part_sans_suite_observee = nu,
              cout_moyen_cv_capitaux_fenetre = nu, cout_moyen_capital_max_fenetre = nu,
-             cout_moyen_exclus_engagement_fenetre = en, cout_moyen_dossiers_iad_fenetre = en,
+             cout_moyen_exclus_engagement_fenetre = en, cout_moyen_dossiers_iad_fenetre = en, cout_moyen_valeur_futurs = nu,
+             cout_moyen_valeur_echus = nu, cout_moyen_rentes_fenetre = en, cout_moyen_cv_valeurs_fenetre = nu,
+             cout_moyen_valeur_max_fenetre = nu, cout_moyen_dossiers_sans_rente_fenetre = en,
+             cout_moyen_sinistres_sans_dossier_fenetre = en,
              stringsAsFactors = FALSE)[COLONNES_SURVENANCES]
 }
 
@@ -843,8 +863,10 @@ print.resultat_provie <- function(x, ...) {
 # l'arrêt du bilan, Q19 : motif et identifiant rendus) ; (3) composante de coût ; (4)
 # combinaison : montant d'une unité = N̂ x coût, une multiplication, 0 exactement si N̂ = 0 (le
 # coût n'est pas lu, zéro exact, point 6) ; total = somme_montants() des unités ; en dernier,
-# montant_non_fini (produit ou somme non fini, sans identifiant). Statut d'une unité : `exact`
-# si N̂ = 0, sinon statut_le_plus_faible() de N̂, du coût et d'approximation_numerique ;
+# montant_non_fini (produit ou somme non fini, sans identifiant). Statut d'une unité de nombre
+# nul : celui de la composante nombre (`exact` si N̂ = 0 ; `jugement_expert` pour un nombre de
+# rentes nul par un taux d'ouverture nul, #328), sinon statut_le_plus_faible() de N̂, du coût et
+# d'approximation_numerique ;
 # cellule : statut le plus faible des unités, méthode « <composante>:<méthode> » joints par
 # « ; », statut de méthode `recommandee` si chaque composante l'est, `alternative` sinon,
 # nombre_dossiers 0 (Q16). Écart-type par unité (§ D.6) : N̂ != 0, ecart_type = sqrt(v² (P + E)
@@ -854,7 +876,9 @@ print.resultat_provie <- function(x, ...) {
 # variance du coût non définie, cout_non_demande, montant_non_fini ; un écart-type non déterminé
 # n'arrête jamais le poste (M905). Cellule arrêtée : forme de B2 (montant, nombre et statut NA,
 # aucune unité ni ligne de `survenances`, aucun indicateur). Attribut `refus_ligne` : réunion des
-# expositions des composantes calculées (§ D.8). Indicateurs : ceux de la composante de coût.
+# expositions des composantes calculées (§ D.8). Indicateurs : ceux de la composante nombre
+# (rentes_sans_garantie_deces des tardifs des rentes, spécification de B4c, § 5.4 ; aucun pour le
+# décès), puis ceux de la composante de coût.
 # Rend la sortie du poste, de la forme d'une sortie de famille (ADR 0013, point 9), avec les
 # éléments `survenances` (champ du § D.10) et `segments` (de `s1`, lu par .segment_unites()).
 .combiner_produit <- function(cp, catalogue, arrets, pp, comp, s1, s2) {
@@ -905,7 +929,9 @@ print.resultat_provie <- function(x, ...) {
   # (4) combinaison : montant et statut par unité
   montant <- rep(0, n)
   montant[nz] <- u1$valeur[nz] * u2$valeur[j[nz]]
-  statut <- rep("exact", n)
+  # unité à N̂ x τ nul : statut de sa valeur nulle, celui de la composante nombre (`exact` si N̂ = 0,
+  # `jugement_expert` si τ = 0 ; ADR 0013, point 6 ; M947)
+  statut <- u1$statut_resultat
   for (i in which(nz)) statut[i] <- statut_le_plus_faible(c(u1$statut_resultat[i], u2$statut_resultat[j[i]],
                                                             "approximation_numerique"))
   # écart-type par unité (§ D.6)
@@ -979,8 +1005,9 @@ print.resultat_provie <- function(x, ...) {
   sv <- remplir(sv, u1, comp$nom[1L], seq_len(n), seq_len(n))
   if (!is.null(u2)) sv <- remplir(sv, u2, comp$nom[2L], which(nz), j[nz])
   rownames(sv) <- NULL
-  sortie(somme$montant, 0L, statut_le_plus_faible(statut), NA_character_, NA_character_, expose, sv, s1$segments,
-         if (is.null(s2)) .indicateurs_vides_cp() else s2$indicateurs)
+  indicateurs <- do.call(rbind, list(.indicateurs_vides_cp(), s1$indicateurs, if (!is.null(s2)) s2$indicateurs))
+  rownames(indicateurs) <- NULL
+  sortie(somme$montant, 0L, statut_le_plus_faible(statut), NA_character_, NA_character_, expose, sv, s1$segments, indicateurs)
 }
 
 # Triangles et motifs lus par la composante `composante` (famille triangle) du poste combiné `pp`

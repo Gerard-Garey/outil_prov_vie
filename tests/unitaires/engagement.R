@@ -1875,8 +1875,8 @@ p_v1r$revalorisation$capital_deces$taux_futur <- 0.03
 r_v1r <- cm(x_v1, "2025", p_v1r)
 r_v1t <- cm(x_v1, "2025", cm_plan(x_v1$plan, taux_sans_suite = 0.2))
 
-verifier_egal("composante cout_moyen : catalogue du package, 45 lignes de lectures de la composante cout_moyen (§ C.13)",
-              sum(cat_t$lectures$poste == TARD & cat_t$lectures$composante == "cout_moyen"), 45L)
+verifier_egal("composante cout_moyen : catalogue du package, 45 lignes de lectures de la composante cout_moyen du décès (§ C.13 ; les tardifs des rentes ont les leurs, #328)",
+              sum(cat_t$lectures$code_garantie == "deces" & cat_t$lectures$poste == TARD & cat_t$lectures$composante == "cout_moyen"), 45L)
 verifier_egal("(C.15, 1) § C.14, J2 et J4 : 2024, t = 2024-07-01, n_f 1, c̄ 89 400, F 1,015, coût 91 648,41, variances NA (variance_capitaux_non_definie), approximation_numerique, sans suite 0, cv NA, max 89 400, reconstitués 0 ; sans arrêt",
               list(c14(r_j2), c14(r_j4), r_j2$arret, r_j4$arret),
               c(rep(list(list(survenance = "2024", date_deces_conventionnelle = D("2024-07-01"), dossiers_fenetre = 1L,

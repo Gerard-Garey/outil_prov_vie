@@ -98,6 +98,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .TETES_SANS_UNITE_PLAN <- c("retirer", "arreter")
 .REGLE_ANNEE_SURVENANCE <- "annee_survenance"
 .DATES_DECES_COUT_MOYEN <- "milieu_periode"
+# Méthodes de la composante nombre d'un poste des tardifs (même schéma de paramètres, spécification
+# de B3b, § D.3, et de B4c, § 3.3) et méthode de la composante cout_moyen du poste des tardifs des
+# rentes (spécification de B4c, § 4.5 et § 5.2 ; #328) : schémas tirés de la méthode, sans nom de
+# garantie (ADR 0014, point 28).
+.METHODES_NOMBRE_TARDIFS <- c("chain_ladder_nombres", "deces_tardifs_taux_ouverture")
+.METHODE_TARDIFS_RENTE <- "vap_moyenne_ouverture"
 # Paramètres de reconstitution du capital de la composante cout_moyen, égaux à ceux de P1 (§ C.2,
 # Q9 (a)).
 .PARAMETRES_RECONSTITUTION <- c("structure_familiale", "age_limite_enfant_majoration", "liens_conjoint_majoration")
@@ -474,6 +480,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     liens_conjoint_majoration = .v_ensemble(LIENS_CONJOINTS),
     loi_age_enfant = .v_loi_age_enfant())
   cle <- paste(garantie, poste, champ, sep = "/")
+  # taux d'évolution d'un montant (capitaux, § C.2 ; rentes, spécification de B4c, § 4.5) : réel
+  # (double) fini, > -1
+  evolution <- function(x, chemin) {
+    if (!(is.double(x) && .scalaire(x) && is.finite(x))) .refus_invalide(chemin, "r\u00e9el (double) unique et fini attendu")
+    if (x <= -1) .refus_invalide(chemin, "r\u00e9el hors du domaine ]-1 ; Inf[")
+    x
+  }
   # postes de rente (spécification de B4, § B.2) : schéma tiré de la méthode, sans nom de
   # garantie (ADR 0014, point 28) ; ecart_age_conjoint et loi_age_enfant admis ici, exigés par
   # .v_rentes_hypotheses() et .v_loi_age_enfant_postes() sous une hypothèse D03a `regle` ;
@@ -495,6 +508,17 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                          ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
                          loi_age_enfant = .v_loi_age_enfant()),
                     c("origine_survie", "debut_service")))
+  }
+  # composante cout_moyen du poste des tardifs des rentes (spécification de B4c, § 4.5 et § 5.2) :
+  # paramètres sans valeur par défaut ; ecart_age_conjoint, poursuite_etudes et loi_age_enfant admis
+  # ici, exigés comme au champ famille_connue des rentes à constituer (.v_rentes_hypotheses(),
+  # .v_loi_age_enfant_postes())
+  if (identical(methode, .METHODE_TARDIFS_RENTE)) {
+    return(.v_noeud(list(survenances_cout = .v_entier(1L), date_deces = .v_chaine(.DATES_DECES_COUT_MOYEN),
+                         taux_evolution_rentes = evolution, origine_survie = .v_chaine(.ORIGINES_SURVIE),
+                         debut_service = .v_chaine(.DEBUTS_SERVICE), ecart_age_conjoint = .v_entier(-30L, 30L),
+                         poursuite_etudes = .v_chaine(.POURSUITES_ETUDES), loi_age_enfant = .v_loi_age_enfant()),
+                    c("survenances_cout", "date_deces", "taux_evolution_rentes", "origine_survie", "debut_service")))
   }
   if (identical(methode, .METHODE_PONDEREE)) {
     structure <- .v_noeud(list(ecart_age_conjoint = .v_entier(-30L, 30L), sexe_conjoint = .v_chaine(.SEXES_CONJOINT_FICTIF),
@@ -525,7 +549,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   if (cle == "deces/provision_mathematique_temporaire_deces/collectif") {
     return(.v_vide("prorata_cotisation ne prend aucun param\u00e8tre"))
   }
-  if (cle == "deces/tardifs/nombre") {
+  # composante nombre d'un poste des tardifs : chain_ladder_nombres (décès) ou
+  # deces_tardifs_taux_ouverture (rentes, spécification de B4c, § 3.3 : mêmes paramètres)
+  if (methode %in% .METHODES_NOMBRE_TARDIFS) {
     maille <- function(x, chemin) {
       x <- .v_chaine()(x, chemin)
       admises <- names(segmentations)[vapply(segmentations, function(sg) !identical(sg$regle, .REGLE_ANNEE_SURVENANCE), NA)]
@@ -548,11 +574,6 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                          tete_sans_unite = .v_chaine(.TETES_SANS_UNITE_PLAN))))
   }
   if (cle == "deces/tardifs/cout_moyen") {
-    evolution <- function(x, chemin) {
-      if (!(is.double(x) && .scalaire(x) && is.finite(x))) .refus_invalide(chemin, "r\u00e9el (double) unique et fini attendu")
-      if (x <= -1) .refus_invalide(chemin, "r\u00e9el hors du domaine ]-1 ; Inf[")
-      x
-    }
     enfants <- c(familiaux[names(familiaux) != "probabilite_reconnaissance_iad"],
                  list(survenances_cout = .v_entier(1L), date_deces = .v_chaine(.DATES_DECES_COUT_MOYEN),
                       taux_evolution_capitaux = evolution, delai_reglement_jours = .v_entier(0L)))
@@ -581,8 +602,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 
 # Contrôles croisés des postes combinés et des segmentations (postes et segmentations
 # canoniques) :
-#   - paramètres de reconstitution de la composante cout_moyen égaux à ceux de P1
+#   - paramètres de reconstitution de la composante cout_moyen du décès égaux à ceux de P1
 #     (.PARAMETRES_RECONSTITUTION ; spécification de B3b, § C.2, Q9 (a)) : sinon plan_invalide ;
+#     poste des tardifs des rentes (spécification de B4c, § 5.2) : ses paramètres
+#     ecart_age_conjoint et loi_age_enfant sont égaux à ceux des autres noeuds du plan (QB4b-5),
+#     contrôle de .v_loi_age_enfant_postes(), qui parcourt les composantes des postes combinés ;
+#     aucun chemin de rente lu ici ;
 #   - libellé segment_non_determine d'une segmentation de règle sans libellé désigné (contrat,
 #     nature_contrat, ligne_activite) : exigé si et seulement si la segmentation n'est la maille
 #     d'aucun poste d'unité survenances du périmètre (M904 ; ADR 0013, point 13 ; § D.3) ; exigé et
@@ -752,9 +777,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   .v_libre(intersect(c("deces", rentes_cat), catalogue$garanties$code_garantie),
            c(if (exige) "deces", rentes), function(g) {
     if (g %in% rentes_cat) {
-      # taux du poste des rentes à constituer (spécification de B4b, § 4.3) : même forme, exigé avec
-      # celui du poste vap_rente
-      postes <- c(.postes_methode(catalogue, g, .METHODE_RENTE), .postes_methode(catalogue, g, .METHODE_RECONSTITUEE))
+      # taux du poste des rentes à constituer (spécification de B4b, § 4.3) et du poste des tardifs des
+      # rentes (spécification de B4c, § 4.5) : même forme, exigés avec celui du poste vap_rente
+      postes <- c(.postes_methode(catalogue, g, .METHODE_RENTE), .postes_methode(catalogue, g, .METHODE_RECONSTITUEE),
+                  .postes_methode(catalogue, g, .METHODE_TARDIFS_RENTE))
       return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = .v_taux_technique()))),
                                       postes), if (g %in% rentes) postes else character(0)))
     }
@@ -793,9 +819,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     if (g %in% rentes_cat) {
       p_rente <- .postes_methode(catalogue, g, .METHODE_RENTE)
       p_echus <- .postes_methode(catalogue, g, .METHODE_ECHUS)
-      # poste des rentes à constituer (spécification de B4b, § 4.3) : frais de gestion des termes
-      # futurs et chargement des termes échus, l'un et l'autre exigés
-      p_constituer <- .postes_methode(catalogue, g, .METHODE_RECONSTITUEE)
+      # poste des rentes à constituer (spécification de B4b, § 4.3) et poste des tardifs des rentes
+      # (spécification de B4c, § 4.5) : frais de gestion des termes futurs et chargement des termes
+      # échus, l'un et l'autre exigés
+      p_constituer <- c(.postes_methode(catalogue, g, .METHODE_RECONSTITUEE), .postes_methode(catalogue, g, .METHODE_TARDIFS_RENTE))
       postes <- c(p_rente, p_echus, p_constituer)
       return(.v_libre(postes, if (g %in% rentes) postes else character(0), function(poste) {
         if (poste %in% p_rente) gestion() else if (poste %in% p_constituer) gestion_psap() else psap()
@@ -893,14 +920,32 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
         }
       }
     }
+    # poste des tardifs des rentes (spécification de B4c, § 4.5) : mêmes exigences pour sa composante
+    # de coût (chemin du champ famille_connue)
+    for (p in .postes_methode(catalogue, g, .METHODE_TARDIFS_RENTE)) {
+      d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
+                           identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
+      for (k in names(res$postes[[g]][[p]])) {
+        x <- res$postes[[g]][[p]][[k]]
+        if (!identical(x$methode, .METHODE_TARDIFS_RENTE)) next
+        if (d03a && is.null(x$parametres$ecart_age_conjoint)) {
+          .refus_incomplet(paste0("postes$", g, "$", p, "$", k, "$parametres$ecart_age_conjoint"))
+        }
+        if (.flux_rente_lit(catalogue, g, PARAMETRE_ETUDES) && is.null(x$parametres$poursuite_etudes)) {
+          .refus_incomplet(paste0("postes$", g, "$", p, "$", k, "$parametres$poursuite_etudes"))
+        }
+      }
+    }
   }
   invisible(NULL)
 }
 
 # Postes des garanties du périmètre du plan canonique `res` qui lisent l'âge d'un enfant (#100 ;
 # spécification de B4b, § 2.1, QB4b-5 (a)) : poste ou composante dont les paramètres portent age_limite_enfant_majoration
-# (reconstitution du capital : P1, P2, composante cout_moyen), et poste vap_rente d'une garantie
-# à plusieurs bénéficiaires (garantie_plusieurs_beneficiaires() ; flux.csv ; sans nom de garantie).
+# (reconstitution du capital : P1, P2, composante cout_moyen), et poste vap_rente, champ
+# famille_connue des rentes à constituer ou composante cout_moyen des tardifs des rentes
+# (vap_moyenne_ouverture, spécification de B4c, § 4.5) d'une garantie à plusieurs bénéficiaires
+# (garantie_plusieurs_beneficiaires() ; flux.csv ; sans nom de garantie).
 # Sous une hypothèse D03a `regle` de comptes_sociaux déclarée pour le poste ou pour `tous`,
 # loi_age_enfant est exigée dans les paramètres de chacun (plan_incomplet). Les valeurs déclarées
 # de loi_age_enfant, puis celles d'ecart_age_conjoint, sont égales d'un poste à l'autre (premier
@@ -914,7 +959,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
   lit_enfant <- function(g, x) {
     if (!is.null(x$parametres$age_limite_enfant_majoration)) return(TRUE)
-    if (!(identical(x$methode, .METHODE_RENTE) || identical(x$methode, .METHODE_RECONSTITUEE))) return(FALSE)
+    if (!(identical(x$methode, .METHODE_RENTE) || identical(x$methode, .METHODE_RECONSTITUEE) ||
+          identical(x$methode, .METHODE_TARDIFS_RENTE))) return(FALSE)
     garantie_plusieurs_beneficiaires(catalogue, g)
   }
   # noeuds déclarés des garanties du périmètre (poste, ou composante d'un poste combiné), dans

@@ -314,7 +314,7 @@ for (k in seq_len(nrow(couverture))) {
     verifier(nom_k, nzchar(couverture$couples[k]))
   }
 }
-verifier("couverture : les dix méthodes du capital décès (M258 ; trois méthodes des composantes des tardifs, #259), les deux méthodes de la rente de conjoint et de la rente d'éducation (vap_rente, termes_echus_non_payes ; couples R1 à R3, #281, #282) et les deux jetons champ:méthode des rentes à constituer de chacune (famille_connue:vap_rente_reconstituee, famille_inconnue:ouverture_ponderee ; R2 et R4, #316)",
-         nrow(couverture) == 18L)
+verifier("couverture : les dix méthodes du capital décès (M258 ; trois méthodes des composantes des tardifs, #259), les deux méthodes de la rente de conjoint et de la rente d'éducation (vap_rente, termes_echus_non_payes ; couples R1 à R3, #281, #282), les deux jetons champ:méthode des rentes à constituer de chacune (famille_connue:vap_rente_reconstituee, famille_inconnue:ouverture_ponderee ; R2 et R4, #316) et les deux jetons composante:méthode des tardifs de chacune (nombre:deces_tardifs_taux_ouverture, cout_moyen:vap_moyenne_ouverture ; R1 et R2, #328)",
+         nrow(couverture) == 22L)
 
 bilan()

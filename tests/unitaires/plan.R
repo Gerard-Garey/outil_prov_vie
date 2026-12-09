@@ -746,12 +746,14 @@ verifier_chemin("C192-5 seuil inconnu et poste fautif : le refus est celui du se
 verifier_chemin("C192-5 seuil au-delà des entiers de R et poste fautif : le refus est celui du seuil (donnees$seuils$d02c_age_max$famille)",
                 valider_plan({ p <- plan192(typo192); p$donnees$seuils$d02c_age_max$famille <- 1e10; p }),
                 "plan_invalide", "donnees$seuils$d02c_age_max$famille")
-# échoue sur a3219d4 (avis d'actuary) : D03d (table assures) déclarée pour P1, qui ne lit pas assures
+# échoue sur a3219d4 (avis d'actuary) : D03d (table assures) déclarée pour P1, qui ne lit pas assures ;
+# depuis #328, tardifs (composante cout_moyen des tardifs des rentes) lit assures : admis, à la place
+# du premier poste de ce nom dans le catalogue (celui de deces)
 r <- refus_de(valider_plan(plan192(hyp192("D03d", "regle", "sinistres_declares_non_regles"))))
 verifier_egal("C192-3 D03d déclarée pour P1 (qui ne lit pas assures) : plan_invalide, seul P3 admis",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", msg192("D03d", "sinistres_declares_non_regles", "assures",
-                                           paste0("tous, provision_mathematique_temporaire_deces", RENTES_192))))
+                                           paste0("tous, provision_mathematique_temporaire_deces, tardifs", RENTES_192))))
 # échoue sur a3219d4 (.v_postes_hypotheses() absente ; constat M2 de l'audit léger) : catalogue
 # fictif à deux garanties, poste `pt` d'une garantie fictive `arret` (hors du périmètre de tout
 # plan de B2) qui lit affiliations : admis pour D03c (affiliations), refusé pour D05 (evenements)
@@ -1034,3 +1036,88 @@ p_hors <- plan_min()
 p_hors$postes$rente_conjoint <- plan_r()$postes$rente_conjoint
 verifier_egal("§ B.2 : postes$rente_conjoint déclaré hors du périmètre (deces), sans conventions$limite_age : plan valide (limite_age exigée pour une garantie de rente du périmètre seule)",
               list(is.null(p_hors$conventions$limite_age), refus_de(valider_plan(p_hors))), list(TRUE, NULL))
+
+section("plan : poste tardifs des rentes (#328, rang 5 de B4c ; spécification de B4c, § 4.5 et § 5.2)")
+# plan_r() porte le poste tardifs des deux garanties de rente (b4_plan_rentes(), valeurs des plans de
+# référence) ; chaque entrée du § 5.2 est exigée, sans valeur par défaut
+verifier_egal("§ 5.2 : plan canonique : composantes nombre (deces_tardifs_taux_ouverture) et cout_moyen (vap_moyenne_ouverture) de tardifs des deux garanties ; taux et frais du poste",
+              {
+                cp <- canoniser_plan(plan_r())
+                list(vapply(c("rente_conjoint", "rente_education"), function(g) {
+                  paste(cp$postes[[g]]$tardifs$nombre$methode, cp$postes[[g]]$tardifs$cout_moyen$methode)
+                }, "", USE.NAMES = FALSE), cp$taux$rente_education$tardifs$comptes_sociaux,
+                cp$frais$rente_conjoint$tardifs$comptes_sociaux)
+              },
+              list(rep("deces_tardifs_taux_ouverture vap_moyenne_ouverture", 2L), "taux_tarif",
+                   list(taux_chargement_gestion = 0.03, taux_chargement_psap = 0.01)))
+manquants_328 <- list(
+  c("postes", "rente_conjoint", "tardifs"), c("postes", "rente_conjoint", "tardifs", "nombre"),
+  c("postes", "rente_conjoint", "tardifs", "cout_moyen"),
+  c("postes", "rente_conjoint", "tardifs", "nombre", "parametres", "periode"),
+  c("postes", "rente_conjoint", "tardifs", "nombre", "parametres", "queue"),
+  c("postes", "rente_conjoint", "tardifs", "nombre", "parametres", "tete_sans_unite"),
+  c("postes", "rente_education", "tardifs", "cout_moyen", "parametres", "survenances_cout"),
+  c("postes", "rente_education", "tardifs", "cout_moyen", "parametres", "date_deces"),
+  c("postes", "rente_education", "tardifs", "cout_moyen", "parametres", "taux_evolution_rentes"),
+  c("postes", "rente_education", "tardifs", "cout_moyen", "parametres", "origine_survie"),
+  c("postes", "rente_education", "tardifs", "cout_moyen", "parametres", "debut_service"),
+  c("postes", "rente_education", "tardifs", "cout_moyen", "parametres", "poursuite_etudes"),
+  c("taux", "rente_conjoint", "tardifs", "comptes_sociaux"),
+  c("frais", "rente_conjoint", "tardifs", "comptes_sociaux", "taux_chargement_gestion"),
+  c("frais", "rente_education", "tardifs", "comptes_sociaux", "taux_chargement_psap"))
+for (m in manquants_328) {
+  verifier_chemin(paste0("§ 5.2 : ", paste(m, collapse = "$"), " absent : plan_incomplet qui nomme le chemin"),
+                  valider_plan(retirer(plan_r(), m)), "plan_incomplet", paste(m, collapse = "$"))
+}
+modifier_328 <- function(f) { p <- plan_r(); f(p) }
+invalides_328 <- list(
+  list("taux_evolution_rentes -1", "postes$rente_conjoint$tardifs$cout_moyen$parametres$taux_evolution_rentes",
+       function(p) { p$postes$rente_conjoint$tardifs$cout_moyen$parametres$taux_evolution_rentes <- -1; p }),
+  list("taux_evolution_rentes entier", "postes$rente_conjoint$tardifs$cout_moyen$parametres$taux_evolution_rentes",
+       function(p) { p$postes$rente_conjoint$tardifs$cout_moyen$parametres$taux_evolution_rentes <- 0L; p }),
+  list("survenances_cout 0", "postes$rente_conjoint$tardifs$cout_moyen$parametres$survenances_cout",
+       function(p) { p$postes$rente_conjoint$tardifs$cout_moyen$parametres$survenances_cout <- 0L; p }),
+  list("date_deces hors liste", "postes$rente_conjoint$tardifs$cout_moyen$parametres$date_deces",
+       function(p) { p$postes$rente_conjoint$tardifs$cout_moyen$parametres$date_deces <- "debut_periode"; p }),
+  list("debut_service hors liste", "postes$rente_conjoint$tardifs$cout_moyen$parametres$debut_service",
+       function(p) { p$postes$rente_conjoint$tardifs$cout_moyen$parametres$debut_service <- "survenance"; p }),
+  list("paramètre inconnu (taux_evolution_capitaux)", "postes$rente_conjoint$tardifs$cout_moyen$parametres$taux_evolution_capitaux",
+       function(p) { p$postes$rente_conjoint$tardifs$cout_moyen$parametres$taux_evolution_capitaux <- 0; p }),
+  list("méthode du décès pour le nombre", "postes$rente_conjoint$tardifs$nombre$methode",
+       function(p) { p$postes$rente_conjoint$tardifs$nombre$methode <- "chain_ladder_nombres"; p }),
+  list("facteur de queue < 1", "postes$rente_conjoint$tardifs$nombre$parametres$queue$facteur",
+       function(p) { p$postes$rente_conjoint$tardifs$nombre$parametres$queue$facteur <- 0.5; p }),
+  list("maille inconnue", "postes$rente_conjoint$tardifs$nombre$parametres$maille",
+       function(p) { p$postes$rente_conjoint$tardifs$nombre$parametres$maille <- "college"; p }),
+  list("frais de gestion négatif", "frais$rente_conjoint$tardifs$comptes_sociaux$taux_chargement_gestion",
+       function(p) { p$frais$rente_conjoint$tardifs$comptes_sociaux$taux_chargement_gestion <- -0.01; p }),
+  list("ecart_age_conjoint différent des autres noeuds (QB4b-5)", "postes$rente_conjoint$tardifs$cout_moyen$parametres$ecart_age_conjoint",
+       function(p) { p$postes$rente_conjoint$tardifs$cout_moyen$parametres$ecart_age_conjoint <- 4L; p }),
+  list("loi_age_enfant différente des autres noeuds (QB4b-5)", "postes$rente_education$tardifs$cout_moyen$parametres$loi_age_enfant",
+       function(p) { p$postes$rente_education$tardifs$cout_moyen$parametres$loi_age_enfant <- list(age = 0:9, probabilite = rep(0.1, 10L)); p }))
+for (cas in invalides_328) {
+  verifier_chemin(paste0("§ 4.5, § 5.2 : ", cas[[1L]], " : plan_invalide qui nomme le chemin"), valider_plan(modifier_328(cas[[3L]])),
+                  "plan_invalide", cas[[2L]])
+}
+# exigences sous une hypothèse D03a `regle` de comptes_sociaux déclarée pour tardifs (comme le champ
+# famille_connue des rentes à constituer) : ecart_age_conjoint, et loi_age_enfant pour la garantie à
+# plusieurs bénéficiaires ; sans elle, ni l'un ni l'autre n'est exigé
+d03a_328 <- function(p) {
+  p$donnees$hypotheses[[length(p$donnees$hypotheses) + 1L]] <- list(motif = "D03a", referentiel = "comptes_sociaux", poste = "tardifs",
+                                                                    valeur = "regle")
+  p
+}
+verifier_chemin("§ 4.5 : D03a `regle` déclarée pour tardifs, ecart_age_conjoint absent de la composante cout_moyen : plan_incomplet",
+                valider_plan(modifier_328(function(p) {
+                  p <- d03a_328(p); p$postes$rente_conjoint$tardifs$cout_moyen$parametres$ecart_age_conjoint <- NULL; p })),
+                "plan_incomplet", "postes$rente_conjoint$tardifs$cout_moyen$parametres$ecart_age_conjoint")
+verifier_chemin("§ 4.5 : D03a `regle` déclarée pour tardifs, loi_age_enfant absente de la composante cout_moyen de rente_education : plan_incomplet",
+                valider_plan(modifier_328(function(p) {
+                  p <- d03a_328(p); p$postes$rente_education$tardifs$cout_moyen$parametres$loi_age_enfant <- NULL; p })),
+                "plan_incomplet", "postes$rente_education$tardifs$cout_moyen$parametres$loi_age_enfant")
+verifier("§ 4.5 : sans D03a `regle` de tardifs ni de tous en comptes_sociaux, ecart_age_conjoint et loi_age_enfant de la composante cout_moyen non exigés",
+         inherits(valider_plan(modifier_328(function(p) {
+           p$postes$rente_conjoint$tardifs$cout_moyen$parametres$ecart_age_conjoint <- NULL
+           p$postes$rente_education$tardifs$cout_moyen$parametres$ecart_age_conjoint <- NULL
+           p$postes$rente_education$tardifs$cout_moyen$parametres$loi_age_enfant <- NULL
+           p })), "plan_calcul"))

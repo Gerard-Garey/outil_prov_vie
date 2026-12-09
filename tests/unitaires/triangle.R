@@ -1805,6 +1805,22 @@ attendu_cle <- function(motif) {
 }
 verifier_egal("clé du verdict refusée : college de GS1 manquant (manquant_obligatoire) et « a b » (hors_domaine) : arrêt sur le refus (DD1), colonne college, 12 unités de CT1, ligne exposée (indice 1), aucune unité",
               list(cle_r4(NA_character_), cle_r4("a b")), list(attendu_cle("manquant_obligatoire"), attendu_cle("hors_domaine")))
+# une même ligne de refus_tables relevée comme clé du verdict (college de GS1, garantie souscrite des
+# unités de CT1) et comme version refusée de la rente (college de GS2, rente_conjoint de CT1) : une
+# seule ligne de motif, unités réunies (12, non 2 x 12 ; constat mineur de l'audit de la reprise du
+# rang 3, porté au rang 5, #328)
+b_cle2 <- b_r4
+b_cle2$garanties_souscrites$college[1:2] <- NA_character_
+v_cle2 <- vue_r4(b_cle2)
+r_cle2 <- comp_r4(v_cle2, "rente_conjoint")
+verifier_egal("clé du verdict et version de la rente refusées par la même ligne (college NA sur GS1 et GS2) : refus_tables d'une ligne (GS1;GS2) ; une seule ligne de motif manquant_obligatoire, colonne college, 12 unités ; arrêt (DD1), ligne exposée (indice 1)",
+              list(v_cle2$bilan$refus_tables[c("table", "colonne", "motif", "identifiants")], r_cle2$arret,
+                   r_cle2$motifs[c("motif", "table", "colonne", "nombre")], r_cle2$refus_ligne),
+              list(data.frame(table = "garanties_souscrites", colonne = "college", motif = "manquant_obligatoire", identifiants = "GS1;GS2",
+                              stringsAsFactors = FALSE),
+                   list(motif = "manquant_obligatoire", identifiant = "DD1"),
+                   data.frame(motif = "manquant_obligatoire", table = "garanties_souscrites", colonne = "college", nombre = 12L,
+                              stringsAsFactors = FALSE), 1L))
 # code_garantie refusé d'une version du contrat d'une unité possible : la version peut être celle
 # de la rente ; GS7 de CT2 au code « rente_conjoin » (hors_domaine) : arrêt, 3 unités de CT2 ;
 # cas de l'audit : sans DC1, code de GS2 (CT1) à « inconnue » : arrêt, 12 unités de CT1 (témoin

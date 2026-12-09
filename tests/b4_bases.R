@@ -220,9 +220,16 @@ b4_tables_rentes <- function() {
 # famille_connue, plus poursuite_etudes `certaine` (deux champs) et loi_age_enfant
 # LOI_AGE_ENFANT_REFERENCE (famille_connue) pour `rente_education` ; structure familiale par défaut
 # B4B_STRUCTURE_FAMILIALE ; taux `taux_tarif`, frais alignés sur ceux des rentes en service (0,03
-# de gestion, 0,01 des termes échus ; D1) ; section liens : taux d'ouverture B4B_TAUX_OUVERTURE.
-# `donnees` : sous-schéma donnees du plan ; `echeanciers` : restitution des échéanciers. Une
-# garantie hors de `garanties` n'a aucune section.
+# de gestion, 0,01 des termes échus ; D1) ; section liens : taux d'ouverture B4B_TAUX_OUVERTURE ;
+# poste tardifs (#328 ; spécification de B4c, § 5.2, valeurs des plans de référence, QB4c-8) :
+# composante nombre deces_tardifs_taux_ouverture (an, ensemble, queue (1, 0, 0), retirer),
+# composante cout_moyen vap_moyenne_ouverture (K = 3, milieu_periode, e = 0, origine `arrete`,
+# début mois_suivant_survenance, ecart_age_conjoint 3, plus poursuite_etudes `certaine` et
+# loi_age_enfant LOI_AGE_ENFANT_REFERENCE pour `rente_education`), taux `taux_tarif`, frais égaux à
+# ceux des rentes à constituer (0,03 et 0,01). `donnees` : sous-schéma donnees du plan ;
+# `echeanciers` : restitution des échéanciers ; `triangles` : restitution des triangles (`aucun`,
+# ou `postes` pour R1 et R2, spécification de B4c, § 5.6). Une garantie hors de `garanties` n'a
+# aucune section.
 # Structure familiale par défaut et taux d'ouverture des plans de référence (spécification de
 # B4b, § 4.3 et § 4.5 ; jugements d'expert sans calibration) : écart d'âge 3 (celui du poste
 # rentes_en_service), conjoint de sexe opposé à celui de l'assuré, loi LOI_AGE_ENFANT_REFERENCE,
@@ -232,7 +239,8 @@ b4_tables_rentes <- function() {
 B4B_STRUCTURE_FAMILIALE <- list(ecart_age_conjoint = 3L, sexe_conjoint = "oppose_assure", loi_age_enfant = LOI_AGE_ENFANT_REFERENCE,
                                 situation_enfant = "scolarise")
 B4B_TAUX_OUVERTURE <- c(rente_conjoint = 0.6, rente_education = 1.2)
-b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("rente_conjoint", "rente_education")) {
+b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("rente_conjoint", "rente_education"),
+                           triangles = "aucun") {
   entree <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
   par_sexe <- list(F = entree(tables$mortalite_conjoint_cs_f), M = entree(tables$mortalite_conjoint_cs_m))
   par_garantie <- function(x) x[intersect(names(x), garanties)]
@@ -248,13 +256,24 @@ b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("
                                  parametres = c(constituer, list(ecart_age_conjoint = 3L), etu,
                                                 if (etudes) list(loi_age_enfant = LOI_AGE_ENFANT_REFERENCE))),
            famille_inconnue = list(methode = "ouverture_ponderee",
-                                   parametres = c(constituer, etu, list(structure_familiale = B4B_STRUCTURE_FAMILIALE)))))
+                                   parametres = c(constituer, etu, list(structure_familiale = B4B_STRUCTURE_FAMILIALE)))),
+         tardifs = list(
+           nombre = list(methode = "deces_tardifs_taux_ouverture",
+                         parametres = list(periode = "an", maille = "ensemble",
+                                           queue = list(facteur = 1, ecart_type_estimation = 0, sigma = 0),
+                                           tete_sans_unite = "retirer")),
+           cout_moyen = list(methode = "vap_moyenne_ouverture",
+                             parametres = c(list(survenances_cout = 3L, date_deces = "milieu_periode", taux_evolution_rentes = 0),
+                                            constituer, list(ecart_age_conjoint = 3L), etu,
+                                            if (etudes) list(loi_age_enfant = LOI_AGE_ENFANT_REFERENCE)))))
   }
   frais <- list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.03)),
                 arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
-                rentes_a_constituer = list(comptes_sociaux = list(taux_chargement_gestion = 0.03, taux_chargement_psap = 0.01)))
+                rentes_a_constituer = list(comptes_sociaux = list(taux_chargement_gestion = 0.03, taux_chargement_psap = 0.01)),
+                tardifs = list(comptes_sociaux = list(taux_chargement_gestion = 0.03, taux_chargement_psap = 0.01)))
   revalorisation <- list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = 0.01), contrat_resilie = list(taux_futur = 0))
-  taux <- list(rentes_en_service = list(comptes_sociaux = "taux_tarif"), rentes_a_constituer = list(comptes_sociaux = "taux_tarif"))
+  taux <- list(rentes_en_service = list(comptes_sociaux = "taux_tarif"), rentes_a_constituer = list(comptes_sociaux = "taux_tarif"),
+               tardifs = list(comptes_sociaux = "taux_tarif"))
   liens <- lapply(garanties, function(g) list(deces = list(ouverture_rente = list(taux_ouverture = list(
     comptes_sociaux = unname(B4B_TAUX_OUVERTURE[g]))))))
   names(liens) <- garanties
@@ -270,12 +289,13 @@ b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("
                           fractionnement = "echeances_exactes", decompte_jours = "exact_exact",
                           limite_age = list(regle = "atteinte", age = "revolu")),
        postes = par_garantie(list(rente_conjoint = postes(FALSE), rente_education = postes(TRUE))),
-       donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = "aucun"), liens = liens, graine = 1L)
+       donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = triangles), liens = liens, graine = 1L)
 }
 
 # Écart d'âge du conjoint `ecart` (entier) déclaré dans tous les postes du plan `p` qui le portent
 # (rentes_en_service, champ famille_connue et structure familiale par défaut de
-# rentes_a_constituer : valeurs égales d'un poste à l'autre, QB4b-5 ; #316).
+# rentes_a_constituer, composante cout_moyen de tardifs : valeurs égales d'un poste à l'autre,
+# QB4b-5 ; #316, #328).
 b4_ecart_age_conjoint <- function(p, ecart) {
   for (g in names(p$postes)) {
     if (!is.null(p$postes[[g]]$rentes_en_service$parametres$ecart_age_conjoint)) {
@@ -284,6 +304,9 @@ b4_ecart_age_conjoint <- function(p, ecart) {
     if (!is.null(p$postes[[g]]$rentes_a_constituer)) {
       p$postes[[g]]$rentes_a_constituer$famille_connue$parametres$ecart_age_conjoint <- ecart
       p$postes[[g]]$rentes_a_constituer$famille_inconnue$parametres$structure_familiale$ecart_age_conjoint <- ecart
+    }
+    if (!is.null(p$postes[[g]]$tardifs$cout_moyen$parametres$ecart_age_conjoint)) {
+      p$postes[[g]]$tardifs$cout_moyen$parametres$ecart_age_conjoint <- ecart
     }
   }
   p

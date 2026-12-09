@@ -36,12 +36,15 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # spécification de B4, § B.1) : vap_rente (rentes_en_service) et termes_echus_non_payes
 # (arrerages_echus). Méthodes du poste des rentes à constituer (ADR 0014, point 31 ;
 # spécification de B4b, § 4.1) : vap_rente_reconstituee (champ famille_connue) et
-# ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente().
+# ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente(). Méthodes des
+# composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) :
+# deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`).
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
-                        "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee")
+                        "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
+                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture")
 # Champs d'un poste à champs : individuel et collectif (P3), famille_connue et famille_inconnue
 # (rentes à constituer, spécification de B4b, § 4.1 : les deux méthodes se partagent la population).
 CHAMPS_POSTE <- c("individuel", "collectif", "famille_connue", "famille_inconnue")

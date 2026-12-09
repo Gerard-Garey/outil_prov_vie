@@ -234,7 +234,12 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille, res
   }
 
   # (3 bis) restriction (spécification de B4c, § 3.2) : verdict inconnu d'une unité possible, puis
-  # ligne refusée en portée ligne d'une version de la garantie de rente appariée : toute la maille
+  # clé du verdict (college, id_contrat de la garantie souscrite d'une unité gardée) refusée en
+  # portée ligne (.refus_cle_triangle()), puis ligne refusée en portée ligne d'une version de la
+  # garantie de rente appariée (.refus_restriction_triangle()) : toute la maille. Une même ligne de
+  # refus_tables relevée par les deux (collège refusé sur la garantie souscrite d'une unité et sur
+  # une version de la rente) ne donne qu'une ligne de motif, à sa première place, sur la réunion des
+  # unités touchées (OU, sur les lignes de pop$tous, dont pop$et est une partie)
   if (!is.null(restriction)) {
     inconnu <- pop$inconnu & !hors_nature[i_d]
     if (any(inconnu)) {
@@ -242,14 +247,17 @@ reconstituer_triangles <- function(vue, garantie, grandeur, periode, maille, res
               ids10(et$id_dossier[inconnu]))
     }
     rc <- .refus_cle_triangle(vue, pop)
-    for (j in seq_len(nrow(rc$refus))) {
-      ajouter(rc$refus$motif[j], "garanties_souscrites", rc$refus$colonne[j], NA_character_, sum(rc$touchees[[j]]),
-              ids10(et$id_dossier[rc$touchees[[j]]]))
-    }
     rr <- .refus_restriction_triangle(vue, pop, restriction)
-    for (j in seq_len(nrow(rr$refus))) {
-      ajouter(rr$refus$motif[j], "garanties_souscrites", rr$refus$colonne[j], NA_character_, sum(rr$touchees[[j]]),
-              ids10(pop$tous$id_dossier[rr$touchees[[j]]]))
+    i_tous <- apparier_cles(et$id_dossier, pop$tous$id_dossier)
+    if (anyNA(i_tous)) interne("unit\u00e9 gard\u00e9e absente de la population avant la restriction")
+    sur_tous <- function(l) { x <- rep(FALSE, length(pop$tous$id_dossier)); x[i_tous[l]] <- TRUE; x }
+    refus <- rbind(rc$refus, rr$refus)
+    touchees <- c(lapply(rc$touchees, sur_tous), rr$touchees)
+    for (k in unique(refus$indice)) {
+      j <- which(refus$indice == k)
+      touche <- Reduce(`|`, touchees[j])
+      ajouter(refus$motif[j[1L]], "garanties_souscrites", refus$colonne[j[1L]], NA_character_, sum(touche),
+              ids10(pop$tous$id_dossier[touche]))
     }
   }
 
@@ -1452,8 +1460,9 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
     unites$variance_processus <- tau^2 * p + n_d * (tau * (1 - tau))
     unites$variance_estimation <- tau^2 * e
   } else {
-    # Var(B) non définie : sans effet où N̂ = 0 (Var(R) = τ² Var(N), erratum du § 3.5)
-    nz <- n_d != 0
+    # Var(B) non définie : sans effet où N̂ = 0 (Var(R) = τ² Var(N), erratum du § 3.5) ni où τ = 0
+    # (aucune rente ouverte : R = 0, parts τ² P = τ² E = 0 ; réserve d'actuary au rang 3)
+    nz <- n_d != 0 & tau != 0
     unites$variance_processus <- ifelse(nz, NA_real_, tau^2 * p)
     unites$variance_estimation <- ifelse(nz, NA_real_, tau^2 * e)
     unites$motif_variance[nz & is.na(unites$motif_variance)] <- .MOTIF_VARIANCE_OUVERTURE
