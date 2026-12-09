@@ -264,7 +264,7 @@ rente_education,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engag
     - `nombre` : 17 lignes par garantie, les 14 de `LECTURES_TRIANGLE` et les trois colonnes de la restriction (`garanties_souscrites` : `date_effet`, `date_fin`, `college`) ;
     - `cout_moyen` : 86 lignes par garantie, les 89 de `rentes_a_constituer` moins les trois colonnes d'`assures` du champ `famille_inconnue` (`situation_familiale`, `date_situation_familiale`, `nombre_enfants_charge`) ;
     - la réduction aux colonnes réellement lues relève de #334.
-  - **Usages** : la composante `cout_moyen` n'a pas de ligne dans `.USAGES_POSTES`. Ses usages sont les lois de sortie de la garantie, sans la série TME, comme le champ `famille_connue` de P6 (`.METHODES_TARDIFS_RENTE_CP`) : aucun indicateur A132_1 ni R132_3_1, la PSAP vie n'ayant pas de règle de taux.
+  - **Usages** : la composante `cout_moyen` n'a pas de ligne dans `.USAGES_POSTES`. Ses usages sont les lois de sortie de la garantie, sans la série TME, comme le champ `famille_connue` de P6 (`.METHODES_TARDIFS_RENTE_CP`) : aucun indicateur A132_1 ni R132_3_1, aucun texte lu ne fixant de règle de taux pour la PSAP vie (spécification de B4b, § 7, erratum 1.0.8).
 
 ### 5.2 Plan
 
