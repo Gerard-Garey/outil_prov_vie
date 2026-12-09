@@ -1449,7 +1449,8 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
 # Unités de la méthode deces_tardifs_taux_ouverture (spécification de B4c, § 3.1, § 3.3 et § 3.5)
 # à partir des unités `unites` de l'estimateur sur le triangle restreint (.unites_nombre()) et du
 # lien `lien` (lien_ouverture_rente()) : colonnes du § D.4, puis deces (N̂) et taux_ouverture (τ).
-# τ = 0 (#326) : parts de variance 0 et motif NA dans les deux branches (R = 0 presque sûrement) ;
+# τ = 0 (#326) : parts de variance 0 et motif NA dans les deux branches (R = 0 presque sûrement) là
+# où N̂ n'est pas NA (parts NA sinon) ;
 # types des colonnes conservés sur une sortie de zéro ligne.
 .unites_ouverture <- function(unites, lien) {
   tau <- lien$taux_ouverture
@@ -1465,9 +1466,13 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
   if (isTRUE(tau == 0)) {
     # τ = 0, dans les deux branches (#326) : E[B] = τ = 0 et B >= 0, donc R = 0 presque sûrement et
     # Var(R) = 0 (résultat exact), même si les parts de Mack de N̂ sont NA (motif de Mack retiré)
-    unites$variance_processus <- rep(0, nrow(unites))
-    unites$variance_estimation <- rep(0, nrow(unites))
-    unites$motif_variance <- rep(NA_character_, nrow(unites))
+    # (défensif : là où N̂ est NA, parts NA, motif inchangé)
+    connu <- !is.na(n_d)
+    nul <- rep(NA_real_, nrow(unites))
+    nul[connu] <- 0
+    unites$variance_processus <- nul
+    unites$variance_estimation <- nul
+    unites$motif_variance[connu] <- NA_character_
   } else if (lien$un_beneficiaire) {
     unites$variance_processus <- tau^2 * p + n_d * (tau * (1 - tau))
     unites$variance_estimation <- tau^2 * e

@@ -1890,6 +1890,14 @@ classes_attendues <- c(valeur = "numeric", statut_resultat = "character", varian
 verifier_egal(".unites_ouverture(.unites_nombre_vides(), …) : classes des colonnes conservées (character, numeric), un ou plusieurs bénéficiaires, τ = 0,6 et τ = 0",
               list(classes_ouv(0.6, TRUE), classes_ouv(0.6, FALSE), classes_ouv(0, TRUE), classes_ouv(0, FALSE)),
               rep(list(classes_attendues), 4L))
+# τ = 0 et N̂ NA (défensif, #326) : parts NA, motif de Mack gardé, dans les deux branches ; la ligne
+# de N̂ connu du même appel reste à parts 0, motif NA
+u_nhat_na <- u_mack_nd
+u_nhat_na$valeur <- c(NA, 2)
+verifier_egal(".unites_ouverture(), τ = 0, N̂ NA (2024) et N̂ = 2 (2025), parts de Mack NA : parts NA, motif variance_non_definie en 2024 ; parts 0, motif NA en 2025 (un bénéficiaire, plusieurs)",
+              lapply(c(TRUE, FALSE), function(un) ouv_t(u_nhat_na, 0, un)[c("variance_processus", "variance_estimation", "motif_variance")]),
+              rep(list(data.frame(variance_processus = c(NA, 0), variance_estimation = c(NA, 0),
+                                  motif_variance = c("variance_non_definie", NA), stringsAsFactors = FALSE)), 2L))
 # indicateur rentes_sans_garantie_deces (#326) : population de .population_triangle() des deux côtés.
 # D02a (date de fin avant la date d'effet) déclarée `exclure` pour la famille triangle sur une
 # garantie souscrite (D10b, exigée par ses dossiers, déclarée `conserver`) : sa couverture est
@@ -1946,3 +1954,50 @@ verifier_egal("D02a sous H sur la version GS7 (rente_conjoint, CT2, fin avant ef
                    data.frame(motif = "garantie_non_determinee", table = "garanties_souscrites", colonne = NA_character_,
                               segment = NA_character_, nombre = 3L, identifiants = "DD10;DD11;DD12", stringsAsFactors = FALSE),
                    0L))
+# garantie_en_vigueur_dossiers() sous un masque D02a partiel ou mêlé (#326, revue finale) : versions
+# ajoutées sur CT2 (copie de GS2) ; survenances de DD10 (2024-04-04), DD11 (2024-12-01), DD12
+# (2025-06-06), DD1 (2016-04-04, CT1, GS2). Un masque partiel ne naît pas d'un seul défaut D02a
+# (les deux dates sont masquées) : il est injecté dans le contexte de la vue (ctx$d02a, environnement).
+ajout_gs_r4 <- function(b, id, ...) {
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, transform(b$garanties_souscrites[2L, ], id_garantie_souscrite = id,
+                                                                    id_contrat = "CT2", ...))
+  b$parametres <- rbind(b$parametres, transform(b$parametres[b$parametres$id_garantie_souscrite == "GS2", ],
+                                                id_garantie_souscrite = id))
+  b
+}
+masquer_r4 <- function(v, colonne, id) {
+  m <- v$ctx$base$garanties_souscrites$id_garantie_souscrite == id
+  v$ctx$d02a$garanties_souscrites[[colonne]] <- list(masque = m, valeur = NULL)
+  v
+}
+surv_dd <- D(c("2024-04-04", "2024-12-01", "2025-06-06", "2016-04-04"))
+gev_dd <- function(v) ns$garantie_en_vigueur_dossiers(v, "rente_conjoint", match(c("DD10", "DD11", "DD12", "DD1"),
+                                                                                  ns$valeurs_vue(v, "dossiers", "id_dossier")), surv_dd)
+# (b) GS7 masquée (D02a sous H) et GS9, connue, qui couvre CT2 : TRUE (la version connue décide)
+v_gev_b <- ns$vue_a_date(ajout_gs_r4(b_d02a_h, "GS9"), D("2025-12-31"), c(b4_declarations_mesure(), list(hypotheses = h_d02a_r4)),
+                         b4_conventions_mesure())
+# (d) GS9 d'effet connu 2025-01-01, date de fin seule masquée : 2024 exclues par l'effet (FALSE), 2025-06-06 NA
+v_gev_d <- masquer_r4(vue_r4(ajout_gs_r4(b_r4, "GS9", date_effet = D("2025-01-01"))), "date_fin", "GS9")
+# (e) GS9 de fin connue 2024-06-30, date d'effet seule masquée : 2024-04-04 NA, survenances postérieures FALSE
+v_gev_e <- masquer_r4(vue_r4(ajout_gs_r4(b_r4, "GS9", date_fin = D("2024-06-30"))), "date_effet", "GS9")
+verifier_egal("garantie_en_vigueur_dossiers(), masques D02a partiels ou mêlés (DD10, DD11, DD12, DD1) : (b) version masquée + version connue qui satisfait : TRUE ×4 ; (d) fin seule masquée, effet connu 2025-01-01 : FALSE FALSE NA TRUE ; (e) effet seul masqué, fin connue 2024-06-30 : NA FALSE FALSE TRUE",
+              list(gev_dd(v_gev_b), gev_dd(v_gev_d), gev_dd(v_gev_e)),
+              list(c(TRUE, TRUE, TRUE, TRUE), c(FALSE, FALSE, NA, TRUE), c(NA, FALSE, FALSE, TRUE)))
+# (f) invariant (P2, M222) : une version de visibilité non déterminée est hors de la population de
+# D02a, jamais masquée dans la vue, même de date de fin antérieure à sa date d'effet sous D02a
+# déclaré H (GS7 sur CT2, date d'effet hors bornes comme b_nd, fin 1899-01-01) : ses dates sont lues
+# brutes par .gev_brut(), aucune branche de garantie_en_vigueur_dossiers() pour un masque nd
+v_gev_f <- ns$vue_a_date(ajout_gs_r4(b_r4, "GS7", date_effet = D("1900-01-01"), date_fin = D("1899-01-01")), D("2025-12-31"),
+                         c(b4_declarations_mesure(), list(hypotheses = h_d02a_r4)), b4_conventions_mesure())
+verifier_egal("D02a sous H, version GS7 de visibilité non déterminée, fin avant effet : date_effet et date_fin non masquées (FALSE, FALSE), non retenue (FALSE), non déterminée (TRUE)",
+              list(ns$dates_inconnues_vue(v_gev_f, "garanties_souscrites", "date_effet")[7L],
+                   ns$dates_inconnues_vue(v_gev_f, "garanties_souscrites", "date_fin")[7L],
+                   v_gev_f$retenu$garanties_souscrites[7L], ns$.nd_vue(v_gev_f$ctx, "garanties_souscrites")[7L]),
+              list(FALSE, FALSE, FALSE, TRUE))
+# indicateur rentes_sans_garantie_deces, dossier décès exclu pour triangle (exclusion du dossier,
+# vue$exclu$triangle$dossiers, non de la couverture) : DD1 (deces du sinistre de DC1) hors de la
+# population de .population_triangle() ; DC1 compté avec DC13 (2). Avant e9c5a87 : 1, DC13.
+v_ind_dd1 <- v_r4
+v_ind_dd1$exclu$triangle$dossiers[ns$valeurs_vue(v_r4, "dossiers", "id_dossier") == "DD1"] <- TRUE
+verifier_egal("indicateur rentes_sans_garantie_deces, DD1 exclu pour triangle (dossier, non couverture) : DC1 et DC13 comptés (2)",
+              comp_r4(v_ind_dd1, "rente_conjoint")$indicateurs, ind_r4("rente_conjoint", 2, "id_dossier=DC1,DC13"))

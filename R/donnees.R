@@ -706,6 +706,8 @@ dossiers_garantie_invisible <- function(vue, famille) {
 # visibilité non déterminée le satisfait, ou qu'une version retenue dont une date est inconnue dans
 # la vue (D02a sous H, dates_inconnues_vue() ; #326) le satisfait peut-être (lecture de Kleene :
 # ses dates connues, lues dans la vue, ne l'excluent pas) ; une telle version ne rend jamais TRUE ;
+# une version de visibilité non déterminée est hors de la population de D02a (P2, M222) : jamais
+# masquée, lue brute par .gev_brut() ;
 # FALSE sinon (survenance NA, garantie souscrite hors de la vue comprises : l'appelant distingue
 # ces cas). Aucun repli par l'affiliation (.couverture3() n'est pas lue : #148 hors de cette
 # lecture). Précondition : garanties_souscrites et ses colonnes
