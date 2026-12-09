@@ -323,3 +323,14 @@ Issues : #281, #282 (forme) ; #279, #280, #107 (préalables) ; #100, #116, #266,
 - **Aléa viager** (QB4c-4 (a), M1162 ; M1167). Le noyau rend l'espérance de la valeur actualisée, non sa variance à caractéristiques données ; la part de processus du coût de P7 ne la comprend pas (limite déclarée, spécification, § 4.3 et § 8). Un second moment, sortie facultative du noyau, amenderait les points 4 et 31 : **#332**, hors de B4c, rangement *proposé* avec B5 (feuille de route, § 3).
 
 **Effet sur les résultats** : aucun (annotation). Contrat partagé : interface du noyau, inchangée. Issues : #327, #332 ; PR #324. Décisions : M1161, M1162, M1167.
+
+## Annotation du 9 décembre 2026 (branche `claude/tardifs-rentes`, B4c, fin de branche) — point 31, ligne B4c : adaptateur réel, noyau inchangé ; coût transposé (M1161)
+
+*Rédigée par `architect` le 9 décembre 2026, branche `claude/tardifs-rentes` (B4c, PR brouillon #324, tête **`629ab68`**), au point P4.4 du plan de branche (feuille de route, § 1.31). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits.*
+
+- **Adaptateur réel** (**`e359dfb`**, #327 ; correction de revue finale **`e9c5a87`**). `composante_engagement()` (`R/engagement.R:3644`) reçoit la branche `vap_moyenne_ouverture` → `.cout_moyen_rentes()` (`:4037`), qui construit les rentes de la fenêtre **transposées à la date de décès conventionnelle** (M1161 ; annotation du 8 décembre 2026, rang 0) et les passe à `.rentes_calcul(…, constituer = …)` (`:4186`), chemin du champ `famille_connue` des rentes à constituer. Services communs avec le coût du capital décès, une seule implémentation : `.fenetres_cout()` (`:3700`), `.date_deces_conventionnelle()` (`:3723`), `.controler_entrees_cout()`, `.unites_a_valoriser()`, `.lignes_fenetre_exclu()`, `.gabarit_rente_constituer()`.
+- **Noyau inchangé, *vérifié*.** Corps de `vap_rente()` (`R/engagement.R:691`) identique à celui de `origin/main` (`32e8c3c`) : `deparse(body())` aux deux révisions, 105 lignes, `diff` vide ; signature identique ; aucun hunk de `git diff origin/main...HEAD -- R/engagement.R` avant la l. 2256 (`.controler_entrees_rente()` intacte).
+- **Point 32, troisième usage du seam.** Un seul point d'appel du noyau en production, dans `.rentes_calcul()` (`R/engagement.R:2940`) ; trois adaptateurs l'appellent : rentes en service (`:3124`), rentes à constituer (`:3479`), tardifs des rentes (`:4186`). L'interface n'a pas changé pour accueillir le troisième.
+- **Aléa viager** : hors du noyau, limite déclarée ; **#332**, inchangé.
+
+**Effet sur les résultats** : aucun (annotation). Contrat partagé : interface du noyau, inchangée. Issues : #327, #332 ; PR #324. Décisions : M1161, M1162, M1167.

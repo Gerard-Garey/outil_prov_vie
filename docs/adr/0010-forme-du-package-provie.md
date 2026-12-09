@@ -967,3 +967,15 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Point 17, format du plan** (M1166) : paramètres des deux méthodes de P7 sous `postes$<g>$tardifs$nombre` et `postes$<g>$tardifs$cout_moyen`, dont `taux_evolution_rentes` (nouveau), sans valeur par défaut ; sections `taux` et `frais` du poste ; section `liens` lue, non changée (M1127) ; entrée `solvabilite_2` refusée (G3).
 
 **Effet sur les résultats** : aucun (annotation) ; effets annoncés au rang 5 (ADR 0011, annotation du même jour). Contrats partagés touchés : objet retourné, format du plan. Issues : #266, #326, #327, #328 ; PR #324. Décisions : M1155, M1160, M1163, M1164, M1166.
+
+## Annotation du 9 décembre 2026 (branche `claude/tardifs-rentes`, B4c, fin de branche) — points 6, 8 et 17 : objet retourné et plan, matérialisés
+
+*Rédigée par `architect` le 9 décembre 2026, branche `claude/tardifs-rentes` (B4c, PR brouillon #324, tête **`629ab68`**), au point P4.4 du plan de branche (feuille de route, § 1.31). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits.*
+
+- **Point 6, champ `triangles`** (**`ab3dce0`**, #266) : clé `<garantie>/<segmentation>/<segment>/<grandeur>` dont la garantie est **celle du poste lecteur**, écrite par `.triangles_lus()` seule (`R/calculer_provisions.R:1025`) ; forme `list(triangles, motifs)` inchangée.
+- **Point 6, champ `indicateurs`** (**`beae02d`**, **`68319a7`**, **`e9c5a87`**) : code `rentes_sans_garantie_deces` (`.INDICATEUR_SANS_DECES`, `R/triangle.R:87`), une ligne par poste `tardifs` de rente, émise même à zéro dossier ; minorant (population de `.population_triangle()` des deux côtés). R3 : 6 (`rente_conjoint`) et 2 (`rente_education`), `depassement` vrai (`tests/reference/construite-rentes-01/…/resultat.txt:91-96`, *vérifié*).
+- **Point 6, champ `survenances`** (**`68319a7`**) : **neuf** colonnes nouvelles, `nombre_deces`, `nombre_taux_ouverture`, `cout_moyen_valeur_futurs`, `cout_moyen_valeur_echus`, `cout_moyen_rentes_fenetre`, `cout_moyen_cv_valeurs_fenetre`, `cout_moyen_valeur_max_fenetre`, `cout_moyen_dossiers_sans_rente_fenetre`, `cout_moyen_sinistres_sans_dossier_fenetre` ; **50 colonnes** en tout (41 à `32e8c3c` ; `COLONNES_SURVENANCES`, `R/calculer_provisions.R:81-94`, *vérifié*) ; `NA` pour le décès.
+- **Point 8** : `triangle_reconstitue` sans champ nouveau (M1164), *vérifié* (aucun champ ajouté par le diff de `R/triangle.R` à l'objet).
+- **Point 17** : paramètres de `vap_moyenne_ouverture` exigés sans valeur par défaut, `survenances_cout`, `date_deces`, `taux_evolution_rentes`, `origine_survie`, `debut_service` (`R/plan.R:516-521`) ; section `liens` lue, non changée.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #266, #326, #327, #328 ; PR #324. Décisions : M1155, M1160, M1163, M1164, M1166.
