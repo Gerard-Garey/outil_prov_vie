@@ -1,19 +1,19 @@
 provie-liste 1
-provisions/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education	rente_education
-provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
-provisions/poste	character	arrerages_echus	rentes_a_constituer	rentes_en_service	total	arrerages_echus	rentes_a_constituer	rentes_en_service	total
-provisions/famille	character	engagement	engagement	engagement	\N	engagement	engagement	engagement	\N
-provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	\N	psap_vie	psap_vie	provision_mathematique_vie	\N
-provisions/segmentation	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
-provisions/segment	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
-provisions/niveau	character	calcul	calcul	calcul	agregat	calcul	calcul	calcul	agregat
-provisions/montant	double	71216.959241666671	0	9048100.4236209542	9119317.3828626201	4862.3584124999998	244568.68290781567	242072.47077198292	491503.5120922986
-provisions/nombre_dossiers	integer	34	0	43	43	13	2	13	15
-provisions/methode	character	termes_echus_non_payes	famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee	vap_rente	\N	termes_echus_non_payes	famille_connue:vap_rente_reconstituee	vap_rente	\N
-provisions/statut_methode	character	recommandee	recommandee	recommandee	\N	recommandee	recommandee	recommandee	\N
-provisions/statut_resultat	character	exact	exact	jugement_expert	jugement_expert	jugement_expert	exact	jugement_expert	jugement_expert
-provisions/statut_calcul	character	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule
-provisions/motif_arret	character	\N	\N	\N	\N	\N	\N	\N	\N
+provisions/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education	rente_education	rente_education
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	arrerages_echus	rentes_a_constituer	rentes_en_service	tardifs	total	arrerages_echus	rentes_a_constituer	rentes_en_service	tardifs	total
+provisions/famille	character	engagement	engagement	engagement	combinaison	\N	engagement	engagement	engagement	combinaison	\N
+provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	psap_vie	\N	psap_vie	psap_vie	provision_mathematique_vie	psap_vie	\N
+provisions/segmentation	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+provisions/segment	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+provisions/niveau	character	calcul	calcul	calcul	calcul	agregat	calcul	calcul	calcul	calcul	agregat
+provisions/montant	double	71216.959241666671	0	9048100.4236209542	112582.95624171849	9231900.3391043395	4862.3584124999998	244568.68290781567	242072.47077198292	64833.625808364071	556337.13790066261
+provisions/nombre_dossiers	integer	34	0	43	0	43	13	2	13	0	15
+provisions/methode	character	termes_echus_non_payes	famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee	vap_rente	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	\N	termes_echus_non_payes	famille_connue:vap_rente_reconstituee	vap_rente	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	\N
+provisions/statut_methode	character	recommandee	recommandee	recommandee	recommandee	\N	recommandee	recommandee	recommandee	recommandee	\N
+provisions/statut_resultat	character	exact	exact	jugement_expert	jugement_expert	jugement_expert	jugement_expert	exact	jugement_expert	jugement_expert	jugement_expert
+provisions/statut_calcul	character	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule
+provisions/motif_arret	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 dossiers/id_dossier	character	DR0002	DR0003	DR0004	DR0006	DR0008	DR0011	DR0012	DR0016	DR0020	DR0023	DR0025	DR0029	DR0031	DR0033	DR0034	DR0036	DR0039	DR0045	DR0055	DR0058	DR0060	DR0062	DR0064	DR0067	DR0070	DR0072	DR0074	DR0078	DR0085	DR0086	DR0089	DR0093	DR0103	DR0104	DR0002	DR0003	DR0004	DR0006	DR0008	DR0011	DR0012	DR0016	DR0018	DR0020	DR0023	DR0025	DR0029	DR0031	DR0033	DR0034	DR0036	DR0039	DR0045	DR0052	DR0053	DR0055	DR0058	DR0060	DR0062	DR0064	DR0066	DR0067	DR0070	DR0072	DR0074	DR0076	DR0078	DR0082	DR0085	DR0086	DR0089	DR0093	DR0096	DR0098	DR0101	DR0103	DR0104	DR0005	DR0007	DR0013	DR0024	DR0028	DR0030	DR0038	DR0046	DR0061	DR0079	DR0087	DR0092	DR0099	DR0014	DR0015	DR0005	DR0007	DR0013	DR0024	DR0028	DR0030	DR0038	DR0046	DR0061	DR0079	DR0087	DR0092	DR0099
 dossiers/id_sinistre	character	SI0157	SI0050	SI0075	SI0138	SI0082	SI0171	SI0009	SI0064	SI0048	ST008	ST014	ST013	ST002	ST027	ST057	ST010	ST023	ST004	ST055	ST068	ST059	ST042	ST052	ST044	ST065	ST015	ST064	ST051	ST007	ST012	ST032	ST024	ST048	ST062	SI0157	SI0050	SI0075	SI0138	SI0082	SI0171	SI0009	SI0064	SI0094	SI0048	ST008	ST014	ST013	ST002	ST027	ST057	ST010	ST023	ST004	ST061	ST047	ST055	ST068	ST059	ST042	ST052	ST020	ST044	ST065	ST015	ST064	ST028	ST051	ST006	ST007	ST012	ST032	ST024	ST056	ST069	ST040	ST048	ST062	SI0026	SI0138	SI0009	ST008	ST016	ST013	ST060	ST004	ST059	ST051	ST012	ST070	ST069	SI0184	SI0183	SI0026	SI0138	SI0009	ST008	ST016	ST013	ST060	ST004	ST059	ST051	ST012	ST070	ST069
 dossiers/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education
@@ -25,57 +25,326 @@ dossiers/montant	double	906.57599999999991	1514.1086750000002	2340.6295500000001
 dossiers/methode	character	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	termes_echus_non_payes	vap_rente_reconstituee	vap_rente_reconstituee	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente	vap_rente
 dossiers/statut_resultat	character	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	exact	jugement_expert	exact	exact	jugement_expert	exact	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert	exact	jugement_expert
 dossiers/hypotheses_defaut	character																																									D03h																	D03a											D03a									D07c		D07c	D07c	D07c	D07c	D07c	D07c	D07c	D07c	D07c		D07c			D03h;D07c		D07c	D07c	D07c	D07c	D07c	D07c	D07c	D07c	D07c		D07c
-survenances/garantie	character
-survenances/referentiel	character
-survenances/poste	character
-survenances/segmentation	character
-survenances/segment	character
-survenances/survenance	character
-survenances/debut	date
-survenances/fin	date
-survenances/methode	character
-survenances/montant	double
-survenances/statut_resultat	character
-survenances/ecart_type	double
-survenances/ecart_type_processus	double
-survenances/ecart_type_estimation	double
-survenances/motif_ecart_type	character
-survenances/nombre_valeur	double
-survenances/nombre_statut_resultat	character
-survenances/nombre_variance_processus	double
-survenances/nombre_variance_estimation	double
-survenances/nombre_motif_variance	character
-survenances/nombre_diagonale	integer
-survenances/nombre_ultime	double
-survenances/nombre_retiree	logical
-survenances/cout_moyen_valeur	double
-survenances/cout_moyen_capital_moyen	double
-survenances/cout_moyen_facteur_revalorisation	double
-survenances/cout_moyen_facteur_issue	double
-survenances/cout_moyen_facteur_frais	double
-survenances/cout_moyen_date_deces_conventionnelle	date
-survenances/cout_moyen_dossiers_fenetre	integer
-survenances/cout_moyen_variance_processus	double
-survenances/cout_moyen_variance_estimation	double
-survenances/cout_moyen_motif_variance	character
-survenances/cout_moyen_statut_resultat	character
-survenances/cout_moyen_hypotheses_defaut	character
-survenances/cout_moyen_capitaux_reconstitues_fenetre	integer
-survenances/cout_moyen_part_sans_suite_observee	double
-survenances/cout_moyen_cv_capitaux_fenetre	double
-survenances/cout_moyen_capital_max_fenetre	double
-survenances/cout_moyen_exclus_engagement_fenetre	integer
-survenances/cout_moyen_dossiers_iad_fenetre	integer
+survenances/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education
+survenances/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+survenances/poste	character	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs	tardifs
+survenances/segmentation	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+survenances/segment	character	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+survenances/survenance	character	2016	2017	2018	2019	2020	2021	2022	2023	2024	2016	2017	2018	2019	2020	2021	2022	2023	2024
+survenances/debut	date	2016-01-01	2017-01-01	2018-01-01	2019-01-01	2020-01-01	2021-01-01	2022-01-01	2023-01-01	2024-01-01	2016-01-01	2017-01-01	2018-01-01	2019-01-01	2020-01-01	2021-01-01	2022-01-01	2023-01-01	2024-01-01
+survenances/fin	date	2016-12-31	2017-12-31	2018-12-31	2019-12-31	2020-12-31	2021-12-31	2022-12-31	2023-12-31	2024-12-31	2016-12-31	2017-12-31	2018-12-31	2019-12-31	2020-12-31	2021-12-31	2022-12-31	2023-12-31	2024-12-31
+survenances/methode	character	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture
+survenances/montant	double	0	0	0	0	0	0	0	0	112582.95624171849	0	0	0	0	0	0	0	0	64833.625808364071
+survenances/statut_resultat	character	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert
+survenances/ecart_type	double	0	0	0	0	0	0	0	0	207938.51283434621	0	0	0	0	0	0	0	0	NA
+survenances/ecart_type_processus	double	0	0	0	0	0	0	0	0	192290.25170108819	0	0	0	0	0	0	0	0	NA
+survenances/ecart_type_estimation	double	0	0	0	0	0	0	0	0	79138.386516858707	0	0	0	0	0	0	0	0	NA
+survenances/motif_ecart_type	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	variance_ouverture_non_definie
+survenances/nombre_valeur	double	0	0	0	0	0	0	0	0	0.375	0	0	0	0	0	0	0	0	0.75
+survenances/nombre_statut_resultat	character	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert
+survenances/nombre_variance_processus	double	0	0	0	0	0	0	0	0	0.32499999999999996	0	0	0	0	0	0	0	0	NA
+survenances/nombre_variance_estimation	double	0	0	0	0	0	0	0	0	0.054687500000000014	0	0	0	0	0	0	0	0	NA
+survenances/nombre_motif_variance	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	variance_ouverture_non_definie
+survenances/nombre_diagonale	integer	0	1	1	4	3	4	3	2	5	0	1	1	4	3	4	3	2	5
+survenances/nombre_ultime	double	0	1	1	4	3	4	3	2	5.625	0	1	1	4	3	4	3	2	5.625
+survenances/nombre_retiree	logical	T	F	F	F	F	F	F	F	F	T	F	F	F	F	F	F	F	F
+survenances/nombre_deces	double	0	0	0	0	0	0	0	0	0.625	0	0	0	0	0	0	0	0	0.625
+survenances/nombre_taux_ouverture	double	0.59999999999999998	0.59999999999999998	0.59999999999999998	0.59999999999999998	0.59999999999999998	0.59999999999999998	0.59999999999999998	0.59999999999999998	0.59999999999999998	1.2	1.2	1.2	1.2	1.2	1.2	1.2	1.2	1.2
+survenances/cout_moyen_valeur	double	NA	NA	NA	NA	NA	NA	NA	NA	300221.21664458263	NA	NA	NA	NA	NA	NA	NA	NA	86444.8344111521
+survenances/cout_moyen_capital_moyen	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_facteur_revalorisation	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_facteur_issue	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_facteur_frais	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_date_deces_conventionnelle	date	NA	NA	NA	NA	NA	NA	NA	NA	2024-07-01	NA	NA	NA	NA	NA	NA	NA	NA	2024-07-01
+survenances/cout_moyen_dossiers_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	3	NA	NA	NA	NA	NA	NA	NA	NA	3
+survenances/cout_moyen_variance_processus	double	NA	NA	NA	NA	NA	NA	NA	NA	20486367330.967976	NA	NA	NA	NA	NA	NA	NA	NA	172679388.27420112
+survenances/cout_moyen_variance_estimation	double	NA	NA	NA	NA	NA	NA	NA	NA	6828789110.3226585	NA	NA	NA	NA	NA	NA	NA	NA	43169847.068550281
+survenances/cout_moyen_motif_variance	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+survenances/cout_moyen_statut_resultat	character	\N	\N	\N	\N	\N	\N	\N	\N	approximation_numerique	\N	\N	\N	\N	\N	\N	\N	\N	approximation_numerique
+survenances/cout_moyen_hypotheses_defaut	character	\N	\N	\N	\N	\N	\N	\N	\N		\N	\N	\N	\N	\N	\N	\N	\N	
+survenances/cout_moyen_capitaux_reconstitues_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_part_sans_suite_observee	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_cv_capitaux_fenetre	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_capital_max_fenetre	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_exclus_engagement_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	0	NA	NA	NA	NA	NA	NA	NA	NA	0
+survenances/cout_moyen_dossiers_iad_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_valeur_futurs	double	NA	NA	NA	NA	NA	NA	NA	NA	297494.21664458263	NA	NA	NA	NA	NA	NA	NA	NA	83378.5375361521
+survenances/cout_moyen_valeur_echus	double	NA	NA	NA	NA	NA	NA	NA	NA	2727	NA	NA	NA	NA	NA	NA	NA	NA	3066.296875
+survenances/cout_moyen_rentes_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	3	NA	NA	NA	NA	NA	NA	NA	NA	4
+survenances/cout_moyen_cv_valeurs_fenetre	double	NA	NA	NA	NA	NA	NA	NA	NA	0.476750434128831	NA	NA	NA	NA	NA	NA	NA	NA	0.15201316592726194
+survenances/cout_moyen_valeur_max_fenetre	double	NA	NA	NA	NA	NA	NA	NA	NA	390660.96993571502	NA	NA	NA	NA	NA	NA	NA	NA	98726.983008339637
+survenances/cout_moyen_dossiers_sans_rente_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	0	NA	NA	NA	NA	NA	NA	NA	NA	0
+survenances/cout_moyen_sinistres_sans_dossier_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	7	NA	NA	NA	NA	NA	NA	NA	NA	7
 echeanciers	null
-triangles	null
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/garantie	character	deces
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/segmentation	character	ensemble
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/segment	character	ensemble
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/grandeur	character	nombres
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/periode	character	an
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/survenance	character	2016	2017	2018	2019	2020	2021	2022	2023	2024
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/developpement	integer	0	1	2	3	4	5	6	7	8
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/0	integer	0	1	1	3	3	4	2	2	5
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/1	integer	0	1	1	4	3	4	3	2	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/2	integer	0	1	1	4	3	4	3	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/3	integer	0	1	1	4	3	4	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/4	integer	0	1	1	4	3	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/5	integer	0	1	1	4	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/6	integer	0	1	1	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/7	integer	0	1	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/cumule/8	integer	0	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/0	integer	0	1	1	3	3	4	2	2	5
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/1	integer	0	0	0	1	0	0	1	0	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/2	integer	0	0	0	0	0	0	0	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/3	integer	0	0	0	0	0	0	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/4	integer	0	0	0	0	0	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/5	integer	0	0	0	0	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/6	integer	0	0	0	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/7	integer	0	0	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/increments/8	integer	0	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/0-1	double	NA	1	1	1.3333333333333333	1	1	1.5	1	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/1-2	double	NA	1	1	1	1	1	1	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/2-3	double	NA	1	1	1	1	1	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/3-4	double	NA	1	1	1	1	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/4-5	double	NA	1	1	1	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/5-6	double	NA	1	1	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/6-7	double	NA	1	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/0-1	character	base_nulle	observe	observe	observe	observe	observe	observe	observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/1-2	character	base_nulle	observe	observe	observe	observe	observe	observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/2-3	character	base_nulle	observe	observe	observe	observe	observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/3-4	character	base_nulle	observe	observe	observe	observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/4-5	character	base_nulle	observe	observe	observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/5-6	character	base_nulle	observe	observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/6-7	character	base_nulle	observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/7-8	character	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/statut	character	exact
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/0-1	double	NA	-0.125	-0.125	0.36084391824351614	-0.21650635094610968	-0.25	0.5303300858899106	-0.17677669529663687	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/1-2	double	NA	0	0	0	0	0	0	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/2-3	double	NA	0	0	0	0	0	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/3-4	double	NA	0	0	0	0	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/4-5	double	NA	0	0	0	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/5-6	double	NA	0	0	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/6-7	double	NA	0	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/0-1	double	NA	-0.40089186286863659	-0.40089186286863659	1.1572751247156896	-0.69436507482941368	-0.80178372573727319	1.7008401285415224	-0.56694670951384085	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/1-2	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/2-3	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/3-4	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/4-5	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/5-6	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/6-7	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/0-1	character	base_nulle	observe	observe	observe	observe	observe	observe	observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/1-2	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/2-3	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/3-4	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/4-5	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/5-6	character	base_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/6-7	character	base_nulle	variance_non_definie	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/7-8	character	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/statut	character	exact
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/facteurs	character	0-1 / 1-2	1-2 / 2-3	2-3 / 3-4	3-4 / 4-5	4-5 / 5-6	5-6 / 6-7
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/paires	integer	6	5	4	3	2	1
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/T_d	double	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/T	double	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/variance	double	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/u	double	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/bornes	double	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/fausse_alarme	double	0.5
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/statut	character	asymptotique
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/diagonales	null
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/Z	double	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/esperance	double	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/variance	double	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/u	double	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/bornes	double	NA	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/fausse_alarme	double	0.050000000000000003
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/statut	character	asymptotique
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/motif	character	aucune_paire_informative	aucune_diagonale_informative
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/grandeur	character	correlation	calendaire
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/portee	character	triangle	triangle
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/elements	character		
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/arrete	date	2024-12-31
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/arrete_fin_de_periode	logical	T
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/statut	character	reconstitue
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/hors_fenetre/nombre	integer	0
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/hors_fenetre/identifiants	character	
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/unites/id_dossier	character	DO0190	DO0191	DO0192	DO0193	DO0194	DO0195	DO0196	DO0197	DO0198	DO0199	DO0200	DO0201	DO0202	DO0204	DO0205	DO0207	DO0208	DO0209	DO0210	DO0211	DO0212	DO0214	DO0215
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/unites/id_sinistre	character	SI0157	SI0050	SI0093	SI0075	SI0026	SI0108	SI0125	SI0071	SI0084	SI0138	SI0062	SI0082	SI0164	SI0117	SI0130	SI0171	SI0176	SI0009	SI0184	SI0183	SI0064	SI0094	SI0048
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/unites/survenance	character	2023	2019	2021	2020	2018	2021	2022	2020	2021	2023	2019	2020	2024	2022	2022	2024	2024	2017	2024	2024	2019	2021	2019
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/unites/developpement	integer	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0	1	0	0
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/facteurs_retenus	double	1.125	1	1	1	1	1	1	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/facteur	character	0-1	1-2	2-3	3-4	4-5	5-6	6-7	7-8
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/somme	double	16	16	13	9	6	2	1	0
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/positives	integer	7	6	5	4	3	2	1	0
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/nulles_puis_positives	integer	0	0	0	0	0	0	0	0
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/sigma2	double	0.097222222222222224	0	0	0	0	0	0	NA
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/origine_sigma2	character	estime	estime	estime	estime	estime	estime	extrapole	non_defini
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/facteur	double	1
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/ecart_type_estimation	double	0
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/sigma	double	0
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/tete_sans_unite	character	retirer
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ultimes	double	0	1	1	4	3	4	3	2	5.625
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/provision	double	0	0	0	0	0	0	0	0	0.625
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type	double	0	0	0	0	0	0	0	0	0.79876206302836728
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_processus	double	0	0	0	0	0	0	0	0	0.69721668877839627
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_estimation	double	0	0	0	0	0	0	0	0	0.38975597778895227
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/provision_totale	double	0.625
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total	double	0.79876206302836728
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total_processus	double	0.69721668877839627
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total_estimation	double	0.38975597778895227
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/motif	character	somme_colonne_nulle	somme_colonne_nulle
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/grandeur	character	facteurs_retenus	sigma2
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/portee	character	colonne	colonne
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/elements	character	7-8	7-8
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/signalement	character	diagonale_nulle	facteur_sur_une_survenance	tete_retiree
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/portee	character	survenance	colonne	survenance
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/elements	character	2016	6-7	2016
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/statuts	character	exact	exact	exact	jugement_expert	exact	exact	exact	jugement_expert	approximation_numerique	approximation_numerique
+triangles/triangles/rente_conjoint\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/qualification_ecart_type	character	approximation sous le modèle de Mack
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/garantie	character	deces
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/segmentation	character	ensemble
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/segment	character	ensemble
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/grandeur	character	nombres
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/periode	character	an
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/survenance	character	2016	2017	2018	2019	2020	2021	2022	2023	2024
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/developpement	integer	0	1	2	3	4	5	6	7	8
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/0	integer	0	1	1	3	3	4	2	2	5
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/1	integer	0	1	1	4	3	4	3	2	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/2	integer	0	1	1	4	3	4	3	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/3	integer	0	1	1	4	3	4	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/4	integer	0	1	1	4	3	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/5	integer	0	1	1	4	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/6	integer	0	1	1	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/7	integer	0	1	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/cumule/8	integer	0	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/0	integer	0	1	1	3	3	4	2	2	5
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/1	integer	0	0	0	1	0	0	1	0	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/2	integer	0	0	0	0	0	0	0	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/3	integer	0	0	0	0	0	0	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/4	integer	0	0	0	0	0	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/5	integer	0	0	0	0	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/6	integer	0	0	0	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/7	integer	0	0	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/increments/8	integer	0	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/0-1	double	NA	1	1	1.3333333333333333	1	1	1.5	1	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/1-2	double	NA	1	1	1	1	1	1	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/2-3	double	NA	1	1	1	1	1	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/3-4	double	NA	1	1	1	1	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/4-5	double	NA	1	1	1	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/5-6	double	NA	1	1	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/6-7	double	NA	1	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/valeurs/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/0-1	character	base_nulle	observe	observe	observe	observe	observe	observe	observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/1-2	character	base_nulle	observe	observe	observe	observe	observe	observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/2-3	character	base_nulle	observe	observe	observe	observe	observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/3-4	character	base_nulle	observe	observe	observe	observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/4-5	character	base_nulle	observe	observe	observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/5-6	character	base_nulle	observe	observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/6-7	character	base_nulle	observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/causes/7-8	character	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/facteurs_individuels/statut	character	exact
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/0-1	double	NA	-0.125	-0.125	0.36084391824351614	-0.21650635094610968	-0.25	0.5303300858899106	-0.17677669529663687	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/1-2	double	NA	0	0	0	0	0	0	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/2-3	double	NA	0	0	0	0	0	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/3-4	double	NA	0	0	0	0	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/4-5	double	NA	0	0	0	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/5-6	double	NA	0	0	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/6-7	double	NA	0	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/valeurs/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/0-1	double	NA	-0.40089186286863659	-0.40089186286863659	1.1572751247156896	-0.69436507482941368	-0.80178372573727319	1.7008401285415224	-0.56694670951384085	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/1-2	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/2-3	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/3-4	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/4-5	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/5-6	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/6-7	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/standardises/7-8	double	NA	NA	NA	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/0-1	character	base_nulle	observe	observe	observe	observe	observe	observe	observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/1-2	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/2-3	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/3-4	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/4-5	character	base_nulle	variance_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/5-6	character	base_nulle	variance_nulle	variance_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/6-7	character	base_nulle	variance_non_definie	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/causes/7-8	character	base_nulle	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe	non_observe
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/residus/statut	character	exact
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/facteurs	character	0-1 / 1-2	1-2 / 2-3	2-3 / 3-4	3-4 / 4-5	4-5 / 5-6	5-6 / 6-7
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/paires	integer	6	5	4	3	2	1
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/paires/T_d	double	NA	NA	NA	NA	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/T	double	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/variance	double	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/u	double	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/bornes	double	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/fausse_alarme	double	0.5
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/correlation/statut	character	asymptotique
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/diagonales	null
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/Z	double	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/esperance	double	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/variance	double	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/u	double	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/bornes	double	NA	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/fausse_alarme	double	0.050000000000000003
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/calendaire/statut	character	asymptotique
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/motif	character	aucune_paire_informative	aucune_diagonale_informative
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/grandeur	character	correlation	calendaire
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/portee	character	triangle	triangle
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/diagnostics/motifs/elements	character		
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/arrete	date	2024-12-31
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/arrete_fin_de_periode	logical	T
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/statut	character	reconstitue
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/hors_fenetre/nombre	integer	0
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/hors_fenetre/identifiants	character	
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/unites/id_dossier	character	DO0190	DO0191	DO0192	DO0193	DO0194	DO0195	DO0196	DO0197	DO0198	DO0199	DO0200	DO0201	DO0202	DO0204	DO0205	DO0207	DO0208	DO0209	DO0210	DO0211	DO0212	DO0214	DO0215
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/unites/id_sinistre	character	SI0157	SI0050	SI0093	SI0075	SI0026	SI0108	SI0125	SI0071	SI0084	SI0138	SI0062	SI0082	SI0164	SI0117	SI0130	SI0171	SI0176	SI0009	SI0184	SI0183	SI0064	SI0094	SI0048
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/unites/survenance	character	2023	2019	2021	2020	2018	2021	2022	2020	2021	2023	2019	2020	2024	2022	2022	2024	2024	2017	2024	2024	2019	2021	2019
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/unites/developpement	integer	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0	1	0	0
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/facteurs_retenus	double	1.125	1	1	1	1	1	1	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/facteur	character	0-1	1-2	2-3	3-4	4-5	5-6	6-7	7-8
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/somme	double	16	16	13	9	6	2	1	0
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/positives	integer	7	6	5	4	3	2	1	0
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/base_facteurs/nulles_puis_positives	integer	0	0	0	0	0	0	0	0
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/sigma2	double	0.097222222222222224	0	0	0	0	0	0	NA
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/origine_sigma2	character	estime	estime	estime	estime	estime	estime	extrapole	non_defini
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/facteur	double	1
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/ecart_type_estimation	double	0
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/queue/sigma	double	0
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/tete_sans_unite	character	retirer
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ultimes	double	0	1	1	4	3	4	3	2	5.625
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/provision	double	0	0	0	0	0	0	0	0	0.625
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type	double	0	0	0	0	0	0	0	0	0.79876206302836728
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_processus	double	0	0	0	0	0	0	0	0	0.69721668877839627
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_estimation	double	0	0	0	0	0	0	0	0	0.38975597778895227
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/provision_totale	double	0.625
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total	double	0.79876206302836728
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total_processus	double	0.69721668877839627
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/ecart_type_total_estimation	double	0.38975597778895227
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/motif	character	somme_colonne_nulle	somme_colonne_nulle
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/grandeur	character	facteurs_retenus	sigma2
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/portee	character	colonne	colonne
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/motifs/elements	character	7-8	7-8
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/signalement	character	diagonale_nulle	facteur_sur_une_survenance	tete_retiree
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/portee	character	survenance	colonne	survenance
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/signalements/elements	character	2016	6-7	2016
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/statuts	character	exact	exact	exact	jugement_expert	exact	exact	exact	jugement_expert	approximation_numerique	approximation_numerique
+triangles/triangles/rente_education\x2fensemble\x2fensemble\x2fnombres/methodes/chain_ladder/qualification_ecart_type	character	approximation sous le modèle de Mack
+triangles/motifs/garantie	character
+triangles/motifs/segmentation	character
+triangles/motifs/grandeur	character
+triangles/motifs/motif	character
+triangles/motifs/table	character
+triangles/motifs/colonne	character
+triangles/motifs/segment	character
+triangles/motifs/nombre	integer
+triangles/motifs/identifiants	character
 passage	null
-indicateurs/regle	character	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	palier_non_enregistre
-indicateurs/poste	character	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service
-indicateurs/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education
-indicateurs/valeur_regle	double	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012	0.012	0.012	0.012	0.012	NA	NA	0.012	0.012	0.012	0.012	0.012	0.012	0.012	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012	0.012	0.012	NA	NA	0.012	0.012	0.012	0.012	0.012	0.10000000000000001
-indicateurs/valeur_retenue	double	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.14999999999999999
-indicateurs/depassement	logical	F	F	F	F	F	F	F	NA	NA	NA	F	NA	NA	NA	NA	NA	NA	F	NA	NA	NA	F	F	F	F	F	F	NA	NA	NA	NA	F	NA	NA	NA	NA	T
-indicateurs/detail	character	id_contrat=CT01;id_garantie_souscrite=GR01	id_contrat=CT03;id_garantie_souscrite=GR05	id_contrat=CT04;id_garantie_souscrite=GR07	id_contrat=CT05;id_garantie_souscrite=GR09;hypothese_D03h	id_contrat=CT06;id_garantie_souscrite=GR11	id_contrat=CS1;id_garantie_souscrite=GR13	id_contrat=CS2;id_garantie_souscrite=GR15	id_contrat=CT01;id_garantie_souscrite=GR01;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR05;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT04;id_garantie_souscrite=GR07;date=2017-10-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR09;date=2016-07-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT06;id_garantie_souscrite=GR11;date=2016-10-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR13;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CS2;id_garantie_souscrite=GR15;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CT01;id_garantie_souscrite=GR01;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR05;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT04;id_garantie_souscrite=GR07;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR09;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT06;id_garantie_souscrite=GR11;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR13;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS2;id_garantie_souscrite=GR15;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT02;id_garantie_souscrite=GR04;hypothese_D03h	id_contrat=CT03;id_garantie_souscrite=GR06	id_contrat=CT05;id_garantie_souscrite=GR10	id_contrat=CS1;id_garantie_souscrite=GR14	id_contrat=CS2;id_garantie_souscrite=GR16	id_contrat=CT02;id_garantie_souscrite=GR04;date=2017-11-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR06;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR10;date=2016-07-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR14;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CS2;id_garantie_souscrite=GR16;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CT02;id_garantie_souscrite=GR04;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR06;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR10;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR14;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS2;id_garantie_souscrite=GR16;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_dossier=DR0092;id_rente=RR0102;palier_evenement=0-11;palier_arrete=12-17
+indicateurs/regle	character	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	rentes_sans_garantie_deces	tarif_vie	tarif_vie	tarif_vie	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	A132_1	palier_non_enregistre	rentes_sans_garantie_deces
+indicateurs/poste	character	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	tardifs	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	rentes_en_service	tardifs
+indicateurs/garantie	character	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_conjoint	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education	rente_education
+indicateurs/valeur_regle	double	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012	0.012	0.012	0.012	0.012	NA	NA	0.012	0.012	0.012	0.012	0.012	0.012	0.012	0	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012	0.012	0.012	NA	NA	0.012	0.012	0.012	0.012	0.012	0.10000000000000001	0
+indicateurs/valeur_retenue	double	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.012500000000000001	0.14999999999999999	0
+indicateurs/depassement	logical	F	F	F	F	F	F	F	NA	NA	NA	F	NA	NA	NA	NA	NA	NA	F	NA	NA	NA	F	F	F	F	F	F	F	NA	NA	NA	NA	F	NA	NA	NA	NA	T	F
+indicateurs/detail	character	id_contrat=CT01;id_garantie_souscrite=GR01	id_contrat=CT03;id_garantie_souscrite=GR05	id_contrat=CT04;id_garantie_souscrite=GR07	id_contrat=CT05;id_garantie_souscrite=GR09;hypothese_D03h	id_contrat=CT06;id_garantie_souscrite=GR11	id_contrat=CS1;id_garantie_souscrite=GR13	id_contrat=CS2;id_garantie_souscrite=GR15	id_contrat=CT01;id_garantie_souscrite=GR01;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR05;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT04;id_garantie_souscrite=GR07;date=2017-10-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR09;date=2016-07-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT06;id_garantie_souscrite=GR11;date=2016-10-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR13;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CS2;id_garantie_souscrite=GR15;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CT01;id_garantie_souscrite=GR01;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR05;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT04;id_garantie_souscrite=GR07;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR09;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT06;id_garantie_souscrite=GR11;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR13;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS2;id_garantie_souscrite=GR15;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_dossier=	id_contrat=CT02;id_garantie_souscrite=GR04;hypothese_D03h	id_contrat=CT03;id_garantie_souscrite=GR06	id_contrat=CT05;id_garantie_souscrite=GR10	id_contrat=CS1;id_garantie_souscrite=GR14	id_contrat=CS2;id_garantie_souscrite=GR16	id_contrat=CT02;id_garantie_souscrite=GR04;date=2017-11-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR06;date=2016-06-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR10;date=2016-07-01;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR14;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CS2;id_garantie_souscrite=GR16;date=1995-01-01;nature_primes=periodique;borne_basse=NA;borne_haute=NA;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;terme_absent;serie_incomplete	id_contrat=CT02;id_garantie_souscrite=GR04;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT03;id_garantie_souscrite=GR06;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CT05;id_garantie_souscrite=GR10;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS1;id_garantie_souscrite=GR14;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_contrat=CS2;id_garantie_souscrite=GR16;date=2024-12-31;nature_primes=periodique;borne_basse=0.01;borne_haute=0.0125;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete;terme_absent	id_dossier=DR0092;id_rente=RR0102;palier_evenement=0-11;palier_arrete=12-17	id_dossier=
 donnees/controles/code	character	D03h	D03b	D03a	D03a	dossier_rente_non_ouvert	D07b	D07c	D12	D12	D06
 donnees/controles/table	character	garanties_souscrites	famille	famille	famille	sinistres	rentes	rentes	evenements	evenements	evenements
 donnees/controles/colonne	character	taux_technique_tarif	sexe	date_naissance	date_naissance	\N	\N	\N	type_evenement	type_evenement	justificatif

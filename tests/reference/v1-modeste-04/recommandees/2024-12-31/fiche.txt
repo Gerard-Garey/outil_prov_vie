@@ -145,11 +145,11 @@ empreintes/donnees/cotisations	character	e6180b03514460cfedc660ea126e4515
 empreintes/fichiers	null
 empreintes/tables/mortalite_fictive_v1_03	character	4eb68f9af5835cad25255f14232f5df0
 empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
-empreintes/resultat	character	e17b1ae106d92b18f483a8f1762e8cf0
-empreintes/code	character	a10510f548b4cc9e72e49cdb138b3b1e
+empreintes/resultat	character	7151b2d452c89f69354a1f1396fd700e
+empreintes/code	character	c997b0eb739db58464a4c2a0a47cb0ac
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.26.0
+versions/provie	character	0.27.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)

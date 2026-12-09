@@ -48,6 +48,8 @@ survenances/nombre_motif_variance	character
 survenances/nombre_diagonale	integer
 survenances/nombre_ultime	double
 survenances/nombre_retiree	logical
+survenances/nombre_deces	double
+survenances/nombre_taux_ouverture	double
 survenances/cout_moyen_valeur	double
 survenances/cout_moyen_capital_moyen	double
 survenances/cout_moyen_facteur_revalorisation	double
@@ -66,6 +68,13 @@ survenances/cout_moyen_cv_capitaux_fenetre	double
 survenances/cout_moyen_capital_max_fenetre	double
 survenances/cout_moyen_exclus_engagement_fenetre	integer
 survenances/cout_moyen_dossiers_iad_fenetre	integer
+survenances/cout_moyen_valeur_futurs	double
+survenances/cout_moyen_valeur_echus	double
+survenances/cout_moyen_rentes_fenetre	integer
+survenances/cout_moyen_cv_valeurs_fenetre	double
+survenances/cout_moyen_valeur_max_fenetre	double
+survenances/cout_moyen_dossiers_sans_rente_fenetre	integer
+survenances/cout_moyen_sinistres_sans_dossier_fenetre	integer
 echeanciers/cle	character	DOR4	DOR4	CTI1	CTI1	CTI1	CTI3	CTI3	CTI3	DOR1	DOR1	DOR3	DOR3	DOR5A	DOR5A	DOR5B	DOR5B
 echeanciers/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
 echeanciers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
