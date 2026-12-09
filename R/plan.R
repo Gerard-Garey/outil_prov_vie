@@ -639,10 +639,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 
 # Hypothèse D05 sous H de clé decompte=non_compte déclarée pour un poste d'unité survenances du
 # périmètre ou pour `tous` (M884 ; spécification de B3b, § D.3, Q24) : refus plan_invalide (la
-# règle S1 compte tout dossier, sans suite compris ; la part sans suite est au coût d'un tardif).
+# règle S1 compte tout dossier, sans suite compris ; la part sans suite est au coût d'un tardif),
+# y compris pour `tous` sur un périmètre de rentes seules (tardifs des rentes, B4c, #328) ; postes
+# du message sans doublon.
 .v_decompte_tardifs <- function(donnees, garanties, catalogue) {
   cp <- catalogue$postes
-  survenances <- cp$poste[cp$unite == "survenances" & cp$code_garantie %in% garanties]
+  # postes dédoublonnés (#328) : plusieurs garanties du périmètre portent le même poste (tardifs)
+  survenances <- unique(cp$poste[cp$unite == "survenances" & cp$code_garantie %in% garanties])
   if (length(survenances) == 0L) return(invisible(NULL))
   for (h in donnees$hypotheses) {
     if (!identical(h$motif, "D05") || !(h$poste %in% c("tous", survenances))) next

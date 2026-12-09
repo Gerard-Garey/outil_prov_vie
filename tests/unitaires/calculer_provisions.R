@@ -3430,6 +3430,21 @@ verifier_egal("écart-type du produit (§ D.6) : n_f = 1 avec Mack déterminé :
                    data.frame(survenance = "2025", montant = 0.43478260869565233 * 1e200, ecart_type = NA_real_,
                               motif_ecart_type = "montant_non_fini", stringsAsFactors = FALSE, row.names = 10L),
                    "calcule"), tolerance = 1e-10)
+# taux d'ouverture nul (#326, revue finale de B4c) : nombre de V1 aux parts de Mack NA (motifs 8 et
+# 9 sur 2024 et 2025, s1_m89) passé par .unites_ouverture() sous τ = 0, un ou plusieurs
+# bénéficiaires : parts 0, motif NA ; écart-type du poste combiné 0 sur toutes les unités, montant
+# 0, coût non demandé (s2 NULL). Avant : parts NA sous le motif de Mack, écart-type NA (motifs 8 et 9)
+s1_tau0 <- function(un) {
+  s <- s1_m89
+  s$unites <- ns$.unites_ouverture(s$unites, list(garantie_liee = "deces", taux_ouverture = 0, un_beneficiaire = un))
+  s
+}
+verifier_egal("règle produit, τ = 0 sur des parts de Mack NA (motifs 8 et 9) : écart-type 0, parts 0, motif NA, montant 0 sur les dix unités, un ou plusieurs bénéficiaires",
+              lapply(c(TRUE, FALSE), function(un) {
+                o <- combiner(s1_tau0(un), NULL)$survenances
+                list(o$montant, o$ecart_type, o$ecart_type_processus, o$ecart_type_estimation, o$motif_ecart_type)
+              }),
+              rep(list(list(rep(0, 10L), rep(0, 10L), rep(0, 10L), rep(0, 10L), rep(NA_character_, 10L))), 2L))
 # invariant « motif_variance de nombre NA => variances déterminées » (#271 ; visa 0d de B3r, M1004) :
 # sortie de nombre qui le viole (variance NA sous motif NA), sur une unité à N̂ = 0 (garde
 # `P == 0 && E == 0`) ou à N̂ != 0 : erreur interne nommée. À 689473f, `if` s'arrête sur une erreur R

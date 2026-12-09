@@ -982,6 +982,21 @@ retirer <- function(p, cles) {
   p
 }
 verifier("plan du couple R3 (rente_conjoint, rentes_en_service et arrerages_echus) : valide", inherits(valider_plan(plan_r()), "plan_calcul"))
+# D05 decompte=non_compte pour `tous` sur un périmètre de rentes seules (#328 ; M884, voulu : poste
+# tardifs des deux rentes) : plan_invalide sur donnees$hypotheses, poste tardifs nommé une fois
+# (avant : « tardifs, tardifs », un par garantie) ; le même plan sans la déclaration est admis
+plan_r_d05 <- function() {
+  p <- plan_r()
+  p$donnees$hypotheses <- c(p$donnees$hypotheses, list(list(motif = "D05", referentiel = "comptes_sociaux", poste = "tous",
+                                                            valeur = "motif=sans_suite;decompte=non_compte")))
+  p
+}
+r_d05_r <- refus_de(valider_plan(plan_r_d05()))
+verifier_egal("#328 : plan de rentes seules (rente_conjoint, rente_education, poste tardifs) avec D05 decompte=non_compte pour tous : plan_invalide (donnees$hypotheses), message « pour le poste tardifs et pour tous », sans « tardifs, tardifs » ; sans la déclaration : admis",
+              list(names(plan_r()$postes), all(vapply(plan_r()$postes, function(x) "tardifs" %in% names(x), NA)),
+                   r_d05_r$motif, r_d05_r$attendu, grepl("pour le poste tardifs et pour tous", conditionMessage(r_d05_r), fixed = TRUE),
+                   grepl("tardifs, tardifs", conditionMessage(r_d05_r), fixed = TRUE), inherits(valider_plan(plan_r()), "plan_calcul")),
+              list(c("rente_conjoint", "rente_education"), TRUE, "plan_invalide", "donnees$hypotheses", TRUE, FALSE, TRUE))
 manquants <- list(
   c("tables", "mortalite_conjoint_cs"), c("tables", "remariage"), c("tables", "serie_tme"),
   c("taux", "rente_conjoint", "rentes_en_service", "comptes_sociaux"),

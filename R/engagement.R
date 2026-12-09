@@ -4147,9 +4147,13 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
   # assiette de l'affiliation qui couvre la survenance (une par rente, plus petit dossier en cause)
   aa <- .assiette_affiliation(vue, vv("sinistres", "id_assure")[i_s], vv("garanties_souscrites", "id_contrat")[ig],
                               vv("garanties_souscrites", "college")[ig], surv, poste)
+  # motif pris d'abord dans l'ordre du § 4.5, puis plus petit dossier en cause, tous segments (#327)
   if (any(!is.na(aa$arret))) {
-    k <- which(!is.na(aa$arret))[1L]
-    return(arreter(aa$arret[k], rf$id_dossier[k]))
+    m <- c("affiliation_non_determinee", "assiette_non_determinee")
+    en_cause <- lapply(m, function(x) !is.na(aa$arret) & aa$arret == x)
+    h <- which(vapply(en_cause, any, NA))[1L]
+    if (is.na(h)) interne("motif d'arr\u00eat de l'assiette hors de la liste du \u00a7 4.5")
+    return(arreter(m[h], sort(rf$id_dossier[en_cause[[h]]], method = "radix")[1L]))
   }
   # assiette en attente d'un refus de lecture D03c (levé après les arrêts du calcul) : 0 d'ici là
   assiette <- ifelse(is.na(aa$assiette) & !is.na(aa$refus), 0, aa$assiette)
@@ -4213,7 +4217,7 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
     s2 <- if (n >= 2L) sum(sort((x - v)^2)) / (n - 1) else NA_real_
     list(valeur = v, futurs = moyenne(res[[i]]$futurs), echus = moyenne(res[[i]]$echus), n = n,
          variance_processus = s2, variance_estimation = if (n >= 2L) s2 / n else NA_real_,
-         cv = if (n >= 2L && v != 0) sqrt(s2) / v else NA_real_, max = max(x))
+         cv = if (n >= 2L && is.finite(v) && v != 0) sqrt(s2) / v else NA_real_, max = max(x))
   })
   champ <- function(nom, type) vapply(par_unite, function(x) x[[nom]], type)
   valeur <- champ("valeur", 0)

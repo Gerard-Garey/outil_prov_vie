@@ -1449,22 +1449,37 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
 # Unités de la méthode deces_tardifs_taux_ouverture (spécification de B4c, § 3.1, § 3.3 et § 3.5)
 # à partir des unités `unites` de l'estimateur sur le triangle restreint (.unites_nombre()) et du
 # lien `lien` (lien_ouverture_rente()) : colonnes du § D.4, puis deces (N̂) et taux_ouverture (τ).
+# τ = 0 (#326) : parts de variance 0 et motif NA dans les deux branches (R = 0 presque sûrement) ;
+# types des colonnes conservés sur une sortie de zéro ligne.
 .unites_ouverture <- function(unites, lien) {
   tau <- lien$taux_ouverture
   n_d <- unites$valeur
   p <- unites$variance_processus
   e <- unites$variance_estimation
   unites$valeur <- n_d * tau
-  unites$statut_resultat <- ifelse(n_d == 0, "exact", "jugement_expert")
-  if (lien$un_beneficiaire) {
+  # écriture typée (#326) : ifelse() rendrait des colonnes logical sur une sortie de zéro ligne
+  statut <- rep(NA_character_, nrow(unites))
+  statut[!is.na(n_d) & n_d == 0] <- "exact"
+  statut[!is.na(n_d) & n_d != 0] <- "jugement_expert"
+  unites$statut_resultat <- statut
+  if (isTRUE(tau == 0)) {
+    # τ = 0, dans les deux branches (#326) : E[B] = τ = 0 et B >= 0, donc R = 0 presque sûrement et
+    # Var(R) = 0 (résultat exact), même si les parts de Mack de N̂ sont NA (motif de Mack retiré)
+    unites$variance_processus <- rep(0, nrow(unites))
+    unites$variance_estimation <- rep(0, nrow(unites))
+    unites$motif_variance <- rep(NA_character_, nrow(unites))
+  } else if (lien$un_beneficiaire) {
     unites$variance_processus <- tau^2 * p + n_d * (tau * (1 - tau))
     unites$variance_estimation <- tau^2 * e
   } else {
-    # Var(B) non définie : sans effet où N̂ = 0 (Var(R) = τ² Var(N), erratum du § 3.5) ni où τ = 0
-    # (aucune rente ouverte : R = 0, parts τ² P = τ² E = 0 ; réserve d'actuary au rang 3)
-    nz <- n_d != 0 & tau != 0
-    unites$variance_processus <- ifelse(nz, NA_real_, tau^2 * p)
-    unites$variance_estimation <- ifelse(nz, NA_real_, tau^2 * e)
+    # Var(B) non définie : sans effet où N̂ = 0 (Var(R) = τ² Var(N), erratum du § 3.5)
+    nz <- !is.na(n_d) & n_d != 0
+    vp <- tau^2 * p
+    ve <- tau^2 * e
+    vp[nz | is.na(n_d)] <- NA_real_
+    ve[nz | is.na(n_d)] <- NA_real_
+    unites$variance_processus <- vp
+    unites$variance_estimation <- ve
     unites$motif_variance[nz & is.na(unites$motif_variance)] <- .MOTIF_VARIANCE_OUVERTURE
   }
   unites$deces <- n_d
@@ -1478,24 +1493,31 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
 # (.survenance_triangle(), connue, non refusée) est dans la fenêtre du triangle de période
 # `periode` (§ A.4 : de .premiere_periode_triangle() à la période de l'arrêté) et dont le sinistre
 # n'a aucun dossier retenu de la garantie liée `liee` : leurs tardifs ne sont pas estimés (limite
-# déclarée, § 8). Minorant : un dossier de rente dont la survenance du sinistre est inconnue ou
-# refusée, ou dont le code de la garantie souscrite est refusé ou hors de la vue, n'est pas compté
-# (constat mineur 3 de l'audit du rang 3). Une ligne : valeur_regle 0, valeur_retenue le nombre de dossiers, depassement
-# s'il est non nul, detail « id_dossier= » suivi des dix premiers identifiants (tri radix) joints
-# par « , ».
+# déclarée, § 8). Des deux côtés, population de .population_triangle() (#326) : un dossier exclu
+# pour la famille triangle, ou de garantie souscrite à couverture exclue pour elle
+# (garanties_couverture_exclue()), n'est ni un dossier de rente compté ni un dossier de la
+# garantie liée qui retire le sinistre du décompte. Minorant : un dossier de rente dont la
+# survenance du sinistre est inconnue ou refusée, ou dont le code de la garantie souscrite est
+# refusé ou hors de la vue, n'est pas compté (constat mineur 3 de l'audit du rang 3). Une ligne :
+# valeur_regle 0, valeur_retenue le nombre de dossiers, depassement s'il est non nul, detail
+# « id_dossier= » suivi des dix premiers identifiants (tri radix) joints par « , ».
 .rentes_sans_deces_triangle <- function(vue, garantie, liee, periode, poste) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
   code_d <- vv("garanties_souscrites", "code_garantie")[apparier_cles(vv("dossiers", "id_garantie_souscrite"),
                                                                      vv("garanties_souscrites", "id_garantie_souscrite"))]
   id_d <- vv("dossiers", "id_dossier")
   sin_d <- vv("dossiers", "id_sinistre")
-  k <- which(!is.na(id_d) & code_d %in% garantie & !vue$exclu$triangle$dossiers)
+  # population de .population_triangle() des deux côtés (#326) : dossier non exclu pour la famille
+  # triangle, de garantie souscrite hors de garanties_couverture_exclue(vue, "triangle")
+  garde <- !is.na(id_d) & !vue$exclu$triangle$dossiers &
+    is.na(apparier_cles(vv("dossiers", "id_garantie_souscrite"), garanties_couverture_exclue(vue, "triangle")))
+  k <- which(garde & code_d %in% garantie)
   i_s <- apparier_cles(sin_d[k], vv("sinistres", "id_sinistre"))
   sv <- .survenance_triangle(vue, i_s)
   idx <- .index_periode(sv$surv, periode)
   dans <- !is.na(i_s) & !is.na(idx) & !sv$refus & idx >= .premiere_periode_triangle(vue, periode) &
     idx <= .index_periode(as.numeric(vue$bilan$vue$date_arrete), periode)
-  avec_deces <- sin_d[!is.na(id_d) & code_d %in% liee]
+  avec_deces <- sin_d[garde & code_d %in% liee]
   sans <- k[dans & is.na(apparier_cles(sin_d[k], avec_deces))]
   ids <- utils::head(sort(unique(id_d[sans]), method = "radix"), 10L)
   data.frame(regle = .INDICATEUR_SANS_DECES, poste = poste, garantie = garantie, valeur_regle = 0,

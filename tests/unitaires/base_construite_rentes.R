@@ -2215,6 +2215,50 @@ verifier_egal("#327, § 4.5, arrêts : fenetre_cout_incomplete (K = 11) et cout_
               list(list(list(motif = "fenetre_cout_incomplete", identifiant = "ensemble"), 0L, integer(0)),
                    list(list(motif = "cout_moyen_non_determine", identifiant = "ensemble"), 0L, integer(0)),
                    list(list(motif = "affiliation_non_determinee", identifiant = "DC5"), 0L, integer(0))))
+# arrêt de l'assiette (#327, revue finale) : motif pris d'abord dans l'ordre du § 4.5
+# (affiliation_non_determinee, puis assiette_non_determinee), puis plus petit dossier en cause sur
+# tous les segments. (i) Deux segments (unités et population réparties : SI8 en A, le reste en B),
+# affiliations de AS5 et AS8 au collège cadres : DC8 (segment A) et DC5 (segment B) en cause :
+# DC5 (avant : DC8, première ligne en tri par segment). (ii) Un segment : salaire de AS5 manquant
+# (D03c conserver : assiette_non_determinee, DC5) et deux affiliations de AS8 (AF8 et sa copie
+# AF8B : affiliation_non_determinee, DC8) : affiliation_non_determinee (DC8) (avant :
+# assiette_non_determinee, DC5)
+u2_327 <- rbind(transform(u_327, segment = "A"), transform(u_327, segment = "B"))
+p2_327 <- transform(pop_327, segment = ifelse(id_sinistre == "SI8", "A", "B"))
+b_seg_327 <- b_327
+b_seg_327$affiliations$college[b_seg_327$affiliations$id_assure %in% c("AS5", "AS8")] <- "cadres"
+b_mot_327 <- b_327
+b_mot_327$affiliations$salaire_reference[b_mot_327$affiliations$id_assure == "AS5"] <- NA
+b_mot_327$affiliations <- rbind(b_mot_327$affiliations, transform(b_mot_327$affiliations[b_mot_327$affiliations$id_assure == "AS8", ],
+                                                                   id_affiliation = "AF8B"))
+excl_d03c_327 <- lapply(b2_ns$FAMILLES_CALCUL, function(f) list(motif = "D03c", famille = f, action = "conserver"))
+v_mot_327 <- b2_ns$vue_a_date(b_mot_327, A4, c(b4_declarations_mesure(), list(exclusions = excl_d03c_327)), b4_conventions_mesure())
+verifier_egal("#327, § 4.5, arrêt de l'assiette : (i) deux segments, DC8 en A et DC5 en B (affiliation_non_determinee) : identifiant DC5, plus petit dossier tous segments ; (ii) DC5 assiette_non_determinee et DC8 affiliation_non_determinee : motif affiliation_non_determinee (ordre du § 4.5), identifiant DC8 ; aucune déclaration requise",
+              list(arret_327(comp_327("rente_conjoint", vue = vue_327(b_seg_327), unites = u2_327, pop = p2_327)),
+                   nrow(v_mot_327$bilan$declarations_requises), arret_327(comp_327("rente_conjoint", vue = v_mot_327))),
+              list(list(list(motif = "affiliation_non_determinee", identifiant = "DC5"), 0L, integer(0)), 0L,
+                   list(list(motif = "affiliation_non_determinee", identifiant = "DC8"), 0L, integer(0))))
+# valeur moyenne NaN sur une unité d'au moins deux rentes (#327, revue finale) : arrêt
+# montant_non_fini sans identifiant, sans erreur R (avant : `n >= 2L && v != 0` sur NaN, « valeur
+# manquante là où TRUE / FALSE est requis »). État inatteignable par la base (montants positifs,
+# vap_rente() refuse un montant non fini ; mesuré : salaires de 1e308 et 1,7e308 rendent Inf, non
+# NaN) : NaN injecté sur la première rente valorisée par .rentes_calcul(), remplacée le temps de
+# l'appel puis rétablie
+nan_327 <- local({
+  f0 <- get(".rentes_calcul", envir = b2_ns)
+  f1 <- function(...) {
+    r <- f0(...)
+    if (!is.null(r$rentes) && nrow(r$rentes)) r$rentes$valeur_futurs[1L] <- NaN
+    r
+  }
+  remplacer <- function(f) { unlockBinding(".rentes_calcul", b2_ns); assign(".rentes_calcul", f, envir = b2_ns); lockBinding(".rentes_calcul", b2_ns) }
+  remplacer(f1)
+  on.exit(remplacer(f0))
+  tryCatch(arret_327(comp_327("rente_conjoint")), error = function(e) conditionMessage(e))
+})
+verifier_egal("#327, § 4.5 : valeur NaN d'une rente (unités de deux rentes, RC5 et RC8) : arrêt montant_non_fini, sans identifiant, sortie vide, sans erreur R ; .rentes_calcul() rétablie",
+              list(nan_327, identical(comp_327("rente_conjoint"), c_rc_327)),
+              list(list(list(motif = "montant_non_fini", identifiant = NA_character_), 0L, integer(0)), TRUE))
 interne_327 <- function(expr) tryCatch({ expr; FALSE }, error = function(e) startsWith(conditionMessage(e), "erreur interne de provie"))
 verifier_egal("#327 : paramètre absent (chacun des cinq), origine_survie ou debut_service hors liste, frais du poste absents : erreurs internes ; ordre des lignes de `unites` et de `population` sans effet (identical())",
               list(vapply(c("survenances_cout", "date_deces", "taux_evolution_rentes", "origine_survie", "debut_service"), function(nm) {

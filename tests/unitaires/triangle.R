@@ -1850,3 +1850,99 @@ verifier_egal("code_garantie refusé (hors_domaine) d'une version d'un contrat d
 verifier_egal("témoin du cas de l'audit (sans DC1, sans refus) : aucun arrêt, N̂ 2025 = 6/7, 12 unités (1e-12)",
               local({ r <- comp_r4(vue_r4(sans_dc1(b_r4)), "rente_conjoint"); list(r$arret, r$unites$deces[10L], nrow(r$population)) }),
               list(NA, 6 / 7, 12L), tolerance = 1e-12)
+
+section("triangle, B4c : corrections de la revue finale (#326)")
+
+# τ = 0 (#326 ; E[B] = τ = 0 et B >= 0 : R = 0 presque sûrement, Var(R) = 0, résultat exact) : parts
+# de variance 0 et motif NA dans les deux branches (un bénéficiaire, plusieurs), même sous des parts
+# de Mack NA (motif variance_non_definie), N̂ > 0 comme N̂ = 0. Avant c8752c9 + 1 : NA (τ² NA) sous le
+# motif de Mack. Témoin : τ ≠ 0, N̂ = 0, P = E = NA : parts NA, motif de Mack gardé (inchangé).
+u_mack_nd <- ns$.unites_nombre_vides()[c(1L, 1L), ]
+u_mack_nd$segment <- "ensemble"
+u_mack_nd$survenance <- c("2024", "2025")
+u_mack_nd$valeur <- c(0, 2)
+u_mack_nd$statut_resultat <- "approximation_numerique"
+u_mack_nd$variance_processus <- NA_real_
+u_mack_nd$variance_estimation <- NA_real_
+u_mack_nd$motif_variance <- "variance_non_definie"
+rownames(u_mack_nd) <- NULL
+lien_t <- function(tau, un) list(garantie_liee = "deces", taux_ouverture = tau, un_beneficiaire = un)
+ouv_t <- function(u, tau, un) ns$.unites_ouverture(u, lien_t(tau, un))[c("valeur", "statut_resultat", "variance_processus",
+                                                                           "variance_estimation", "motif_variance", "deces")]
+attendu_tau0 <- data.frame(valeur = c(0, 0), statut_resultat = c("exact", "jugement_expert"), variance_processus = c(0, 0),
+                           variance_estimation = c(0, 0), motif_variance = NA_character_, deces = c(0, 2), stringsAsFactors = FALSE)
+verifier_egal(".unites_ouverture(), τ = 0, parts de Mack NA (variance_non_definie), N̂ = 0 et N̂ = 2 : parts 0, motif NA, valeur 0, dans les deux branches (un bénéficiaire, plusieurs) ; témoin τ = 0,6, N̂ = 0, P = E = NA : parts NA, motif de Mack gardé (deux branches)",
+              list(ouv_t(u_mack_nd, 0, TRUE), ouv_t(u_mack_nd, 0, FALSE),
+                   lapply(c(TRUE, FALSE), function(un) ouv_t(u_mack_nd[1L, ], 0.6, un)[c("variance_processus", "variance_estimation",
+                                                                                         "motif_variance")])),
+              list(attendu_tau0, attendu_tau0,
+                   rep(list(data.frame(variance_processus = NA_real_, variance_estimation = NA_real_,
+                                       motif_variance = "variance_non_definie", stringsAsFactors = FALSE)), 2L)))
+# types des colonnes sur une sortie de zéro ligne (#326 ; ifelse() rendait statut_resultat et, sous
+# plusieurs bénéficiaires, les parts en logical)
+classes_ouv <- function(tau, un) {
+  vapply(ns$.unites_ouverture(ns$.unites_nombre_vides(), lien_t(tau, un))[c("valeur", "statut_resultat", "variance_processus",
+                                                                           "variance_estimation", "motif_variance", "deces",
+                                                                           "taux_ouverture")], class, "")
+}
+classes_attendues <- c(valeur = "numeric", statut_resultat = "character", variance_processus = "numeric",
+                       variance_estimation = "numeric", motif_variance = "character", deces = "numeric", taux_ouverture = "numeric")
+verifier_egal(".unites_ouverture(.unites_nombre_vides(), …) : classes des colonnes conservées (character, numeric), un ou plusieurs bénéficiaires, τ = 0,6 et τ = 0",
+              list(classes_ouv(0.6, TRUE), classes_ouv(0.6, FALSE), classes_ouv(0, TRUE), classes_ouv(0, FALSE)),
+              rep(list(classes_attendues), 4L))
+# indicateur rentes_sans_garantie_deces (#326) : population de .population_triangle() des deux côtés.
+# D02a (date de fin avant la date d'effet) déclarée `exclure` pour la famille triangle sur une
+# garantie souscrite (D10b, exigée par ses dossiers, déclarée `conserver`) : sa couverture est
+# exclue pour triangle (garanties_couverture_exclue()), sans exclusion des dossiers
+# (vue$exclu$triangle$dossiers inchangé). (a) côté rente : GS5
+# (rente_conjoint de CT3, dossiers DC13 et DC15) : DC13 ne compte plus (0 ; avant : 1, DC13) ; (b)
+# côté décès : GS8 deces ajoutée sur CT3 à la couverture exclue, dossier DD13 du sinistre SI13 de
+# DC13 : DD13 ne compte pas comme décès compté, DC13 reste compté (1 ; avant : 0)
+excl_d02a_tr <- c(lapply(ns$FAMILLES_CALCUL, function(f) list(motif = "D02a", famille = f, action = if (f == "triangle") "exclure" else "conserver")),
+                  lapply(ns$FAMILLES_CALCUL, function(f) list(motif = "D10b", famille = f, action = "conserver")))
+vue_d02a_tr <- function(b) ns$vue_a_date(b, D("2025-12-31"), c(b4_declarations_mesure(), list(exclusions = excl_d02a_tr)),
+                                         b4_conventions_mesure())
+b_ind_a <- b_r4
+b_ind_a$garanties_souscrites$date_fin[b_ind_a$garanties_souscrites$id_garantie_souscrite == "GS5"] <- D("2009-01-01")
+b_ind_b <- b_r4
+b_ind_b$garanties_souscrites <- rbind(b_ind_b$garanties_souscrites,
+                                      transform(b_ind_b$garanties_souscrites[1L, ], id_garantie_souscrite = "GS8", id_contrat = "CT3",
+                                                date_fin = D("2009-01-01")))
+b_ind_b$parametres <- rbind(b_ind_b$parametres, transform(b_ind_b$parametres[1L, ], id_garantie_souscrite = "GS8"))
+b_ind_b$dossiers <- rbind(b_ind_b$dossiers, transform(b_ind_b$dossiers[b_ind_b$dossiers$id_dossier == "DC13", ], id_dossier = "DD13",
+                                                      id_garantie_souscrite = "GS8"))
+v_ind_a <- vue_d02a_tr(b_ind_a)
+v_ind_b <- vue_d02a_tr(b_ind_b)
+verifier_egal("indicateur rentes_sans_garantie_deces, population de .population_triangle() : (a) GS5 (rente_conjoint de CT3) à couverture exclue pour triangle : DC13 non compté (0) ; (b) dossier DD13 de SI13 sur GS8 deces à couverture exclue : ne retire pas DC13 (1, DC13) ; dossiers non exclus pour triangle (exclusion de la couverture seule) ; aucune déclaration requise",
+              list(nrow(v_ind_a$bilan$declarations_requises), nrow(v_ind_b$bilan$declarations_requises),
+                   ns$garanties_couverture_exclue(v_ind_a, "triangle"), ns$garanties_couverture_exclue(v_ind_b, "triangle"),
+                   any(v_ind_a$exclu$triangle$dossiers), any(v_ind_b$exclu$triangle$dossiers),
+                   comp_r4(v_ind_a, "rente_conjoint")$indicateurs, comp_r4(v_ind_b, "rente_conjoint")$indicateurs),
+              list(0L, 0L, "GS5", "GS8", FALSE, FALSE, ind_r4("rente_conjoint", 0, "id_dossier="),
+                   ind_r4("rente_conjoint", 1, "id_dossier=DC13")))
+# verdict de garantie_en_vigueur_dossiers() sous D02a (#326 ; spécification de B4c, § 3.2,
+# « verdict inconnu ») : GS7 rente_conjoint ajoutée sur CT2, retenue, date de fin avant la date
+# d'effet, D02a sous H : ses deux dates sont inconnues dans la vue (dates_inconnues_vue()) ; elle
+# « satisfait peut-être » à la survenance des décès de CT2 : verdict NA (DD10 à DD12), arrêt
+# garantie_non_determinee de toute la maille (dossiers deces de CT2). Lecture des dates brutes
+# (mutant) : verdict FALSE (fin < effet), unités de CT2 retirées sans arrêt.
+b_d02a_h <- b_r4
+b_d02a_h$garanties_souscrites <- rbind(b_d02a_h$garanties_souscrites,
+                                       transform(b_d02a_h$garanties_souscrites[2L, ], id_garantie_souscrite = "GS7", id_contrat = "CT2",
+                                                 date_fin = D("2009-01-01")))
+b_d02a_h$parametres <- rbind(b_d02a_h$parametres, transform(b_d02a_h$parametres[b_d02a_h$parametres$id_garantie_souscrite == "GS2", ],
+                                                            id_garantie_souscrite = "GS7"))
+h_d02a_r4 <- lapply(ns$REFERENTIELS, function(r) list(motif = "D02a", referentiel = r, poste = "tous", valeur = "regle"))
+v_d02a_h <- ns$vue_a_date(b_d02a_h, D("2025-12-31"), c(b4_declarations_mesure(), list(hypotheses = h_d02a_r4)), b4_conventions_mesure())
+i_dd <- match(c("DD10", "DD11", "DD12", "DD1"), ns$valeurs_vue(v_d02a_h, "dossiers", "id_dossier"))
+c_d02a_h <- comp_r4(v_d02a_h, "rente_conjoint")
+verifier_egal("D02a sous H sur la version GS7 (rente_conjoint, CT2, fin avant effet) : dates inconnues dans la vue, version retenue ; verdict NA pour DD10 à DD12, TRUE pour DD1 (GS2) ; arrêt garantie_non_determinee (DD10), motif de portée maille, trois dossiers ; aucune unité",
+              list(nrow(v_d02a_h$bilan$declarations_requises),
+                   ns$dates_inconnues_vue(v_d02a_h, "garanties_souscrites", "date_effet")[7L],
+                   ns$dates_inconnues_vue(v_d02a_h, "garanties_souscrites", "date_fin")[7L], v_d02a_h$retenu$garanties_souscrites[7L],
+                   ns$garantie_en_vigueur_dossiers(v_d02a_h, "rente_conjoint", i_dd, D(c("2024-04-04", "2024-12-01", "2025-06-06", "2016-04-04"))),
+                   c_d02a_h$arret, c_d02a_h$motifs, nrow(c_d02a_h$unites)),
+              list(0L, TRUE, TRUE, TRUE, c(NA, NA, NA, TRUE), list(motif = "garantie_non_determinee", identifiant = "DD10"),
+                   data.frame(motif = "garantie_non_determinee", table = "garanties_souscrites", colonne = NA_character_,
+                              segment = NA_character_, nombre = 3L, identifiants = "DD10;DD11;DD12", stringsAsFactors = FALSE),
+                   0L))
