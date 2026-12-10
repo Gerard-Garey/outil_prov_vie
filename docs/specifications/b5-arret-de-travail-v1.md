@@ -151,6 +151,8 @@ Une cellule vide d'un tableau publié (600-2, triangulaire au-delà de l'âge at
 
 Aucun taux retenu n'est modifié ; un dépassement est signalé, non refusé (M62, E2.9).
 
+> *Annotation du 10 décembre 2026 (version 1.0.3, précisions de lecture sur avis d'`actuary` au rang 2, sans changement de règle)* : `plafond_4_5` vaut TRUE si 75 % × M dépasse 4,5 % de plus de 1e-12 (`.TOLERANCE_INDICATEURS`, approximation numérique ; le plafond lui-même est un `min` sans tolérance) ; M = 0 relève de la branche `positive` (le texte vise un taux moyen « négatif », strictement), plafond 0 ; série incomplète : `detail` porte `branche=NA;plafond_4_5=NA` avant `;serie_incomplete`, et la ligne de `parametres_retenus$plafonds` est gardée avec `valeur` NA (aucune exclusion silencieuse). La ligne de `plafonds` se matérialise au rang 4b (#345), comme le dit l'ADR 0007 (annotation).
+
 **Fiche** : une ligne de `parametres_retenus$plafonds` (`regle` `ANC_143_12`, `garantie`, `poste`, `valeur` = plafond), en plus de l'indicateur (ADR 0007, annotation, forme recommandée, confirmée). C'est la première ligne de ce `data.frame` vide depuis B2 ; aucun couple existant n'est touché.
 
 **Valeurs de test mesurées (M4)**, décalage 1 :
@@ -588,3 +590,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 | `1.0.0` | 10/12/2026 | Visa 0d-2 du mainteneur, option (a) de QB5-1 à QB5-16 ; texte inchangé hors statut. |
 | `1.0.1` | 10/12/2026 | Contrainte 4 bis (première ligne = borne du format) au § 2.2, décision du mainteneur ; précisions de lecture du § 2.2 et du § 2.5. |
 | `1.0.2` | 10/12/2026 | Ligne `coherence_passage_maintien_non_comparee` au § 2.5 (points de la loi de passage au-delà du dernier âge de la loi de maintien), décision du mainteneur en session (Q-219), sur avis d'`actuary` ; critère 4 du § 2.6 complété ; coquille de la puce « Ligne par (x, m) fautif » corrigée (expression de `valeur_regle` alignée sur l'annotation 1.0.1). Aucune borne haute d'âge : la contrainte 4 bis, jointe à la contrainte 4, borne l'axe par la taille du fichier (avis d'`actuary` sur le constat C1 de l'audit). |
+| `1.0.3` | 10/12/2026 | Précisions de lecture du § 3 (tolérance de `plafond_4_5`, M = 0, série incomplète, rang de la ligne de `plafonds`), sur avis d'`actuary` au rang 2 ; aucune règle changée. |
