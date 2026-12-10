@@ -36,12 +36,15 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # spécification de B4, § B.1) : vap_rente (rentes_en_service) et termes_echus_non_payes
 # (arrerages_echus). Méthodes du poste des rentes à constituer (ADR 0014, point 31 ;
 # spécification de B4b, § 4.1) : vap_rente_reconstituee (champ famille_connue) et
-# ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente().
+# ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente(). Méthodes des
+# composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) :
+# deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`).
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
-                        "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee")
+                        "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
+                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture")
 # Champs d'un poste à champs : individuel et collectif (P3), famille_connue et famille_inconnue
 # (rentes à constituer, spécification de B4b, § 4.1 : les deux méthodes se partagent la population).
 CHAMPS_POSTE <- c("individuel", "collectif", "famille_connue", "famille_inconnue")
@@ -64,12 +67,25 @@ USAGE_SERIE_TME <- "serie_tme"
 # Poste combiné (ADR 0013, points 1, 5, 16 et 17 ; spécification de B3b, § D.2) : familles de
 # calcul qu'une composante peut déclarer (colonne `composantes`, « nom:famille ») et règles de
 # combinaison (colonne `regle_combinaison`) ; listes fermées, étendues par la branche qui
-# implémente une famille de composante ou une règle.
+# implémente une famille de composante ou une règle. .FORMES_COMBINAISON : forme de chaque règle
+# (familles des composantes, dans l'ordre), lieu unique, d'où se tire la liste des règles (#276,
+# remarque m-b d'actuary au rang 1 de B4c) ; règle `produit` : un nombre (triangle) puis un coût
+# (engagement).
 .FAMILLES_COMPOSANTE <- c("triangle", "engagement")
-.REGLES_COMBINAISON <- "produit"
+.FORMES_COMBINAISON <- list(produit = c("triangle", "engagement"))
+.REGLES_COMBINAISON <- names(.FORMES_COMBINAISON)
 # Liens entre garanties (liens.csv) : ouverture_rente, nombre moyen de rentes ouvertes par décès
 # couvert, déclaré au plan (section `liens`, spécification de B4b, § 4.3 ; Q-191 (a), M1127).
-.LIENS <- c("maintien_garantie_deces", "passage", "double_effet", "ouverture_rente")
+# LIEN_OUVERTURE_RENTE : seule constante du lien des taux d'ouverture (spécification de B4c,
+# § 3.4 ; Q-201 (a), M1156), lue par lien_ouverture_rente() et par la validation de la section
+# `liens` du plan (.v_liens()). Sans point ; non exportée.
+LIEN_OUVERTURE_RENTE <- "ouverture_rente"
+# Paramètre de fin de charge d'une rente à plusieurs bénéficiaires (spécification de B4, § B.6 :
+# âge limite de l'enfant) : seule constante, lue par garantie_plusieurs_beneficiaires() et, pour
+# la valeur du paramètre, par l'adaptateur des rentes en service de `engagement`. Sans point ; non
+# exportée.
+PARAMETRE_FIN_CHARGE <- "age_limite"
+.LIENS <- c("maintien_garantie_deces", "passage", "double_effet", LIEN_OUVERTURE_RENTE)
 
 # --- Lecture du catalogue ----------------------------------------------------------
 
@@ -251,6 +267,7 @@ catalogue_garanties <- function() {
     exiger(all(champs == "") || all(champs != ""),
            paste0("postes.csv : poste ", p$poste[i], " : m\u00e9thodes avec et sans champ m\u00eal\u00e9es"))
   }
+  .valider_postes_combines(p)
 
   l <- catalogue$liens
   exiger(l$garantie %in% garanties & l$garantie_liee %in% garanties, "liens.csv : garantie absente de garanties.csv")
@@ -282,7 +299,8 @@ catalogue_garanties <- function() {
 # Composantes d'un poste combiné (colonne `composantes` de postes.csv, « nom:famille » joints
 # par « ; » ; ADR 0013, points 1 et 17) : data.frame (nom, famille), aucune ligne pour une
 # colonne vide ; refus catalogue_invalide si un élément est mal formé, si un nom est en double ou
-# est un champ de CHAMPS_POSTE, ou si une famille est hors de .FAMILLES_COMPOSANTE. Seule
+# est un champ de CHAMPS_POSTE, ou si une famille est hors de .FAMILLES_COMPOSANTE (ordre et
+# nombre des composantes selon la règle : .valider_postes_combines(), #276). Seule
 # implémentation du découpage de la colonne. Sans point : appelée aussi par
 # `plan` et `calculer_provisions` ; non exportée.
 composantes_catalogue <- function(x, poste) {
@@ -296,6 +314,56 @@ composantes_catalogue <- function(x, poste) {
                             paste(.FAMILLES_COMPOSANTE, collapse = ", ")), colonne = "composantes")
   }
   data.frame(nom = nom, famille = famille, stringsAsFactors = FALSE)
+}
+
+# Règles des postes combinés au catalogue (ADR 0013, points 1, 17 et 27 ; spécification de B4c, § 1
+# et § 2) : lieu unique des contrôles qui portent sur la forme d'un poste combiné au-delà du
+# découpage de composantes_catalogue(), appelé par .valider_catalogue() une fois les composantes, la
+# règle et les méthodes de chaque poste validées. (1) Forme de la règle (#276) : composantes de
+# familles .FORMES_COMBINAISON[[règle]], dans cet ordre (règle `produit` : exactement deux, triangle
+# puis engagement ; l'orchestration lit le nombre en première position et le coût en seconde) ;
+# sinon refus catalogue_invalide (colonne `composantes`) qui nomme le poste et la forme attendue.
+# (2) Unicité (#266 ; M1155, M1168) : au plus un poste combiné par garantie, la clé des triangles
+# restitués étant <garantie du poste lecteur>/<segmentation>/<segment>/<grandeur> (.triangles_lus()
+# de `calculer_provisions`) ; la v1 n'a qu'une grandeur de triangle, et la règle « par garantie »
+# vaut alors celle « par garantie et par grandeur » de M1155 (verrou : test de `garanties`, sur
+# METHODES_TRIANGLE ; la grandeur n'est pas lue ici, `garanties` n'appelant pas `triangle`) ;
+# sinon un seul refus catalogue_invalide (colonne `composantes`) qui nomme toutes les garanties en
+# cause (dans l'ordre de leur deuxième occurrence dans postes.csv), chacune avec ses postes combinés
+# (ordre de postes.csv) ; attendu "1" (postes combinés
+# par garantie), reçu « garantie:nombre » par garantie en cause, joints par « ; ». `p` : postes.csv lu.
+.valider_postes_combines <- function(p) {
+  for (i in which(p$famille == "combinaison")) {
+    comp <- composantes_catalogue(p$composantes[i], p$poste[i])
+    attendu <- .FORMES_COMBINAISON[[p$regle_combinaison[i]]]
+    if (is.null(attendu)) {
+      stop("erreur interne de provie : r\u00e8gle de combinaison ", p$regle_combinaison[i], " sans forme",
+           call. = FALSE)
+    }
+    if (!identical(comp$famille, attendu)) {
+      .refus_catalogue(paste0("postes.csv, composantes du poste ", p$poste[i], " de la garantie ", p$code_garantie[i],
+                              " : r\u00e8gle ", p$regle_combinaison[i], " : exactement ", length(attendu),
+                              " composantes, de familles ", paste(attendu, collapse = " puis "),
+                              " dans cet ordre (", paste0("<nom>:", attendu, collapse = ";"), ") ; lu : ",
+                              p$composantes[i]),
+                       colonne = "composantes", attendu = paste(attendu, collapse = ";"),
+                       recu = paste(comp$famille, collapse = ";"))
+    }
+  }
+  combines <- p[p$famille == "combinaison", , drop = FALSE]
+  doublons <- unique(combines$code_garantie[duplicated(combines$code_garantie)])
+  if (length(doublons) > 0L) {
+    en_cause <- lapply(doublons, function(g) combines$poste[combines$code_garantie == g])
+    .refus_catalogue(paste0("postes.csv, composantes de postes combin\u00e9s d'une m\u00eame garantie : ",
+                            paste0("garantie ", doublons, " (", vapply(en_cause, paste, "", collapse = ", "), ")",
+                                   collapse = " ; "),
+                            " ; au plus un poste combin\u00e9 par garantie : ",
+                            "la cl\u00e9 des triangles restitu\u00e9s est <garantie>/<segmentation>/<segment>/<grandeur> ",
+                            "et la v1 n'a qu'une grandeur (ADR 0013, point 27 ; M1155 ; M1168)"),
+                     colonne = "composantes", attendu = "1",
+                     recu = paste0(doublons, ":", lengths(en_cause), collapse = ";"))
+  }
+  invisible(NULL)
 }
 
 # Méthodes ou témoins d'un poste (`methodes` ou `temoins` de postes.csv) : data.frame
@@ -325,6 +393,48 @@ methodes_poste <- function(x, poste, colonne, composantes) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste, " : m\u00e9thode en double"), colonne = colonne)
   }
   data.frame(champ = champ, methode = methode, stringsAsFactors = FALSE)
+}
+
+# --- Taux d'ouverture (spécification de B4c, § 3.4 ; Q-201 (a), M1156) ---------------------
+
+# Lien ouverture_rente de la garantie de rente `garantie` (seule lecture du taux d'ouverture ;
+# spécification de B4b, § 4.3 ; M1127) : garantie liée, lue au catalogue (liens.csv, lien
+# LIEN_OUVERTURE_RENTE de la garantie), et taux d'ouverture déclaré au plan canonique `plan`
+# pour le référentiel `referentiel` (plan$liens[[garantie]][[garantie_liee]][[lien]]
+# $taux_ouverture[[referentiel]] : nombre moyen de rentes de la garantie ouvertes par décès
+# couvert), et `un_beneficiaire` : négation de garantie_plusieurs_beneficiaires() (même règle que
+# le domaine du taux, [0 ; 1], de .v_liens() : rentes ouvertes par décès de loi de Bernoulli,
+# spécification de B4c, § 3.5 ; plusieurs bénéficiaires : seule l'espérance est déclarée). Rend
+# list(garantie_liee, taux_ouverture, un_beneficiaire). Un lien absent ou multiple au catalogue, un
+# taux absent d'un plan validé sont des erreurs internes (la validation du plan exige le lien,
+# lien_non_declare). Sans point : lue par les rentes à constituer de `engagement`
+# (ouverture_ponderee) et par la composante nombre de `triangle` (deces_tardifs_taux_ouverture) ;
+# non exportée.
+lien_ouverture_rente <- function(catalogue, plan, garantie, referentiel) {
+  interne <- function(...) stop("erreur interne de provie : lien_ouverture_rente() : ", ..., call. = FALSE)
+  l <- catalogue$liens
+  liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_OUVERTURE_RENTE]
+  if (length(liee) != 1L) interne("un lien ", LIEN_OUVERTURE_RENTE, " attendu au catalogue (", garantie, ")")
+  tau <- plan$liens[[garantie]][[liee]][[LIEN_OUVERTURE_RENTE]]$taux_ouverture[[referentiel]]
+  if (is.null(tau)) interne("taux d'ouverture absent (plan valid\u00e9)")
+  list(garantie_liee = liee, taux_ouverture = tau, un_beneficiaire = !garantie_plusieurs_beneficiaires(catalogue, garantie))
+}
+
+# Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;
+# spécification de B4c, § 3.5) : vrai si les paramètres de son flux rente_periodique (flux.csv,
+# colonne `parametres`, champs joints par « ; », valeur vide ou NA : aucun) comprennent
+# PARAMETRE_FIN_CHARGE, faux sinon. Un nombre de flux rente_periodique de la garantie autre que un
+# est une erreur interne (le flux configure l'arrérage unique de la rente). Sans point : lue par
+# `plan` (domaine du taux d'ouverture, loi de l'âge de l'enfant), par `engagement` (rentes en
+# service et à constituer) et par lien_ouverture_rente() ; non exportée.
+garantie_plusieurs_beneficiaires <- function(catalogue, g) {
+  params <- catalogue$flux$parametres[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique"]
+  if (length(params) != 1L) {
+    stop("erreur interne de provie : garantie_plusieurs_beneficiaires() : ", length(params), " flux rente_periodique pour ", g,
+         " (un seul attendu)", call. = FALSE)
+  }
+  champs <- if (is.na(params) || identical(params, "")) character(0) else .eclater_catalogue(params)
+  any(champs == PARAMETRE_FIN_CHARGE)
 }
 
 # --- Lois de sortie des états payeurs (ADR 0014, point 13) ---------------------------------

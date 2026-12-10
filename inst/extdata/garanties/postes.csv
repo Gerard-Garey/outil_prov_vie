@@ -6,6 +6,8 @@ deces,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,prod
 rente_conjoint,rentes_en_service,engagement,dossiers,,,provision_mathematique_vie,TRUE,vap_rente,
 rente_conjoint,arrerages_echus,engagement,dossiers,,,psap_vie,TRUE,termes_echus_non_payes,
 rente_conjoint,rentes_a_constituer,engagement,dossiers,,,psap_vie,TRUE,famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee,
+rente_conjoint,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture,
 rente_education,rentes_en_service,engagement,dossiers,,,provision_mathematique_vie,TRUE,vap_rente,
 rente_education,arrerages_echus,engagement,dossiers,,,psap_vie,TRUE,termes_echus_non_payes,
 rente_education,rentes_a_constituer,engagement,dossiers,,,psap_vie,TRUE,famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee,
+rente_education,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture,

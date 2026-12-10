@@ -1564,10 +1564,12 @@ verifier_egal("diagnostics (§ D.1, point 5) : chain_ladder() sous retirer n'ajo
 
 section("triangle, B3b rang 4a : table de correspondance METHODES_TRIANGLE (§ D.1, point 4 ; ADR 0013, point 25)")
 
-verifier_egal("METHODES_TRIANGLE égale au littéral du recensement : (chain_ladder_nombres, chain_ladder, nombres) ; l'estimateur est une fonction du module",
-              list(ns$METHODES_TRIANGLE, is.function(get(ns$METHODES_TRIANGLE$estimateur, envir = ns))),
-              list(data.frame(code = "chain_ladder_nombres", estimateur = "chain_ladder", grandeur = "nombres", stringsAsFactors = FALSE),
-                   TRUE))
+verifier_egal("METHODES_TRIANGLE égale au littéral du recensement : (chain_ladder_nombres, chain_ladder, nombres, ouverture_rente faux), puis (deces_tardifs_taux_ouverture, chain_ladder, nombres, vrai) (spécification de B4c, § 3.3 ; #326) ; chaque estimateur est une fonction du module",
+              list(ns$METHODES_TRIANGLE, vapply(ns$METHODES_TRIANGLE$estimateur, function(f) is.function(get(f, envir = ns)), NA,
+                                                USE.NAMES = FALSE)),
+              list(data.frame(code = c("chain_ladder_nombres", "deces_tardifs_taux_ouverture"), estimateur = "chain_ladder",
+                              grandeur = "nombres", ouverture_rente = c(FALSE, TRUE), stringsAsFactors = FALSE),
+                   c(TRUE, TRUE)))
 
 section("triangle, B3b rang 4b : composante nombre du poste des tardifs (spécification de B3b, § D.4, § D.7 et § D.8 ; #259)")
 
@@ -1686,3 +1688,316 @@ verifier_egal("segments_survenances() : maille nc (son segment), an (année du d
 verifier("segments_survenances() : segmentation qui n'est pas la maille, sans segment_non_determine : erreur interne",
          tryCatch({ ns$segments_survenances(u_seg, seg_u2, "ensemble"); FALSE },
                   error = function(e) grepl("^erreur interne de provie : segments_survenances\\(\\) : segmentation nc", conditionMessage(e))))
+
+section("triangle, B4c rang 3 : composante nombre deces_tardifs_taux_ouverture (spécification de B4c, § 3 et § 5.4 ; #326)")
+
+# Base de test construite-rentes-04 (tests/b4_bases.R, sans couple ; spécification, § 6 ; M1165),
+# appels directs (aucune ligne de catalogue avant #328). Valeurs en dur par deux chemins : (1) les
+# fonctions du package ; (2) l'arithmétique de Mack à la main sur le triangle restreint (lignes
+# non nulles 2016, 2017, 2018 : 1 ; 2019 et 2021 : 1 puis 2 ; 2023 : 2 puis 3 ; 2025 : 2) :
+# f0 = 10/7, σ²_0 = (17/14)/5 = 17/70, autres σ² nuls ; survenance 2025 : ultime 20/7,
+# N̂ = 6/7, P = (20/7)² (17/70)/(10/7)² / 2 = 17/35, E = (20/7)² (17/70)/(10/7)² / 7 = 34/245.
+# Sans restriction (mutant), CT2 ajoute 2024 (1 puis 2) et 1 à 2025 : f0 = 12/8, N̂ 2025 = 3/2.
+source(file.path(racine, "tests", "b4_bases.R"), local = TRUE)
+b_r4 <- b4_base_construite_rentes_04()
+vue_r4 <- function(b) ns$vue_a_date(b, D("2025-12-31"), b4_declarations_mesure(), b4_conventions_mesure())
+plan_r4 <- function(g, tau) {
+  par <- list(periode = "an", maille = "ensemble", queue = q1, tete_sans_unite = "retirer")
+  p <- list(postes = list(), liens = list(), perimetre = list(segmentations = list()))
+  p$postes[[g]] <- list(tardifs = list(nombre = list(methode = "deces_tardifs_taux_ouverture", parametres = par)))
+  p$liens[[g]] <- list(deces = list(ouverture_rente = list(taux_ouverture = list(comptes_sociaux = tau))))
+  p
+}
+TAU_R4 <- c(rente_conjoint = 0.6, rente_education = 1.2)
+comp_r4 <- function(v, g) ns$composante_triangle(v, plan_r4(g, TAU_R4[[g]]), list(), cat_tr, g, "tardifs", "nombre")
+v_r4 <- vue_r4(b_r4)
+an_r4 <- as.character(2016:2025)
+cum_restreint <- cumule_attendu(an_r4, list(`2016` = rep(1, 10), `2017` = rep(1, 9), `2018` = rep(1, 8), `2019` = c(1, rep(2, 6)),
+                                            `2021` = c(1, rep(2, 4)), `2023` = c(2, 3, 3), `2025` = 2))
+cum_entier <- cum_restreint
+cum_entier["2024", 1:2] <- c(1L, 2L)
+cum_entier["2025", 1L] <- 3L
+rec_r4 <- function(restriction) ns$reconstituer_triangles(v_r4, "deces", "nombres", "an", "ensemble", restriction)
+verifier_egal("construite-rentes-04 : aucune déclaration requise ; triangle des décès entier (P4, restriction NULL) et restreint à rente_conjoint et à rente_education (cumulés en dur) ; 15 et 12 unités ; aucun motif",
+              list(nrow(v_r4$bilan$declarations_requises), rec_r4(NULL)$triangles[[1L]]$cumule, rec_r4("rente_conjoint")$triangles[[1L]]$cumule,
+                   rec_r4("rente_education")$triangles[[1L]]$cumule, nrow(rec_r4(NULL)$triangles[[1L]]$unites),
+                   nrow(rec_r4("rente_conjoint")$triangles[[1L]]$unites), nrow(rec_r4("rente_conjoint")$motifs)),
+              list(0L, cum_entier, cum_restreint, cum_restreint, 15L, 12L, 0L))
+c_rc4 <- comp_r4(v_r4, "rente_conjoint")
+c_re4 <- comp_r4(v_r4, "rente_education")
+u_rc4 <- c_rc4$unites
+u_re4 <- c_re4$unites
+nhat <- c(rep(0, 9L), 6 / 7)
+verifier_egal("rente_conjoint (τ = 0,6) : colonnes du § D.4 puis deces et taux_ouverture ; N̂ = 6/7 en 2025, 0 ailleurs ; valeur = 0,6 N̂ ; statut exact si N̂ = 0, jugement_expert sinon ; parts τ² P + N̂ τ (1 - τ) et τ² E (P = 17/35, E = 34/245 en 2025 ; 0 ailleurs) ; aucun motif ; population : 12 dossiers deces de CT1 (1e-12)",
+              list(names(u_rc4), u_rc4$deces, u_rc4$valeur, u_rc4$statut_resultat, u_rc4$variance_processus, u_rc4$variance_estimation,
+                   u_rc4$motif_variance, c_rc4$arret, sort(c_rc4$population$id_dossier, method = "radix")),
+              list(c("segment", "survenance", "debut", "fin", "valeur", "statut_resultat", "variance_processus", "variance_estimation",
+                     "motif_variance", "diagonale", "ultime", "retiree", "deces", "taux_ouverture"),
+                   nhat, 0.6 * nhat, c(rep("exact", 9L), "jugement_expert"),
+                   c(rep(0, 9L), 0.36 * 17 / 35 + 6 / 7 * 0.6 * 0.4), c(rep(0, 9L), 0.36 * 34 / 245), rep(NA_character_, 10L), NA,
+                   sort(paste0("DD", c(1:9, 16:18)), method = "radix")), tolerance = 1e-12)
+verifier("rente_conjoint et rente_education : valeur identical() à deces * taux_ouverture ; deces identical() à ultime - diagonale ; taux_ouverture constant (τ du plan)",
+         identical(u_rc4$valeur, u_rc4$deces * u_rc4$taux_ouverture) && identical(u_rc4$deces, u_rc4$ultime - u_rc4$diagonale) &&
+           identical(u_re4$valeur, u_re4$deces * u_re4$taux_ouverture) && identical(u_re4$deces, u_re4$ultime - u_re4$diagonale) &&
+           identical(u_rc4$taux_ouverture, rep(0.6, 10L)) && identical(u_re4$taux_ouverture, rep(1.2, 10L)))
+verifier_egal("rente_education (τ = 1,2, plusieurs bénéficiaires) : valeur = 1,2 N̂ ; de 2016 à 2024 (N̂ = 0) parts τ² P = τ² E = 0, motif NA ; en 2025 (N̂ ≠ 0) parts NA, motif variance_ouverture_non_definie (erratum du § 3.5) ; poste non arrêté (M905) (1e-12)",
+              list(u_re4$valeur, u_re4$statut_resultat, u_re4$variance_processus, u_re4$variance_estimation, u_re4$motif_variance,
+                   c_re4$arret),
+              list(1.2 * nhat, c(rep("exact", 9L), "jugement_expert"), c(rep(0, 9L), NA), c(rep(0, 9L), NA),
+                   c(rep(NA_character_, 9L), "variance_ouverture_non_definie"), NA), tolerance = 1e-12)
+verifier_egal("mutant de la restriction (restriction ignorée) : le triangle entier donne N̂ 2025 = 3/2, non 6/7 (1e-12)",
+              list(unname(ns$chain_ladder(ns$diagnostiquer_triangle(rec_r4(NULL)$triangles[[1L]]), q1, "retirer")$methodes$chain_ladder$provision[10L]),
+                   u_rc4$deces[10L]),
+              list(1.5, 6 / 7), tolerance = 1e-12)
+ind_r4 <- function(g, n, ids) {
+  data.frame(regle = "rentes_sans_garantie_deces", poste = "tardifs", garantie = g, valeur_regle = 0, valeur_retenue = n,
+             depassement = n > 0, detail = ids, stringsAsFactors = FALSE)
+}
+verifier_egal("indicateur rentes_sans_garantie_deces (QB4c-2 (a)) : CT3 sans garantie décès, DC13 (2022) et DE14 (2024) comptés ; DC15 (2015, hors fenêtre) non compté ; DC1 et DE3 (CT1, dossier deces du sinistre) non comptés",
+              list(c_rc4$indicateurs, c_re4$indicateurs),
+              list(ind_r4("rente_conjoint", 1, "id_dossier=DC13"), ind_r4("rente_education", 1, "id_dossier=DE14")))
+# verdict inconnu : version GS7 de rente_conjoint sur CT2, date d'effet hors bornes (D02c) : de
+# visibilité non déterminée à l'arrêté (extraction postérieure), elle seule couvre les unités de
+# CT2 : toute la maille arrêtée, garantie_non_determinee, dossiers deces de CT2
+b_nd <- b_r4
+b_nd$garanties_souscrites <- rbind(b_nd$garanties_souscrites, transform(b_nd$garanties_souscrites[2L, ], id_garantie_souscrite = "GS7",
+                                                                        id_contrat = "CT2", date_effet = D("1900-01-01")))
+b_nd$parametres <- rbind(b_nd$parametres, transform(b_nd$parametres[b_nd$parametres$id_garantie_souscrite == "GS2", ],
+                                                    id_garantie_souscrite = "GS7"))
+c_nd <- comp_r4(vue_r4(b_nd), "rente_conjoint")
+verifier_egal("verdict inconnu (version de visibilité non déterminée, GS7) : arrêt garantie_non_determinee (DD10), motif de portée maille sur garanties_souscrites, trois dossiers ; aucune unité",
+              list(c_nd$arret, c_nd$motifs, nrow(c_nd$unites)),
+              list(list(motif = "garantie_non_determinee", identifiant = "DD10"),
+                   data.frame(motif = "garantie_non_determinee", table = "garanties_souscrites", colonne = NA_character_,
+                              segment = NA_character_, nombre = 3L, identifiants = "DD10;DD11;DD12", stringsAsFactors = FALSE),
+                   0L))
+# refus de portée ligne sur une version de la garantie de rente appariée : date de fin de GS2
+# (CT1) hors bornes (D02c) : toute la maille, motif du refus, unités de CT1 avant la restriction
+b_fin <- b_r4
+b_fin$garanties_souscrites$date_fin[2L] <- D("1900-01-02")
+c_fin <- comp_r4(vue_r4(b_fin), "rente_conjoint")
+verifier_egal("refus de portée ligne (D02c) sur garanties_souscrites.date_fin de la version GS2 appariée : arrêt D02c (DD1), douze unités touchées ; ligne exposée (indice 1)",
+              list(c_fin$arret, c_fin$motifs$motif, c_fin$motifs$colonne, c_fin$motifs$nombre, c_fin$refus_ligne),
+              list(list(motif = "D02c", identifiant = "DD1"), "D02c", "date_fin", 12L, 1L))
+verifier_egal("lien_ouverture_rente() (garanties, seule lecture du taux) : garantie liée deces, τ du plan, un bénéficiaire pour rente_conjoint, plusieurs pour rente_education",
+              list(ns$lien_ouverture_rente(cat_tr, plan_r4("rente_conjoint", 0.6), "rente_conjoint", "comptes_sociaux"),
+                   ns$lien_ouverture_rente(cat_tr, plan_r4("rente_education", 1.2), "rente_education", "comptes_sociaux")),
+              list(list(garantie_liee = "deces", taux_ouverture = 0.6, un_beneficiaire = TRUE),
+                   list(garantie_liee = "deces", taux_ouverture = 1.2, un_beneficiaire = FALSE)))
+verifier("lien_ouverture_rente() : taux absent du plan, garantie sans lien : erreurs internes",
+         all(vapply(list(function() ns$lien_ouverture_rente(cat_tr, plan_r4("rente_conjoint", 0.6), "rente_conjoint", "solvabilite_2"),
+                         function() ns$lien_ouverture_rente(cat_tr, plan_r4("rente_conjoint", 0.6), "deces", "comptes_sociaux")),
+                    function(f) tryCatch({ f(); FALSE }, error = function(e) startsWith(conditionMessage(e),
+                                                                                         "erreur interne de provie : lien_ouverture_rente()")),
+                    NA)))
+# clé du verdict refusée en portée ligne (college de GS1, garantie souscrite des unités de CT1 :
+# manquant, manquant_obligatoire ; « a b », hors_domaine) : l'unité n'est pas retirée par la
+# restriction (verdict illisible), toute la maille est arrêtée sur le refus, ligne exposée
+cle_r4 <- function(valeur) {
+  b <- b_r4
+  b$garanties_souscrites$college[1L] <- valeur
+  r <- comp_r4(vue_r4(b), "rente_conjoint")
+  list(r$arret, r$motifs[c("motif", "table", "colonne", "nombre")], r$refus_ligne, nrow(r$unites))
+}
+attendu_cle <- function(motif) {
+  list(list(motif = motif, identifiant = "DD1"),
+       data.frame(motif = motif, table = "garanties_souscrites", colonne = "college", nombre = 12L, stringsAsFactors = FALSE), 1L, 0L)
+}
+verifier_egal("clé du verdict refusée : college de GS1 manquant (manquant_obligatoire) et « a b » (hors_domaine) : arrêt sur le refus (DD1), colonne college, 12 unités de CT1, ligne exposée (indice 1), aucune unité",
+              list(cle_r4(NA_character_), cle_r4("a b")), list(attendu_cle("manquant_obligatoire"), attendu_cle("hors_domaine")))
+# une même ligne de refus_tables relevée comme clé du verdict (college de GS1, garantie souscrite des
+# unités de CT1) et comme version refusée de la rente (college de GS2, rente_conjoint de CT1) : une
+# seule ligne de motif, unités réunies (12, non 2 x 12 ; constat mineur de l'audit de la reprise du
+# rang 3, porté au rang 5, #328)
+b_cle2 <- b_r4
+b_cle2$garanties_souscrites$college[1:2] <- NA_character_
+v_cle2 <- vue_r4(b_cle2)
+r_cle2 <- comp_r4(v_cle2, "rente_conjoint")
+verifier_egal("clé du verdict et version de la rente refusées par la même ligne (college NA sur GS1 et GS2) : refus_tables d'une ligne (GS1;GS2) ; une seule ligne de motif manquant_obligatoire, colonne college, 12 unités ; arrêt (DD1), ligne exposée (indice 1)",
+              list(v_cle2$bilan$refus_tables[c("table", "colonne", "motif", "identifiants")], r_cle2$arret,
+                   r_cle2$motifs[c("motif", "table", "colonne", "nombre")], r_cle2$refus_ligne),
+              list(data.frame(table = "garanties_souscrites", colonne = "college", motif = "manquant_obligatoire", identifiants = "GS1;GS2",
+                              stringsAsFactors = FALSE),
+                   list(motif = "manquant_obligatoire", identifiant = "DD1"),
+                   data.frame(motif = "manquant_obligatoire", table = "garanties_souscrites", colonne = "college", nombre = 12L,
+                              stringsAsFactors = FALSE), 1L))
+# code_garantie refusé d'une version du contrat d'une unité possible : la version peut être celle
+# de la rente ; GS7 de CT2 au code « rente_conjoin » (hors_domaine) : arrêt, 3 unités de CT2 ;
+# cas de l'audit : sans DC1, code de GS2 (CT1) à « inconnue » : arrêt, 12 unités de CT1 (témoin
+# sans refus : N̂ 2025 = 6/7, 12 unités) ; depuis le rang 4 (#327), la base porte aussi les dossiers
+# de GS2 DC5, DC6 et DC8 (rentes de la fenêtre) : retirés avec DC1 et leurs rentes, pour qu'aucun
+# dossier ne désigne GS2 (cas de l'audit inchangé)
+code_r4 <- function(f) {
+  r <- comp_r4(vue_r4(f(b_r4)), "rente_conjoint")
+  list(r$arret, r$motifs[c("motif", "table", "colonne", "nombre")], r$refus_ligne)
+}
+sans_dc1 <- function(b) {
+  for (t in c("dossiers", "rentes", "evenements", "prestations", "beneficiaires")) {
+    b[[t]] <- b[[t]][!(b[[t]]$id_dossier %in% c("DC1", "DC5", "DC6", "DC8")), , drop = FALSE]
+  }
+  b
+}
+attendu_code <- function(id, n) {
+  list(list(motif = "hors_domaine", identifiant = id),
+       data.frame(motif = "hors_domaine", table = "garanties_souscrites", colonne = "code_garantie", nombre = n,
+                  stringsAsFactors = FALSE), 1L)
+}
+verifier_egal("code_garantie refusé (hors_domaine) d'une version d'un contrat d'unité possible : GS7 « rente_conjoin » sur CT2 : arrêt (DD10), 3 unités ; sans DC1, GS2 « inconnue » : arrêt (DD1), 12 unités ; ligne exposée",
+              list(code_r4(function(b) { b$garanties_souscrites <- rbind(b$garanties_souscrites, transform(b$garanties_souscrites[2L, ],
+                     id_garantie_souscrite = "GS7", id_contrat = "CT2", code_garantie = "rente_conjoin")); b }),
+                   code_r4(function(b) { b <- sans_dc1(b); b$garanties_souscrites$code_garantie[2L] <- "inconnue"; b })),
+              list(attendu_code("DD10", 3L), attendu_code("DD1", 12L)))
+verifier_egal("témoin du cas de l'audit (sans DC1, sans refus) : aucun arrêt, N̂ 2025 = 6/7, 12 unités (1e-12)",
+              local({ r <- comp_r4(vue_r4(sans_dc1(b_r4)), "rente_conjoint"); list(r$arret, r$unites$deces[10L], nrow(r$population)) }),
+              list(NA, 6 / 7, 12L), tolerance = 1e-12)
+
+section("triangle, B4c : corrections de la revue finale (#326)")
+
+# τ = 0 (#326 ; E[B] = τ = 0 et B >= 0 : R = 0 presque sûrement, Var(R) = 0, résultat exact) : parts
+# de variance 0 et motif NA dans les deux branches (un bénéficiaire, plusieurs), même sous des parts
+# de Mack NA (motif variance_non_definie), N̂ > 0 comme N̂ = 0. Avant c8752c9 + 1 : NA (τ² NA) sous le
+# motif de Mack. Témoin : τ ≠ 0, N̂ = 0, P = E = NA : parts NA, motif de Mack gardé (inchangé).
+u_mack_nd <- ns$.unites_nombre_vides()[c(1L, 1L), ]
+u_mack_nd$segment <- "ensemble"
+u_mack_nd$survenance <- c("2024", "2025")
+u_mack_nd$valeur <- c(0, 2)
+u_mack_nd$statut_resultat <- "approximation_numerique"
+u_mack_nd$variance_processus <- NA_real_
+u_mack_nd$variance_estimation <- NA_real_
+u_mack_nd$motif_variance <- "variance_non_definie"
+rownames(u_mack_nd) <- NULL
+lien_t <- function(tau, un) list(garantie_liee = "deces", taux_ouverture = tau, un_beneficiaire = un)
+ouv_t <- function(u, tau, un) ns$.unites_ouverture(u, lien_t(tau, un))[c("valeur", "statut_resultat", "variance_processus",
+                                                                           "variance_estimation", "motif_variance", "deces")]
+attendu_tau0 <- data.frame(valeur = c(0, 0), statut_resultat = c("exact", "jugement_expert"), variance_processus = c(0, 0),
+                           variance_estimation = c(0, 0), motif_variance = NA_character_, deces = c(0, 2), stringsAsFactors = FALSE)
+verifier_egal(".unites_ouverture(), τ = 0, parts de Mack NA (variance_non_definie), N̂ = 0 et N̂ = 2 : parts 0, motif NA, valeur 0, dans les deux branches (un bénéficiaire, plusieurs) ; témoin τ = 0,6, N̂ = 0, P = E = NA : parts NA, motif de Mack gardé (deux branches)",
+              list(ouv_t(u_mack_nd, 0, TRUE), ouv_t(u_mack_nd, 0, FALSE),
+                   lapply(c(TRUE, FALSE), function(un) ouv_t(u_mack_nd[1L, ], 0.6, un)[c("variance_processus", "variance_estimation",
+                                                                                         "motif_variance")])),
+              list(attendu_tau0, attendu_tau0,
+                   rep(list(data.frame(variance_processus = NA_real_, variance_estimation = NA_real_,
+                                       motif_variance = "variance_non_definie", stringsAsFactors = FALSE)), 2L)))
+# types des colonnes sur une sortie de zéro ligne (#326 ; ifelse() rendait statut_resultat et, sous
+# plusieurs bénéficiaires, les parts en logical)
+classes_ouv <- function(tau, un) {
+  vapply(ns$.unites_ouverture(ns$.unites_nombre_vides(), lien_t(tau, un))[c("valeur", "statut_resultat", "variance_processus",
+                                                                           "variance_estimation", "motif_variance", "deces",
+                                                                           "taux_ouverture")], class, "")
+}
+classes_attendues <- c(valeur = "numeric", statut_resultat = "character", variance_processus = "numeric",
+                       variance_estimation = "numeric", motif_variance = "character", deces = "numeric", taux_ouverture = "numeric")
+verifier_egal(".unites_ouverture(.unites_nombre_vides(), …) : classes des colonnes conservées (character, numeric), un ou plusieurs bénéficiaires, τ = 0,6 et τ = 0",
+              list(classes_ouv(0.6, TRUE), classes_ouv(0.6, FALSE), classes_ouv(0, TRUE), classes_ouv(0, FALSE)),
+              rep(list(classes_attendues), 4L))
+# τ = 0 et N̂ NA (défensif, #326) : parts NA, motif de Mack gardé, dans les deux branches ; la ligne
+# de N̂ connu du même appel reste à parts 0, motif NA
+u_nhat_na <- u_mack_nd
+u_nhat_na$valeur <- c(NA, 2)
+verifier_egal(".unites_ouverture(), τ = 0, N̂ NA (2024) et N̂ = 2 (2025), parts de Mack NA : parts NA, motif variance_non_definie en 2024 ; parts 0, motif NA en 2025 (un bénéficiaire, plusieurs)",
+              lapply(c(TRUE, FALSE), function(un) ouv_t(u_nhat_na, 0, un)[c("variance_processus", "variance_estimation", "motif_variance")]),
+              rep(list(data.frame(variance_processus = c(NA, 0), variance_estimation = c(NA, 0),
+                                  motif_variance = c("variance_non_definie", NA), stringsAsFactors = FALSE)), 2L))
+# indicateur rentes_sans_garantie_deces (#326) : population de .population_triangle() des deux côtés.
+# D02a (date de fin avant la date d'effet) déclarée `exclure` pour la famille triangle sur une
+# garantie souscrite (D10b, exigée par ses dossiers, déclarée `conserver`) : sa couverture est
+# exclue pour triangle (garanties_couverture_exclue()), sans exclusion des dossiers
+# (vue$exclu$triangle$dossiers inchangé). (a) côté rente : GS5
+# (rente_conjoint de CT3, dossiers DC13 et DC15) : DC13 ne compte plus (0 ; avant : 1, DC13) ; (b)
+# côté décès : GS8 deces ajoutée sur CT3 à la couverture exclue, dossier DD13 du sinistre SI13 de
+# DC13 : DD13 ne compte pas comme décès compté, DC13 reste compté (1 ; avant : 0)
+excl_d02a_tr <- c(lapply(ns$FAMILLES_CALCUL, function(f) list(motif = "D02a", famille = f, action = if (f == "triangle") "exclure" else "conserver")),
+                  lapply(ns$FAMILLES_CALCUL, function(f) list(motif = "D10b", famille = f, action = "conserver")))
+vue_d02a_tr <- function(b) ns$vue_a_date(b, D("2025-12-31"), c(b4_declarations_mesure(), list(exclusions = excl_d02a_tr)),
+                                         b4_conventions_mesure())
+b_ind_a <- b_r4
+b_ind_a$garanties_souscrites$date_fin[b_ind_a$garanties_souscrites$id_garantie_souscrite == "GS5"] <- D("2009-01-01")
+b_ind_b <- b_r4
+b_ind_b$garanties_souscrites <- rbind(b_ind_b$garanties_souscrites,
+                                      transform(b_ind_b$garanties_souscrites[1L, ], id_garantie_souscrite = "GS8", id_contrat = "CT3",
+                                                date_fin = D("2009-01-01")))
+b_ind_b$parametres <- rbind(b_ind_b$parametres, transform(b_ind_b$parametres[1L, ], id_garantie_souscrite = "GS8"))
+b_ind_b$dossiers <- rbind(b_ind_b$dossiers, transform(b_ind_b$dossiers[b_ind_b$dossiers$id_dossier == "DC13", ], id_dossier = "DD13",
+                                                      id_garantie_souscrite = "GS8"))
+v_ind_a <- vue_d02a_tr(b_ind_a)
+v_ind_b <- vue_d02a_tr(b_ind_b)
+verifier_egal("indicateur rentes_sans_garantie_deces, population de .population_triangle() : (a) GS5 (rente_conjoint de CT3) à couverture exclue pour triangle : DC13 non compté (0) ; (b) dossier DD13 de SI13 sur GS8 deces à couverture exclue : ne retire pas DC13 (1, DC13) ; dossiers non exclus pour triangle (exclusion de la couverture seule) ; aucune déclaration requise",
+              list(nrow(v_ind_a$bilan$declarations_requises), nrow(v_ind_b$bilan$declarations_requises),
+                   ns$garanties_couverture_exclue(v_ind_a, "triangle"), ns$garanties_couverture_exclue(v_ind_b, "triangle"),
+                   any(v_ind_a$exclu$triangle$dossiers), any(v_ind_b$exclu$triangle$dossiers),
+                   comp_r4(v_ind_a, "rente_conjoint")$indicateurs, comp_r4(v_ind_b, "rente_conjoint")$indicateurs),
+              list(0L, 0L, "GS5", "GS8", FALSE, FALSE, ind_r4("rente_conjoint", 0, "id_dossier="),
+                   ind_r4("rente_conjoint", 1, "id_dossier=DC13")))
+# verdict de garantie_en_vigueur_dossiers() sous D02a (#326 ; spécification de B4c, § 3.2,
+# « verdict inconnu ») : GS7 rente_conjoint ajoutée sur CT2, retenue, date de fin avant la date
+# d'effet, D02a sous H : ses deux dates sont inconnues dans la vue (dates_inconnues_vue()) ; elle
+# « satisfait peut-être » à la survenance des décès de CT2 : verdict NA (DD10 à DD12), arrêt
+# garantie_non_determinee de toute la maille (dossiers deces de CT2). Lecture des dates brutes
+# (mutant) : verdict FALSE (fin < effet), unités de CT2 retirées sans arrêt.
+b_d02a_h <- b_r4
+b_d02a_h$garanties_souscrites <- rbind(b_d02a_h$garanties_souscrites,
+                                       transform(b_d02a_h$garanties_souscrites[2L, ], id_garantie_souscrite = "GS7", id_contrat = "CT2",
+                                                 date_fin = D("2009-01-01")))
+b_d02a_h$parametres <- rbind(b_d02a_h$parametres, transform(b_d02a_h$parametres[b_d02a_h$parametres$id_garantie_souscrite == "GS2", ],
+                                                            id_garantie_souscrite = "GS7"))
+h_d02a_r4 <- lapply(ns$REFERENTIELS, function(r) list(motif = "D02a", referentiel = r, poste = "tous", valeur = "regle"))
+v_d02a_h <- ns$vue_a_date(b_d02a_h, D("2025-12-31"), c(b4_declarations_mesure(), list(hypotheses = h_d02a_r4)), b4_conventions_mesure())
+i_dd <- match(c("DD10", "DD11", "DD12", "DD1"), ns$valeurs_vue(v_d02a_h, "dossiers", "id_dossier"))
+c_d02a_h <- comp_r4(v_d02a_h, "rente_conjoint")
+verifier_egal("D02a sous H sur la version GS7 (rente_conjoint, CT2, fin avant effet) : dates inconnues dans la vue, version retenue ; verdict NA pour DD10 à DD12, TRUE pour DD1 (GS2) ; arrêt garantie_non_determinee (DD10), motif de portée maille, trois dossiers ; aucune unité",
+              list(nrow(v_d02a_h$bilan$declarations_requises),
+                   ns$dates_inconnues_vue(v_d02a_h, "garanties_souscrites", "date_effet")[7L],
+                   ns$dates_inconnues_vue(v_d02a_h, "garanties_souscrites", "date_fin")[7L], v_d02a_h$retenu$garanties_souscrites[7L],
+                   ns$garantie_en_vigueur_dossiers(v_d02a_h, "rente_conjoint", i_dd, D(c("2024-04-04", "2024-12-01", "2025-06-06", "2016-04-04"))),
+                   c_d02a_h$arret, c_d02a_h$motifs, nrow(c_d02a_h$unites)),
+              list(0L, TRUE, TRUE, TRUE, c(NA, NA, NA, TRUE), list(motif = "garantie_non_determinee", identifiant = "DD10"),
+                   data.frame(motif = "garantie_non_determinee", table = "garanties_souscrites", colonne = NA_character_,
+                              segment = NA_character_, nombre = 3L, identifiants = "DD10;DD11;DD12", stringsAsFactors = FALSE),
+                   0L))
+# garantie_en_vigueur_dossiers() sous un masque D02a partiel ou mêlé (#326, revue finale) : versions
+# ajoutées sur CT2 (copie de GS2) ; survenances de DD10 (2024-04-04), DD11 (2024-12-01), DD12
+# (2025-06-06), DD1 (2016-04-04, CT1, GS2). Un masque partiel ne naît pas d'un seul défaut D02a
+# (les deux dates sont masquées) : il est injecté dans le contexte de la vue (ctx$d02a, environnement).
+ajout_gs_r4 <- function(b, id, ...) {
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, transform(b$garanties_souscrites[2L, ], id_garantie_souscrite = id,
+                                                                    id_contrat = "CT2", ...))
+  b$parametres <- rbind(b$parametres, transform(b$parametres[b$parametres$id_garantie_souscrite == "GS2", ],
+                                                id_garantie_souscrite = id))
+  b
+}
+masquer_r4 <- function(v, colonne, id) {
+  m <- v$ctx$base$garanties_souscrites$id_garantie_souscrite == id
+  v$ctx$d02a$garanties_souscrites[[colonne]] <- list(masque = m, valeur = NULL)
+  v
+}
+surv_dd <- D(c("2024-04-04", "2024-12-01", "2025-06-06", "2016-04-04"))
+gev_dd <- function(v) ns$garantie_en_vigueur_dossiers(v, "rente_conjoint", match(c("DD10", "DD11", "DD12", "DD1"),
+                                                                                  ns$valeurs_vue(v, "dossiers", "id_dossier")), surv_dd)
+# (b) GS7 masquée (D02a sous H) et GS9, connue, qui couvre CT2 : TRUE (la version connue décide)
+v_gev_b <- ns$vue_a_date(ajout_gs_r4(b_d02a_h, "GS9"), D("2025-12-31"), c(b4_declarations_mesure(), list(hypotheses = h_d02a_r4)),
+                         b4_conventions_mesure())
+# (d) GS9 d'effet connu 2025-01-01, date de fin seule masquée : 2024 exclues par l'effet (FALSE), 2025-06-06 NA
+v_gev_d <- masquer_r4(vue_r4(ajout_gs_r4(b_r4, "GS9", date_effet = D("2025-01-01"))), "date_fin", "GS9")
+# (e) GS9 de fin connue 2024-06-30, date d'effet seule masquée : 2024-04-04 NA, survenances postérieures FALSE
+v_gev_e <- masquer_r4(vue_r4(ajout_gs_r4(b_r4, "GS9", date_fin = D("2024-06-30"))), "date_effet", "GS9")
+verifier_egal("garantie_en_vigueur_dossiers(), masques D02a partiels ou mêlés (DD10, DD11, DD12, DD1) : (b) version masquée + version connue qui satisfait : TRUE ×4 ; (d) fin seule masquée, effet connu 2025-01-01 : FALSE FALSE NA TRUE ; (e) effet seul masqué, fin connue 2024-06-30 : NA FALSE FALSE TRUE",
+              list(gev_dd(v_gev_b), gev_dd(v_gev_d), gev_dd(v_gev_e)),
+              list(c(TRUE, TRUE, TRUE, TRUE), c(FALSE, FALSE, NA, TRUE), c(NA, FALSE, FALSE, TRUE)))
+# (f) invariant (P2, M222) : une version de visibilité non déterminée est hors de la population de
+# D02a, jamais masquée dans la vue, même de date de fin antérieure à sa date d'effet sous D02a
+# déclaré H (GS7 sur CT2, date d'effet hors bornes comme b_nd, fin 1899-01-01) : ses dates sont lues
+# brutes par .gev_brut(), aucune branche de garantie_en_vigueur_dossiers() pour un masque nd
+v_gev_f <- ns$vue_a_date(ajout_gs_r4(b_r4, "GS7", date_effet = D("1900-01-01"), date_fin = D("1899-01-01")), D("2025-12-31"),
+                         c(b4_declarations_mesure(), list(hypotheses = h_d02a_r4)), b4_conventions_mesure())
+verifier_egal("D02a sous H, version GS7 de visibilité non déterminée, fin avant effet : date_effet et date_fin non masquées (FALSE, FALSE), non retenue (FALSE), non déterminée (TRUE)",
+              list(ns$dates_inconnues_vue(v_gev_f, "garanties_souscrites", "date_effet")[7L],
+                   ns$dates_inconnues_vue(v_gev_f, "garanties_souscrites", "date_fin")[7L],
+                   v_gev_f$retenu$garanties_souscrites[7L], ns$.nd_vue(v_gev_f$ctx, "garanties_souscrites")[7L]),
+              list(FALSE, FALSE, FALSE, TRUE))
+# indicateur rentes_sans_garantie_deces, dossier décès exclu pour triangle (exclusion du dossier,
+# vue$exclu$triangle$dossiers, non de la couverture) : DD1 (deces du sinistre de DC1) hors de la
+# population de .population_triangle() ; DC1 compté avec DC13 (2). Avant e9c5a87 : 1, DC13.
+v_ind_dd1 <- v_r4
+v_ind_dd1$exclu$triangle$dossiers[ns$valeurs_vue(v_r4, "dossiers", "id_dossier") == "DD1"] <- TRUE
+verifier_egal("indicateur rentes_sans_garantie_deces, DD1 exclu pour triangle (dossier, non couverture) : DC1 et DC13 comptés (2)",
+              comp_r4(v_ind_dd1, "rente_conjoint")$indicateurs, ind_r4("rente_conjoint", 2, "id_dossier=DC1,DC13"))

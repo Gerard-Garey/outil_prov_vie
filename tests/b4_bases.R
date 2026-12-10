@@ -220,9 +220,16 @@ b4_tables_rentes <- function() {
 # famille_connue, plus poursuite_etudes `certaine` (deux champs) et loi_age_enfant
 # LOI_AGE_ENFANT_REFERENCE (famille_connue) pour `rente_education` ; structure familiale par défaut
 # B4B_STRUCTURE_FAMILIALE ; taux `taux_tarif`, frais alignés sur ceux des rentes en service (0,03
-# de gestion, 0,01 des termes échus ; D1) ; section liens : taux d'ouverture B4B_TAUX_OUVERTURE.
-# `donnees` : sous-schéma donnees du plan ; `echeanciers` : restitution des échéanciers. Une
-# garantie hors de `garanties` n'a aucune section.
+# de gestion, 0,01 des termes échus ; D1) ; section liens : taux d'ouverture B4B_TAUX_OUVERTURE ;
+# poste tardifs (#328 ; spécification de B4c, § 5.2, valeurs des plans de référence, QB4c-8) :
+# composante nombre deces_tardifs_taux_ouverture (an, ensemble, queue (1, 0, 0), retirer),
+# composante cout_moyen vap_moyenne_ouverture (K = 3, milieu_periode, e = 0, origine `arrete`,
+# début mois_suivant_survenance, ecart_age_conjoint 3, plus poursuite_etudes `certaine` et
+# loi_age_enfant LOI_AGE_ENFANT_REFERENCE pour `rente_education`), taux `taux_tarif`, frais égaux à
+# ceux des rentes à constituer (0,03 et 0,01). `donnees` : sous-schéma donnees du plan ;
+# `echeanciers` : restitution des échéanciers ; `triangles` : restitution des triangles (`aucun`,
+# ou `postes` pour R1 et R2, spécification de B4c, § 5.6). Une garantie hors de `garanties` n'a
+# aucune section.
 # Structure familiale par défaut et taux d'ouverture des plans de référence (spécification de
 # B4b, § 4.3 et § 4.5 ; jugements d'expert sans calibration) : écart d'âge 3 (celui du poste
 # rentes_en_service), conjoint de sexe opposé à celui de l'assuré, loi LOI_AGE_ENFANT_REFERENCE,
@@ -232,7 +239,8 @@ b4_tables_rentes <- function() {
 B4B_STRUCTURE_FAMILIALE <- list(ecart_age_conjoint = 3L, sexe_conjoint = "oppose_assure", loi_age_enfant = LOI_AGE_ENFANT_REFERENCE,
                                 situation_enfant = "scolarise")
 B4B_TAUX_OUVERTURE <- c(rente_conjoint = 0.6, rente_education = 1.2)
-b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("rente_conjoint", "rente_education")) {
+b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("rente_conjoint", "rente_education"),
+                           triangles = "aucun") {
   entree <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
   par_sexe <- list(F = entree(tables$mortalite_conjoint_cs_f), M = entree(tables$mortalite_conjoint_cs_m))
   par_garantie <- function(x) x[intersect(names(x), garanties)]
@@ -248,13 +256,24 @@ b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("
                                  parametres = c(constituer, list(ecart_age_conjoint = 3L), etu,
                                                 if (etudes) list(loi_age_enfant = LOI_AGE_ENFANT_REFERENCE))),
            famille_inconnue = list(methode = "ouverture_ponderee",
-                                   parametres = c(constituer, etu, list(structure_familiale = B4B_STRUCTURE_FAMILIALE)))))
+                                   parametres = c(constituer, etu, list(structure_familiale = B4B_STRUCTURE_FAMILIALE)))),
+         tardifs = list(
+           nombre = list(methode = "deces_tardifs_taux_ouverture",
+                         parametres = list(periode = "an", maille = "ensemble",
+                                           queue = list(facteur = 1, ecart_type_estimation = 0, sigma = 0),
+                                           tete_sans_unite = "retirer")),
+           cout_moyen = list(methode = "vap_moyenne_ouverture",
+                             parametres = c(list(survenances_cout = 3L, date_deces = "milieu_periode", taux_evolution_rentes = 0),
+                                            constituer, list(ecart_age_conjoint = 3L), etu,
+                                            if (etudes) list(loi_age_enfant = LOI_AGE_ENFANT_REFERENCE)))))
   }
   frais <- list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.03)),
                 arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
-                rentes_a_constituer = list(comptes_sociaux = list(taux_chargement_gestion = 0.03, taux_chargement_psap = 0.01)))
+                rentes_a_constituer = list(comptes_sociaux = list(taux_chargement_gestion = 0.03, taux_chargement_psap = 0.01)),
+                tardifs = list(comptes_sociaux = list(taux_chargement_gestion = 0.03, taux_chargement_psap = 0.01)))
   revalorisation <- list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = 0.01), contrat_resilie = list(taux_futur = 0))
-  taux <- list(rentes_en_service = list(comptes_sociaux = "taux_tarif"), rentes_a_constituer = list(comptes_sociaux = "taux_tarif"))
+  taux <- list(rentes_en_service = list(comptes_sociaux = "taux_tarif"), rentes_a_constituer = list(comptes_sociaux = "taux_tarif"),
+               tardifs = list(comptes_sociaux = "taux_tarif"))
   liens <- lapply(garanties, function(g) list(deces = list(ouverture_rente = list(taux_ouverture = list(
     comptes_sociaux = unname(B4B_TAUX_OUVERTURE[g]))))))
   names(liens) <- garanties
@@ -270,12 +289,13 @@ b4_plan_rentes <- function(arrete, tables, donnees, echeanciers, garanties = c("
                           fractionnement = "echeances_exactes", decompte_jours = "exact_exact",
                           limite_age = list(regle = "atteinte", age = "revolu")),
        postes = par_garantie(list(rente_conjoint = postes(FALSE), rente_education = postes(TRUE))),
-       donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = "aucun"), liens = liens, graine = 1L)
+       donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = triangles), liens = liens, graine = 1L)
 }
 
 # Écart d'âge du conjoint `ecart` (entier) déclaré dans tous les postes du plan `p` qui le portent
 # (rentes_en_service, champ famille_connue et structure familiale par défaut de
-# rentes_a_constituer : valeurs égales d'un poste à l'autre, QB4b-5 ; #316).
+# rentes_a_constituer, composante cout_moyen de tardifs : valeurs égales d'un poste à l'autre,
+# QB4b-5 ; #316, #328).
 b4_ecart_age_conjoint <- function(p, ecart) {
   for (g in names(p$postes)) {
     if (!is.null(p$postes[[g]]$rentes_en_service$parametres$ecart_age_conjoint)) {
@@ -284,6 +304,9 @@ b4_ecart_age_conjoint <- function(p, ecart) {
     if (!is.null(p$postes[[g]]$rentes_a_constituer)) {
       p$postes[[g]]$rentes_a_constituer$famille_connue$parametres$ecart_age_conjoint <- ecart
       p$postes[[g]]$rentes_a_constituer$famille_inconnue$parametres$structure_familiale$ecart_age_conjoint <- ecart
+    }
+    if (!is.null(p$postes[[g]]$tardifs$cout_moyen$parametres$ecart_age_conjoint)) {
+      p$postes[[g]]$tardifs$cout_moyen$parametres$ecart_age_conjoint <- ecart
     }
   }
   p
@@ -524,4 +547,131 @@ b4_base_construite_rentes_03 <- function() {
   ajouter("evenements", id_evenement = "EV6", id_sinistre = "SI14", id_dossier = "DE14", id_rente = "RE14",
           type_evenement = "ouverture_service", date_effet = D("2025-10-01"), date_saisie = D("2025-12-01"), montant = 4600)
   b
+}
+
+# Base construite `construite-rentes-04` (base de test de la branche B4c, sans couple de référence :
+# hors de COUPLES_REFERENCE et de BASES_CONSTRUITES ; spécification de B4c, § 6 ; QB4c-7 (a),
+# M1165 ; #326) : choix de construction, sans loi vraie ni graine. Extraction au 2026-01-31 (vue à
+# l'arrêté 2025-12-31 non totale : versions de visibilité non déterminée possibles), début de
+# l'historique au 2016-01-01 ; contrats collectifs :
+#   CT1 : GS1 deces, GS2 rente_conjoint viagère (marie_pacs), GS3 rente_education (paliers) ; douze
+#      décès SI1 à SI9 et SI16 à SI18 à dossier deces DD1 à DD9 et DD16 à DD18, survenus de 2016 à
+#      2025, déclarés dans l'année (développement 0) ou l'année suivante (développement 1) :
+#      triangle restreint annuel de lignes non nulles 2016, 2017, 2018 (1), 2019 (1, 2), 2021 (1, 2),
+#      2023 (2, 3), 2025 (2) : f0 = 10/7, N̂ 2025 = 6/7 ; deux paires informatives au moins par
+#      colonne avant la dernière (écart-type de Mack déterminé) ;
+#      dossiers de rente DC1 (GS2, SI1) et DE3 (GS3, SI3), sans rente : sinistres à dossier deces ;
+#   CT2 : GS4 deces seul ; trois décès SI10 à SI12 (2024 : développements 0 et 1 ; 2025 :
+#      développement 0), dossiers DD10 à DD12 : unités du triangle entier que la restriction retire ;
+#   CT3 : GS5 rente_conjoint et GS6 rente_education, sans garantie décès ; dossiers de rente DC13
+#      (SI13, 2022), DE14 (SI14, 2024) et DC15 (SI15, 2015, avant la fenêtre), sans rente ni dossier
+#      deces (indicateur rentes_sans_garantie_deces).
+# Rentes de la fenêtre des trois dernières survenances (2023 à 2025 ; composante cout_moyen
+# vap_moyenne_ouverture, spécification de B4c, § 4 ; ajoutées au rang 4, #327, la base étant sans
+# couple ni référence : feuille de route, § 1.31, P6.2) ; montants d'ouverture 0,20 x 40 000 et
+# paliers 0,10 / 0,15 de 40 000 :
+#   rente_conjoint : DC5 (SI5, 2023-02-02) et RC5 en service (ouverture le 2023-03-01, 8 000 ;
+#      conjoint ME5, homme né le 1966-03-10) ; DC8 (SI8, 2025-03-03) et RC8 non ouverte, sans
+#      événement (conjoint ME8, homme né le 1970-05-20) ; DC6 (SI6, 2023-06-06), sans rente ni
+#      famille (dossier sans rente de la fenêtre) ;
+#   rente_education : DE7 (SI7, 2023-12-15), RE7A (ME7A, fille née le 2010-02-14, scolarisée,
+#      6 000) et RE7B (ME7B, garçon né le 2015-09-01, situation autre, 4 000) en service (ouverture
+#      le 2024-01-01) ; DE9 (SI9, 2025-08-08) et RE9 non ouverte (ME9, garçon né le 2008-03-03,
+#      scolarisé).
+# Rentes en service payées par trimestre échu jusqu'au 2025-09-30 (deux derniers termes) ; aucune
+# cotisation. Sans couple, elle est complétée en place au rang 4 (#327) ; une base de couple ne
+# change jamais en place.
+b4_base_construite_rentes_04 <- function() {
+  k <- 1:18
+  as_ <- paste0("AS", k)
+  si_ <- paste0("SI", k)
+  ct <- c(rep("CT1", 9L), rep("CT2", 3L), rep("CT3", 3L), rep("CT1", 3L))
+  surv <- D(c("2019-03-10", "2019-11-20", "2021-05-05", "2021-12-10", "2023-02-02", "2023-06-06", "2023-12-15", "2025-03-03",
+              "2025-08-08", "2024-04-04", "2024-12-01", "2025-06-06", "2022-05-05", "2024-07-07", "2015-02-02", "2016-04-04",
+              "2017-05-05", "2018-06-06"))
+  decl <- D(c("2019-04-01", "2020-01-15", "2021-06-01", "2022-01-20", "2023-03-01", "2023-07-01", "2024-01-10", "2025-04-01",
+              "2025-09-01", "2024-05-01", "2025-01-10", "2025-07-01", "2022-06-01", "2024-08-01", "2015-03-01", "2016-05-02",
+              "2017-06-01", "2018-07-02"))
+  dd <- c(1:12, 16:18)
+  dos <- data.frame(id_dossier = c(paste0("DD", dd), "DC1", "DE3", "DC13", "DE14", "DC15", "DC5", "DC6", "DC8", "DE7", "DE9"),
+                    id_sinistre = c(si_[dd], "SI1", "SI3", "SI13", "SI14", "SI15", "SI5", "SI6", "SI8", "SI7", "SI9"),
+                    id_garantie_souscrite = c(rep("GS1", 9L), rep("GS4", 3L), rep("GS1", 3L), "GS2", "GS3", "GS5", "GS6", "GS5",
+                                              "GS2", "GS2", "GS2", "GS3", "GS3"),
+                    stringsAsFactors = FALSE)
+  dos$date_ouverture <- decl[match(dos$id_sinistre, si_)] + 5
+  # rentes de la fenêtre : (rente, dossier, membre, saisie) ; famille : (membre, assuré, sinistre,
+  # lien, sexe, naissance, situation)
+  ren <- data.frame(id_rente = c("RC5", "RC8", "RE7A", "RE7B", "RE9"), id_dossier = c("DC5", "DC8", "DE7", "DE7", "DE9"),
+                    id_membre = c("ME5", "ME8", "ME7A", "ME7B", "ME9"),
+                    date_saisie = D(c("2023-03-10", "2025-04-20", "2024-01-20", "2024-01-20", "2025-09-20")), stringsAsFactors = FALSE)
+  fam <- data.frame(id_membre = ren$id_membre, id_assure = c("AS5", "AS8", "AS7", "AS7", "AS9"),
+                    id_sinistre = c("SI5", "SI8", "SI7", "SI7", "SI9"), lien = c("conjoint", "conjoint", "enfant", "enfant", "enfant"),
+                    sexe = c("M", "M", "F", "M", "M"), date_naissance = D(c("1966-03-10", "1970-05-20", "2010-02-14", "2015-09-01",
+                                                                           "2008-03-03")),
+                    situation = c(NA, NA, "scolarise", "autre", "scolarise"), stringsAsFactors = FALSE)
+  fam$date_saisie <- dos$date_ouverture[match(ren$id_dossier, dos$id_dossier)]
+  eve <- data.frame(id_evenement = paste0("EV", 1:3), id_rente = c("RC5", "RE7A", "RE7B"),
+                    date_effet = D(c("2023-03-01", "2024-01-01", "2024-01-01")), date_saisie = D(c("2023-03-10", "2024-01-20", "2024-01-20")),
+                    montant = c(8000, 6000, 4000), stringsAsFactors = FALSE)
+  eve$id_dossier <- ren$id_dossier[match(eve$id_rente, ren$id_rente)]
+  eve$id_sinistre <- dos$id_sinistre[match(eve$id_dossier, dos$id_dossier)]
+  pr <- data.frame(id_rente = rep(eve$id_rente, each = 2L), debut_periode = D(rep(c("2025-04-01", "2025-07-01"), 3L)),
+                   fin_periode = D(rep(c("2025-06-30", "2025-09-30"), 3L)), date_reglement = D(rep(c("2025-07-10", "2025-10-10"), 3L)),
+                   montant = rep(eve$montant / 4, each = 2L), stringsAsFactors = FALSE)
+  gs_ct <- c("CT1", "CT1", "CT1", "CT2", "CT3", "CT3")
+  code <- c("deces", "rente_conjoint", "rente_education", "deces", "rente_conjoint", "rente_education")
+  rc <- code == "rente_conjoint"
+  re <- code == "rente_education"
+  dc <- code == "deces"
+  list(
+    extraction = b2_tab("extraction", date_extraction = D("2026-01-31"), debut_historique = D("2016-01-01"),
+                        type_organisme = "institution_prevoyance", version_dictionnaire = "1.6", devise = "EUR"),
+    adherents = b2_tab("adherents", id_adherent = c("AD1", "AD2", "AD3")),
+    contrats = b2_tab("contrats", id_contrat = c("CT1", "CT2", "CT3"), nature_contrat = "collectif_obligatoire",
+                      id_adherent = c("AD1", "AD2", "AD3"), date_effet = D("2010-01-01"), mois_echeance = 1L, jour_echeance = 1L,
+                      preavis_mois = 2L, tacite_reconduction = TRUE, gestionnaire = "interne", date_debut_gestion = D("2010-01-01")),
+    garanties_souscrites = b2_tab("garanties_souscrites", id_garantie_souscrite = paste0("GS", 1:6), id_contrat = gs_ct,
+                                  code_garantie = code, college = "ensemble", date_effet = D("2010-01-01"),
+                                  type_assiette = "salaire_reference", type_rente_conjoint = ifelse(rc, "viagere", NA),
+                                  periodicite_prestation = ifelse(dc, NA, "trimestrielle"), terme_prestation = ifelse(dc, NA, "echu"),
+                                  periodicite_cotisation = "annuelle", taux_technique_tarif = ifelse(dc, NA, 0.0125),
+                                  conjoint_vise = ifelse(rc, "marie_pacs", NA), non_remariage = ifelse(rc, FALSE, NA),
+                                  prolongation_handicap = ifelse(re, TRUE, NA), option_iad = ifelse(dc, FALSE, NA),
+                                  clause_type_beneficiaire = ifelse(dc, "conjoint_enfants_heritiers", NA),
+                                  maintien_deces = ifelse(dc, FALSE, NA)),
+    parametres = b2_tab("parametres", id_garantie_souscrite = c("GS1", "GS4", "GS2", "GS5", rep("GS3", 5L), rep("GS6", 5L)),
+                        parametre = c("taux_capital", "taux_capital", "taux_rente", "taux_rente",
+                                      rep(c("taux_rente", "taux_rente", "taux_rente", "age_limite", "age_limite_etudes"), 2L)),
+                        age_min = c(NA, NA, NA, NA, rep(c(0L, 12L, 18L, NA, NA), 2L)),
+                        age_max = c(NA, NA, NA, NA, rep(c(11L, 17L, 120L, NA, NA), 2L)),
+                        valeur = c(1.5, 1.5, 0.20, 0.20, rep(c(0.10, 0.15, 0.20, 18, 26), 2L))),
+    assures = b2_tab("assures", id_assure = as_, sexe = rep(c("M", "F", "M"), 6L),
+                     date_naissance = D("1965-01-01") + 100 * (k - 1L), situation_familiale = "marie",
+                     nombre_enfants_charge = 1L, date_situation_familiale = D("2014-01-01")),
+    affiliations = b2_tab("affiliations", id_affiliation = paste0("AF", k), id_assure = as_, id_contrat = ct, college = "ensemble",
+                          type_affiliation = "cotisant", date_debut = D("2010-01-01"), date_fin = surv, motif_fin = "deces",
+                          date_saisie = D("2010-01-05"), date_saisie_fin = decl, salaire_reference = 40000),
+    famille = b2_tab("famille", id_membre = fam$id_membre, id_assure = fam$id_assure, lien = fam$lien, sexe = fam$sexe,
+                     date_naissance = fam$date_naissance, id_sinistre = fam$id_sinistre, situation = fam$situation,
+                     date_saisie = fam$date_saisie),
+    sinistres = b2_tab("sinistres", id_sinistre = si_, id_assure = as_, nature_sinistre = "deces", date_survenance = surv,
+                       date_declaration = decl, date_instruction = decl + 10, canal_declaration = "beneficiaire",
+                       gestionnaire = "interne", date_saisie = decl + 1),
+    dossiers = b2_tab("dossiers", id_dossier = dos$id_dossier, id_sinistre = dos$id_sinistre,
+                      id_garantie_souscrite = dos$id_garantie_souscrite, date_ouverture = dos$date_ouverture),
+    beneficiaires = b2_tab("beneficiaires", id_beneficiaire = paste0("BE", seq_len(nrow(ren))), id_dossier = ren$id_dossier,
+                           id_membre = ren$id_membre, qualite = ifelse(startsWith(ren$id_rente, "RC"), "conjoint_survivant",
+                                                                       "enfant_a_charge"),
+                           part = c(1, 1, 0.5, 0.5, 1), date_saisie = fam$date_saisie),
+    rentes = b2_tab("rentes", id_rente = ren$id_rente, id_dossier = ren$id_dossier, id_membre = ren$id_membre,
+                    date_saisie = ren$date_saisie),
+    evenements = b2_tab("evenements", id_evenement = eve$id_evenement, id_sinistre = eve$id_sinistre, id_dossier = eve$id_dossier,
+                        id_rente = eve$id_rente, type_evenement = "ouverture_service", date_effet = eve$date_effet,
+                        date_saisie = eve$date_saisie, montant = eve$montant),
+    prestations = b2_tab("prestations", id_prestation = paste0("PR", seq_len(nrow(pr))),
+                         id_dossier = ren$id_dossier[match(pr$id_rente, ren$id_rente)], id_rente = pr$id_rente,
+                         type_prestation = "arrerage", nature_mouvement = "paiement", date_reglement = pr$date_reglement,
+                         debut_periode = pr$debut_periode, fin_periode = pr$fin_periode, montant = pr$montant,
+                         date_saisie = pr$date_reglement),
+    cotisations = b2_tab("cotisations"))
 }

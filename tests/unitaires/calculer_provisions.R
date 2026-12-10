@@ -3368,9 +3368,10 @@ pp_v1 <- ns$.postes_plan(cp_v1, cat_v1)
 pp_v1 <- pp_v1[pp_v1$poste == "tardifs", , drop = FALSE]
 comp_v1 <- ns$.composantes_combinees(cat_v1, pp_v1)
 # garde interne de .composantes_combinees() (#265 ; constat m-2 de la revue finale de B3b) : la règle
-# `produit` exige deux composantes, de familles triangle puis engagement ; un catalogue qui s'en
-# écarte (la validation de composantes_catalogue() ne contrôle ni l'ordre ni le nombre) est une
-# erreur interne, non une règle appliquée à des composantes de mauvaise famille
+# `produit` exige deux composantes, de familles triangle puis engagement ; un catalogue lu qui s'en
+# écarte est refusé catalogue_invalide à la lecture (.valider_postes_combines(), #276) ; la garde
+# reste une erreur interne, défense contre un catalogue construit hors de catalogue_garanties(),
+# exercée ici sur un catalogue modifié en mémoire
 cat_comp <- function(composantes) {
   ct <- cat_v1
   ct$postes$composantes[ct$postes$code_garantie == "deces" & ct$postes$poste == "tardifs"] <- composantes
@@ -3429,6 +3430,21 @@ verifier_egal("écart-type du produit (§ D.6) : n_f = 1 avec Mack déterminé :
                    data.frame(survenance = "2025", montant = 0.43478260869565233 * 1e200, ecart_type = NA_real_,
                               motif_ecart_type = "montant_non_fini", stringsAsFactors = FALSE, row.names = 10L),
                    "calcule"), tolerance = 1e-10)
+# taux d'ouverture nul (#326, revue finale de B4c) : nombre de V1 aux parts de Mack NA (motifs 8 et
+# 9 sur 2024 et 2025, s1_m89) passé par .unites_ouverture() sous τ = 0, un ou plusieurs
+# bénéficiaires : parts 0, motif NA ; écart-type du poste combiné 0 sur toutes les unités, montant
+# 0, coût non demandé (s2 NULL). Avant : parts NA sous le motif de Mack, écart-type NA (motifs 8 et 9)
+s1_tau0 <- function(un) {
+  s <- s1_m89
+  s$unites <- ns$.unites_ouverture(s$unites, list(garantie_liee = "deces", taux_ouverture = 0, un_beneficiaire = un))
+  s
+}
+verifier_egal("règle produit, τ = 0 sur des parts de Mack NA (motifs 8 et 9) : écart-type 0, parts 0, motif NA, montant 0 sur les dix unités, un ou plusieurs bénéficiaires",
+              lapply(c(TRUE, FALSE), function(un) {
+                o <- combiner(s1_tau0(un), NULL)$survenances
+                list(o$montant, o$ecart_type, o$ecart_type_processus, o$ecart_type_estimation, o$motif_ecart_type)
+              }),
+              rep(list(list(rep(0, 10L), rep(0, 10L), rep(0, 10L), rep(0, 10L), rep(NA_character_, 10L))), 2L))
 # invariant « motif_variance de nombre NA => variances déterminées » (#271 ; visa 0d de B3r, M1004) :
 # sortie de nombre qui le viole (variance NA sous motif NA), sur une unité à N̂ = 0 (garde
 # `P == 0 && E == 0`) ou à N̂ != 0 : erreur interne nommée. À 689473f, `if` s'arrête sur une erreur R
@@ -3589,6 +3605,34 @@ verifier_egal(".triangles_restitues() : NULL sous aucun ; même clé lue deux fo
                    startsWith(interne_de(ns$.triangles_restitues(list(lu_v1, lu_mot), "postes")), "erreur interne de provie")),
               list(NULL, c("arret_travail/ensemble/ensemble/nombres", "deces/ensemble/ensemble/nombres"),
                    c("arret_travail", "arret_travail"), c("m2", "m1"), TRUE, TRUE, TRUE))
+# clé des triangles restitués (#266 ; spécification de B4c, § 2, Q-200 (a) ; ADR 0013, point 27) :
+# « <garantie du poste lecteur>/<segmentation>/<segment>/<grandeur> », écrite par .triangles_lus() ;
+# le catalogue embarqué n'ayant qu'un poste combiné, appel direct : le triangle des décès lu par
+# le poste tardifs de deces, puis, restreint (objet différent), par un poste de rente_conjoint
+# (plan et ligne de .postes_plan() construits) : deux clés, plus d'erreur interne ; l'objet garde
+# sa garantie (deces) ; pour deces, clé de la reconstitution inchangée ; motifs non vides (ceux de
+# lu_b : deux lignes pour rente_conjoint, une pour deces), lus dans l'ordre inverse : blocs rangés
+# deces puis rente_conjoint, lignes d'un bloc dans leur ordre
+cp_rc <- cp_v1
+cp_rc$postes$rente_conjoint <- list(tardifs = cp_v1$postes$deces$tardifs)
+pp_rc <- pp_v1
+pp_rc$garantie <- "rente_conjoint"
+s1_rc <- s1_v1
+s1_rc$triangles[[1L]]$cumule[1L, 1L] <- 99L
+s1_rc$motifs <- lu_b$motifs
+lu_rc <- ns$.triangles_lus(cp_rc, pp_rc, "nombre", s1_rc)
+lu_dm <- lu_v1
+lu_dm$motifs <- lu_b$motifs[2L, , drop = FALSE]
+tr_rc <- ns$.triangles_restitues(list(lu_rc, lu_dm), "postes")
+verifier_egal(".triangles_lus() (#266) : clé du poste lecteur ; deces : clé de la reconstitution ; rente_conjoint : sa clé, objet de garantie deces ; réunion sans erreur interne, deux clés en tri radix, objets tels quels",
+              list(identical(names(lu_v1$triangles), names(s1_v1$triangles)), names(lu_v1$triangles), names(lu_rc$triangles),
+                   lu_rc$triangles[[1L]]$garantie, interne_de(ns$.triangles_restitues(list(lu_v1, lu_rc), "postes")),
+                   names(tr_rc$triangles),
+                   identical(unname(tr_rc$triangles), c(unname(s1_v1$triangles), unname(s1_rc$triangles))),
+                   tr_rc$motifs$garantie, tr_rc$motifs$motif),
+              list(TRUE, "deces/ensemble/ensemble/nombres", "rente_conjoint/ensemble/ensemble/nombres", "deces", "aucune",
+                   c("deces/ensemble/ensemble/nombres", "rente_conjoint/ensemble/ensemble/nombres"), TRUE,
+                   c("deces", "rente_conjoint", "rente_conjoint"), c("m1", "m2", "m1")))
 # garde des colonnes de `motifs` (COLONNES_MOTIFS_TRIANGLE, motifs_vides_triangle()) : rbind() ne
 # fixe pas les colonnes d'après un argument sans ligne ; colonne en trop (sans ligne ou avec une
 # ligne), colonnes permutées, type différent (nombre double) : erreur interne ; le modèle rend les

@@ -48,6 +48,8 @@ survenances/nombre_motif_variance	character	hypothese_mack_contredite	hypothese_
 survenances/nombre_diagonale	integer	0	0	2	1	0	0	1
 survenances/nombre_ultime	double	0	0	2	1	0	0	3
 survenances/nombre_retiree	logical	T	T	F	F	F	F	F
+survenances/nombre_deces	double	NA	NA	NA	NA	NA	NA	NA
+survenances/nombre_taux_ouverture	double	NA	NA	NA	NA	NA	NA	NA
 survenances/cout_moyen_valeur	double	NA	NA	NA	NA	NA	NA	91648.409999999989
 survenances/cout_moyen_capital_moyen	double	NA	NA	NA	NA	NA	NA	89400
 survenances/cout_moyen_facteur_revalorisation	double	NA	NA	NA	NA	NA	NA	1.0149999999999999
@@ -66,6 +68,13 @@ survenances/cout_moyen_cv_capitaux_fenetre	double	NA	NA	NA	NA	NA	NA	NA
 survenances/cout_moyen_capital_max_fenetre	double	NA	NA	NA	NA	NA	NA	89400
 survenances/cout_moyen_exclus_engagement_fenetre	integer	NA	NA	NA	NA	NA	NA	0
 survenances/cout_moyen_dossiers_iad_fenetre	integer	NA	NA	NA	NA	NA	NA	0
+survenances/cout_moyen_valeur_futurs	double	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_valeur_echus	double	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_rentes_fenetre	integer	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_cv_valeurs_fenetre	double	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_valeur_max_fenetre	double	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_dossiers_sans_rente_fenetre	integer	NA	NA	NA	NA	NA	NA	NA
+survenances/cout_moyen_sinistres_sans_dossier_fenetre	integer	NA	NA	NA	NA	NA	NA	NA
 echeanciers	null
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/garantie	character	deces
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/segmentation	character	ensemble

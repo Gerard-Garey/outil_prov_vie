@@ -1524,14 +1524,15 @@ avant_retour_174 <- function(f, g) {
   length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281) et celle des rentes à constituer .rentes_constituer_calcul() (#316) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()) et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316) et la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()) et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
               list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".engagement_capital"),
                    avant_retour_174(".lectures_dossiers", ".engagement_capital"),
                    appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
                    appelants_174(".lectures_contrats"), vapply(famille_p3_174, function(g) appels_174(".lectures_contrats", g), 0L),
                    appelants_174(".population_p3"), vapply(famille_p3_174, function(g) appels_174(".population_p3", g), 0L),
                    avant_retour_174(".lectures_contrats", "calculer_risque_en_cours"), appelants_174(".voie_capital")),
-              list(c(".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese", ".rentes_calcul", ".rentes_constituer_calcul"),
+              list(c(".cout_moyen_rentes", ".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese", ".rentes_calcul",
+                     ".rentes_constituer_calcul"),
                    c(".cout_moyen_capital", ".engagement_capital"), 1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174), TRUE,
@@ -1874,8 +1875,8 @@ p_v1r$revalorisation$capital_deces$taux_futur <- 0.03
 r_v1r <- cm(x_v1, "2025", p_v1r)
 r_v1t <- cm(x_v1, "2025", cm_plan(x_v1$plan, taux_sans_suite = 0.2))
 
-verifier_egal("composante cout_moyen : catalogue du package, 45 lignes de lectures de la composante cout_moyen (§ C.13)",
-              sum(cat_t$lectures$poste == TARD & cat_t$lectures$composante == "cout_moyen"), 45L)
+verifier_egal("composante cout_moyen : catalogue du package, 45 lignes de lectures de la composante cout_moyen du décès (§ C.13 ; les tardifs des rentes ont les leurs, #328)",
+              sum(cat_t$lectures$code_garantie == "deces" & cat_t$lectures$poste == TARD & cat_t$lectures$composante == "cout_moyen"), 45L)
 verifier_egal("(C.15, 1) § C.14, J2 et J4 : 2024, t = 2024-07-01, n_f 1, c̄ 89 400, F 1,015, coût 91 648,41, variances NA (variance_capitaux_non_definie), approximation_numerique, sans suite 0, cv NA, max 89 400, reconstitués 0 ; sans arrêt",
               list(c14(r_j2), c14(r_j4), r_j2$arret, r_j4$arret),
               c(rep(list(list(survenance = "2024", date_deces_conventionnelle = D("2024-07-01"), dossiers_fenetre = 1L,

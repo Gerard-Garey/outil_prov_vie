@@ -364,3 +364,24 @@ Critère du jugement d'expert de M358 et forme de la marque (M725) inchangés : 
 - **Statut** : précision de lecture du point 15, *jugement d'expert* d'`actuary-approfondi` ; aucune règle nouvelle de tolérance ni de régénération. Le contrôle reste une section de la batterie de reproductibilité (`couverture_methodes()`) ; son adaptation éventuelle à la condition par dossier est une tâche de `coder` dans #316, vérifiée par `audit`.
 
 **Effet sur les résultats** : aucun (annotation). Issues : #316 ; décisions M1131, M1140.
+
+## Annotation du 8 décembre 2026 — points 12, 13, 15 et 22 : régénération des quinze couples au rang 5 de B4c, dont celle de structure des dix couples du décès ; base de test sans couple (#328 ; M1163, M1165, M1166)
+
+*Rédigée par `architect-approfondi` le 8 décembre 2026, branche `claude/tardifs-rentes` (B4c, PR brouillon #324, tête **`1bbe033`**), au rang 0 du plan de branche (feuille de route, § 1.31, P1 et P6). Sources : spécification de B4c `1.0.0`, § 5.2, § 5.5, § 5.6, § 5.8 et § 6 ; `tests/references.R:26-43` (lu à `1bbe033`). Le texte ci-dessus n'est pas réécrit.*
+
+- **Point 22, régénération annoncée** (M1163, M1166). Au rang 5 de B4c (#328) : un run sur le commit du poste, un commit de référence, son enfant direct (point 18 (a)) ; **quinze couples modifiés**. R1 à R5 : provisions totales de `rente_conjoint` et `rente_education` changées sur R1 et R2 par le poste nouveau, inchangées sur R3 à R5 (poste nul, `exact`) ; **visa du mainteneur** sur les valeurs exactes. J1 à J4, C1 à C4, V1, V2 : **régénération de structure** (colonnes nouvelles du champ `survenances`, écrites même à zéro ligne ; aucune provision, aucun dossier, aucun verdict changé) ; **visa d'`actuary`** (point 10). Le tableau avant / après du run porte les deux parties ; un écart des dix couples hors du champ `survenances` est une ligne inexpliquée (point 18 (a)). Rangs 1 à 4 de B4c : aucune régénération.
+- **Point 12, plans de référence** (M1165, M1166). R1 et R2 déclarent `restitution$triangles = "postes"` (triangle restreint rendu sous `rente_conjoint/…` et `rente_education/…`) ; R3 à R5, `aucun`. Valeurs des paramètres de P7 : spécification de B4c, § 5.2.
+- **Point 13, base construite sans couple** (M1165). `construite-rentes-04` est une base construite **de test**, fonction de `tests/b4_bases.R`, qui porte les valeurs en dur de B4c ; sans couple, elle n'entre ni dans `COUPLES_REFERENCE` ni dans `BASES_CONSTRUITES` (`tests/references.R:43`) et ne donne lieu à aucune référence. La règle « une base construite référencée ne change pas en place » ne la vise pas tant qu'aucun couple ne la lit.
+- **Point 15, couverture**. `nombre:deces_tardifs_taux_ouverture` et `cout_moyen:vap_moyenne_ouverture` sont couverts par R1 et R2 (montant non nul attendu ; spécification de B4c, § 5.8, point 3) ; aucun couple nouveau.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #328 ; PR #324. Décisions : M1163, M1165, M1166.
+
+## Annotation du 9 décembre 2026 (branche `claude/tardifs-rentes`, B4c, fin de branche) — points 12, 15, 20 et 22 : régénération du rang 5 faite
+
+*Rédigée par `architect` le 9 décembre 2026, branche `claude/tardifs-rentes` (B4c, PR brouillon #324, tête **`629ab68`**), au point P6.8 du plan de branche (feuille de route, § 1.31). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits.*
+
+- **Point 22, fait** : commit de référence **`8572f3a`** (run 48240438196, tentative 1 ; empreinte `eca916fd7998a4745a601d6d3ae0d404`) ; quinze couples modifiés, aucun ajouté ni retiré ; R1 et R2, provisions totales des deux garanties de rente changées sous visa du mainteneur (M1166, 9 décembre 2026) ; R3 à R5, totaux inchangés ; dix couples du décès, structure de `survenances` seule (visa d'`actuary`). Aucun verdict changé. Les corrections de la revue finale (`e9c5a87`, `92d5c13`) n'ont rien changé aux références (batterie de reproductibilité sans écart, messages des commits).
+- **Point 20, parent** : le commit calculé est **`51a5f7b`** (`docs:`, enfant de `68319a7`, seule `docs/latex/` diffère, *vérifié* par `git diff --stat`) : conforme au point 20 ; la lettre du plan (« enfant direct du commit de #328 ») se lit « enfant direct du commit calculé ».
+- **Points 12 et 15** : plans de R1 et R2 sous `restitution$triangles = "postes"`, R3 à R5 sous `aucun` (`68319a7`) ; couverture portée à 22 jetons.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #328 ; PR #324. Décisions : M1163, M1165, M1166.

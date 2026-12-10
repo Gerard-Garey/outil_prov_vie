@@ -955,3 +955,27 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Options écartées** (Q-196) : population calculée par `engagement` avant le bilan (inverse l'ordre des étapes ou exige un second passage de `donnees`) ; sens (iii) de `declaration_absente` (rompt W9) ; `non_implemente` gardé (faux, contraire au critère de #116) ; D03d sur la population maximale (change la règle, exige `d03d_mois` à tout appel autonome).
 
 **Effet sur les résultats** : aucune provision ; bilan des couples de référence changé au rang 3 (colonne `cause` de `controles_non_executes`, empreinte), sous le tableau avant / après du rang. Contrats partagés touchés : interface de `controler_base()` (fonction exportée) et de `vue_a_date()` ; liste fermée des causes (M195) ; objet retourné (bilan). Issues : #116, #315 ; PR #314. Décision : M1136.
+
+## Annotation du 8 décembre 2026 (branche `claude/tardifs-rentes`, B4c, rang 0) — points 6, 8 et 17 : clé de `triangles` par le poste lecteur, `triangle_reconstitue` inchangé, colonnes de `survenances`, indicateur `rentes_sans_garantie_deces`, paramètres de P7 ; décisions M1155, M1160, M1163, M1164, M1166
+
+*Rédigée par `architect-approfondi` le 8 décembre 2026, branche `claude/tardifs-rentes` (B4c, PR brouillon #324, tête **`1bbe033`**), au rang 0 du plan de branche (feuille de route, § 1.31). Sources : spécification de B4c `1.0.0`, § 2, § 4.5, § 5.2, § 5.4 et § 5.5 ; ADR 0013, annotation du même jour. Le texte ci-dessus n'est pas réécrit. Matérialisation aux rangs 2, 3 et 5 ; renvois au code à la fin de branche.*
+
+- **Point 6, champ `triangles`** (M1155) : la clé `<garantie>/<segmentation>/<segment>/<grandeur>` se lit « garantie **du poste qui a lu le triangle** », forme inchangée ; deux postes de garanties différentes qui lisent un même triangle, entier ou restreint, le rendent sous deux clés. Forme `list(triangles, motifs)` inchangée (ADR 0013, point 27, M948).
+- **Point 8, objet `triangle_reconstitue`** (QB4c-6 (a), M1164) : aucun champ ajouté ; la restriction de population de P7 se lit par la clé, les `unites` et la fiche du poste.
+- **Point 6, champ `survenances`** (QB4c-5 (a), M1163) : colonnes nouvelles (ADR 0013, annotation du même jour, (f)), `NA` pour le poste du décès ; champ rendu à zéro ligne avec les mêmes colonnes.
+- **Point 6, champ `indicateurs`** (QB4c-2 (a), M1160) : code nouveau `rentes_sans_garantie_deces` (colonne `regle`), `depassement = TRUE` si le nombre de dossiers de rente de la garantie survenus dans la fenêtre du triangle sans dossier `deces` est non nul ; forme du `data.frame` inchangée.
+- **Point 17, format du plan** (M1166) : paramètres des deux méthodes de P7 sous `postes$<g>$tardifs$nombre` et `postes$<g>$tardifs$cout_moyen`, dont `taux_evolution_rentes` (nouveau), sans valeur par défaut ; sections `taux` et `frais` du poste ; section `liens` lue, non changée (M1127) ; entrée `solvabilite_2` refusée (G3).
+
+**Effet sur les résultats** : aucun (annotation) ; effets annoncés au rang 5 (ADR 0011, annotation du même jour). Contrats partagés touchés : objet retourné, format du plan. Issues : #266, #326, #327, #328 ; PR #324. Décisions : M1155, M1160, M1163, M1164, M1166.
+
+## Annotation du 9 décembre 2026 (branche `claude/tardifs-rentes`, B4c, fin de branche) — points 6, 8 et 17 : objet retourné et plan, matérialisés
+
+*Rédigée par `architect` le 9 décembre 2026, branche `claude/tardifs-rentes` (B4c, PR brouillon #324, tête **`629ab68`**), au point P4.4 du plan de branche (feuille de route, § 1.31). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits.*
+
+- **Point 6, champ `triangles`** (**`ab3dce0`**, #266) : clé `<garantie>/<segmentation>/<segment>/<grandeur>` dont la garantie est **celle du poste lecteur**, écrite par `.triangles_lus()` seule (`R/calculer_provisions.R:1025`) ; forme `list(triangles, motifs)` inchangée.
+- **Point 6, champ `indicateurs`** (**`beae02d`**, **`68319a7`**, **`e9c5a87`**) : code `rentes_sans_garantie_deces` (`.INDICATEUR_SANS_DECES`, `R/triangle.R:87`), une ligne par poste `tardifs` de rente, émise même à zéro dossier ; minorant (population de `.population_triangle()` des deux côtés). R3 : 6 (`rente_conjoint`) et 2 (`rente_education`), `depassement` vrai (`tests/reference/construite-rentes-01/…/resultat.txt:91-96`, *vérifié*).
+- **Point 6, champ `survenances`** (**`68319a7`**) : **neuf** colonnes nouvelles, `nombre_deces`, `nombre_taux_ouverture`, `cout_moyen_valeur_futurs`, `cout_moyen_valeur_echus`, `cout_moyen_rentes_fenetre`, `cout_moyen_cv_valeurs_fenetre`, `cout_moyen_valeur_max_fenetre`, `cout_moyen_dossiers_sans_rente_fenetre`, `cout_moyen_sinistres_sans_dossier_fenetre` ; **50 colonnes** en tout (41 à `32e8c3c` ; `COLONNES_SURVENANCES`, `R/calculer_provisions.R:81-94`, *vérifié*) ; `NA` pour le décès.
+- **Point 8** : `triangle_reconstitue` sans champ nouveau (M1164), *vérifié* (aucun champ ajouté par le diff de `R/triangle.R` à l'objet).
+- **Point 17** : paramètres de `vap_moyenne_ouverture` exigés sans valeur par défaut, `survenances_cout`, `date_deces`, `taux_evolution_rentes`, `origine_survie`, `debut_service` (`R/plan.R:516-521`) ; section `liens` lue, non changée.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #266, #326, #327, #328 ; PR #324. Décisions : M1155, M1160, M1163, M1164, M1166.

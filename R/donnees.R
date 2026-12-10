@@ -694,6 +694,75 @@ dossiers_garantie_invisible <- function(vue, famille) {
   sort(unique(id_d[k]), method = "radix")
 }
 
+# Garantie `code` en vigueur, à la survenance, pour des dossiers de la vue `vue` (objet
+# vue_a_date()) (spécification de B4c, § 3.2 ; QB4c-1 (a), M1159) : `dossiers`, lignes de la table
+# dossiers ; `survenance`, date de survenance de chacun (numérique ou Date, de même longueur, NA
+# pour une date inconnue). Prédicat de .gev_brut() (première recherche de S3 de
+# .situations_rente(), D14), seule écriture de la couverture d'une date : version de `code` de
+# même (id_contrat, college) que la garantie souscrite du dossier (valeurs de la vue ; une
+# composante manquante ou vide ne s'apparie à rien), d'effet au plus la survenance et de fin
+# manquante ou au moins la survenance. Verdict à trois valeurs par dossier : TRUE si une version
+# retenue le satisfait ; NA (inconnu) si aucune version retenue ne le satisfait et qu'une version de
+# visibilité non déterminée le satisfait, ou qu'une version retenue dont une date est inconnue dans
+# la vue (D02a sous H, dates_inconnues_vue() ; #326) le satisfait peut-être (lecture de Kleene :
+# ses dates connues, lues dans la vue, ne l'excluent pas) ; une telle version ne rend jamais TRUE ;
+# une version de visibilité non déterminée est hors de la population de D02a (P2, M222) : jamais
+# masquée, lue brute par .gev_brut() ;
+# FALSE sinon (survenance NA, garantie souscrite hors de la vue comprises : l'appelant distingue
+# ces cas). Aucun repli par l'affiliation (.couverture3() n'est pas lue : #148 hors de cette
+# lecture). Précondition : garanties_souscrites et ses colonnes
+# lues (date_effet, date_fin, college, code_garantie, id_contrat) non refusées en portée table ou
+# colonne (l'appelant s'arrête avant). Sans point : lue par la restriction de la population du
+# triangle (`triangle`, composante deces_tardifs_taux_ouverture) ; non exportée.
+garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance) {
+  if (!inherits(vue, "vue_provie")) {
+    stop("garantie_en_vigueur_dossiers() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  }
+  if (length(survenance) != length(dossiers)) {
+    stop("erreur interne de provie : garantie_en_vigueur_dossiers() : `survenance` de longueur diff\u00e9rente de ",
+         "celle de `dossiers` (aucun recyclage)", call. = FALSE)
+  }
+  ctx <- vue$ctx
+  if (length(dossiers) == 0L || NROW(ctx$base$garanties_souscrites) == 0L) return(rep(FALSE, length(dossiers)))
+  gs <- "garanties_souscrites"
+  i_gs <- apparier_cles(.valeurs_vue(ctx, "dossiers", "id_garantie_souscrite")[dossiers],
+                        .valeurs_vue(ctx, gs, "id_garantie_souscrite"))
+  cle <- list(contrat = as.character(.valeurs_vue(ctx, gs, "id_contrat"))[i_gs],
+              college = as.character(.valeurs_vue(ctx, gs, "college"))[i_gs])
+  s <- as.numeric(survenance)
+  g <- .gev_brut(ctx, code, cle, s, rep(TRUE, length(dossiers)), TRUE)
+  verdict <- g$valeurs
+  inconnu <- g$inconnu
+  # D02a sous H (#326 ; .DATES_D02A, dates_inconnues_vue()) : .gev_brut() lit les dates brutes ;
+  # une version retenue dont date_effet ou date_fin est inconnue dans la vue ne décide pas, elle
+  # « satisfait peut-être » si ses dates connues (valeurs de la vue) ne l'excluent pas
+  m_effet <- dates_inconnues_vue(vue, gs, "date_effet")
+  m_fin <- dates_inconnues_vue(vue, gs, "date_fin")
+  masque <- m_effet | m_fin
+  if (any(masque)) {
+    verdict <- vapply(g$versions, function(j) any(!masque[j]), NA)
+    inconnu <- lengths(g$versions_nd) > 0L
+    code_v <- .valeurs_vue(ctx, gs, "code_garantie")
+    versions <- which(masque & ctx$retenu[[gs]] & !is.na(code_v) & code_v == code)
+    if (length(versions)) {
+      # groupes (contrat, collège) des versions puis des éléments, comme .gev_brut()
+      composantes <- list(c(as.character(.valeurs_vue(ctx, gs, "id_contrat"))[versions], cle$contrat),
+                          c(as.character(.valeurs_vue(ctx, gs, "college"))[versions], cle$college))
+      groupe <- .code_groupe(lapply(composantes, .cle_manquante), cles = seq_along(composantes))
+      el <- which(!is.na(s))
+      p <- .paires(groupe[length(versions) + el], groupe[seq_along(versions)])
+      j <- versions[p$j]
+      e <- s[el[p$i]]
+      effet <- as.numeric(.valeurs_vue(ctx, gs, "date_effet"))[j]
+      fin <- as.numeric(.valeurs_vue(ctx, gs, "date_fin"))[j]
+      peut_etre <- (m_effet[j] | (!is.na(effet) & effet <= e)) & (m_fin[j] | is.na(fin) | fin >= e)
+      inconnu[el[p$i][peut_etre]] <- TRUE
+    }
+  }
+  verdict[!verdict & inconnu] <- NA
+  verdict
+}
+
 # Mois de la période d'une cotisation par périodicité (dictionnaire, § 9, D03f ; spécification de
 # B2, § 5.5, erratum v1.0.15) : `unique` et toute autre valeur n'ont pas de période.
 # Seule constante des mois par périodicité (#92 mi3, erratum v1.0.16, décision E16-3 (a)), sans

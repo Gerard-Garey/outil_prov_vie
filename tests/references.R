@@ -181,7 +181,9 @@ entrees_couple <- function(i) {
   } else if (COUPLES_REFERENCE$couple[i] %in% COUPLES_RENTES) {
     jeu <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", donnees))
     base <- jeu$base
-    plan <- b4_plan_rentes(arrete, tables, declarations_rentes_jeu(jeu, COUPLES_REFERENCE$couple[i]), "aucun")
+    # triangles restitués (`postes`) pour R1 et R2 : triangle restreint sous rente_conjoint/… et
+    # rente_education/… (spécification de B4c, § 5.6 ; #266, #328)
+    plan <- b4_plan_rentes(arrete, tables, declarations_rentes_jeu(jeu, COUPLES_REFERENCE$couple[i]), "aucun", triangles = "postes")
   } else {
     stopifnot(nom_plan == "recommandees")
     jeu <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", donnees))
