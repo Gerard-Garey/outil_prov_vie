@@ -1,46 +1,49 @@
-# Handoff — claude/tardifs-rentes (9 décembre 2026, fin de branche)
+# Handoff — claude/arret-de-travail (10 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `a7c4b52` (dernier commit avant ce handoff ; annotations d'`architect`).
+> *Rédigé par la session principale (IA).* État mesuré : tête `b07dc24` (dernier commit avant ce handoff).
 >
-> **CI de `a7c4b52`** (run 48375923011) : quatre jobs verts (« Contrôles du dépôt », « Tests (R 4.3.3) », « Documents LaTeX », « Invariance du bilan (R 4.3.3) »). Lignes « Bilan » du job « Tests (R 4.3.3) » (148560531317) : unitaires 4 438 OK, 0 ECHEC, 5 ATTENDU, 0 SUCCES INATTENDU ; reproductibilité 188 OK, 0 ECHEC, 1 ATTENDU (#262), 0 SUCCES INATTENDU ; concordance `--strict` 45 OK, 0 ECHEC.
+> **Batteries** : passées par `coder-approfondi` sur l'arbre de travail commité ensuite tel quel en `327bc5a` et `b07dc24`. Unitaires : 4 506 OK, 0 ECHEC, 5 ATTENDU (#210, #173 deux fois, #189, #310), 0 SUCCES INATTENDU. Reproductibilité : 188 OK, 0 ECHEC, 1 ATTENDU (#262). Concordance `--strict` : 45 OK, 0 ECHEC. L'audit de la reprise a retrouvé les chiffres de reproductibilité et de concordance, et `tests/unitaires/tables.R` seul (192 OK) ; il n'a pas relancé la batterie unitaire complète (plus de 30 minutes).
 >
-> Batteries sur le poste de la session : non relancées sur `a7c4b52` (les commits postérieurs à `92d5c13` ne touchent ni `R/` ni `tests/`) ; la CI ci-dessus en tient lieu.
+> **CI de `b07dc24`** : quatre jobs `in_progress` au moment de la rédaction, résultat **non vérifié**. Celle de `6379588` : « Contrôles du dépôt » et « Documents LaTeX » verts, les deux jobs R annulés par les pushs suivants. Première action de la prochaine session : lire la CI de la tête.
 
 ## 1. Suite prévue
 
-La branche est terminée (`docs/feuille-de-route.md`, § 1.31, plan P1 à P4 faits ; P4.5 = ce commit). Le mainteneur relit la PR #324 et la fusionne (commit de fusion). Ensuite :
+Rang 1 (#343) fait. Suite du plan du § 1.32 de `docs/feuille-de-route.md`, spécification `docs/specifications/b5-arret-de-travail-v1.md` (version 1.0.2), circuit 1 (`coder-approfondi` d'office, puis `audit`) :
 
-1. Vérifier que #266, #276, #326, #327 et #328 sont fermées.
-2. Point d'étape d'`architect`, premier commit de la branche de travail suivante (M1124) : cocher P4.5, reporter la fiche du § 1.31 dans l'archive, et trancher les questions de la rubrique 3.
+1. vérifier la CI de `b07dc24` (et de ce commit) ;
+2. **rang 2, #344** : indicateur du plafond d'ANC 143-12 (spécification, § 3) ;
+3. **rang 3, #170** : automate de l'arrêt de travail, avec son second critère `.service_k3()` (§ 4, M1196) ;
+4. **rangs 4a et 4b, #345** : indemnités journalières en cours (§ 5) ; au rang 4b, tableau avant / après des provisions totales nouvelles de `incapacite`, **visa du mainteneur** ; puis 4c (couples nouveaux, références régénérées sur la CI après visa).
+
+En fin de branche : revue finale complète (règle 10, `audit` en `high`, `/code-review`), passage unique de `docwriter` (un commit `docs:` par issue), validation d'`actuary` et de `regulatory`, handoff de fin de branche.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé ni de non commité. Aucun résultat des quinze couples ne change depuis le rang 5 (`8572f3a`) : les corrections de la revue finale (`e9c5a87`, `92d5c13`) n'ont pas de tableau avant / après et pas de visa du mainteneur. Les avis d'agents qui en tiennent lieu sont écrits au § 1.31 (« Avis d'agents en fin de branche »).
+Rien de non commité. Points laissés ouverts au rang 1, écrits nulle part ailleurs :
+
+- **Constat C4 (mineur) de l'audit de la reprise**, `R/tables.R:979`, `controle_passage_maintien()` : la ligne `coherence_passage_maintien_non_comparee` ne compte que les âges au-delà du dernier âge de la loi de maintien. Une loi de maintien qui commencerait après l'âge 20, ou dont l'axe des anciennetés serait plus court que celui de la loi de passage, donnerait zéro ligne en silence (mesuré sur des tables bricolées). Impossible en B5 (`anc_600_3` seul format de nature `maintien`, axe d'âge depuis 0, 36 mois) ; possible en **B5b** (600-2, loi d'expérience). Piste : compter tout point hors des axes de la loi de maintien (attribut `hors_axes` de `probabilite()` sous refus). Question pour `actuary` à l'ouverture de B5b, ou issue à proposer.
+- **Question de `coder-approfondi`** liée : l'ancienneté de la loi de passage au-delà de l'axe de la loi de maintien n'est pas comptée (même renvoi que C4).
+- **`docwriter` en fin de branche**, outre la surface d'impact du message de `327bc5a` : notation ω_g de τ (M1175) ; paragraphe « Formats admis » qui dit encore trois formats et prose de `sec:tables` ; `docs/recherche/2026-11-07-cadre-provisionnement-vie.md:92` ; règle `coherence_passage_maintien_non_comparee` et contrainte 4 bis à décrire.
+- **Écarts de lettre de la spécification** (§ 9) : à annoter en fin de branche.
 
 ## 3. En attente du mainteneur
 
-- **Issues proposées, non créées** (texte au § 1.31, I-2 à I-6) : I-2 `.situations_rente()` et D02a (S3) ; I-3 règle unique du dossier cité à l'arrêt d'assiette ; I-4 D02a sous H et version de visibilité non déterminée (M218 (a) ou (b)) ; I-5 part d'estimation du coût par dossier ; I-6 ANC 333-4 pour P4 et P7 (E2.28), ou commentaire sur #14.
-- **Notation de τ** : « taux d'ouverture » dans le code et la documentation, à côté de `taux_sans_suite` ; `actuary` a proposé de la noter ω_g. Rien n'a été changé.
-- **Remarque facultative d'`actuary` sur C1** : les taux et chargements déclarés au plan sont égaux dans les plans de référence (QB4c-8, M1166). Elle ne demande aucune action.
-- **Numéro M du visa du rang 5** : le visa est consigné par un commentaire de la PR, pas par un numéro M. Le prochain numéro libre est **M1169**.
-- **Repris des handoffs précédents, toujours ouverts** (`git show 140b2f0:docs/handoff.md`, § 3) :
-  - issue sur la naissance imputée du conjoint écrite deux fois ;
-  - issues A, B, C, et poursuite d'études future d'un jeune enfant connu ;
-  - suppression des branches distantes `ccr-372b49e9-wypyvr` et `ccr-a51a966b-9gcpbb` (*supposé* encore présentes, non revérifié).
+- **Lettre au webmestre de l'ANC** sur la licence du recueil (#9) : brouillon donné en session le 10/12/2026, envoi par le mainteneur, rien n'a été envoyé.
+- **Visa du rang 4b** (provisions totales nouvelles de `incapacite`), le moment venu.
+- **Repris des handoffs précédents, toujours ouverts** (`git show 47e180c:docs/handoff.md`, § 3) : issue sur la naissance imputée du conjoint écrite deux fois ; issues A, B, C et poursuite d'études future d'un jeune enfant connu ; suppression des branches distantes `ccr-372b49e9-wypyvr` et `ccr-a51a966b-9gcpbb` (*supposé* encore présentes, non revérifié). I-2 à I-5 sont devenues #338 à #341, I-6 un commentaire sur #298.
 
 ## 4. Renvois
 
-- **PR** #324 : journal des rangs, escalades et relances (dont la revue finale du 09/12/2026), contrôles.
-- **Commits de fin de branche** :
-  - revue finale : `e9c5a87`, `92d5c13` ;
-  - spécification : `df2d076` (erratum 1.0.1), `c3975f6` ;
-  - `docwriter` : `3c453d6` (#276), `efb9938` (#266), `5b5f33c` (#326), `045897a` (#327), `fed41d4` (#328), `9cd9cc7` (catalogues, M1153), puis `629ab68` (corrections de la validation documentaire) ;
-  - version 0.28.0 : `d945fe2` ;
-  - annotations d'`architect` : `a7c4b52`.
-- **Rangs** : voir `git show 8572f3a:docs/handoff.md`, § 4.
-- **Fiche** : `docs/feuille-de-route.md`, § 1.31 ; ADR 0013, 0014, 0010 et 0011 annotés ; spécification `docs/specifications/b4c-tardifs-rentes-v1.md` (erratum 1.0.1).
+- **PR brouillon #337** : périmètre (`Closes` #342, #343, #344, #170, #345), liste des commits, journal des escalades, relances et reprises.
+- **Fiche** : `docs/feuille-de-route.md`, § 1.32 ; décisions M1169 à M1201 (§ 4.10 et § 4.11) ; **prochain numéro M1202** ; **compteur Fable de B5 : 1/3** (rang 0, `efa8f75`).
+- **Rang 1 (#343)** : spécification 1.0.1 `d0a9a85` (M1200), 1.0.2 `250ee2c` et `2dd6b7b` (Q-219, M1201), consignation `968d5ed`, code `327bc5a`, concordance `b07dc24`.
+- **Lectures** : `docs/recherche/2026-12-10-lectures-regulatory-b5-0r.md`, `docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md` ; recensement visé `docs/specifications/recensement-methodes-v1-arret-travail.md`.
+- **ADR** 0014, 0009, 0007, 0010 annotés (`efa8f75`) ; ADR 0001 annoté (`927eff6`).
+- **Données de test** : `tests/b5_lois.R` (lois fictives, M1181 : aucune valeur de l'ANC dans le dépôt).
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` pour le point d'étape, après la fusion.
-- `actuary` et `regulatory` pour instruire I-2 à I-6, une fois les issues créées.
+- `coder-approfondi` puis `audit` (léger, sur le diff) pour chaque rang ; une seule reprise.
+- `actuary` pour les questions de fond des rangs 2 à 4 et pour C4 ; `regulatory` pour le contrôle de conformité de 143-12 (rang 2).
+- `architect` (fiche de base) pour consigner les décisions données en session.
+- La batterie unitaire complète dure plus de 30 minutes : la lancer en arrière-plan.
