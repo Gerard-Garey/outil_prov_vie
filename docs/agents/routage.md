@@ -18,7 +18,7 @@ Le paramètre `model` d'un appel `Agent` l'emporte sur le `model` de la fiche. L
 
 | Fiche | Modèle servi | Effort | `maxTurns` | Usage |
 |---|---|---|---|---|
-| `architect`, `actuary`, `regulatory` | `opus` | `medium` | 40 | routine (§ 3) |
+| `architect`, `actuary`, `regulatory` | `opus` | `medium` | 60 | routine (§ 3) |
 | `architect-approfondi`, `actuary-approfondi`, `regulatory-approfondi` | `opus` | `high` | 80 | jugement (§ 3) |
 | `architect-approfondi`, `actuary-approfondi`, `regulatory-approfondi` appelées avec `model: "fable"` | Fable (fiche : `opus`, l'appel l'emporte) | `high` | 80 | cas du § 4.1, ou accord du mainteneur |
 
@@ -40,6 +40,7 @@ Le paramètre `model` d'un appel `Agent` l'emporte sur le `model` de la fiche. L
 | architect | Issue sensible : ADR, invariant de `CLAUDE.md` ou contrat partagé touché | § 4.2 | jugement | ADR et invariants cités, effet sur les contrats, branches touchées | § 4.1 ; sinon Fable **proposé** | avis rendu, ou décision du mainteneur |
 | architect | Rédaction d'un ADR **d'architecture** (couches, invariants, contrats) | — | **Fable** (routage initial) | contexte, options écartées, conséquences | décision du mainteneur | ADR proposé |
 | architect | Rédaction d'un ADR d'organisation (Git, processus, outillage) | — | jugement | idem | idem | idem |
+| architect | Consignation de décisions données en session (réponses du mainteneur à des questions numérotées) | aucune question nouvelle à instruire | routine | réponses citées avec leur date, numéros M attribués, questions soldées, sections touchées | une réponse qui ouvre une question de fond → mission de la question | décisions consignées |
 | architect | Annotation d'ADR de fin de branche (règle de la fiche de branche) | — | jugement | ADR et points annotés, renvois aux SHA et aux issues, mesures citées | relance ciblée si une preuve manque | annotations rédigées |
 | actuary, regulatory | Validation après audit, sans changement de résultat | — | routine | diff, rapport d'audit, verdict référencé | relance ciblée si une preuve manque | verdict |
 | actuary (regulatory pour les textes) | Validation du diff documentaire de fin de branche (règle 9 de `CLAUDE.md`) | — | jugement | diff de la documentation contre l'état final du code ; chaque conclusion référencée (`fichier:ligne`, mesure exécutée ou texte cité) et marquée vérifiée / hypothèse / non vérifiée | relance ciblée si une preuve manque | verdict |
@@ -103,7 +104,7 @@ Ordre selon la nature du blocage : information → preuve ; exploration → effo
 
 - **Par question** : au plus une relance ciblée, une hausse d'effort et une consultation Fable ; ensuite arrêt et compte rendu au mainteneur, statut `revue requise` ; l'accord du mainteneur lève le plafond (§ 5.5).
 - **Par branche de travail** : au-delà de **3 consultations Fable** (ADR compris), accord du mainteneur avant chaque nouvelle consultation.
-- **Par consultation** : `maxTurns` de la fiche (40 ou 80). Ce plafond borne les tours, **pas les tokens** ; une réponse courte ne borne pas le raisonnement.
+- **Par consultation** : `maxTurns` de la fiche (60 ou 80). Ce plafond borne les tours, **pas les tokens** ; une réponse courte ne borne pas le raisonnement.
 
 ### 5.3 Modèle indisponible, plafond atteint
 
