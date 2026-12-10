@@ -59,6 +59,7 @@
 2. âge renseigné ;
 3. âge ≥ 0 ;
 4. âges entiers consécutifs croissants ;
+4 bis. première ligne égale à la borne du format (23) — *ajoutée le 10/12/2026, version 1.0.1* ;
 5. effectifs finis : aucun vide, le tableau est rectangulaire ;
 6. effectifs ≥ 0 ;
 7. `m0` > 0 ;
@@ -68,11 +69,14 @@ L'effectif `m0` = 10 000 **n'est pas exigé** : l'article ne l'énonce pas (0r, 
 
 **Contraintes de `anc_600_4`** :
 1. à 4. comme `anc_600_3` ;
+4 bis. première ligne égale à la borne du format (20) — *ajoutée le 10/12/2026, version 1.0.1* ;
 5. flux finis ;
 6. flux ≥ 0 ;
 7. somme d'une ligne ≤ 10 000 : une cohorte ne peut produire plus de passages que son effectif originel.
 
 L'effectif originel de **10 000** est une constante du format, lue dans le texte de 600-4 (« rapporté à un effectif originel de 10 000 », 0r, (i), *établi*).
+
+> *Annotation du 10 décembre 2026 (version 1.0.1, décision du mainteneur en session, sur avis d'`actuary`)* : « le fichier porte la borne en première ligne » est une **exigence**, non une description : un fichier dont la première ligne n'est pas la borne du format est refusé (contrainte 4 bis, `format_table_inconnu`), sinon la ligne ouverte attribuerait aux âges manquants des valeurs construites. Une loi certifiée qui commence ailleurs relève d'un autre format ou d'une borne déclarée au plan, hors B5. Précisions de lecture du même avis, sans changement de règle : la somme d'une ligne de 600-4 se compare sans tolérance ; un point hors des axes de la loi de maintien n'est pas comparé par le contrôle du § 2.5 (condition nécessaire évaluée sur l'intersection des domaines) ; `valeur_regle` et le test du § 2.5 emploient une seule expression, L(x,m)·(1 − p(x,m)).
 
 **Première ligne ouverte** (« 23 ans ou moins », « 20 ans ou moins ») : propriété du format. Le fichier porte la borne (23, 20) en première ligne ; la description du format dit qu'elle est ouverte vers le bas. Forme retenue, *règle de la conversion* (ADR 0009, annotation, précision 3, alternative laissée à 0b-2) : l'axe `age` de la représentation commence à **0**, et les âges 0 à borne − 1 portent les valeurs de la première ligne.
 - Ce n'est pas une valeur construite : c'est la valeur publiée pour les âges que la ligne publiée couvre.
@@ -581,3 +585,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 |---|---|---|
 | `0.1.0` | 10/12/2026 | Projet de la consultation 0b-2 (`actuary-approfondi`), non visé. |
 | `1.0.0` | 10/12/2026 | Visa 0d-2 du mainteneur, option (a) de QB5-1 à QB5-16 ; texte inchangé hors statut. |
+| `1.0.1` | 10/12/2026 | Contrainte 4 bis (première ligne = borne du format) au § 2.2, décision du mainteneur ; précisions de lecture du § 2.2 et du § 2.5. |
