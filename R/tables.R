@@ -2,7 +2,10 @@
 # docs/specifications/b2-capital-deces-v1.md, § 3) : formats des tables en entrée,
 # représentation commune `table_provie` et son accès unique probabilite(), conversions
 # nommées depuis les formats natifs, résolution des tables par usage avec contrôle
-# d'empreinte, indicateurs réglementaires R132_3_1 et A132_1 sur la série TME.
+# d'empreinte, indicateurs réglementaires R132_3_1 et A132_1 sur la série TME ; formats natifs
+# des lois de l'ANC (articles 600-3 et 600-4, en import seulement ; spécification de B5,
+# docs/specifications/b5-arret-de-travail-v1.md, § 2 ; #343) et contrôle de cohérence de la loi
+# de passage face à la loi de maintien (M1194).
 # Aucune table n'est embarquée en B2 (décision du mainteneur du 10 novembre 2026, § 3.1) :
 # charger_table() n'existe pas encore, les tables arrivent par lecture::lire_table() ou
 # construites en mémoire par construire_table().
@@ -52,19 +55,36 @@ COLONNES_INDICATEURS <- c("regle", "poste", "garantie", "valeur_regle", "valeur_
 # indicateurs (approximation numérique) ; lue par `risque_en_cours` (P3) et `engagement` (rentes).
 TOLERANCE_TARIF_VIE <- 1e-12
 .NATURES_PRIMES <- c("unique", "periodique")
+# Formats natifs des lois de l'ANC (spécification de B5, § 2.2 ; ADR 0009, annotation du
+# 10 décembre 2026) : dernier mois d'ancienneté publié (600-3 : mois 0 à 36 ; 600-4 : 0 à 35) ;
+# effectif originel de 600-4, constante du format lue dans son texte (« rapporté à un effectif
+# originel de 10 000 », lecture 0r, (i), établi) ; borne de la première ligne, ouverte vers le
+# bas (« 23 ans ou moins », « 20 ans ou moins »), propriété du format lue par
+# origine$format_natif (§ 2.2 et § 2.5). Aucune valeur des lois (M1181).
+.MOIS_ANC_600_3 <- 36L
+.MOIS_ANC_600_4 <- 35L
+.EFFECTIF_ORIGINEL_ANC_600_4 <- 10000
+.BORNE_OUVERTE_ANC <- c(anc_600_3 = 23L, anc_600_4 = 20L)
 
 # --- Formats admis ------------------------------------------------------------------
 
 # Formats de tables admis (spécification de B2, § 3.2 ; lx_generation : spécification de B4,
-# § A.2, #279) : un data.frame (format, nature, colonnes et types joints par « ; »,
-# description, conversion : fonction nommée de `tables` qui convertit le format natif en
+# § A.2, #279 ; anc_600_3 et anc_600_4 : spécification de B5, § 2.2, #343, en import seulement,
+# disposition publiée, une ligne par âge et une colonne par mois d'ancienneté ; le format de
+# 600-2 est reporté à B5b, QB5-7) : un data.frame (format, nature, colonnes et types joints par
+# « ; », description, conversion : fonction nommée de `tables` qui convertit le format natif en
 # table_provie).
 formats_tables <- function() {
+  mois_3 <- paste0("m", seq.int(0L, .MOIS_ANC_600_3))
+  mois_4 <- paste0("m", seq.int(0L, .MOIS_ANC_600_4))
   data.frame(
-    format = c("lx_age", "serie_tme_mensuelle", "lx_generation"),
-    nature = c("mortalite", "taux", "mortalite"),
-    colonnes = c("age;lx", "mois;taux_pourcent", "generation;age;lx"),
-    types = c("integer;numeric", "character;numeric", "integer;integer;numeric"),
+    format = c("lx_age", "serie_tme_mensuelle", "lx_generation", "anc_600_3", "anc_600_4"),
+    nature = c("mortalite", "taux", "mortalite", "maintien", "passage"),
+    colonnes = c("age;lx", "mois;taux_pourcent", "generation;age;lx", paste(c("age", mois_3), collapse = ";"),
+                 paste(c("age", mois_4), collapse = ";")),
+    types = c("integer;numeric", "character;numeric", "integer;integer;numeric",
+              paste(c("integer", rep("numeric", length(mois_3))), collapse = ";"),
+              paste(c("integer", rep("numeric", length(mois_4))), collapse = ";")),
     description = c(
       paste0("Table de mortalit\u00e9 en effectifs de survivants : \u00e2ges entiers cons\u00e9cutifs croissants ;",
              " lx fini, positif ou nul, non croissant, le premier strictement positif"),
@@ -73,8 +93,25 @@ formats_tables <- function() {
       paste0("Table de mortalit\u00e9 par g\u00e9n\u00e9ration en effectifs de survivants : g\u00e9n\u00e9rations",
              " enti\u00e8res cons\u00e9cutives croissantes ; par g\u00e9n\u00e9ration, \u00e2ges entiers cons\u00e9cutifs",
              " croissants \u00e0 partir d'un premier \u00e2ge propre \u00e0 la g\u00e9n\u00e9ration, au moins deux ; lx",
-             " fini, positif ou nul, non croissant, le premier strictement positif")),
-    conversion = c("convertir_lx_qx", "convertir_pourcent", "convertir_lx_qx_generation"),
+             " fini, positif ou nul, non croissant, le premier strictement positif"),
+      paste0("Loi de maintien en incapacit\u00e9 au format de l'article 600-3 du r\u00e8glement ANC 2015-11",
+             " (disposition publi\u00e9e, en import) : une ligne par \u00e2ge \u00e0 l'arr\u00eat de travail, une",
+             " colonne par mois d'anciennet\u00e9 (m0 \u00e0 m36), effectifs en maintien ; \u00e2ges entiers",
+             " cons\u00e9cutifs croissants, au moins deux ; effectifs finis (tableau rectangulaire, aucun vide),",
+             " positifs ou nuls, non croissants le long d'une ligne, m0 strictement positif ; premi\u00e8re ligne",
+             " ouverte vers le bas (\u00ab 23 ans ou moins \u00bb dans la disposition publi\u00e9e) : elle vaut pour",
+             " les \u00e2ges inf\u00e9rieurs, le libell\u00e9 \u00ab ou moins \u00bb \u00e9tant port\u00e9 par le format,",
+             " non par le fichier"),
+      paste0("Loi de passage de l'incapacit\u00e9 \u00e0 l'invalidit\u00e9 au format de l'article 600-4 du",
+             " r\u00e8glement ANC 2015-11 (disposition publi\u00e9e, en import) : une ligne par \u00e2ge \u00e0",
+             " l'arr\u00eat de travail, une colonne par mois d'anciennet\u00e9 (m0 \u00e0 m35), nombre de passages",
+             " au cours du mois rapport\u00e9 \u00e0 un effectif originel de 10 000 ; \u00e2ges entiers",
+             " cons\u00e9cutifs croissants, au moins deux ; flux finis (tableau rectangulaire, aucun vide), positifs",
+             " ou nuls, somme d'une ligne au plus 10 000 ; premi\u00e8re ligne ouverte vers le bas (\u00ab 20 ans",
+             " ou moins \u00bb dans la disposition publi\u00e9e) : elle vaut pour les \u00e2ges inf\u00e9rieurs, le",
+             " libell\u00e9 \u00ab ou moins \u00bb \u00e9tant port\u00e9 par le format, non par le fichier")),
+    conversion = c("convertir_lx_qx", "convertir_pourcent", "convertir_lx_qx_generation", "convertir_maintien",
+                   "convertir_passage"),
     stringsAsFactors = FALSE)
 }
 
@@ -145,6 +182,16 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
     lx_generation = {
       .controler_lx_generation(donnees$generation, donnees$age, donnees$lx, identifiant)
       convertir_lx_qx_generation(donnees$generation, donnees$age, donnees$lx)
+    },
+    anc_600_3 = {
+      effectifs <- unname(as.matrix(donnees[-1L]))
+      .controler_anc(donnees$age, effectifs, identifiant, f$format)
+      convertir_maintien(donnees$age, effectifs, "mois")
+    },
+    anc_600_4 = {
+      flux <- unname(as.matrix(donnees[-1L]))
+      .controler_anc(donnees$age, flux, identifiant, f$format)
+      convertir_passage(donnees$age, flux)
     })
   octets <- unlist(lapply(f$colonnes, function(k) {
     list(ecrire_valeurs(k, "octets"), ecrire_valeurs(donnees[[k]], "octets"))
@@ -227,6 +274,62 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
   invisible(NULL)
 }
 
+# Contraintes des formats anc_600_3 et anc_600_4 (spécification de B5, § 2.2), dans l'ordre du
+# § 2.2 ; refus à la première ligne (rang de la ligne de données) qui en viole une, la colonne
+# fautive nommée pour une contrainte de cellule (la première de la ligne). `valeurs` : matrice
+# (lignes du fichier x colonnes m0, m1...). Contraintes 1 à 4 communes (au moins deux lignes ;
+# âge renseigné ; âge >= 0 ; âges entiers consécutifs croissants), 4 bis (version 1.0.1 de la
+# spécification : première ligne d'âge égal à la borne du format, .BORNE_OUVERTE_ANC, exigence
+# et non description ; jointe à la contrainte 4, elle borne l'axe `age` par la taille du
+# fichier, sans borne haute d'âge) ; puis, anc_600_3 : effectifs
+# finis (aucun vide), >= 0, m0 > 0, non croissants le long d'une ligne ; anc_600_4 : flux finis,
+# >= 0, somme d'une ligne <= effectif originel (10 000 : une cohorte ne produit pas plus de
+# passages que son effectif), comparée sans tolérance. L'effectif m0 = 10 000 de 600-3 n'est pas
+# exigé (l'article ne l'énonce pas ; la conversion ne lit que des rapports).
+.controler_anc <- function(age, valeurs, identifiant, format) {
+  refus <- function(contrainte, ligne, colonne = NA_integer_) {
+    # colonne : rang dans `valeurs` (nom mj), ou nom de colonne du fichier
+    nom <- if (is.na(colonne)) NA_character_ else if (is.character(colonne)) colonne else paste0("m", colonne - 1L)
+    .refus_format(paste0("table ", identifiant, " (format ", format, ") : ", contrainte,
+                         if (is.na(colonne)) "" else paste0(" (colonne ", nom, ")"), ", ligne ", ligne),
+                  usage = identifiant, colonne = nom, identifiants = as.character(ligne))
+  }
+  # première cellule fautive, ligne d'abord : list(ligne, colonne) ou NULL
+  premiere <- function(fautes) {
+    i <- which(rowSums(fautes) > 0)
+    if (length(i) == 0L) return(NULL)
+    list(i[1L], which(fautes[i[1L], ])[1L])
+  }
+  if (length(age) < 2L) .refus_format(paste0("table ", identifiant, " (format ", format, ") : au moins deux lignes attendues"),
+                                      usage = identifiant)
+  if (anyNA(age)) refus("\u00e2ge manquant", which(is.na(age))[1L])
+  if (any(age < 0L)) refus("\u00e2ge n\u00e9gatif", which(age < 0L)[1L])
+  # écarts en double : en entiers, diff() déborderait sur des âges extrêmes (#279)
+  saut <- which(diff(as.double(age)) != 1)
+  if (length(saut) > 0L) refus("\u00e2ges entiers cons\u00e9cutifs croissants attendus", saut[1L] + 1L)
+  # comparaison en double, comme les écarts ci-dessus ; refus avant toute conversion, qui
+  # allouerait l'axe 0 au dernier âge (.ligne_ouverte())
+  borne <- .BORNE_OUVERTE_ANC[[format]]
+  if (as.double(age[1L]) != as.double(borne)) {
+    refus(paste0("premi\u00e8re ligne d'\u00e2ge ", borne, " attendue, borne du format ouverte vers le bas"), 1L, "age")
+  }
+  nom <- if (identical(format, "anc_600_3")) "effectif" else "flux"
+  k <- premiere(!is.finite(valeurs))
+  if (!is.null(k)) refus(paste0(nom, " manquant ou non fini"), k[[1L]], k[[2L]])
+  k <- premiere(valeurs < 0)
+  if (!is.null(k)) refus(paste0(nom, " n\u00e9gatif"), k[[1L]], k[[2L]])
+  if (identical(format, "anc_600_3")) {
+    nul <- which(!(valeurs[, 1L] > 0))
+    if (length(nul) > 0L) refus("effectif m0 nul ; strictement positif attendu", nul[1L])
+    k <- premiere(valeurs[, -1L, drop = FALSE] > valeurs[, -ncol(valeurs), drop = FALSE])
+    if (!is.null(k)) refus("effectifs croissants ; non croissants attendus le long d'une ligne", k[[1L]], k[[2L]] + 1L)
+  } else {
+    exces <- which(rowSums(valeurs) > .EFFECTIF_ORIGINEL_ANC_600_4)
+    if (length(exces) > 0L) refus("somme des flux sup\u00e9rieure \u00e0 l'effectif originel de 10000", exces[1L])
+  }
+  invisible(NULL)
+}
+
 # Contraintes du format serie_tme_mensuelle (spécification de B2, § 3.2).
 .controler_serie_mensuelle <- function(mois, taux, identifiant) {
   refus <- function(contrainte, ligne) {
@@ -291,6 +394,49 @@ convertir_lx_qx_generation <- function(generation, age, lx) {
   }
   list(axes = list(age = axe_age, generation = seq.int(generations[1L], generations[length(generations)])),
        pas = "an", valeurs = valeurs)
+}
+
+# Première ligne ouverte des formats de l'ANC (spécification de B5, § 2.2 ; ADR 0009,
+# annotation du 10 décembre 2026, précision 3) : règle de la conversion, l'axe `age` commence à
+# 0 et les âges 0 à (premier âge du fichier - 1) portent les valeurs de la première ligne
+# (valeur publiée pour les âges que la ligne couvre, non valeur construite) ; le premier âge du
+# fichier est la borne du format (contrainte 4 bis de .controler_anc()). `valeurs` : matrice
+# (âges du fichier x anciennetés). Rend list(age, valeurs).
+.ligne_ouverte <- function(age, valeurs) {
+  axe <- seq.int(0L, age[length(age)])
+  list(age = axe, valeurs = valeurs[pmax(axe - age[1L], 0L) + 1L, , drop = FALSE])
+}
+
+# Conversion d'une loi de maintien (format anc_600_3 ; 600-2 en B5b ; spécification de B5,
+# § 2.3 ; résultat exact) : p(x, m) = l(x, m + 1) / l(x, m), probabilité de rester d'une
+# ancienneté à la suivante, calculée par convertir_lx_qx() appelée ligne par ligne (seule
+# implémentation de q = 1 - l1 / l0, G1), puis p = 1 - q ; un l(x, m) nul rend hors domaine
+# (NA) cette ancienneté et les suivantes de la ligne. `age` : âges du fichier ; `effectifs` :
+# matrice (âges x anciennetés 0 à n), contrôlée au préalable (.controler_anc()) ; `pas` : pas de
+# l'ancienneté ("mois" pour 600-3). Axes : age (0 au dernier âge, première ligne ouverte,
+# .ligne_ouverte()), puis anciennete (0 à n - 1) ; valeurs : matrice (âge x ancienneté).
+# Rend list(axes, pas, valeurs).
+convertir_maintien <- function(age, effectifs, pas) {
+  n <- ncol(effectifs) - 1L
+  p <- matrix(NA_real_, nrow = length(age), ncol = n)
+  for (i in seq_along(age)) {
+    q <- convertir_lx_qx(seq.int(0L, n), effectifs[i, ])
+    p[i, q$axes$age + 1L] <- 1 - as.vector(q$valeurs)
+  }
+  o <- .ligne_ouverte(age, p)
+  list(axes = list(age = o$age, anciennete = seq.int(0L, n - 1L)), pas = pas, valeurs = o$valeurs)
+}
+
+# Conversion d'une loi de passage (format anc_600_4 ; spécification de B5, § 2.3 ; résultat
+# exact) : f(x, m) / 10 000, flux du mois m rapporté à l'effectif originel, non probabilité
+# conditionnelle par pas (le rapport à la présence en incapacité est fait par le lecteur, B5b ;
+# ADR 0009, annotation du 10 décembre 2026, précision 2). `age` : âges du fichier ; `flux` :
+# matrice (âges x mois 0 à n), contrôlée au préalable (.controler_anc()). Axes : age (0 au
+# dernier âge, première ligne ouverte), puis anciennete (0 à n) ; pas mensuel. Rend
+# list(axes, pas, valeurs).
+convertir_passage <- function(age, flux) {
+  o <- .ligne_ouverte(age, flux / .EFFECTIF_ORIGINEL_ANC_600_4)
+  list(axes = list(age = o$age, anciennete = seq.int(0L, ncol(flux) - 1L)), pas = "mois", valeurs = o$valeurs)
 }
 
 # Conversion du format serie_tme_mensuelle (spécification de B2, § 3.2) : valeur / 100 ;
@@ -757,6 +903,84 @@ indicateur_hors_axes <- function(table, points, valeurs, usage, cle, id_unite, p
   if (length(detail) == 0L) return(.lignes_indicateurs(character(0), character(0), character(0), numeric(0), numeric(0),
                                                        logical(0), character(0)))
   .lignes_indicateurs("hors_axes_derniere_valeur", poste, garantie, NA_real_, nombre, TRUE, detail)
+}
+
+# Lignes d'indicateur coherence_passage_maintien (spécification de B5, § 2.5 ; M1194 ; ADR 0009,
+# annotation du 10 décembre 2026) : contrôle de cohérence de la loi de passage face à la loi de
+# maintien en incapacité. `maintien` : table_provie de nature maintien (axes age, anciennete ;
+# pas mensuel) ; `passage` : table_provie de nature passage (mêmes axes ; format natif à borne
+# ouverte connue, .BORNE_OUVERTE_ANC) ; `usage_maintien`, `usage_passage`, `garantie`, `poste` :
+# chaînes uniques. Pour chaque âge x de la borne ouverte du format de `passage` (20 pour
+# anc_600_4) à son dernier âge, et chaque mois m de son axe anciennete (0 à 35), avec
+# L(x, m) = produit des p(x, k), k < m (effectif relatif de la loi de maintien à l'âge x,
+# première ligne ouverte comprise) : violation si f(x, m) / 10 000 > L(x, m) (1 - p(x, m)) +
+# 1e-12 (tolérance absolue sur des probabilités, approximation numérique). Condition nécessaire
+# du lien des cohortes, non suffisante. Une cellule hors domaine (NA) de l'une ou l'autre table
+# n'est pas comparée, ni un point hors des axes de la loi de maintien (lu sous refus, NA) : les
+# âges de la loi de maintien au-delà du dernier âge de la loi de passage ne sont pas lus. Lecture
+# par probabilite(), seul accès. Rend une ligne par (x, m) fautif, triées par âge puis mois,
+# colonnes COLONNES_INDICATEURS : regle coherence_passage_maintien, valeur_regle =
+# L(x, m) (1 - p(x, m)) (sortie du mois rapportée à l'effectif originel, même expression que le
+# test, version 1.0.1 de la spécification), valeur_retenue = f(x, m) / 10 000, depassement TRUE,
+# detail « usage_maintien=...;identifiant=...;usage_passage=...;identifiant=...;age=x;mois=m » ;
+# puis, si des âges de la loi de passage dépassent le dernier âge de la loi de maintien (version
+# 1.0.2, Q-219), une seule ligne regle coherence_passage_maintien_non_comparee, valeur_regle NA,
+# valeur_retenue = nombre de points (x, m) non comparés, depassement NA, detail
+# « usage_maintien=...;identifiant=...;usage_passage=...;identifiant=...;ages=a1-a2 » ; les
+# cellules hors domaine à l'intérieur des axes restent non comparées et non signalées (§ 2.4).
+# Zéro ligne si aucune. Signalement, jamais un refus. Appelée par l'orchestration à partir de
+# B5b (QB5-6 (a)) ; aucun appel en B5.
+controle_passage_maintien <- function(maintien, passage, usage_maintien, usage_passage, garantie, poste) {
+  axes <- c("age", "anciennete")
+  if (!inherits(maintien, "table_provie") || !identical(maintien$nature, "maintien") ||
+      !identical(names(maintien$axes), axes) || !identical(maintien$pas, "mois")) {
+    stop("controle_passage_maintien() : `maintien` doit \u00eatre une table_provie de nature maintien, axes age et anciennete, pas mensuel",
+         call. = FALSE)
+  }
+  if (!inherits(passage, "table_provie") || !identical(passage$nature, "passage") ||
+      !identical(names(passage$axes), axes) || !identical(passage$pas, "mois") ||
+      !(is.character(passage$origine$format_natif) && length(passage$origine$format_natif) == 1L &&
+        passage$origine$format_natif %in% names(.BORNE_OUVERTE_ANC))) {
+    stop(paste0("controle_passage_maintien() : `passage` doit \u00eatre une table_provie de nature passage, axes age et",
+                " anciennete, pas mensuel, d'un format natif \u00e0 borne ouverte (",
+                paste(names(.BORNE_OUVERTE_ANC), collapse = ", "), ")"), call. = FALSE)
+  }
+  for (x in list(usage_maintien, usage_passage, garantie, poste)) {
+    if (!(is.character(x) && length(x) == 1L && !is.na(x))) {
+      stop("controle_passage_maintien() : `usage_maintien`, `usage_passage`, `garantie` et `poste` doivent \u00eatre des cha\u00eenes uniques",
+           call. = FALSE)
+    }
+  }
+  ages <- seq.int(.BORNE_OUVERTE_ANC[[passage$origine$format_natif]], max(passage$axes$age))
+  mois <- passage$axes$anciennete
+  na <- length(ages)
+  nm <- length(mois)
+  # points (x, m), âge le plus rapide : matrices (âge x mois)
+  x <- rep(ages, times = nm)
+  m <- rep(mois, each = na)
+  f <- matrix(probabilite(passage, age = x, anciennete = m, hors_axes = "refus"), nrow = na)
+  # p(x, k) pour k = 0 à dernier mois ; L(x, m) = produit des p(x, k), k < m ; L(x, 0) = 1
+  p <- matrix(probabilite(maintien, age = x, anciennete = m, hors_axes = "refus"), nrow = na)
+  l_suiv <- t(apply(p, 1L, cumprod))
+  if (nm == 1L) l_suiv <- t(l_suiv)
+  l_m <- cbind(1, l_suiv[, -nm, drop = FALSE])
+  # sortie du mois rapportée à l'effectif originel : une seule expression, test et valeur_regle
+  sortie <- l_m * (1 - p)
+  faute <- !is.na(f) & !is.na(p) & f > sortie + .TOLERANCE_INDICATEURS
+  k <- which(faute)
+  k <- k[order(x[k], m[k], method = "radix")]
+  tete <- paste0("usage_maintien=", usage_maintien, ";identifiant=", maintien$identifiant, ";usage_passage=",
+                 usage_passage, ";identifiant=", passage$identifiant)
+  # paste0() rend une chaîne même sur des vecteurs vides : aucune ligne sans violation
+  detail <- if (length(k) == 0L) character(0) else paste0(tete, ";age=", x[k], ";mois=", m[k])
+  lignes <- .lignes_indicateurs(rep_len("coherence_passage_maintien", length(k)), poste, garantie, sortie[k], f[k],
+                                rep_len(TRUE, length(k)), detail)
+  # âges de la loi de passage au-delà du dernier âge de la loi de maintien : points non comparés
+  dehors <- ages[ages > max(maintien$axes$age)]
+  if (length(dehors) == 0L) return(lignes)
+  rbind(lignes, .lignes_indicateurs("coherence_passage_maintien_non_comparee", poste, garantie, NA_real_,
+                                    length(dehors) * nm, NA,
+                                    paste0(tete, ";ages=", dehors[1L], "-", dehors[length(dehors)])))
 }
 
 # --- Méthodes de la classe table_provie (décomptes seuls) ------------------------------
