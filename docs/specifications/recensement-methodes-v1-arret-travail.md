@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 10 décembre 2026 (étape 0b-1 de la branche B5 `claude/arret-de-travail`, PR #337, issue #342 ; M1178, M1180). Les mesures portent sur `84ac782`, où `R/`, `inst/` et `tests/` sont identiques à `47e180c`.*
 >
-> *Statut : **proposé, non visé.** Le visa du mainteneur est attendu à l'étape 0d-1. Il porte sur les méthodes, les statuts, le catalogue proposé, la répartition dans la découpe et les points D-AT1 à D-AT9 (§ 15), dont l'avis sur I1 à I3 (#14, point 4).*
+> *Statut : **visé par le mainteneur le 10 décembre 2026 (étape 0d-1)**, option (a) de chaque point : D-AT1, D-AT2, D-AT4, D-AT6 à D-AT10 (a) ; D-AT5 : I1 (a), I2 (b), I3 (a). Numéros de décision : `docs/feuille-de-route.md`, § 4.10. Statut initial : proposé, non visé. Il porte sur les méthodes, les statuts, le catalogue proposé, la répartition dans la découpe et les points D-AT1 à D-AT9 (§ 15), dont l'avis sur I1 à I3 (#14, point 4).*
 >
 > *Résultats modifiés : aucun (aucun code).*
 
