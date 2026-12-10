@@ -113,6 +113,7 @@ Une cellule vide d'un tableau publié (600-2, triangulaire au-delà de l'âge at
   - les âges 62 à 66 de 600-3 ne le sont pas non plus, 600-4 n'y ayant pas de ligne ;
   - c'est une condition **nécessaire** du lien des cohortes, non suffisante.
 - **Ligne par (x, m) fautif** : `regle` = `coherence_passage_maintien`, `valeur_regle` = L(x, m) − L(x, m + 1) (sortie du mois rapportée à l'effectif originel), `valeur_retenue` = f(x, m)/10 000, `depassement` TRUE, `detail` « usage_maintien=…;identifiant=…;usage_passage=…;identifiant=…;age=x;mois=m ». Signalement, jamais un refus.
+- **Ligne des points non comparés** (*ajoutée le 10/12/2026, version 1.0.2, décision du mainteneur en session, Q-219, sur avis d'`actuary`*) : si des âges de la loi de passage dépassent le dernier âge de la loi de maintien, une seule ligne `COLONNES_INDICATEURS`, après les lignes de violation : `regle` = `coherence_passage_maintien_non_comparee`, `valeur_regle` NA, `valeur_retenue` = nombre de points (x, m) non comparés, `depassement` NA, `detail` « usage_maintien=…;identifiant=…;usage_passage=…;identifiant=…;ages=a1-a2 ». Les cellules hors domaine à l'intérieur des axes (§ 2.4) restent non comparées et non signalées : c'est le domaine de validité publié de la loi, non une réduction du contrôle. Un contrôle qui rendrait zéro ligne sur un domaine réduit en silence se lirait comme l'absence de violation sur tout le domaine (`docs/exigences.md` § 2).
 - **Lieu d'appel (QB5-6, recommandé (a))** : l'orchestration (`calculer_provisions`), juste après `resoudre_tables()`, pour chaque garantie dont le catalogue lie une transition à un usage de nature `passage`.
   - C'est le seul lieu où les deux tables d'un plan sont connues ; `tables` ne lit pas le catalogue (graphe, point 1).
   - L'appel naît en **B5b**, avec la colonne `usage_part` de `transitions.csv`, puisqu'aucun plan de B5 ne déclare la loi de passage. En B5, la fonction et ses tests seulement.
@@ -123,7 +124,7 @@ Une cellule vide d'un tableau publié (600-2, triangulaire au-delà de l'âge at
 1. Chaque contrainte de chaque format a son cas de refus, sur loi fictive.
 2. Conversions à valeurs en dur sur `maintien_fictif_b5` et `passage_fictif_b5` (§ 7.1) : p(23, 0) = 0,8 ; p(40, 0) = 0,783 ; p(18, m) = p(23, m) (ligne ouverte) ; f(x, m)/10 000.
 3. `probabilite()` à deux axes : un âge au-delà de 66 et une ancienneté 36 sont hors des axes, avec ligne `hors_axes_derniere_valeur` sous `derniere_valeur` et `NA` sous `refus`.
-4. Contrôle de cohérence : 0 ligne sur `passage_fictif_b5` ; 1 ligne sur sa variante fautive (cellule (40, 10)), valeurs en dur.
+4. Contrôle de cohérence : 0 ligne sur `passage_fictif_b5` ; 1 ligne sur sa variante fautive (cellule (40, 10)), valeurs en dur ; une ligne `coherence_passage_maintien_non_comparee` (décompte et plage d'âges en dur) face à une loi de maintien fictive arrêtée avant 61 (*version 1.0.2*).
 5. `grep` cité : aucune valeur de l'ANC ; toutes les lois de test au statut `fictive`.
 6. Quinze couples `identical()`.
 
@@ -586,3 +587,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 | `0.1.0` | 10/12/2026 | Projet de la consultation 0b-2 (`actuary-approfondi`), non visé. |
 | `1.0.0` | 10/12/2026 | Visa 0d-2 du mainteneur, option (a) de QB5-1 à QB5-16 ; texte inchangé hors statut. |
 | `1.0.1` | 10/12/2026 | Contrainte 4 bis (première ligne = borne du format) au § 2.2, décision du mainteneur ; précisions de lecture du § 2.2 et du § 2.5. |
+| `1.0.2` | 10/12/2026 | Ligne `coherence_passage_maintien_non_comparee` au § 2.5 (points de la loi de passage au-delà du dernier âge de la loi de maintien), décision du mainteneur en session (Q-219), sur avis d'`actuary` ; critère 4 du § 2.6 complété. Aucune borne haute d'âge : la contrainte 4 bis, jointe à la contrainte 4, borne l'axe par la taille du fichier (avis d'`actuary` sur le constat C1 de l'audit). |
