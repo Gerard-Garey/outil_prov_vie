@@ -51,6 +51,11 @@ COLONNES_INDICATEURS <- c("regle", "poste", "garantie", "valeur_regle", "valeur_
 .ECART_BAS_A132_1_1 <- 0.0035
 .PAS_ECHELLE_A132_1_1 <- 0.0025
 .TOLERANCE_INDICATEURS <- 1e-12
+# Paramètres d'ANC 143-12, 2. (spécification de B5, § 3 ; texte lu en 0r, ADR 0009, annotation
+# du 10 décembre 2026) : 75 % du taux moyen des vingt-quatre derniers mois, plafond de 4,5 %.
+.MOIS_ANC_143_12 <- 24L
+.PART_ANC_143_12 <- 0.75
+.PLAFOND_ANC_143_12 <- 0.045
 # Comparaison de tarif_vie (taux retenu > taux du tarif), à 1e-12 près, même seuil que les
 # indicateurs (approximation numérique) ; lue par `risque_en_cours` (P3) et `engagement` (rentes).
 TOLERANCE_TARIF_VIE <- 1e-12
@@ -727,6 +732,40 @@ plafond_a132_1 <- function(serie, date, nature_primes, duree_au_plus_8_ans, deca
              reference_plafonnee_3_5 = plafonne)
 }
 
+# Plafond d'ANC 143-12, 2. aux dates `date` (spécification de B5, § 3 ; #344 ; texte lu en 0r,
+# ADR 0009, annotation du 10 décembre 2026 : « un taux d'actualisation qui ne peut excéder un
+# plafond égal à 75% du taux moyen au cours des vingt-quatre derniers mois des emprunts de
+# l'Etat français, sans que ce plafond ne puisse être supérieur à 4,5%. Dans le cas où le taux
+# moyen [...] est négatif, l'entreprise d'assurance retient [...] un taux d'actualisation
+# inférieur ou égal à zéro. ») : M = moyenne arithmétique des vingt-quatre derniers mois
+# disponibles à la date (dernier mois = mois de la date moins `decalage`,
+# tables$serie_tme$decalage_publication_mois), par .fenetre_serie(), seule fenêtre ; M >= 0 :
+# plafond min(4,5 % ; 75 % x M), branche "positive" ; M < 0 : plafond 0, branche "negative"
+# (lecture littérale de « inférieur ou égal à zéro », à confirmer par regulatory au contrôle
+# de conformité de #344) ; plafond, branche et plafond_4_5 NA si un mois manque (aucune valeur
+# supposée). Approximation (A4) : la série unique déclarée est assimilée au « taux moyen [...]
+# des emprunts de l'Etat français » (question ouverte à l'ADR 0009). plafond_4_5 vaut TRUE quand
+# 75 % x M dépasse 4,5 % de plus de 1e-12 (FALSE dans la branche négative), même convention que
+# reference_plafonnee_3_5 de plafond_a132_1() : pmin() plafonne sans tolérance, la mention
+# demande un dépassement de plus de 1e-12. Rend un data.frame (moyenne_24_mois, plafond,
+# branche, plafond_4_5), une ligne par date.
+plafond_anc_143_12 <- function(serie, date, decalage) {
+  .controler_serie(serie, "plafond_anc_143_12")
+  .controler_decalage(decalage, "plafond_anc_143_12")
+  if (!identical(class(date), "Date") || length(date) < 1L || anyNA(date)) {
+    stop("plafond_anc_143_12() : `date` doit \u00eatre un vecteur de Date renseign\u00e9", call. = FALSE)
+  }
+  moyenne <- .fenetre_serie(serie, .rang_date(date) - as.integer(decalage), .MOIS_ANC_143_12)$moyenne
+  negative <- !is.na(moyenne) & moyenne < 0
+  part <- .PART_ANC_143_12 * moyenne
+  plafond <- pmin(.PLAFOND_ANC_143_12, part)
+  plafond[negative] <- 0
+  branche <- ifelse(is.na(moyenne), NA_character_, ifelse(negative, "negative", "positive"))
+  plafond_4_5 <- !negative & part > .PLAFOND_ANC_143_12 + .TOLERANCE_INDICATEURS
+  data.frame(moyenne_24_mois = moyenne, plafond = plafond, branche = branche, plafond_4_5 = plafond_4_5,
+             stringsAsFactors = FALSE)
+}
+
 # Points extrêmes de l'échelle d'A132-1-1 dans ]référence - 0,35 point ; référence + 0,10
 # point[ : k_min = plus petit k >= 0 tel que k x pas > bas + tolérance, k_max = plus grand k
 # tel que k x pas < haut - tolérance ; 0 et 0 si k_max < k_min ; NA si la référence manque.
@@ -845,6 +884,36 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
                    ifelse(is.na(date_terme), ";terme_absent", ""),
                    ifelse(is.na(p$tme_semestriel), ";serie_incomplete", ""))
   .lignes_indicateurs("A132_1", poste, garantie, p$taux_reference, taux_tarif, depassement, detail)
+}
+
+# Ligne d'indicateur ANC_143_12 (spécification de B5, § 3 ; #344), une par poste sous
+# ANC 143-12, 2. : `date`, date d'arrêté (Date unique renseignée) ; `taux_retenu`, taux retenu
+# du poste (double unique renseigné) ; `type_organisme`, extraction.type_organisme.
+# valeur_regle = plafond de plafond_anc_143_12() à la date ; valeur_retenue = taux retenu ;
+# depassement = TRUE si le taux retenu dépasse le plafond de plus de 1e-12, FALSE sinon (un
+# taux égal au plafond n'est pas un dépassement), NA si un mois manque. Aucun taux retenu n'est
+# modifié : un dépassement est signalé, jamais refusé (M62, E2.9). detail :
+# « date=AAAA-MM-JJ;moyenne_24_mois=...;branche=positive|negative;plafond_4_5=TRUE|FALSE;
+# type_organisme=... », puis « ;mutuelle_ip_par_interpretation » (mutuelle ou institution de
+# prévoyance : 143-12 par 111-1 et 330-4, interprétation de 0r), « ;serie_incomplete » (un mois
+# manque : moyenne_24_mois, branche et plafond_4_5 écrits NA).
+indicateur_anc_143_12 <- function(serie, date, decalage, taux_retenu, poste, garantie, type_organisme) {
+  .controler_libelles("indicateur_anc_143_12", poste, garantie, type_organisme)
+  if (!identical(class(date), "Date") || length(date) != 1L || is.na(date)) {
+    stop("indicateur_anc_143_12() : `date` doit \u00eatre une Date unique renseign\u00e9e (date d'arr\u00eat\u00e9)", call. = FALSE)
+  }
+  if (!(is.double(taux_retenu) && length(taux_retenu) == 1L && !is.na(taux_retenu))) {
+    stop("indicateur_anc_143_12() : `taux_retenu` doit \u00eatre un double unique renseign\u00e9", call. = FALSE)
+  }
+  p <- plafond_anc_143_12(serie, date, decalage)
+  detail <- paste0("date=", ecrire_valeurs(date, "texte"), ";moyenne_24_mois=", .reel_detail(p$moyenne_24_mois),
+                   ";branche=", ifelse(is.na(p$branche), "NA", p$branche),
+                   ";plafond_4_5=", ifelse(is.na(p$plafond_4_5), "NA", ifelse(p$plafond_4_5, "TRUE", "FALSE")),
+                   ";type_organisme=", type_organisme,
+                   if (type_organisme %in% c("mutuelle", "institution_prevoyance")) ";mutuelle_ip_par_interpretation" else "",
+                   ifelse(is.na(p$plafond), ";serie_incomplete", ""))
+  .lignes_indicateurs("ANC_143_12", poste, garantie, p$plafond, unname(taux_retenu),
+                      taux_retenu > p$plafond + .TOLERANCE_INDICATEURS, detail)
 }
 
 # Lignes d'indicateur hors_axes_derniere_valeur (spécification de B2, erratum v1.0.33, § 5.8,

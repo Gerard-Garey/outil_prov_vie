@@ -586,6 +586,103 @@ verifier("detail : pas de reference_plafonnee_3_5 à TME 5,5 % (réf. 0,033, bor
            !grepl("reference_plafonnee_3_5", x55$detail, fixed = TRUE) &&
            !grepl("reference_plafonnee_3_5", x7u$detail, fixed = TRUE))
 
+# --- Indicateur du plafond d'ANC 143-12 (spécification de B5, § 3, #344) ----------------------
+
+section("tables : plafond et indicateur ANC_143_12 (spécification de B5, § 3, #344)")
+# Séries fictives (aucune valeur réelle) : tme_fictive_v1_03 (tests/b2_bases.R),
+# tme_fictive_b2 (`tme` ci-dessus), tme_fictive_b4 (tests/b4_bases.R), séries constantes à 7 %
+# et à -0,4 % de 2023-01 à 2025-12. Valeurs attendues du tableau « Valeurs de test mesurées
+# (M4) » du § 3, remesurées le 10 décembre 2026 (R 4.3.3) et écrites en dur ; décalage 1.
+source(file.path(racine, "tests", "b2_bases.R"), local = TRUE)
+source(file.path(racine, "tests", "b4_bases.R"), local = TRUE)
+tme_v1_03 <- b2_tables_v1_03()$serie_tme
+tme_b4 <- b4_tables_rentes()$serie_tme
+serie_36 <- function(x, id) {
+  ns$construire_table(data.frame(mois = sprintf("%04d-%02d", rep(2023:2025, each = 12L), rep(1:12, 3L)),
+                                 taux_pourcent = rep(x, 36L), stringsAsFactors = FALSE),
+                      "serie_tme_mensuelle", id, "fictive", "série fictive, sans source")
+}
+tme_7 <- serie_36(7, "tme_7_b5")
+tme_moins_04 <- serie_36(-0.4, "tme_moins_04_b5")
+anc <- function(serie, date) ns$plafond_anc_143_12(serie, as.Date(date), 1L)
+m4 <- rbind(anc(tme_v1_03, "2025-12-31"), anc(tme_v1_03, "2024-12-31"), anc(tme_v1_03, "2023-06-30"),
+            anc(tme, "2025-12-31"), anc(tme, "2024-06-30"), anc(tme_b4, "2025-12-31"), anc(tme_7, "2025-12-31"),
+            anc(tme_moins_04, "2025-12-31"))
+cat("    mesure : M =", sprintf("%.17g", m4$moyenne_24_mois), "\n")
+cat("    mesure : plafonds =", sprintf("%.17g", m4$plafond), "; branches =", m4$branche, "; plafond_4_5 =", m4$plafond_4_5, "\n")
+verifier_egal("plafond_anc_143_12() : M des huit cas du tableau M4 (v1_03 aux 2025-12-31, 2024-12-31, 2023-06-30 ; b2 aux 2025-12-31, 2024-06-30 ; b4 ; 7 % ; -0,4 %)",
+              m4$moyenne_24_mois, c(0.03, 0.03, 0.0191666666666667, 0.0298333333333333, NA, 0.02, 0.07, -0.004), tolerance = 1e-15)
+verifier_egal("plafond_anc_143_12() : plafonds des huit cas du tableau M4 (0,0225 ; 0,0225 ; 0,014375 ; 0,022375 ; NA ; 0,015 ; 0,045 ; 0)",
+              m4$plafond, c(0.0225, 0.0225, 0.014375, 0.022375, NA, 0.015, 0.045, 0), tolerance = 1e-15)
+verifier("plafond_anc_143_12() : branches et mention plafond_4_5 (NA sur la fenêtre incomplète ; TRUE à 7 % seulement)",
+         identical(m4$branche, c(rep("positive", 4L), NA, "positive", "positive", "negative")) &&
+           identical(m4$plafond_4_5, c(FALSE, FALSE, FALSE, FALSE, NA, FALSE, TRUE, FALSE)))
+verifier("plafond de 4,5 % atteint : série à 7 %, 75 % x M = 0,0525 ramené à 0,045 exactement",
+         identical(m4$plafond[7L], 0.045) && m4$plafond_4_5[7L])
+verifier("branche négative : série à -0,4 %, M = -0,004, plafond 0 (et non 75 % x M = -0,003)",
+         m4$moyenne_24_mois[8L] < 0 && identical(m4$plafond[8L], 0) && identical(m4$branche[8L], "negative"))
+# borne M = 0 : série constante à 0 %, moyenne des 24 mois exactement nulle ; M >= 0 relève de la
+# branche positive, plafond min(4,5 % ; 75 % x 0) = 0 (mesuré le 10 décembre 2026, R 4.3.3).
+verifier("branche positive à M = 0 exactement : série à 0 %, plafond 0, plafond_4_5 FALSE",
+         identical(anc(serie_36(0, "tme_zero_b5"), "2025-12-31"),
+                   data.frame(moyenne_24_mois = 0, plafond = 0, branche = "positive", plafond_4_5 = FALSE,
+                              stringsAsFactors = FALSE)))
+# fenêtre de 24 mois et décalage : au 2025-01-31, décalage 1, la fenêtre de tme_fictive_b2 va de
+# 2023-01 à 2024-12 (mois 2024-10 à 3,2 %) : M = (23 x 3 + 3,2) / 2 400 ; décalage 2 : de 2022-12
+# (absent) à 2024-11 : NA ; M = 0 donne la branche positive et un plafond nul.
+verifier("plafond_anc_143_12() : fenêtre de 24 mois, premier mois disponible, décalage 2 sur une fenêtre incomplète, M = 0 en branche positive",
+         abs(anc(tme, "2025-01-31")$moyenne_24_mois - (23 * 3 + 3.2) / 2400) <= 1e-15 &&
+           is.na(ns$plafond_anc_143_12(tme, as.Date("2025-01-31"), 2L)$plafond) &&
+           identical(anc(serie_36(0, "tme_nul_b5"), "2025-12-31")[c("plafond", "branche")],
+                     data.frame(plafond = 0, branche = "positive", stringsAsFactors = FALSE)))
+m4_13 <- m4[c(1L, 3L), ]
+rownames(m4_13) <- NULL
+verifier("plafond_anc_143_12() vectorisée sur date",
+         identical(ns$plafond_anc_143_12(tme_v1_03, as.Date(c("2025-12-31", "2023-06-30")), 1L), m4_13))
+verifier("plafond_anc_143_12() : série, date ou décalage mal formés : erreur de programmation",
+         identical(erreur_de(ns$plafond_anc_143_12(mortalite, as.Date("2025-12-31"), 1L)), "erreur") &&
+           identical(erreur_de(ns$plafond_anc_143_12(tme, "2025-12-31", 1L)), "erreur") &&
+           identical(erreur_de(ns$plafond_anc_143_12(tme, as.Date("2025-12-31"), 3L)), "erreur"))
+
+ij <- "indemnites_journalieres_en_cours"
+l_sa <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, 0.02, ij, "incapacite", "societe_assurance")
+l_egal <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, 0.0225, ij, "incapacite", "societe_assurance")
+l_7 <- ns$indicateur_anc_143_12(tme_7, as.Date("2025-12-31"), 1L, 0.05, ij, "incapacite", "mutuelle")
+l_neg <- ns$indicateur_anc_143_12(tme_moins_04, as.Date("2025-12-31"), 1L, 0.001, ij, "incapacite", "institution_prevoyance")
+l_na <- ns$indicateur_anc_143_12(tme, as.Date("2024-06-30"), 1L, 0.02, ij, "incapacite", "societe_assurance")
+mesurer_anc <- function(nom, l) cat("    mesure :", nom, ":", sprintf("%.17g", l$valeur_regle), l$valeur_retenue, l$depassement, l$detail, "\n")
+mesurer_anc("SA, v1_03, 2 %", l_sa)
+mesurer_anc("mutuelle, 7 %", l_7)
+mesurer_anc("IP, -0,4 %", l_neg)
+mesurer_anc("b2 au 2024-06-30", l_na)
+verifier("ANC_143_12 : une ligne, colonnes COLONNES_INDICATEURS, regle, poste, garantie, plafond et taux retenu ; taux sous le plafond : FALSE",
+         nrow(l_sa) == 1L && identical(names(l_sa), ns$COLONNES_INDICATEURS) && identical(l_sa$regle, "ANC_143_12") &&
+           identical(l_sa$poste, ij) && identical(l_sa$garantie, "incapacite") &&
+           abs(l_sa$valeur_regle - 0.0225) <= 1e-15 && identical(l_sa$valeur_retenue, 0.02) && identical(l_sa$depassement, FALSE))
+verifier_egal("ANC_143_12 : detail d'une société d'assurance (branche positive, sans mention d'interprétation)",
+              l_sa$detail, "date=2025-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance")
+verifier("ANC_143_12 : un taux égal au plafond (à 1e-12 près) n'est pas un dépassement",
+         identical(l_egal$depassement, FALSE))
+verifier_egal("ANC_143_12 : plafond de 4,5 % atteint, dépassement signalé, mutuelle par interprétation ; taux retenu non modifié",
+              list(l_7$valeur_regle, l_7$valeur_retenue, l_7$depassement, l_7$detail),
+              list(0.045, 0.05, TRUE,
+                   "date=2025-12-31;moyenne_24_mois=0.07;branche=positive;plafond_4_5=TRUE;type_organisme=mutuelle;mutuelle_ip_par_interpretation"))
+verifier_egal("ANC_143_12 : branche négative (plafond 0), taux positif signalé, institution de prévoyance par interprétation",
+              list(l_neg$valeur_regle, l_neg$valeur_retenue, l_neg$depassement, l_neg$detail),
+              list(0, 0.001, TRUE,
+                   "date=2025-12-31;moyenne_24_mois=-0.004;branche=negative;plafond_4_5=FALSE;type_organisme=institution_prevoyance;mutuelle_ip_par_interpretation"))
+verifier_egal("ANC_143_12 : un mois manque : valeur_regle et depassement NA, serie_incomplete, aucun refus",
+              list(l_na$valeur_regle, l_na$valeur_retenue, l_na$depassement, l_na$detail),
+              list(NA_real_, 0.02, NA,
+                   "date=2024-06-30;moyenne_24_mois=NA;branche=NA;plafond_4_5=NA;type_organisme=societe_assurance;serie_incomplete"))
+verifier("ANC_143_12 : date multiple, taux absent ou libellé manquant : erreur de programmation",
+         identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date(c("2025-12-31", "2024-12-31")), 1L, 0.02, ij, "incapacite", "mutuelle")), "erreur") &&
+           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, NA_real_, ij, "incapacite", "mutuelle")), "erreur") &&
+           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, 0.02, ij, "incapacite", NA_character_)), "erreur"))
+verifier("règle de 0r citée dans le commentaire de plafond_anc_143_12() (R/tables.R)",
+         any(grepl("75% du taux moyen au cours des vingt-quatre derniers mois des emprunts de",
+                   readLines(file.path(racine, "R", "tables.R"), warn = FALSE), fixed = TRUE, useBytes = TRUE)))
+
 # --- Format lx_generation (spécification de B4, § A.2 à A.10, #279) ---------------------------
 
 section("tables : format lx_generation, domaine, hors domaine (spécification de B4, § A.2 à A.10, #279)")
@@ -755,7 +852,7 @@ verifier("exports du § 3.7 : lire_table() et formats_tables() ; le reste du mod
            !any(c("construire_table", "probabilite", "resoudre_tables", "minimum_r132_3_1", "plafond_a132_1",
                   "indicateur_r132_3_1", "indicateur_a132_1", "convertir_lx_qx", "convertir_pourcent",
                   "convertir_lx_qx_generation", "convertir_maintien", "convertir_passage",
-                  "controle_passage_maintien") %in%
+                  "controle_passage_maintien", "plafond_anc_143_12", "indicateur_anc_143_12") %in%
                   getNamespaceExports("provie")))
 verifier("statuts et hors_axes du plan : listes tenues par tables (STATUTS_TABLE, HORS_AXES)",
          identical(ns$STATUTS_TABLE, c("homologuee", "certifiee", "experience", "loi_anc", "fictive")) &&
