@@ -218,6 +218,8 @@ Le commentaire du 27/11/2026 ajoute un critère que le commentaire d'objet élar
 - (a) **Dans le rang 3** : #170 ne se ferme qu'avec tous ses critères. Effet attendu nul sur les quinze couples (D02a `conserver`) et sur le bilan `--complet` (*hypothèse*).
 - (b) Une issue sœur, #170 se fermant sur les deux autres critères (création sur accord).
 
+> *Annotation du 10 décembre 2026 (version 1.0.5, sur mesure de `coder-approfondi` et avis d'`actuary` au rang 3)* : **situation inatteignable, mesurée.** D02a ne rejette sur `evenements` que les dates de `entree_incapacite` et `entree_invalidite` (R12) et de `mise_a_jour` (R13), qui ne sont pas des types porteurs ; et `.service_k3()` est calculé par les règles V sur les dates brutes, avant `.appliquer_d02a()` (spécification `donnees` v1.9, § 9.4). La prémisse du commentaire du 27/11 (« l'événement y devient absent ») ne se réalise pas. Ni valeur « facultatif de date inconnue », ni erratum d'E-15 (b). Le critère est fermé par deux tests de garde : les types visés par le verdict D02a sur `evenements` sont lus dans une constante unique, que lisent le verdict et le test (aucun type porteur) ; `service3_dossiers` et `service3_rentes` sont identiques sous `H` et sous `conserver`. Aucun résultat ne change ; M1196 est ainsi exécutée.
+
 ### 4.5 Critères (#170)
 
 1. Base construite (§ 7.2) : chacun des six types d'événement, rechute dans le délai (K6), rechute hors délai (K15), suite impossible (K14), entrée directe en invalidité (K13).
@@ -225,6 +227,12 @@ Le commentaire du 27/11/2026 ajoute un critère que le commentaire d'objet élar
 3. Le critère `.service_k3()` si QB5-11 (a).
 4. Le dossier `deces` : sortie d'`etats_a_date()` `identical()` à celle de `6379588` sur les bases de référence.
 5. Quinze couples `identical()` ; invariance du bilan `--complet` au statut 0.
+
+> *Annotation du 10 décembre 2026 (version 1.0.5)* : le critère 3 se lit selon l'annotation du § 4.4 (deux tests de garde). Le critère 2 est coupé en deux : au rang 3, état NA et unité non déterminée dans `.lectures_dossiers()` ; au rang 4b, arrêt `parametre_non_determine` de l'unité de K12 (§ 5.9). Ajouts au rang 3 :
+> 6. **Une seule implémentation des transitions** : `.automate_arret()` prend l'état d'arrivée de `.pas_d12()` (ou d'une aide commune), par une table unique de correspondance entre la classe du dictionnaire (`types_evenements.csv`, `etat_vers`) et l'état du catalogue (`eteint` → `deces`, `clos:*` → `clos`, `retraite:*` → `retraite`), avec un test de concordance au dictionnaire ; il n'y ajoute que les dates, la catégorie et le délai.
+> 7. **Une seule recherche du délai de rechute** : aide commune lue par D08 et par l'automate (la différence de lecture, vue ou brute, est supprimée ou documentée).
+> 8. **Attribut `etats_non_determines`** d'`etats_a_date()` (`id_dossier`, `id_sinistre`, `cause`), `cause` ∈ {`sortie_sans_motif`, `rechute_apres_sortie_sans_motif`, `date_inconnue`, `sans_entree`}, construit comme `rechutes_hors_delai`. Traitements : `sortie_sans_motif` → hors population (D05, § 6) ; les trois autres → arrêt `parametre_non_determine` au rang 4b. **`sans_entree`** (dossier de l'arrêt de travail dont le sinistre n'a aucun événement d'entrée, cas non prévu jusqu'ici) : arrêt `parametre_non_determine`, signalé — *jugement d'expert* prudent, ni exclusion silencieuse ni état supposé ; option écartée : supposer `incapacite` à la survenance. Aucun couple existant n'est touché.
+> Pour un dossier de l'arrêt de travail, `etat_dossier`, `date_etat_dossier` et `motif_cloture` valent NA au sens « sans objet », et l'en-tête d'`etats_a_date()` le dit.
 
 ## 5. #345 — Indemnités journalières en cours (rangs 4a et 4b)
 
@@ -372,6 +380,8 @@ Les entrées sont exigées quand `incapacite` est au périmètre ; une entrée a
 ### 5.9 Critères (rang 4b)
 
 1. Cas à valeurs en dur de la base construite (§ 7.2), dont K1 et K3 (§ 8.3).
+
+> *Annotation du 10 décembre 2026 (version 1.0.5, avis d'`actuary` au rang 3)* — critères ajoutés au rang 4b : (i) arrêt `parametre_non_determine` de l'unité de K12 (seconde moitié du critère 2 du § 4.5) ; (ii) arrêt `parametre_non_determine` quand `delai_rechute_jours` est absent ou multiple pour une rechute (aucune ligne `rechute_hors_delai` dans ce cas) ; (iii) le lecteur lit les attributs `rechutes_hors_delai` et `etats_non_determines` avant tout sous-ensemble du `data.frame` (`[` les perd) ; (iv) dans `.lectures_dossiers()`, `lit_par` des dossiers de l'arrêt de travail est posé sur la population du poste (S1 à S4), non sur `etat_dossier`.
 2. Recoupement I1 face à la vérité, écarts décomposés en grille et en sans suite (§ 8.2).
 3. Une seule valeur actuelle probable (`grep`) ; `fin_payee` et le montant en vigueur non réécrits.
 4. Tableau avant / après des provisions totales nouvelles de `incapacite`, une ligne par grandeur, **visa du mainteneur** ; quinze couples existants `identical()`.
@@ -507,6 +517,7 @@ Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin 
 
 ## 9. Écarts de lettre et lectures proposées
 
+0. *Ajout du 10/12/2026 (version 1.0.5)* : **classe `eteint` du dictionnaire** (`types_evenements.csv`, `etat_vers` = `eteint:deces`, lue par `.pas_d12()`) **et état `deces` du catalogue** (§ 4.2). *Lecture* : la classe du dictionnaire désigne la nature de la transition, l'état du catalogue la valeur restituée ; la correspondance est portée par une table unique (critère 6 du § 4.5). À annoter en fin de branche.
 1. **`indemnite_journaliere`, type de flux de la liste indicative de l'ADR 0010, point 16 : non introduit.** *Lecture proposée* : la liste du point 16 est indicative ; le flux des indemnités est un `rente_periodique` que distingue la règle de présence. `indemnite_journaliere` reste une valeur de `prestations.type_prestation` du dictionnaire : aucune confusion dans la base. L'échéancier distingue les indemnités par `garantie` et `poste`. À annoter en fin de branche (retrait de la valeur indicative) ; à rouvrir seulement si un relecteur veut un type distinct dans l'échéancier.
 2. **Lien `maintien_garantie_deces` (ADR 0010, point 16) face à `maintien_deces` (recensement, § 12).** *Lecture proposée* : le nom du **lien du catalogue** est `maintien_garantie_deces`, conforme à `CONTEXT.md` (« toujours en entier »). `maintien_deces` reste le nom de la **colonne du dictionnaire**. Le recensement est à corriger dans sa lettre au plan de B5c. Aucun effet en B5 (aucune ligne de `liens.csv`).
 3. **`age_anciennete` dans `transitions.csv` face à `age;anciennete` au recensement.** *Lecture proposée* : deux fichiers, deux grammaires, déjà en usage (ligne du remariage). `transitions.csv` porte `age_anciennete` (colonne descriptive, liste fermée `.AXES_TRANSITION`, M1111) ; `usages_tables.csv` porte `age;anciennete` (contrôle d'admission, M1103). Le bloc `transitions.csv` du recensement (§ 12) est une erreur de lettre.
@@ -538,6 +549,7 @@ Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin 
 
 ## 11. Limites déclarées
 
+- *Ajout du 10/12/2026 (version 1.0.5)* : `cloture_dossier` (garanties « toutes ») n'est lu par aucune règle de l'arrêt de travail en v1 : un dossier clos alors que son sinistre est en incapacité serait valorisé. Limite déclarée, à rouvrir en B5b ou B5d.
 - Aléa de processus non restitué en B5 (§ 5.8) : B5b.
 - Rechute après l'arrêté non provisionnée (M1191), mesurable au réalisé / attendu.
 - Franchise discontinue comptée comme continue (`jugement_expert`).
@@ -599,3 +611,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 | `1.0.2` | 10/12/2026 | Ligne `coherence_passage_maintien_non_comparee` au § 2.5 (points de la loi de passage au-delà du dernier âge de la loi de maintien), décision du mainteneur en session (Q-219), sur avis d'`actuary` ; critère 4 du § 2.6 complété ; coquille de la puce « Ligne par (x, m) fautif » corrigée (expression de `valeur_regle` alignée sur l'annotation 1.0.1). Aucune borne haute d'âge : la contrainte 4 bis, jointe à la contrainte 4, borne l'axe par la taille du fichier (avis d'`actuary` sur le constat C1 de l'audit). |
 | `1.0.3` | 10/12/2026 | Précisions de lecture du § 3 (tolérance de `plafond_4_5`, M = 0, série incomplète, rang de la ligne de `plafonds`), sur avis d'`actuary` au rang 2 ; aucune règle changée. |
 | `1.0.4` | 10/12/2026 | Contrôle de conformité de `regulatory` sur #344 (§ 3) : borne 0 confirmée, application aux mutuelles et IP par interprétation (Q-223), fin de fenêtre déclarée en hypothèse et renvoyée à #348 (Q-222), exclusions de 143-12 pour le rang 4b. Aucune règle changée. |
+| `1.0.5` | 10/12/2026 | Rang 3 (#170), sur mesure de `coder-approfondi` et avis d'`actuary` : critère 3 (`.service_k3()` sous `H`) inatteignable, fermé par deux tests de garde ; critère 2 coupé entre les rangs 3 et 4b ; critères 6 à 8 (une seule implémentation des transitions et du délai, attribut `etats_non_determines`, traitement de `sans_entree`) ; critères (i) à (iv) du rang 4b ; écart de lettre `eteint` / `deces` ; limite `cloture_dossier`. Aucun résultat changé. |
