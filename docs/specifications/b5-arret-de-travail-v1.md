@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 10 décembre 2026 (étape 0b-2 de la branche B5 `claude/arret-de-travail`, PR #337 ; périmètre M1178 : #343, #344, #170, #345 ; étape décidée par M1180). Mesures sur `6379588` (`R/`, `inst/` et `tests/` identiques à `47e180c`), R 4.3.3, fonctions de `R/` chargées par `sys.source()` dans un environnement, scripts hors dépôt (§ 13).*
 >
-> *Statut : **projet `0.1.0`, non visé** (visa 0d-2 attendu : points QB5-1 à QB5-16 du § 10, tableau prévisionnel du § 8, lois fictives, base construite et couples nouveaux du § 7).*
+> *Statut : **version `1.0.0`, visée par le mainteneur le 10 décembre 2026 (étape 0d-2)** : option (a) de QB5-1 à QB5-16 (QB5-8 : `origine_duree_max` sans défaut, `survenance` dans les plans des couples ; QB5-16 : tableau du § 8 validé comme annonce, valeurs exactes visées au rang 4b). Numéros de décision : `docs/feuille-de-route.md`, § 4.10. Statut initial : projet `0.1.0`, non visé.*
 >
 > *Renvois : feuille de route, § 1.32 (plan 0a, P1 à P8, alinéa « Rang 0 ») ; recensement visé (`docs/specifications/recensement-methodes-v1-arret-travail.md`, ci-après « recensement ») ; lectures 0r (`docs/recherche/2026-12-10-lectures-regulatory-b5-0r.md`) et R-AT1 à R-AT5 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; annotations du 10 décembre 2026 des ADR 0014, 0009, 0007 et 0010 (`efa8f75`), qui fixent les formes et font foi pour elles ; spécification de B4 (§ B.3, B.4, B.10, B.25), de B4b (§ 4) et de B4c (forme). Ce document ne réécrit rien de ces textes. Un renvoi s'écrit « spécification de B5, § n ».*
 >
@@ -580,3 +580,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 | Version | Date | Objet |
 |---|---|---|
 | `0.1.0` | 10/12/2026 | Projet de la consultation 0b-2 (`actuary-approfondi`), non visé. |
+| `1.0.0` | 10/12/2026 | Visa 0d-2 du mainteneur, option (a) de QB5-1 à QB5-16 ; texte inchangé hors statut. |
