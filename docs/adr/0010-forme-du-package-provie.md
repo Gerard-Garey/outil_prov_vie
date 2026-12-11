@@ -1005,3 +1005,11 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Point 17 (plan).** Aucune section de premier niveau nouvelle. Sous la méthode nouvelle : `tables` (loi de maintien), `taux`, `frais`, `revalorisation`, `postes$<garantie>$<poste>` (méthode et paramètres), `conventions` ; entrées exigées quand la garantie est au périmètre, tirées de la méthode sans nom de garantie (ADR 0014, point 28) ; une entrée `solvabilite_2` est refusée (comptes sociaux seuls, M1178). Détail et points de vigilance : ADR 0007, annotation du même jour.
 
 **Effet sur les résultats** : aucun (annotation). Prévus : rangs 1 à 4a, aucun ; rang 4b, provisions totales nouvelles de `incapacite` rattachées à `psap_arret_travail`, sous le visa du mainteneur. **Contrats partagés touchés** aux rangs 1 à 4b : catalogue des garanties, objet retourné (valeur de `provision`, deux codes d'indicateur), représentation commune des tables, interface d'`etats_a_date()` (domaine étendu), format du plan. Issues : #170, #343, #344, #345 ; #166, #332 ; PR #337. Décisions : M82, M1020, M1105, M1111, M1178, M1182, M1184, M1189, M1191, M1193, M1194.
+
+## Annotation du 11 décembre 2026 (branche `claude/arret-de-travail`, B5, fin de branche) — point 6 : forme de citation de la règle de 143-12 ; décision M1207
+
+*Rédigée par `architect` (fiche de base, Opus, effort de la fiche, sans Fable) le 11 décembre 2026, branche `claude/arret-de-travail` (B5, PR brouillon #337, tête `22d3269`). Source : décision du mainteneur du 11 décembre 2026, en session, **M1207** (constat C3 de `regulatory`, rapporté par la session). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits.*
+
+- **Point 6, `indicateurs` (annotation du 10 décembre 2026).** « restitué par #345 pour chaque poste sous 143-12, 2. » se lit « sous l'art. 143-12 (éléments du calcul, 2.) » : l'article compte deux listes numérotées, et la référence « 2. » seule est ambiguë (ADR 0009, annotation du même jour). Le code `ANC_143_12` et la forme de sa ligne sont inchangés. Le renvoi « 143-12, 1. » du rattachement `psap_arret_travail` (première liste, les provisions) est hors de la lettre de M1207 et reste en l'état.
+
+**Effet sur les résultats** : aucun (forme de citation). Issues : #344 ; PR #337. Décisions : M1207.
