@@ -790,7 +790,9 @@ paramétrés.
   et~\ref{sec:triangle-composante})\fsp; $\tau$ désigne la probabilité
   qu'un tardif du capital décès reste sans suite (paramètre
   \code{taux\_sans\_suite}, facteur d'issue $1 - \tau$,
-  section~\ref{sec:engagement-cout-moyen}). Les
+  section~\ref{sec:engagement-cout-moyen})\fsp; $\rho$ désigne le taux
+  de rente d'un palier d'âge (paramètre \code{taux\_rente},
+  section~\ref{sec:engagement-rentes}). Les
   spécifications versées avant cette convention notent $\tau_g$ le taux
   d'ouverture (décision du mainteneur du 10~décembre 2026, M1175).
 \end{itemize}
@@ -1930,14 +1932,15 @@ la naissance de l'assuré étant inconnue dans toutes ses lectures, fait de
 la personne à source unique\fsp; R11 (naissance d'un membre de la
 famille postérieure à la survenance du sinistre rattaché)~: la seule
 naissance du membre\fsp; R12 (premier état daté autrement que la
-survenance) et R13 (\code{mise\_a\_jour} hors de l'intervalle de la
+survenance) et R13 (événement \code{mise\_a\_jour} hors de l'intervalle de la
 survenance à l'extraction)~: la seule date de l'événement. Les types
 visés par R12 (\code{entree\_incapacite}, \code{entree\_invalidite}) et
-par R13 sont lus dans une seule liste, qui ne contient aucun type porteur
+par R13 (\code{mise\_a\_jour}) sont lus dans une seule liste, qui ne contient aucun type porteur
 du statut de service d'une rente ou d'un dossier~: le statut de service
 que lisent D07a, D07b, D07c et D10f, calculé sur les dates brutes avant
 D02a, n'en dépend pas, et un test de garde
 vérifie qu'il est identique sous l'hypothèse et sous \code{conserver}
+sur la base construite (cas K12)
 (spécification de la branche B5, §~4.4, annotation~1.0.5\fsp;
 issue~170). Les autres valeurs de la ligne restent lues. Le traitement qui s'enchaîne est celui
 du défaut de manquant de la colonne~: D03a pour la naissance de l'assuré
@@ -4834,7 +4837,11 @@ une seule cause, prise dans cet ordre de priorité~:
 \item \code{sans\_entree}~: aucun événement d'entrée admis, sinistre non
   apparié compris\fsp; jugement d'expert prudent, ni exclusion
   silencieuse ni état supposé (option écartée~: supposer l'incapacité à la
-  survenance)\fsp;
+  survenance)\fsp; effet nul dans l'état du code, aucun poste ne lisant
+  ces dossiers\fsp; la cause se lit sur les seuls événements non exclus
+  pour la famille, si bien qu'un dossier exclu avec son sinistre (D12 sous
+  l'action d'exclusion, par exemple) la porte quel que soit son
+  historique\fsp;
 \item \code{rechute\_apres\_sortie\_sans\_motif}~: une rechute suit une
   sortie de motif absent ou hors de la liste, rien ne disant que cette
   sortie était une reprise du travail\fsp;
@@ -4847,9 +4854,12 @@ une seule cause, prise dans cet ordre de priorité~:
 \noindent Aucune ligne de \code{rechutes\_hors\_delai} n'est rendue pour un
 dossier d'état non déterminé, quelle qu'en soit la cause. La fonction
 restitue ces deux attributs sans les traiter~; ce sont des
-\code{data.frame} sans ligne quand il n'y a rien à signaler, perdus par
-une extraction de lignes, et ils ne sont posés que si \code{garanties}
-contient une garantie de l'arrêt de travail. Le montant en vigueur d'un
+\code{data.frame} sans ligne quand il n'y a rien à signaler\fsp; une
+sélection de lignes (\code{x[i, ]}) les garde, alors périmés, et une
+sélection de colonnes les perd, si bien que le lecteur les lit avant tout
+sous-ensemble (spécification de la branche B5, §~5.9, erratum~1.0.7 du
+critère~(iii))\fsp; ils ne sont posés que si \code{garanties} contient
+une garantie de l'arrêt de travail. Le montant en vigueur d'un
 dossier \code{incapacite} suit la règle de la composante
 \code{ij\_en\_vigueur} de l'enjeu (\code{COMPOSANTES\_ENJEU}, seule
 règle, section~\ref{sec:donnees-bilan})~: le montant du dernier
@@ -5198,9 +5208,11 @@ tableau à double entrée, une ligne par âge à l'arrêt de travail, une
 colonne par mois d'ancienneté depuis l'arrêt (lecture de l'agent
 \code{regulatory} sur le rendu graphique du recueil, 10~décembre 2026,
 statut établi pour les intitulés, les axes, les unités et la forme). Avec
-la loi de maintien en invalidité de l'article 600-2, ce sont les lois qui
-font foi pour les prestations d'incapacité et d'invalidité~: l'article
-143-12 ne renvoie qu'aux articles 600-2 à 600-4, et la table TD~88-90
+la loi de maintien en invalidité de l'article 600-2, ce sont les lois que
+désigne l'article 143-12 pour les prestations d'incapacité et
+d'invalidité, qui admet aussi une loi de maintien établie par
+l'entreprise et certifiée par un actuaire indépendant agréé\fsp; il ne
+renvoie qu'aux articles 600-2 à 600-4, et la table TD~88-90
 de l'article 600-5 relève de l'article 143-2 (rentes des risques du
 3\textsuperscript{o} de l'article L310-1 du Code des assurances), non de
 l'article 143-12 (même lecture, établie\fsp; issue~346). Le
@@ -5248,8 +5260,9 @@ lit que des rapports. \textbf{Première ligne ouverte.} Dans la
 disposition publiée, la première ligne vaut pour «~23 ans ou moins~»
 (600-3) et «~20 ans ou moins~» (600-4)~; le libellé «~ou moins~» est porté
 par le format, non par le fichier, qui porte la borne en première ligne.
-La règle de conversion retenue (ADR~0009, annotation du 10~décembre 2026)
-fait commencer l'axe \code{age} à~0 et attribue aux âges 0 à la borne
+La règle de conversion retenue par la spécification (§~2.2, visée en
+0d-2, M1195 à M1199\fsp; l'ADR~0009, annotation du 10~décembre 2026,
+précision~3, en laissait la forme à la spécification) fait commencer l'axe \code{age} à~0 et attribue aux âges 0 à la borne
 moins un les valeurs de la première ligne~: c'est la valeur publiée pour
 les âges que la ligne couvre, non une valeur construite, et un âge
 inférieur à la borne n'est pas hors des axes. La contrainte~4~bis en fait
@@ -5435,8 +5448,10 @@ pas tranchées). En
   vingt-quatre derniers mois disponibles de la série, le dernier étant le
   mois de la date diminué du décalage de publication. Si $M \ge 0$, le
   plafond vaut le moins élevé de 4,5~\% et de 75~\% de $M$ (branche
-  \code{positive})~; une moyenne nulle relève de cette branche, le texte
-  visant un taux moyen «~négatif~», au sens strict, et donne un plafond
+  \code{positive})~; une moyenne nulle relève de cette branche, «~négatif~»
+  étant lu au sens strict (interprétation~: au sens large, une moyenne
+  nulle relèverait de la branche \code{negative}, avec le même plafond
+  nul, seule l'étiquette \code{branche} changeant), et donne un plafond
   nul. Si $M < 0$, le plafond vaut~0 (branche \code{negative})~: c'est la
   lecture littérale de «~inférieur ou égal à zéro~», confirmée par
   \code{regulatory} (M1203), le texte ne parlant plus alors de plafond, et
@@ -5471,9 +5486,11 @@ pas tranchées). En
   importée au taux moyen des emprunts de l'État visé par le texte est,
   comme pour \code{R132\_3\_1}, une approximation (question ouverte à
   l'ADR~0009). Le rattachement de la ligne aux postes, qui doit écarter
-  les contrats d'assurance de groupe garantissant le remboursement d'un
-  emprunt et les risques du 3\textsuperscript{o} de l'article L310-1
-  (dernier alinéa de l'article 143-12), relève de l'appelant~; aucun appel
+  les prestations issues de contrats d'assurance de groupe souscrits par
+  un établissement de crédit ayant pour objet la garantie du remboursement
+  d'un emprunt, et celles issues de contrats couvrant des risques visés au
+  3\textsuperscript{o} du premier alinéa de l'article L310-1 du Code des
+  assurances (dernier alinéa de l'article 143-12), relève de l'appelant~; aucun appel
   ne produit de ligne \code{ANC\_143\_12} dans l'état du code.
 \end{itemize}
 
@@ -7990,9 +8007,9 @@ traitements~» ci-dessous).
 
 \textbf{Paliers d'âge de \code{taux\_rente}} (spécification, §~B.6,
 QB5, amendée au §~B.23). Le montant du mois $m$ vaut $m_{ev} \times
-\tau(\text{palier}(\text{âge}(p_m))) / \tau(\text{palier}(\text{âge}(d_{ev})))$,
-où $m_{ev}$ et $d_{ev}$ sont le montant et la date d'effet de l'événement
-en vigueur, l'âge suivant \code{conventions\$age}~: un palier s'applique
+\rho(\text{palier}(\text{âge}(p_m))) / \rho(\text{palier}(\text{âge}(d_{ev})))$,
+où $\rho$ est le taux de rente du palier, $m_{ev}$ et $d_{ev}$ le montant
+et la date d'effet de l'événement en vigueur, l'âge suivant \code{conventions\$age}~: un palier s'applique
 à partir du premier mois commencé à son anniversaire ou après. Les tranches
 sont coupées aux anniversaires des âges \code{age\_min} et
 \code{age\_max} + 1 des paliers, et en $F_1$. Un palier ambigu, un
