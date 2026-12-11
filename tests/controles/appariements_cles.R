@@ -147,6 +147,10 @@ LISTE_BLANCHE <- c(
     "code",
   "R/donnees.R | etats_a_date | match ( type [ i ] , te $ type_evenement )" =
     "code",
+  "R/donnees.R | .automate_arret | seq_len ( n ) %in% pinc $ j" =
+    "indice",
+  "R/donnees.R | .automate_arret | match ( type [ i ] , te $ type_evenement )" =
+    "code",
   "R/donnees.R | rentes_a_date | match ( type [ qm $ i ] , te $ type_evenement )" =
     "code",
   "R/donnees.R | rentes_a_date | .classe_service ( type_b [ st $ suivants [[ j ] ] ] ) %in% classe [ j ]" =
@@ -389,6 +393,10 @@ LISTE_BLANCHE <- c(
     "code",
   "R/donnees.R | .regle_v_ordre_dates | y %in% p $ colonnes" =
     "metadonnee",
+  "R/donnees.R | .regle_v_ordre_dates | v $ type %in% .TYPES_D02A_EVENEMENTS $ entree" =
+    "code",
+  "R/donnees.R | .regle_v_ordre_dates | v $ type %in% .TYPES_D02A_EVENEMENTS $ mise_a_jour" =
+    "code",
   "R/donnees.R | .copies3 | match ( seq_len ( n ) , order ( as.numeric ( .valeurs ( ctx , table , date ) ) , cles , method = \"radix\" , na.last = TRUE ) )" =
     "indice",
   "R/donnees.R | .regle_v_doublons | match ( groupe , groupe )" =
@@ -483,7 +491,7 @@ LISTE_BLANCHE <- c(
     "indice",
   "R/donnees.R | .verdict_d07a_brut | seq_len ( nr ) %in% q1 $ i" =
     "indice",
-  "R/donnees.R | .verdict_d08_brut | seq_len ( ns ) %in% p $ i [ candidate & ! is.na ( dl ) & ecart < dl ]" =
+  "R/donnees.R | .verdict_d08_brut | seq_len ( ns ) %in% p $ i [ .dans_delai_rechute ( ecart , dl ) ]" =
     "indice",
   "R/donnees.R | .regle_v_qualites | code %in% codes" =
     "code",
@@ -665,8 +673,6 @@ LISTE_BLANCHE <- c(
     "code",
   "R/donnees.R | .composantes_dossiers | seq_len ( nr ) %in% .paires ( v ( \"evenements\" , \"id_rente\" ) [ ki ] , id_rente ) $ j" =
     "indice",
-  "R/donnees.R | .composantes_dossiers | type [ dernier_b ] %in% service" =
-    "code",
   "R/donnees.R | .rattacher_composante | type [ l ] %in% x" =
     "code",
   "R/donnees.R | .placer | \"X\" %in% t" =
