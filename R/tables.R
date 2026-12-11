@@ -51,7 +51,7 @@ COLONNES_INDICATEURS <- c("regle", "poste", "garantie", "valeur_regle", "valeur_
 .ECART_BAS_A132_1_1 <- 0.0035
 .PAS_ECHELLE_A132_1_1 <- 0.0025
 .TOLERANCE_INDICATEURS <- 1e-12
-# Paramètres d'ANC 143-12, 2. (spécification de B5, § 3 ; texte lu en 0r, ADR 0009, annotation
+# Paramètres d'ANC, art. 143-12 (éléments du calcul, 2.) (spécification de B5, § 3 ; texte lu en 0r, ADR 0009, annotation
 # du 10 décembre 2026) : 75 % du taux moyen des vingt-quatre derniers mois, plafond de 4,5 %.
 .MOIS_ANC_143_12 <- 24L
 .PART_ANC_143_12 <- 0.75
@@ -733,7 +733,7 @@ plafond_a132_1 <- function(serie, date, nature_primes, duree_au_plus_8_ans, deca
              reference_plafonnee_3_5 = plafonne)
 }
 
-# Plafond d'ANC 143-12, 2. aux dates `date` (spécification de B5, § 3 ; #344 ; texte lu en 0r,
+# Plafond d'ANC, art. 143-12 (éléments du calcul, 2.) aux dates `date` (spécification de B5, § 3 ; #344 ; texte lu en 0r,
 # ADR 0009, annotation du 10 décembre 2026 : « un taux d'actualisation qui ne peut excéder un
 # plafond égal à 75% du taux moyen au cours des vingt-quatre derniers mois des emprunts de
 # l'Etat français, sans que ce plafond ne puisse être supérieur à 4,5%. Dans le cas où le taux
@@ -890,7 +890,7 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
 }
 
 # Ligne d'indicateur ANC_143_12 (spécification de B5, § 3 ; #344), une par poste sous
-# ANC 143-12, 2. : `date`, date d'arrêté (Date unique renseignée) ; `taux_retenu`, taux retenu
+# ANC, art. 143-12 (éléments du calcul, 2.) : `date`, date d'arrêté (Date unique renseignée) ; `taux_retenu`, taux retenu
 # du poste (double unique renseigné) ; `type_organisme`, extraction.type_organisme.
 # valeur_regle = plafond de plafond_anc_143_12() à la date ; valeur_retenue = taux retenu ;
 # depassement = TRUE si le taux retenu dépasse le plafond de plus de 1e-12, FALSE sinon (un
