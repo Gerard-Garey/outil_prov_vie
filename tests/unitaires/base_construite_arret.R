@@ -32,10 +32,10 @@ te5 <- dictionnaire()$types_evenements
 verifier_egal("TYPES_AUTOMATE_ARRET = types de niveau sinistre de l'arrêt de travail qui ont un état de départ (types_evenements.csv), types 1 à 6, dans l'ordre du dictionnaire",
               list(ns$TYPES_AUTOMATE_ARRET, te5$ordre[match(ns$TYPES_AUTOMATE_ARRET, te5$type_evenement)]),
               list(te5$type_evenement[te5$niveau == "sinistre" & te5$garanties == "arret_travail" & nzchar(te5$etat_depuis)], 1:6))
-verifier_egal("listes de l'automate : TYPES_AUTOMATE (deces) inchangée ; garanties de l'automate deces, incapacite, invalidite ; colonnes de l'automate du sinistre = colonnes de l'automate du dossier, id_sinistre, categorie_invalidite",
+verifier_egal("listes de l'automate : TYPES_AUTOMATE (deces) inchangée ; garanties de l'automate deces, incapacite, invalidite ; colonnes de l'automate du sinistre : les sept qu'il lit, sans id_dossier ni montant (spécification de B5, § 4.2, erratum 1.1.0 ; critère 5 du rang 2, #350)",
               list(ns$TYPES_AUTOMATE, ns$.GARANTIES_ETATS, ns$.COLONNES_AUTOMATE_EVENEMENTS_ARRET),
               list(c("fixation_capital", "cloture_dossier", "reouverture_dossier"), c("deces", "incapacite", "invalidite"),
-                   c(ns$.COLONNES_AUTOMATE_EVENEMENTS, "id_sinistre", "categorie_invalidite")))
+                   c("id_evenement", "id_sinistre", "type_evenement", "date_effet", "date_saisie", "motif", "categorie_invalidite")))
 verifier_egal(".dans_delai_rechute() (prédicat de D08, délai strict) : 0 et 59 dans un délai de 60 ; 60, -1 et NA hors",
               ns$.dans_delai_rechute(c(0, 59, 60, -1, NA, 10), c(60, 60, 60, 60, 60, NA)), c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE))
 # critère 6 du § 4.5 : table de correspondance classe du dictionnaire -> état du catalogue ;
@@ -171,6 +171,100 @@ nd5 <- function(v, e) {
 verifier_egal(".lectures_dossiers() (même automate, sans seconde implémentation) : unités non déterminées sous H : DI12 (date inconnue) et DV14 (état NA) ; sous conserver : DV14 ; catégorie de EV21 refusée (cat9, portée ligne) : DV13 en plus",
               list(nd5(vH5, eH5), nd5(v5, e5), { v <- vue5(evt5(b5, "EV21", "categorie_invalidite", "cat9")); nd5(v, etats5(v)) }),
               list(c("DI12", "DV14"), "DV14", c("DV13", "DV14")))
+
+section("règle ij_en_vigueur : valeur refusée et survenance inconnue (spécification de B5, § 4.2, erratum 1.1.0 ; critères du rang 2 de B5a, § 4.5, annotation 1.1.0 ; #350)")
+# Vue totale (arrêté = date d'extraction, 2026-01-31) pour les dates : à un arrêté antérieur, une
+# date d'effet ou de saisie refusée (D02c) rend la visibilité de l'événement non déterminée, il
+# sort de la vue et n'est pas apparié (mesuré : EV2 non retenu au 2025-12-31). Le montant refusé
+# est un D09 (montant négatif), le type un hors_domaine ; les clés (id_evenement, id_dossier,
+# id_sinistre) n'ont pas de refus de portée ligne (.portee_effective() : clé primaire ou
+# référence, portée table).
+Ax5 <- b5$extraction$date_extraction
+vue_x5 <- function(b) ns$vue_a_date(b, Ax5, decl5("conserver"), conv5)
+ij5 <- function(v, dossiers = c("DI1", "DI2", "DI6")) {
+  e <- etats5(v)
+  list(ligne5(e[e$id_dossier %in% dossiers, ]), nd5(v, e))
+}
+verifier_egal(".COLONNES_REGLE_IJ (liste fermée, seule constante) : par type apparié, identifiant, type, dates d'effet et de saisie, clé de rattachement (id_dossier ; id_sinistre pour sortie), montant sur ouverture_service et modification_montant seulement ; clés de portée table",
+              list(ns$.COLONNES_REGLE_IJ,
+                   vapply(c("id_evenement", "id_dossier", "id_sinistre"), function(c1)
+                     ns$.portee_effective(dictionnaire(), "hors_domaine", "evenements", c1), "", USE.NAMES = FALSE)),
+              list(list(ouverture_service = c("id_evenement", "type_evenement", "date_effet", "date_saisie", "id_dossier", "montant"),
+                        modification_montant = c("id_evenement", "type_evenement", "date_effet", "date_saisie", "id_dossier", "montant"),
+                        fin_service = c("id_evenement", "type_evenement", "date_effet", "date_saisie", "id_dossier"),
+                        sortie = c("id_evenement", "type_evenement", "date_effet", "date_saisie", "id_sinistre")),
+                   rep("table", 3L)))
+verifier_egal("critère 1 : valeur refusée sur un événement apparié (montant d'abord) : montant de EV2 (ouverture de DI1) refusé, D09, au 2025-12-31 et à la vue totale : montant en vigueur NA (jamais -5), DI1 non déterminé ; vue totale : date d'effet ou de saisie de EV2 refusée (D02c) : idem ; date de saisie de EV9 (fin_service de DI6) ou date d'effet de EV8 (sortie de SI6) refusée : DI6 NA, non déterminé (approximation par excès) ; type de EV2 refusé (hors_domaine) : EV2 apparié par sa clé (lecture de Kleene, décision Q3 du mainteneur), DI1 NA, non déterminé",
+              list(ij5(vue5(evt5(b5, "EV2", "montant", -5))), ij5(vue_x5(evt5(b5, "EV2", "montant", -5))),
+                   ij5(vue_x5(evt5(b5, "EV2", "date_effet", D("1800-01-01")))),
+                   ij5(vue_x5(evt5(b5, "EV2", "date_saisie", D("1800-01-01")))),
+                   ij5(vue_x5(evt5(b5, "EV9", "date_saisie", D("1800-01-01")))),
+                   ij5(vue_x5(evt5(b5, "EV8", "date_effet", D("1800-01-01")))),
+                   ij5(vue5(evt5(b5, "EV2", "type_evenement", "zzz")))),
+              list(list(c("DI1 incapacite 2025-07-01 NA NA", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42"),
+                        c("DI1", "DV14")),
+                   list(c("DI1 incapacite 2025-07-01 NA NA", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42"),
+                        c("DI1", "DV14")),
+                   list(c("DI1 incapacite 2025-07-01 NA NA", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42"),
+                        c("DI1", "DV14")),
+                   list(c("DI1 incapacite 2025-07-01 NA NA", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42"),
+                        c("DI1", "DV14")),
+                   list(c("DI1 incapacite 2025-07-01 NA 50", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA NA"),
+                        c("DI6", "DV14")),
+                   list(c("DI1 incapacite 2025-07-01 NA 50", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA NA"),
+                        c("DI6", "DV14")),
+                   list(c("DI1 incapacite 2025-07-01 NA NA", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42"),
+                        c("DI1", "DV14"))))
+verifier_egal("critère 2 : montant refusé (D09) sur un fin_service (EV9) ou une sortie (EV8) de DI6 : sans effet (42, déterminé), au 2025-12-31 et à la vue totale",
+              list(ij5(vue5(evt5(b5, "EV9", "montant", -5))), ij5(vue5(evt5(b5, "EV8", "montant", -5))),
+                   ij5(vue_x5(evt5(b5, "EV9", "montant", -5))), ij5(vue_x5(evt5(b5, "EV8", "montant", -5)))),
+              rep(list(list(c("DI1 incapacite 2025-07-01 NA 50", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42"),
+                            "DV14")), 4L))
+verifier_egal("composantes de l'enjeu : .composantes_dossiers() porte DI1 en indetermine$ij_en_vigueur (valeur NA) sous le montant refusé de EV2 ; DI6 non, sous celui de EV9 (fin_service) ; aucun sur la base (QB5a-5 (a))",
+              lapply(list(evt5(b5, "EV2", "montant", -5), evt5(b5, "EV9", "montant", -5), b5), function(b) {
+                cd <- ns$.composantes_dossiers(vue5(b)$ctx)
+                i <- match(c("DI1", "DI6"), b5$dossiers$id_dossier)
+                list(b5$dossiers$id_dossier[cd$indetermine$ij_en_vigueur], cd$valeurs$ij_en_vigueur[i])
+              }),
+              list(list("DI1", c(NA, 42)), list(character(0), c(50, 42)), list(character(0), c(50, 42))))
+# événement ajouté EVX : copie de EV2 (ouverture de DI1), trente jours plus tard, montant 999,
+# rattaché à DI1 et au sinistre `sin`, de type `type`
+evx5 <- function(sin, type) {
+  b <- b5
+  e <- b$evenements[b$evenements$id_evenement == "EV2", ]
+  e$id_evenement <- "EVX"; e$id_sinistre <- sin; e$type_evenement <- type
+  e$date_effet <- e$date_effet + 30; e$date_saisie <- e$date_saisie + 30; e$montant <- 999
+  b$evenements <- rbind(b$evenements, e)
+  b
+}
+q3_5 <- function(v) {
+  cd <- ns$.composantes_dossiers(v$ctx)
+  c(ij5(v, c("DI1", "DI6")), list(b5$dossiers$id_dossier[cd$indetermine$ij_en_vigueur]))
+}
+verifier_egal("décision Q3 du mainteneur : type refusé (hors_domaine, zzz) sur un événement rattaché à DI1 et SI1 (EVX, après EV2, montant 999) ou sur la sortie EV8 de SI6 : DI1 (resp. DI6) NA, non déterminé dans .lectures_dossiers(), indetermine$ij_en_vigueur dans .composantes_dossiers(), au 2025-12-31 et à la vue totale",
+              list(q3_5(vue5(evx5("SI1", "zzz"))), q3_5(vue_x5(evx5("SI1", "zzz"))),
+                   q3_5(vue5(evt5(b5, "EV8", "type_evenement", "zzz"))), q3_5(vue_x5(evt5(b5, "EV8", "type_evenement", "zzz")))),
+              c(rep(list(list(c("DI1 incapacite 2025-07-01 NA NA", "DI6 incapacite 2025-03-01 NA 42"), c("DI1", "DV14"), "DI1")), 2L),
+                rep(list(list(c("DI1 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA NA"), c("DI6", "DV14"), "DI6")), 2L)))
+verifier_egal("clé incohérente (id_dossier DI1 de EVX rattaché à SI2) : refus de portée table (hors_domaine sur evenements.id_dossier), tous les dossiers de l'arrêt de travail non déterminés (le critère colonne par colonne ne s'applique pas aux clés)",
+              { v <- vue5(evx5("SI2", "ouverture_service")); e <- etats5(v); rt <- v$bilan$refus_tables
+                list(rt[rt$table == "evenements", c("colonne", "motif", "portee", "identifiants")], identical(nd5(v, e), e$id_dossier)) },
+              list(data.frame(colonne = "id_dossier", motif = "hors_domaine", portee = "table", identifiants = "EVX"), TRUE))
+verifier("ij_non_determine_vue() : `famille` hors de FAMILLES_CALCUL refusée par une erreur interne",
+         inherits(tryCatch(ns$ij_non_determine_vue(v5, "xx", "DI1", "SI1"), error = function(e) e), "error") &&
+           grepl("FAMILLES_CALCUL", tryCatch(ns$ij_non_determine_vue(v5, "xx", "DI1", "SI1"), error = conditionMessage)))
+verifier_egal("critère 4 : survenance de SI1 refusée (D02c, 1800-01-01 ; valeurs_vue() la laisse lisible : avant #350, date d'entrée 1800-01-01) ou absente : DI1 incapacite (état déterminé), date_entree_etat NA, montant lu (50), non déterminé dans .lectures_dossiers()",
+              lapply(list(as.Date("1800-01-01"), as.Date(NA)), function(d) {
+                b <- b5
+                b$sinistres$date_survenance[b$sinistres$id_sinistre == "SI1"] <- d
+                v <- vue5(b)
+                list(ns$valeurs_vue(v, "sinistres", "date_survenance")[b$sinistres$id_sinistre == "SI1"], ij5(v, "DI1"))
+              }),
+              list(list(as.Date("1800-01-01"), list("DI1 incapacite NA NA 50", c("DI1", "DV14"))),
+                   list(as.Date(NA), list("DI1 incapacite NA NA 50", c("DI1", "DV14")))))
+verifier_egal("critère 5 : montant refusé (D09) sur un événement de l'automate (EV1, entree_incapacite de DI1) : l'état n'est plus non déterminé (DI1 déterminé, montant 50)",
+              ij5(vue5(evt5(b5, "EV1", "montant", -5)), "DI1"),
+              list("DI1 incapacite 2025-07-01 NA 50", "DV14"))
 
 section("automate de l'arrêt de travail : statut de service sous H (spécification de B5, § 4.4 ; critère 3 du § 4.5)")
 # Le statut de service à trois valeurs (.service_k3()) est calculé par les règles V, avant

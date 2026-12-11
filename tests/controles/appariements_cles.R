@@ -151,6 +151,10 @@ LISTE_BLANCHE <- c(
     "indice",
   "R/donnees.R | .automate_arret | match ( type [ i ] , te $ type_evenement )" =
     "code",
+  "R/donnees.R | .ij_non_determine | type %in% names ( .COLONNES_REGLE_IJ ) [ vapply ( .COLONNES_REGLE_IJ , function ( x ) c1 %in% x , NA ) ]" =
+    "code",
+  "R/donnees.R | .ij_non_determine | c1 %in% x" =
+    "metadonnee",
   "R/donnees.R | rentes_a_date | match ( type [ qm $ i ] , te $ type_evenement )" =
     "code",
   "R/donnees.R | rentes_a_date | .classe_service ( type_b [ st $ suivants [[ j ] ] ] ) %in% classe [ j ]" =

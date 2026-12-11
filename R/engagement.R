@@ -1036,9 +1036,10 @@ arret_bilan_population <- function(catalogue, bilan, postes, garantie, poste, ta
                                    "motif")
 # Colonnes d'evenements lues par l'automate du sinistre d'arrêt de travail (etats_a_date() de
 # `donnees` pour GARANTIES_ETATS_ARRET : événements rattachés par id_sinistre ; spécification de
-# B5, § 4.2 ; #170) : celles de l'automate du dossier, plus id_sinistre (rattachement) et
-# categorie_invalidite (motif y est déjà).
-.COLONNES_AUTOMATE_EVENEMENTS_ARRET <- c(.COLONNES_AUTOMATE_EVENEMENTS, "id_sinistre", "categorie_invalidite")
+# B5, § 4.2, errata 1.0.8 et 1.1.0 ; #170, #350) : celles-là seules, en extension ; id_dossier et
+# montant n'en sont pas (le montant relève de la règle ij_en_vigueur, ij_non_determine_vue()).
+.COLONNES_AUTOMATE_EVENEMENTS_ARRET <- c("id_evenement", "id_sinistre", "type_evenement", "date_effet", "date_saisie",
+                                         "motif", "categorie_invalidite")
 
 # Garanties souscrites de code de garantie refusé (spécification de B2, § 5.8, erratum v1.0.23,
 # « Code de garantie refusé », #174 ; lecture de Kleene : le code refusé peut être `deces`) :
@@ -1081,8 +1082,11 @@ garanties_code_refuse <- function(vue, famille) {
 # ou un événement retenu et non exclu pour engagement du sinistre (rattachement par id_sinistre,
 # comme l'automate), de type de TYPES_AUTOMATE_ARRET ou de type refusé, porte sur une colonne de
 # .COLONNES_AUTOMATE_EVENEMENTS_ARRET une valeur refusée de portée ligne, ou est d'un type de
-# TYPES_AUTOMATE_ARRET et de date d'effet tenue pour inconnue. Clés des unités lues dans la vue (le
-# dossier est une ligne de etats_a_date(), ou une ligne de même forme) ; éléments de
+# TYPES_AUTOMATE_ARRET et de date d'effet tenue pour inconnue ; ou un état déterminé a une date
+# d'entrée inconnue (`date_entree_etat` NA : survenance inconnue) ; ou, pour un dossier
+# incapacite, le montant en vigueur est non déterminé (ij_non_determine_vue(), prédicat de la
+# règle ij_en_vigueur ; spécification de B5, § 4.2, erratum 1.1.0 ; #350). Clés des unités lues
+# dans la vue (le dossier est une ligne de etats_a_date(), ou une ligne de même forme) ; éléments de
 # lecture_unites(), dans cet ordre. Rend la liste `lectures` de hypotheses_vue_unites() et de
 # arret_refus_ligne().
 # `lues` : fonction d'une table qui rend les colonnes que le poste y lit (colonnes_lues() de
@@ -1147,8 +1151,16 @@ garanties_code_refuse <- function(vue, famille) {
     cle_af[ok_af] <- paste(assure[ok_af], contrat[ok_af], sep = "\r")
     nd <- is.na(etats$etat_dossier) | !is.na(apparier_cles(d, vv("evenements", "id_dossier")[ev_nd & !cle_refusee])) |
       !is.na(apparier_cles(s, vv("evenements", "id_sinistre")[ev_nd & cle_refusee]))
-    arret <- vv("garanties_souscrites", "code_garantie")[i_gs] %in% GARANTIES_ETATS_ARRET
-    nd[arret] <- (is.na(etats$etat) | !is.na(apparier_cles(s, vv("evenements", "id_sinistre")[ev_nd_a])))[arret]
+    code <- vv("garanties_souscrites", "code_garantie")[i_gs]
+    arret <- code %in% GARANTIES_ETATS_ARRET
+    # dossier incapacite dont le montant en vigueur est non déterminé (règle ij_en_vigueur,
+    # ij_non_determine_vue() de `donnees`, seul prédicat ; #350)
+    incap <- which(code %in% "incapacite")
+    ij_nd <- rep(FALSE, length(d))
+    if (length(incap)) ij_nd[incap] <- ij_non_determine_vue(vue, "engagement", d[incap], s[incap])
+    # état déterminé de date d'entrée inconnue (survenance inconnue : ancienneté inconnue ; #350)
+    nd[arret] <- (is.na(etats$etat) | (!is.na(etats$etat) & is.na(etats$date_entree_etat)) |
+                    !is.na(apparier_cles(s, vv("evenements", "id_sinistre")[ev_nd_a])) | ij_nd)[arret]
     lit_par <- etats$etat_dossier %in% "ouvert" | nd
     lit_af <- if (kleene) lit_par & reconstitue else reconstitue
     lit_fam <- if (kleene) lit_af & !(etats$instruit %in% FALSE) else reconstitue & etats$instruit %in% TRUE
