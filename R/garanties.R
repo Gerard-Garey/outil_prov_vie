@@ -45,6 +45,12 @@ METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
                         "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture")
+# Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
+# § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
+# liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
+# tables$serie_tme et son entrée fin_fenetre_143_12. Au rang 1 de B5a,
+# vap_indemnites_journalieres seule, sans lecteur de la ligne (rang 4b).
+METHODES_ANC_143_12 <- "vap_indemnites_journalieres"
 # Champs d'un poste à champs : individuel et collectif (P3), famille_connue et famille_inconnue
 # (rentes à constituer, spécification de B4b, § 4.1 : les deux méthodes se partagent la population).
 CHAMPS_POSTE <- c("individuel", "collectif", "famille_connue", "famille_inconnue")

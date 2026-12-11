@@ -2,11 +2,12 @@
 # docs/specifications/b2-capital-deces-v1.md, § 2) : validation du plan de calcul sans
 # valeur par défaut, canonisation, sérialisation du plan et de la fiche de calcul en texte
 # aplati (outils::ecrire_liste()), construction de la fiche et contrôles d'entrée du rejeu.
-# Appelle `garanties` (catalogue), `donnees` (sous-schéma `donnees` du plan, listes fermées
-# des référentiels et des conventions de limite d'âge), `tables` (listes fermées des
-# statuts de table et du comportement hors des axes), `dictionnaire` et `outils` (graphe
-# du point 1). Ne parle pas (point 12), hors des méthodes print.* et format.*. Code ASCII
-# hors commentaires (M112).
+# Appelle `garanties` (catalogue, liste METHODES_ANC_143_12), `donnees` (sous-schéma
+# `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
+# `tables` (listes fermées des statuts de table, du comportement hors des axes et de la fin
+# de la fenêtre d'ANC, art. 143-12 (éléments du calcul, 2.)), `dictionnaire` et `outils`
+# (graphe du point 1). Ne parle pas (point 12), hors des méthodes
+# print.* et format.*. Code ASCII hors commentaires (M112).
 # Convention de ce fichier : une fonction dont le nom commence par un point est un
 # auxiliaire du module ; la concordance documentation <-> code ne recense que les autres.
 #
@@ -677,10 +678,18 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .methode <- function(methodes, cle) if (cle %in% names(methodes)) methodes[[cle]] else NA_character_
 
 # Section `tables` : usage -> entrée (spécification de B2, § 2.2 et § 3.5).
+# Entrée tables$serie_tme$fin_fenetre_143_12 (spécification de B5, § 3.1 ; #348, M1216 ;
+# QB5a-1 à QB5a-3 (a)) : liste fermée FINS_FENETRE_143_12 de `tables`, sans valeur par défaut ;
+# exigée, avec tables$serie_tme, sous comptes_sociaux quand le plan déclare une méthode de la
+# liste unique METHODES_ANC_143_12 de `garanties` (exigence tirée de la méthode, sans nom de
+# garantie ni lecture des données) ; hors de ce cas, admise et canonisée (règle d'exigence de
+# l'en-tête). `methodes` est lu tel quel (valeurs : méthodes déclarées).
 .v_tables <- function(catalogue, garanties, referentiels, methodes) {
   exigees <- character(0)
   rentes <- intersect(.garanties_rente_plan(methodes), garanties)
-  if ("comptes_sociaux" %in% referentiels && (any(garanties %in% .GARANTIES_SERIE_TME) || length(rentes) > 0L)) {
+  anc_143_12 <- "comptes_sociaux" %in% referentiels && any(methodes %in% METHODES_ANC_143_12)
+  if ("comptes_sociaux" %in% referentiels && (any(garanties %in% .GARANTIES_SERIE_TME) || length(rentes) > 0L) ||
+      anc_143_12) {
     exigees <- USAGE_SERIE_TME
   }
   if (.methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel") %in% .METHODES_PROSPECTIVES) {
@@ -696,12 +705,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                     hors_axes = .v_chaine(HORS_AXES))
     if (usage == USAGE_SERIE_TME) {
       enfants$decalage_publication_mois <- .v_entier(1L, 2L)
+      enfants$fin_fenetre_143_12 <- .v_chaine(FINS_FENETRE_143_12)
       # série TME : `refus` seul, la fenêtre de R132-3-1 et d'A132-1 ne suppose aucune valeur
       # (spécification de B2, § 2.2 et § 3.5, erratum v1.0.15)
       enfants$hors_axes <- .v_chaine("refus", paste0("seule la valeur refus est admise pour l'usage ", USAGE_SERIE_TME,
                                                      " (aucune valeur suppos\u00e9e hors de la s\u00e9rie)"))
     }
-    noeud <- .v_noeud(enfants)
+    noeud <- .v_noeud(enfants, setdiff(names(enfants), if (!anc_143_12) "fin_fenetre_143_12"))
     if (!(usage %in% usages_rente)) return(noeud)
     # usage d'une loi de rente (spécification de B4, § B.2 ; QB6) : une entrée, une table par sexe
     # list(F = <entrée>, M = <entrée>), ou l'absence déclarée « aucun » si usages_tables.csv

@@ -784,6 +784,76 @@ r <- refus_de(calculer_provisions(e256$base, e256$plan, e256$tables))
 verifier_egal("C256 : calculer_provisions() sur C1 avec la = ligne_activite, correspondance deces = \"  \" : plan_invalide, chemin de la garantie",
               if (is.null(r)) NULL else list(r$motif, r$attendu), list("plan_invalide", CHEMIN_LA))
 
+section("plan : entrée tables$serie_tme$fin_fenetre_143_12 (spécification de B5, § 3.1, critères 4 à 6 ; #348, QB5a-1 à QB5a-3 (a))")
+
+FIN_143_12 <- c("tables", "serie_tme", "fin_fenetre_143_12")
+CHEMIN_FIN_143_12 <- "tables$serie_tme$fin_fenetre_143_12"
+# Critère 4 : decalage_publication_mois garde son domaine 1 ou 2 (A132-1, R132-3-1) ; message de M12.
+r <- refus_de(valider_plan(avec(plan_min(), c("tables", "serie_tme", "decalage_publication_mois"), 0L)))
+verifier_egal("critère 4 : decalage_publication_mois = 0 refusé (plan_invalide), message de M12",
+              if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
+              list("plan_invalide", "plan : tables$serie_tme$decalage_publication_mois : entier hors du domaine [1 ; 2]"))
+verifier("liste unique METHODES_ANC_143_12 de garanties, lue par .v_tables() (rang 1 : vap_indemnites_journalieres seule)",
+         identical(ns$METHODES_ANC_143_12, "vap_indemnites_journalieres"))
+# Critère 5 : obligation avant le rang 4b, par appel direct au validateur de section (la méthode
+# n'est pas encore au catalogue) ; `methodes` est lu tel quel.
+k348 <- catalogue_garanties()
+ij348 <- c(`incapacite/indemnites_journalieres_en_cours` = "vap_indemnites_journalieres")
+tme348 <- list(identifiant = "tme_fictive_v1_03", empreinte = strrep("b", 32), statut = "fictive", hors_axes = "refus",
+               decalage_publication_mois = 1L)
+v_tables348 <- function(x, garanties = "incapacite", referentiels = "comptes_sociaux", methodes = ij348) {
+  ns$.v_tables(k348, garanties, referentiels, methodes)(x, "tables")
+}
+verifier_chemin("critère 5 : vap_indemnites_journalieres sous comptes_sociaux, entrée absente : plan_incomplet sur tables$serie_tme$fin_fenetre_143_12",
+                v_tables348(list(serie_tme = tme348)), "plan_incomplet", CHEMIN_FIN_143_12)
+verifier_chemin("critère 5 : vap_indemnites_journalieres sous comptes_sociaux, tables$serie_tme absente : plan_incomplet (série exigée sous la méthode)",
+                v_tables348(list()), "plan_incomplet", "tables$serie_tme")
+for (fin in c("mois_clos_arrete", "decalage_publication")) {
+  verifier_egal(paste0("critère 5 : vap_indemnites_journalieres, entrée présente (", fin, ") : canonisée, après decalage_publication_mois"),
+                v_tables348(list(serie_tme = c(list(fin_fenetre_143_12 = fin), tme348[rev(names(tme348))]))),
+                list(serie_tme = c(tme348, list(fin_fenetre_143_12 = fin))))
+}
+verifier_egal("critère 5 : sans la méthode (incapacite hors deces, aucune méthode de METHODES_ANC_143_12) : entrée absente admise, série non exigée",
+              list(v_tables348(list(serie_tme = tme348), methodes = character(0)), v_tables348(list(), methodes = character(0))),
+              list(list(serie_tme = tme348), list()))
+verifier_egal("critère 5 : sans la méthode : entrée présente admise et canonisée (QB5a-2 (a)) ; idem sous la méthode en solvabilite_2 seul",
+              list(v_tables348(list(serie_tme = c(tme348, list(fin_fenetre_143_12 = "mois_clos_arrete"))), methodes = character(0)),
+                   v_tables348(list(serie_tme = tme348), referentiels = "solvabilite_2")),
+              list(list(serie_tme = c(tme348, list(fin_fenetre_143_12 = "mois_clos_arrete"))), list(serie_tme = tme348)))
+for (mauvaise in list("mois_clos", "", NA_character_, 0L, c("mois_clos_arrete", "decalage_publication"))) {
+  verifier_chemin(paste0("critère 5 : valeur hors liste (", deparse(mauvaise), ") : plan_invalide, sous la méthode"),
+                  v_tables348(list(serie_tme = c(tme348, list(fin_fenetre_143_12 = mauvaise)))), "plan_invalide", CHEMIN_FIN_143_12)
+}
+invalide("critère 5 : valeur hors liste hors de la méthode (plan de B2) : plan_invalide",
+         avec(plan_min(), FIN_143_12, "dernier_mois_publie"), CHEMIN_FIN_143_12)
+invalide("entrée inconnue : fin_fenetre_143_12 sur mortalite_tarif",
+         avec(plan_min(), c("tables", "mortalite_tarif", "fin_fenetre_143_12"), "mois_clos_arrete"),
+         "tables$mortalite_tarif$fin_fenetre_143_12")
+# Plan de B2 (deces, sans méthode de 143-12) : entrée admise et canonisée, non lue.
+p348 <- avec(plan_min(), FIN_143_12, "mois_clos_arrete")
+verifier("plan de B2 avec l'entrée : admis ; entrée canonisée après decalage_publication_mois ; plan sans l'entrée : aucune entrée ajoutée à la canonisation ; écritures des deux plans distinctes",
+         identical(names(canoniser_plan(p348)$tables$serie_tme),
+                   c("identifiant", "empreinte", "statut", "hors_axes", "decalage_publication_mois", "fin_fenetre_143_12")) &&
+           identical(canoniser_plan(p348)$tables$serie_tme$fin_fenetre_143_12, "mois_clos_arrete") &&
+           is.null(canoniser_plan(plan_min())$tables$serie_tme$fin_fenetre_143_12) &&
+           !identical(ecrire_plan(p348), ecrire_plan(plan_min())))
+# Critère 6 : consignation dans la fiche de calcul (fiche$plan) ; aller-retour et rejeu.
+verifier("critère 6 : plan avec l'entrée : identical(lire_plan(ecrire_plan(p)), canoniser_plan(p))",
+         identical(lire_plan(ecrire_plan(p348)), canoniser_plan(p348)))
+e348 <- entrees_couple(match("C1", COUPLES_REFERENCE$couple))
+p348c <- e348$plan
+p348c$tables$serie_tme$fin_fenetre_143_12 <- "decalage_publication"
+r348 <- calculer_provisions(e348$base, p348c, e348$tables)
+r348_sans <- calculer_provisions(e348$base, e348$plan, e348$tables)
+f348 <- lire_fiche(ecrire_fiche(r348$fiche))
+verifier("critère 6 : C1 avec l'entrée : fiche$plan la porte ; relue identique par lire_fiche(ecrire_fiche()) ; rejeu de la fiche relue : même objet",
+         identical(r348$fiche$plan$tables$serie_tme$fin_fenetre_143_12, "decalage_publication") && identical(f348, r348$fiche) &&
+           identical(f348$plan$tables$serie_tme$fin_fenetre_143_12, "decalage_publication") &&
+           identical(rejouer_fiche(e348$base, f348, e348$tables)$resultat, r348))
+verifier("C1 avec l'entrée (non lue hors de METHODES_ANC_143_12) : provisions, indicateurs et paramètres retenus identiques à ceux de C1 sans l'entrée",
+         identical(r348$provisions, r348_sans$provisions) && identical(r348$indicateurs, r348_sans$indicateurs) &&
+           identical(r348$fiche$parametres_retenus, r348_sans$fiche$parametres_retenus))
+
 section("plan : exports (critère 1.9)")
 
 exports <- getNamespaceExports("provie")
