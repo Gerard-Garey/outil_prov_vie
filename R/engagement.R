@@ -1034,6 +1034,11 @@ arret_bilan_population <- function(catalogue, bilan, postes, garantie, poste, ta
 # erratum 1.9.6, (i) : un événement exclu pour engagement ne le rend plus non déterminé).
 .COLONNES_AUTOMATE_EVENEMENTS <- c("id_evenement", "id_dossier", "type_evenement", "date_effet", "date_saisie", "montant",
                                    "motif")
+# Colonnes d'evenements lues par l'automate du sinistre d'arrêt de travail (etats_a_date() de
+# `donnees` pour GARANTIES_ETATS_ARRET : événements rattachés par id_sinistre ; spécification de
+# B5, § 4.2 ; #170) : celles de l'automate du dossier, plus id_sinistre (rattachement) et
+# categorie_invalidite (motif y est déjà).
+.COLONNES_AUTOMATE_EVENEMENTS_ARRET <- c(.COLONNES_AUTOMATE_EVENEMENTS, "id_sinistre", "categorie_invalidite")
 
 # Garanties souscrites de code de garantie refusé (spécification de B2, § 5.8, erratum v1.0.23,
 # « Code de garantie refusé », #174 ; lecture de Kleene : le code refusé peut être `deces`) :
@@ -1070,7 +1075,13 @@ garanties_code_refuse <- function(vue, famille) {
 # (lignes_refus_ligne_vue()), ou est d'un type de TYPES_AUTOMATE et de date d'effet tenue pour
 # inconnue (dates_inconnues_vue() ; erratum 1.9.6, (i)) ; rattachement par id_dossier, comme l'automate (un
 # événement de niveau sinistre n'en décide pas), ou par id_sinistre pour un événement dont
-# id_dossier est refusé de portée ligne (clé inconnue). Clés des unités lues dans la vue (le
+# id_dossier est refusé de portée ligne (clé inconnue). Dossier d'une garantie de
+# GARANTIES_ETATS_ARRET (code_garantie de sa garantie souscrite dans la vue ; spécification de B5,
+# § 4.1, #170 ; même prédicat sur l'automate du sinistre, sans seconde implémentation) : `etat` NA,
+# ou un événement retenu et non exclu pour engagement du sinistre (rattachement par id_sinistre,
+# comme l'automate), de type de TYPES_AUTOMATE_ARRET ou de type refusé, porte sur une colonne de
+# .COLONNES_AUTOMATE_EVENEMENTS_ARRET une valeur refusée de portée ligne, ou est d'un type de
+# TYPES_AUTOMATE_ARRET et de date d'effet tenue pour inconnue. Clés des unités lues dans la vue (le
 # dossier est une ligne de etats_a_date(), ou une ligne de même forme) ; éléments de
 # lecture_unites(), dans cet ordre. Rend la liste `lectures` de hypotheses_vue_unites() et de
 # arret_refus_ligne().
@@ -1109,6 +1120,14 @@ garanties_code_refuse <- function(vue, famille) {
     (ev_refuse | (dates_inconnues_vue(vue, "evenements", "date_effet") &
                     valeurs_vue(vue, "evenements", "type_evenement") %in% TYPES_AUTOMATE))
   cle_refusee <- lignes_refus_ligne_vue(vue, "evenements", "id_dossier")
+  # automate du sinistre d'arrêt de travail (TYPES_AUTOMATE_ARRET de `donnees`, seule liste, lue
+  # par etats_a_date()) : rattaché par id_sinistre
+  type_ev <- valeurs_vue(vue, "evenements", "type_evenement")
+  ev_refuse_a <- Reduce(`|`, lapply(.COLONNES_AUTOMATE_EVENEMENTS_ARRET,
+                                    function(c1) lignes_refus_ligne_vue(vue, "evenements", c1)))
+  ev_nd_a <- vue$retenu$evenements & !vue$exclu$engagement$evenements &
+    ((ev_refuse_a & (type_ev %in% TYPES_AUTOMATE_ARRET | lignes_refus_ligne_vue(vue, "evenements", "type_evenement"))) |
+       (dates_inconnues_vue(vue, "evenements", "date_effet") & type_ev %in% TYPES_AUTOMATE_ARRET))
   adm_par <- valeurs_vue(vue, "parametres", "parametre") %in% .PARAMETRES_CAPITAL |
     lignes_refus_ligne_vue(vue, "parametres", "parametre")
   # `kleene` FALSE : affiliations lues si `reconstitue`, famille si de plus instruit ; TRUE :
@@ -1128,6 +1147,8 @@ garanties_code_refuse <- function(vue, famille) {
     cle_af[ok_af] <- paste(assure[ok_af], contrat[ok_af], sep = "\r")
     nd <- is.na(etats$etat_dossier) | !is.na(apparier_cles(d, vv("evenements", "id_dossier")[ev_nd & !cle_refusee])) |
       !is.na(apparier_cles(s, vv("evenements", "id_sinistre")[ev_nd & cle_refusee]))
+    arret <- vv("garanties_souscrites", "code_garantie")[i_gs] %in% GARANTIES_ETATS_ARRET
+    nd[arret] <- (is.na(etats$etat) | !is.na(apparier_cles(s, vv("evenements", "id_sinistre")[ev_nd_a])))[arret]
     lit_par <- etats$etat_dossier %in% "ouvert" | nd
     lit_af <- if (kleene) lit_par & reconstitue else reconstitue
     lit_fam <- if (kleene) lit_af & !(etats$instruit %in% FALSE) else reconstitue & etats$instruit %in% TRUE

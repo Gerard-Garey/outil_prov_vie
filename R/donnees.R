@@ -491,26 +491,50 @@ cles_lignes_hypothese <- function(vue, table, lignes, colonne) {
 
 # --- États à une date ----------------------------------------------------------------
 
-# Garanties dont etats_a_date() reconstitue les dossiers (B2 : deces seule ; spécification de
-# B2, § 4.2) ; colonnes rendues, dans cet ordre.
-.GARANTIES_ETATS <- "deces"
-# Types d'événement lus par l'automate du dossier (etats_a_date() ; spécification de B2, § 4.2,
-# erratum v1.0.5) : les autres types sont sans effet sur l'état. Seule liste, lue aussi par
-# `engagement` (état non déterminé des lignes lues par unité, .lectures_dossiers() ;
-# spécification `donnees` v1.9, § 9.2, erratum 1.9.6, (i), #175).
+# Garanties de l'arrêt de travail dont etats_a_date() reconstitue les dossiers par l'automate
+# du sinistre (spécification de B5, § 4.1 ; #170) : un seul automate pour les deux garanties
+# (invalidite sans lecteur avant B5b). Sans point : lue aussi par `engagement` (famille de
+# garanties d'une unité, .lectures_dossiers()).
+GARANTIES_ETATS_ARRET <- c("incapacite", "invalidite")
+# Garanties dont etats_a_date() reconstitue les dossiers (B2 : deces ; B5 : arrêt de travail ;
+# spécification de B2, § 4.2 ; spécification de B5, § 4.1) ; colonnes rendues, dans cet ordre.
+.GARANTIES_ETATS <- c("deces", GARANTIES_ETATS_ARRET)
+# Types d'événement lus par l'automate du dossier deces (etats_a_date() ; spécification de B2,
+# § 4.2, erratum v1.0.5) : les autres types sont sans effet sur l'état. Seule liste de la
+# famille deces, lue aussi par `engagement` (état non déterminé des lignes lues par unité,
+# .lectures_dossiers() ; spécification `donnees` v1.9, § 9.2, erratum 1.9.6, (i), #175).
 TYPES_AUTOMATE <- c("fixation_capital", "cloture_dossier", "reouverture_dossier")
+# Types d'événement lus par l'automate du sinistre d'arrêt de travail (etats_a_date() ;
+# spécification de B5, § 4.1 et § 4.2 ; #170) : types 1 à 6 de types_evenements.csv, de niveau
+# sinistre (test d'égalité au dictionnaire). Seule liste de la famille arret_travail, lue aussi
+# par `engagement` (.lectures_dossiers()), sans seconde implémentation.
+TYPES_AUTOMATE_ARRET <- c("entree_incapacite", "entree_invalidite", "passage_invalidite", "changement_categorie", "sortie",
+                          "rechute")
+# État du catalogue rendu par etats_a_date() pour chaque classe d'état de l'automate du
+# dictionnaire (types_evenements.csv, etat_depuis et préfixe « classe: » de etat_vers, lus à la
+# lettre par .pas_d12() : seule implémentation des transitions, partagée avec D12 ; spécification
+# de B5, § 4.2, critère 6 du § 4.5 et § 9, point 0). Seule table de correspondance : la classe
+# du dictionnaire désigne la nature de la transition, l'état du catalogue la valeur restituée
+# (eteint -> deces : état existant réemployé, recensement, § 12 ; clos:reprise_travail,
+# clos:fin_droits… -> clos ; retraite:retraite -> retraite). NA : état non déterminé ; depart,
+# aucun événement d'entrée (cause sans_entree) ; inconnu, état de .pas_d12() après une sortie de
+# motif absent ou hors de la liste (D05 ; cause sortie_sans_motif). Test de concordance au
+# dictionnaire (tests/unitaires/base_construite_arret.R).
+.ETATS_CATALOGUE_ARRET <- c(depart = NA, incapacite = "incapacite", invalidite = "invalidite", clos = "clos",
+                            eteint = "deces", retraite = "retraite", inconnu = NA)
 .COLONNES_ETATS <- c("id_sinistre", "id_dossier", "etat", "date_entree_etat", "categorie_invalidite",
                      "montant_en_vigueur", "etat_dossier", "date_etat_dossier", "motif_cloture", "instruit")
 
 # États à l'arrêté des dossiers de la vue `vue` (objet vue_a_date()) dont la garantie souscrite
-# a un code de `garanties` (B2 : "deces" seule ; tout autre code est une erreur de
-# programmation), pour la famille de calcul `famille` (exigée, sans valeur par défaut, un code
-# de FAMILLES_CALCUL ; autre valeur : erreur de programmation) (spécification de B2, § 4.2,
-# erratum v1.0.5 ; ADR 0010, point 14, annoté). Une ligne par dossier retenu, dans l'ordre de
-# la table dossiers, exclus pour la famille compris (l'appelant les filtre par
-# vue$exclu[[famille]]$dossiers) ; colonnes .COLONNES_ETATS :
+# a un code de `garanties` (codes de .GARANTIES_ETATS : deces, incapacite, invalidite ; tout
+# autre code est une erreur de programmation), pour la famille de calcul `famille` (exigée, sans
+# valeur par défaut, un code de FAMILLES_CALCUL ; autre valeur : erreur de programmation)
+# (spécification de B2, § 4.2, erratum v1.0.5 ; spécification de B5, § 4 ; ADR 0010, point 14,
+# annoté). Une ligne par dossier retenu, dans l'ordre de la table dossiers, exclus pour la
+# famille compris (l'appelant les filtre par vue$exclu[[famille]]$dossiers) ; colonnes
+# .COLONNES_ETATS. Dossier deces :
 #   etat : "deces" (sinistre deces) ou "iad" (sinistre iad), NA sinon ; date_entree_etat :
-#     sinistres.date_survenance ; categorie_invalidite : NA (B5) ;
+#     sinistres.date_survenance ; categorie_invalidite : NA ;
 #   montant_en_vigueur : montant du dernier fixation_capital du dossier retenu et non exclu
 #     pour la famille (NA sans fixation) ;
 #   etat_dossier ("ouvert", "capital_du", "clos"), date_etat_dossier (date d'effet de
@@ -528,6 +552,21 @@ TYPES_AUTOMATE <- c("fixation_capital", "cloture_dossier", "reouverture_dossier"
 #     `vue$parties` ou si l'instruction est tenue pour inconnue par D02a sous H (R10,
 #     dates_inconnues_vue()), sinon partie ET date d'instruction présente (spécification de B2,
 #     § 4.3 ; spécification `donnees` v1.9, § 9.4).
+# Dossier de GARANTIES_ETATS_ARRET (spécification de B5, § 4.2 et § 4.3 ; #170) : etat,
+# date_entree_etat et categorie_invalidite par l'automate du sinistre (.automate_arret()) ;
+# montant_en_vigueur d'un dossier incapacite par la règle de la composante ij_en_vigueur
+# (.paires_ij(), .ij_en_vigueur() ; NA pour invalidite) ; etat_dossier, date_etat_dossier et
+# motif_cloture valent NA au sens « sans objet » (l'automate du dossier deces n'est pas lu ;
+# spécification de B5, § 4.5, annotation 1.0.5), non « inconnu » ; instruit comme ci-dessus. Si
+# `garanties` contient un code de GARANTIES_ETATS_ARRET, le résultat porte deux attributs
+# (.automate_arret() ; data.frame à 0 ligne typé s'il n'y a rien à signaler ; `[` les perd : le
+# lecteur les lit avant tout sous-ensemble) : `rechutes_hors_delai` (id_dossier, id_sinistre,
+# id_evenement, ecart_jours, delai_rechute_jours) et `etats_non_determines` (id_dossier,
+# id_sinistre, cause : sortie_sans_motif, rechute_apres_sortie_sans_motif, date_inconnue ou
+# sans_entree), une ligne par dossier de l'arrêt de travail d'état NA, exclus pour la famille
+# compris ; leurs traitements (hors population pour sortie_sans_motif, D05 ; arrêt
+# parametre_non_determine pour les trois autres) relèvent du lecteur (rang 4b). Sans code de
+# GARANTIES_ETATS_ARRET, le résultat est celui de B2, sans attribut.
 # Sans point : appelée hors du module par la famille « engagement », non exportée.
 etats_a_date <- function(vue, garanties, famille) {
   if (!inherits(vue, "vue_provie")) stop("etats_a_date() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
@@ -562,6 +601,10 @@ etats_a_date <- function(vue, garanties, famille) {
   ev <- which(type %in% TYPES_AUTOMATE & !is.na(effet) & effet <= a & !is.na(vv("evenements", "id_dossier")) &
                 !vue$exclu[[famille]]$evenements)
   p <- .paires(vv("evenements", "id_dossier")[ev], id_dossier)
+  # l'automate du dossier deces ne lit pas les dossiers de l'arrêt de travail (spécification de
+  # B5, § 4.1)
+  arret <- code[k] %in% GARANTIES_ETATS_ARRET
+  p <- p[!arret[p$j], , drop = FALSE]
   etat_dossier <- rep("ouvert", n)
   date_etat <- ouverture
   montant <- rep(NA_real_, n)
@@ -607,12 +650,240 @@ etats_a_date <- function(vue, garanties, famille) {
   instruit <- ifelse(is.na(partie), NA, partie & !is.na(instruction))
   # instruction tenue pour inconnue par D02a sous H (R10) : inconnue, jamais « non instruit »
   instruit[dates_inconnues_vue(vue, "sinistres", "date_instruction")[i_sin] %in% TRUE] <- NA
+  categorie <- rep(NA_character_, n)
+  hors_delai <- NULL
+  non_determines <- NULL
+  if (any(garanties %in% GARANTIES_ETATS_ARRET)) {
+    ka <- which(arret)
+    au <- .automate_arret(vue, famille, id_sinistre[ka], i_sin[ka])
+    date_entree <- as.numeric(date_entree)
+    etat[ka] <- au$etat
+    date_entree[ka] <- au$date_entree_etat
+    date_entree <- structure(date_entree, class = "Date")
+    categorie[ka] <- au$categorie_invalidite
+    etat_dossier[ka] <- NA_character_
+    date_etat[ka] <- NA_real_
+    motif_cloture[ka] <- NA_character_
+    # montant en vigueur d'un dossier incapacite : règle de la composante ij_en_vigueur (seule
+    # règle) sur les événements de la vue non exclus pour la famille, de date d'effet au plus
+    # l'arrêté (D02a ne rejette la date d'aucun de leurs types : R12 et R13 seulement)
+    montant[ka] <- NA_real_
+    ki <- ka[code[k[ka]] %in% "incapacite"]
+    if (length(ki) > 0L) {
+      lus <- !vue$exclu[[famille]]$evenements & !is.na(effet) & effet <= a
+      pij <- .paires_ij(ctx, which(lus & type %in% c("ouverture_service", "modification_montant", "fin_service")),
+                        which(lus & type %in% "sortie"), id_dossier[ki], id_sinistre[ki])
+      montant[ki] <- .ij_en_vigueur(ctx, pij, length(ki))
+    }
+    hors_delai <- au$rechutes_hors_delai
+    hors_delai$id_dossier <- id_dossier[ka][hors_delai$ligne]
+    hors_delai <- hors_delai[c("id_dossier", "id_sinistre", "id_evenement", "ecart_jours", "delai_rechute_jours")]
+    rownames(hors_delai) <- NULL
+    non_determines <- au$etats_non_determines
+    non_determines$id_dossier <- id_dossier[ka][non_determines$ligne]
+    non_determines <- non_determines[c("id_dossier", "id_sinistre", "cause")]
+    rownames(non_determines) <- NULL
+  }
   res <- data.frame(id_sinistre = id_sinistre, id_dossier = id_dossier, etat = etat, date_entree_etat = date_entree,
-                    categorie_invalidite = rep(NA_character_, n), montant_en_vigueur = montant,
+                    categorie_invalidite = categorie, montant_en_vigueur = montant,
                     etat_dossier = etat_dossier, date_etat_dossier = structure(as.numeric(date_etat), class = "Date"),
                     motif_cloture = motif_cloture, instruit = as.logical(instruit), stringsAsFactors = FALSE)
   rownames(res) <- NULL
-  res[.COLONNES_ETATS]
+  res <- res[.COLONNES_ETATS]
+  if (!is.null(hors_delai)) {
+    attr(res, "rechutes_hors_delai") <- hors_delai
+    attr(res, "etats_non_determines") <- non_determines
+  }
+  res
+}
+
+# Automate du sinistre d'arrêt de travail (spécification de B5, § 4.2 et § 4.3 ; #170), pour les
+# lignes de sinistre `id_sinistre` (identifiants, un par dossier) d'indices `i_sin` dans la table
+# sinistres (NA : sinistre non apparié), dans la vue `vue` et pour la famille `famille`.
+# Événements lus : types de TYPES_AUTOMATE_ARRET, de la vue (retenus), non exclus pour la
+# famille, rattachés par evenements.id_sinistre, de date d'effet au plus l'arrêté, dans l'ordre de
+# .dernier_evenement() (date d'effet, ordre du type, date de saisie, id_evenement). Transitions :
+# celles de .pas_d12() (dictionnaire lu à la lettre, seule implémentation, partagée avec D12),
+# depuis l'état depart ; un événement que l'état n'admet pas est sans effet (suite impossible : le
+# sinistre relève de D12, X pour engagement). État rendu : classe de l'état d'arrivée lue dans
+# .ETATS_CATALOGUE_ARRET (seule table de correspondance). L'automate n'y ajoute que les dates, la
+# catégorie et le délai : date_entree_etat = survenance pour entree_incapacite et
+# entree_invalidite, date d'effet pour passage_invalidite et sortie, inchangée pour
+# changement_categorie, celle de l'état antérieur à la sortie pour rechute (survenance d'origine
+# pour l'incapacité, interruption comprise : QB5-12) ; categorie_invalidite = celle de
+# l'événement pour entree_invalidite, passage_invalidite et changement_categorie, NA pour
+# entree_incapacite et sortie, celle de l'état antérieur pour rechute. Rend une liste :
+#   etat : "incapacite", "invalidite", "clos", "deces", "retraite", ou NA (non déterminé) ;
+#   date_entree_etat (numérique, jours), categorie_invalidite ;
+#   etats_non_determines : une ligne par état NA, colonnes ligne (indice dans `id_sinistre`),
+#     id_sinistre, cause (une seule, dans cet ordre de priorité) : date_inconnue (événement de
+#     l'automate de date d'effet tenue pour inconnue, D02a sous H, dates_inconnues_vue(), R12
+#     compris : jamais un état calculé sans lui ni avec une date substituée ; date et catégorie
+#     NA) ; sans_entree (aucun événement d'entrée admis : état depart, sinistre non apparié
+#     compris ; date NA) ; rechute_apres_sortie_sans_motif (rechute qui suit une sortie de motif
+#     absent ou hors de la liste ; date NA) ; sortie_sans_motif (sortie de motif absent ou hors
+#     de la liste, D05 : état d'arrivée inconnu parmi clos, deces, retraite ; date_entree_etat =
+#     date d'effet de la sortie) ;
+#   rechutes_hors_delai : une ligne par rechute rendant l'état antérieur dont l'écart à la sortie
+#     (jours) n'est pas dans le délai (.dans_delai_rechute(), prédicat de D08), délai connu
+#     (.delai_rechute(), recherche de D08 ; sinon NA et aucune ligne) ; colonnes ligne,
+#     id_sinistre, id_evenement, ecart_jours, delai_rechute_jours ; aucune ligne quand l'état
+#     final du dossier est non déterminé (NA), quelle qu'en soit la cause (spécification de B5,
+#     § 4.5, annotation 1.0.6).
+.automate_arret <- function(vue, famille, id_sinistre, i_sin) {
+  ctx <- vue$ctx
+  vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
+  te <- ctx$dico$types_evenements
+  n <- length(id_sinistre)
+  a <- as.numeric(ctx$arrete)
+  type <- vv("evenements", "type_evenement")
+  effet <- as.numeric(vv("evenements", "date_effet"))
+  lus <- type %in% TYPES_AUTOMATE_ARRET & !vue$exclu[[famille]]$evenements
+  sin_ev <- vv("evenements", "id_sinistre")
+  # événement de l'automate de date d'effet tenue pour inconnue : état non déterminé
+  pinc <- .paires(sin_ev[which(lus & dates_inconnues_vue(vue, "evenements", "date_effet"))], id_sinistre)
+  date_inconnue <- seq_len(n) %in% pinc$j
+  ev <- which(lus & !is.na(effet) & effet <= a)
+  p <- .paires(sin_ev[ev], id_sinistre)
+  survenance <- as.numeric(vv("sinistres", "date_survenance"))[i_sin]
+  delai <- .delai_rechute(ctx, id_sinistre)
+  # état et état antérieur à la dernière sortie, au sens de .pas_d12()
+  etat <- rep("depart", n)
+  ante <- rep(NA_character_, n)
+  date_e <- rep(NA_real_, n)
+  categorie <- rep(NA_character_, n)
+  # date et catégorie de l'état antérieur à la dernière sortie (rendues par une rechute)
+  ante_date <- rep(NA_real_, n)
+  ante_categorie <- rep(NA_character_, n)
+  effet_sortie <- rep(NA_real_, n)
+  rechute_inconnue <- rep(FALSE, n)
+  hd <- list(ligne = integer(0), id_evenement = character(0), ecart_jours = numeric(0), delai_rechute_jours = numeric(0))
+  if (nrow(p) > 0L) {
+    i <- ev[p$i]
+    o <- order(p$j, effet[i], te$ordre[match(type[i], te$type_evenement)], as.numeric(vv("evenements", "date_saisie"))[i],
+               vv("evenements", "id_evenement")[i], method = "radix")
+    i <- i[o]
+    j <- p$j[o]
+    motif_ev <- vv("evenements", "motif")
+    categorie_ev <- vv("evenements", "categorie_invalidite")
+    id_ev <- vv("evenements", "id_evenement")
+    for (m in seq_along(i)) {
+      e <- i[m]
+      d <- j[m]
+      s <- .pas_d12(te, etat[d], ante[d], type[e], motif_ev[e])
+      if (is.null(s)) {
+        # suite impossible, sans effet ; une rechute après une sortie de motif inconnu ne rend
+        # pas l'état antérieur (rien ne dit que la sortie était une reprise du travail)
+        if (type[e] == "rechute" && etat[d] == "inconnu") rechute_inconnue[d] <- TRUE
+        next
+      }
+      switch(type[e],
+        entree_incapacite = {
+          date_e[d] <- survenance[d]
+          categorie[d] <- NA_character_
+        },
+        entree_invalidite = {
+          date_e[d] <- survenance[d]
+          categorie[d] <- categorie_ev[e]
+        },
+        passage_invalidite = {
+          date_e[d] <- effet[e]
+          categorie[d] <- categorie_ev[e]
+        },
+        changement_categorie = categorie[d] <- categorie_ev[e],
+        sortie = {
+          ante_date[d] <- date_e[d]
+          ante_categorie[d] <- categorie[d]
+          date_e[d] <- effet[e]
+          categorie[d] <- NA_character_
+          effet_sortie[d] <- effet[e]
+        },
+        rechute = {
+          date_e[d] <- ante_date[d]
+          categorie[d] <- ante_categorie[d]
+          ecart <- effet[e] - effet_sortie[d]
+          # rechute hors délai : l'état antérieur est rendu (la gestion l'a qualifiée de
+          # rechute), avec une ligne rechute_hors_delai si le délai est connu
+          if (!is.na(delai[d]) && !.dans_delai_rechute(ecart, delai[d])) {
+            hd$ligne <- c(hd$ligne, d)
+            hd$id_evenement <- c(hd$id_evenement, id_ev[e])
+            hd$ecart_jours <- c(hd$ecart_jours, ecart)
+            hd$delai_rechute_jours <- c(hd$delai_rechute_jours, delai[d])
+          }
+        })
+      etat[d] <- s[1L]
+      ante[d] <- s[2L]
+    }
+  }
+  classe <- sub(":.*$", "", etat)
+  res_etat <- unname(.ETATS_CATALOGUE_ARRET[classe])
+  cause <- rep(NA_character_, n)
+  cause[classe == "inconnu"] <- ifelse(rechute_inconnue[classe == "inconnu"], "rechute_apres_sortie_sans_motif",
+                                       "sortie_sans_motif")
+  cause[classe == "depart"] <- "sans_entree"
+  cause[date_inconnue] <- "date_inconnue"
+  if (!identical(is.na(res_etat) | date_inconnue, !is.na(cause))) {
+    stop("erreur interne de provie : .automate_arret() : \u00e9tat non d\u00e9termin\u00e9 sans cause", call. = FALSE)
+  }
+  res_etat[date_inconnue] <- NA_character_
+  date_e[cause %in% c("date_inconnue", "sans_entree", "rechute_apres_sortie_sans_motif")] <- NA_real_
+  categorie[date_inconnue] <- NA_character_
+  nd <- which(!is.na(cause))
+  hd <- as.data.frame(hd, stringsAsFactors = FALSE)
+  hd <- hd[!is.na(res_etat[hd$ligne]), , drop = FALSE]
+  hd$id_sinistre <- as.character(id_sinistre[hd$ligne])
+  list(etat = res_etat, date_entree_etat = date_e, categorie_invalidite = categorie,
+       etats_non_determines = data.frame(ligne = nd, id_sinistre = as.character(id_sinistre[nd]), cause = cause[nd],
+                                         stringsAsFactors = FALSE),
+       rechutes_hors_delai = hd)
+}
+
+# Paires (i : événement, j : porteur) de la règle de la composante ij_en_vigueur (COMPOSANTES_ENJEU ;
+# seule construction, lue par .composantes_dossiers() et etats_a_date()) : événements de service
+# et de fin_service `ks` rattachés au dossier par evenements.id_dossier, sorties `kx` rattachées
+# au sinistre par evenements.id_sinistre ; `id_dossier` et `id_sinistre` : clés des porteurs.
+.paires_ij <- function(ctx, ks, kx, id_dossier, id_sinistre) {
+  q1 <- .paires(.valeurs(ctx, "evenements", "id_dossier")[ks], id_dossier)
+  q2 <- .paires(.valeurs(ctx, "evenements", "id_sinistre")[kx], id_sinistre)
+  rbind(data.frame(i = ks[q1$i], j = q1$j), data.frame(i = kx[q2$i], j = q2$j))
+}
+
+# Montant en vigueur de l'indemnité journalière de chacun des `n` porteurs (règle de la composante
+# ij_en_vigueur, COMPOSANTES_ENJEU ; seule règle, lue par .composantes_dossiers() et
+# etats_a_date()) : montant du dernier événement des paires `paires` (.paires_ij()) dans l'ordre
+# de .dernier_evenement() s'il est un ouverture_service ou un modification_montant, NA sinon
+# (extinction : fin_service, sortie ; une rechute suivie d'une nouvelle ouverture rallume
+# l'indemnité).
+.ij_en_vigueur <- function(ctx, paires, n) {
+  dernier <- .dernier_evenement(ctx, paires, n)
+  type <- .valeurs(ctx, "evenements", "type_evenement")
+  ifelse(!is.na(dernier) & type[dernier] %in% c("ouverture_service", "modification_montant"),
+         .valeurs(ctx, "evenements", "montant")[dernier], NA_real_)
+}
+
+# Rechute dans le délai (prédicat de D08, délai strict, « de moins de » ; spécification de B5,
+# § 4.2 ; seule implémentation, lue par .verdict_d08_brut(), .verdict_d08() et
+# .automate_arret()) : 0 <= écart (jours) < délai, FALSE si l'un est NA.
+.dans_delai_rechute <- function(ecart, delai) (ecart >= 0) %in% TRUE & (ecart < delai) %in% TRUE
+
+# Délai de rechute (paramètre delai_rechute_jours) de chacun des sinistres de clé `id_sinistre`
+# (spécification `donnees` v1.6, § 8.3 ; spécification de B5, § 4.2 et critère 7 du § 4.5 ; seule
+# recherche, lue par .verdict_d08_brut() et .automate_arret()) : valeur unique du paramètre sur
+# les garanties souscrites de code incapacite des dossiers retenus du sinistre (ctx$retenu), NA
+# s'il est absent ou à plusieurs valeurs. Code lu par jointure brute (.joindre() : la présence de
+# la garantie souscrite n'est pas lue, comme dans .verdict_d08()) ; lignes de parametres retenues
+# (nom lu dans la vue). Lecture de D08, reprise telle quelle par l'automate : une seule lecture.
+.delai_rechute <- function(ctx, id_sinistre) {
+  v <- function(t, c1) .valeurs(ctx, t, c1)
+  n <- length(id_sinistre)
+  gs <- v("dossiers", "id_garantie_souscrite")
+  incap <- ctx$retenu$dossiers & .joindre(ctx, "garanties_souscrites", "id_garantie_souscrite", "code_garantie", gs) %in%
+    "incapacite"
+  q <- .paires(as.character(id_sinistre), ifelse(incap, as.character(v("dossiers", "id_sinistre")), NA))
+  k <- which(.valeurs_vue(ctx, "parametres", "parametre") %in% "delai_rechute_jours")
+  w <- .paires(as.character(gs)[q$j], as.character(v("parametres", "id_garantie_souscrite"))[k])
+  valeurs <- lapply(split(v("parametres", "valeur")[k][w$j], factor(q$i[w$i], levels = seq_len(n))), unique)
+  vapply(valeurs, function(x) if (length(x) == 1L) x else NA_real_, 0, USE.NAMES = FALSE)
 }
 
 # Couverture exclue d'une ligne de garanties_souscrites pour une famille (spécification de B2,
@@ -5539,6 +5810,15 @@ table_refusee_vue <- function(vue, table) {
   !is.null(vue$ctx$refus_pv$tables[[table]])
 }
 
+# Types d'événement dont D02a peut rejeter la date d'effet (.regle_v_ordre_dates(), relation
+# evenements.date_effet ; annexe B du dictionnaire) : `entree`, premier état d'un sinistre daté
+# autrement que la survenance (R12) ; `mise_a_jour`, mise à jour hors de [survenance,
+# extraction] (R13). Seule liste, lue par le verdict et par le test de garde du statut de service
+# sous H : aucun type porteur du statut de service n'y figure, si bien que .service_k3(), calculé
+# sur les dates brutes avant .appliquer_d02a(), n'est pas atteint par D02a sous H (spécification
+# de B5, § 4.4, annotation 1.0.5 ; #170).
+.TYPES_D02A_EVENEMENTS <- list(entree = c("entree_incapacite", "entree_invalidite"), mise_a_jour = "mise_a_jour")
+
 # D02a : ordre des dates violé (dictionnaire, § 9), sur la vue ; la colonne du constat est
 # la date qui devrait être la plus tardive. Un enfant à naître n'est jamais rejeté.
 # Règles V en mode Kleene (#105, lot V, G1 ; spécification `donnees`, erratum `1.9.7`, E-1) :
@@ -5637,9 +5917,9 @@ table_refusee_vue <- function(vue, table) {
                    effet = d3("evenements.date_effet", points_ligne = pts_e),
                    survenance = d3("sinistres.date_survenance", index = ix, points_ligne = pts_s)),
               function(v) {
-      premier <- v$type %in% c("entree_incapacite", "entree_invalidite") & !is.na(v$effet) & !is.na(v$survenance) &
+      premier <- v$type %in% .TYPES_D02A_EVENEMENTS$entree & !is.na(v$effet) & !is.na(v$survenance) &
         v$effet != v$survenance
-      maj <- v$type %in% "mise_a_jour" & !is.na(v$effet) & !is.na(v$survenance) &
+      maj <- v$type %in% .TYPES_D02A_EVENEMENTS$mise_a_jour & !is.na(v$effet) & !is.na(v$survenance) &
         (v$effet < v$survenance | v$effet > extraction)
       premier | maj
     })
@@ -8985,7 +9265,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # v1.6, § 8.3), sur la vue, constat sur sinistres (le nouveau sinistre S2), colonne NA :
 # sinistre arret_travail S2 et sortie de motif reprise_travail d'un autre sinistre
 # arret_travail S1 du même assuré, avec 0 <= survenance de S2 - effet de la sortie < délai (en
-# jours, « de moins de », strict). Délai : paramètre delai_rechute_jours de la garantie
+# jours, « de moins de », strict ; .dans_delai_rechute(), prédicat partagé avec l'automate de
+# l'arrêt de travail). Délai : paramètre delai_rechute_jours de la garantie
 # incapacite des dossiers de S1 dans la vue (version du dossier ; parametres dans la vue,
 # comme D07 (c)) ; absent, ou à plusieurs valeurs, pour une paire candidate (écart positif ou
 # nul) d'un S2 non détecté : la valeur peut décider, la table va dans controles_non_executes
@@ -9012,24 +9293,16 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # n'est pas noté ici (.verdict_d08()).
 .verdict_d08_brut <- function(ctx) {
   v <- function(t, c1) .valeurs(ctx, t, c1)
-  vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
   a <- as.numeric(ctx$arrete)
   ns <- nrow(ctx$base$sinistres)
   id_s <- as.character(v("sinistres", "id_sinistre"))
   arret <- v("sinistres", "nature_sinistre") %in% "arret_travail"
   assure <- as.character(v("sinistres", "id_assure"))
   survenance <- as.numeric(v("sinistres", "date_survenance"))
-  # délai de chaque sinistre S1 : valeurs distinctes du paramètre sur les garanties incapacite
-  # de ses dossiers retenus
-  gs <- v("dossiers", "id_garantie_souscrite")
-  incap <- ctx$retenu$dossiers & .joindre(ctx, "garanties_souscrites", "id_garantie_souscrite", "code_garantie", gs) %in%
-    "incapacite"
-  q <- .paires(id_s, ifelse(incap, as.character(v("dossiers", "id_sinistre")), NA))
-  k <- which(vv("parametres", "parametre") %in% "delai_rechute_jours")
-  w <- .paires(as.character(gs)[q$j], as.character(v("parametres", "id_garantie_souscrite"))[k])
-  valeurs <- split(v("parametres", "valeur")[k][w$j], factor(q$i[w$i], levels = seq_len(ns)))
-  valeurs <- lapply(valeurs, unique)
-  delai <- vapply(valeurs, function(x) if (length(x) == 1L) x else NA_real_, 0, USE.NAMES = FALSE)
+  # délai de chaque sinistre S1 : valeur unique du paramètre sur les garanties incapacite de ses
+  # dossiers retenus (.delai_rechute(), seule recherche, lue aussi par l'automate de l'arrêt de
+  # travail)
+  delai <- .delai_rechute(ctx, id_s)
   # sorties reprise_travail d'un sinistre arret_travail (S1), retenues ou non déterminées
   type <- v("evenements", "type_evenement")
   i1 <- apparier_cles(v("evenements", "id_sinistre"), id_s)
@@ -9044,9 +9317,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   }
   p <- paires_de(sortie & ctx$retenu$evenements)
   ecart <- survenance[p$i] - as.numeric(effet)[p$j]
-  candidate <- ecart >= 0
   dl <- delai[i1[p$j]]
-  r <- seq_len(ns) %in% p$i[candidate & !is.na(dl) & ecart < dl]
+  r <- seq_len(ns) %in% p$i[.dans_delai_rechute(ecart, dl)]
   pn <- paires_de(sortie & .nd_vue(ctx, "evenements") & !((effet > a) %in% TRUE))
   ecart_n <- survenance[pn$i] - as.numeric(effet)[pn$j]
   dl_n <- delai[i1[pn$j]]
@@ -9269,7 +9541,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
         ef <- .val3(a_, ids[["ef"]], eff[e], n)
         ec <- .val3(a_, ids[["sv"]], surv[l], n) - ef
         x <- pr & .val3(a_, ids[["ty"]], type[e], n) %in% "sortie" & .val3(a_, ids[["mo"]], motif[e], n) %in% "reprise_travail" &
-          .val3(a_, ids[["ns1"]], nat[s], n) %in% "arret_travail" & (ec >= 0) %in% TRUE & (ec < delai(a_, n)) %in% TRUE
+          .val3(a_, ids[["ns1"]], nat[s], n) %in% "arret_travail" & .dans_delai_rechute(ec, delai(a_, n))
         if (nde[e]) x <- x & (ef <= a) %in% TRUE
         x
       }
@@ -10928,7 +11200,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # eteint:deces, retraite:retraite) ; une sortie de motif absent ou hors de la liste mène à un
 # état qu'aucun type n'admet (K1 : une sortie sans motif connu n'est pas une sortie
 # reprise_travail) ; rechute (etat_vers « anterieur ») rend l'état antérieur à la dernière
-# sortie. Le délai de rechute n'est pas lu (le texte de l'automate ne le cite pas).
+# sortie. Le délai de rechute n'est pas lu (le texte de l'automate ne le cite pas). Seule
+# implémentation des transitions, lue par D12 (.propager_d12()) et par l'automate de l'arrêt de
+# travail (.automate_arret(), état rendu par .ETATS_CATALOGUE_ARRET ; spécification de B5, critère
+# 6 du § 4.5).
 .pas_d12 <- function(te, etat, ante, type, motif) {
   i <- match(type, te$type_evenement)
   if (!(etat %in% eclater_champ(te$etat_depuis[i]))) return(NULL)
@@ -13046,21 +13321,17 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
     # sinistre) dans l'ordre du § 4.2 : l'indemnité est éteinte si c'est une extinction, en
     # vigueur au montant du dernier service sinon (une rechute suivie d'une nouvelle
     # ouverture la rallume ; réserve Q11)
+    # (.paires_ij(), .ij_en_vigueur() : seule règle, lue aussi par etats_a_date())
     ks <- which(retenu_ev & type %in% c(service, "fin_service"))
     kx <- which(retenu_ev & type %in% "sortie")
-    q1 <- .paires(v("evenements", "id_dossier")[ks], v("dossiers", "id_dossier"))
-    q2 <- .paires(v("evenements", "id_sinistre")[kx], v("dossiers", "id_sinistre"))
-    p <- rbind(data.frame(i = ks[q1$i], j = q1$j), data.frame(i = kx[q2$i], j = q2$j))
-    dernier <- .dernier_evenement(ctx, p, nd)
-    en_service <- !is.na(dernier) & type[dernier] %in% service
+    p <- .paires_ij(ctx, ks, kx, v("dossiers", "id_dossier"), v("dossiers", "id_sinistre"))
     if (is.null(forme$ij_en_vigueur)) {
-      valeurs$ij_en_vigueur <- ifelse(garantie %in% "incapacite" & en_service, montant_ev[dernier], NA_real_)
+      valeurs$ij_en_vigueur <- ifelse(garantie %in% "incapacite", .ij_en_vigueur(ctx, p, nd), NA_real_)
     }
     if (is.null(forme_brut$ij_en_vigueur)) {
       sans_rente <- is.na(.cle_manquante(v("evenements", "id_rente")))   # "" : manquant (#123)
       pb <- p[sans_rente[p$i], , drop = FALSE]
-      dernier_b <- .dernier_evenement(ctx, pb, nd)
-      brutes$ij_en_vigueur <- ifelse(!is.na(dernier_b) & type[dernier_b] %in% service, montant_ev[dernier_b], NA_real_)
+      brutes$ij_en_vigueur <- .ij_en_vigueur(ctx, pb, nd)
     }
     ki <- which(indet_ev & type %in% c(service, "fin_service"))
     kj <- which(indet_ev & type %in% "sortie")

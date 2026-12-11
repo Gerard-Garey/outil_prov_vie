@@ -47,13 +47,14 @@ tme <- lire_table(fichier_csv(c("mois,taux_pourcent", paste(mois_tme, sprintf("%
 section("tables : formats et lecture de la table fictive (critère 2.1)")
 
 ft <- formats_tables()
-verifier("formats_tables() rend les deux formats du § 3.2 et lx_generation (spécification de B4, § A.2, #279), colonnes fixées",
+verifier("formats_tables() rend les deux formats du § 3.2, lx_generation (spécification de B4, § A.2, #279), puis anc_600_3 et anc_600_4 (spécification de B5, § 2.2, #343 ; colonnes et types vérifiés à leur section), colonnes fixées",
          identical(names(ft), c("format", "nature", "colonnes", "types", "description", "conversion")) &&
-           identical(ft$format, c("lx_age", "serie_tme_mensuelle", "lx_generation")) &&
-           identical(ft$nature, c("mortalite", "taux", "mortalite")) &&
-           identical(ft$colonnes, c("age;lx", "mois;taux_pourcent", "generation;age;lx")) &&
-           identical(ft$types, c("integer;numeric", "character;numeric", "integer;integer;numeric")) &&
-           identical(ft$conversion, c("convertir_lx_qx", "convertir_pourcent", "convertir_lx_qx_generation")) &&
+           identical(ft$format, c("lx_age", "serie_tme_mensuelle", "lx_generation", "anc_600_3", "anc_600_4")) &&
+           identical(ft$nature, c("mortalite", "taux", "mortalite", "maintien", "passage")) &&
+           identical(ft$colonnes[1:3], c("age;lx", "mois;taux_pourcent", "generation;age;lx")) &&
+           identical(ft$types[1:3], c("integer;numeric", "character;numeric", "integer;integer;numeric")) &&
+           identical(ft$conversion, c("convertir_lx_qx", "convertir_pourcent", "convertir_lx_qx_generation",
+                                      "convertir_maintien", "convertir_passage")) &&
            identical(ft$description[3L],
                      paste0("Table de mortalit\u00e9 par g\u00e9n\u00e9ration en effectifs de survivants : g\u00e9n\u00e9rations",
                             " enti\u00e8res cons\u00e9cutives croissantes ; par g\u00e9n\u00e9ration, \u00e2ges entiers",
@@ -585,6 +586,103 @@ verifier("detail : pas de reference_plafonnee_3_5 à TME 5,5 % (réf. 0,033, bor
            !grepl("reference_plafonnee_3_5", x55$detail, fixed = TRUE) &&
            !grepl("reference_plafonnee_3_5", x7u$detail, fixed = TRUE))
 
+# --- Indicateur du plafond d'ANC 143-12 (spécification de B5, § 3, #344) ----------------------
+
+section("tables : plafond et indicateur ANC_143_12 (spécification de B5, § 3, #344)")
+# Séries fictives (aucune valeur réelle) : tme_fictive_v1_03 (tests/b2_bases.R),
+# tme_fictive_b2 (`tme` ci-dessus), tme_fictive_b4 (tests/b4_bases.R), séries constantes à 7 %
+# et à -0,4 % de 2023-01 à 2025-12. Valeurs attendues du tableau « Valeurs de test mesurées
+# (M4) » du § 3, remesurées le 10 décembre 2026 (R 4.3.3) et écrites en dur ; décalage 1.
+source(file.path(racine, "tests", "b2_bases.R"), local = TRUE)
+source(file.path(racine, "tests", "b4_bases.R"), local = TRUE)
+tme_v1_03 <- b2_tables_v1_03()$serie_tme
+tme_b4 <- b4_tables_rentes()$serie_tme
+serie_36 <- function(x, id) {
+  ns$construire_table(data.frame(mois = sprintf("%04d-%02d", rep(2023:2025, each = 12L), rep(1:12, 3L)),
+                                 taux_pourcent = rep(x, 36L), stringsAsFactors = FALSE),
+                      "serie_tme_mensuelle", id, "fictive", "série fictive, sans source")
+}
+tme_7 <- serie_36(7, "tme_7_b5")
+tme_moins_04 <- serie_36(-0.4, "tme_moins_04_b5")
+anc <- function(serie, date) ns$plafond_anc_143_12(serie, as.Date(date), 1L)
+m4 <- rbind(anc(tme_v1_03, "2025-12-31"), anc(tme_v1_03, "2024-12-31"), anc(tme_v1_03, "2023-06-30"),
+            anc(tme, "2025-12-31"), anc(tme, "2024-06-30"), anc(tme_b4, "2025-12-31"), anc(tme_7, "2025-12-31"),
+            anc(tme_moins_04, "2025-12-31"))
+cat("    mesure : M =", sprintf("%.17g", m4$moyenne_24_mois), "\n")
+cat("    mesure : plafonds =", sprintf("%.17g", m4$plafond), "; branches =", m4$branche, "; plafond_4_5 =", m4$plafond_4_5, "\n")
+verifier_egal("plafond_anc_143_12() : M des huit cas du tableau M4 (v1_03 aux 2025-12-31, 2024-12-31, 2023-06-30 ; b2 aux 2025-12-31, 2024-06-30 ; b4 ; 7 % ; -0,4 %)",
+              m4$moyenne_24_mois, c(0.03, 0.03, 0.0191666666666667, 0.0298333333333333, NA, 0.02, 0.07, -0.004), tolerance = 1e-15)
+verifier_egal("plafond_anc_143_12() : plafonds des huit cas du tableau M4 (0,0225 ; 0,0225 ; 0,014375 ; 0,022375 ; NA ; 0,015 ; 0,045 ; 0)",
+              m4$plafond, c(0.0225, 0.0225, 0.014375, 0.022375, NA, 0.015, 0.045, 0), tolerance = 1e-15)
+verifier("plafond_anc_143_12() : branches et mention plafond_4_5 (NA sur la fenêtre incomplète ; TRUE à 7 % seulement)",
+         identical(m4$branche, c(rep("positive", 4L), NA, "positive", "positive", "negative")) &&
+           identical(m4$plafond_4_5, c(FALSE, FALSE, FALSE, FALSE, NA, FALSE, TRUE, FALSE)))
+verifier("plafond de 4,5 % atteint : série à 7 %, 75 % x M = 0,0525 ramené à 0,045 exactement",
+         identical(m4$plafond[7L], 0.045) && m4$plafond_4_5[7L])
+verifier("branche négative : série à -0,4 %, M = -0,004, plafond 0 (et non 75 % x M = -0,003)",
+         m4$moyenne_24_mois[8L] < 0 && identical(m4$plafond[8L], 0) && identical(m4$branche[8L], "negative"))
+# borne M = 0 : série constante à 0 %, moyenne des 24 mois exactement nulle ; M >= 0 relève de la
+# branche positive, plafond min(4,5 % ; 75 % x 0) = 0 (mesuré le 10 décembre 2026, R 4.3.3).
+verifier("branche positive à M = 0 exactement : série à 0 %, plafond 0, plafond_4_5 FALSE",
+         identical(anc(serie_36(0, "tme_zero_b5"), "2025-12-31"),
+                   data.frame(moyenne_24_mois = 0, plafond = 0, branche = "positive", plafond_4_5 = FALSE,
+                              stringsAsFactors = FALSE)))
+# fenêtre de 24 mois et décalage : au 2025-01-31, décalage 1, la fenêtre de tme_fictive_b2 va de
+# 2023-01 à 2024-12 (mois 2024-10 à 3,2 %) : M = (23 x 3 + 3,2) / 2 400 ; décalage 2 : de 2022-12
+# (absent) à 2024-11 : NA ; M = 0 donne la branche positive et un plafond nul.
+verifier("plafond_anc_143_12() : fenêtre de 24 mois, premier mois disponible, décalage 2 sur une fenêtre incomplète, M = 0 en branche positive",
+         abs(anc(tme, "2025-01-31")$moyenne_24_mois - (23 * 3 + 3.2) / 2400) <= 1e-15 &&
+           is.na(ns$plafond_anc_143_12(tme, as.Date("2025-01-31"), 2L)$plafond) &&
+           identical(anc(serie_36(0, "tme_nul_b5"), "2025-12-31")[c("plafond", "branche")],
+                     data.frame(plafond = 0, branche = "positive", stringsAsFactors = FALSE)))
+m4_13 <- m4[c(1L, 3L), ]
+rownames(m4_13) <- NULL
+verifier("plafond_anc_143_12() vectorisée sur date",
+         identical(ns$plafond_anc_143_12(tme_v1_03, as.Date(c("2025-12-31", "2023-06-30")), 1L), m4_13))
+verifier("plafond_anc_143_12() : série, date ou décalage mal formés : erreur de programmation",
+         identical(erreur_de(ns$plafond_anc_143_12(mortalite, as.Date("2025-12-31"), 1L)), "erreur") &&
+           identical(erreur_de(ns$plafond_anc_143_12(tme, "2025-12-31", 1L)), "erreur") &&
+           identical(erreur_de(ns$plafond_anc_143_12(tme, as.Date("2025-12-31"), 3L)), "erreur"))
+
+ij <- "indemnites_journalieres_en_cours"
+l_sa <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, 0.02, ij, "incapacite", "societe_assurance")
+l_egal <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, 0.0225, ij, "incapacite", "societe_assurance")
+l_7 <- ns$indicateur_anc_143_12(tme_7, as.Date("2025-12-31"), 1L, 0.05, ij, "incapacite", "mutuelle")
+l_neg <- ns$indicateur_anc_143_12(tme_moins_04, as.Date("2025-12-31"), 1L, 0.001, ij, "incapacite", "institution_prevoyance")
+l_na <- ns$indicateur_anc_143_12(tme, as.Date("2024-06-30"), 1L, 0.02, ij, "incapacite", "societe_assurance")
+mesurer_anc <- function(nom, l) cat("    mesure :", nom, ":", sprintf("%.17g", l$valeur_regle), l$valeur_retenue, l$depassement, l$detail, "\n")
+mesurer_anc("SA, v1_03, 2 %", l_sa)
+mesurer_anc("mutuelle, 7 %", l_7)
+mesurer_anc("IP, -0,4 %", l_neg)
+mesurer_anc("b2 au 2024-06-30", l_na)
+verifier("ANC_143_12 : une ligne, colonnes COLONNES_INDICATEURS, regle, poste, garantie, plafond et taux retenu ; taux sous le plafond : FALSE",
+         nrow(l_sa) == 1L && identical(names(l_sa), ns$COLONNES_INDICATEURS) && identical(l_sa$regle, "ANC_143_12") &&
+           identical(l_sa$poste, ij) && identical(l_sa$garantie, "incapacite") &&
+           abs(l_sa$valeur_regle - 0.0225) <= 1e-15 && identical(l_sa$valeur_retenue, 0.02) && identical(l_sa$depassement, FALSE))
+verifier_egal("ANC_143_12 : detail d'une société d'assurance (branche positive, sans mention d'interprétation)",
+              l_sa$detail, "date=2025-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance")
+verifier("ANC_143_12 : un taux égal au plafond (à 1e-12 près) n'est pas un dépassement",
+         identical(l_egal$depassement, FALSE))
+verifier_egal("ANC_143_12 : plafond de 4,5 % atteint, dépassement signalé, mutuelle par interprétation ; taux retenu non modifié",
+              list(l_7$valeur_regle, l_7$valeur_retenue, l_7$depassement, l_7$detail),
+              list(0.045, 0.05, TRUE,
+                   "date=2025-12-31;moyenne_24_mois=0.07;branche=positive;plafond_4_5=TRUE;type_organisme=mutuelle;mutuelle_ip_par_interpretation"))
+verifier_egal("ANC_143_12 : branche négative (plafond 0), taux positif signalé, institution de prévoyance par interprétation",
+              list(l_neg$valeur_regle, l_neg$valeur_retenue, l_neg$depassement, l_neg$detail),
+              list(0, 0.001, TRUE,
+                   "date=2025-12-31;moyenne_24_mois=-0.004;branche=negative;plafond_4_5=FALSE;type_organisme=institution_prevoyance;mutuelle_ip_par_interpretation"))
+verifier_egal("ANC_143_12 : un mois manque : valeur_regle et depassement NA, serie_incomplete, aucun refus",
+              list(l_na$valeur_regle, l_na$valeur_retenue, l_na$depassement, l_na$detail),
+              list(NA_real_, 0.02, NA,
+                   "date=2024-06-30;moyenne_24_mois=NA;branche=NA;plafond_4_5=NA;type_organisme=societe_assurance;serie_incomplete"))
+verifier("ANC_143_12 : date multiple, taux absent ou libellé manquant : erreur de programmation",
+         identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date(c("2025-12-31", "2024-12-31")), 1L, 0.02, ij, "incapacite", "mutuelle")), "erreur") &&
+           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, NA_real_, ij, "incapacite", "mutuelle")), "erreur") &&
+           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, 0.02, ij, "incapacite", NA_character_)), "erreur"))
+verifier("règle de 0r citée dans le commentaire de plafond_anc_143_12() (R/tables.R)",
+         any(grepl("75% du taux moyen au cours des vingt-quatre derniers mois des emprunts de",
+                   readLines(file.path(racine, "R", "tables.R"), warn = FALSE), fixed = TRUE, useBytes = TRUE)))
+
 # --- Format lx_generation (spécification de B4, § A.2 à A.10, #279) ---------------------------
 
 section("tables : format lx_generation, domaine, hors domaine (spécification de B4, § A.2 à A.10, #279)")
@@ -753,7 +851,8 @@ verifier("exports du § 3.7 : lire_table() et formats_tables() ; le reste du mod
          all(c("lire_table", "formats_tables") %in% getNamespaceExports("provie")) &&
            !any(c("construire_table", "probabilite", "resoudre_tables", "minimum_r132_3_1", "plafond_a132_1",
                   "indicateur_r132_3_1", "indicateur_a132_1", "convertir_lx_qx", "convertir_pourcent",
-                  "convertir_lx_qx_generation") %in%
+                  "convertir_lx_qx_generation", "convertir_maintien", "convertir_passage",
+                  "controle_passage_maintien", "plafond_anc_143_12", "indicateur_anc_143_12") %in%
                   getNamespaceExports("provie")))
 verifier("statuts et hors_axes du plan : listes tenues par tables (STATUTS_TABLE, HORS_AXES)",
          identical(ns$STATUTS_TABLE, c("homologuee", "certifiee", "experience", "loi_anc", "fictive")) &&
@@ -839,3 +938,263 @@ verifier("usage lu par deux garanties, forme restrictive sur la garantie triée 
          !is.null(r) && identical(r$motif, "plan_invalide") && grepl("formes admises pour l'usage : age$", conditionMessage(r)))
 verifier_egal("usages_exiges sans colonne axes : erreur de programmation (data.frame (usage, garantie, nature, axes) exigé)",
               erreur_de(ns$resoudre_tables(plan_tables, recues, usages[, c("usage", "garantie", "nature")])), "erreur")
+
+# --- Formats natifs des lois de l'ANC (spécification de B5, § 2, #343) ------------------------
+
+section("tables : formats anc_600_3 et anc_600_4, conversions, ligne ouverte (spécification de B5, § 2.2 et § 2.3, #343, critères 1 et 2)")
+# Lois fictives maintien_fictif_b5 et passage_fictif_b5 (spécification de B5, § 7.1) :
+# tests/b5_lois.R, littéraux, statut fictive ; AUCUNE VALEUR DES LOIS DE L'ANC (M1181).
+source(file.path(racine, "tests", "b5_lois.R"))
+df_maintien <- b5_maintien_fictif()
+df_passage <- b5_passage_fictif()
+maintien_b5 <- ns$construire_table(df_maintien, "anc_600_3", "maintien_fictif_b5", "fictive", PROVENANCE_LOIS_B5)
+passage_b5 <- ns$construire_table(df_passage, "anc_600_4", "passage_fictif_b5", "fictive", PROVENANCE_LOIS_B5)
+# Empreintes mesurées le 10 décembre 2026 (R 4.3.3) : écrites en dur.
+EMPREINTE_MAINTIEN_B5 <- "a0d1e479699e62c9fd1a83274d946745"
+EMPREINTE_PASSAGE_B5 <- "84526e2708056799f762a81eabfa3443"
+verifier_egal("formats_tables() : anc_600_3 (age;m0;...;m36, integer puis 37 numeric) et anc_600_4 (age;m0;...;m35, integer puis 36 numeric), natures maintien et passage",
+              as.list(ft[ft$format %in% c("anc_600_3", "anc_600_4"), c("format", "nature", "colonnes", "types", "conversion")]),
+              list(format = c("anc_600_3", "anc_600_4"), nature = c("maintien", "passage"),
+                   colonnes = c(paste(c("age", paste0("m", 0:36)), collapse = ";"), paste(c("age", paste0("m", 0:35)), collapse = ";")),
+                   types = c(paste(c("integer", rep("numeric", 37L)), collapse = ";"), paste(c("integer", rep("numeric", 36L)), collapse = ";")),
+                   conversion = c("convertir_maintien", "convertir_passage")))
+verifier("descriptions de anc_600_3 et anc_600_4 : disposition publiée, première ligne ouverte portée par le format (« ou moins » non porté par le fichier)",
+         all(grepl("premi\u00e8re ligne ouverte vers le bas", ft$description[4:5], fixed = TRUE)) &&
+           grepl("\u00ab 23 ans ou moins \u00bb", ft$description[4L], fixed = TRUE) &&
+           grepl("\u00ab 20 ans ou moins \u00bb", ft$description[5L], fixed = TRUE) &&
+           grepl("effectif originel de 10 000", ft$description[5L], fixed = TRUE))
+verifier_egal("table_provie de maintien_fictif_b5 : nature maintien, axes age 0:66 (première ligne ouverte) puis anciennete 0:35, pas mois, statut fictive, empreinte en dur",
+              list(names(maintien_b5), maintien_b5$nature, maintien_b5$axes, maintien_b5$pas, maintien_b5$statut, maintien_b5$origine,
+                   dim(maintien_b5$valeurs)),
+              list(c("identifiant", "nature", "axes", "pas", "valeurs", "statut", "origine"), "maintien",
+                   list(age = 0:66, anciennete = 0:35), "mois", "fictive",
+                   list(format_natif = "anc_600_3", provenance = PROVENANCE_LOIS_B5, conversion = "convertir_maintien",
+                        empreinte = EMPREINTE_MAINTIEN_B5), c(67L, 36L)))
+verifier_egal("table_provie de passage_fictif_b5 : nature passage, axes age 0:61 puis anciennete 0:35, pas mois, statut fictive, empreinte en dur",
+              list(passage_b5$nature, passage_b5$axes, passage_b5$pas, passage_b5$statut, passage_b5$origine, dim(passage_b5$valeurs)),
+              list("passage", list(age = 0:61, anciennete = 0:35), "mois", "fictive",
+                   list(format_natif = "anc_600_4", provenance = PROVENANCE_LOIS_B5, conversion = "convertir_passage",
+                        empreinte = EMPREINTE_PASSAGE_B5), c(62L, 36L)))
+seconde_voie_b5 <- ns$empreinte(do.call(c, lapply(names(df_maintien), function(k) {
+  c(ns$ecrire_valeurs(k, "octets"), ns$ecrire_valeurs(df_maintien[[k]], "octets"))
+})))
+verifier("empreinte de maintien_fictif_b5 : règle inchangée (nom puis valeurs de chaque colonne, ordre du format), égale à la seconde voie",
+         identical(seconde_voie_b5, EMPREINTE_MAINTIEN_B5))
+p_b5 <- ns$probabilite(maintien_b5, age = c(23L, 40L), anciennete = c(0L, 0L))
+cat("    mesure : p(23, 0), p(40, 0) =", sprintf("%.17g", p_b5), "\n")
+verifier("critère 2 : p(23, 0) = 0,8 et p(40, 0) = 0,783 à 1e-15 près (probabilite() à deux axes age, anciennete, sans changement de code)",
+         all(abs(as.vector(p_b5) - c(0.8, 0.783)) <= 1e-15) &&
+           identical(attributes(p_b5), list(hors_axes = integer(0), hors_domaine = integer(0))))
+l_b5 <- unname(as.matrix(df_maintien[-1L]))
+verifier("conversion de 600-3 : p(x, m) = l(x, m + 1) / l(x, m) pour les âges 23 à 66 et m 0 à 35, à 1e-15 près",
+         all(abs(maintien_b5$valeurs[24:67, ] - l_b5[, -1L] / l_b5[, -37L]) <= 1e-15))
+verifier("une seule implémentation (G1) : chaque ligne de la loi de maintien = 1 - convertir_lx_qx() de la ligne publiée, à l'identique",
+         all(vapply(seq_len(nrow(l_b5)), function(i) {
+           identical(maintien_b5$valeurs[23L + i, ], 1 - as.vector(ns$convertir_lx_qx(0:36, l_b5[i, ])$valeurs))
+         }, NA)))
+verifier("première ligne ouverte (§ 2.2) : p(18, m) = p(23, m) et p(0, m) = p(23, m) pour tout m, à l'identique ; aucun point hors des axes",
+         identical(as.vector(ns$probabilite(maintien_b5, age = rep(18L, 36L), anciennete = 0:35)), maintien_b5$valeurs[24L, ]) &&
+           identical(maintien_b5$valeurs[1L, ], maintien_b5$valeurs[24L, ]) &&
+           identical(attr(ns$probabilite(maintien_b5, age = 0:22, anciennete = rep(0L, 23L)), "hors_axes"), integer(0)))
+f_b5 <- unname(as.matrix(df_passage[-1L]))
+verifier("conversion de 600-4 : valeur f(x, m) / 10 000 (flux rapporté à l'effectif originel), âges 20 à 61, à l'identique ; p(18, m) = p(20, m)",
+         identical(passage_b5$valeurs[21:62, ], f_b5 / 10000) &&
+           identical(as.vector(ns$probabilite(passage_b5, age = rep(18L, 36L), anciennete = 0:35)), f_b5[1L, ] / 10000))
+# lecture générique : lire_table() lit les deux formats par formats_tables()
+ecrire_tableau <- function(df) {
+  fichier_csv(c(paste(names(df), collapse = ","),
+                apply(df, 1L, function(r) paste(c(sprintf("%d", as.integer(r[1L])), sprintf("%.15g", r[-1L])), collapse = ","))))
+}
+verifier("lire_table() lit anc_600_3 et anc_600_4 (lecture générique de formats_tables()) : même objet que construit en mémoire",
+         identical(lire_table(ecrire_tableau(df_maintien), "anc_600_3", "maintien_fictif_b5", "fictive", PROVENANCE_LOIS_B5),
+                   maintien_b5) &&
+           identical(lire_table(ecrire_tableau(df_passage), "anc_600_4", "passage_fictif_b5", "fictive", PROVENANCE_LOIS_B5),
+                     passage_b5))
+lignes_vide <- c(paste(names(df_maintien), collapse = ","),
+                 apply(df_maintien[1:3, ], 1L, function(r) paste(c(sprintf("%d", as.integer(r[1L])), sprintf("%.15g", r[-1L])),
+                                                               collapse = ",")))
+lignes_vide[4L] <- sub("^((?:[^,]*,){6})[^,]*", "\\1", lignes_vide[4L], perl = TRUE)
+r <- refus_de(lire_table(fichier_csv(lignes_vide), "anc_600_3", "a3", "fictive", "x"))
+verifier_egal("lire_table() : cellule vide du tableau (ligne 3, colonne m5) : refus format_table_inconnu, aucune valeur supposée (tableau rectangulaire)",
+              list(r$motif, conditionMessage(r), r$colonne),
+              list("format_table_inconnu", "table a3 (format anc_600_3) : effectif manquant ou non fini (colonne m5), ligne 3", "m5"))
+verifier_refus("anc_600_3, âge en double (mémoire) : type_incompatible, sans conversion",
+               ns$construire_table(transform(df_maintien, age = as.double(age)), "anc_600_3", "a3", "fictive", "x"),
+               "type_incompatible")
+verifier_refus("anc_600_4, colonne m36 en trop : format_table_inconnu",
+               ns$construire_table(cbind(df_passage, m36 = 0), "anc_600_4", "a4", "fictive", "x"), "format_table_inconnu")
+verifier("anc_600_4 : somme d'une ligne égale à 10 000 admise",
+         is.null(refus_de(ns$construire_table({ d <- df_passage; d[2L, -1L] <- 0; d$m0[2L] <- 10000; d }, "anc_600_4", "a4",
+                                              "fictive", "x"))))
+
+# Hors domaine (§ 2.3 et § 2.4) : un l(x, m) nul rend NA cette ancienneté et les suivantes de la
+# ligne ; variante de maintien_fictif_b5, effectifs nuls à l'âge 40 à partir du mois 20
+df_maintien_nul <- df_maintien
+df_maintien_nul[df_maintien_nul$age == 40L, paste0("m", 20:36)] <- 0
+maintien_nul <- ns$construire_table(df_maintien_nul, "anc_600_3", "maintien_nul_b5", "fictive", PROVENANCE_LOIS_B5)
+p_nul <- ns$probabilite(maintien_nul, age = rep(40L, 3L), anciennete = c(19L, 20L, 35L), hors_axes = "derniere_valeur")
+verifier_egal("l(40, 20) nul : p(40, 19) = 0, p(40, 20) et p(40, 35) hors domaine (NA même sous derniere_valeur), attribut hors_domaine 2 3",
+              list(as.vector(p_nul), attributes(p_nul)), list(c(0, NA, NA), list(hors_axes = integer(0), hors_domaine = 2:3)))
+
+section("tables : anc_600_3 et anc_600_4, points hors des axes (spécification de B5, § 2.3, #343, critère 3 ; #107)")
+pts_b5 <- list(age = c(67L, 40L, 67L, 30L), anciennete = c(0L, 36L, 36L, 5L))
+q_dv <- ns$probabilite(maintien_b5, age = pts_b5$age, anciennete = pts_b5$anciennete, hors_axes = "derniere_valeur")
+q_rf <- ns$probabilite(maintien_b5, age = pts_b5$age, anciennete = pts_b5$anciennete, hors_axes = "refus")
+verifier_egal("âge 67 et ancienneté 36 hors des axes, derniere_valeur : cellules ramenées (66, 0), (40, 35), (66, 35), jamais extrapolées ; attribut hors_axes 1 2 3",
+              list(as.vector(q_dv), attributes(q_dv)),
+              list(maintien_b5$valeurs[cbind(c(67L, 41L, 67L, 31L), c(1L, 36L, 36L, 6L))],
+                   list(hors_axes = 1:3, hors_domaine = integer(0))))
+verifier_egal("âge 67 et ancienneté 36 hors des axes, refus : NA aux trois points, valeur lue au quatrième",
+              list(is.na(as.vector(q_rf)), attributes(q_rf)),
+              list(c(TRUE, TRUE, TRUE, FALSE), list(hors_axes = 1:3, hors_domaine = integer(0))))
+h_b5 <- ns$indicateur_hors_axes(maintien_b5, pts_b5, q_dv, "maintien_incapacite", "id_dossier", "DI1",
+                                "indemnites_journalieres_en_cours", "incapacite")
+verifier_egal("lignes hors_axes_derniere_valeur sous derniere_valeur (#107) : axe age (2 points, valeurs=67), axe anciennete (2 points, valeurs=36)",
+              list(h_b5$regle, h_b5$valeur_regle, h_b5$valeur_retenue, h_b5$depassement, h_b5$detail),
+              list(rep("hors_axes_derniere_valeur", 2L), c(NA_real_, NA_real_), c(2, 2), c(TRUE, TRUE),
+                   c("usage=maintien_incapacite;identifiant=maintien_fictif_b5;id_dossier=DI1;axe=age;valeurs=67",
+                     "usage=maintien_incapacite;identifiant=maintien_fictif_b5;id_dossier=DI1;axe=anciennete;valeurs=36")))
+
+section("tables : refus des formats anc_600_3 et anc_600_4, un par contrainte (spécification de B5, § 2.2, #343, critère 1)")
+# Message « table <id> (format <format>) : <contrainte>[ (colonne age ou mj)], ligne <k> » ; chaque
+# variante viole aussi, quand c'est possible, une contrainte suivante, pour éprouver l'ordre.
+refus_anc <- function(nom, df, format, contrainte, ligne, colonne = NA_character_) {
+  id <- if (format == "anc_600_3") "a3" else "a4"
+  r <- refus_de(ns$construire_table(df, format, id, "fictive", "x"))
+  attendu <- paste0("table ", id, " (format ", format, ") : ", contrainte,
+                    if (!is.na(colonne)) paste0(" (colonne ", colonne, ")") else "",
+                    if (!is.na(ligne)) paste0(", ligne ", ligne) else "")
+  verifier_egal(paste0(format, ", refus ", nom), list(r$motif, conditionMessage(r), r$colonne),
+                list("format_table_inconnu", attendu, colonne))
+}
+cellule <- function(df, ligne, colonne, valeur) { df[[colonne]][ligne] <- valeur; df }
+refus_anc("1 : une seule ligne", df_maintien[1L, ], "anc_600_3", "au moins deux lignes attendues", NA)
+refus_anc("2 : âge manquant (ligne 3)", cellule(df_maintien, 3L, "age", NA_integer_), "anc_600_3", "\u00e2ge manquant", 3L, "age")
+refus_anc("3 : âge négatif (ligne 1, avant le saut d'âges de la ligne 2)", cellule(df_maintien, 1L, "age", -1L), "anc_600_3",
+          "\u00e2ge n\u00e9gatif", 1L, "age")
+refus_anc("4 : âge 27 retiré (ligne 5)", df_maintien[-5L, ], "anc_600_3",
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 5L, "age")
+refus_anc("4 : âges décroissants (ligne 2)", cellule(df_maintien, 2L, "age", 22L), "anc_600_3",
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L, "age")
+# 4 bis (version 1.0.1) : première ligne à la borne du format ; sur des âges extrêmes, refus
+# classé avant toute conversion (aucune allocation de l'axe 0 au dernier âge, aucune erreur brute)
+refus_anc("4 bis : première ligne d'âge 24 (âges 24 à 67, consécutifs)", transform(df_maintien, age = age + 1L), "anc_600_3",
+          "premi\u00e8re ligne d'\u00e2ge 23 attendue, borne du format ouverte vers le bas", 1L, "age")
+refus_anc("4 bis : première ligne d'âge 22 (âges 22 à 65)", transform(df_maintien, age = age - 1L), "anc_600_3",
+          "premi\u00e8re ligne d'\u00e2ge 23 attendue, borne du format ouverte vers le bas", 1L, "age")
+refus_anc("4 bis : âges extrêmes (.Machine$integer.max - 1, .Machine$integer.max)",
+          transform(df_maintien[1:2, ], age = c(.Machine$integer.max - 1L, .Machine$integer.max)), "anc_600_3",
+          "premi\u00e8re ligne d'\u00e2ge 23 attendue, borne du format ouverte vers le bas", 1L, "age")
+refus_anc("4 : âges (23, .Machine$integer.max), non consécutifs (ligne 2)",
+          transform(df_maintien[1:2, ], age = c(23L, .Machine$integer.max)), "anc_600_3",
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L, "age")
+refus_anc("5 : effectif manquant (ligne 3, colonne m5)", cellule(df_maintien, 3L, "m5", NA_real_), "anc_600_3",
+          "effectif manquant ou non fini", 3L, "m5")
+refus_anc("5 : effectif infini (ligne 2, colonne m0), avant la hausse qu'il crée", cellule(df_maintien, 2L, "m0", Inf), "anc_600_3",
+          "effectif manquant ou non fini", 2L, "m0")
+refus_anc("6 : effectif négatif (ligne 4, colonne m36)", cellule(df_maintien, 4L, "m36", -1), "anc_600_3",
+          "effectif n\u00e9gatif", 4L, "m36")
+refus_anc("7 : m0 nul (ligne 2, avant la hausse de m1)", cellule(df_maintien, 2L, "m0", 0), "anc_600_3",
+          "effectif m0 nul ; strictement positif attendu", 2L)
+refus_anc("8 : effectif croissant (ligne 6, colonne m10)", cellule(df_maintien, 6L, "m10", df_maintien$m9[6L] + 0.1), "anc_600_3",
+          "effectifs croissants ; non croissants attendus le long d'une ligne", 6L, "m10")
+verifier("anc_600_3 : effectif m0 différent de 10 000 admis (non exigé, § 2.2) ; effectifs nuls en fin de ligne admis",
+         is.null(refus_de(ns$construire_table(cellule(df_maintien, 2L, "m0", 12000), "anc_600_3", "a3", "fictive", "x"))) &&
+           is.null(refus_de(ns$construire_table(df_maintien_nul, "anc_600_3", "a3", "fictive", "x"))))
+refus_anc("1 : une seule ligne", df_passage[1L, ], "anc_600_4", "au moins deux lignes attendues", NA)
+refus_anc("2 : âge manquant (ligne 42)", cellule(df_passage, 42L, "age", NA_integer_), "anc_600_4", "\u00e2ge manquant", 42L, "age")
+refus_anc("3 : âge négatif (ligne 2)", cellule(df_passage, 2L, "age", -3L), "anc_600_4", "\u00e2ge n\u00e9gatif", 2L, "age")
+refus_anc("4 : âge en double (ligne 3)", cellule(df_passage, 3L, "age", 21L), "anc_600_4",
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 3L, "age")
+refus_anc("4 bis : première ligne d'âge 23 (âges de 600-3, 23 à 64)", transform(df_passage, age = age + 3L), "anc_600_4",
+          "premi\u00e8re ligne d'\u00e2ge 20 attendue, borne du format ouverte vers le bas", 1L, "age")
+refus_anc("4 bis : âges extrêmes (.Machine$integer.max - 1, .Machine$integer.max)",
+          transform(df_passage[1:2, ], age = c(.Machine$integer.max - 1L, .Machine$integer.max)), "anc_600_4",
+          "premi\u00e8re ligne d'\u00e2ge 20 attendue, borne du format ouverte vers le bas", 1L, "age")
+refus_anc("4 : âges (20, .Machine$integer.max), non consécutifs (ligne 2)",
+          transform(df_passage[1:2, ], age = c(20L, .Machine$integer.max)), "anc_600_4",
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L, "age")
+refus_anc("5 : flux infini (ligne 2, colonne m0)", cellule(df_passage, 2L, "m0", Inf), "anc_600_4", "flux manquant ou non fini", 2L,
+          "m0")
+refus_anc("6 : flux négatif (ligne 7, colonne m35)", cellule(df_passage, 7L, "m35", -0.1), "anc_600_4", "flux n\u00e9gatif", 7L, "m35")
+refus_anc("7 : somme d'une ligne supérieure à 10 000 (ligne 3)", cellule(df_passage, 3L, "m0", 9500), "anc_600_4",
+          "somme des flux sup\u00e9rieure \u00e0 l'effectif originel de 10000", 3L)
+
+section("tables : contrôle de cohérence de la loi de passage face à la loi de maintien (spécification de B5, § 2.5, M1194, #343, critère 4)")
+passage_fautif <- ns$construire_table(b5_passage_fictif(fautive = TRUE), "anc_600_4", "passage_fictif_b5_fautive", "fictive",
+                                      PROVENANCE_LOIS_B5)
+c0 <- ns$controle_passage_maintien(maintien_b5, passage_b5, "maintien_incapacite", "passage_invalidite", "incapacite",
+                                   "provision_invalidite_attente")
+verifier("passage_fictif_b5 : zéro ligne, colonnes des indicateurs",
+         nrow(c0) == 0L && identical(names(c0), ns$COLONNES_INDICATEURS))
+c1 <- ns$controle_passage_maintien(maintien_b5, passage_fautif, "maintien_incapacite", "passage_invalidite", "incapacite",
+                                   "provision_invalidite_attente")
+cat("    mesure : valeur_regle, valeur_retenue =", sprintf("%.17g", c(c1$valeur_regle, c1$valeur_retenue)), "\n")
+verifier_egal("variante fautive (cellule (40, 10) à 189,2) : une ligne coherence_passage_maintien, signalement (depassement TRUE), detail en dur",
+              list(c1$regle, c1$poste, c1$garantie, c1$depassement, c1$detail),
+              list("coherence_passage_maintien", "provision_invalidite_attente", "incapacite", TRUE,
+                   paste0("usage_maintien=maintien_incapacite;identifiant=maintien_fictif_b5;usage_passage=passage_invalidite;",
+                          "identifiant=passage_fictif_b5_fautive;age=40;mois=10")))
+# valeur_regle : même expression que le test, L(40, 10) (1 - p(40, 10)) (version 1.0.1) ;
+# mesurée le 10 décembre 2026 (R 4.3.3) : 0.018420000000000034 (L(40, 10) - L(40, 11) rendait
+# 0.018419999999999992)
+verifier("variante fautive : valeur_regle = L(40, 10) (1 - p(40, 10)) = 0,018420000000000034 et valeur_retenue = 189,2 / 10 000 = 0,01892, à 1e-15 près (valeurs en dur) ; une seule ligne, aucune coherence_passage_maintien_non_comparee",
+         nrow(c1) == 1L && abs(c1$valeur_regle - 0.018420000000000034) <= 1e-15 && abs(c1$valeur_retenue - 0.01892) <= 1e-15)
+# points non comparés (version 1.0.2, Q-219) : loi de maintien fictive arrêtée à 50, avant 61 ;
+# âges 51 à 61 de la loi de passage au-delà de son dernier âge, 11 x 36 = 396 points
+maintien_50 <- ns$construire_table(df_maintien[df_maintien$age <= 50L, ], "anc_600_3", "maintien_fictif_b5_50", "fictive",
+                                   PROVENANCE_LOIS_B5)
+c50 <- ns$controle_passage_maintien(maintien_50, passage_b5, "maintien_incapacite", "passage_invalidite", "incapacite",
+                                    "provision_invalidite_attente")
+verifier_egal("loi de maintien arrêtée à 50 face à passage_fictif_b5 : une seule ligne coherence_passage_maintien_non_comparee, 396 points, âges 51-61 (valeurs en dur)",
+              lapply(as.list(c50), unname),
+              list(regle = "coherence_passage_maintien_non_comparee", poste = "provision_invalidite_attente", garantie = "incapacite",
+                   valeur_regle = NA_real_, valeur_retenue = 396, depassement = NA,
+                   detail = paste0("usage_maintien=maintien_incapacite;identifiant=maintien_fictif_b5_50;usage_passage=passage_invalidite;",
+                                   "identifiant=passage_fictif_b5;ages=51-61")))
+c50f <- ns$controle_passage_maintien(maintien_50, passage_fautif, "m", "p", "g", "q")
+verifier_egal("loi de maintien arrêtée à 50 face à la variante fautive : la ligne de violation (40, 10), puis la ligne des points non comparés",
+              list(c50f$regle, c50f$valeur_retenue, sub("^.*;(age|ages)=", "\\1=", c50f$detail)),
+              list(c("coherence_passage_maintien", "coherence_passage_maintien_non_comparee"), c(0.01892, 396),
+                   c("age=40;mois=10", "ages=51-61")))
+# première ligne ouverte de 600-4 : une violation à l'âge 20 ne compte qu'une fois (âges 0 à 19
+# non comparés, contrôle à partir de la borne 20) ; âge 20 lu sur la ligne 23 de 600-3
+df_f20 <- df_passage
+df_f20$m10[1L] <- df_maintien$m10[1L] - df_maintien$m11[1L] + 5
+c20 <- ns$controle_passage_maintien(maintien_b5, ns$construire_table(df_f20, "anc_600_4", "p20", "fictive", "x"), "m", "p", "g", "q")
+verifier_egal("violation en première ligne ouverte de 600-4 : une seule ligne (âge 20), les âges 0 à 19 ne sont pas comparés",
+              sub("^.*;age=", "age=", c20$detail), "age=20;mois=10")
+# cellule hors domaine de la loi de maintien : non comparée (variante l(40, m) nul dès le mois 20,
+# flux porté à 5 000 au mois 25 de l'âge 40)
+df_f25 <- df_passage
+df_f25$m25[df_f25$age == 40L] <- 5000
+verifier("cellule hors domaine de la loi de maintien (40, 25) : non comparée, zéro ligne ; comparée sur la loi complète, une ligne",
+         nrow(ns$controle_passage_maintien(maintien_nul, ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x"),
+                                           "m", "p", "g", "q")) == 0L &&
+           nrow(ns$controle_passage_maintien(maintien_b5, ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x"),
+                                             "m", "p", "g", "q")) == 1L)
+verifier("tables mal formées (nature, axes, ordre des arguments) ou libellé manquant : erreur de programmation",
+         identical(erreur_de(ns$controle_passage_maintien(passage_b5, maintien_b5, "m", "p", "g", "q")), "erreur") &&
+           identical(erreur_de(ns$controle_passage_maintien(maintien_b5, generation, "m", "p", "g", "q")), "erreur") &&
+           identical(erreur_de(ns$controle_passage_maintien(maintien_b5, passage_b5, NA_character_, "p", "g", "q")), "erreur"))
+# lieu d'appel (QB5-6 (a)) : la fonction et ses tests en B5, l'appel dans l'orchestration en B5b
+appels_controle <- unlist(lapply(setdiff(list.files(file.path(racine, "R"), full.names = TRUE), file.path(racine, "R", "tables.R")),
+                                 function(f) grep("controle_passage_maintien", readLines(f, warn = FALSE), fixed = TRUE, value = TRUE)))
+verifier("controle_passage_maintien() n'est appelée par aucun autre module en B5 (appel dans l'orchestration en B5b, QB5-6 (a))",
+         length(appels_controle) == 0L)
+
+section("tables : admission et statut des lois de test de B5 (spécification de B5, § 2.1 et § 2.3, #343, critère 5)")
+u_maintien <- data.frame(usage = "maintien_incapacite", garantie = "incapacite", nature = "maintien", axes = "age;anciennete",
+                         stringsAsFactors = FALSE)
+entree_b5 <- list(identifiant = "maintien_fictif_b5", empreinte = EMPREINTE_MAINTIEN_B5, statut = "fictive", hors_axes = "refus")
+r <- refus_de(ns$resoudre_tables(list(maintien_incapacite = entree_b5), list(maintien_fictif_b5 = maintien_b5),
+                                 transform(u_maintien, axes = "age")))
+verifier("resoudre_tables(), seul contrôle d'admission : loi anc_600_3 admise sous la forme age;anciennete, refusée sous la forme age (plan_invalide)",
+         identical(ns$resoudre_tables(list(maintien_incapacite = entree_b5), list(maintien_fictif_b5 = maintien_b5), u_maintien)$tables,
+                   list(maintien_incapacite = maintien_b5)) &&
+           !is.null(r) && identical(r$motif, "plan_invalide") &&
+           grepl("a pour axes age, anciennete ; formes admises pour l'usage : age$", conditionMessage(r)))
+verifier("lois de test de B5 au statut fictive, provenance « loi fictive, sans source (tests B5) » ; le fichier des lois se déclare fictif, sans valeur de l'ANC",
+         all(vapply(list(maintien_b5, passage_b5, passage_fautif, maintien_nul), function(t) identical(t$statut, "fictive"), NA)) &&
+           identical(PROVENANCE_LOIS_B5, "loi fictive, sans source (tests B5)") &&
+           any(grepl("AUCUNE VALEUR DES LOIS DE L'ANC", readLines(file.path(racine, "tests", "b5_lois.R"), warn = FALSE), fixed = TRUE)))
