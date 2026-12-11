@@ -4952,8 +4952,9 @@ conversion vers une représentation commune, catalogue des tables
 embarquées, courbes des taux sans risque de l'EIOPA, série de taux des
 plafonds réglementaires, plafonds réglementaires. Dans l'état du code, il
 porte les formats, la représentation commune, la résolution des tables par
-usage, les indicateurs \code{R132\_3\_1} et \code{A132\_1} et la ligne
-\code{hors\_axes\_derniere\_valeur}, sans aucune table embarquée (section~\ref{sec:tables-indicateurs}). Le calcul de l'âge n'en
+usage, les indicateurs \code{R132\_3\_1} et \code{A132\_1}, la ligne
+\code{hors\_axes\_derniere\_valeur} et le contrôle de cohérence de la loi
+de passage, sans aucune table embarquée (section~\ref{sec:tables-indicateurs}). Le calcul de l'âge n'en
 fait pas partie~: il est dans le module \code{outils}, qui sert aussi
 \code{donnees} et le simulateur (section~\ref{sec:age}). Le module \code{tables} ne
 peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est exportée.
@@ -4984,7 +4985,7 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \code{indicateur\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{date\_effet}, \code{date\_terme}, \code{decalage}, \code{taux\_tarif}, \code{id\_contrat}, \code{poste}, \code{garantie}, \code{type\_organisme}, \code{approximation\_\allowbreak arrete} & Rend une ligne d'indicateur \code{A132\_1} par contrat~: taux de référence de \code{plafond\_a132\_1()}, taux du tarif, dépassement à trois valeurs (certain, exclu, indéterminé) au regard des bornes de l'échelle. \\
 \code{indicateur\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{ANC\_143\_12} par poste~: plafond de \code{plafond\_anc\_143\_12()} à la date d'arrêté, taux retenu, et \code{depassement} vrai si le taux retenu dépasse le plafond de plus de $10^{-12}$ (faux à l'égalité, manquant si un mois manque). \\
 \code{indicateur\_hors\_axes()} & \code{table}, \code{points}, \code{valeurs}, \code{usage}, \code{cle}, \code{id\_unite}, \code{poste}, \code{garantie} & Seule construction des lignes d'indicateur \code{hors\_axes\_derniere\_valeur} d'une unité dont un point est lu hors des axes sous \code{derniere\_valeur}~: une ligne par axe sorti, dans l'ordre des axes de la table\fsp; nombre de points de l'unité lus hors de cet axe, répétitions comprises, \code{depassement} vrai (signal), usage, table, clé (\code{id\_contrat} ou \code{id\_dossier}), axe et valeurs distinctes hors des bornes de l'axe dans \code{detail} (axe \code{date} en \code{AAAA-MM})\fsp; aucune ligne sans point hors des axes. \\
-\code{controle\_passage\_maintien()} & \code{maintien}, \code{passage}, \code{usage\_maintien}, \code{usage\_passage}, \code{garantie}, \code{poste} & Contrôle de cohérence de la loi de passage face à la loi de maintien en incapacité~: une ligne d'indicateur \code{coherence\_passage\_maintien} par âge et mois où $f(x,m)/10\,000$ dépasse de plus de $10^{-12}$ la sortie du mois de la loi de maintien, $L(x,m)\,(1-p(x,m))$ avec $L(x,m)=\prod_{k<m}p(x,k)$ (condition nécessaire, non suffisante)\fsp; signalement, jamais un refus\fsp; aucun appel dans l'état du code. \\
+\code{controle\_passage\_maintien()} & \code{maintien}, \code{passage}, \code{usage\_maintien}, \code{usage\_passage}, \code{garantie}, \code{poste} & Contrôle de cohérence de la loi de passage face à la loi de maintien en incapacité~: une ligne d'indicateur \code{coherence\_passage\_maintien} par âge et mois où $f(x,m)/10\,000$ dépasse de plus de $10^{-12}$ la sortie du mois de la loi de maintien, $L(x,m)\,(1-p(x,m))$ avec $L(x,m)=\prod_{k<m}p(x,k)$ (condition nécessaire, non suffisante), puis, si des âges de la loi de passage dépassent le dernier âge de la loi de maintien, une ligne \code{coherence\_passage\_\allowbreak maintien\_\allowbreak non\_\allowbreak comparee} qui compte les points non comparés et nomme leurs âges\fsp; signalement, jamais un refus\fsp; aucun appel dans l'état du code. \\
 \code{format.table\_provie()} & \code{x}, \code{...} & Décrit une table en lignes de texte~: identifiant, nature, statut, pas, nombre de points par axe, format natif, conversion, empreinte. \\
 \code{print.table\_provie()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend la table, invisible. \\
 \end{longtable}
@@ -5005,7 +5006,7 @@ table embarquée n'existe donc pas~; toute table est importée par
 passée au point d'entrée. Les tests et les jeux emploient des tables
 fictives déclarées, au statut \code{fictive}.
 
-\textbf{Formats admis.} \code{formats\_tables()} en rend trois~:
+\textbf{Formats admis.} \code{formats\_tables()} en rend cinq~:
 \code{lx\_age} (mortalité~: âges entiers consécutifs croissants, $l_x$ fini,
 positif ou nul, non croissant, premier terme strictement positif), converti
 par \code{convertir\_lx\_qx()} en $q_x = 1 - l_{x+1}/l_x$ pour chaque âge
@@ -5013,7 +5014,10 @@ sauf le dernier, un $l_x$ nul mettant hors des axes les âges suivants
 (résultat exact)\fsp; \code{serie\_tme\_mensuelle} (taux~: mois consécutifs
 \code{AAAA-MM} sans doublon, valeurs finies, négatives admises), converti
 par \code{convertir\_pourcent()} (valeur divisée par 100)\fsp;
-\code{lx\_generation} (mortalité par génération, décrit ci-dessous). Un
+\code{lx\_generation} (mortalité par génération, décrit ci-dessous)\fsp;
+\code{anc\_600\_3} (maintien) et \code{anc\_600\_4} (passage), aux
+dispositions des articles 600-3 et 600-4 du règlement ANC 2015-11, en
+import seulement (décrits ci-dessous). Un
 contenu qui ne respecte pas son format, ou un format hors de la liste, est
 refusé (\code{format\_table\_inconnu}).
 
@@ -5062,6 +5066,87 @@ défini d'une génération) puis \code{generation} (de la première à la
 dernière), au pas annuel, et une matrice âge $\times$ génération dont une
 cellule \code{NA} est \emph{hors domaine}. Une table à un axe n'a jamais
 de cellule \code{NA}.
+
+\textbf{Formats \code{anc\_600\_3} et \code{anc\_600\_4}} (spécification
+de la branche B5, §~2.1 à~2.3\fsp; ADR~0009, annotation du 10~décembre
+2026\fsp; décisions M1181 et M1200\fsp; issue~343 du dépôt). Les deux
+formats reprennent la disposition publiée aux articles 600-3 (loi de
+maintien en incapacité temporaire) et 600-4 (probabilités de passage
+d'incapacité temporaire en invalidité) du règlement ANC 2015-11~: un
+tableau à double entrée, une ligne par âge à l'arrêt de travail, une
+colonne par mois d'ancienneté depuis l'arrêt (lecture de l'agent
+\code{regulatory} sur le rendu graphique du recueil, 10~décembre 2026,
+statut établi pour les intitulés, les axes, les unités et la forme). Le
+format \code{anc\_600\_3}, de nature \code{maintien}, a les colonnes
+\code{age;m0;m1;...;m36} (un entier, puis trente-sept réels), effectifs en
+maintien~; le format \code{anc\_600\_4}, de nature \code{passage}, a les
+colonnes \code{age;m0;...;m35} (un entier, puis trente-six réels), nombre
+de passages en invalidité au cours du mois rapporté à un effectif originel
+de 10\,000, constante lue dans le texte de l'article 600-4. Un format
+décrit une disposition, non des valeurs~: une loi d'expérience certifiée de
+même disposition s'y lit au statut \code{certifiee}, une loi de l'ANC au
+statut \code{loi\_anc}. Aucune valeur des lois de l'ANC n'est dans le
+dépôt, tests compris, la licence de réutilisation du recueil n'étant pas
+établie (M1181)~: les tests emploient des lois fictives de même
+disposition, au statut \code{fictive}. Le format de l'article 600-2 (loi
+de maintien en invalidité) n'existe pas dans l'état du code.
+\code{construire\_table()} contrôle, dans cet ordre, et refuse à la
+première ligne en défaut (\code{format\_table\_inconnu}, message
+«~table <identifiant> (format <format>)~: <contrainte> (colonne <c>),
+ligne <k>~», où <c> vaut \code{age} pour les contraintes~2 à~4~bis et le
+nom \code{m}$j$ de la première cellule fautive pour les contraintes sur les
+valeurs, sans colonne pour la contrainte sur \code{m0} et pour la somme
+d'une ligne, sans ligne pour la première contrainte)~:
+
+\begin{enumerate}[itemsep=2pt]
+\item au moins deux lignes~;
+\item âge manquant~;
+\item âge négatif~;
+\item âges entiers consécutifs croissants~;
+\item[4~bis.] première ligne d'âge égal à la borne du format, 23 pour
+  \code{anc\_600\_3} et 20 pour \code{anc\_600\_4}~;
+\item effectif (ou flux) manquant ou non fini, si bien que le tableau est
+  rectangulaire et sans cellule vide~;
+\item effectif (ou flux) négatif~;
+\item pour \code{anc\_600\_3}, effectif \code{m0} strictement positif,
+  puis effectifs non croissants le long d'une ligne\fsp; pour
+  \code{anc\_600\_4}, somme d'une ligne au plus égale à 10\,000 (une
+  cohorte ne produit pas plus de passages que son effectif originel),
+  comparée sans tolérance.
+\end{enumerate}
+
+\noindent L'effectif \code{m0} égal à 10\,000 n'est pas exigé pour
+\code{anc\_600\_3}~: l'article 600-3 ne l'énonce pas, et la conversion ne
+lit que des rapports. \textbf{Première ligne ouverte.} Dans la
+disposition publiée, la première ligne vaut pour «~23 ans ou moins~»
+(600-3) et «~20 ans ou moins~» (600-4)~; le libellé «~ou moins~» est porté
+par le format, non par le fichier, qui porte la borne en première ligne.
+La règle de conversion retenue (ADR~0009, annotation du 10~décembre 2026)
+fait commencer l'axe \code{age} à~0 et attribue aux âges 0 à la borne
+moins un les valeurs de la première ligne~: c'est la valeur publiée pour
+les âges que la ligne couvre, non une valeur construite, et un âge
+inférieur à la borne n'est pas hors des axes. La contrainte~4~bis en fait
+une exigence (M1200)~: sans elle, un fichier qui commencerait à un autre
+âge verrait attribuer aux âges manquants des valeurs qui ne sont pas
+publiées pour eux. Jointe à la contrainte~4, elle borne l'axe \code{age}
+par la taille du fichier, sans borne haute d'âge.
+\code{convertir\_maintien()} rend les probabilités de rester d'une
+ancienneté à la suivante, $p(x,m) = l(x,m+1)/l(x,m)$ pour $m = 0$ à~35,
+par \code{convertir\_lx\_qx()} appelée ligne par ligne, de sorte que
+$q = 1 - l_1/l_0$ n'a qu'une implémentation, puis $p = 1 - q$~; un
+effectif nul rend hors domaine (\code{NA}) cette ancienneté et les
+suivantes de la ligne. \code{convertir\_passage()} rend
+$f(x,m)/10\,000$, flux du mois rapporté à l'effectif originel, et non une
+probabilité conditionnelle par pas~: la conversion ne le rapporte pas à
+l'effectif encore présent en incapacité. Les deux tables rendues ont les
+axes \code{age} puis \code{anciennete} (0 à~35), au pas mensuel, et les
+deux conversions sont des résultats exacts. \code{probabilite()} les lit
+sans changement~: un âge au-delà de la dernière ligne, ou une ancienneté
+au-delà de~35, est hors des axes, et une cellule \code{NA} hors domaine
+(paragraphe «~Représentation commune~» ci-dessous). Aucun usage du
+catalogue n'est de nature \code{maintien} ou \code{passage} dans l'état du
+code~: une table à ces formats se lit (\code{lire\_table()}) et se
+construit, mais aucun plan ne la déclare.
 
 \textbf{Représentation commune.} Une table est un objet
 \code{table\_provie} (ADR~0010, point~15), dont le statut est pris dans
@@ -5246,6 +5331,45 @@ code, l'usage \code{serie\_tme} n'admettant que \code{refus}
 (section~\ref{sec:plan-schema}), si bien que cette écriture ne s'exerce
 que par appel direct. Pour une table à un axe et une unité contrat, la
 ligne est celle de la forme antérieure, octet pour octet.
+
+\textbf{Contrôle de cohérence de la loi de passage} (spécification de la
+branche B5, §~2.5\fsp; décisions M1194 et M1201\fsp; issue~343 du
+dépôt). \code{controle\_passage\_maintien()} reçoit une loi de maintien
+en incapacité (nature \code{maintien}) et une loi de passage (nature
+\code{passage}, d'un format à borne ouverte), toutes deux aux axes
+\code{age} et \code{anciennete} et au pas mensuel. Pour chaque âge~$x$ de
+la borne du format de la loi de passage (20 pour \code{anc\_600\_4}) à son
+dernier âge, et chaque mois~$m$ de son axe \code{anciennete}, elle compare
+le flux $f(x,m)/10\,000$ à la sortie du mois de la loi de maintien
+rapportée au même effectif originel, $L(x,m)\,\bigl(1 - p(x,m)\bigr)$, où
+$L(x,m) = \prod_{k<m} p(x,k)$ est l'effectif relatif encore en
+incapacité à l'âge~$x$ (première ligne ouverte comprise). Si les deux
+lois décrivent la même cohorte, il ne peut passer en invalidité au cours
+d'un mois plus d'assurés qu'il n'en sort de l'incapacité~: un flux qui
+dépasse la sortie de plus de $10^{-12}$
+(tolérance absolue sur des probabilités, approximation numérique) donne
+une ligne \code{coherence\_passage\_maintien}, avec \code{valeur\_regle}
+égale à la sortie (même expression que le test), \code{valeur\_retenue}
+égale au flux, \code{depassement} à \code{TRUE}, et \code{detail} de la
+forme
+\code{usage\_maintien=...;identifiant=...;usage\_passage=...;identifiant=...;age=x;mois=m},
+les lignes triées par âge puis par mois. C'est une condition nécessaire
+du lien des deux lois, non suffisante~: l'article 600-4 ne dit pas que
+son effectif originel est la cohorte de l'article 600-3 (interprétation
+de la lecture de l'agent \code{regulatory} du 10~décembre 2026). Une
+cellule hors domaine de l'une ou l'autre loi n'est pas comparée, ni un
+point hors des axes de la loi de maintien. Quand des âges de la loi de
+passage dépassent le dernier âge de la loi de maintien, une seule ligne
+\code{coherence\_passage\_maintien\_non\_comparee} suit les lignes de
+violation~: \code{valeur\_regle} et \code{depassement} manquants,
+\code{valeur\_retenue} égale au nombre de points $(x,m)$ non comparés, et
+\code{detail} terminé par \code{ages=a1-a2}, première et dernière de ces
+valeurs d'âge (M1201)~: sans elle, un contrôle réduit en silence à une
+partie du domaine se lirait comme l'absence de violation sur tout le
+domaine. Les cellules hors domaine à l'intérieur des axes restent non
+comparées et non signalées~: c'est le domaine de validité publié de la
+loi, non une réduction du contrôle. Le contrôle signale, il ne refuse
+jamais~; aucun appel ne le déclenche dans l'état du code.
 
 Les comparaisons des deux indicateurs se font à $10^{-12}$ près~: c'est une
 approximation numérique, le seuil étant très au-dessus de l'erreur
