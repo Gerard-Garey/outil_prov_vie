@@ -1676,7 +1676,8 @@ rien en silence. Dans l'état du code, il contrôle la base entière et la vue
 à l'arrêté et chiffre l'enjeu (section~\ref{sec:donnees-bilan}), construit
 une fois la vue à l'arrêté que lisent les familles de calcul
 (\code{vue\_a\_date()}) et rend l'état à l'arrêté des dossiers du capital
-décès (\code{etats\_a\_date()}, section~\ref{sec:donnees-etats}), et porte
+décès et, par l'automate du sinistre, de l'incapacité et de l'invalidité
+(\code{etats\_a\_date()}, section~\ref{sec:donnees-etats}), et porte
 la règle de population sous couverture exclue et les segments des unités de
 calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{outils}. Sa fonction \code{controler\_base()} est exportée.
@@ -1698,7 +1699,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{valeurs\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend les valeurs d'une colonne dans la vue\fsp; \code{NA} signifie «~hors de la vue~» ou, sous l'hypothèse de D02a, «~tenue pour inconnue~», jamais «~absente~»\fsp; une date d'effet de \code{mise\_a\_jour} rejetée y est remplacée par la règle écrite de R13. Non exportée. \\
 \code{dimensions\_parametre()} & \code{vue}, \code{garantie}, \code{parametre} & Rend les dimensions d'un paramètre d'une garantie dans le dictionnaire de la vue (colonne \code{dimension} de \code{parametres.csv}, ligne de la garantie, à défaut de \code{toutes})\fsp; vide sans dimension. Lue par l'adaptateur des rentes en service de \code{engagement} (paliers d'âge de \code{taux\_rente}, issue~282). Non exportée. \\
 \code{cles\_lignes\_hypothese()} & \code{vue}, \code{table}, \code{lignes}, \code{colonne} & Rend la valeur de la base d'une colonne d'identifiant (\code{id\_*}, clé primaire ou clé étrangère) pour des lignes placées sous une hypothèse de la vue, visibles ou non à l'arrêté, désignées par \code{lignes}, vecteur numérique d'indices entiers, finis et positifs\fsp; tout autre appel (dont un \code{lignes} logique, \code{TRUE} par exemple) est une erreur interne\fsp; seul rattachement d'une ligne cachée à son unité, pour un statut, jamais lu pour un montant. Non exportée, appelée par \code{engagement}. \\
-\code{etats\_a\_date()} & \code{vue}, \code{garanties}, \code{famille} & Rend l'état à l'arrêté de chaque dossier des garanties demandées (B2~: \code{deces}), pour une famille de calcul exigée~: état, montant en vigueur, état du dossier (\code{ouvert}, \code{capital\_du}, \code{clos}) par l'automate du dossier, instruction (inconnue si la partie de ligne l'est ou si D02a sous \code{H} la tient pour inconnue)\fsp; les dossiers exclus pour la famille sont rendus, et l'appelant les filtre\fsp; la garantie souscrite et le sinistre du dossier s'apparient par \code{apparier\_cles()} (une clé manquante ou vide ne s'apparie à rien)\fsp; l'automate ne lit que les événements d'un type de \code{TYPES\_AUTOMATE}. Non exportée. \\
+\code{etats\_a\_date()} & \code{vue}, \code{garanties}, \code{famille} & Rend l'état à l'arrêté de chaque dossier des garanties demandées (\code{deces}, \code{incapacite}, \code{invalidite}), pour une famille de calcul exigée~: pour un dossier \code{deces}, état du sinistre, montant en vigueur, état du dossier (\code{ouvert}, \code{capital\_du}, \code{clos}) par l'automate du dossier, qui ne lit que les événements d'un type de \code{TYPES\_AUTOMATE}\fsp; pour un dossier \code{incapacite} ou \code{invalidite}, état, date d'entrée et catégorie d'invalidité par l'automate du sinistre, qui ne lit que les événements d'un type de \code{TYPES\_\allowbreak AUTOMATE\_\allowbreak ARRET}, montant de l'indemnité journalière en vigueur (\code{incapacite}), colonnes de l'automate du dossier manquantes au sens «~sans objet~», et les attributs \code{rechutes\_\allowbreak hors\_\allowbreak delai} et \code{etats\_\allowbreak non\_\allowbreak determines}\fsp; instruction (inconnue si la partie de ligne l'est ou si D02a sous \code{H} la tient pour inconnue)\fsp; les dossiers exclus pour la famille sont rendus, et l'appelant les filtre\fsp; la garantie souscrite et le sinistre du dossier s'apparient par \code{apparier\_cles()} (une clé manquante ou vide ne s'apparie à rien)\fsp; aucun appel pour une garantie de l'arrêt de travail dans l'état du code. Non exportée. \\
 \code{garanties\_couverture\_exclue()} & \code{vue}, \code{famille} & Rend les identifiants des garanties souscrites retenues dont la ligne, ou celle de leur contrat, est exclue pour la famille de calcul, triés, jamais manquants ni vides (un tel identifiant est retiré, sans erreur)\fsp; le contrat exclu s'apparie par \code{apparier\_cles()}\fsp; la règle de population sous couverture exclue a une seule implémentation, un assistant interne qui la rend pour toutes les lignes de \code{garanties\_souscrites}, restreint ici aux lignes retenues et lu aussi par \code{dossiers\_garantie\_invisible()} sur les lignes non retenues (issue~83)\fsp; appelée par les familles \code{engagement} et \code{risque\_en\_cours} et par \code{segments\_vue()}. Non exportée. \\
 \code{dossiers\_garantie\_invisible()} & \code{vue}, \code{famille} & Rend les identifiants des dossiers retenus, non exclus pour la famille de calcul, dont la garantie souscrite n'est pas retenue à l'arrêté (exception de la règle~1~: invisible ou de visibilité non déterminée) et n'est pas à couverture exclue pour la famille, triés, jamais manquants ni vides\fsp; vide à l'arrêté égal à l'extraction. Garde des familles de calcul (issue~83)~: appelée par la famille \code{engagement}, qui arrête alors P1 et P2 avec le motif \code{parametre\_non\_determine} et le premier identifiant de cette liste triée. Non exportée. \\
 \code{dates\_inconnues\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa date \code{colonne} est tenue pour inconnue dans la vue par D02a sous \code{H} (annexe~B du dictionnaire de la base, version~1.6), hors date substituée par la règle écrite de R13\fsp; tout faux sans D02a placé en \code{H}. Seule lecture de ce statut par les familles de calcul (lecture de Kleene, issue~90)~: appelée par \code{etats\_a\_date()} et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
@@ -1922,8 +1923,15 @@ la personne à source unique\fsp; R11 (naissance d'un membre de la
 famille postérieure à la survenance du sinistre rattaché)~: la seule
 naissance du membre\fsp; R12 (premier état daté autrement que la
 survenance) et R13 (\code{mise\_a\_jour} hors de l'intervalle de la
-survenance à l'extraction)~: la seule date de l'événement. Les autres
-valeurs de la ligne restent lues. Le traitement qui s'enchaîne est celui
+survenance à l'extraction)~: la seule date de l'événement. Les types
+visés par R12 (\code{entree\_incapacite}, \code{entree\_invalidite}) et
+par R13 sont lus dans une seule liste, qui ne contient aucun type porteur
+du statut de service d'une rente ou d'un dossier~: le statut de service
+que lisent D07a, D07b, D07c et D10f, calculé sur les dates brutes avant
+D02a, n'en dépend pas, et un test de garde
+vérifie qu'il est identique sous l'hypothèse et sous \code{conserver}
+(spécification de la branche B5, §~4.4, annotation~1.0.5\fsp;
+issue~170). Les autres valeurs de la ligne restent lues. Le traitement qui s'enchaîne est celui
 du défaut de manquant de la colonne~: D03a pour la naissance de l'assuré
 (R8) et pour celle du membre (R11), D03f pour les deux bornes de la
 période (R7), sur une cotisation ou sur une prestation d'un type que D03f
@@ -4155,7 +4163,12 @@ simulés est renvoyée à l'issue~117.
   étant positif ou nul et inférieur, au sens strict («~de moins de~»), au
   paramètre \code{delai\_rechute\_jours} de la garantie \code{incapacite}
   d'un dossier de S1\fsp; paramètre absent ou à plusieurs valeurs pour une
-  paire qui peut décider~: \code{parametre\_non\_defini}. Traitement
+  paire qui peut décider~: \code{parametre\_non\_defini}. Le prédicat du
+  délai et la recherche du délai (valeur unique du paramètre sur les
+  garanties \code{incapacite} des dossiers retenus de S1) ont chacun une
+  seule implémentation, lue aussi par l'automate de l'arrêt de travail
+  pour la rechute hors délai (section~\ref{sec:donnees-etats}\fsp;
+  issue~170). Traitement
   hypothèse par défaut ou signalement, détection présomptive, constat sur
   \code{sinistres} (S2). Les lignes du paramètre de visibilité non
   déterminée sont lues sous la présence de l'élément qui les porte
@@ -4416,7 +4429,10 @@ simulés est renvoyée à l'issue~117.
   (\code{plan\_invalide}). La date de saisie n'est pas lue par le
   verdict, seulement par la vue\fsp; l'identifiant, clé primaire, départage
   les événements de même date d'effet et de même type, et désigne donc
-  lequel est le premier échec.
+  lequel est le premier échec. La transition d'un pas de l'automate a une
+  seule implémentation, lue aussi par l'automate de l'arrêt de travail
+  d'\code{etats\_a\_date()} (section~\ref{sec:donnees-etats}\fsp;
+  issue~170).
 
   \emph{Verdict à trois valeurs, exact et sans plafond} (spécification,
   erratum~1.9.7, E-5\fsp; décisions du mainteneur du 25~novembre~2026,
@@ -4665,7 +4681,7 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{SITUATIONS\_ETUDES} & \code{scolarise}, \code{apprenti}~: situations de famille de la poursuite d'études d'un enfant (défauts D07~(c) et D14)\fsp; seule liste, lue aussi par \code{engagement} (rentes en service, issue~282). \\
 \code{SITUATION\_HANDICAP} & \code{"handicape"}~: situation de famille de la prolongation pour handicap\fsp; seule définition, lue aussi par \code{engagement} (issue~282). \\
 \code{PARAMETRE\_ETUDES} & \code{"age\_limite\_etudes"}~: paramètre de la limite d'âge de la poursuite d'études\fsp; seule définition, lue aussi par \code{engagement} et \code{plan} (issue~282). \\
-\code{TYPES\_AUTOMATE} & \code{fixation\_capital}, \code{cloture\_dossier}, \code{reouverture\_dossier}~: types d'événement lus par l'automate du dossier (\code{etats\_a\_date()})\fsp; seule liste, lue aussi par \code{engagement} (état non déterminé, erratum~1.9.6, (i)). \\
+\code{TYPES\_AUTOMATE} & \code{fixation\_capital}, \code{cloture\_dossier}, \code{reouverture\_dossier}~: types d'événement lus par l'automate du dossier \code{deces} (\code{etats\_a\_date()})\fsp; seule liste, lue aussi par \code{engagement} (état non déterminé, erratum~1.9.6, (i)). \\
 \code{GARANTIES\_ETATS\_ARRET} & \code{incapacite}, \code{invalidite}~: garanties de l'arrêt de travail dont \code{etats\_a\_date()} reconstitue les dossiers par l'automate du sinistre (spécification de B5, §~4.1, issue~170)\fsp; lue aussi par \code{engagement}. \\
 \code{TYPES\_AUTOMATE\_ARRET} & \code{entree\_incapacite}, \code{entree\_invalidite}, \code{passage\_invalidite}, \code{changement\_categorie}, \code{sortie}, \code{rechute}~: types d'événement lus par l'automate du sinistre d'arrêt de travail (\code{etats\_a\_date()}\fsp; spécification de B5, §~4.1 et §~4.2, issue~170)\fsp; seule liste, lue aussi par \code{engagement}. \\
 \code{COMPOSANTES\_ENJEU} & Tableau des composantes de l'enjeu (composante, unité, définition), dix lignes. \\
@@ -4705,8 +4721,10 @@ M317 et M322~; section~\ref{sec:statut-unite}).
 
 \textbf{États des dossiers.} \code{etats\_a\_date(vue, garanties, famille)}
 rend une ligne par dossier retenu à l'arrêté dont la garantie souscrite a
-un code de \code{garanties} (dans l'état du code, \code{deces} seule), pour
-une famille de calcul exigée, sans valeur par défaut. Les dossiers exclus
+un code de \code{garanties} (\code{deces}, \code{incapacite} ou
+\code{invalidite}, tout autre code étant une erreur interne), dans l'ordre
+de la table \code{dossiers}, pour une famille de calcul exigée, sans valeur
+par défaut. Les dossiers exclus
 pour la famille restent dans la sortie~: l'appelant les écarte. La
 garantie souscrite et le sinistre du dossier s'apparient selon la règle
 de la clé manquante (section~\ref{sec:donnees-bilan}, points «~Clé
@@ -4715,7 +4733,7 @@ rien, si bien qu'un dossier de garantie souscrite manquante ou vide n'est
 pas rendu, et qu'un dossier de sinistre manquant ou vide n'a pas d'état du
 sinistre. Une telle clé refuse sa table en portée table~; le cas n'est
 atteint qu'à l'arrêté égal à la date d'extraction, où la vue retient les
-lignes d'une table refusée. Chaque
+lignes d'une table refusée. Pour un dossier \code{deces}, chaque
 ligne porte l'état du sinistre (\code{deces} ou \code{iad}) et sa date
 d'entrée (date de survenance), le montant en vigueur (dernier
 \code{fixation\_capital} retenu et non exclu pour la famille), l'état du
@@ -4744,6 +4762,100 @@ Kleene~: inconnue si la partie de ligne \code{sinistres.date\_instruction}
 est inconnue, ou si D02a sous l'hypothèse la tient pour inconnue (R10~:
 une instruction inconnue ne vaut pas «~non instruit~»), sinon vraie si la
 partie est connue et la date présente.
+
+\textbf{Dossiers de l'arrêt de travail} (spécification de la branche B5,
+§~4, version~1.0.7\fsp; issue~170 du dépôt). Pour un dossier
+\code{incapacite} ou \code{invalidite} (\code{GARANTIES\_ETATS\_ARRET}),
+l'automate du dossier \code{deces} n'est pas lu~: l'état est celui du
+sinistre, reconstitué par un seul automate pour les deux garanties. Il
+lit les événements de niveau sinistre du sinistre du dossier (rattachés
+par \code{id\_sinistre}), des six types de \code{TYPES\_AUTOMATE\_ARRET},
+retenus, non exclus pour la famille, d'effet au plus l'arrêté, dans
+l'ordre de la date d'effet, de l'ordre des types d'événement du
+dictionnaire, de la date de saisie, puis de l'identifiant. Les transitions
+sont celles de l'automate du §~4 du dictionnaire
+(\code{types\_evenements.csv}), lues à la lettre par une seule
+implémentation, partagée avec le défaut D12 (section~\ref{sec:donnees-bilan},
+point «~D12~»)~; une table unique fait correspondre la classe d'état du
+dictionnaire à l'état restitué (\code{eteint} devient \code{deces}, état
+existant réemployé\fsp; les classes \code{clos} et \code{retraite} gardent
+leur nom, quel que soit le motif). L'automate n'y ajoute que les dates, la
+catégorie d'invalidité et le délai de rechute~:
+
+\begin{itemize}[itemsep=2pt]
+\item \code{entree\_incapacite}~: départ vers \code{incapacite}, date
+  d'entrée égale à la date de survenance, sans catégorie\fsp;
+\item \code{entree\_invalidite}~: départ vers \code{invalidite}, date de
+  survenance, catégorie de l'événement\fsp;
+\item \code{passage\_invalidite}~: \code{incapacite} vers
+  \code{invalidite}, date d'effet, catégorie de l'événement\fsp;
+\item \code{changement\_categorie}~: \code{invalidite} vers
+  \code{invalidite}, date d'entrée inchangée (l'ancienneté continue),
+  nouvelle catégorie\fsp;
+\item \code{sortie}~: \code{incapacite} ou \code{invalidite} vers
+  \code{clos} (motif \code{reprise\_travail}, \code{fin\_droits},
+  \code{sans\_suite} ou \code{refus}), \code{deces} (motif \code{deces}) ou
+  \code{retraite} (motif \code{retraite}), date d'effet, sans
+  catégorie\fsp;
+\item \code{rechute}~: depuis \code{clos} par \code{reprise\_travail},
+  retour à l'état antérieur à la sortie, avec sa date d'entrée et sa
+  catégorie, soit, pour l'incapacité, la survenance d'origine, interruption
+  comprise (décision QB5-12 du visa de la spécification).
+\end{itemize}
+
+\noindent Un événement que l'état n'admet pas (suite impossible) est sans
+effet sur l'état~; le sinistre relève alors du défaut D12. Une rechute
+dont l'écart à la sortie n'est pas strictement inférieur au délai de
+rechute rend quand même l'état antérieur, la gestion l'ayant qualifiée de
+rechute, et donne une ligne de l'attribut \code{rechutes\_hors\_delai}
+(\code{id\_dossier}, \code{id\_sinistre}, \code{id\_evenement},
+\code{ecart\_jours}, \code{delai\_rechute\_jours})~; le prédicat du délai
+et la recherche du délai sont ceux de D08, par une seule implémentation
+chacun, et un délai qui n'est pas déterminé ne donne aucune ligne. L'état
+peut n'être pas déterminé (\code{etat} manquant)~; le dossier a alors une
+ligne de l'attribut \code{etats\_non\_determines} (\code{id\_dossier},
+\code{id\_sinistre}, \code{cause}), exclus pour la famille compris, avec
+une seule cause, prise dans cet ordre de priorité~:
+
+\begin{itemize}[itemsep=2pt]
+\item \code{date\_inconnue}~: un événement de l'automate a une date
+  d'effet tenue pour inconnue par D02a sous l'hypothèse (R12 compris,
+  événement d'entrée daté autrement que la survenance)\fsp; l'état n'est
+  jamais calculé sans lui ni avec une date substituée, et la date d'entrée
+  et la catégorie sont manquantes\fsp;
+\item \code{sans\_entree}~: aucun événement d'entrée admis, sinistre non
+  apparié compris\fsp; jugement d'expert prudent, ni exclusion
+  silencieuse ni état supposé (option écartée~: supposer l'incapacité à la
+  survenance)\fsp;
+\item \code{rechute\_apres\_sortie\_sans\_motif}~: une rechute suit une
+  sortie de motif absent ou hors de la liste, rien ne disant que cette
+  sortie était une reprise du travail\fsp;
+\item \code{sortie\_sans\_motif}~: sortie de motif absent ou hors de la
+  liste (D05), l'état d'arrivée étant inconnu parmi \code{clos},
+  \code{deces} et \code{retraite}\fsp; la date d'entrée est la date
+  d'effet de la sortie.
+\end{itemize}
+
+\noindent Aucune ligne de \code{rechutes\_hors\_delai} n'est rendue pour un
+dossier d'état non déterminé, quelle qu'en soit la cause. La fonction
+restitue ces deux attributs sans les traiter~; ce sont des
+\code{data.frame} sans ligne quand il n'y a rien à signaler, perdus par
+une extraction de lignes, et ils ne sont posés que si \code{garanties}
+contient une garantie de l'arrêt de travail. Le montant en vigueur d'un
+dossier \code{incapacite} suit la règle de la composante
+\code{ij\_en\_vigueur} de l'enjeu (\code{COMPOSANTES\_ENJEU}, seule
+règle, section~\ref{sec:donnees-bilan})~: le montant du dernier
+\code{ouverture\_service} ou \code{modification\_montant} du dossier si,
+parmi ses événements de service et d'extinction (\code{fin\_service} du
+dossier, \code{sortie} du sinistre) non exclus pour la famille et d'effet
+au plus l'arrêté, le dernier dans l'ordre ci-dessus est un service, et
+manquant sinon~; il est manquant pour un dossier \code{invalidite}.
+L'état du dossier, sa date et le motif de clôture sont manquants au sens
+«~sans objet~», non «~inconnu~»~; l'instruction est lue comme pour un
+dossier \code{deces}. Aucun poste du catalogue ne porte sur une garantie
+de l'arrêt de travail dans l'état du code~: cette branche n'est exercée
+que par les tests, sur la base construite \code{construite-arret-01}
+(\code{tests/b5\_bases.R}).
 
 \textbf{Couverture exclue.} \code{garanties\_couverture\_exclue(vue,
 famille)} rend les garanties souscrites retenues dont la ligne de
@@ -6254,7 +6366,22 @@ par la construction des lignes lues, section~\ref{sec:donnees-etats}). Le
 rattachement se fait par \code{id\_dossier}, comme l'automate (un
 événement de niveau sinistre n'en décide pas), ou par \code{id\_sinistre}
 pour un événement dont l'\code{id\_dossier} est refusé. Un dossier ouvert
-par un code de garantie refusé est aussi d'état non déterminé. Un
+par un code de garantie refusé est aussi d'état non déterminé. Pour un
+dossier d'une garantie de l'arrêt de travail
+(\code{GARANTIES\_ETATS\_ARRET}), le même prédicat porte sur l'automate
+du sinistre, avec sa propre liste et sans seconde implémentation
+(spécification de la branche B5, §~4.1\fsp; issue~170)~: l'état est non
+déterminé si \code{etats\_a\_date()} le rend manquant, ou si un
+événement retenu et non exclu du sinistre, rattaché par
+\code{id\_sinistre}, d'un type de \code{TYPES\_AUTOMATE\_ARRET} ou de
+type refusé, porte une valeur refusée de portée \code{ligne} sur une
+colonne lue par cet automate (les mêmes, plus \code{id\_sinistre} et
+\code{categorie\_invalidite}), ou si un tel événement d'un type de cette
+liste a une date d'effet tenue pour inconnue. Les colonnes propres à
+l'automate du sinistre ne sont pas ajoutées à celles du dossier
+\code{deces}~: un \code{id\_sinistre} refusé ne rend pas non déterminé un
+dossier \code{deces}. Aucun poste du catalogue ne lit de dossier de
+l'arrêt de travail dans l'état du code. Un
 événement exclu pour la famille est absent de l'automate des états
 (spécification de la branche B2, §~4.2, erratum de la version~1.0.5)~: il
 ne rend pas l'état non déterminé, qu'il soit orphelin (D04b) ou non
@@ -6263,12 +6390,14 @@ générale, non une limite propre à l'orphelin~: le risque est porté par
 l'enjeu de l'exclusion (section~\ref{sec:enjeu}). Statut~: application
 des règles visées (lecture de Kleene)\fsp; le filtre par type est exact,
 les autres types étant sans effet sur l'automate du décès. Limite~:
-l'automate écarte un événement de type actif dont la date d'effet est
-tenue pour inconnue, au lieu de rendre l'état non déterminé\fsp; la
-spécification tient ce cas pour inatteignable dans l'état du code (les
-règles R12 et R13 de D02a, section~\ref{sec:donnees-bilan}, ne portent
-que sur des types sans effet), et il
-est suivi par l'issue~170.
+l'automate du dossier \code{deces} écarte un événement de type actif
+dont la date d'effet est tenue pour inconnue, au lieu de rendre l'état
+non déterminé\fsp; le cas est inatteignable dans l'état du code, les
+règles R12 et R13 de D02a (section~\ref{sec:donnees-bilan}) ne portant
+que sur des types sans effet sur cet automate. L'automate du sinistre de
+l'arrêt de travail, dont les types d'entrée sont visés par R12, rend au
+contraire l'état non déterminé (cause \code{date\_inconnue},
+section~\ref{sec:donnees-etats}\fsp; issue~170).
 
 \noindent Une ligne candidate d'une table sans liste de lignes lues par
 unité est une erreur interne (section~\ref{sec:garanties-arrets}). Une
@@ -12194,9 +12323,15 @@ Trois batteries se lancent depuis la racine du dépôt, dans cet ordre~:
   scripts de contrôle (\code{controles.R}, témoins négatifs\fsp;
   \code{voie\_git.R}, témoins de la lecture des fichiers suivis par
   \code{git}, section~\ref{sec:controles}), les
-  références de non-régression (\code{references.R}) et la base construite
-  (\code{base\_construite.R}, valeurs en dur de la spécification de la
-  branche B2, recoupées par une seconde voie).
+  références de non-régression (\code{references.R}) et les bases
+  construites (\code{base\_construite.R}, valeurs en dur de la
+  spécification de la branche B2, recoupées par une seconde voie\fsp;
+  \code{base\_construite\_rentes.R}, détections et postes des rentes de
+  conjoint et d'éducation, en service et à constituer, sur les bases
+  construites des branches B4 et~B4b (\code{tests/b4\_bases.R})\fsp;
+  \code{base\_construite\_arret.R}, automate des états de l'arrêt de
+  travail sur la base \code{construite-arret-01}, valeurs en dur mesurées
+  sur cette base, spécification de la branche B5, §~4.5).
 \item La \textbf{batterie de reproductibilité} vérifie les aller-retours
   identiques du sérialiseur de listes, la graine locale et la restauration
   de l'état global du générateur, puis rejoue chaque jeu versionné de
