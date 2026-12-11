@@ -785,6 +785,14 @@ paramétrés.
   qui le porte (section~\ref{sec:concordance}).
 \item \textbf{Chiffres.} Aucun chiffre issu d'une exécution du package
   n'est écrit dans ce document.
+\item \textbf{Notations.} Le taux d'ouverture d'une garantie de rente~$g$
+  est noté $\omega_g$ (sections~\ref{sec:engagement-constituer}
+  et~\ref{sec:triangle-composante})\fsp; $\tau$ désigne la probabilité
+  qu'un tardif du capital décès reste sans suite (paramètre
+  \code{taux\_sans\_suite}, facteur d'issue $1 - \tau$,
+  section~\ref{sec:engagement-cout-moyen}). Les
+  spécifications versées avant cette convention notent $\tau_g$ le taux
+  d'ouverture (décision du mainteneur du 10~décembre 2026, M1175).
 \end{itemize}
 
 
@@ -8350,7 +8358,7 @@ section \code{taux} (réel de $[-0{,}05\,;0{,}20]$ ou \code{taux\_\allowbreak ta
 ses frais
 (\code{taux\_\allowbreak chargement\_\allowbreak gestion} des termes futurs et
 \code{taux\_\allowbreak chargement\_\allowbreak psap} des termes échus, réels positifs ou nuls) et
-le \textbf{taux d'ouverture}, dans la section \code{liens}~:
+le \textbf{taux d'ouverture} $\omega_g$ de la garantie de rente~$g$, dans la section \code{liens}~:
 \code{liens\$<garantie>\$deces\$ouverture\_\allowbreak rente\$taux\_\allowbreak ouverture\$comptes\_\allowbreak sociaux},
 nombre moyen de rentes de la garantie ouvertes par décès couvert, réel de
 $[0\,;1]$ (probabilité) pour une garantie à un bénéficiaire, réel positif
@@ -8499,7 +8507,7 @@ du module \code{garanties}, lue aussi par le plan et par les rentes en
 service~; comme pour les rentes en service, un nombre de flux
 \code{rente\_periodique} de la garantie au catalogue différent de un est
 une erreur interne, levée par cette règle (issues~316 et~326). Le taux
-d'ouverture $\tau$ est lu par \code{lien\_ouverture\_rente()}, seule
+d'ouverture $\omega_g$ est lu par \code{lien\_ouverture\_rente()}, seule
 lecture du lien \code{ouverture\_rente}, partagée avec la composante
 \code{nombre} des tardifs des rentes
 (section~\ref{sec:triangle-composante}). Le montant est reconstitué sur le salaire du décédé, le début
@@ -8507,29 +8515,29 @@ est celui de \code{debut\_service}. Les lignes rendues par le noyau sont
 multipliées par la \textbf{probabilité d'ouverture} de l'unité~:
 \begin{itemize}[itemsep=2pt]
 \item S2a sans famille~: ouverture certaine, poids~1 pour une garantie à
-  un bénéficiaire, $\max(1, \tau)$ sinon\fsp;
+  un bénéficiaire, $\max(1, \omega_g)$ sinon\fsp;
 \item S3 sous l'hypothèse D03d \code{regle} placée sur l'assuré~: le taux
-  d'ouverture $\tau$ de la garantie\fsp;
+  d'ouverture $\omega_g$ de la garantie\fsp;
 \item S3 sans elle, la situation déclarée étant récente (défaut D03d non
   détecté)~: pour la rente de conjoint, 1 si
   la situation déclarée de l'assuré se lit en un lien couvert par
   \code{conjoint\_vise} de la version, 0 sinon (les situations
   \code{marie}, \code{pacse} et \code{concubin} se lisent en liens
   \code{conjoint}, \code{partenaire\_pacs} et \code{concubin})\fsp; pour la rente d'éducation,
-  \code{nombre\_\allowbreak enfants\_charge} s'il est renseigné, $\tau$ sinon\fsp;
+  \code{nombre\_\allowbreak enfants\_charge} s'il est renseigné, $\omega_g$ sinon\fsp;
 \item S3b~: le poids précédent multiplié par la valeur $p$ déclarée pour
   D13 (décision QB4b-6~(a)\fsp; $p = 1$ en comptes sociaux)\fsp;
 \end{itemize}
 \noindent Une hypothèse D03d (ou D13) de comptes sociaux appliquée à
 l'assuré (ou au sinistre) pour un autre poste seulement ne vaut pas pour
-ce poste~: elle ne donne ni le taux $\tau$ ni le poids de la situation
+ce poste~: elle ne donne ni le taux $\omega_g$ ni le poids de la situation
 déclarée, et le poste est refusé (\code{declaration\_manquante},
 paragraphe «~Arrêts~»\fsp; décision M1149 du mainteneur).
 \noindent et, pour un enfant, par la probabilité $\pi(a)$ de son âge. La
 pondération multiplie \code{probabilite} et \code{valeur\_actuelle} de
 chaque ligne par le poids (\code{.ponderer\_lignes()}, seule pondération,
 partagée avec le mélange des âges imputés)~; les lignes échues portent
-alors une probabilité inférieure à~1. Les $\tau$ (ou $n$) enfants fictifs
+alors une probabilité inférieure à~1. Les $\omega_g$ (ou $n$) enfants fictifs
 suivent tous la loi de l'âge du plus jeune enfant~: biais prudent en
 comptes sociaux. L'enfant fictif n'a pas de sexe~: sous une loi de l'enfant
 déclarée par sexe, le poste est arrêté (\code{famille\_non\_determinee}),
@@ -9805,7 +9813,7 @@ colonne \code{ouverture\_rente} vraie dans \code{METHODES\_TRIANGLE},
 compte des rentes tardives. Pour la garantie de rente $g$ du poste, la
 composante lit une seule fois, par \code{lien\_ouverture\_rente()}
 (section~\ref{sec:garanties}), la garantie liée par le lien
-\code{ouverture\_rente} (\code{deces}) et le taux d'ouverture $\tau_g$
+\code{ouverture\_rente} (\code{deces}) et le taux d'ouverture $\omega_g$
 déclaré au plan en comptes sociaux, nombre moyen de rentes de $g$
 ouvertes par décès couvert (section~\ref{sec:engagement-constituer}).
 Elle reconstitue le triangle de la garantie liée, restreint à $g$, avec
@@ -9814,48 +9822,48 @@ les mêmes paramètres, fonctions et arrêts que
 une unité $i$ de nombre de décès tardifs $\hat N_i$ sur ce triangle, la
 valeur est le nombre de rentes tardives
 \[
-R_i = \hat N_i \times \tau_g ,
+R_i = \hat N_i \times \omega_g ,
 \]
 et deux colonnes s'ajoutent aux unités~: \code{deces} ($\hat N_i$,
 identique au bit près à l'ultime diminué de la diagonale) et
-\code{taux\_ouverture} ($\tau_g$)\fsp; \code{valeur} est identique au bit
+\code{taux\_ouverture} ($\omega_g$)\fsp; \code{valeur} est identique au bit
 près à leur produit (testé). Le nombre du poste étant un nombre de
 rentes, le coût du poste est un coût par rente
 (section~\ref{sec:engagement-cout-moyen}), condition de cohérence du
 produit pour la rente d'éducation, dont le taux peut dépasser~1.
 \emph{Statut}~: \code{exact} si $\hat N_i = 0$, \code{jugement\_expert}
-sinon, $\tau_g$ étant une hypothèse déclarée sans diagnostic, y compris
-quand $\tau_g = 0$ rend la valeur nulle (ADR~0013, point~6\fsp; M947).
+sinon, $\omega_g$ étant une hypothèse déclarée sans diagnostic, y compris
+quand $\omega_g = 0$ rend la valeur nulle (ADR~0013, point~6\fsp; M947).
 \emph{Parts de variance}. Le nombre de rentes est modélisé par une somme
 composée $R = \sum_{j \le N} B_j$, où $N$ est le nombre de décès tardifs
 et $B_j$ le nombre de rentes ouvertes par le décès~$j$, les $B_j$
 indépendants entre eux, de même loi, indépendants de $N$ et d'espérance
-$\tau_g$~; sous ce modèle,
-$\mathrm{Var}(R) = \mathrm{E}[N]\,\mathrm{Var}(B) + \tau_g^2\,\mathrm{Var}(N)$
+$\omega_g$~; sous ce modèle,
+$\mathrm{Var}(R) = \mathrm{E}[N]\,\mathrm{Var}(B) + \omega_g^2\,\mathrm{Var}(N)$
 (résultat exact), $\mathrm{Var}(N)$ étant estimée par la part de
 processus $P_i$ de Mack, et l'erreur d'estimation de $\hat N_i$, $E_i$,
-s'ajoutant à l'erreur de prédiction de $\tau_g \hat N_i$. Pour une garantie à un bénéficiaire (rente de
+s'ajoutant à l'erreur de prédiction de $\omega_g \hat N_i$. Pour une garantie à un bénéficiaire (rente de
 conjoint), $B$ suit une loi de Bernoulli et
 \[
-\mathrm{processus} = \tau_g^2 P_i + \hat N_i\, \tau_g (1 - \tau_g), \qquad
-\mathrm{estimation} = \tau_g^2 E_i ,
+\mathrm{processus} = \omega_g^2 P_i + \hat N_i\, \omega_g (1 - \omega_g), \qquad
+\mathrm{estimation} = \omega_g^2 E_i ,
 \]
 au statut d'approximation numérique, $\hat N_i$, $P_i$ et $E_i$ étant
-substitués, comme sous \code{chain\_ladder\_nombres}~; $\tau_g$, déclaré,
+substitués, comme sous \code{chain\_ladder\_nombres}~; $\omega_g$, déclaré,
 n'a aucune erreur d'estimation propre. Pour une garantie à plusieurs
 bénéficiaires (rente d'éducation, \code{garantie\_plusieurs\_\allowbreak
 beneficiaires()}), seule l'espérance de $B$ est déclarée~: là où
 $\hat N_i \ne 0$, les deux parts valent \code{NA}, sous le motif
 \code{variance\_\allowbreak ouverture\_\allowbreak non\_\allowbreak definie}
 à défaut d'un motif de Mack, qui est gardé~; là où $\hat N_i = 0$, la
-variance vaut $\tau_g^2\,\mathrm{Var}(N)$, et les parts $\tau_g^2 P_i$ et
-$\tau_g^2 E_i$ sont rendues. Pour $\tau_g = 0$, dans les deux cas,
+variance vaut $\omega_g^2\,\mathrm{Var}(N)$, et les parts $\omega_g^2 P_i$ et
+$\omega_g^2 E_i$ sont rendues. Pour $\omega_g = 0$, dans les deux cas,
 $B \ge 0$ d'espérance nulle donne $R = 0$ presque sûrement~: les deux
 parts valent~0 (résultat exact), sans motif, là où $\hat N_i$ est
 connu, même si les parts de Mack ne le sont pas\fsp; elles valent
 \code{NA}, le motif de Mack étant gardé, là où $\hat N_i$ ne l'est pas.
 Un écart-type non déterminé n'arrête pas le poste (M905). Ces parts ne
-mesurent ni l'incertitude de $\tau_g$ ni l'erreur de modèle de la
+mesurent ni l'incertitude de $\omega_g$ ni l'erreur de modèle de la
 restriction.
 \emph{Indicateur} \code{rentes\_sans\_\allowbreak garantie\_\allowbreak deces}
 (QB4c-2~(a), M1160). Le poste suppose que les décès qui ouvrent la rente
@@ -11985,7 +11993,7 @@ de \code{cout\_moyen} (\code{cout\_moyen\_valeur} à
 \code{NA} pour une unité dont le coût n'a pas été demandé. Les neuf
 colonnes ajoutées pour les tardifs des rentes (décision QB4c-5~(a),
 M1163\fsp; issue~328) restituent les facteurs du nombre ($\hat N_i$ et
-$\tau_g$) et ceux du coût d'une rente tardive
+$\omega_g$) et ceux du coût d'une rente tardive
 (section~\ref{sec:engagement-cout-rentes})~; elles valent \code{NA} pour
 le poste du capital décès, comme les colonnes propres au capital
 (\code{cout\_\allowbreak moyen\_\allowbreak capital\_\allowbreak moyen}, les trois facteurs,
