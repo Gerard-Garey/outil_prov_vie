@@ -1056,7 +1056,7 @@ verifier_egal("lignes hors_axes_derniere_valeur sous derniere_valeur (#107) : ax
                      "usage=maintien_incapacite;identifiant=maintien_fictif_b5;id_dossier=DI1;axe=anciennete;valeurs=36")))
 
 section("tables : refus des formats anc_600_3 et anc_600_4, un par contrainte (spécification de B5, § 2.2, #343, critère 1)")
-# Message « table <id> (format <format>) : <contrainte>[ (colonne mj)], ligne <k> » ; chaque
+# Message « table <id> (format <format>) : <contrainte>[ (colonne age ou mj)], ligne <k> » ; chaque
 # variante viole aussi, quand c'est possible, une contrainte suivante, pour éprouver l'ordre.
 refus_anc <- function(nom, df, format, contrainte, ligne, colonne = NA_character_) {
   id <- if (format == "anc_600_3") "a3" else "a4"
@@ -1069,13 +1069,13 @@ refus_anc <- function(nom, df, format, contrainte, ligne, colonne = NA_character
 }
 cellule <- function(df, ligne, colonne, valeur) { df[[colonne]][ligne] <- valeur; df }
 refus_anc("1 : une seule ligne", df_maintien[1L, ], "anc_600_3", "au moins deux lignes attendues", NA)
-refus_anc("2 : âge manquant (ligne 3)", cellule(df_maintien, 3L, "age", NA_integer_), "anc_600_3", "\u00e2ge manquant", 3L)
+refus_anc("2 : âge manquant (ligne 3)", cellule(df_maintien, 3L, "age", NA_integer_), "anc_600_3", "\u00e2ge manquant", 3L, "age")
 refus_anc("3 : âge négatif (ligne 1, avant le saut d'âges de la ligne 2)", cellule(df_maintien, 1L, "age", -1L), "anc_600_3",
-          "\u00e2ge n\u00e9gatif", 1L)
+          "\u00e2ge n\u00e9gatif", 1L, "age")
 refus_anc("4 : âge 27 retiré (ligne 5)", df_maintien[-5L, ], "anc_600_3",
-          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 5L)
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 5L, "age")
 refus_anc("4 : âges décroissants (ligne 2)", cellule(df_maintien, 2L, "age", 22L), "anc_600_3",
-          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L)
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L, "age")
 # 4 bis (version 1.0.1) : première ligne à la borne du format ; sur des âges extrêmes, refus
 # classé avant toute conversion (aucune allocation de l'axe 0 au dernier âge, aucune erreur brute)
 refus_anc("4 bis : première ligne d'âge 24 (âges 24 à 67, consécutifs)", transform(df_maintien, age = age + 1L), "anc_600_3",
@@ -1087,7 +1087,7 @@ refus_anc("4 bis : âges extrêmes (.Machine$integer.max - 1, .Machine$integer.m
           "premi\u00e8re ligne d'\u00e2ge 23 attendue, borne du format ouverte vers le bas", 1L, "age")
 refus_anc("4 : âges (23, .Machine$integer.max), non consécutifs (ligne 2)",
           transform(df_maintien[1:2, ], age = c(23L, .Machine$integer.max)), "anc_600_3",
-          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L)
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L, "age")
 refus_anc("5 : effectif manquant (ligne 3, colonne m5)", cellule(df_maintien, 3L, "m5", NA_real_), "anc_600_3",
           "effectif manquant ou non fini", 3L, "m5")
 refus_anc("5 : effectif infini (ligne 2, colonne m0), avant la hausse qu'il crée", cellule(df_maintien, 2L, "m0", Inf), "anc_600_3",
@@ -1102,10 +1102,10 @@ verifier("anc_600_3 : effectif m0 différent de 10 000 admis (non exigé, § 2.2
          is.null(refus_de(ns$construire_table(cellule(df_maintien, 2L, "m0", 12000), "anc_600_3", "a3", "fictive", "x"))) &&
            is.null(refus_de(ns$construire_table(df_maintien_nul, "anc_600_3", "a3", "fictive", "x"))))
 refus_anc("1 : une seule ligne", df_passage[1L, ], "anc_600_4", "au moins deux lignes attendues", NA)
-refus_anc("2 : âge manquant (ligne 42)", cellule(df_passage, 42L, "age", NA_integer_), "anc_600_4", "\u00e2ge manquant", 42L)
-refus_anc("3 : âge négatif (ligne 2)", cellule(df_passage, 2L, "age", -3L), "anc_600_4", "\u00e2ge n\u00e9gatif", 2L)
+refus_anc("2 : âge manquant (ligne 42)", cellule(df_passage, 42L, "age", NA_integer_), "anc_600_4", "\u00e2ge manquant", 42L, "age")
+refus_anc("3 : âge négatif (ligne 2)", cellule(df_passage, 2L, "age", -3L), "anc_600_4", "\u00e2ge n\u00e9gatif", 2L, "age")
 refus_anc("4 : âge en double (ligne 3)", cellule(df_passage, 3L, "age", 21L), "anc_600_4",
-          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 3L)
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 3L, "age")
 refus_anc("4 bis : première ligne d'âge 23 (âges de 600-3, 23 à 64)", transform(df_passage, age = age + 3L), "anc_600_4",
           "premi\u00e8re ligne d'\u00e2ge 20 attendue, borne du format ouverte vers le bas", 1L, "age")
 refus_anc("4 bis : âges extrêmes (.Machine$integer.max - 1, .Machine$integer.max)",
@@ -1113,7 +1113,7 @@ refus_anc("4 bis : âges extrêmes (.Machine$integer.max - 1, .Machine$integer.m
           "premi\u00e8re ligne d'\u00e2ge 20 attendue, borne du format ouverte vers le bas", 1L, "age")
 refus_anc("4 : âges (20, .Machine$integer.max), non consécutifs (ligne 2)",
           transform(df_passage[1:2, ], age = c(20L, .Machine$integer.max)), "anc_600_4",
-          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L)
+          "\u00e2ges entiers cons\u00e9cutifs croissants attendus", 2L, "age")
 refus_anc("5 : flux infini (ligne 2, colonne m0)", cellule(df_passage, 2L, "m0", Inf), "anc_600_4", "flux manquant ou non fini", 2L,
           "m0")
 refus_anc("6 : flux négatif (ligne 7, colonne m35)", cellule(df_passage, 7L, "m35", -0.1), "anc_600_4", "flux n\u00e9gatif", 7L, "m35")

@@ -281,12 +281,13 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
 
 # Contraintes des formats anc_600_3 et anc_600_4 (spécification de B5, § 2.2), dans l'ordre du
 # § 2.2 ; refus à la première ligne (rang de la ligne de données) qui en viole une, la colonne
-# fautive nommée pour une contrainte de cellule (la première de la ligne). `valeurs` : matrice
-# (lignes du fichier x colonnes m0, m1...). Contraintes 1 à 4 communes (au moins deux lignes ;
-# âge renseigné ; âge >= 0 ; âges entiers consécutifs croissants), 4 bis (version 1.0.1 de la
-# spécification : première ligne d'âge égal à la borne du format, .BORNE_OUVERTE_ANC, exigence
-# et non description ; jointe à la contrainte 4, elle borne l'axe `age` par la taille du
-# fichier, sans borne haute d'âge) ; puis, anc_600_3 : effectifs
+# fautive nommée : `age` pour une contrainte d'âge, la première cellule fautive de la ligne pour
+# une contrainte de cellule. `valeurs` : matrice (lignes du fichier x colonnes m0, m1...).
+# Contraintes 1 à 4 communes (au moins deux lignes ; âge renseigné ; âge >= 0 ; âges entiers
+# consécutifs croissants), 4 bis (version 1.0.1 de la spécification : première ligne d'âge
+# égal à la borne du format, .BORNE_OUVERTE_ANC, exigence et non description ;
+# jointe à la contrainte 4, elle borne l'axe `age` par la taille du fichier, sans borne haute
+# d'âge) ; puis, anc_600_3 : effectifs
 # finis (aucun vide), >= 0, m0 > 0, non croissants le long d'une ligne ; anc_600_4 : flux finis,
 # >= 0, somme d'une ligne <= effectif originel (10 000 : une cohorte ne produit pas plus de
 # passages que son effectif), comparée sans tolérance. L'effectif m0 = 10 000 de 600-3 n'est pas
@@ -307,11 +308,11 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
   }
   if (length(age) < 2L) .refus_format(paste0("table ", identifiant, " (format ", format, ") : au moins deux lignes attendues"),
                                       usage = identifiant)
-  if (anyNA(age)) refus("\u00e2ge manquant", which(is.na(age))[1L])
-  if (any(age < 0L)) refus("\u00e2ge n\u00e9gatif", which(age < 0L)[1L])
+  if (anyNA(age)) refus("\u00e2ge manquant", which(is.na(age))[1L], "age")
+  if (any(age < 0L)) refus("\u00e2ge n\u00e9gatif", which(age < 0L)[1L], "age")
   # écarts en double : en entiers, diff() déborderait sur des âges extrêmes (#279)
   saut <- which(diff(as.double(age)) != 1)
-  if (length(saut) > 0L) refus("\u00e2ges entiers cons\u00e9cutifs croissants attendus", saut[1L] + 1L)
+  if (length(saut) > 0L) refus("\u00e2ges entiers cons\u00e9cutifs croissants attendus", saut[1L] + 1L, "age")
   # comparaison en double, comme les écarts ci-dessus ; refus avant toute conversion, qui
   # allouerait l'axe 0 au dernier âge (.ligne_ouverte())
   borne <- .BORNE_OUVERTE_ANC[[format]]
