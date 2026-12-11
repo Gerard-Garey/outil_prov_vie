@@ -7,6 +7,8 @@
 > *Renvois : feuille de route, § 1.32 (plan 0a, P1 à P8, alinéa « Rang 0 ») ; recensement visé (`docs/specifications/recensement-methodes-v1-arret-travail.md`, ci-après « recensement ») ; lectures 0r (`docs/recherche/2026-12-10-lectures-regulatory-b5-0r.md`) et R-AT1 à R-AT5 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; annotations du 10 décembre 2026 des ADR 0014, 0009, 0007 et 0010 (`efa8f75`), qui fixent les formes et font foi pour elles ; spécification de B4 (§ B.3, B.4, B.10, B.25), de B4b (§ 4) et de B4c (forme). Ce document ne réécrit rien de ces textes. Un renvoi s'écrit « spécification de B5, § n ».*
 >
 > *Résultats modifiés : aucun (document). Prévu : provisions totales nouvelles de `incapacite` au rang 4b, visa du mainteneur.*
+>
+> *Annotation du 11 décembre 2026 (version `1.0.8`, validation de fin de branche par `actuary` ; M1206)* : **B5 close sans #345.** Les § 2 à 4 (#343, #344, #170) sont réalisés et validés en fin de branche. Le § 5 (rangs 4a à 4c), le § 7.3, le § 8 et la partie du § 7.2 propre au rang 4b sont **reportés** avec #345 (annotation du § 5). La provision totale nouvelle de `incapacite` annoncée ci-dessus n'est pas produite dans B5.
 
 ## 0. Objet, sources, mesures
 
@@ -14,7 +16,7 @@
 - **#343** (rang 1) : formats natifs des lois de l'ANC en import, natures `maintien` et `passage`, conversions, contrôle de cohérence de la loi de passage face à la loi de maintien (M1194) ;
 - **#344** (rang 2) : indicateur du plafond d'ANC 143-12 ;
 - **#170** (rang 3) : automate des états étendu à l'arrêt de travail, et état non déterminé sous une date tenue pour inconnue ;
-- **#345** (rangs 4a à 4c) : noyau (branche `maintien`, axe `anciennete`, pas de la table, règle de présence), puis poste `indemnites_journalieres_en_cours` de la garantie `incapacite` (AT1 du recensement), en comptes sociaux seuls.
+- **#345** (rangs 4a à 4c) : noyau (branche `maintien`, axe `anciennete`, pas de la table, règle de présence), puis poste `indemnites_journalieres_en_cours` de la garantie `incapacite` (AT1 du recensement), en comptes sociaux seuls. — *reporté à une branche suivante non désignée (M1206 ; annotation 1.0.8 du § 5).*
 
 **Hors périmètre.** Invalidité en attente, rentes d'invalidité, passage (emploi) : B5b. Maintien de la garantie décès et portabilité : B5c. Tardifs : B5d. Code du second moment (#332) : B5b. Meilleure estimation : B7.
 
@@ -204,6 +206,11 @@ Aucun taux retenu n'est modifié ; un dépassement est signalé, non refusé (M6
 - **Montant en vigueur** (`montant_en_vigueur`) d'un dossier `incapacite` : la règle de la composante `ij_en_vigueur` de l'enjeu (`COMPOSANTES_ENJEU`, seule règle). Dernier `ouverture_service` ou `modification_montant` du dossier, si, parmi ses événements de service et d'extinction (`fin_service` du dossier, `sortie` du sinistre) d'effet au plus l'arrêté, le dernier est un service. Sans valeur sinon.
 - **Colonnes de l'automate.** `.COLONNES_AUTOMATE_EVENEMENTS` reçoit `id_sinistre`, `categorie_invalidite`, `motif`. Le motif de la sortie décide de l'état d'arrivée et de la validité d'une rechute.
 
+> *Erratum du 11 décembre 2026 (version `1.0.8`, revue finale et validation de fin de branche, sur avis d'`actuary` ; liste de reprise de #345, feuille de route, § 2, points 4 et 9)* :
+> - **Rechute hors délai.** La puce « Elle porte une ligne d'indicateur `rechute_hors_delai` sur le dossier » se lit ainsi : `etats_a_date()` restitue l'attribut `rechutes_hors_delai` (`id_dossier`, `id_sinistre`, `id_evenement`, `ecart_jours`, `delai_rechute_jours`), et la ligne d'indicateur est construite par le lecteur au rang 4b. Un délai non déterminé ne donne aucune ligne (critère (ii) du § 5.9) ; un délai refusé rend l'indicateur non déterminé (point 10 de la liste).
+> - **Montant en vigueur.** Les événements lus sont ceux de la vue, non exclus pour la famille, d'effet au plus l'arrêté (lettre du code). **Valeur refusée** (critère bloquant du rang 4b) : une valeur refusée de portée ligne d'une colonne lue par la règle `ij_en_vigueur`, sur un événement retenu par ses paires (`ouverture_service`, `modification_montant`, `fin_service` du dossier ; `sortie` du sinistre), le montant d'abord, rend le montant en vigueur non déterminé. Il n'est jamais lu brut. L'unité lectrice est non déterminée, puis arrêtée (`parametre_non_determine`), par un seul prédicat posé sur ces paires.
+> - **Colonnes de l'automate (complète l'erratum 1.0.6).** `.COLONNES_AUTOMATE_EVENEMENTS_ARRET` se limite aux colonnes que lit l'automate du sinistre : `id_evenement`, `id_sinistre`, `type_evenement`, `date_effet`, `date_saisie`, `motif`, `categorie_invalidite`. `id_dossier` et `montant` en sortent ; le montant relève du prédicat ci-dessus. À `f4f02c2`, la constante porte encore ces deux colonnes (`R/engagement.R:1041`) : correction au rang 4b, sur du code sans lecteur.
+
 ### 4.3 Date tenue pour inconnue (critère d'origine de #170)
 
 Un événement d'état (types 1 à 6) **de date d'effet tenue pour inconnue** (`dates_inconnues_vue()`, D02a sous `H`) rend l'état **non déterminé** (`etat` NA), jamais un état calculé sans lui ni avec une date substituée.
@@ -239,8 +246,17 @@ Le commentaire du 27/11/2026 ajoute un critère que le commentaire d'objet élar
 > - **Rechute hors délai et état final inconnu** : aucune ligne `rechute_hors_delai` quand l'état final du dossier est NA (quelle qu'en soit la cause) ; l'unité est de toute façon arrêtée ou hors population (critère 8).
 > - **Points renvoyés au rang 4b** (ajoutés aux critères du § 5.9) : (v) une survenance tenue pour inconnue sous `H` donne un état déterminé et `date_entree_etat` NA (même comportement que le décès en B2) : le lecteur arrête l'unité (`parametre_non_determine`, ancienneté inconnue) ; (vi) délai de rechute absent ou multiple : l'arrêt du critère (ii) en est la trace ; (vii) la nature du sinistre d'un dossier `incapacite` ou `invalidite` relève de D10a (garantie incompatible), règle existante, sans contrôle nouveau dans l'automate.
 > - *Ajout du 11/12/2026 (version 1.0.7, reprise du rang 3)* — questions de `coder-approfondi` renvoyées à `actuary` au rang 4b ou en fin de branche, sans effet sur les couples : (viii) une rechute après une sortie sans motif conduit D12 à exclure le sinistre pour `engagement`, et le dossier porte alors la cause `sans_entree` (la cause `rechute_apres_sortie_sans_motif` n'apparaît que pour `triangle`) ; (ix) la recherche unique du délai de rechute (`.delai_rechute()`) reprend la lecture de D08 (code de la garantie souscrite lu brut) ; elle ne diffère de la lecture par la vue que si un dossier retenu porte une garantie souscrite non retenue (aucun cas dans les mesures) ; (x) un sinistre non apparié prend la cause `sans_entree`.
+>
+> *Annotation du 11 décembre 2026 (version `1.0.8`, validation de fin de branche par `actuary`)* :
+> - **(viii) soldé.** Mesure à `f4f02c2` sur `construite-arret-01` (sortie EV24 de K15 sans motif) : pour `engagement`, sous D12 `X`, DI15 est exclu pour la famille et porte la cause `sans_entree`, ses événements étant exclus avec le sinistre ; pour `triangle`, il porte `rechute_apres_sortie_sans_motif`. Même constat sur `v1-modeste-08` au 31/12/2024 (DO0086, SI0181 : entrée saisie le 2025-01-03, après l'arrêté, sortie `sans_suite` visible ; exclu pour `engagement`). **Lecture retenue** : la cause se lit sur les seuls événements non exclus ; celle d'un dossier exclu n'est pas lue, l'appelant filtrant les exclus. Aucun effet sur une unité. Le lecteur du rang 4b ne traite `etats_non_determines` que pour les dossiers non exclus, et lit l'attribut avant tout filtre (critère (iii)).
+> - **(x) soldé.** Un sinistre non apparié prend la cause `sans_entree`, écrite dans la documentation (états des dossiers) ; son traitement (arrêt `parametre_non_determine`) relève du rang 4b (critère 8).
+> - **(ix) reporté** avec #345 (liste de reprise, point 10) : la lecture partagée de `.delai_rechute()` (D08, règle active) ne change pas, ou alors avec un tableau avant / après.
+> - **Effet mesuré du jugement d'expert du critère 8** : aucun dossier non exclu pour `engagement` ne porte `sans_entree` sur `v1-modeste-08`, au 31/12/2025 comme au 31/12/2024. À remesurer au rang 4b sous les plans de I1 et I2.
+> - Tests de `tests/unitaires/base_construite_arret.R` à `f9716ee` : 25 OK, 0 ECHEC (exécution isolée). La seconde moitié du critère 2 et les critères (i) à (vii) et (ix) suivent le § 5.
 
 ## 5. #345 — Indemnités journalières en cours (rangs 4a et 4b)
+
+> *Annotation du 11 décembre 2026 (version `1.0.8`, M1206)* : le § 5 (rangs 4a, 4b et 4c) est **reporté** avec #345, qui reste ouverte, à une branche suivante non désignée. Le report emporte aussi le § 7.3 (couples I1 à I3), le § 8 (tableau prévisionnel), la partie de la base construite propre au rang 4b (§ 7.2 : K3 à K5, K8, K10, K11, K17) et les points du § 12 qui en dépendent. Ce paragraphe reste la spécification visée de #345 (M1195 à M1199). Rien n'en est codé dans B5 : aucune garantie de l'arrêt de travail au catalogue (`grep -c "arret\|incapacite" inst/extdata/garanties/garanties.csv` → 0). La branche d'accueil reprend aussi la liste de reprise de la feuille de route (§ 2, annotation du 11 décembre 2026, points 1 à 11). Les valeurs du § 8 ont été mesurées à `6379588` : elle les remesure avant le visa du tableau avant / après.
 
 ### 5.1 Noyau (rang 4a, commit préparatoire sans lecteur)
 
@@ -532,6 +548,14 @@ Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin 
 6. **`colonnes.csv:89`** : la lettre « un arrêt encore en franchise est un tardif de la garantie » contredit M1184 (version du dictionnaire ou note documentaire, § 6).
 7. **#343 et P3, critère 4** (« chaque format natif », 600-2 compris) face à l'annotation de l'ADR 0009 (forme de 600-2 au plan de B5b) : QB5-7.
 
+> *Annotation du 11 décembre 2026 (version `1.0.8`, fin de branche)* :
+> - **Point 0 soldé.** La lecture est retenue et implémentée : une seule table de correspondance, `.ETATS_CATALOGUE_ARRET` (`R/donnees.R:523-524`, `eteint` → `deces`), avec un test de concordance au dictionnaire. La documentation le dit (« Dossiers de l'arrêt de travail »). Ni version du dictionnaire ni ADR.
+> - **Points 1, 3 et 4** : reportés avec #345 (aucun type de flux, aucune ligne de `transitions.csv`, aucune valeur de test du noyau dans B5). Les annotations d'ADR du § 12 viennent avec la branche d'accueil.
+> - **Point 2** : inchangé (B5c).
+> - **Point 5** : ouvert. Le recensement écrit encore « point hors axes » pour les cellules vides de 600-2 (§ 4.2, l. 113 ; § 5.3, l. 203), à lire « hors domaine » sous QB5-4 (a) (M1195) ; à annoter au plan de B5b (format de 600-2, #349, #347).
+> - **Point 6** : ouvert (`colonnes.csv:89` inchangé) ; à porter avec #345, la population de M1184 étant celle du poste.
+> - **Point 7** : soldé par QB5-7 (a) (M1195) ; format de 600-2 en B5b (#349).
+
 ## 10. Points de décision du mainteneur (visa 0d-2)
 
 | N° | Question | Options (recommandée en premier) | Motif |
@@ -620,3 +644,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 | `1.0.5` | 10/12/2026 | Rang 3 (#170), sur mesure de `coder-approfondi` et avis d'`actuary` : critère 3 (`.service_k3()` sous `H`) inatteignable, fermé par deux tests de garde ; critère 2 coupé entre les rangs 3 et 4b ; critères 6 à 8 (une seule implémentation des transitions et du délai, attribut `etats_non_determines`, traitement de `sans_entree`) ; critères (i) à (iv) du rang 4b ; écart de lettre `eteint` / `deces` ; limite `cloture_dossier`. Aucun résultat changé. |
 | `1.0.6` | 11/12/2026 | Audit léger du rang 3 : erratum du § 4.2 (constante distincte des colonnes de l'automate de l'arrêt de travail), aucune ligne `rechute_hors_delai` sous un état final NA, points (v) à (vii) renvoyés au rang 4b. Aucun résultat changé. |
 | `1.0.7` | 11/12/2026 | Reprise du rang 3 : erratum du critère (iii) du rang 4b (sélection de lignes et attributs) ; points (viii) à (x) renvoyés à `actuary`. Aucun résultat changé. |
+| `1.0.8` | 11/12/2026 | Validation de fin de branche (`actuary`) : § 5 reporté avec #345 (M1206 ; § 7.3, § 8 et cas du rang 4b de la base construite compris) ; erratum du § 4.2 (attribut `rechutes_hors_delai`, valeur refusée de la règle `ij_en_vigueur`, colonnes de l'automate) ; points (viii) et (x) du § 4.5 soldés, (ix) reporté ; statut des points du § 9 (point 0 `eteint` / `deces` soldé). Aucun résultat changé. |
