@@ -1,98 +1,96 @@
-# Handoff — claude/arret-de-travail (11 décembre 2026, fin de branche)
+# Handoff — claude/incapacite-en-cours (11 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `f7a5d47`, dernier commit avant ce handoff.
+> *Rédigé par la session principale (IA).* État mesuré à la tête `9e7f6db`, dernier commit avant ce handoff, avec les rangs 0, 1 et 2 faits.
 >
 > **CI**
-> - `a761d33` : quatre jobs verts. C'est le dernier code avant la fin de branche, rangs 1 à 3 compris.
-> - Commits suivants : jobs R annulés à chaque push suivant. « Documents LaTeX » et « Contrôles du dépôt » sont verts sur `9e6d277` (handoff précédent), dont les jobs R étaient en cours au moment où les commits de M1210 et M1211 ont été poussés.
-> - **Le run du commit de ce handoff fait foi** : même code que `9e6d277`, `f7a5d47` ne touchant que `docs/` et `CONTEXT.md`. Le code a changé trois fois depuis `a761d33` : `0ba5614` et `c2e8983` (commentaires seuls), `f9716ee` (champ `colonne` des refus d'âge).
+> - **`6a394f7`** : quatre jobs verts. Son code est celui du rang 1 (`d5b9f5b`). Décomptes lus dans le job « Tests (R 4.3.3) » de `d5b9f5b` (150090615733) :
+>   - unitaires : 4 568 OK, 0 ECHEC, 5 ATTENDU ;
+>   - reproductibilité : 188 OK, 1 ATTENDU ;
+>   - concordance : 45 OK.
+> - **Code du rang 2 (`12dbff6`)** : aucune CI complète n'est encore lue. Les jobs R de `3d578d0` étaient en cours au push de `9e7f6db`, qui les a probablement annulés (supposé). **Le run du commit de ce handoff fait foi** : son code est celui de `12dbff6`, puisque `3d578d0` et `9e7f6db` ne touchent que `docs/`.
 >
-> **Batteries**, lancées fichier par fichier, la batterie unitaire complète dépassant 90 minutes sur ce conteneur :
-> - à `c2e8983` : `tables.R` 210 OK ; à `f9716ee` : `base_construite_arret.R` 25 OK (remesuré par la session) ;
-> - à `a761d33`, par l'audit final : `engagement.R` 258 OK, 1 ATTENDU (#189) ; `donnees.R` arrêté par la limite de temps à 921 OK, 0 ECHEC ;
-> - à `374e298`, après le relèvement de version : reproductibilité 188 OK, 1 ATTENDU (#262) ;
-> - à `47e0250` : concordance `--strict` 45 OK ; pdfLaTeX trois passes sans erreur (`docwriter`).
+> **Batteries du rang 2**, mesurées par les agents fichier par fichier : la batterie unitaire complète dépasse les limites de temps du conteneur.
+> - Harnais :
+>   - `base_construite_arret` : 34 OK ;
+>   - `controles` : 450 OK ;
+>   - `engagement` : 258 OK, 1 ATTENDU ;
+>   - `donnees` : 1000 OK, 2 ATTENDU.
+> - Reproductibilité : 188 OK, 1 ATTENDU.
+> - Concordance `--strict` : 45 OK, remesurée par la session après `3d578d0`.
+> - `invariance_bilan --complet` : 6 OK.
+> - Quinze couples `identical()` hors empreinte du code.
 
 ## 1. Suite prévue
 
-B5 est terminée. Son périmètre a été réduit le 11/12/2026 par la décision M1206 : **#345 retirée et reportée**.
-
-1. **Lire la CI du commit de ce handoff.** Si elle est verte, la PR #337 sort du brouillon et la main revient au mainteneur pour la fusion. Si « Tests (R 4.3.3) » échoue, corriger d'abord, puis faire revoir le diff et réécrire ce handoff (`docs/agents/handoff.md`, « Sortir du brouillon »).
-2. **Après la fusion** :
-   - vérifier que #342, #343, #344 et #170 sont fermées et que #345 reste ouverte ;
-   - le point d'étape d'`architect` est le premier commit de la branche suivante. Le mainteneur y désigne la branche d'accueil de #345 : tête de B5b ou branche propre.
-
-La branche d'accueil de #345 reprend la liste du § 2 de `docs/feuille-de-route.md` (annotations des dixième et onzième suites, points 1 à 11). La spécification visée est `docs/specifications/b5-arret-de-travail-v1.md` 1.0.9 : § 5 et annotations 1.0.8. Cette branche se termine par le visa des provisions totales nouvelles d'`incapacite`.
-
-Le plan de B5b porte aussi la confirmation de M1210 par `actuary` (ligne B5b du § 2).
+1. **Lire la CI du commit de ce handoff.**
+   - Unitaires attendus : 0 ECHEC, 5 ATTENDU. Le nombre d'OK doit être supérieur à 4 568, puisque le rang 2 ajoute environ neuf tests à `base_construite_arret`.
+   - Un ECHEC est à corriger avant tout autre travail. Un SUCCES INATTENDU ou un nombre d'ATTENDU différent est un point de décision.
+2. **Rang 3 : #351** (`delai_rechute_jours` refusé, logique de Kleene), en circuit 1, `coder-approfondi` d'office.
+   - La lettre visée est l'annotation `1.1.0` du § 4.5 de `docs/specifications/b5-arret-de-travail-v1.md`, avec M1221 (QB5a-7 (a), QB5a-8 (a)).
+   - D08 est inchangée par construction : `.delai_rechute()` garde ses valeurs et reçoit un attribut `inconnu`.
+   - Un attribut nouveau, `rechutes_delai_non_determine`, est ajouté.
+   - `adm_par` n'est étendu que pour les unités dont la trajectoire porte une rechute.
+   - Ensuite : `audit` léger, une reprise au plus, puis `audit` de la reprise. `actuary` répond aux questions de fond.
+3. **Puis les rangs 4a, 4b et 4c : #345.**
+   - Plan : fiche du § 1.33, P1, P3.6, P3 bis.
+   - Spécification : § 5.10, liste de reprise, points 1 à 8.
+   - Le rang 4b demande le **visa du mainteneur** sur les provisions totales nouvelles d'`incapacite`.
+   - Au rang 4b, la liste `METHODES_ANC_143_12` doit être lue par l'appelant d'`indicateur_anc_143_12()`, dans `engagement` ou `calculer_provisions`, jamais dans `tables` (ADR 0007, complément du 11 décembre 2026).
+4. **Puis la fin de branche** (plan, P4) :
+   - revue finale complète ;
+   - passage unique de `docwriter`, qui comprend #352 ;
+   - version `0.30.0` ;
+   - handoff.
 
 ## 2. En cours, et pourquoi
 
-Rien n'est en cours. Voici ce qui n'est écrit nulle part ailleurs.
+Rien n'est en cours dans l'arbre, qui est propre à `9e7f6db`. Voici ce qui n'est écrit nulle part ailleurs.
 
-- **Trois constats importants de `/code-review` sont reportés, pas corrigés** : `R/engagement.R:1151`, `R/donnees.R:738` et `R/donnees.R:341`. `actuary` les a classés « à reporter avec #345 » : le code est sans lecteur, puisque `inst/extdata/garanties/garanties.csv` ne contient aucune garantie de l'arrêt de travail.
-  - Ce sont les points 9 à 11 de la liste de reprise. Le point 9 (montant refusé lu brut par `.ij_en_vigueur()`) est un **critère bloquant du rang 4b**.
-  - Ne pas les corriger hors de #345 : `.delai_rechute()` est partagée avec D08, règle active.
-- **Le branchement de `parametres_retenus$plafonds`** (point 2 de la liste) est à refaire de zéro : le diff de la session du rang 2 est perdu. Le piège de sérialisation du `data.frame` vide est décrit dans la liste.
-- **Décisions du mainteneur du 11/12, toutes portées** (`docs/feuille-de-route.md`, § 4.11) :
-
-  | Décision | Objet |
-  |---|---|
-  | M1207 | Citation « art. 143-12 (éléments du calcul, 2.) » |
-  | M1208 | Sens strict de « négatif », code inchangé |
-  | M1209 | ADR 0009 et E2.8 : désignation non exclusive, loi de maintien certifiée admise |
-  | M1210 | La loi de passage certifiée est admise aussi (lecture (a) de `regulatory`), à confirmer par `actuary` au plan de B5b |
-  | M1211 | Citation « art. 143-12 (provisions, 1.) » pour la première liste |
-
-  Les formes de citation sont alignées dans :
-  - la spécification (1.0.9) ;
-  - les commentaires de `R/tables.R` ;
-  - la documentation de fond, qui ne contient aucun renvoi au 1. ;
-  - les ADR 0009 et 0010, par annotation ;
-  - `CONTEXT.md` ;
-  - le recensement, par une annotation de forme.
-
-  `regulatory` a contrôlé M1207 à M1209, avec une correction (`2b775db`). M1210 et M1211 portent sa propre lecture et n'ont pas été recontrôlés.
-- **C5 de `regulatory`** : la rédaction de 143-12 issue du règlement ANC 2020-11 n'a pas été vérifiée. Légifrance répond 403 et le PDF de 2020-11 est introuvable sur le site de l'ANC. Le règlement 2023-04, intégré au recueil, n'a pas été lu isolément. La documentation le dit (« version publiée au JO non lue »). À rouvrir quand la source sera accessible.
+- **Durée des batteries.**
+  - La batterie unitaire complète et `invariance_bilan --complet` (79 à 93 min) dépassent les limites des tâches de fond des agents (30 à 60 min). Le harnais `/tmp/claude-0/s/659355635653/scratchpad/run1.R` lance un fichier de `tests/unitaires/` à la fois, mais le répertoire temporaire disparaît avec le conteneur.
+  - Il faut s'en remettre à la CI pour le bloc entier, et pousser groupé : chaque push annule les jobs R en cours.
+- **Couples de référence.** La méthode éprouvée pour vérifier les quinze couples consiste à installer, avec `R CMD INSTALL -l`, deux versions du package : la tête tirée par `git archive HEAD`, et l'arbre de travail. On compare ensuite les objets de `entrees_couple()` et `calculer_couple()` par `identical()`, après retrait de `fiche$empreintes$code`, qui change à toute modification de `R/`.
+- **Graphe des modules.** `tests/controles/graphe_modules.R`, règle 6, interdit d'employer un identifiant dont le nom commence par un point hors de son fichier. Deux fois dans cette branche, une lettre visée qui nommait un tel identifiant a dû être corrigée par une décision du mainteneur (M1223, M1224). Aux rangs 3 et 4, un nom lu par un autre module se nomme d'emblée sans point, et l'écart se signale comme question.
+- **Commits.** Un message de commit n'écrit jamais « close », « fix » ni « resolve » suivi d'un numéro d'issue, même pour dire qu'il ne faut pas fermer l'issue : c'est ainsi que la fusion de B5 a fermé #345. Il écrit « l'issue N ». Le contrôle est prévu au plan, P4.5.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #337** (après la CI verte et la sortie du brouillon).
 - **Issues proposées, non créées** :
-  - par `docwriter` : « `\datedroit` et `\datedoc` du bloc adaptable à mettre à jour » (le document cite des textes qui font foi, `\datedoc` est resté au 9 novembre 2026) ;
-  - l'issue proposée sur le τ du taux de rente par palier est **sans objet** : il est noté ρ depuis `d7e7dc2`.
-- **Repris des handoffs précédents, toujours ouverts** (`git show a761d33:docs/handoff.md`, § 3) :
-  - lettre au webmestre de l'ANC sur la licence du recueil (#9) ;
-  - issue sur la naissance imputée du conjoint ;
-  - issues A, B et C, et poursuite d'études future d'un jeune enfant connu.
+  - (i) par `actuary` : « Enjeu du bilan : un événement de type refusé de portée ligne et de visibilité non déterminée n'est pas apparié (chemin `indet_ev` de `.composantes_dossiers()`) », libellé `needs-triage`.
+    - Défaut antérieur à B5a, mesuré : l'enjeu du constat D09 vaut 50 sans cause au lieu de NA.
+    - Aucune provision ni aucun verdict n'est touché.
+    - Texte complet : rapport d'`actuary` du 11/12/2026, à rédemander si besoin. Le cas se reproduit par l'ajout d'un EVX `zzz` dont la `date_saisie` vaut 1800-01-01 sur DI1/SI1, plus un EVY `modification_montant` de -5 qui déclenche D09, sur `b5_base_construite_arret_01()` au 31/12/2025.
+  - (ii) par `audit`, constat mineur : la règle d'appariement de Q3 est écrite à deux endroits, `R/donnees.R:869-871` et `:13402-13406`. Correction suggérée : un utilitaire unique `.cibles_ij()`, ou un test d'unicité. C'est une issue ou un ajout au périmètre, sur accord.
+- **Proposée par `architect`, non consignée** : une règle d'écriture et un script `.claude/outils/controle_mots_fermeture.sh` contre les mots-clés de fermeture involontaires. Le texte est dans le rapport du point d'étape ; l'essentiel est au § 2 ci-dessus.
 
 ## 4. Renvois
 
-- **PR #337** : périmètre (`Closes` #342, #343, #344, #170), commits, journal des escalades, relances et reprises.
-- **Fiche** : `docs/feuille-de-route.md`, § 1.32, case « Fin de branche ».
-  - Décisions jusqu'à M1211 ; **prochain numéro : M1212**.
-  - Compteur Fable de B5 : 1/3.
-- **Fin de branche (cette session)** :
-  - `257b447` : M1206 ;
-  - revue finale (`audit` en `high`, conforme avec réserves ; `/code-review`) ; correctifs `0ba5614` (C1, C2) et `f9716ee` (m3), audit léger conforme ;
-  - `9d61f69` : liste de reprise, points 9 à 11 ;
-  - `docwriter` : `b6efed8` (#343), `aa16868` (#344), `fcd3a00` (#170), `6e73985` (ω_g, M1175), `f4f02c2` (#346), puis `d7e7dc2` (corrections de validation) ;
-  - `374e298` : version 0.29.0 ;
-  - `897e4cc` : rapport de recherche, l. 92 ;
-  - `85b1655` : spécification 1.0.8 ;
-  - `bfa7866` : `CONTEXT.md`, fiche ;
-  - M1207 à M1209 : `baee650` (spécification 1.0.9), `c2e8983` (commentaires de `R/tables.R`), `47e0250` (documentation de fond), `3bbd302` (consignation, ADR, `CONTEXT.md`, E2.8), `2b775db` (ADR 0009 corrigé par `regulatory`) ;
-  - M1210 et M1211 : `3c82579` (consignation, ADR 0009 et 0010, `CONTEXT.md`), `f7a5d47` (annotation du recensement) ;
-  - `22d3269` et `9e6d277` : handoffs précédents, périmés.
-- **Validations** : `actuary-approfondi` valide `d7e7dc2` sans réserve ; `regulatory` juge conformes les corrections C1, C2 et C4, la l. 92, `CONTEXT.md:120`, puis les citations de M1207 et E2.8.
+- **PR #353** :
+  - périmètre (#348, #350, #351, #345, #352, une ligne de fermeture par issue) ;
+  - liste des commits ;
+  - journal des escalades : une relance ciblée d'`architect-approfondi` à la limite de tours, puis les circuits des rangs 1 et 2.
+- **Fiche** : `docs/feuille-de-route.md`, § 1.33, avec son plan 0a.
+  - Décisions jusqu'à M1226 (§ 4.11) ; **prochain numéro : M1227**.
+  - Compteur Fable : 0/3.
+- **Commits de cette session** :
+  - `705b785` : point d'étape ;
+  - `37579e0`, `ea964e6` : fiche, plan, M1212 à M1217 ;
+  - `4a45110` : ADR 0009 et 0010 ;
+  - `e3827af`, `866af9b` : spécification `1.1.0` versée, puis visée ;
+  - `5cbf896` : M1218 à M1222, ADR 0007 ;
+  - `99e4931`, `d5b9f5b` : rang 1 ;
+  - `6a394f7` : M1223 ;
+  - `12dbff6`, `3d578d0` : rang 2 ;
+  - `9e7f6db` : M1224 à M1226.
 - **Issues** :
-  - #349 créée (format ANC 600-2 et appel du contrôle passage ≤ maintien, reportés de #343, B5b) ;
-  - commentaires de clôture : #170 (issuecomment-7612752372), #343 (-7612752625), #345 (-7612752890).
-- **Données de test** : `tests/b5_lois.R` (lois fictives, M1181) et `tests/b5_bases.R` (`construite-arret-01`, à compléter par la branche d'accueil de #345).
+  - #345 rouverte (commentaire 7617111435) ;
+  - #350, #351 et #352 créées (M1213, M1215) ;
+  - #346 fermée (M1214) ;
+  - #354 créée hors périmètre (M1226).
+- **À porter en fin de branche** (plan, P4.4) : dans la spécification, la précision de #354 (le « sans effet » vaut pour la règle, pas encore pour l'enjeu publié), le critère de Q2 au rang 4b et l'annotation `1.1.1` sur `METHODES_ANC_143_12`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect-approfondi` pour le point d'étape qui suit la fusion, avec la désignation de la branche d'accueil de #345.
-- Pour la branche d'accueil de #345 : circuit 1, `coder-approfondi` d'office, puis `audit` léger, avec une seule reprise. Faire intervenir `actuary` sur les points 9 à 11 avant le code, et `regulatory` sur le rattachement des postes à 143-12 et ses exclusions.
-- Au plan de B5b : `actuary` confirme M1210 (loi de passage certifiée).
-- La batterie unitaire complète dépasse 90 minutes : lancer les fichiers touchés seuls avec le harnais, et s'en remettre à la CI pour le bloc entier. Pousser groupé, pour que les jobs R ne soient pas annulés à chaque commit.
+- Rangs 3 et 4 : `coder-approfondi` d'office (circuit 1), `audit` léger, `actuary` pour les questions de fond. Au rang 4b, `regulatory` en aval pour le rattachement et les exclusions de 143-12.
+- Un agent dispose de 60 à 80 tours au plus. Pour les tâches longues, un brief resserré qui part de l'arbre existant évite la limite de tours.
+- Fin de branche : `audit` (`effort: "high"`) et `/code-review`, puis `docwriter` une fois, puis `actuary-approfondi` et `regulatory` pour valider la documentation.
