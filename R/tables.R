@@ -738,13 +738,15 @@ plafond_a132_1 <- function(serie, date, nature_primes, duree_au_plus_8_ans, deca
 # l'Etat français, sans que ce plafond ne puisse être supérieur à 4,5%. Dans le cas où le taux
 # moyen [...] est négatif, l'entreprise d'assurance retient [...] un taux d'actualisation
 # inférieur ou égal à zéro. ») : M = moyenne arithmétique des vingt-quatre derniers mois
-# disponibles à la date (dernier mois = mois de la date moins `decalage`,
-# tables$serie_tme$decalage_publication_mois), par .fenetre_serie(), seule fenêtre ; M >= 0 :
-# plafond min(4,5 % ; 75 % x M), branche "positive" ; M < 0 : plafond 0, branche "negative"
-# (lecture littérale de « inférieur ou égal à zéro », à confirmer par regulatory au contrôle
-# de conformité de #344) ; plafond, branche et plafond_4_5 NA si un mois manque (aucune valeur
-# supposée). Approximation (A4) : la série unique déclarée est assimilée au « taux moyen [...]
-# des emprunts de l'Etat français » (question ouverte à l'ADR 0009). plafond_4_5 vaut TRUE quand
+# disponibles à la date, par .fenetre_serie(), seule fenêtre (fin de la fenêtre : hypothèse
+# déclarée, le texte ne la fixant pas, M1204 ; dernier mois = mois de la date moins `decalage`,
+# tables$serie_tme$decalage_publication_mois ; autre lecture, « mois civils clos à l'arrêté »,
+# renvoyée à #348) ; M >= 0 : plafond min(4,5 % ; 75 % x M), branche "positive" ; M < 0 :
+# plafond 0, branche "negative" (lecture littérale de « inférieur ou égal à zéro » : borne 0
+# confirmée par regulatory, spécification de B5, § 3, annotation 1.0.4, M1203) ; plafond,
+# branche et plafond_4_5 NA si un mois manque (aucune valeur supposée). Approximation (A4) : la
+# série unique déclarée est assimilée au « taux moyen [...] des emprunts de l'Etat français »
+# (question ouverte à l'ADR 0009). plafond_4_5 vaut TRUE quand
 # 75 % x M dépasse 4,5 % de plus de 1e-12 (FALSE dans la branche négative), même convention que
 # reference_plafonnee_3_5 de plafond_a132_1() : pmin() plafonne sans tolérance, la mention
 # demande un dépassement de plus de 1e-12. Rend un data.frame (moyenne_24_mois, plafond,
@@ -895,8 +897,10 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
 # modifié : un dépassement est signalé, jamais refusé (M62, E2.9). detail :
 # « date=AAAA-MM-JJ;moyenne_24_mois=...;branche=positive|negative;plafond_4_5=TRUE|FALSE;
 # type_organisme=... », puis « ;mutuelle_ip_par_interpretation » (mutuelle ou institution de
-# prévoyance : 143-12 par 111-1 et 330-4, interprétation de 0r), « ;serie_incomplete » (un mois
-# manque : moyenne_24_mois, branche et plafond_4_5 écrits NA).
+# prévoyance : entreprise d'assurance au sens de l'art. 111-1 (établi) ; renvoi de la
+# sous-section au 2° de L310-1 lu comme désignant la nature du risque, par analogie avec 330-4
+# (interprétation, M1205)), « ;serie_incomplete » (un mois manque : moyenne_24_mois, branche et
+# plafond_4_5 écrits NA).
 indicateur_anc_143_12 <- function(serie, date, decalage, taux_retenu, poste, garantie, type_organisme) {
   .controler_libelles("indicateur_anc_143_12", poste, garantie, type_organisme)
   if (!identical(class(date), "Date") || length(date) != 1L || is.na(date)) {
