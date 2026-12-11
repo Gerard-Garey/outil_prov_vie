@@ -1013,3 +1013,12 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Point 6, `indicateurs` (annotation du 10 décembre 2026).** « restitué par #345 pour chaque poste sous 143-12, 2. » se lit « sous l'art. 143-12 (éléments du calcul, 2.) » : l'article compte deux listes numérotées, et la référence « 2. » seule est ambiguë (ADR 0009, annotation du même jour). Le code `ANC_143_12` et la forme de sa ligne sont inchangés. Le renvoi « 143-12, 1. » du rattachement `psap_arret_travail` (première liste, les provisions) est hors de la lettre de M1207 et reste en l'état.
 
 **Effet sur les résultats** : aucun (forme de citation). Issues : #344 ; PR #337. Décisions : M1207.
+
+## Annotation du 11 décembre 2026 (branche `claude/arret-de-travail`, B5, fin de branche, complément) — point 6 : forme de citation de la première liste de 143-12 ; décision M1211
+
+*Rédigée par `architect` (fiche de base, Opus, effort de la fiche, sans Fable) le 11 décembre 2026, branche `claude/arret-de-travail` (B5, PR brouillon #337, tête `9e6d277`). Source : décision du mainteneur du 11 décembre 2026, en session, **M1211** (rapportée par la session). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits.*
+
+- **Point 6, `provisions` (annotation du 10 décembre 2026).** « composante de la PSAP selon 143-12, 1. » vise la **première liste** de l'article (les provisions : indemnités journalières, rentes en attente) ; il se lit « composante de la PSAP selon l'art. 143-12 (provisions, 1.) » (M1211, par symétrie avec M1207). Le rattachement `psap_arret_travail` et la colonne `provision` sont inchangés.
+- **Annotation précédente du même jour, point 6.** Sa dernière phrase (« Le renvoi « 143-12, 1. » du rattachement `psap_arret_travail` (première liste, les provisions) est hors de la lettre de M1207 et reste en l'état ») est dépassée par M1211 et se lit selon le point précédent. Son renvoi principal (« sous l'art. 143-12 (éléments du calcul, 2.) », seconde liste, la règle de taux) est inchangé.
+
+**Effet sur les résultats** : aucun (forme de citation). **Contrats partagés touchés** : aucun. Issues : #344 ; PR #337. Décisions : M1207, M1211.
