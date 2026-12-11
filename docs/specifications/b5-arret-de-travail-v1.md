@@ -9,6 +9,8 @@
 > *Résultats modifiés : aucun (document). Prévu : provisions totales nouvelles de `incapacite` au rang 4b, visa du mainteneur.*
 >
 > *Annotation du 11 décembre 2026 (version `1.0.8`, validation de fin de branche par `actuary` ; M1206)* : **B5 close sans #345.** Les § 2 à 4 (#343, #344, #170) sont réalisés et validés en fin de branche. Le § 5 (rangs 4a à 4c), le § 7.3, le § 8 et la partie du § 7.2 propre au rang 4b sont **reportés** avec #345 (annotation du § 5). La provision totale nouvelle de `incapacite` annoncée ci-dessus n'est pas produite dans B5.
+>
+> *Annotation du 11 décembre 2026 (version `1.1.0`, étape 0b de la branche B5a `claude/incapacite-en-cours`, PR #353 ; périmètre M1212 : #348, #350, #351, #345, #352 ; Q-228 (a), M1216)* : **#345 est reprise par B5a**, aux rangs 4a à 4c. Trois corrections la précèdent : rang 1, #348 (fin de la fenêtre de 143-12, § 3.1) ; rang 2, #350 (points 9 et 11 de la liste de reprise, erratum `1.1.0` du § 4.2) ; rang 3, #351 (point 10 et point (ix), annotation `1.1.0` du § 4.5). Le § 5 visé reste la spécification de #345 ; la reprise de ses points 1 à 8 et des critères (i) à (vii) se lit au § 5.10. Le § 8 est remesuré à `a8e1701` (annotation `1.1.0` du § 8). Les points de décision du visa 0d de B5a sont au § 10 bis. Statut : **projet `1.1.0`, non visé**. Mesures : R 4.3.3, package installé par `installer_provie()` (`tests/harnais.R`), appels directs (§ 13, M7 à M12). Résultats modifiés : aucun (document).
 
 ## 0. Objet, sources, mesures
 
@@ -16,7 +18,7 @@
 - **#343** (rang 1) : formats natifs des lois de l'ANC en import, natures `maintien` et `passage`, conversions, contrôle de cohérence de la loi de passage face à la loi de maintien (M1194) ;
 - **#344** (rang 2) : indicateur du plafond d'ANC 143-12 ;
 - **#170** (rang 3) : automate des états étendu à l'arrêt de travail, et état non déterminé sous une date tenue pour inconnue ;
-- **#345** (rangs 4a à 4c) : noyau (branche `maintien`, axe `anciennete`, pas de la table, règle de présence), puis poste `indemnites_journalieres_en_cours` de la garantie `incapacite` (AT1 du recensement), en comptes sociaux seuls. — *reporté à une branche suivante non désignée (M1206 ; annotation 1.0.8 du § 5).*
+- **#345** (rangs 4a à 4c) : noyau (branche `maintien`, axe `anciennete`, pas de la table, règle de présence), puis poste `indemnites_journalieres_en_cours` de la garantie `incapacite` (AT1 du recensement), en comptes sociaux seuls. — *reporté à une branche suivante non désignée (M1206 ; annotation 1.0.8 du § 5)* ; *repris par B5a `claude/incapacite-en-cours`, rangs 4a à 4c, après #348, #350 et #351 (M1212 ; annotation 1.1.0 du § 5).*
 
 **Hors périmètre.** Invalidité en attente, rentes d'invalidité, passage (emploi) : B5b. Maintien de la garantie décès et portabilité : B5c. Tardifs : B5d. Code du second moment (#332) : B5b. Meilleure estimation : B7.
 
@@ -30,6 +32,17 @@
 | M4 | `m4_mesures.R` | trois lectures de l'instant sur un pas de 30 jours ; énumération exacte de la règle du simulateur ; plafonds de 143-12 sur les séries fictives des tests |
 | M5 | `m5_verite.R`, `m5b.R` | population à 2025-12-31 et 2024-12-31 ; valeur selon la spécification, valeur vraie (pas de 30 jours, sans suite), plan des couples, écart-type de processus |
 | M6 | `m6_construite.R` | loi fictive `maintien_fictif_b5` ; valeurs d'ancrage K1 et K3 de la base construite ; valeur de test d'un terme égal à un pas |
+
+> *Annotation du 11 décembre 2026 (version `1.1.0`)* : mesures de l'étape 0b de B5a, faites à `37579e0` (arbre de `a8e1701`) par appels directs aux fonctions du package installé (§ 13) :
+>
+> | N° | Script | Objet |
+> |---|---|---|
+> | M7 | `m_couples.R` | quinze couples : méthodes déclarées, entrée `tables$serie_tme` et son décalage, lignes `ANC_143_12`, présence de `serie_tme` dans `fiche$plan` |
+> | M8 | `m_d08_anc.R` | plafond de 143-12 sous le décalage 1 et sous la fin « mois civils clos à l'arrêté », sur les trois séries fictives des tests ; refus du décalage 0 par `minimum_r132_3_1()` |
+> | M9 | `m_d08b.R` | D08 sur les quinze couples sous la lecture corrigée de #351 (délai non déterminé sur une valeur refusée) |
+> | M10 | `m_ij.R` | règle `ij_en_vigueur` sur les quinze couples sous la lecture corrigée de #350 (porteur non déterminé sur une valeur refusée d'un événement apparié) |
+> | M11 | `m_s8.R`, `m_k.R` | remesure du § 8 (I1, I2, K1, K3) |
+> | M12 | `m_refus.R` | refus du plan pour `decalage_publication_mois` = 0 et pour une entrée inconnue de `tables$serie_tme` |
 
 ## 1. Lecture et conventions de la spécification
 
@@ -179,6 +192,71 @@ Aucun taux retenu n'est modifié ; un dépassement est signalé, non refusé (M6
 
 **Critères (#344).** Valeurs ci-dessus en dur ; plafond de 4,5 % atteint ; branche négative ; mois manquant → `NA` ; règle de 0r citée ; aucun taux modifié ; quinze couples `identical()`.
 
+### 3.1 Fin de la fenêtre des 24 mois : entrée propre à 143-12 (#348 ; B5a, rang 1 ; Q-228 (a), M1216)
+
+*Ajouté le 11/12/2026, version `1.1.0` (étape 0b de B5a), non visé.* Ce paragraphe complète l'annotation `1.0.4` (« Fin de la fenêtre des 24 mois ») sans la réécrire. L'hypothèse déclarée en B5 (décalage de publication) devient l'une des deux valeurs de l'entrée.
+
+**Texte et deux lectures.** L'art. 143-12 (éléments du calcul, 2.) parle des « vingt-quatre derniers mois » sans en fixer la fin (lecture de `regulatory`, annotation `1.0.4`). Deux lectures sont admises : les mois civils clos à l'arrêté ; ou le dernier mois publié, celui de l'arrêté moins le décalage de publication déclaré. Le choix revient au plan, sans valeur par défaut (#348).
+
+**Lettre de l'entrée** (QB5a-1, QB5a-2, QB5a-3) :
+- **Nom et lieu** : `tables$serie_tme$fin_fenetre_143_12`, enfant du nœud de l'usage `serie_tme` (`R/plan.R:698`), à côté de `decalage_publication_mois`.
+- **Valeurs** (liste fermée, chaîne) :
+  - `mois_clos_arrete` : le dernier mois de la fenêtre est le dernier mois civil entièrement écoulé à la fin de la journée de l'arrêté. Si l'arrêté est le dernier jour de son mois, c'est le mois de l'arrêté (au 31/12/2025 : fenêtre de 2024-01 à 2025-12). Sinon, c'est le mois précédent (au 15/12/2025 : fenêtre de 2023-12 à 2025-11). Rang du dernier mois : `.rang_date(date + 1L) - 1L` (*exact*, la date valant la fin de sa journée, § 1).
+  - `decalage_publication` : dernier mois = mois de l'arrêté moins `decalage_publication_mois` (1 ou 2). C'est la règle de B5, à l'identique.
+- **Sans valeur par défaut**. L'arrêté peut être un jour quelconque : aucune contrainte de fin de mois n'existe dans `plan`, d'où la règle écrite pour un arrêté en cours de mois.
+- **Obligation** : l'entrée est exigée quand `comptes_sociaux` est au référentiel **et** que le plan déclare au moins une méthode de la liste `.METHODES_ANC_143_12`. Ce sont les méthodes dont les postes restituent la ligne `ANC_143_12`. Au rang 1, la liste vaut `"vap_indemnites_journalieres"` ; B5b la complète.
+  - La liste est **unique**. Elle est lue par le validateur de `tables` (exigence de l'entrée et de `tables$serie_tme` sous la méthode, § 5.4) et par la restitution de la ligne au rang 4b.
+  - Précédent : `.METHODES_PROSPECTIVES`, qui exige `mortalite_tarif` (`R/plan.R:686-687`).
+  - L'exigence ne dépend pas des données : les exclusions du dernier alinéa de 143-12 portent sur les contrats, non sur le plan (§ 5.10, point 3).
+  - Absente sous l'obligation : refus `plan_incomplet` sur le chemin.
+- **Hors de ce cas** (QB5a-2, recommandé (a)) : l'entrée est **admise et canonisée**, non lue. C'est la règle d'exigence de B2, § 2.3 (« connue du schéma mais non lue par le périmètre : admise et canonisée », en-tête de `R/plan.R`).
+- **`decalage_publication_mois` garde son domaine (1 ou 2)** pour A132-1 et R132-3-1 : `.v_entier(1L, 2L)` au plan, `.controler_decalage()` dans `tables`. Un 0 y ferait entrer un mois non publié à la date d'un tarif ou au 1er novembre (#348). Il reste exigé dès que `serie_tme` est déclarée. Sous `mois_clos_arrete`, `plafond_anc_143_12()` le contrôle sans le lire.
+  - *Mesuré* (M12) : le plan de C1 avec `decalage_publication_mois` = 0 est refusé : « plan : tables$serie_tme$decalage_publication_mois : entier hors du domaine [1 ; 2] ».
+  - *Mesuré* (M8) : `minimum_r132_3_1(serie, 2025, 0)` est refusé.
+- **Fonctions** :
+  - `plafond_anc_143_12(serie, date, decalage, fin_fenetre)` et `indicateur_anc_143_12(serie, date, decalage, fin_fenetre, taux_retenu, poste, garantie, type_organisme)` reçoivent `fin_fenetre`, sans défaut, contrôlé dans la liste fermée.
+  - `.fenetre_serie()` reste la seule fenêtre.
+  - Le `detail` de la ligne `ANC_143_12` (lettre visée du § 3) **ne change pas**.
+- **Consignation** : l'entrée fait partie du plan canonique, que la fiche de calcul porte (`fiche$plan`). *Mesuré* (M7) : `fiche$plan$tables$serie_tme` est présente dans la fiche des quinze couples. Aucune colonne ni aucun champ nouveau.
+- **ADR 0007** : annotation d'`architect` après 0d (plan de B5a, P2, point 4).
+
+**Effet attendu sur les quinze couples : `identical()`**, sous QB5a-2 (a) comme sous (b).
+- *Mesuré* (M7) : aucun des quinze plans ne déclare `vap_indemnites_journalieres`. Leurs méthodes sont celles des garanties `deces`, `rente_conjoint` et `rente_education`, et la méthode est absente de `METHODES_CATALOGUE`.
+- Tous déclarent `serie_tme` avec le décalage 1, et aucun ne restitue de ligne `ANC_143_12` (0 ligne chacun).
+- *Mesuré* (M12) : aujourd'hui, l'entrée est inconnue du schéma (refus « entrée inconnue du schéma ») ; aucun plan de référence ne peut donc la porter.
+- Le plan canonique de chaque couple est inchangé. *Hypothèse* fondée sur ces mesures ; le constat est fait au rang 1 par les batteries.
+
+**Tableau avant / après de l'indicateur, sur cas de test** (M8 ; `decalage_publication` avec décalage 1, puis `mois_clos_arrete`) :
+
+| Série | Arrêté | Plafond avant | Plafond après | Écart |
+|---|---|---|---|---|
+| `tme_fictive_v1_03` | 2025-12-31 | 0,0225 | 0,0225 | 0 |
+| `tme_fictive_v1_03` | 2024-12-31 | 0,0225 | 0,0225 | 0 |
+| `tme_fictive_v1_03` | 2023-06-30 | 0,014375 (M = 0,0191666666666667) | 0,015 (M = 0,02) | +6,25 pb |
+| `tme_fictive_v1_03` | 2024-06-30 | 0,021875 | 0,0225 | +6,25 pb |
+| `tme_fictive_v1_03` | 2025-12-15 | 0,0225 | 0,0225 | 0 (même dernier mois : novembre) |
+| `tme_fictive_b2` | 2025-12-31 | 0,022375 | 0,022375 | 0 |
+| `tme_fictive_b2` | 2024-12-31 | `NA` (`serie_incomplete`) | 0,0225625 | fenêtre devenue complète |
+| `tme_fictive_b4` | 2025-12-31, 2024-12-31, 2023-06-30, 2024-06-30 | 0,015 | 0,015 | 0 |
+
+- Chaque écart s'explique par le décalage d'un mois de la fenêtre.
+- Aucun verdict d'un couple existant ne change (aucune ligne `ANC_143_12` dans les quinze couples, M7) : **visa d'`actuary`**, celui du mainteneur n'étant pas requis.
+- Pour les couples nouveaux, le plafond est le même sous les deux valeurs : 0,0225 pour `tme_fictive_v1_03` (I1, I2) et 0,015 pour `tme_fictive_b4` (I3).
+
+**Critères du rang 1 (#348)** :
+1. Fenêtre `mois_clos_arrete` au 31/12/2025 : de 2024-01 à 2025-12. Le test emploie une série fictive à valeurs distinctes par mois, et la moyenne attendue est écrite en dur.
+2. `decalage_publication` avec décalage 1 : valeurs du tableau du § 3, en dur, inchangées.
+3. Arrêté en cours de mois (15/12/2025) sous `mois_clos_arrete` : dernier mois novembre 2025.
+4. Refus du 0 pour A132-1 et R132-3-1 : plan refusé (`plan_invalide`, message de M12) ; `plafond_a132_1()` et `minimum_r132_3_1()` refusés pour un décalage 0.
+5. **Obligation avant le rang 4b**, par appel direct au validateur de section `.v_tables(catalogue, garanties, referentiels, methodes)`, `methodes` nommant `vap_indemnites_journalieres` (la signature lit `methodes` tel quel) :
+   - entrée absente : `plan_incomplet` sur `tables$serie_tme$fin_fenetre_143_12` ;
+   - entrée présente : canonisée ;
+   - sans la méthode : entrée absente admise ; entrée présente admise et canonisée (QB5a-2 (a)) ;
+   - valeur hors liste : `plan_invalide`.
+   Au rang 4b, un test vérifie que chaque élément de `.METHODES_ANC_143_12` est dans `METHODES_CATALOGUE`.
+6. Fiche : l'entrée est relue identique par `lire_fiche(ecrire_fiche())`, et un rejeu donne le même objet.
+7. Aucun taux retenu n'est modifié (E2.9) ; quinze couples `identical()` ; contrôle de conformité de `regulatory` en aval (fenêtre).
+
 ## 4. #170 — Automate de l'arrêt de travail (rang 3)
 
 ### 4.1 Interface
@@ -210,6 +288,24 @@ Aucun taux retenu n'est modifié ; un dépassement est signalé, non refusé (M6
 > - **Rechute hors délai.** La puce « Elle porte une ligne d'indicateur `rechute_hors_delai` sur le dossier » se lit ainsi : `etats_a_date()` restitue l'attribut `rechutes_hors_delai` (`id_dossier`, `id_sinistre`, `id_evenement`, `ecart_jours`, `delai_rechute_jours`), et la ligne d'indicateur est construite par le lecteur au rang 4b. Un délai non déterminé ne donne aucune ligne (critère (ii) du § 5.9) ; un délai refusé rend l'indicateur non déterminé (point 10 de la liste).
 > - **Montant en vigueur.** Les événements lus sont ceux de la vue, non exclus pour la famille, d'effet au plus l'arrêté (lettre du code). **Valeur refusée** (critère bloquant du rang 4b) : une valeur refusée de portée ligne d'une colonne lue par la règle `ij_en_vigueur`, sur un événement retenu par ses paires (`ouverture_service`, `modification_montant`, `fin_service` du dossier ; `sortie` du sinistre), le montant d'abord, rend le montant en vigueur non déterminé. Il n'est jamais lu brut. L'unité lectrice est non déterminée, puis arrêtée (`parametre_non_determine`), par un seul prédicat posé sur ces paires.
 > - **Colonnes de l'automate (complète l'erratum 1.0.6).** `.COLONNES_AUTOMATE_EVENEMENTS_ARRET` se limite aux colonnes que lit l'automate du sinistre : `id_evenement`, `id_sinistre`, `type_evenement`, `date_effet`, `date_saisie`, `motif`, `categorie_invalidite`. `id_dossier` et `montant` en sortent ; le montant relève du prédicat ci-dessus. À `f4f02c2`, la constante porte encore ces deux colonnes (`R/engagement.R:1041`) : correction au rang 4b, sur du code sans lecteur.
+>
+> *Erratum du 11 décembre 2026 (version `1.1.0`, étape 0b de B5a ; #350, liste de reprise, points 9 et 11)* :
+> - **Rang.** Les corrections annoncées « au rang 4b » par l'erratum `1.0.8` (valeur refusée de la règle `ij_en_vigueur`, colonnes de l'automate) se font au **rang 2 de B5a** (#350), avant le poste. Elles restent un critère bloquant du rang 4b.
+> - **Code « sans lecteur » : inexact pour la règle `ij_en_vigueur`.** L'automate de l'arrêt de travail n'a pas de lecteur (aucune garantie de l'arrêt de travail au catalogue). En revanche, `.ij_en_vigueur()` est aussi appelée par `.composantes_dossiers()`, au calcul de la composante `ij_en_vigueur` de l'enjeu (`R/donnees.R:13327-13334`). *Mesuré* (M10) : 2 appels sur J3, J4, V2 et R2, aucun sur les onze autres couples.
+> - **Événements appariés et colonnes lues par la règle** (lettre ; liste fermée, une constante unique) :
+>   - les paires sont celles de `.paires_ij()` : `ouverture_service`, `modification_montant` et `fin_service` du dossier, rattachés par `id_dossier` ; `sortie` du sinistre, rattachée par `id_sinistre`. La `sortie` en fait partie : le point 9 de la liste de reprise l'omettait, l'erratum `1.0.8` la nommait, et c'est l'erratum qui fait foi ;
+>   - colonnes lues sur tout événement apparié : `id_evenement`, `type_evenement`, `date_effet`, `date_saisie` (ordre de `.dernier_evenement()`), et sa clé de rattachement (`id_dossier`, ou `id_sinistre` pour `sortie`) ;
+>   - **`montant`, sur `ouverture_service` et `modification_montant` seulement** : le montant d'un `fin_service` ou d'une `sortie` n'est pas lu, et sa valeur refusée est sans effet.
+> - **Prédicat unique** (nom proposé `ij_non_determine_vue(vue, paires, n)`, fonction de `donnees`) : un porteur est non déterminé si un de ses événements appariés porte une valeur refusée de portée ligne (`lignes_refus_ligne_vue()`) sur une colonne lue. C'est une **approximation par excès** (QB5a-6) : un refus qui ne pourrait pas changer le dernier événement compte quand même. Précédent : D08, E-15 (e) (« approximation par excès admise, jamais par défaut »). Ce prédicat a trois lecteurs, sans seconde implémentation :
+>   - `.ij_en_vigueur()` rend `NA` pour ce porteur et ne lit plus le montant brut (`.valeurs()`, `R/donnees.R:861`) ;
+>   - le prédicat `nd[arret]` de `.lectures_dossiers()` (`R/engagement.R:1151`) le reçoit : l'unité est non déterminée, puis arrêtée au rang 4b (`parametre_non_determine`) ;
+>   - `.composantes_dossiers()` porte le porteur en `indetermine$ij_en_vigueur`, et non en valeur `NA` (QB5a-5 (a)).
+> - **Effet sur les quinze couples : `identical()`** (*mesuré*, M10) : la règle corrigée (montant masqué pour tout porteur dont un événement apparié porte une valeur refusée sur une colonne lue) rend un objet identique sur les quinze couples, l'empreinte du code exceptée. Aucun porteur n'a d'événement apparié refusé.
+> - **Colonnes de l'automate** : `.COLONNES_AUTOMATE_EVENEMENTS_ARRET` = `id_evenement`, `id_sinistre`, `type_evenement`, `date_effet`, `date_saisie`, `motif`, `categorie_invalidite` (sept colonnes, constante écrite en extension). À `a8e1701`, elle vaut encore `.COLONNES_AUTOMATE_EVENEMENTS` plus deux colonnes (`R/engagement.R:1041`), donc neuf, dont `id_dossier` et `montant` (*lu*). Le prédicat `ev_nd_a` de `.lectures_dossiers()` ne change pas autrement.
+> - **`date_entree_etat` NA sous un état déterminé (point 11).**
+>   - La survenance lue par `.automate_arret()` (l. 748, reprise l. 782 et 786) est tenue pour **inconnue** si elle est absente, si elle porte une valeur refusée de portée ligne (`lignes_refus_ligne_vue(vue, "sinistres", "date_survenance")`), ou si la ligne du sinistre est hors de la vue. L'état reste celui que rend l'automate (entrée datée : l'état est connu), et `date_entree_etat` vaut `NA`.
+>   - Le prédicat `nd[arret]` est étendu à `!is.na(etat) & is.na(date_entree_etat)` : ancienneté inconnue, unité non déterminée, arrêt `parametre_non_determine` au rang 4b. Sous un état `clos`, `deces` ou `retraite`, `date_entree_etat` est la date d'effet d'une sortie de date connue. Le cas ne touche donc que `incapacite` et une `invalidite` d'entrée directe.
+>   - *Non mesuré* : à la lecture de `.valeurs_vue()` (`R/donnees.R:5018-5037`), seules les lignes non retenues et les dates D02a sous `H` sont masquées. Une survenance refusée d'une ligne retenue serait donc lue brute aujourd'hui. `coder` le mesure par le test de survenance refusée (critère 4 du § 4.5, annotation `1.1.0`).
 
 ### 4.3 Date tenue pour inconnue (critère d'origine de #170)
 
@@ -253,10 +349,47 @@ Le commentaire du 27/11/2026 ajoute un critère que le commentaire d'objet élar
 > - **(ix) reporté** avec #345 (liste de reprise, point 10) : la lecture partagée de `.delai_rechute()` (D08, règle active) ne change pas, ou alors avec un tableau avant / après.
 > - **Effet mesuré du jugement d'expert du critère 8** : aucun dossier non exclu pour `engagement` ne porte `sans_entree` sur `v1-modeste-08`, au 31/12/2025 comme au 31/12/2024. À remesurer au rang 4b sous les plans de I1 et I2.
 > - Tests de `tests/unitaires/base_construite_arret.R` à `f9716ee` : 25 OK, 0 ECHEC (exécution isolée). La seconde moitié du critère 2 et les critères (i) à (vii) et (ix) suivent le § 5.
+>
+> *Annotation du 11 décembre 2026 (version `1.1.0`, étape 0b de B5a ; #350, #351)* :
+> - **Critères du rang 2 (#350)** :
+>   1. un test par colonne lue par la règle `ij_en_vigueur`, chacune en valeur refusée (le montant d'abord), sur un événement apparié : montant en vigueur `NA`, unité non déterminée dans `.lectures_dossiers()` ;
+>   2. un montant refusé sur un `fin_service` ou une `sortie` est sans effet ;
+>   3. `grep` cité : une seule implémentation du prédicat, lue par ses trois lecteurs ;
+>   4. **survenance refusée** : état déterminé, `date_entree_etat` NA, unité non déterminée (points (v) et (x)) ;
+>   5. `.COLONNES_AUTOMATE_EVENEMENTS_ARRET` à sept colonnes (test statique) ; un `id_dossier` ou un `montant` refusé sur un événement de l'automate ne rend plus l'état non déterminé ;
+>   6. quinze couples `identical()` ; invariance du bilan `--complet` ; tests de `tests/unitaires/base_construite_arret.R` toujours verts.
+> - **Point (ix) et point 10 (#351, rang 3) : lettre.**
+>   - `.delai_rechute()` (`R/donnees.R:876`) **garde ses valeurs**, à l'identique, et reçoit un attribut `inconnu` (logique, un par sinistre). Il est vrai si une ligne candidate de `parametres` (`delai_rechute_jours`, ou nom de paramètre refusé, sur une garantie `incapacite` d'un dossier retenu du sinistre) porte une valeur refusée de portée ligne sur `parametre` ou `valeur`.
+>   - **D08 ne lit pas l'attribut.** Sa règle V en mode Kleene traite déjà les cellules inconnues par son arbre (`.verdict_d08()` : « une valeur refusée n'est pas une valeur distincte »). Le chemin rapide `.verdict_d08_brut()` reçoit les mêmes valeurs. La lecture de D08 est donc **inchangée par construction** : *exact*, puisque les valeurs rendues sont identiques.
+>   - **Automate** (`.automate_arret()`). Pour une rechute qui rend l'état antérieur, le délai prend trois états :
+>     - délai connu : règle actuelle (ligne `rechute_hors_delai` si l'écart n'est pas dans le délai) ;
+>     - délai absent ou à plusieurs valeurs : aucune ligne ; cause `delai_absent_ou_multiple` ;
+>     - délai refusé (attribut `inconnu`) : l'indicateur `rechute_hors_delai` est **non déterminé** (logique de Kleene), aucune ligne `rechute_hors_delai` ; cause `delai_refuse`.
+>   - Les deux derniers cas forment un attribut nouveau de la sortie d'`etats_a_date()`, `rechutes_delai_non_determine` : colonnes `id_dossier`, `id_sinistre`, `id_evenement`, `ecart_jours`, `cause` ; même construction que `rechutes_hors_delai` ; aucune ligne sous un état final NA (QB5a-7 (a)). Les colonnes de `rechutes_hors_delai` et la lettre de l'erratum `1.0.8` (« un délai non déterminé ne donne aucune ligne ») ne changent pas.
+>   - **`adm_par`** de `.lectures_dossiers()` (`R/engagement.R:1131`) est étendu aux lignes `delai_rechute_jours` pour les unités de l'arrêt de travail **dont la trajectoire porte une rechute qui rend l'état antérieur**. Le délai n'est lu que dans ce cas (QB5a-8 (a)). La forme est une seconde lecture `lecture_unites("parametres", …)`, sous cette garde, `admises` limitées à ces lignes. La valeur refusée suit le mécanisme existant des valeurs refusées lues par unité, sans motif nouveau. `coder` cite le motif rendu ; s'il n'est pas `parametre_non_determine`, c'est une question pour `actuary` au rang 3.
+>   - Au rang 4b, le lecteur arrête l'unité `parametre_non_determine` pour chaque ligne de `rechutes_delai_non_determine`. C'est le critère (ii) du § 5.9 étendu au délai refusé, par cohérence : un délai inconnu ne peut pas plus décider qu'un délai absent.
+> - **Mesure de D08 sous la lecture corrigée** (M9). `.delai_rechute()` remplacée dans l'espace du package par une version qui rend `NA` pour tout sinistre dont une ligne candidate porte une valeur refusée (lecture la plus large ; elle change les valeurs lues par D08, ce que la lettre ci-dessus ne fait pas) : objet **identique** sur les quinze couples, l'empreinte du code exceptée. Ces couples portent de 0 à 6 lignes `delai_rechute_jours`, aucune valeur refusée, et 1 appel de la recherche chacun. **D08 : `identical()`, sans tableau avant / après.**
+> - **Critères du rang 3 (#351)** :
+>   1. table de vérité de l'automate sur la base construite et des variantes : délai connu dans le délai, hors délai, absent, multiple, refusé, chacun avec rechute et sans rechute ;
+>   2. aucune ligne `rechute_hors_delai` sous un délai refusé ; ligne `delai_refuse` dans `rechutes_delai_non_determine` ;
+>   3. une unité sans rechute dont le délai est refusé n'est pas non déterminée ;
+>   4. les valeurs de `.delai_rechute()` sont `identical()` avec et sans valeur refusée sur des lignes non candidates ;
+>   5. D08 : quinze couples `identical()` ; invariance du bilan `--complet` ;
+>   6. `grep` : une seule recherche du délai (critère 7 ci-dessus).
+> - **Point (ix) soldé** par cette lettre : la différence entre lecture brute et lecture par la vue du code de garantie demeure (aucun cas mesuré) et reste documentée.
 
 ## 5. #345 — Indemnités journalières en cours (rangs 4a et 4b)
 
 > *Annotation du 11 décembre 2026 (version `1.0.8`, M1206)* : le § 5 (rangs 4a, 4b et 4c) est **reporté** avec #345, qui reste ouverte, à une branche suivante non désignée. Le report emporte aussi le § 7.3 (couples I1 à I3), le § 8 (tableau prévisionnel), la partie de la base construite propre au rang 4b (§ 7.2 : K3 à K5, K8, K10, K11, K17) et les points du § 12 qui en dépendent. Ce paragraphe reste la spécification visée de #345 (M1195 à M1199). Rien n'en est codé dans B5 : aucune garantie de l'arrêt de travail au catalogue (`grep -c "arret\|incapacite" inst/extdata/garanties/garanties.csv` → 0). La branche d'accueil reprend aussi la liste de reprise de la feuille de route (§ 2, annotation du 11 décembre 2026, points 1 à 11). Les valeurs du § 8 ont été mesurées à `6379588` : elle les remesure avant le visa du tableau avant / après.
+
+> *Annotation du 11 décembre 2026 (version `1.1.0`, M1212)* : le § 5 est **repris par B5a** (rangs 4a, 4b, 4c), après #348 (rang 1), #350 (rang 2) et #351 (rang 3).
+> - Sa lettre visée (M1195 à M1199) ne change pas.
+> - La reprise des points 1 à 8 de la liste de reprise et des critères (i) à (vii) se lit au § 5.10 ; le point (ix) est soldé au § 4.5 (annotation `1.1.0`).
+> - **ADR 0014** : l'annotation du rang 0 de B5 (10 décembre 2026, sur Fable) **suffit au noyau**.
+>   - Elle fixe tout ce que demande le § 5.1 : branche `maintien`, axe `anciennete`, âge à l'entrée, pas de la table, colonne `regle_presence` et ses deux valeurs, constante de jours par an, tests de forme.
+>   - Les rangs 1 à 3 de B5a ne touchent pas le noyau.
+>   - Aucun des cas du plan de B5a, P3 bis, point 4, n'est atteint. L'état quitté puis retrouvé après l'arrêté reste hors modèle (M1191). L'ancienneté se lit dans la tranche (`date_entree_etat`), sans dépendance semi-markovienne hors d'elle. Aucune valeur de table n'est construite (600-3 au pas `mois`). La loi n'est pas décomposée (`causes_multiples`, deuxième cas du point 19).
+>   - Restent à annoter en fin de branche, sans ADR nouveau : la valeur de test (§ 9, point 4) et les noms (§ 12).
 
 ### 5.1 Noyau (rang 4a, commit préparatoire sans lecteur)
 
@@ -410,6 +543,63 @@ Les entrées sont exigées quand `incapacite` est au périmètre ; une entrée a
 5. Couverture (ADR 0007, point 10) : la méthode est portée par au moins un couple de cellule calculée non nulle (I1, I3).
 6. Surface d'impact documentaire listée par `coder`.
 
+### 5.10 Reprise de B5a : liste de reprise, points 1 à 8, et critères (i) à (vii) (*ajouté le 11/12/2026, version `1.1.0`, non visé*)
+
+Chaque point est rangé dans la sous-section du § 5 qu'il complète. Rien de la lettre visée n'est remplacé.
+
+**Point 1, critères (i) à (vii)** (§ 5.9 et § 4.5) :
+- (i) Unité de K12 sous `H` : arrêt `parametre_non_determine`, cause `date_inconnue` (§ 5.7).
+- (ii) Délai absent ou multiple pour une rechute : arrêt `parametre_non_determine`, aucune ligne `rechute_hors_delai`. Ce critère s'étend au délai refusé (§ 4.5, annotation `1.1.0`). Lecture : chaque ligne de `rechutes_delai_non_determine` d'un dossier non exclu (§ 5.7).
+- (iii) Le lecteur lit les attributs `rechutes_hors_delai`, `etats_non_determines` et `rechutes_delai_non_determine` **avant tout sous-ensemble**. Une sélection de lignes garde des attributs périmés, une sélection de colonnes les perd (erratum `1.0.7`). Test : un sous-ensemble de lignes avant lecture ferait échouer le cas de K15.
+- (iv) `lit_par` des dossiers de l'arrêt de travail = population du poste (S1 à S4, § 5.2), plus les unités non déterminées. Il n'est pas posé sur `etat_dossier`, qui vaut NA au sens « sans objet » (§ 5.2 ; point 6 ci-dessous).
+- (v) Survenance inconnue, refusée ou hors vue sous un état déterminé : prédicat posé au rang 2 (§ 4.2, erratum `1.1.0`) ; arrêt `parametre_non_determine` par le lecteur.
+- (vi) Délai absent ou multiple : la trace est l'arrêt du (ii).
+- (vii) Nature du sinistre d'un dossier `incapacite` : D10a, règle existante, sans contrôle nouveau.
+
+**Point 2, `parametres_retenus$plafonds`** (§ 5.7, objet retourné ; ADR 0007) :
+- constante `.REGLES_PLAFONDS` = `"ANC_143_12"` ;
+- une aide `.plafonds_retenus()` (`R/calculer_provisions.R`), appelée par `.parametres_retenus()`, rend une ligne (`regle`, `garantie`, `poste`, `valeur` = `valeur_regle`) par ligne d'indicateur `ANC_143_12` ; `valeur` NA si la série est incomplète, ligne gardée (annotation `1.0.3`) ;
+- **sans aucune ligne**, le `data.frame` vide est reconstruit **exactement comme le code de B2** (piège du handoff `a761d33`, rubrique 2 : un `data.frame()` vide range ses attributs dans un autre ordre) ;
+- test : `identical(serialize(x, NULL), serialize(<data.frame de B2>, NULL))` sur un plan sans poste de 143-12 ; les quinze couples restent `identical()` ;
+- le diff du rang 2 de B5 est perdu : à refaire.
+
+**Point 3, ligne `ANC_143_12` par poste, avec exclusions** (§ 5.4) :
+- une ligne par poste dont la méthode est dans `.METHODES_ANC_143_12` (§ 3.1) ;
+- `serie_tme`, `decalage_publication_mois` et **`fin_fenetre_143_12`** sont lus dans `tables$serie_tme` du plan ;
+- taux retenu = `taux$incapacite$indemnites_journalieres_en_cours$comptes_sociaux` ; `type_organisme` lu dans `extraction` ;
+- **exclusions du dernier alinéa de 143-12** (annotation `1.0.4`) :
+  - *contrats de groupe souscrits par un établissement de crédit pour la garantie d'un emprunt* : le dictionnaire ne porte aucune colonne qui les identifie (*vérifié* : `grep -i "emprunt\|credit\|crédit\|souscripteur\|L310-1"` sur `inst/extdata/dictionnaire/*.csv` ne rend que la ligne `contrats.id_assure`) ; l'exclusion n'est pas lisible : limite déclarée (§ 11), ligne restituée pour tout le poste (QB5a-9 (a)) ;
+  - *risques du 3° de L310-1* : l'incapacité relève des risques corporels, que la sous-section vise par son renvoi au 2° (annotation `1.0.4`, lecture retenue par le mainteneur, Q-223). L'exclusion n'atteint donc pas le poste, *interprétation* à confirmer par `regulatory` en aval du rang 4b.
+- contrôle de conformité de `regulatory` en aval : rattachement, exclusions.
+
+**Point 4, `rechutes_hors_delai` en ligne d'indicateur** (§ 5.7) : une ligne par ligne de l'attribut, d'un dossier non exclu et d'unité non arrêtée.
+- `regle` = `rechute_hors_delai` ;
+- `valeur_regle` = `delai_rechute_jours` ;
+- `valeur_retenue` = `ecart_jours` ;
+- `depassement` TRUE ;
+- `detail` « id_dossier=…;id_sinistre=…;id_evenement=… » ;
+- `poste`, `garantie` du poste.
+Signalement, jamais un refus. La valeur de l'unité ne change pas (l'état antérieur est rendu, § 4.2).
+
+**Point 5, traitements de `etats_non_determines`** (§ 5.7 ; critère 8 du § 4.5, visé) :
+- `sortie_sans_motif` : hors population (D05) ;
+- `date_inconnue`, `rechute_apres_sortie_sans_motif`, `sans_entree` : arrêt `parametre_non_determine` ;
+- dossiers non exclus seulement, attribut lu avant tout filtre (lecture `1.0.8`, point (viii)) ;
+- avec eux, **correction du commentaire de `R/donnees.R:562`** (« `[` les perd ») : une sélection de lignes garde les attributs (périmés), seule une sélection de colonnes les perd (erratum `1.0.7`).
+
+**Point 6, `lit_par`** (§ 5.2) : critère (iv) ci-dessus.
+
+**Point 7, couples nouveaux** (§ 7.3, inchangé) :
+- I1, I2, I3 déclarés `a_produire`, références produites sur la CI seule au rang 4c (ADR 0011, point 25 ; ADR 0012) ;
+- `construite-arret-01` complétée en place (`tests/b5_bases.R`) ; lois fictives de `tests/b5_lois.R` ;
+- plans : § 5.6, plus l'entrée de #348 : I1 et I2 `fin_fenetre_143_12` = `decalage_publication`, I3 `mois_clos_arrete` (QB5a-4 (a)). Les deux valeurs sont ainsi portées par un couple ; le plafond est le même sous les deux (§ 3.1, M8).
+
+**Point 8, visa** (§ 5.9, critère 4, inchangé) : tableau avant / après des provisions totales nouvelles de `incapacite`, une ligne par grandeur, remesuré dans le package au rang 4b ; **visa du mainteneur** ; quinze couples existants `identical()`.
+
+**Colonne de `lectures.csv`** (§ 5.5, complément) : `parametres` lit `delai_rechute_jours` sous la garde du § 4.5 (annotation `1.1.0`).
+
+**Point du § 9 porté avec #345** : `colonnes.csv:89` (point 6 du § 9), selon l'annotation `1.0.8` du § 9.
+
 ## 6. Défauts lus et traitements
 
 | Défaut | Effet dans B5 | Traitement |
@@ -537,6 +727,29 @@ Lectures de l'instant, sur I1 à taux 0 (M2) : début 154 266,89 ; milieu 154 10
 
 Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin indépendant, à tolérance. Les autres cas sont calculés au rang 4b et validés par `actuary`. Pour I3, avec `tme_fictive_b4`, le plafond vaut 0,015 ; taux retenu 0,025 → `depassement` TRUE. Le total de I3 est mesuré au rang 4b.
 
+> *Annotation du 11 décembre 2026 (version `1.1.0`, remesure à `a8e1701` ; M11, § 13)* : prototype réécrit (les scripts de `6379588` étaient hors dépôt). Il n'appelle que `survie_conditionnelle()`, `ajouter_mois()`, `date_atteinte_age()`, `calculer_age()` et `duree_annees()` du package installé, ainsi que la loi `b5_maintien_fictif()` de `tests/b5_lois.R`. Règles des § 5.1 à 5.4, jour par jour, en fin de journée, termes mensuels échus datés du dernier jour du mois, `exact_exact`, `uniforme`.
+>
+> | Grandeur | 1.0.x (`6379588`) | 1.1.0 (`a8e1701`) | Écart |
+> |---|---|---|---|
+> | I1 : sinistres ; dont S2 | 8 ; 3 | 8 ; 3 | 0 |
+> | I1 : échus non payés | 9 293,13 | 9 293,13 | 0 |
+> | I1 : valeur, taux 0, frais 0 | 153 945,207678371 | 153 945,207678371 | 0 |
+> | I1 : plan du couple (1,5 % ; 1 % ; 1 % ; revalorisation 0) | 153 388,387933797 | 153 388,387933797 | 0 |
+> | I2 : sinistres ; dont S2 | 5 ; 1 | 5 ; 1 | 0 |
+> | I2 : échus non payés | 6 914,24 | 6 914,24 | 0 |
+> | I2 : valeur, taux 0, frais 0 | 78 431,068229618 | 78 431,068229618 | 0 |
+> | I2 : plan du couple | 78 428,574464847 | 78 428,574464847 | 0 |
+> | Plafond `ANC_143_12` de I1 et I2 (`tme_fictive_v1_03`) ; de I3 (`tme_fictive_b4`) | 0,0225 ; 0,015 | 0,0225 ; 0,015 sous les deux valeurs de `fin_fenetre_143_12` | 0 |
+> | K1 : termes futurs taux 0 ; échus | 21 033,9550469249 ; 1 550,00 | 21 033,9550469249 ; 1 550,00 | 0 |
+> | K3 : termes futurs taux 0 | 21 266,5601869279 | 21 266,5601869279 | 0 |
+> | K1 : colonne « Plan I3 » du § 8.3 | 20 763,0009527323 + 1 565,50 | 20 763,0009527323 + 1 565,50 **sous revalorisation 0** | 0 |
+> | K3 : colonne « Plan I3 » du § 8.3 | 20 939,9189590471 | 20 939,9189590471 **sous revalorisation 0** | 0 |
+>
+> - **Constat (QB5a-10)** : la colonne « Plan I3 » du § 8.3 est **sans revalorisation**, alors que le plan de I3 (§ 5.6, visé) déclare `revalorisation$rentes$incapacite` à 0,01 et 0,01. *Prototype* sous la lecture « montant du jour × 1,01^(année du jour − année de l'ancre), ancre max(A, `date_effet_montant`) » : K1 = **21 067,1066029627** (+ 1 565,50 d'échus, non revalorisés) ; K3 = **21 054,4952359825**. Ces deux valeurs ont le statut d'*approximation numérique du prototype sous une lecture de la règle `palier_1er_janvier`* : `coder` les retrouve par le noyau au rang 4b, ou explique l'écart. Les valeurs sans revalorisation restent des valeurs d'ancrage du noyau, à tester sous un plan à revalorisation nulle.
+> - **Constat de population** : reconstituée de la base brute, la population égale celle de M1 (8 et 5) **seulement si** les événements d'un même jour sont départagés dans l'ordre de `.dernier_evenement()` (date d'effet, puis ordre du type, puis date de saisie). Sans ce départage, SI0065 et SI0208, dont l'entrée et la sortie `reprise_travail` tombent le même jour (EV00137 et EV00138 ; EV00471 et EV00472), sortent en incapacité, ce qui donne 10 et 6 sinistres. L'automate du package départage déjà dans cet ordre (*lu*, `R/donnees.R:757-758`). Cas à reprendre dans `construite-arret-01` (entrée et sortie le même jour).
+> - **Non remesurés** : vérité (153 210,34 ; 78 096,65), écarts, décomposition grille / sans suite, écarts-types, sensibilités de M2. Leurs entrées sont inchangées (`git diff --stat 6379588 a8e1701 -- inst/extdata/jeux/v1-modeste-08` ne rend rien), mais aucun chiffre n'est recopié comme remesuré.
+> - **Quinze couples existants** : `identical()` attendu au rang 4b (*hypothèse*, constat par les batteries).
+
 ## 9. Écarts de lettre et lectures proposées
 
 0. *Ajout du 10/12/2026 (version 1.0.5)* : **classe `eteint` du dictionnaire** (`types_evenements.csv`, `etat_vers` = `eteint:deces`, lue par `.pas_d12()`) **et état `deces` du catalogue** (§ 4.2). *Lecture* : la classe du dictionnaire désigne la nature de la transition, l'état du catalogue la valeur restituée ; la correspondance est portée par une table unique (critère 6 du § 4.5). À annoter en fin de branche.
@@ -555,6 +768,8 @@ Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin 
 > - **Point 5** : ouvert. Le recensement écrit encore « point hors axes » pour les cellules vides de 600-2 (§ 4.2, l. 113 ; § 5.3, l. 203), à lire « hors domaine » sous QB5-4 (a) (M1195) ; à annoter au plan de B5b (format de 600-2, #349, #347).
 > - **Point 6** : ouvert (`colonnes.csv:89` inchangé) ; à porter avec #345, la population de M1184 étant celle du poste.
 > - **Point 7** : soldé par QB5-7 (a) (M1195) ; format de 600-2 en B5b (#349).
+>
+> *Annotation du 11 décembre 2026 (version `1.1.0`)* : points 1, 3 et 4 à annoter en fin de B5a (plan de B5a, P4, point 4 : ADR 0010, 0014). Point 6 porté avec #345 (§ 5.10). Points 2 et 5 inchangés (B5c, B5b). **Point 8 ajouté** : point 9 de la liste de reprise de #345, lettre « fin_service » face à la règle. La sortie du sinistre est un événement apparié, et le montant d'un `fin_service` n'est pas lu. L'erratum `1.1.0` du § 4.2 fait foi.
 
 ## 10. Points de décision du mainteneur (visa 0d-2)
 
@@ -577,6 +792,26 @@ Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin 
 | **QB5-15** | Nœud de revalorisation | **(a)** `revalorisation$rentes$incapacite` (validateur partagé) ; (b) nœud `indemnites` | lettre |
 | **QB5-16** | Tableau prévisionnel et valeurs des plans | validation du § 8 comme annonce (ordre de grandeur) et des valeurs du § 5.6 ; valeurs exactes visées au rang 4b | précédent de QB4c-8 |
 
+## 10 bis. Points de décision du mainteneur (visa 0d de B5a) (*ajouté le 11/12/2026, version `1.1.0`*)
+
+QB5a-0 : visa de la lettre de la version `1.1.0` (noms, valeurs, critères des § 3.1, § 4.2, § 4.5, § 5.10), sous les options retenues ci-dessous.
+
+| N° | Question | Options (recommandée en premier) | Motif |
+|---|---|---|---|
+| **QB5a-1** | Nom et valeurs de l'entrée de #348 | **(a)** `fin_fenetre_143_12` ∈ {`mois_clos_arrete`, `decalage_publication`}, chaîne ; (b) entier `decalage_143_12_mois` ∈ {0, 1, 2}, indépendant de `decalage_publication_mois` | (a) : les deux lectures de #348, la seconde liée au décalage déclaré (une seule source) ; `mois_clos_arrete` est défini pour un arrêté quelconque. (b) permettrait un décalage 2 pour 143-12 et 1 pour A132-1, sans lecture du texte qui le motive, et « 0 » serait faux en cours de mois |
+| **QB5a-2** | Entrée déclarée hors d'un poste de 143-12 | **(a)** admise et canonisée, non lue ; (b) refus `plan_invalide` | (a) : règle d'exigence de B2, § 2.3, appliquée à tout le plan ; (b) en ferait une exception. Quinze couples `identical()` sous les deux |
+| **QB5a-3** | Dérivation de l'obligation | **(a)** liste unique `.METHODES_ANC_143_12`, lue par le validateur et par la restitution ; (b) dérivée de la colonne `provision_comptes_sociaux` du catalogue | (a) : exigence tirée de la méthode (§ 5.4, ADR 0014, point 28) ; précédent de `.METHODES_PROSPECTIVES`. (b) lierait une règle de plan à un libellé comptable |
+| **QB5a-4** | Valeur de l'entrée dans les plans des couples nouveaux | **(a)** I1, I2 `decalage_publication` ; I3 `mois_clos_arrete` ; (b) les trois sous `mois_clos_arrete` | (a) : chaque valeur portée par un couple (couverture) ; plafond identique sous les deux (M8) |
+| **QB5a-5** | Portée du prédicat de #350 | **(a)** dans `.ij_en_vigueur()`, règle unique, avec `indetermine$ij_en_vigueur` dans `.composantes_dossiers()` ; (b) dans `etats_a_date()` seul, la composante de l'enjeu lisant toujours le montant brut (limite, issue) | (a) : une règle, une implémentation ; quinze couples `identical()` (M10). (b) garde deux lectures d'une même règle |
+| **QB5a-6** | Finesse du prédicat de #350 | **(a)** approximation par excès : toute colonne lue de tout événement apparié ; (b) Kleene exact (événements qui peuvent être le dernier) | (a) : précédent de D08, E-15 (e), jamais par défaut ; (b) demande une énumération pour un gain sans cas mesuré |
+| **QB5a-7** | Restitution du délai non déterminé (#351) | **(a)** attribut nouveau `rechutes_delai_non_determine` (cause `delai_absent_ou_multiple`, `delai_refuse`) ; (b) lignes de `rechutes_hors_delai` à délai NA | (a) laisse intacte la lettre de l'erratum `1.0.8` (« un délai non déterminé ne donne aucune ligne »). (b) la change (plan de B5a, P3 bis, point 5) |
+| **QB5a-8** | Garde de l'extension d'`adm_par` (#351) | **(a)** unités de l'arrêt de travail dont la trajectoire porte une rechute qui rend l'état antérieur ; (b) toutes les unités de l'arrêt de travail (lettre du point 10 de la liste) | Le délai ne décide de rien sans rechute ; (b) arrêterait des unités dont la valeur ne dépend pas du délai. Écart de lettre avec la liste de reprise (texte d'`architect`, sans numéro M) |
+| **QB5a-9** | Exclusions du dernier alinéa de 143-12, illisibles dans la base | **(a)** ligne restituée pour tout le poste, limite déclarée (§ 11) ; (b) mention `;exclusions_143_12_non_lues` dans `detail` (extension de la lettre visée du § 3 : P3 bis, point 5) ; (c) version du dictionnaire (hors B5a) | Indicateur seul, aucun taux modifié ; (c) relève d'une version du dictionnaire |
+| **QB5a-10** | Colonne « Plan I3 » du § 8.3 | **(a)** relue « revalorisation 0 », valeurs d'ancrage du noyau ; valeurs revalorisées du prototype (21 067,11 ; 21 054,50) retrouvées au rang 4b ; (b) plan de I3 ramené à une revalorisation nulle | (b) changerait le § 5.6 visé (M1195 à M1199) |
+| **QB5a-11** | Attribut `rechutes_delai_non_determine` et nouveaux codes | **(a)** matérialisés par `architect` en fin de branche (ADR 0010, point 14 ; point 6 : codes `rechute_hors_delai`, `situation_indemnites`, `incapacite_sans_dossier`) ; (b) dès le rang 3 | (a) : précédent des attributs du rang 3 de B5, annotés au rang 0 de B5a |
+
+Aucun point visé en 0d-2 de B5 (M1195 à M1199) n'est changé au-delà de sa lettre, sauf si l'option (b) de QB5a-7, QB5a-9 ou QB5a-10 est retenue.
+
 ## 11. Limites déclarées
 
 - *Ajout du 10/12/2026 (version 1.0.5)* : `cloture_dossier` (garanties « toutes ») n'est lu par aucune règle de l'arrêt de travail en v1 : un dossier clos alors que son sinistre est en incapacité serait valorisé. Limite déclarée, à rouvrir en B5b ou B5d.
@@ -589,11 +824,18 @@ Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin 
 - Montant S2 reconstitué sans arrondi au centime (le simulateur arrondit : écart d'au plus 0,005 €/j, non mesuré).
 - `colonnes.csv:89` contraire à M1184 jusqu'à une version du dictionnaire.
 - Lois de l'ANC : aucune vérification en CI (licence, #9).
+- *Ajouts du 11/12/2026 (version `1.1.0`)* :
+  - Exclusions du dernier alinéa de 143-12 non lisibles (aucune colonne du dictionnaire) : ligne `ANC_143_12` restituée pour tout le poste (QB5a-9).
+  - Prédicat de la règle `ij_en_vigueur` par excès : un refus qui ne pourrait pas changer le dernier événement rend quand même l'unité non déterminée (QB5a-6).
+  - Délai de rechute lu sur le code de garantie brut (point (ix), aucun cas mesuré).
 
 ## 12. Points pour l'architecte et pour `regulatory`
 
 - **Architecte** (fin de branche) : § 9, points 1, 4 et 7 (ADR 0010, 0014, 0009) ; colonne `regle_presence` et constante 365 (ADR 0014) ; règle de la ligne ouverte par la conversion (ADR 0009, précision 3) ; codes d'indicateur nouveaux (ADR 0010, point 6) ; `CONTEXT.md` (« Règle de présence » : noms de code fixés ; « Arrêt de travail » : S1 à S4).
 - **`regulatory`**, en aval de #344 : borne 0 de la branche négative. En aval de #345 : lecture de l'art. 7 de la loi n° 89-1009 pour la non-lecture de la couverture à l'arrêté (§ 5.2) ; rattachement de S4 en PSAP de 143-10.
+- *Ajout du 11/12/2026 (version `1.1.0`, B5a)* :
+  - **Architecte** : annotation de l'ADR 0007 après 0d (entrée `fin_fenetre_143_12`, liste `.METHODES_ANC_143_12`) ; en fin de B5a, ADR 0010 (attribut `rechutes_delai_non_determine`, codes d'indicateur, prédicat de la règle `ij_en_vigueur`), ADR 0014 (§ 9, point 4 ; aucun ADR nouveau, annotation `1.1.0` du § 5).
+  - **`regulatory`** : en aval du rang 1, la fenêtre (deux lectures, choix déclaré au plan) ; en aval du rang 4b, le rattachement et les exclusions (§ 5.10, point 3, dont l'*interprétation* sur le 3° de L310-1) ; en fin de branche, la date du droit (#352).
 
 ## 13. Mesures (commandes et sorties)
 
@@ -630,6 +872,19 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
   - `grep -n "D02a" tests/jeux_v1.R` : `engagement = "conserver"` (`:185`).
 - **Issues** lues par l'API REST : #343 (et son commentaire du 10/12, M1194), #344, #345, #170 (trois commentaires, dont celui du 27/11 sur `.service_k3()`).
 - **Non mesuré** : comportement du noyau sous `prorata_presence` (non codé) ; population par la vue ; statut exact des unités de `-08` sous les hypothèses du plan ; invariance des quinze couples et du bilan (*hypothèses*, rangs 1 à 4b) ; total de I3.
+- *Mesures de la version `1.1.0`* (le 11/12/2026, à `37579e0`, arbre de `a8e1701` ; R 4.3.3 ; package installé par `installer_provie()` de `tests/harnais.R`, puis `source("tests/references.R")` ; scripts hors dépôt, sous le répertoire temporaire de la consultation) :
+  - **M7** `m_couples.R` : pour chaque couple, `.methodes_declarees(plan$postes)`, `plan$tables$serie_tme`, `calculer_couple()`. Sortie :
+    - J1 à V2 : « garanties=deces | methodes=capital_dossier,…,cout_moyen_capital | serie_tme=TRUE decalage=1 | ANC_143_12=0 | fiche_plan_serie=TRUE » (C3, C4 : méthodes `_reglement` et `prospective_prime_declaree`) ;
+    - R1 à R5 : « garanties=rente_conjoint,rente_education | methodes=vap_rente,termes_echus_non_payes,vap_rente_reconstituee,ouverture_ponderee,deces_tardifs_taux_ouverture,vap_moyenne_ouverture | serie_tme=TRUE decalage=1 | ANC_143_12=0 | fiche_plan_serie=TRUE » ;
+    - « vap_indemnites_journalieres au catalogue : FALSE » ; « noms de la fiche : plan,parametres_retenus,empreintes,versions,plateforme,graine ».
+  - **M8** `m_d08_anc.R` : plafond par `plafond_anc_143_12(serie, date, 1)`, puis fenêtre `.fenetre_serie(serie, .rang_date(date + 1L) - 1L, 24L)` ; séries `tme_fictive_v1_03`, `tme_fictive_b2`, `tme_fictive_b4` (`b2_tables_v1_03()`, `b2_tables()`, `b4_tables_rentes()`). Sorties : tableau du § 3.1 ; par exemple « v1_03 2023-06-30 | decalage1: M=0.0191666666666667 plafond=0.014375 | mois_clos: M=0.02 plafond=0.015 | ecart_pb=6.25 » ; « b2 2024-12-31 | decalage1: M=NA plafond=NA | mois_clos: M=0.0300833333333333 plafond=0.0225625 » ; « decalage 0 refuse par plafond_a132_1/minimum_r132_3_1 : TRUE ».
+  - **M9** `m_d08b.R` : `.delai_rechute` remplacée dans l'espace du package (`unlockBinding()`, `assign()`) par une version qui rend `NA` pour un sinistre dont une ligne candidate porte `.inconnu()` sur `parametres.valeur` ou `parametres.parametre` ; deux calculs par couple, comparés par `identical()` après retrait de `fiche$empreintes$code`. Un premier passage sans ce retrait rendait FALSE partout : l'empreinte du code change dès qu'une fonction est remplacée (diagnostic `m_diag.R` sur C1 : « fiche differe: empreintes », « Component "code": 1 string mismatch », avec un remplacement neutre). Sortie, par exemple : « J1 v1-modeste-04 lignes delai_rechute_jours=5 | refus valeur (appels)=0 | sinistres nd=0 | appels=1 | identical=TRUE » ; quinze lignes `identical=TRUE` ; lignes `delai_rechute_jours` : 5 (J1 à J4), 0 (C1 à C4, R3 à R5), 6 (V1, V2, R1, R2).
+  - **M10** `m_ij.R` : `.ij_en_vigueur` remplacée par une version qui rend `NA` pour un porteur dont un événement apparié porte `.inconnu()` sur l'une des colonnes `id_evenement`, `id_dossier`, `id_sinistre`, `type_evenement`, `date_effet`, `date_saisie`, `montant`. Sortie, par exemple : « J3 v1-modeste-07 ev service/fin/sortie=73 | appels=2 | porteurs a evenement refuse=0 | montant dernier refuse=0 | identical=TRUE ». Appels : 2 sur J3, J4, V2, R2 ; 0 ailleurs. Quinze `identical=TRUE`.
+  - **M11** `m_s8.R` : population lue dans `base/` de `v1-modeste-08` (événements d'effet et de saisie au plus A, départagés comme `.dernier_evenement()`), q_m = reprise + décès + passage de `loi_vraie.txt` (mois 0 à 35). Sortie : « A=2025-12-31 sinistres=8 dont S2=3 echus=9293.13 taux0=153945.207678371 plan=153388.387933797 » ; « A=2024-12-31 sinistres=5 dont S2=1 echus=6914.24 taux0=78431.068229618 plan=78428.574464847 ». Sans le départage : « sinistres=10 dont S2=5 » (SI0065, SI0208 en plus).
+    `m_k.R` (loi `b5_maintien_fictif()`, taux 2,5 %, frais 1 %). Revalorisation 0 : « K1 age=40 futurs_taux0=21033.9550469249 echus=1550.00 plan_futurs=20763.0009527323 plan_echus=1565.50 » ; « K3 age=35 futurs_taux0=21266.5601869279 echus=0.00 plan_futurs=20939.9189590471 ». Revalorisation 1 % : « K1 … plan_futurs=21067.1066029627 » ; « K3 … plan_futurs=21054.4952359825 ».
+  - **M12** `m_refus.R` : plan de C1 avec `decalage_publication_mois` = 0 : « refus_provie » ; « plan : tables$serie_tme$decalage_publication_mois : entier hors du domaine [1 ; 2] ». Avec `fin_fenetre_143_12` : « plan : tables$serie_tme$fin_fenetre_143_12 : entrée inconnue du schéma ».
+  - **Lectures de code** (à `a8e1701`) : `R/plan.R:15-18` (règle d'exigence), `:60`, `:90`, `:686-687`, `:697-703` ; `R/tables.R:629-643`, `:755-772`, `:905-924` ; `R/donnees.R:555-566`, `:668-698`, `:733-841`, `:845-878`, `:5018-5037`, `:9268-9330`, `:9369` et suivantes, `:13130-13141`, `:13320-13340` ; `R/engagement.R:991`, `:1028-1041`, `:1131-1175` ; `docs/adr/0014-…md`, annotation du 10 décembre 2026. Issues #348, #350, #351 lues par l'API REST.
+  - **Non mesuré** : comportement de `.valeurs_vue()` face à une survenance refusée d'une ligne retenue (§ 4.2, erratum `1.1.0`) ; motif rendu par le mécanisme des valeurs refusées lues par unité sous `adm_par` étendu (§ 4.5) ; invariance des quinze couples et du bilan aux rangs 1 à 4b (constat par les batteries) ; total de I3 ; valeurs revalorisées de K1 et K3 par le noyau.
 
 ## Historique
 
@@ -646,3 +901,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 | `1.0.7` | 11/12/2026 | Reprise du rang 3 : erratum du critère (iii) du rang 4b (sélection de lignes et attributs) ; points (viii) à (x) renvoyés à `actuary`. Aucun résultat changé. |
 | `1.0.8` | 11/12/2026 | Validation de fin de branche (`actuary`) : § 5 reporté avec #345 (M1206 ; § 7.3, § 8 et cas du rang 4b de la base construite compris) ; erratum du § 4.2 (attribut `rechutes_hors_delai`, valeur refusée de la règle `ij_en_vigueur`, colonnes de l'automate) ; points (viii) et (x) du § 4.5 soldés, (ix) reporté ; statut des points du § 9 (point 0 `eteint` / `deces` soldé). Aucun résultat changé. |
 | `1.0.9` | 11/12/2026 | Forme de citation alignée sur M1207 : « art. 143-12 (éléments du calcul, 2.) » (l'article compte deux listes numérotées ; constat C3 de `regulatory`), trois occurrences. Aucun résultat changé. |
+| `1.1.0` | 11/12/2026 | Étape 0b de B5a (`actuary-approfondi`), projet non visé : § 3.1 (entrée `fin_fenetre_143_12`, #348, Q-228 (a), M1216) ; erratum du § 4.2 (#350 : événements et colonnes de la règle `ij_en_vigueur`, prédicat unique, colonnes de l'automate, `date_entree_etat` NA, rang 2) ; annotation du § 4.5 (#351 : délai inconnu, attribut `rechutes_delai_non_determine`, `adm_par` sous garde ; D08 `identical()`, M9 ; point (ix) soldé) ; reprise du § 5 par B5a (ADR 0014 suffisant) et § 5.10 (points 1 à 8, critères (i) à (vii)) ; remesure du § 8 à `a8e1701` (valeurs identiques ; colonne « Plan I3 » du § 8.3 sans revalorisation) ; § 10 bis (QB5a-0 à QB5a-11) ; limites et mesures M7 à M12. Aucun résultat changé. |
