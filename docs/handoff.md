@@ -1,17 +1,17 @@
 # Handoff — claude/arret-de-travail (11 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `bfa7866`, dernier commit avant ce handoff.
+> *Rédigé par la session principale (IA).* État mesuré : tête `2b775db`, dernier commit avant ce handoff.
 >
 > **CI**
 > - `a761d33` : quatre jobs verts. C'est le dernier code avant la fin de branche, rangs 1 à 3 compris.
-> - Les commits suivants, jusqu'à `d7e7dc2`, ont vu leurs jobs R annulés par le push suivant ; « Documents LaTeX » et « Contrôles du dépôt » sont verts sur chacun, sauf `d7e7dc2`, annulé.
-> - `bfa7866` : jobs en cours à la rédaction. **Le run du commit de ce handoff fait foi** : même arbre, plus `docs/handoff.md`. Le code a changé deux fois depuis `a761d33` : `0ba5614` (commentaires seuls) et `f9716ee` (champ `colonne` des refus d'âge).
+> - Tous les commits suivants, jusqu'à `3bbd302`, ont vu leurs jobs R annulés par le push suivant ; « Contrôles du dépôt » est vert sur la plupart, « Documents LaTeX » vert jusqu'à `22d3269`, puis annulé.
+> - **Le run du commit de ce handoff fait foi** : même arbre que `2b775db`, plus `docs/handoff.md`. Le code a changé trois fois depuis `a761d33` : `0ba5614` et `c2e8983` (commentaires seuls), `f9716ee` (champ `colonne` des refus d'âge).
 >
 > **Batteries**, lancées fichier par fichier, la batterie unitaire complète dépassant 90 minutes sur ce conteneur :
-> - à `f9716ee` : `tables.R` 210 OK ; `base_construite_arret.R` 25 OK (remesuré par la session) ;
+> - à `c2e8983` : `tables.R` 210 OK ; à `f9716ee` : `base_construite_arret.R` 25 OK (remesuré par la session) ;
 > - à `a761d33`, par l'audit final : `engagement.R` 258 OK, 1 ATTENDU (#189) ; `donnees.R` arrêté par la limite de temps à 921 OK, 0 ECHEC ;
 > - à `374e298`, après le relèvement de version : reproductibilité 188 OK, 1 ATTENDU (#262) ;
-> - à `d7e7dc2` : concordance `--strict` 45 OK.
+> - à `47e0250` : concordance `--strict` 45 OK ; pdfLaTeX trois passes sans erreur (`docwriter`).
 
 ## 1. Suite prévue
 
@@ -32,15 +32,16 @@ Rien n'est en cours. Voici ce qui n'est écrit nulle part ailleurs.
   - Ce sont les points 9 à 11 de la liste de reprise. Le point 9 (montant refusé lu brut par `.ij_en_vigueur()`) est un **critère bloquant du rang 4b**.
   - Ne pas les corriger hors de #345 : `.delai_rechute()` est partagée avec D08, règle active.
 - **Le branchement de `parametres_retenus$plafonds`** (point 2 de la liste) est à refaire de zéro : le diff de la session du rang 2 est perdu. Le piège de sérialisation du `data.frame` vide est décrit dans la liste.
-- **Écart de formulation non corrigé**, relevé par `architect` : l'ADR 0009 (l. 16, 29, 88) et l'exigence E2.8 (`docs/exigences.md`, l. 30) disent encore les lois de 600-2 à 600-4 « qui font foi ». Or 143-12 admet aussi une loi de maintien certifiée (lecture de `regulatory`, recueil ANC 2025, p. 26). `CONTEXT.md:120` et la documentation de fond sont corrigés ; ces deux textes ne le sont pas. Cela attend l'accord du mainteneur.
+- **Décisions du mainteneur du 11/12 portées** (M1207 à M1209, `docs/feuille-de-route.md` § 4.11) : citation « art. 143-12 (éléments du calcul, 2.) » alignée dans la spécification (1.0.9), `R/tables.R` (commentaires), la documentation de fond, les ADR 0009 et 0010 et `CONTEXT.md` ; sens strict de « négatif » gardé ; ADR 0009 et E2.8 alignés (désignation non exclusive, loi certifiée admise). `regulatory` a contrôlé ces commits : conformes, après correction de l'annotation de l'ADR 0009 (`2b775db`).
+- **Ouvert, à porter à `actuary` puis au mainteneur avant B5b** : l'admission d'une loi certifiée couvre-t-elle aussi la **loi de passage** (600-4) ? Deux lectures, avis (a) « oui » de `regulatory` (ADR 0009, annotation du 11/12/2026).
+- **Renvois « 143-12, 1. »** (`CONTEXT.md:61`, ADR 0010 l. 989) : aussi ambigus que l'était « 2. » ; M1207 ne les vise pas ; forme « (provisions, 1.) » non décidée, laissés en l'état.
 - **C5 de `regulatory`** : la rédaction de 143-12 issue du règlement ANC 2020-11 n'a pas été vérifiée. Légifrance répond 403 et le PDF de 2020-11 est introuvable sur le site de l'ANC. Le règlement 2023-04, intégré au recueil, n'a pas été lu isolément. La documentation le dit (« version publiée au JO non lue »). À rouvrir quand la source sera accessible.
 
 ## 3. En attente du mainteneur
 
 - **Fusion de la PR #337** (après la CI verte et la sortie du brouillon).
-- **Forme de citation de « 143-12, 2. »** (C3 de `regulatory`). L'article compte deux listes numérotées. Formes proposées : « art. 143-12, second alinéa, 2. » ou « art. 143-12 (éléments du calcul, 2.) ». Il faudrait alors aligner aussi la spécification et l'ADR 0009. **Laissée en l'état.**
-- **Sens de « négatif »** pour une moyenne nulle (C4). Le sens strict est retenu par le code et déclaré comme interprétation dans la documentation. Le choix est sans effet sur le plafond : seule l'étiquette `branche` change.
-- **Alignement de l'ADR 0009 et d'E2.8** (rubrique 2) : annotation par `architect`, sur accord.
+- **Loi de passage certifiée** (rubrique 2) : choix entre les lectures (a) et (b), après `actuary`, avant B5b.
+- **Forme « (provisions, 1.) »** des renvois « 143-12, 1. » (rubrique 2), si le mainteneur le souhaite.
 - **Issues proposées, non créées** :
   - par `docwriter` : « `\datedroit` et `\datedoc` du bloc adaptable à mettre à jour » (le document cite des textes qui font foi, `\datedoc` est resté au 9 novembre 2026) ;
   - l'issue proposée sur le τ du taux de rente par palier est **sans objet** : il est noté ρ depuis `d7e7dc2`.
@@ -53,7 +54,7 @@ Rien n'est en cours. Voici ce qui n'est écrit nulle part ailleurs.
 
 - **PR #337** : périmètre (`Closes` #342, #343, #344, #170), commits, journal des escalades, relances et reprises.
 - **Fiche** : `docs/feuille-de-route.md`, § 1.32, case « Fin de branche ».
-  - Décisions jusqu'à M1206 ; **prochain numéro : M1207**.
+  - Décisions jusqu'à M1209 ; **prochain numéro : M1210**.
   - Compteur Fable de B5 : 1/3.
 - **Fin de branche (cette session)** :
   - `257b447` : M1206 ;
@@ -63,8 +64,10 @@ Rien n'est en cours. Voici ce qui n'est écrit nulle part ailleurs.
   - `374e298` : version 0.29.0 ;
   - `897e4cc` : rapport de recherche, l. 92 ;
   - `85b1655` : spécification 1.0.8 ;
-  - `bfa7866` : `CONTEXT.md`, fiche.
-- **Validations** : `actuary-approfondi` valide `d7e7dc2` sans réserve ; `regulatory` juge conformes les corrections C1, C2 et C4 et la l. 92.
+  - `bfa7866` : `CONTEXT.md`, fiche ;
+  - décisions M1207 à M1209 : `baee650` (spécification 1.0.9), `c2e8983` (commentaires de `R/tables.R`), `47e0250` (documentation de fond), `3bbd302` (consignation, ADR 0009 et 0010, `CONTEXT.md`, E2.8), `2b775db` (ADR 0009 corrigé par `regulatory`) ;
+  - `22d3269` : premier handoff de fin de branche, périmé par ces commits.
+- **Validations** : `actuary-approfondi` valide `d7e7dc2` sans réserve ; `regulatory` juge conformes les corrections C1, C2 et C4, la l. 92, `CONTEXT.md:120`, puis les citations de M1207 et E2.8.
 - **Issues** :
   - #349 créée (format ANC 600-2 et appel du contrôle passage ≤ maintien, reportés de #343, B5b) ;
   - commentaires de clôture : #170 (issuecomment-7612752372), #343 (-7612752625), #345 (-7612752890).
