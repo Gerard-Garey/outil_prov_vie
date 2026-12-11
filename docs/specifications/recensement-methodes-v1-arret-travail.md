@@ -4,6 +4,8 @@
 >
 > *Statut : **visé par le mainteneur le 10 décembre 2026 (étape 0d-1)**, option (a) de chaque point : D-AT1, D-AT2, D-AT4, D-AT6 à D-AT10 (a) ; D-AT5 : I1 (a), I2 (b), I3 (a). Numéros de décision : `docs/feuille-de-route.md`, § 4.10. Statut initial : proposé, non visé. Il porte sur les méthodes, les statuts, le catalogue proposé, la répartition dans la découpe et les points D-AT1 à D-AT9 (§ 15), dont l'avis sur I1 à I3 (#14, point 4).*
 >
+> *Annotation du 11 décembre 2026 (forme de citation seule, décisions du mainteneur M1207 et M1211, `docs/feuille-de-route.md`, § 4.11 ; aucun changement de fond)* : l'article 143-12 du règlement ANC 2015-11 compte deux listes numérotées. Dans le présent document, « 143-12, 1. » (§ 1, synthèse, AT1, AT2 et AT4 ; § 5.1 à 5.3, rubriques « Rattachement ») vise la première liste et se lit « art. 143-12 (provisions, 1.) », « 143-12, 1., 2e point » se lisant « art. 143-12 (provisions, 1.), 2e point » ; « 143-12, 2. » (§ 1, AT1 ; § 5.1) vise la seconde et se lit « art. 143-12 (éléments du calcul, 2.) ».
+>
 > *Résultats modifiés : aucun (aucun code).*
 
 ## 0. Objet, périmètre, lecture
