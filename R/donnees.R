@@ -1057,8 +1057,15 @@ ij_non_determine_vue <- function(vue, famille, id_dossier, id_sinistre) {
 # une paire ; la chaîne est remontée (S1 lui-même rattaché à un sinistre antérieur, et ainsi de
 # suite, QB5-12 : survenance du sinistre initial) tant que la survenance décroît strictement au-delà
 # du premier maillon (la chaîne se termine ; un sinistre déjà visité l'arrête) ; la survenance du dernier maillon est rendue
-# (jours) ; NA sans paire. Sans point : lue par la famille engagement (indemnités journalières, D08
-# sous H) ; non exportée.
+# (jours) ; NA sans paire. Valeur refusée de portée ligne (lignes_refus_ligne_vue() ; valeurs_vue()
+# la laisse lisible), jamais lue brute (#345) : survenance refusée tenue pour inconnue, comme
+# .automate_arret() ; sortie candidate (retenue, non exclue, d'un sinistre arret_travail) de type ou
+# de motif refusés, de date d'effet refusée, tenue pour inconnue par D02a (dates_inconnues_vue()) ou
+# absente, ou dont le délai du S1 porte une valeur refusée (attribut `inconnu` de .delai_rechute()) :
+# non déterminée ; une telle sortie d'un autre S1 qui peut former une paire et primer sur la dernière
+# sortie lue, ou un maillon de survenance inconnue, rend la survenance du sinistre initial non déterminée (NA : la
+# chaîne ne saute aucun maillon). Sans point : lue par la famille engagement (indemnités
+# journalières, D08 sous H) ; non exportée.
 survenance_rattachement_d08_vue <- function(vue, famille, id_sinistre) {
   if (!inherits(vue, "vue_provie")) {
     stop("survenance_rattachement_d08_vue() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
@@ -1077,24 +1084,46 @@ survenance_rattachement_d08_vue <- function(vue, famille, id_sinistre) {
   arret <- vv("sinistres", "nature_sinistre") %in% "arret_travail"
   assure <- as.character(vv("sinistres", "id_assure"))
   survenance <- as.numeric(vv("sinistres", "date_survenance"))
+  survenance[lignes_refus_ligne_vue(vue, "sinistres", "date_survenance")] <- NA_real_
   i2 <- apparier_cles(id_sinistre, id_s)
   i1 <- apparier_cles(vv("evenements", "id_sinistre"), id_s)
+  type <- vv("evenements", "type_evenement")
+  motif <- vv("evenements", "motif")
+  type_inc <- lignes_refus_ligne_vue(vue, "evenements", "type_evenement")
+  motif_inc <- lignes_refus_ligne_vue(vue, "evenements", "motif")
   effet <- as.numeric(vv("evenements", "date_effet"))
-  sortie <- which(vv("evenements", "type_evenement") %in% "sortie" & vv("evenements", "motif") %in% "reprise_travail" &
-                    !is.na(i1) & !vue$exclu[[famille]]$evenements & !is.na(effet))
-  sortie <- sortie[arret[i1[sortie]]]
-  delai <- .delai_rechute(ctx, id_s[i1[sortie]])
+  effet[lignes_refus_ligne_vue(vue, "evenements", "date_effet") | dates_inconnues_vue(vue, "evenements", "date_effet")] <- NA_real_
+  # sorties candidates : possiblement sortie reprise_travail (type et motif lus ou refusés)
+  cand <- which(vue$retenu$evenements & !vue$exclu[[famille]]$evenements & !is.na(i1) &
+                  ((type %in% "sortie" & !type_inc) | type_inc) & ((motif %in% "reprise_travail" & !motif_inc) | motif_inc))
+  cand <- cand[arret[i1[cand]]]
+  delai <- .delai_rechute(ctx, id_s[i1[cand]])
+  dl <- as.numeric(delai)
+  delai_inc <- attr(delai, "inconnu")
+  det <- !type_inc[cand] & !motif_inc[cand] & !is.na(effet[cand]) & !delai_inc
   # sinistre initial de la ligne `l` de sinistres : ligne du S1 de la dernière sortie qui forme une
-  # paire, NA sans paire
+  # paire, NA sans paire, -1 si une sortie non déterminée d'un autre S1 peut former une paire et
+  # primer (une sortie non déterminée du S1 retenu ne change pas le maillon)
   precedent <- function(l) {
-    j <- sortie[!is.na(apparier_cles(assure[i1[sortie]], assure[l])) & id_s[i1[sortie]] != id_s[l] &
-                  .dans_delai_rechute(survenance[l] - effet[sortie], as.numeric(delai))]
-    if (length(j)) i1[j[order(-effet[j], method = "radix")[1L]]] else NA_integer_
+    m <- !is.na(apparier_cles(assure[i1[cand]], assure[l])) & id_s[i1[cand]] != id_s[l]
+    ecart <- survenance[l] - effet[cand]
+    j <- cand[m & det & .dans_delai_rechute(ecart, dl)]
+    meilleure <- if (length(j)) j[order(-effet[j], method = "radix")[1L]] else NA_integer_
+    peut <- m & !det & !((ecart < 0) %in% TRUE) & (delai_inc | (is.na(ecart) & !is.na(dl)) | (ecart < dl) %in% TRUE) &
+      (is.na(meilleure) | ((is.na(effet[cand]) | (effet[cand] >= effet[meilleure]) %in% TRUE) & i1[cand] != i1[meilleure]))
+    if (any(peut)) return(-1L)
+    if (is.na(meilleure)) NA_integer_ else i1[meilleure]
   }
   for (k in which(!is.na(i2))) {
-    l <- precedent(i2[k])
     vus <- i2[k]
-    while (!is.na(l) && !(l %in% vus) && (length(vus) == 1L || (survenance[l] < survenance[vus[length(vus)]]) %in% TRUE)) {
+    l <- precedent(vus)
+    while (!is.na(l) && !(l %in% vus)) {
+      # maillon non déterminé (sortie non déterminée qui peut primer, survenance inconnue) : NA
+      if (l == -1L || is.na(survenance[l])) {
+        res[k] <- NA_real_
+        break
+      }
+      if (length(vus) > 1L && !(survenance[l] < survenance[vus[length(vus)]])) break
       res[k] <- survenance[l]
       vus <- c(vus, l)
       l <- precedent(l)
@@ -8051,7 +8080,7 @@ rentes_a_date <- function(vue, famille) {
 #     du dossier, sortie ou passage_invalidite du sinistre, d'effet au plus l'arrêté ; NA sans
 #     ouverture ou sans tel événement), date_deces_connu (plus ancienne
 #     survenance, au plus l'arrêté, d'un sinistre deces de l'assuré du sinistre du dossier : cas
-#     (i) de D07 (a)) ;
+#     (i) de D07 (a) ; NA si l'une de ces survenances est refusée de portée ligne, #345) ;
 #   montants : événements ouverture_service et modification_montant des dossiers (programmés
 #     compris), id_dossier, date_effet, montant, ligne, dans l'ordre de .dernier_evenement() ;
 #   paiements_sans_periode : prestations indemnite_journaliere de nature paiement sans fin_periode
@@ -8115,13 +8144,18 @@ indemnites_a_date <- function(vue, famille) {
   qs <- pe[!is.na(mss[pe$i]) & !is.na(effet[pe$i]) & effet[pe$i] <= a, , drop = FALSE]
   qs <- qs[order(qs$j, qs$i, method = "radix"), , drop = FALSE]
   pa <- .paiements_periodes(vue, famille, "id_dossier", id_dossier, "indemnite_journaliere")
-  # D07 (a), cas (i) : sinistre deces de l'assuré du sinistre du dossier, survenu au plus l'arrêté
+  # D07 (a), cas (i) : sinistre deces de l'assuré du sinistre du dossier, survenu au plus l'arrêté ;
+  # survenance refusée de portée ligne (valeurs_vue() la laisse lisible) jamais lue brute (#345) :
+  # décès de date inconnue, possiblement au plus l'arrêté, qui rend la date du décès connu non
+  # déterminée (NA), jamais ignoré
   assure <- vv("sinistres", "id_assure")[apparier_cles(id_sinistre, vv("sinistres", "id_sinistre"))]
-  s_ok <- vv("sinistres", "nature_sinistre") %in% "deces" & as.numeric(vv("sinistres", "date_survenance")) <= a
-  pd <- .paires(assure, ifelse(s_ok %in% TRUE, vv("sinistres", "id_assure"), NA))
+  sv <- as.numeric(vv("sinistres", "date_survenance"))
+  sv_inc <- lignes_refus_ligne_vue(vue, "sinistres", "date_survenance")
+  sv[sv_inc] <- NA_real_
+  s_ok <- vv("sinistres", "nature_sinistre") %in% "deces" & ((sv <= a) %in% TRUE | sv_inc)
+  pd <- .paires(assure, ifelse(s_ok, vv("sinistres", "id_assure"), NA))
   deces <- rep(NA_real_, n)
   if (nrow(pd)) {
-    sv <- as.numeric(vv("sinistres", "date_survenance"))
     deces <- unname(vapply(split(sv[pd$j], factor(pd$i, levels = seq_len(n))), function(x) if (length(x)) min(x) else NA_real_, 0))
   }
   d <- function(x) structure(x, class = "Date")

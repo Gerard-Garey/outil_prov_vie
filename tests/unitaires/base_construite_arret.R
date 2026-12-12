@@ -668,6 +668,36 @@ b07a$sinistres <- rbind(b07a$sinistres, transform(b07a$sinistres[b07a$sinistres$
 verifier_egal("D07a : décès de AS1 connu le 2025-12-20 : H : fin à la date du décès (19 jours échus), aucun terme futur, jugement_expert, code D07a ; S : sans effet",
               list(res_ij(calc_ij(b07a, hyp_ij(p_ij, "D07a", "regle")), "DI1"), res_ij(calc_ij(b07a, hyp_ij(p_ij, "D07a", "signalement")), "DI1")),
               list(list("jugement_expert", "D07a", "2025-07-01", 19 * 50, 0L), list("exact", "", "2025-07-01", 1550, 30L)))
+# valeurs refusées de portée ligne lues hors des lignes lues par unité (revue finale, constat M1 ;
+# #345) : jamais lues brutes (avant : survenance 1800-01-01 employée, DI17B et DI1 à 0, poste calculé)
+d08_ij <- function(b, ids) {
+  format(as.Date(ns$survenance_rattachement_d08_vue(ns$vue_a_date(b, A5, canoniser_plan(p_ij)$donnees, conv5), "engagement", ids),
+                 origin = "1970-01-01"))
+}
+s17r_ij <- function(b) { b$sinistres$date_survenance[b$sinistres$id_sinistre == "SI17"] <- D("1800-01-01"); b }
+verifier_egal("M1 : D08 sous H, survenance du sinistre initial SI17 refusée (D02c, 1800-01-01) : survenance initiale de SI17B non déterminée ; poste arrêté parametre_non_determine, DI17B ; cascade SI17C -> SI17B -> SI17 : aucun maillon sauté (SI17C et SI17B non déterminés)",
+              list(d08_ij(s17r_ij(b5), "SI17B"), arret_ij(calc_ij(s17r_ij(b5))), d08_ij(s17r_ij(bc_ij), c("SI17C", "SI17B"))),
+              list(NA_character_, c("arrete", "parametre_non_determine", "DI17B"), c(NA_character_, NA_character_)))
+# autre S1 (SI17Z de AS17, survenance 2025-03-01) dont la sortie reprise_travail EV5Z (2025-05-10)
+# est postérieure à EV52 de SI17 et dans le délai de SI17B
+bz_ij <- b5
+bz_ij$sinistres <- rbind(bz_ij$sinistres, transform(bz_ij$sinistres[bz_ij$sinistres$id_sinistre == "SI17", ], id_sinistre = "SI17Z",
+                                                    date_survenance = D("2025-03-01"), date_declaration = D("2025-03-02"),
+                                                    date_instruction = D("2025-03-03"), date_saisie = D("2025-03-03")))
+bz_ij$dossiers <- rbind(bz_ij$dossiers, transform(bz_ij$dossiers[bz_ij$dossiers$id_dossier == "DI17", ], id_dossier = "DI17Z",
+                                                  id_sinistre = "SI17Z", date_ouverture = D("2025-03-04")))
+bz_ij$evenements <- rbind(bz_ij$evenements, ev_ij("EV5Y", "SI17Z", NA, "entree_incapacite", "2025-03-01", "2025-03-03"),
+                          ev_ij("EV5Z", "SI17Z", NA, "sortie", "2025-05-10", "2025-05-11", mo = "reprise_travail", j = "certificat_medical"))
+verifier_egal("M1 : sortie reprise_travail d'un autre S1 (EV5Z de SI17Z, postérieure à EV52) : lue, survenance initiale de SI17B au 2025-03-01 ; de motif refusé (hors_domaine, portée ligne) : non déterminée (avant : motif lu brut, sortie ignorée, 2025-01-05)",
+              list(d08_ij(bz_ij, "SI17B"), d08_ij(evt5(bz_ij, "EV5Z", "motif", "xxx"), "SI17B")),
+              list("2025-03-01", NA_character_))
+b07r <- b07a
+b07r$sinistres <- rbind(b07r$sinistres, transform(b07r$sinistres[b07r$sinistres$id_sinistre == "SI1D", ], id_sinistre = "SI1E",
+                                                  date_survenance = D("1800-01-01")))
+verifier_egal("M1 : D07a sous H, second décès de AS1 de survenance refusée (D02c, 1800-01-01) : date du décès connu de DI1 non déterminée (indemnites_a_date()) ; poste arrêté parametre_non_determine, DI1 (avant : 1800-01-01 lue, DI1 à 0)",
+              { ij <- ns$indemnites_a_date(ns$vue_a_date(b07r, A5, canoniser_plan(p_ij)$donnees, conv5), "engagement")$dossiers
+                list(format(ij$date_deces_connu[ij$id_dossier == "DI1"]), arret_ij(calc_ij(b07r, hyp_ij(p_ij, "D07a", "regle")))) },
+              list(NA_character_, c("arrete", "parametre_non_determine", "DI1")))
 # D03a : naissance de AS3 manquante
 b03a <- b5
 b03a$assures$date_naissance[b03a$assures$id_assure == "AS3"] <- NA
