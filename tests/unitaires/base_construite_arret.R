@@ -64,14 +64,14 @@ v5 <- vue5(b5)
 e5 <- etats5(v5)
 # critère 7 du § 4.5 : une seule recherche du délai de rechute, lue par D08 (.verdict_d08_brut())
 # et par l'automate
-verifier_egal(".delai_rechute() (seule recherche, D08 et automate) : SI6 et SI15 (dossiers incapacite de GS1) 60 ; SI13 (invalidite seule), clé inconnue, clé manquante : NA ; paramètre doublé à une autre valeur sur GS1 : NA",
+verifier_egal(".delai_rechute() (seule recherche, D08 et automate) : SI6 et SI15 (dossiers incapacite de GS1) 60 ; SI13 (invalidite seule), clé inconnue, clé manquante : NA ; paramètre doublé à une autre valeur sur GS1 : NA ; attribut inconnu faux (aucune valeur refusée, #351)",
               list(ns$.delai_rechute(v5$ctx, c("SI6", "SI15", "SI13", "SIX", NA)),
                    { b <- b5
                      x <- b$parametres[b$parametres$parametre == "delai_rechute_jours", ]
                      x$valeur <- 90
                      b$parametres <- rbind(b$parametres, x)
                      ns$.delai_rechute(vue5(b)$ctx, c("SI6", "SI15")) }),
-              list(c(60, 60, NA, NA, NA), c(NA_real_, NA_real_)))
+              list(structure(c(60, 60, NA, NA, NA), inconnu = rep(FALSE, 5L)), structure(c(NA_real_, NA_real_), inconnu = c(FALSE, FALSE))))
 verifier_egal("etats_a_date(incapacite, invalidite) : une ligne par dossier de l'arrêt de travail ; K1 et K2 (modification programmée après l'arrêté) incapacite au montant 50 ; K6 (rechute dans le délai) incapacite depuis la survenance d'origine, montant de la nouvelle ouverture (42) ; K7 clos (fin_droits) ; K9 invalidite au passage, cat2, deux dossiers ; K12 (conservé) incapacite à la survenance ; K13 invalidite à l'entrée, catégorie changée ; K14 (suite impossible) NA ; K15 (rechute hors délai) incapacite ; K18 deces ; K19 retraite ; K16 (sans dossier) sans ligne",
               ligne5(e5),
               c("DI1 incapacite 2025-07-01 NA 50", "DI2 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42",
@@ -265,6 +265,78 @@ verifier_egal("critère 4 : survenance de SI1 refusée (D02c, 1800-01-01 ; valeu
 verifier_egal("critère 5 : montant refusé (D09) sur un événement de l'automate (EV1, entree_incapacite de DI1) : l'état n'est plus non déterminé (DI1 déterminé, montant 50)",
               ij5(vue5(evt5(b5, "EV1", "montant", -5)), "DI1"),
               list("DI1 incapacite 2025-07-01 NA 50", "DV14"))
+
+section("délai de rechute non déterminé (spécification de B5, § 4.5, annotation 1.1.0 ; critères 1 à 4 du rang 3 de B5a ; #351)")
+# Variantes du délai de GS1 (ligne 4 de parametres, delai_rechute_jours 60) : connu (base : K6 dans
+# le délai, 20 jours ; K15 hors délai, 80 jours), absent (ligne retirée), multiple (ligne doublée à
+# 90), refusé (valeur -60 : D09, portée ligne, mesuré ; la valeur reste lisible). Avec rechute qui
+# rend l'état antérieur : DI6 (K6), DI15 (K15) ; sans rechute : DI1 (K1), même garantie GS1.
+var5 <- list(connu = function(b) b,
+             absent = function(b) { b$parametres <- b$parametres[-4L, ]; b },
+             multiple = function(b) { x <- b$parametres[4L, ]; x$valeur <- 90; b$parametres <- rbind(b$parametres, x); b },
+             refuse = function(b) { b$parametres$valeur[4L] <- -60; b })
+# par variante : lignes rechutes_hors_delai et rechutes_delai_non_determine, états de DI1, DI6 et
+# DI15, unités qui lisent le délai (12e élément de .lectures_dossiers()), unités non déterminées,
+# unités qui lisent une ligne de parametres refusée (refus_ligne_unites())
+dl5 <- function(b) {
+  v <- vue5(b)
+  e <- etats5(v)
+  h <- attr(e, "rechutes_hors_delai")
+  x <- attr(e, "rechutes_delai_non_determine")
+  l <- ns$.lectures_dossiers(v, e, FALSE, function(t) NULL)
+  ref <- ns$lignes_refus_ligne_vue(v, "parametres", "valeur") | ns$lignes_refus_ligne_vue(v, "parametres", "parametre")
+  list(hors_delai = paste(h$id_dossier, h$id_evenement, h$ecart_jours, h$delai_rechute_jours),
+       delai_nd = paste(x$id_dossier, x$id_sinistre, x$id_evenement, x$ecart_jours, x$cause),
+       etats = ligne5(e[e$id_dossier %in% c("DI1", "DI6", "DI15"), ]),
+       lit_delai = e$id_dossier[l[[12L]]$unite], non_determines = e$id_dossier[l[[11L]]$unite],
+       lit_refus = e$id_dossier[ns$refus_ligne_unites(v, "engagement", nrow(e), l, "parametres", ref)])
+}
+etats_dl5 <- c("DI1 incapacite 2025-07-01 NA 50", "DI6 incapacite 2025-03-01 NA 42", "DI15 incapacite 2025-02-01 NA NA")
+nd_dl5 <- function(cause) c(paste("DI6 SI6 EV10 20", cause), paste("DI15 SI15 EV25 80", cause))
+verifier_egal("critère 1 (table de vérité) : délai connu, DI6 dans le délai (aucune ligne), DI15 hors délai (ligne rechute_hors_delai) ; absent ou multiple : aucune ligne rechute_hors_delai, lignes delai_absent_ou_multiple ; refusé : aucune ligne rechute_hors_delai, lignes delai_refuse ; DI1 (sans rechute) sans ligne ; états inchangés ; délai lu par DI6 et DI15 seuls",
+              lapply(var5, function(f) dl5(f(b5))),
+              list(connu = list(hors_delai = "DI15 EV25 80 60", delai_nd = character(0), etats = etats_dl5,
+                                lit_delai = c("DI6", "DI15"), non_determines = "DV14", lit_refus = character(0)),
+                   absent = list(hors_delai = character(0), delai_nd = nd_dl5("delai_absent_ou_multiple"), etats = etats_dl5,
+                                 lit_delai = c("DI6", "DI15"), non_determines = "DV14", lit_refus = character(0)),
+                   multiple = list(hors_delai = character(0), delai_nd = nd_dl5("delai_absent_ou_multiple"), etats = etats_dl5,
+                                   lit_delai = c("DI6", "DI15"), non_determines = "DV14", lit_refus = character(0)),
+                   refuse = list(hors_delai = character(0), delai_nd = nd_dl5("delai_refuse"), etats = etats_dl5,
+                                 lit_delai = c("DI6", "DI15"), non_determines = "DV14", lit_refus = c("DI6", "DI15"))))
+verifier_egal("critère 2 : délai refusé (D09, portée ligne) : refus de la ligne de parametres ; attribut inconnu de .delai_rechute() vrai pour SI1, SI6 et SI15 (GS1), faux pour SI13 (invalidite) ; attribut rechutes_delai_non_determine typé, sans ligne, sur la base",
+              { v <- vue5(var5$refuse(b5)); rt <- v$bilan$refus_tables
+                list(rt[c("table", "colonne", "motif", "portee")], attr(ns$.delai_rechute(v$ctx, c("SI1", "SI6", "SI15", "SI13")), "inconnu"),
+                     attr(e5, "rechutes_delai_non_determine")) },
+              list(data.frame(table = "parametres", colonne = "valeur", motif = "D09", portee = "ligne"), c(TRUE, TRUE, TRUE, FALSE),
+                   data.frame(id_dossier = character(0), id_sinistre = character(0), id_evenement = character(0),
+                              ecart_jours = numeric(0), cause = character(0), stringsAsFactors = FALSE)))
+verifier_egal("critère 2 : délai refusé et état final NA (sortie sans motif EV32 après la rechute de K15) : aucune ligne rechutes_delai_non_determine pour DI15 (QB5a-7 (a)) ; DI6 garde la sienne",
+              { b <- var5$refuse(b5)
+                x <- b$evenements[b$evenements$id_evenement == "EV24", ]
+                x$id_evenement <- "EV32"; x$date_effet <- D("2025-09-01"); x$date_saisie <- D("2025-09-02")
+                x$motif <- NA; x$justificatif <- NA
+                b$evenements <- rbind(b$evenements, x)
+                e <- etats5(vue5(b))
+                list(ligne5(e[e$id_dossier == "DI15", ]), attr(e, "rechutes_delai_non_determine")$id_dossier) },
+              list("DI15 NA 2025-09-01 NA NA", "DI6"))
+verifier_egal("critère 3 : unité sans rechute (DI1, GS1) sous délai refusé : ni lecture du délai, ni ligne refusée lue, ni état non déterminé ; état et montant inchangés",
+              { r <- dl5(var5$refuse(b5)); list("DI1" %in% c(r$lit_delai, r$lit_refus, r$non_determines), r$etats[1L]) },
+              list(FALSE, "DI1 incapacite 2025-07-01 NA 50"))
+# lignes non candidates : valeur refusée (D09) sur une autre ligne de GS1 (duree_max_jours,
+# ligne 3), ou sur une ligne de GS2 (invalidite, age_fin_service, ligne 9 ; un delai_rechute_jours
+# ajouté à GS2 est hors du domaine du nom pour l'invalidite, refus de portée table, mesuré)
+verifier_egal("critère 4 : .delai_rechute() identical() avec et sans valeur refusée sur une ligne non candidate (autre paramètre de GS1 ; paramètre d'une garantie invalidite), attribut inconnu faux ; délai refusé (ligne candidate) : valeur lue inchangée (-60), inconnu vrai",
+              { s <- c("SI1", "SI6", "SI15", "SI13", "SIX")
+                d0 <- ns$.delai_rechute(v5$ctx, s)
+                b1 <- b5; b1$parametres$valeur[3L] <- -5
+                b2 <- b5; b2$parametres$valeur[9L] <- -62
+                n_ref <- function(b) nrow(vue5(b)$bilan$refus_tables)
+                list(identical(ns$.delai_rechute(vue5(b1)$ctx, s), d0), identical(ns$.delai_rechute(vue5(b2)$ctx, s), d0),
+                     c(n_ref(b1), n_ref(b2)), ns$.delai_rechute(vue5(var5$refuse(b5))$ctx, s)) },
+              list(TRUE, TRUE, c(1L, 1L), structure(c(-60, -60, -60, NA, NA), inconnu = c(TRUE, TRUE, TRUE, FALSE, FALSE))))
+verifier("rechute_etat_anterieur_vue() : DI6 et DI15 (rechute qui rend l'état antérieur) vrais, SI1 faux, clé inconnue ou manquante fausse ; `famille` hors de FAMILLES_CALCUL refusée par une erreur interne",
+         identical(ns$rechute_etat_anterieur_vue(v5, "engagement", c("SI6", "SI15", "SI1", "SIX", NA)), c(TRUE, TRUE, FALSE, FALSE, FALSE)) &&
+           grepl("FAMILLES_CALCUL", tryCatch(ns$rechute_etat_anterieur_vue(v5, "xx", "SI6"), error = conditionMessage)))
 
 section("automate de l'arrêt de travail : statut de service sous H (spécification de B5, § 4.4 ; critère 3 du § 4.5)")
 # Le statut de service à trois valeurs (.service_k3()) est calculé par les règles V, avant

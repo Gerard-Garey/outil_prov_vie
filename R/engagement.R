@@ -1070,8 +1070,13 @@ garanties_code_refuse <- function(vue, famille) {
 # de sa garantie souscrite et, pour un dossier d'état `ouvert` ou non déterminé, les lignes de
 # parametres de cette garantie nommées dans .PARAMETRES_CAPITAL (un nom refusé de portée ligne
 # est inconnu, donc admis), ces deux dernières de champ `s2` FALSE (lues par l'arrêt seulement,
-# V3 (c)). État non déterminé : `etat_dossier` NA (unité possible ouverte par un code de
-# garantie refusé, garanties_code_refuse()), ou un événement retenu et non exclu pour engagement
+# V3 (c)) ; enfin, de champ `s2` FALSE, pour une unité de l'arrêt de travail dont la trajectoire
+# porte une rechute qui rend l'état antérieur (rechute_etat_anterieur_vue(), garde ; spécification
+# de B5, § 4.5, annotation 1.1.0, QB5a-8 (a), #351), les lignes de parametres nommées
+# delai_rechute_jours (ou de nom refusé) des garanties souscrites de code incapacite des dossiers
+# de son sinistre (élément distinct : seconde lecture, sous sa garde). État non déterminé :
+# `etat_dossier` NA (unité possible ouverte par un code de garantie refusé,
+# garanties_code_refuse()), ou un événement retenu et non exclu pour engagement
 # porte sur une colonne de .COLONNES_AUTOMATE_EVENEMENTS une valeur refusée de portée ligne
 # (lignes_refus_ligne_vue()), ou est d'un type de TYPES_AUTOMATE et de date d'effet tenue pour
 # inconnue (dates_inconnues_vue() ; erratum 1.9.6, (i)) ; rattachement par id_dossier, comme l'automate (un
@@ -1134,6 +1139,19 @@ garanties_code_refuse <- function(vue, famille) {
        (dates_inconnues_vue(vue, "evenements", "date_effet") & type_ev %in% TYPES_AUTOMATE_ARRET))
   adm_par <- valeurs_vue(vue, "parametres", "parametre") %in% .PARAMETRES_CAPITAL |
     lignes_refus_ligne_vue(vue, "parametres", "parametre")
+  # délai de rechute (spécification de B5, § 4.5, annotation 1.1.0 ; QB5a-8 (a) ; #351) : lignes
+  # delai_rechute_jours (un nom refusé de portée ligne est inconnu, donc admis, comme pour adm_par
+  # et l'attribut `inconnu` de la recherche du délai ; cas inatteignable aujourd'hui :
+  # parametres.parametre n'a aucun code de défaut de portée ligne, un nom hors domaine est refusé
+  # de portée table et arrête le poste par le bilan) des garanties souscrites de code incapacite
+  # des dossiers du sinistre de l'unité (lecture de l'automate), dans la vue
+  adm_delai <- valeurs_vue(vue, "parametres", "parametre") %in% "delai_rechute_jours" |
+    lignes_refus_ligne_vue(vue, "parametres", "parametre")
+  gs_dos <- vv("dossiers", "id_garantie_souscrite")
+  sin_dos <- vv("dossiers", "id_sinistre")
+  code_dos <- vv("garanties_souscrites", "code_garantie")[apparier_cles(gs_dos, vv("garanties_souscrites", "id_garantie_souscrite"))]
+  sin_dos[!(code_dos %in% "incapacite") | !cle_renseignee(sin_dos)] <- NA
+  gs_incap_sin <- split(gs_dos, sin_dos)
   # `kleene` FALSE : affiliations lues si `reconstitue`, famille si de plus instruit ; TRUE :
   # `reconstitue` est la reconstitution possible, affiliations lues pour un état ouvert ou non
   # déterminé, famille de plus si instruit n'est pas connu faux
@@ -1162,6 +1180,12 @@ garanties_code_refuse <- function(vue, famille) {
     nd[arret] <- (is.na(etats$etat) | (!is.na(etats$etat) & is.na(etats$date_entree_etat)) |
                     !is.na(apparier_cles(s, vv("evenements", "id_sinistre")[ev_nd_a])) | ij_nd)[arret]
     lit_par <- etats$etat_dossier %in% "ouvert" | nd
+    # délai de rechute lu pour une unité de l'arrêt de travail dont la trajectoire porte une rechute
+    # qui rend l'état antérieur (rechute_etat_anterieur_vue() de `donnees`, même automate), seulement
+    rechute <- rep(FALSE, length(d))
+    if (any(arret)) rechute[arret] <- rechute_etat_anterieur_vue(vue, "engagement", s[arret])
+    ur <- which(rechute & cle_renseignee(s))
+    gs_delai <- unname(gs_incap_sin[s[ur]])
     lit_af <- if (kleene) lit_par & reconstitue else reconstitue
     lit_fam <- if (kleene) lit_af & !(etats$instruit %in% FALSE) else reconstitue & etats$instruit %in% TRUE
     res <- list(lecture_unites("dossiers", "id_dossier", d, lues = lues("dossiers")),
@@ -1176,7 +1200,9 @@ garanties_code_refuse <- function(vue, famille) {
                 lecture_unites("famille", "id_sinistre", s, garde = lit_fam, lues = lues("famille")),
                 lecture_unites("garanties_souscrites", "id_garantie_souscrite", gs, s2 = FALSE),
                 lecture_unites("parametres", "id_garantie_souscrite", gs, garde = lit_par, admises = adm_par,
-                               s2 = FALSE))
+                               s2 = FALSE),
+                lecture_unites("parametres", "id_garantie_souscrite", as.character(unlist(gs_delai, use.names = FALSE)),
+                               unite = rep(ur, lengths(gs_delai)), admises = adm_delai, s2 = FALSE))
     # garantie souscrite hors de la vue (Kleene seulement ; erratum 1.9.6, (ii)) : le contrat de la
     # garantie n'est pas lisible ; toute ligne retenue de contrats, et les lignes d'affiliations de
     # l'assuré du sinistre de l'unité (toutes si cet assuré n'est pas connu), sous la garde lit_af,
