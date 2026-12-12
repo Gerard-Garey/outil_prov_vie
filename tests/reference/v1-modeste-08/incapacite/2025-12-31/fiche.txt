@@ -1,0 +1,175 @@
+provie-liste 1
+plan/version_plan	integer	1
+plan/arrete	date	2025-12-31
+plan/perimetre/garanties	character	incapacite
+plan/perimetre/referentiels	character	comptes_sociaux
+plan/perimetre/segmentations	liste
+plan/tables/maintien_incapacite/identifiant	character	maintien_vraie_v1_08
+plan/tables/maintien_incapacite/empreinte	character	9eea0c701022ffa9eb0e6fc851923b72
+plan/tables/maintien_incapacite/statut	character	fictive
+plan/tables/maintien_incapacite/hors_axes	character	refus
+plan/tables/serie_tme/identifiant	character	tme_fictive_v1_03
+plan/tables/serie_tme/empreinte	character	a5b4c1cf5cf86afc6ac166504fe808d7
+plan/tables/serie_tme/statut	character	fictive
+plan/tables/serie_tme/hors_axes	character	refus
+plan/tables/serie_tme/decalage_publication_mois	integer	1
+plan/tables/serie_tme/fin_fenetre_143_12	character	decalage_publication
+plan/taux/incapacite/indemnites_journalieres_en_cours/comptes_sociaux	double	0.014999999999999999
+plan/frais/incapacite/indemnites_journalieres_en_cours/comptes_sociaux/taux_chargement_gestion	double	0.01
+plan/frais/incapacite/indemnites_journalieres_en_cours/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/revalorisation/rentes/incapacite/regle	character	palier_1er_janvier
+plan/revalorisation/rentes/incapacite/contrat_en_cours/taux_futur	double	0
+plan/revalorisation/rentes/incapacite/contrat_resilie/taux_futur	double	0
+plan/conventions/age	character	revolu
+plan/conventions/instant_date	character	fin_journee
+plan/conventions/repartition_annee	character	uniforme
+plan/conventions/fractionnement	character	echeances_exactes
+plan/conventions/decompte_jours	character	exact_exact
+plan/conventions/limite_age/regle	character	atteinte
+plan/conventions/limite_age/age	character	revolu
+plan/postes/incapacite/indemnites_journalieres_en_cours/methode	character	vap_indemnites_journalieres
+plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/origine_duree_max	character	survenance
+plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/jours_par_an	integer	365
+plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/part_securite_sociale	double	0
+plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/service_suspendu	character	reprise_certaine
+plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/origine_survie	character	arrete
+plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/anciennete_rechute	character	survenance_origine
+plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/franchise_discontinue	character	comme_continue
+plan/donnees/hypotheses/1/motif	character	D03a
+plan/donnees/hypotheses/1/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/1/poste	character	tous
+plan/donnees/hypotheses/1/valeur	character	regle
+plan/donnees/hypotheses/2/motif	character	D03a
+plan/donnees/hypotheses/2/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/2/poste	character	tous
+plan/donnees/hypotheses/2/valeur	character	regle
+plan/donnees/hypotheses/3/motif	character	D03b
+plan/donnees/hypotheses/3/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/3/poste	character	tous
+plan/donnees/hypotheses/3/valeur	character	assure=M;autre=F;conjoint=oppose_assure;enfant=F
+plan/donnees/hypotheses/4/motif	character	D03b
+plan/donnees/hypotheses/4/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/4/poste	character	tous
+plan/donnees/hypotheses/4/valeur	character	assure=M;autre=F;conjoint=oppose_assure;enfant=F
+plan/donnees/hypotheses/5/motif	character	D03h
+plan/donnees/hypotheses/5/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/5/poste	character	tous
+plan/donnees/hypotheses/5/valeur	character	0
+plan/donnees/hypotheses/6/motif	character	D03h
+plan/donnees/hypotheses/6/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/6/poste	character	tous
+plan/donnees/hypotheses/6/valeur	character	0.0125
+plan/donnees/hypotheses/7/motif	character	D06
+plan/donnees/hypotheses/7/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/7/poste	character	tous
+plan/donnees/hypotheses/7/valeur	character	signalement
+plan/donnees/hypotheses/8/motif	character	D06
+plan/donnees/hypotheses/8/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/8/poste	character	tous
+plan/donnees/hypotheses/8/valeur	character	signalement
+plan/donnees/hypotheses/9/motif	character	D07b
+plan/donnees/hypotheses/9/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/9/poste	character	tous
+plan/donnees/hypotheses/9/valeur	character	signalement
+plan/donnees/hypotheses/10/motif	character	D07b
+plan/donnees/hypotheses/10/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/10/poste	character	tous
+plan/donnees/hypotheses/10/valeur	character	signalement
+plan/donnees/hypotheses/11/motif	character	D07c
+plan/donnees/hypotheses/11/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/11/poste	character	tous
+plan/donnees/hypotheses/11/valeur	character	signalement
+plan/donnees/hypotheses/12/motif	character	D07c
+plan/donnees/hypotheses/12/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/12/poste	character	tous
+plan/donnees/hypotheses/12/valeur	character	signalement
+plan/donnees/seuils/d02c_age_max/assures_affiliation	integer	70
+plan/donnees/seuils/d02c_age_max/assures_sinistre	integer	75
+plan/donnees/seuils/d02c_age_max/famille	integer	110
+plan/donnees/seuils/d02c_age_min/assures_affiliation	integer	16
+plan/donnees/seuils/d02c_age_min/assures_sinistre	integer	16
+plan/donnees/seuils/d02c_age_min/famille	integer	0
+plan/donnees/seuils/d03g_delai_jours/affiliations	integer	15
+plan/donnees/seuils/d03g_delai_jours/beneficiaires	integer	3
+plan/donnees/seuils/d03g_delai_jours/contrats	integer	30
+plan/donnees/seuils/d03g_delai_jours/evenements	integer	7
+plan/donnees/seuils/d03g_delai_jours/famille	integer	3
+plan/donnees/seuils/d03g_delai_jours/prestations	integer	0
+plan/donnees/seuils/d03g_delai_jours/rentes	integer	2
+plan/donnees/seuils/d03g_delai_jours/sinistres	integer	5
+plan/donnees/seuils/d07b_mois	integer	6
+plan/restitution/echeanciers	character	aucun
+plan/restitution/triangles	character	aucun
+plan/liens	liste
+plan/graine	integer	1
+parametres_retenus/postes/garantie	character	incapacite	incapacite
+parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux
+parametres_retenus/postes/poste	character	indemnites_journalieres_en_cours	total
+parametres_retenus/postes/famille	character	engagement	\N
+parametres_retenus/postes/methode	character	vap_indemnites_journalieres	\N
+parametres_retenus/postes/statut_methode	character	recommandee	\N
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_indemnites_journalieres\ndeclaration/parametres/origine_duree_max\tcharacter\tsurvenance\ndeclaration/parametres/jours_par_an\tinteger\t365\ndeclaration/parametres/part_securite_sociale\tdouble\t0\ndeclaration/parametres/service_suspendu\tcharacter\treprise_certaine\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/anciennete_rechute\tcharacter\tsurvenance_origine\ndeclaration/parametres/franchise_discontinue\tcharacter\tcomme_continue\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\tindemnites_journalieres_en_cours\n
+parametres_retenus/postes/usages_tables	character	maintien_vraie_v1_08;tme_fictive_v1_03	
+parametres_retenus/tables/usage	character	maintien_incapacite	serie_tme
+parametres_retenus/tables/garantie	character	incapacite	incapacite
+parametres_retenus/tables/identifiant	character	maintien_vraie_v1_08	tme_fictive_v1_03
+parametres_retenus/tables/statut	character	fictive	fictive
+parametres_retenus/tables/format_natif	character	anc_600_3	serie_tme_mensuelle
+parametres_retenus/tables/provenance	character	loi vraie du jeu simulé v1-modeste-08 au format anc_600_3, constante en âge (tests B5)	série fictive, sans source (jeux de la v1, plans de référence)
+parametres_retenus/tables/conversion	character	convertir_maintien	convertir_pourcent
+parametres_retenus/tables/empreinte	character	9eea0c701022ffa9eb0e6fc851923b72	a5b4c1cf5cf86afc6ac166504fe808d7
+parametres_retenus/hypotheses_defaut/motif	character	D03a	D03a	D03b	D03b	D03h	D03h
+parametres_retenus/hypotheses_defaut/referentiel	character	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2
+parametres_retenus/hypotheses_defaut/poste	character	tous	tous	tous	tous	tous	tous
+parametres_retenus/hypotheses_defaut/valeur	character	regle	regle	assure=M;autre=F;conjoint=oppose_assure;enfant=F	assure=M;autre=F;conjoint=oppose_assure;enfant=F	0	0.0125
+parametres_retenus/hypotheses_defaut/nombre	integer	3	3	4	4	3	3
+parametres_retenus/exclusions/motif	character
+parametres_retenus/exclusions/famille	character
+parametres_retenus/exclusions/action	character
+parametres_retenus/exclusions/nombre_lignes	integer
+parametres_retenus/exclusions/nombre_dossiers	integer
+parametres_retenus/plafonds/regle	character	ANC_143_12
+parametres_retenus/plafonds/garantie	character	incapacite
+parametres_retenus/plafonds/poste	character	indemnites_journalieres_en_cours
+parametres_retenus/plafonds/valeur	double	0.022499999999999999
+parametres_retenus/colonnes_ecrasees/table	character
+parametres_retenus/colonnes_ecrasees/colonne	character
+parametres_retenus/tables_absentes/table	character	catastrophes	victimes	evaluations_gestion	designations	ayants_droit_sante
+empreintes/donnees/extraction	character	4e3ed71e401348c579e898a1f5b7154d
+empreintes/donnees/adherents	character	ebdc9b4665a6e837b232877e96f14409
+empreintes/donnees/contrats	character	e163b1f98a45989bca18adc95427970b
+empreintes/donnees/garanties_souscrites	character	6abbc0e90b8a8e7f727f6b1786b0480c
+empreintes/donnees/parametres	character	eaccfd98662116639dffe601ac39058b
+empreintes/donnees/assures	character	547aab8899b7f70dfa310b8a20651208
+empreintes/donnees/affiliations	character	d57143e443e7f5daa76dc87019d5d91b
+empreintes/donnees/famille	character	05a1b9e815c7fb76da92a0e5367847ad
+empreintes/donnees/sinistres	character	43d514970ac3e2e86308d17303283dab
+empreintes/donnees/dossiers	character	250bb4c0166f9af31ca5f4b33c36e9c3
+empreintes/donnees/beneficiaires	character	ab9ef18df183ec0fb6326a091c0ea34c
+empreintes/donnees/rentes	character	49c7bfd2f36d28af12bd2072481550d2
+empreintes/donnees/evenements	character	3c35af58f156a6426b93fc3eb9756ae9
+empreintes/donnees/prestations	character	1afac7056f470633f5de5cf38ae6e286
+empreintes/donnees/cotisations	character	8b6504db0a9ff78dd22d6e5801512bc3
+empreintes/fichiers	null
+empreintes/tables/maintien_vraie_v1_08	character	9eea0c701022ffa9eb0e6fc851923b72
+empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
+empreintes/resultat	character	71a9d9e3276bcf842a8c99deacc39a26
+empreintes/code	character	a2bf82b8c36ce7c191371550c7c4b4f0
+empreintes/representation	character	provie-resultat-2
+versions/r	character	4.3.3
+versions/provie	character	0.29.0
+versions/fiche	integer	1
+versions/dictionnaire	character	1.6
+plateforme/r	character	R version 4.3.3 (2024-02-29)
+plateforme/plateforme	character	x86_64-pc-linux-gnu
+plateforme/systeme	character	Linux
+plateforme/version_systeme	character	7.0.0-1020-azure
+plateforme/machine	character	x86_64
+plateforme/boutisme	character	little
+plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3
+plateforme/lapack	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.20.so
+plateforme/lapack_version	character	3.10.0
+plateforme/pcre	character	10.39 2021-10-29
+plateforme/icu	character	70.1
+graine/valeur	integer	1
+graine/generateur	character	Mersenne-Twister	Inversion	Rejection
