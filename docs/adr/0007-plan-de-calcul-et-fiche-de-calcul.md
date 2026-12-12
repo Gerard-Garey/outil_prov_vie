@@ -180,3 +180,14 @@ Issues : #4 (ADR de cadrage).
 - **Matérialisation** : l'entrée `tables$serie_tme$fin_fenetre_143_12` et les deux listes sont du code depuis **`99e4931`** ; quinze couples `identical()`, aucun relèvement de `VERSION_PLAN` (*rapporté* par la session : batteries du rang 1).
 
 **Effet sur les résultats** : aucun (nommage). Issues : l'issue 348 (rang 1), l'issue 345 (rang 4b) ; PR #353. Décisions : M1219, M1223.
+
+## Annotation du 12 décembre 2026 (branche `claude/incapacite-en-cours`, B5a, fin de branche) — points 1, 3 et 6 : entrée de #348 matérialisée et lue ; paramètres de `vap_indemnites_journalieres` ; plafonds retenus
+
+*Rédigée par `architect` (fiche de base, Opus, effort de la fiche, sans Fable) le 12 décembre 2026, branche `claude/incapacite-en-cours` (B5a, PR brouillon #353, tête **`9f283d7`**), au point P4.4 du plan de branche. SHA vérifiés par `git cat-file -t` (`commit`). Les annotations antérieures ne sont pas réécrites ; aucune décision nouvelle.*
+
+- **Point 1, entrée de #348** : matérialisée en **`99e4931`** (rang 1 ; complément du 11 décembre 2026) ; premier lecteur, la ligne `ANC_143_12` du poste `indemnites_journalieres_en_cours`, en **`f8ae1bc`** (`R/engagement.R`, appel d'`indicateur_anc_143_12()` avec `plan$tables$serie_tme$fin_fenetre_143_12`). Les trois fiches des couples nouveaux la consignent (`tests/reference/…/fiche.txt:16` : I1 et I2 `decalage_publication`, I3 `mois_clos_arrete`) ; les deux valeurs sont couvertes (QB5a-4 (a), M1219).
+- **Point 1, paramètres de la méthode** `vap_indemnites_journalieres` (`R/plan.R:84-89`) : `origine_duree_max`, `jours_par_an` (360 ou 365, reconstitution S2 seule), `part_securite_sociale`, `service_suspendu`, `origine_survie`, `anciennete_rechute`, `franchise_discontinue`, tous exigés, sans valeur par défaut, tirés de la méthode sans nom de garantie (ADR 0014, point 28).
+- **Point 3, fiche** : `parametres_retenus$plafonds` reçoit sa première ligne (I3, `ANC_143_12`, valeur 0,015, `fiche.txt:106-109`) par `.plafonds_retenus()` (ADR 0010, annotation du même jour) ; sans ligne, octets inchangés.
+- **Point 6, rejeu** : `VERSION_PLAN` inchangée (`R/plan.R:23`, `1L`) ; quinze fiches existantes rejouables, changées seulement par `empreintes/code` et `versions/provie` au commit de référence `ada0a4e` (ADR 0011, annotation du même jour).
+
+**Effet sur les résultats** : aucun (annotation). Issues : #348, #345 ; PR #353. Décisions : M1216, M1219, M1223, M1227.
