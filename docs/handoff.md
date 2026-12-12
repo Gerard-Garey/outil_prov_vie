@@ -1,96 +1,93 @@
-# Handoff — claude/incapacite-en-cours (11 décembre 2026, cours de branche)
+# Handoff — claude/incapacite-en-cours (12 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré à la tête `9e7f6db`, dernier commit avant ce handoff, avec les rangs 0, 1 et 2 faits.
+> *Rédigé par la session principale (IA).* État mesuré à la tête `483dc3e`, dernier commit avant ce handoff, avec les rangs 0 à 4b faits.
 >
 > **CI**
-> - **`6a394f7`** : quatre jobs verts. Son code est celui du rang 1 (`d5b9f5b`). Décomptes lus dans le job « Tests (R 4.3.3) » de `d5b9f5b` (150090615733) :
->   - unitaires : 4 568 OK, 0 ECHEC, 5 ATTENDU ;
->   - reproductibilité : 188 OK, 1 ATTENDU ;
->   - concordance : 45 OK.
-> - **Code du rang 2 (`12dbff6`)** : aucune CI complète n'est encore lue. Les jobs R de `3d578d0` étaient en cours au push de `9e7f6db`, qui les a probablement annulés (supposé). **Le run du commit de ce handoff fait foi** : son code est celui de `12dbff6`, puisque `3d578d0` et `9e7f6db` ne touchent que `docs/`.
+> - `8c822e2` (rang 3) : quatre jobs verts. Tests : 4 583 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité : 188 OK, 1 ATTENDU ; concordance : 45 OK ; invariance du bilan `--complet` : 6 OK.
+> - `dc1f813` (rang 4a) : quatre jobs verts. Tests : 4 595 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité : 188 OK, 1 ATTENDU ; concordance : 45 OK.
+> - `89f4381` (code du rang 4b, `f8ae1bc`) : Tests **en échec** (4 655 OK, 1 ECHEC, 5 ATTENDU). L'échec vient du point 2 du § 5.10 : l'empreinte écrite en dur était mesurée sur le poste en `serialize()` de version 3. Corrigé par `483dc3e` (`tests:`, version 2).
+> - **`483dc3e`** : quatre jobs verts. Tests : **4 656 OK, 0 ECHEC, 5 ATTENDU** ; reproductibilité : **198 OK, 4 ATTENDU** (I1 à I3 `a_produire`, #262) ; concordance : 45 OK ; invariance du bilan verte (job 150705376605).
 >
-> **Batteries du rang 2**, mesurées par les agents fichier par fichier : la batterie unitaire complète dépasse les limites de temps du conteneur.
+> **Batteries du rang 4b**, mesurées sur l'arbre final par la session et les agents, fichier par fichier ; la batterie unitaire complète dépasse les limites du conteneur.
 > - Harnais :
->   - `base_construite_arret` : 34 OK ;
->   - `controles` : 450 OK ;
->   - `engagement` : 258 OK, 1 ATTENDU ;
->   - `donnees` : 1000 OK, 2 ATTENDU.
-> - Reproductibilité : 188 OK, 1 ATTENDU.
-> - Concordance `--strict` : 45 OK, remesurée par la session après `3d578d0`.
-> - `invariance_bilan --complet` : 6 OK.
-> - Quinze couples `identical()` hors empreinte du code.
+>   - `base_construite_arret` : 75 OK ;
+>   - `engagement` : 270 OK, 1 ATTENDU ;
+>   - `plan` : 490 OK ;
+>   - `garanties` : 85 OK ;
+>   - `calculer_provisions` : 343 OK, 1 ATTENDU ;
+>   - `donnees` : 999 OK, 2 ATTENDU ;
+>   - `controles` : 449 OK ;
+>   - `references` : 16 OK.
+> - Reproductibilité : 198 OK, 0 ECHEC, 4 ATTENDU (I1 à I3 `a_produire`, et #262).
+> - Concordance `--strict` : 45 OK.
+> - Les treize `tests/controles/*.R` sont au statut 0.
+> - Les quinze couples existants sont `identical()` hors empreinte du code, `dc1f813` contre l'arbre final, mesuré par la session.
 
 ## 1. Suite prévue
 
-1. **Lire la CI du commit de ce handoff.**
-   - Unitaires attendus : 0 ECHEC, 5 ATTENDU. Le nombre d'OK doit être supérieur à 4 568, puisque le rang 2 ajoute environ neuf tests à `base_construite_arret`.
-   - Un ECHEC est à corriger avant tout autre travail. Un SUCCES INATTENDU ou un nombre d'ATTENDU différent est un point de décision.
-2. **Rang 3 : #351** (`delai_rechute_jours` refusé, logique de Kleene), en circuit 1, `coder-approfondi` d'office.
-   - La lettre visée est l'annotation `1.1.0` du § 4.5 de `docs/specifications/b5-arret-de-travail-v1.md`, avec M1221 (QB5a-7 (a), QB5a-8 (a)).
-   - D08 est inchangée par construction : `.delai_rechute()` garde ses valeurs et reçoit un attribut `inconnu`.
-   - Un attribut nouveau, `rechutes_delai_non_determine`, est ajouté.
-   - `adm_par` n'est étendu que pour les unités dont la trajectoire porte une rechute.
-   - Ensuite : `audit` léger, une reprise au plus, puis `audit` de la reprise. `actuary` répond aux questions de fond.
-3. **Puis les rangs 4a, 4b et 4c : #345.**
-   - Plan : fiche du § 1.33, P1, P3.6, P3 bis.
-   - Spécification : § 5.10, liste de reprise, points 1 à 8.
-   - Le rang 4b demande le **visa du mainteneur** sur les provisions totales nouvelles d'`incapacite`.
-   - Au rang 4b, la liste `METHODES_ANC_143_12` doit être lue par l'appelant d'`indicateur_anc_143_12()`, dans `engagement` ou `calculer_provisions`, jamais dans `tables` (ADR 0007, complément du 11 décembre 2026).
-4. **Puis la fin de branche** (plan, P4) :
-   - revue finale complète ;
-   - passage unique de `docwriter`, qui comprend #352 ;
+1. **Lire la CI du commit de ce handoff.** Attendu, comme sur `483dc3e` : unitaires 4 656 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 198 OK, 4 ATTENDU. Un écart est un point de décision.
+2. **Rang 4c** (plan, P1 ; ADR 0011, points 18 (a) et 25) : régénérer les références des couples I1, I2 et I3 **sur la CI seule**, par le workflow de régénération, en enfant direct. Le visa est donné (M1227). La session principale de cette branche, porteuse des références, commite alors `tests:`. La plateforme est consignée dans le message. Les couples passent de `a_produire` à `produit` (`tests/references.R:42`).
+3. **Fin de branche** (plan, P4) :
+   - revue finale complète (`audit` en `effort: "high"`, et `/code-review`) ;
+   - passage unique de `docwriter` : un commit `docs:` par issue, #348, #350, #351, #345, puis #352 ;
+   - reports listés au plan, P4, point 4 (d) à (n), ajoutés par `89f4381` ;
+   - validation par `actuary-approfondi`, et par `regulatory` pour 143-12, le rattachement et la date du droit ;
    - version `0.30.0` ;
-   - handoff.
+   - contrôle des mots-clés de fermeture (P4.5) ;
+   - handoff de fin de branche.
 
 ## 2. En cours, et pourquoi
 
-Rien n'est en cours dans l'arbre, qui est propre à `9e7f6db`. Voici ce qui n'est écrit nulle part ailleurs.
+Rien n'est en cours dans l'arbre : il est propre à `483dc3e`. Ce qui suit n'est écrit nulle part ailleurs.
 
-- **Durée des batteries.**
-  - La batterie unitaire complète et `invariance_bilan --complet` (79 à 93 min) dépassent les limites des tâches de fond des agents (30 à 60 min). Le harnais `/tmp/claude-0/s/659355635653/scratchpad/run1.R` lance un fichier de `tests/unitaires/` à la fois, mais le répertoire temporaire disparaît avec le conteneur.
-  - Il faut s'en remettre à la CI pour le bloc entier, et pousser groupé : chaque push annule les jobs R en cours.
-- **Couples de référence.** La méthode éprouvée pour vérifier les quinze couples consiste à installer, avec `R CMD INSTALL -l`, deux versions du package : la tête tirée par `git archive HEAD`, et l'arbre de travail. On compare ensuite les objets de `entrees_couple()` et `calculer_couple()` par `identical()`, après retrait de `fiche$empreintes$code`, qui change à toute modification de `R/`.
-- **Graphe des modules.** `tests/controles/graphe_modules.R`, règle 6, interdit d'employer un identifiant dont le nom commence par un point hors de son fichier. Deux fois dans cette branche, une lettre visée qui nommait un tel identifiant a dû être corrigée par une décision du mainteneur (M1223, M1224). Aux rangs 3 et 4, un nom lu par un autre module se nomme d'emblée sans point, et l'écart se signale comme question.
-- **Commits.** Un message de commit n'écrit jamais « close », « fix » ni « resolve » suivi d'un numéro d'issue, même pour dire qu'il ne faut pas fermer l'issue : c'est ainsi que la fusion de B5 a fermé #345. Il écrit « l'issue N ». Le contrôle est prévu au plan, P4.5.
+- **Durée des batteries.** Les règles du handoff `e2168dc`, § 2, valent toujours.
+  - La batterie unitaire complète et `invariance_bilan --complet` reviennent à la CI.
+  - En local : installer par `R CMD INSTALL -l <lib> .`, puis sourcer un fichier de `tests/unitaires/` à la fois.
+  - Chaque push annule les jobs R en cours : pousser groupé.
+- **Couples existants.** Leur liste est filtrée sur `COUPLES_REFERENCE$etat == "produit"`. Les couples I1 à I3 n'existent pas sur une tête antérieure à `f8ae1bc`. Installer la tête par `git archive` contre l'arbre de travail, sourcer les `tests/` de chacun, puis comparer par `identical()` après retrait de `fiche$empreintes$code`.
+- **Corrections faites par la session après épuisement de la reprise.** Ce sont de petits correctifs, revus par l'audit qui les a signalés :
+  - au rang 4a, zéros exacts à tolérance nulle (#110) ;
+  - au rang 4b, commentaire de `entree_u` et test de la contrepartie du constat A.
+  
+  Ils sont notés dans les messages de commit. La revue finale doit les relire comme le reste du diff.
+- **Retouche du noyau du rang 4a, portée par `f8ae1bc`.** `.horloge_rente()` rend `fin()`, et `.arrerages_rente()` calcule `k_fin <- max(k0, h$fin(...))`. Sans cette retouche, I1, I2 et I3 sont arrêtés `hors_axes`. Elle est neutre sous l'horloge des âges : `audit` a rejoué 723 appels de `vap_rente()` et obtenu `identical()`. `docwriter` doit la décrire au point 4 du noyau.
+- **Empreintes écrites en dur.** Une empreinte de `serialize()` de version 3 n'est pas portable entre le poste et la CI, même en R 4.3.3 : l'en-tête porte l'encodage natif (cause *supposée*, confirmée seulement par le passage au vert de `483dc3e` en version 2). Une empreinte nouvelle s'écrit en version 2, ou se mesure sur la CI.
+- **`regulatory` incomplet.** Légifrance répondait 403 le 12/12, et l'extraction LEGI n'a pas abouti. R343-7 et L310-1 ne sont donc pas relus, et le rattachement à la PSAP n'est établi que par 143-9 et 143-10 du recueil ANC 2025. À reprendre au passage de `regulatory` en fin de branche.
 
 ## 3. En attente du mainteneur
 
-- **Issues proposées, non créées** :
-  - (i) par `actuary` : « Enjeu du bilan : un événement de type refusé de portée ligne et de visibilité non déterminée n'est pas apparié (chemin `indet_ev` de `.composantes_dossiers()`) », libellé `needs-triage`.
-    - Défaut antérieur à B5a, mesuré : l'enjeu du constat D09 vaut 50 sans cause au lieu de NA.
-    - Aucune provision ni aucun verdict n'est touché.
-    - Texte complet : rapport d'`actuary` du 11/12/2026, à rédemander si besoin. Le cas se reproduit par l'ajout d'un EVX `zzz` dont la `date_saisie` vaut 1800-01-01 sur DI1/SI1, plus un EVY `modification_montant` de -5 qui déclenche D09, sur `b5_base_construite_arret_01()` au 31/12/2025.
-  - (ii) par `audit`, constat mineur : la règle d'appariement de Q3 est écrite à deux endroits, `R/donnees.R:869-871` et `:13402-13406`. Correction suggérée : un utilitaire unique `.cibles_ij()`, ou un test d'unicité. C'est une issue ou un ajout au périmètre, sur accord.
-- **Proposée par `architect`, non consignée** : une règle d'écriture et un script `.claude/outils/controle_mots_fermeture.sh` contre les mots-clés de fermeture involontaires. Le texte est dans le rapport du point d'étape ; l'essentiel est au § 2 ci-dessus.
+- **Issues proposées, non créées** (`docs/feuille-de-route.md`, § 3, lignes ajoutées par `89f4381`) :
+  - (i) constat C d'`actuary` : un arrêt sorti au plus tard à l'arrêté, sans service ouvert, n'est pas valorisé ; destination proposée B5d ;
+  - (ii) factorisation de l'appariement de D08, partagé par `.verdict_d08_brut()` et `survenance_rattachement_d08_vue()` (audit R2) ;
+  - (iii) question d'`audit` : un montant d'ouverture de 0 en S4 doit-il être couvert par D09 ?
+- **E-3** (`inst/extdata/dictionnaire/colonnes.csv:89`, définition de `sinistres.date_survenance`) : la corriger dans B5a, alors que ce fichier est hors du périmètre attendu, ou ouvrir une issue.
+- **Repris du handoff `e2168dc`, toujours non créés** :
+  - l'issue `indet_ev` d'`actuary` ;
+  - l'utilitaire `.cibles_ij()` d'`audit` ;
+  - le script `controle_mots_fermeture.sh` d'`architect`.
 
 ## 4. Renvois
 
-- **PR #353** :
-  - périmètre (#348, #350, #351, #345, #352, une ligne de fermeture par issue) ;
-  - liste des commits ;
-  - journal des escalades : une relance ciblée d'`architect-approfondi` à la limite de tours, puis les circuits des rangs 1 et 2.
-- **Fiche** : `docs/feuille-de-route.md`, § 1.33, avec son plan 0a.
-  - Décisions jusqu'à M1226 (§ 4.11) ; **prochain numéro : M1227**.
+- **PR #353** : périmètre ; commits ; journal des escalades et des circuits des rangs 3, 4a et 4b, dont la relance ciblée de `regulatory` (limite de 60 tours).
+- **Fiche** : `docs/feuille-de-route.md`, § 1.33.
+  - Décisions jusqu'à **M1229** : M1227 (visa du rang 4b), M1228 (Q7 (a)), M1229 (E-1). **Prochain numéro : M1230**.
   - Compteur Fable : 0/3.
 - **Commits de cette session** :
-  - `705b785` : point d'étape ;
-  - `37579e0`, `ea964e6` : fiche, plan, M1212 à M1217 ;
-  - `4a45110` : ADR 0009 et 0010 ;
-  - `e3827af`, `866af9b` : spécification `1.1.0` versée, puis visée ;
-  - `5cbf896` : M1218 à M1222, ADR 0007 ;
-  - `99e4931`, `d5b9f5b` : rang 1 ;
-  - `6a394f7` : M1223 ;
-  - `12dbff6`, `3d578d0` : rang 2 ;
-  - `9e7f6db` : M1224 à M1226.
-- **Issues** :
-  - #345 rouverte (commentaire 7617111435) ;
-  - #350, #351 et #352 créées (M1213, M1215) ;
-  - #346 fermée (M1214) ;
-  - #354 créée hors périmètre (M1226).
-- **À porter en fin de branche** (plan, P4.4) : dans la spécification, la précision de #354 (le « sans effet » vaut pour la règle, pas encore pour l'enjeu publié), le critère de Q2 au rang 4b et l'annotation `1.1.1` sur `METHODES_ANC_143_12`.
+  - `e0dbb18`, `8c822e2` : rang 3 (#351) ;
+  - `dc1f813` : rang 4a (noyau, #345) ;
+  - `f8ae1bc`, `524ca96` : rang 4b (poste, #345 ; tableau avant / après dans le message de `f8ae1bc`) ;
+  - `89f4381` : consignation de M1227 à M1229 ;
+  - `483dc3e` : empreinte de C1 en `serialize(version = 2)`, qui corrige la CI de `89f4381`.
+- **Issues créées** :
+  - #355 : loi de 600-3 publiée, non croissante aux âges 62 à 66 ;
+  - #356 : règle D03a de l'assuré, au plan de B5b.
+- **Spécification** : `docs/specifications/b5-arret-de-travail-v1.md`, § 5 et § 5.10. Les points de fin de branche sont au plan, P4, point 4.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Rangs 3 et 4 : `coder-approfondi` d'office (circuit 1), `audit` léger, `actuary` pour les questions de fond. Au rang 4b, `regulatory` en aval pour le rattachement et les exclusions de 143-12.
-- Un agent dispose de 60 à 80 tours au plus. Pour les tâches longues, un brief resserré qui part de l'arbre existant évite la limite de tours.
-- Fin de branche : `audit` (`effort: "high"`) et `/code-review`, puis `docwriter` une fois, puis `actuary-approfondi` et `regulatory` pour valider la documentation.
+- **Rang 4c** : workflow `.github/workflows/regenerer-references.yml`, lancé par la session principale. Aucun agent.
+- **Fin de branche** :
+  - `audit` (`effort: "high"`) et `/code-review` sur `git diff main...HEAD` ;
+  - puis `docwriter` une seule fois ;
+  - puis `actuary-approfondi` et `regulatory` (relance sur R343-7 et L310-1).
+- **Avec les agents** : briefs resserrés. `regulatory` a atteint sa limite de 60 tours au rang 4b : lui fixer d'emblée les sources à lire et le format du rendu.
