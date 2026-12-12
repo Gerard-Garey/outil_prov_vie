@@ -3849,9 +3849,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # bilan (postes_a_arreter()), garantie invisible, lignes refusées lues par unité
 # (arret_refus_ligne()), puis, par unité (plus petit dossier, premier motif de .ARRETS_IJ) :
 # parametre_non_determine (cause de .CAUSES_ND_ARRET_IJ, ligne de rechutes_delai_non_determine,
-# survenance inconnue sous un état déterminé, montant en vigueur non déterminé, classe de service
-# non déterminée, paramètre absent, ambigu ou exclu, assiette inconnue, naissance inconnue, période
-# de paiement manquante sans D03f `regle`), puis ceux du noyau. Tranches : § 5.3 (règle de présence
+# survenance inconnue sous un état déterminé ou postérieure à l'arrêté, montant en vigueur non
+# déterminé, classe de service non déterminée, paramètre absent, ambigu ou exclu, assiette
+# inconnue, naissance inconnue, période de paiement manquante sans D03f `regle`), puis ceux du
+# noyau. Tranches : § 5.3 (règle de présence
 # prorata_presence, origine de survie l'arrêté, ancienneté depuis la survenance d'origine) ; montant
 # journalier lu (une tranche par événement de montant, programmés compris) ou reconstitué (S2) ;
 # montant annuel = montant journalier x .JOURS_PAR_AN (constante du noyau). Statut : exact, abaissé à
@@ -3958,7 +3959,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # montant en vigueur ou délai de rechute (absent ou refusé ; décision Q1 (a) du mainteneur, #345)
   # non déterminés : unité de la population (S1 à S4) ; un dossier sorti sans échus non payés n'est
   # pas une unité, quel que soit son montant ou son délai
-  nd <- nd_cause | ((nd_delai | nd_ij) & (incap | !is.na(situation))) | is.na(etats$etat) |
+  # survenance du sinistre du dossier postérieure à l'arrêté (D02a sous `conserver` : ancienneté
+  # négative, jamais bornée) : unité de la population non déterminée (#345) ; en incapacité, la date
+  # d'entrée est cette survenance, rechute comprise ; sous D08 H, avant le rattachement
+  post <- (incap | !is.na(situation)) & (survenance_sin > an) %in% TRUE
+  nd <- nd_cause | ((nd_delai | nd_ij) & (incap | !is.na(situation))) | post | is.na(etats$etat) |
     (incap & (is.na(etats$date_entree_etat) | is.na(sit_ij$classe) | sit_ij$evenement_exclu %in% TRUE))
   pop <- !is.na(situation)
   unites <- pop | nd
@@ -4155,6 +4160,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     }
     fin <- min(fins)
     if (is.na(entree)) entree <- min(debut, an)
+    if ((entree > an) %in% TRUE) {
+      stop("erreur interne de provie : .engagement_indemnites() : date d'entr\u00e9e post\u00e9rieure \u00e0 l'arr\u00eat\u00e9 (",
+           etats_u$id_dossier[i], ")", call. = FALSE)
+    }
     if (fin <= debut) { vide[i] <- TRUE; next }
     if (origine_montant[i] == "lu") {
       apres <- which(as.numeric(m$date_effet) > debut & as.numeric(m$date_effet) < fin)
@@ -4169,7 +4178,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     nt <- length(bornes)
     tranches[[i]] <- data.frame(cle = etats_u$id_dossier[i], id_rente = etats_u$id_dossier[i], etat = "incapacite",
                                 debut = d(bornes), fin = d(c(bornes[-1L], fin)), montant_annuel = as.double(montants) * .JOURS_PAR_AN,
-                                date_effet_montant = d(effets), date_naissance = d(nai), date_entree_etat = d(min(entree, an)),
+                                date_effet_montant = d(effets), date_naissance = d(nai), date_entree_etat = d(entree),
                                 origine_survie = a, periodicite = periodicite, terme = terme, sexe = NA_character_,
                                 regle_presence = "prorata_presence", stringsAsFactors = FALSE)[seq_len(nt), ]
   }

@@ -1092,6 +1092,10 @@ survenance_rattachement_d08_vue <- function(vue, famille, id_sinistre) {
   type_inc <- lignes_refus_ligne_vue(vue, "evenements", "type_evenement")
   motif_inc <- lignes_refus_ligne_vue(vue, "evenements", "motif")
   effet <- as.numeric(vv("evenements", "date_effet"))
+  # date d'effet tenue pour inconnue par D02a ou absente : garde, inatteignable aujourd'hui (D02a sous
+  # H ne rejette la date d'effet d'aucune sortie, types `entree` et `mise_a_jour` seulement ; date
+  # d'effet absente refusée manquant_obligatoire, de portée ligne), sur le modèle de l'annotation
+  # 1.0.5 du § 4.4 de la spécification de B5
   effet[lignes_refus_ligne_vue(vue, "evenements", "date_effet") | dates_inconnues_vue(vue, "evenements", "date_effet")] <- NA_real_
   # sorties candidates : possiblement sortie reprise_travail (type et motif lus ou refusés)
   cand <- which(vue$retenu$evenements & !vue$exclu[[famille]]$evenements & !is.na(i1) &
@@ -1103,14 +1107,16 @@ survenance_rattachement_d08_vue <- function(vue, famille, id_sinistre) {
   det <- !type_inc[cand] & !motif_inc[cand] & !is.na(effet[cand]) & !delai_inc
   # sinistre initial de la ligne `l` de sinistres : ligne du S1 de la dernière sortie qui forme une
   # paire, NA sans paire, -1 si une sortie non déterminée d'un autre S1 peut former une paire et
-  # primer (une sortie non déterminée du S1 retenu ne change pas le maillon)
+  # primer, dans l'ordre de la recherche (date d'effet décroissante, puis ligne ; une sortie non
+  # déterminée du S1 retenu ne change pas le maillon)
   precedent <- function(l) {
     m <- !is.na(apparier_cles(assure[i1[cand]], assure[l])) & id_s[i1[cand]] != id_s[l]
     ecart <- survenance[l] - effet[cand]
     j <- cand[m & det & .dans_delai_rechute(ecart, dl)]
     meilleure <- if (length(j)) j[order(-effet[j], method = "radix")[1L]] else NA_integer_
     peut <- m & !det & !((ecart < 0) %in% TRUE) & (delai_inc | (is.na(ecart) & !is.na(dl)) | (ecart < dl) %in% TRUE) &
-      (is.na(meilleure) | ((is.na(effet[cand]) | (effet[cand] >= effet[meilleure]) %in% TRUE) & i1[cand] != i1[meilleure]))
+      (is.na(meilleure) | ((is.na(effet[cand]) | (effet[cand] > effet[meilleure] | (effet[cand] == effet[meilleure] & cand < meilleure)) %in% TRUE) &
+                             i1[cand] != i1[meilleure]))
     if (any(peut)) return(-1L)
     if (is.na(meilleure)) NA_integer_ else i1[meilleure]
   }

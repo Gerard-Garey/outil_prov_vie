@@ -708,6 +708,39 @@ bz_ij$evenements <- rbind(bz_ij$evenements, ev_ij("EV5Y", "SI17Z", NA, "entree_i
 verifier_egal("M1 : sortie reprise_travail d'un autre S1 (EV5Z de SI17Z, postérieure à EV52) : lue, survenance initiale de SI17B au 2025-03-01 ; de motif refusé (hors_domaine, portée ligne) : non déterminée (avant : motif lu brut, sortie ignorée, 2025-01-05)",
               list(d08_ij(bz_ij, "SI17B"), d08_ij(evt5(bz_ij, "EV5Z", "motif", "xxx"), "SI17B")),
               list("2025-03-01", NA_character_))
+# témoins (Q3 d'actuary) : type refusé de EV5Z ; délai refusé du S1 SI17Z (DI17Z porté par GS4, délai
+# -60, D09 ; D11a déclarée conserver). Le type refusé rend aussi l'état de SI17Z non déterminé : le
+# poste est arrêté par la ligne lue de DI17Z (hors_domaine), avant le rattachement de DI17B
+bd_ij <- bz_ij
+bd_ij$dossiers$id_garantie_souscrite[bd_ij$dossiers$id_dossier == "DI17Z"] <- "GS4"
+bd_ij$parametres$valeur[bd_ij$parametres$id_garantie_souscrite == "GS4" & bd_ij$parametres$parametre == "delai_rechute_jours"] <- -60
+verifier_egal("M1 (témoins) : sortie EV5Z d'un autre S1 qui peut primer, de type refusé (hors_domaine) : survenance initiale de SI17B non déterminée, poste arrêté hors_domaine (DI17Z) ; de délai du S1 refusé (GS4, -60) : non déterminée, poste arrêté parametre_non_determine, DI17B (avant : délai lu brut, sortie ignorée, 2025-01-05, poste calculé)",
+              list(d08_ij(evt5(bz_ij, "EV5Z", "type_evenement", "xxx"), "SI17B"), arret_ij(calc_ij(evt5(bz_ij, "EV5Z", "type_evenement", "xxx"))),
+                   d08_ij(bd_ij, "SI17B"), arret_ij(calc_ij(bd_ij, excl_ij(p_ij, "D11a", "conserver")))),
+              list(NA_character_, c("arrete", "hors_domaine", "DI17Z"), NA_character_, c("arrete", "parametre_non_determine", "DI17B")))
+# ex-aequo (audit, m-1) : EV5Z à la date d'effet de EV52 (2025-04-30), de motif refusé : placée après
+# EV52 dans la table, elle ne prime pas (ordre stable de la recherche) ; placée avant, elle prime
+bt_ij <- evt5(evt5(bz_ij, "EV5Z", "date_effet", D("2025-04-30")), "EV5Z", "motif", "xxx")
+bt2_ij <- bt_ij
+bt2_ij$evenements <- rbind(bt2_ij$evenements[bt2_ij$evenements$id_sinistre %in% "SI17Z", ],
+                           bt2_ij$evenements[!(bt2_ij$evenements$id_sinistre %in% "SI17Z"), ])
+verifier_egal("M1 (m-1) : sortie non déterminée d'un autre S1 ex-aequo avec la dernière sortie lue : après elle dans la table, survenance initiale de SI17B lue (2025-01-05) ; avant elle, non déterminée",
+              list(d08_ij(bt_ij, "SI17B"), d08_ij(bt2_ij, "SI17B")), list("2025-01-05", NA_character_))
+# survenance du sinistre du dossier postérieure à l'arrêté (SI1 au 2026-01-15, D02a sous conserver)
+# : unité non déterminée, jamais d'ancienneté bornée à l'arrêté (#345) ; S4 : sortie de SI1 au
+# 2025-12-10 (DI1 sorti avec échus non payés)
+post_ij <- function(b) { b$sinistres$date_survenance[b$sinistres$id_sinistre == "SI1"] <- D("2026-01-15"); b }
+s4_ij <- function(b) {
+  b$evenements <- rbind(b$evenements, ev_ij("EV90", "SI1", NA, "sortie", "2025-12-10", "2025-12-11", mo = "reprise_travail", j = "certificat_medical"),
+                        ev_ij("EV91", "SI1", "DI1", "fin_service", "2025-12-10", "2025-12-11", mo = "reprise_travail"))
+  b
+}
+verifier_egal("survenance de SI1 postérieure à l'arrêté (D02a sous conserver) : arrêt parametre_non_determine, DI1, sous hors_axes refus comme sous derniere_valeur (avant : hors_axes ; valorisée sous derniere_valeur) ; en S4 : arrêt (avant : calculé, entrée bornée à l'arrêté) ; témoin S4 calculé",
+              { pD <- p_ij; pD$tables$maintien_incapacite$hors_axes <- "derniere_valeur"
+                list(arret_ij(calc_ij(post_ij(b5))), arret_ij(calc_ij(post_ij(b5), pD)), arret_ij(calc_ij(post_ij(s4_ij(b5)))),
+                     calc_ij(s4_ij(b5))$provisions$statut_calcul[1L]) },
+              list(c("arrete", "parametre_non_determine", "DI1"), c("arrete", "parametre_non_determine", "DI1"),
+                   c("arrete", "parametre_non_determine", "DI1"), "calcule"))
 b07r <- b07a
 b07r$sinistres <- rbind(b07r$sinistres, transform(b07r$sinistres[b07r$sinistres$id_sinistre == "SI1D", ], id_sinistre = "SI1E",
                                                   date_survenance = D("1800-01-01")))
