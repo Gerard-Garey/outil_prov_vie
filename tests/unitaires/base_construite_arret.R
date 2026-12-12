@@ -462,13 +462,16 @@ verifier_egal("situations de I3 (détail des lignes situation_indemnites) : DI12
 vide_b2 <- function(colonnes) stats::setNames(as.data.frame(lapply(colonnes, function(x) character(0)), stringsAsFactors = FALSE), colonnes)
 plafonds_b2 <- vide_b2(c("regle", "garantie", "poste", "valeur"))
 plafonds_b2$valeur <- numeric(0)
-# empreinte de serialize() des plafonds retenus de la fiche de C1, mesurée à dc1f813 (avant le
-# rang 4b, code de B2) : adfa8fdf5ca01ca30c474b58534499d7
-verifier("point 2 : plafonds retenus sans ligne (aucun poste de 143-12) : serialize() identique au data.frame construit comme en B2 (même `vide`) ; fiche de C1 : empreinte de serialize() égale à celle d'avant le rang 4b",
+# empreinte de serialize(version = 2) des plafonds retenus de la fiche de C1, mesurée à dc1f813
+# (avant le rang 4b, code de B2) : 95a9dc47279e3192adfd5fa8281ab9e8. Version 2 : l'en-tête de la
+# version 3 porte l'encodage natif de la session, qui différait entre le poste et la CI (échec de
+# la CI de 89f4381 sous l'empreinte de version 3, adfa8fdf… mesurée sur le poste) ; celui de la
+# version 2 ne porte que les versions de R (R 4.3.3 fixé)
+verifier("point 2 : plafonds retenus sans ligne (aucun poste de 143-12) : serialize() identique au data.frame construit comme en B2 (même `vide`) ; fiche de C1 : empreinte de serialize(version = 2) égale à celle d'avant le rang 4b",
          identical(serialize(ns$.plafonds_retenus(list(list(indicateurs = ns$.indicateurs_vides())), vide_b2), NULL),
                    serialize(plafonds_b2, NULL)) &&
            identical(ns$empreinte(serialize(calculer_couple(entrees_couple(match("C1", COUPLES_REFERENCE$couple)))$fiche$parametres_retenus$plafonds,
-                                            NULL)), "adfa8fdf5ca01ca30c474b58534499d7"))
+                                            NULL, version = 2)), "95a9dc47279e3192adfd5fa8281ab9e8"))
 verifier_egal("point 2 : plafonds retenus de I3 : une ligne (ANC_143_12, incapacite, indemnites_journalieres_en_cours, 0,015)",
               r_ij$fiche$parametres_retenus$plafonds,
               data.frame(regle = "ANC_143_12", garantie = "incapacite", poste = "indemnites_journalieres_en_cours", valeur = 0.015,
