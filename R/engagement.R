@@ -345,12 +345,23 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
 # --- Valeur actuelle probable d'une rente (noyau vap_rente) -------------------------
 
 # Colonnes des tranches de service reçues par vap_rente() (ADR 0014, point 4 ; spécification de
-# B4, § B.4), dans cet ordre ; `fin`, `date_entree_etat` et `sexe` admettent NA.
+# B4, § B.4), dans cet ordre ; `fin`, `date_entree_etat` et `sexe` admettent NA. `regle_presence`
+# (ADR 0014, point 4, amendé par l'annotation du rang 0 de B5 ; spécification de B5, § 5.1) :
+# règle de présence, dans .REGLES_PRESENCE.
 .COLONNES_TRANCHES <- c("cle", "id_rente", "etat", "debut", "fin", "montant_annuel", "date_effet_montant",
-                        "date_naissance", "date_entree_etat", "origine_survie", "periodicite", "terme", "sexe")
+                        "date_naissance", "date_entree_etat", "origine_survie", "periodicite", "terme", "sexe",
+                        "regle_presence")
 # Colonnes d'une rente constantes sur ses tranches.
-.COLONNES_RENTE <- c("cle", "date_naissance", "origine_survie", "periodicite", "terme", "sexe")
+.COLONNES_RENTE <- c("cle", "date_naissance", "origine_survie", "periodicite", "terme", "sexe", "regle_presence")
 .TERMES_RENTE <- c("a_echoir", "echu")
+# Règles de présence (liste fermée, lue par un switch() dans .arrerages_rente()) :
+# presence_debut_mois, un mois est dû en entier si la tranche couvre son premier jour (règle de
+# B4) ; prorata_presence, l'unité due est le jour (spécification de B5, § 5.1).
+.REGLES_PRESENCE <- c("presence_debut_mois", "prorata_presence")
+# Jours par an du rapport entre le montant annuel d'une tranche et le montant d'un jour, sous
+# prorata_presence (QB5-2 (a) ; spécification de B5, § 5.1) : constante unique, partagée par le
+# noyau et l'adaptateur qui convertit le montant journalier de la base en montant annuel.
+.JOURS_PAR_AN <- 365
 # Motifs d'arrêt d'une rente nés dans le noyau, dans l'ordre de priorité de la spécification de
 # B4, § B.10 (après parametre_non_determine et famille_non_determinee, motifs de l'adaptateur).
 .ARRETS_VAP_RENTE <- c("hors_domaine", "hors_axes", "horizon_non_borne")
@@ -380,30 +391,40 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   .interne_rente("loi ", loi$usage, " : table_provie ou list(F, M) attendue")
 }
 
-# Lecture d'une loi sur les âges entiers `ages` de la trajectoire (génération fixe), par
-# probabilite() seule : coordonnées lues sur les axes de la table (ADR 0014, point 15), par un
-# switch() fermé (age, generation ; l'ancienneté entre avec B5) ; la nature de la table dit le
-# sens de la valeur (point 16 : mortalite et incidence, probabilité de sortie par pas ; la
-# branche maintien entre avec B5). Rend list(table, points, valeurs).
-.lire_loi_rente <- function(table, ages, generation, hors_axes) {
-  switch(table$nature, mortalite = , incidence = NULL,
-         .interne_rente("nature de table ", table$nature, " sans branche de calcul"))
+# Lecture d'une loi sur les points de la trajectoire (génération fixe), par probabilite() seule :
+# coordonnées lues sur les axes de la table (ADR 0014, point 15), par un switch() fermé (age,
+# generation, anciennete) ; la nature de la table dit le sens de la valeur et celui de l'axe age
+# (point 16 ; annotation du rang 0 de B5) : mortalite et incidence, probabilité de sortie par pas,
+# `ages` âges atteints ; maintien, probabilité p de rester d'une ancienneté à la suivante, rendue
+# à la règle de survie en probabilité de sortie du pas 1 - p (attributs de probabilite()
+# gardés), `ages` âge à l'entrée dans l'état répété, `anciennetes` anciennetés entières
+# (spécification de B5, § 5.1). L'axe anciennete n'est lu que d'une table maintien. Rend
+# list(table, points, valeurs).
+.lire_loi_rente <- function(table, ages, generation, hors_axes, anciennetes = NULL) {
+  maintien <- switch(table$nature, mortalite = , incidence = FALSE, maintien = TRUE,
+                     .interne_rente("nature de table ", table$nature, " sans branche de calcul"))
   axes <- names(table$axes)
   if (!("age" %in% axes)) .interne_rente("table ", table$identifiant, " sans axe age")
+  if (("anciennete" %in% axes) != maintien) {
+    .interne_rente("table ", table$identifiant, " : axe anciennete lu des seules tables de nature maintien")
+  }
   points <- lapply(axes, function(x) switch(x,
     age = as.numeric(ages),
     generation = rep(as.numeric(generation), length(ages)),
+    anciennete = as.numeric(anciennetes),
     .interne_rente("axe ", x, " de la table ", table$identifiant, " sans branche de calcul")))
   names(points) <- axes
-  list(table = table, points = points, valeurs = .probabilite_rente(table, points, hors_axes))
+  valeurs <- .probabilite_rente(table, points, hors_axes)
+  list(table = table, points = points, valeurs = if (maintien) 1 - valeurs else valeurs)
 }
 
 # probabilite() sur les points d'une rente, par un switch() fermé sur les axes de la table
-# (lus dans l'ordre de names(table$axes)) : age ; age et generation.
+# (lus dans l'ordre de names(table$axes)) : age ; age et generation ; age et anciennete.
 .probabilite_rente <- function(table, points, hors_axes) {
   switch(paste(names(table$axes), collapse = ","),
     age = probabilite(table, age = points$age, hors_axes = hors_axes),
     "age,generation" = probabilite(table, age = points$age, generation = points$generation, hors_axes = hors_axes),
+    "age,anciennete" = probabilite(table, age = points$age, anciennete = points$anciennete, hors_axes = hors_axes),
     .interne_rente("axes ", paste(names(table$axes), collapse = ", "), " de la table ", table$identifiant,
                    " sans branche de calcul"))
 }
@@ -427,7 +448,7 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   if (!is.data.frame(tranches) || !identical(names(tranches), .COLONNES_TRANCHES)) {
     .interne_rente("`tranches` : colonnes attendues, dans cet ordre : ", paste(.COLONNES_TRANCHES, collapse = ", "))
   }
-  textes <- c("cle", "id_rente", "etat", "periodicite", "terme", "sexe")
+  textes <- c("cle", "id_rente", "etat", "periodicite", "terme", "sexe", "regle_presence")
   dates <- c("debut", "fin", "date_effet_montant", "date_naissance", "date_entree_etat", "origine_survie")
   admis_na <- c("fin", "date_entree_etat", "sexe")
   for (x in textes) if (!is.character(tranches[[x]])) .interne_rente("`tranches$", x, "` : texte attendu")
@@ -443,8 +464,9 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   if (any(tranches$date_naissance > tranches$origine_survie)) {
     .interne_rente("`tranches$date_naissance` post\u00e9rieure \u00e0 `tranches$origine_survie`")
   }
-  if (!all(tranches$terme %in% .TERMES_RENTE) || !all(tranches$periodicite %in% names(MOIS_PERIODE_COTISATION))) {
-    .interne_rente("`tranches` : terme ou p\u00e9riodicit\u00e9 hors liste")
+  if (!all(tranches$terme %in% .TERMES_RENTE) || !all(tranches$periodicite %in% names(MOIS_PERIODE_COTISATION)) ||
+      !all(tranches$regle_presence %in% .REGLES_PRESENCE)) {
+    .interne_rente("`tranches` : terme, p\u00e9riodicit\u00e9 ou r\u00e8gle de pr\u00e9sence hors liste")
   }
   if (!is.list(lois) || (length(lois) > 0L && is.null(names(lois))) || !all(tranches$etat %in% names(lois))) {
     .interne_rente("`lois` : liste nomm\u00e9e par \u00e9tat payeur, chaque \u00e9tat des tranches pr\u00e9sent")
@@ -510,9 +532,98 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   do.call(rbind, mois)
 }
 
+# Jours dus d'une rente sous prorata_presence (spécification de B5, § 5.1) : jours j de chaque
+# tranche i tels que début_i <= j < fin_i (fin NA : sans fin) et j avant `horizon` (jours ; Inf :
+# sans horizon), soit l'instant de survie j (fin de la journée) avant le point de survie nulle,
+# comme l'instant p_m - 1 d'un mois dû de .mois_dus(). Rend data.frame (rang, p : le jour), NULL
+# si aucun jour n'est dû.
+.jours_dus <- function(deb, fin, horizon) {
+  jours <- lapply(seq_along(deb), function(i) {
+    limite <- min(if (is.na(fin[i])) Inf else fin[i] - 1, horizon - 1)
+    if (deb[i] > limite) return(NULL)
+    data.frame(rang = i, p = deb[i] + seq.int(0L, limite - deb[i]), stringsAsFactors = FALSE)
+  })
+  do.call(rbind, jours)
+}
+
+# Anciennetés entières, au pas de `M` mois, atteintes à la fin de la journée de chaque date `d`
+# (jours) depuis l'entrée dans l'état `e` (jours, une date, au plus chaque d) : plus grand m >= 0
+# tel que ajouter_mois(e, m M) - 1 <= d ; l'ancienneté m est atteinte au début du jour
+# ajouter_mois(e, m M), soit à la fin de la journée de sa veille (QB5-3 (a)), et le jour
+# d'entrée appartient au pas 0 (spécification de B5, § 5.1). Le candidat de départ, mois
+# calendaires écoulés divisés par M, plus un, majore l'ancienneté ; il est abaissé jusqu'à elle.
+.anciennete_rente <- function(e, d, M) {
+  de <- decomposer_date(e)
+  dd <- decomposer_date(d)
+  m <- ((dd$annee - de$annee) * 12L + dd$mois - de$mois) %/% M + 1L
+  repeat {
+    trop <- as.numeric(ajouter_mois(rep(e, length(m)), m * M)) - 1 > d
+    if (!any(trop)) break
+    m[trop] <- m[trop] - 1L
+  }
+  m
+}
+
+# Horloge d'une rente (ADR 0014, points 15 à 17, annotation du rang 0 de B5 ; spécification de
+# B5, § 5.1) : coordonnée lue le long de la trajectoire et grille de survie de ses lois, qui
+# partagent une horloge (une grille unique ; lois d'horloges différentes : erreur interne). Pas
+# lu sur la table (table$pas), jamais passé en argument :
+#   - tables de nature mortalite ou incidence, pas `an` : âge atteint par calculer_age() sous
+#     conventions$age ; grille des veilles D_k - 1 des dates d'atteinte D_k des âges (§ B.25, #291) ;
+#   - tables de nature maintien, pas `mois` ou `an` (M = 1 ou 12 mois) : ancienneté depuis
+#     date_entree_etat (.anciennete_rente()) ; grille des veilles ajouter_mois(entrée, m M) - 1
+#     (QB5-3 (a)) ; axe age lu à l'âge à date_entree_etat par calculer_age() sous
+#     conventions$age, constant le long de la trajectoire ; date_entree_etat requise, constante
+#     sur les tranches, au moins la naissance, au plus l'origine de survie.
+# `lois_etat` : lois de l'état payeur (tables seules ou par sexe, toutes lues ; sans loi : horloge
+# des âges, dont les coordonnées ne servent qu'à borner la fin) ; `t` : tranches de la rente.
+# Rend list(axe : nom de l'axe de la coordonnée, index : function(dates) coordonnées entières,
+# grille : function(k) veilles (jours), lire : function(table, k, hors_axes) lecture par
+# .lire_loi_rente() aux coordonnées k).
+.horloge_rente <- function(lois_etat, t, conventions) {
+  tables <- unlist(lapply(lois_etat, function(l) if (inherits(l$table, "table_provie")) list(l$table) else l$table),
+                   recursive = FALSE)
+  cles <- if (length(lois_etat) == 0L) "age an" else unique(vapply(tables, function(tb) {
+    paste(if (identical(tb$nature, "maintien")) "anciennete" else "age", format(tb$pas))
+  }, ""))
+  if (length(cles) != 1L) {
+    .interne_rente("rente ", t$id_rente[1L], " : lois d'horloges diff\u00e9rentes (", paste(cles, collapse = ", "), ")")
+  }
+  nai <- t$date_naissance[1L]
+  generation <- decomposer_date(as.numeric(nai))$annee
+  if (cles == "age an") {
+    return(list(
+      axe = "age",
+      index = function(d) calculer_age(nai, structure(as.numeric(d), class = "Date"), conventions$age),
+      grille = function(k) as.numeric(date_atteinte_age(nai, k, conventions$age)) - 1,
+      lire = function(table, k, hors_axes) .lire_loi_rente(table, k, generation, hors_axes)))
+  }
+  M <- switch(cles, "anciennete mois" = 1L, "anciennete an" = 12L,
+              .interne_rente("rente ", t$id_rente[1L], " : horloge ", cles, " sans branche de calcul"))
+  e <- t$date_entree_etat
+  if (anyNA(e) || length(unique(e)) != 1L || e[1L] < nai || e[1L] > t$origine_survie[1L]) {
+    .interne_rente("rente ", t$id_rente[1L], " : date_entree_etat manquante, non constante, ant\u00e9rieure \u00e0 la ",
+                   "naissance ou post\u00e9rieure \u00e0 l'origine de survie (loi de maintien)")
+  }
+  e <- as.numeric(e[1L])
+  age_e <- calculer_age(nai, structure(e, class = "Date"), conventions$age)
+  list(
+    axe = "anciennete",
+    index = function(d) .anciennete_rente(e, as.numeric(d), M),
+    grille = function(k) as.numeric(ajouter_mois(rep(e, length(k)), k * M)) - 1,
+    lire = function(table, k, hors_axes) .lire_loi_rente(table, rep(age_e, length(k)), generation, hors_axes, k))
+}
+
 # Échéancier des arrérages d'une rente (tranches `t` d'une même rente, triées par début) :
 # règles du mois dû, du terme, de la coupure, de la survie, de la composition, de l'horizon et
-# de la revalorisation (spécification de B4, § B.4, points 1 à 7). Rend list(lignes : data.frame
+# de la revalorisation (spécification de B4, § B.4, points 1 à 7), sur l'horloge de ses lois
+# (.horloge_rente()) et sous sa règle de présence (spécification de B5, § 5.1) :
+#   presence_debut_mois : unité due le mois p_m (.mois_dus()), instant de survie p_m - 1, montant
+#     annuel / 12 ;
+#   prorata_presence : unité due le jour j (.jours_dus()), instant de survie j, fin de la journée
+#     du jour dû (QB5-1 (a)), montant annuel / .JOURS_PAR_AN ;
+# sous les deux, flux d'un terme = somme des montants revalorisés de ses unités (date de
+# revalorisation : p_m ou j), probabilité = moyenne de leurs survies. Rend list(lignes : data.frame
 # (cle, date, etat, type_flux, flux, probabilite, id_rente, rang, echu) des arrérages, NULL si la
 # rente est arrêtée ; arret : motif ou NA ; hors_axes_lu : un point lu hors des axes sous
 # derniere_valeur ; lois_lues : list(table, usage, points) des lois lues sous derniere_valeur,
@@ -535,35 +646,37 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   }
   lois_etat <- lois_etat[order(vapply(lois_etat, function(l) l$usage, ""), method = "radix")]
   statut <- .statut_lois_rente(lois_etat)
-  nai <- t$date_naissance[1L]
   o <- as.numeric(t$origine_survie[1L])
-  generation <- decomposer_date(as.numeric(nai))$annee
-  k0 <- calculer_age(nai, t$origine_survie[1L], conventions$age)
+  # règle de présence : unités dues, décalage de l'instant de survie, montant annuel par unité
+  regle <- switch(t$regle_presence[1L],
+    presence_debut_mois = list(dues = .mois_dus, decalage = 1, diviseur = 12),
+    prorata_presence = list(dues = .jours_dus, decalage = 0, diviseur = .JOURS_PAR_AN),
+    .interne_rente("r\u00e8gle de pr\u00e9sence ", t$regle_presence[1L], " sans branche de calcul"))
+  h <- .horloge_rente(lois_etat, t, conventions)
+  k0 <- h$index(o)
   fin_der <- fin[n_t]
-  # aucune loi lue (#281, constat 3) : fin déterministe et aucun mois dû (début <= p_m < fin,
-  # sans horizon de loi) dont l'instant de survie p_m - 1 soit postérieur à l'origine ; S_m = 1,
-  # ni motif d'arrêt ni indicateur de loi ; statut selon les lois déclarées (Q-A4)
+  # aucune loi lue (#281, constat 3) : fin déterministe et aucune unité due (début <= p < fin,
+  # sans horizon de loi) dont l'instant de survie soit postérieur à l'origine ; S = 1, ni motif
+  # d'arrêt ni indicateur de loi ; statut selon les lois déclarées (Q-A4)
   sans_loi <- FALSE
   if (!is.na(fin_der)) {
-    dus <- .mois_dus(deb, fin, Inf)
-    sans_loi <- is.null(dus) || !any(dus$p - 1 > o)
+    dus <- regle$dues(deb, fin, Inf)
+    sans_loi <- is.null(dus) || !any(dus$p - regle$decalage > o)
   }
   if (sans_loi) {
     lois_lues <- list()
     hors_axes_lu <- FALSE
     horizon <- Inf
   } else {
-    # âge le plus élevé lu sous une fin déterministe : celui de la dernière date de survie d'un
-    # mois dû (veille du dernier mois dû `dus`, toutes tranches, même si la dernière n'en a
-    # aucun), au moins l'âge à l'origine
-    k_fin <- if (is.na(fin_der)) NA_integer_ else {
-      calculer_age(nai, structure(max(max(dus$p) - 1, o), class = "Date"), conventions$age)
-    }
-    # horizon (point 6) : première lecture jusqu'à la fin, ou un âge au-delà de l'axe sans fin
+    # coordonnée (âge ou ancienneté) la plus élevée lue sous une fin déterministe : celle de la
+    # dernière date de survie d'une unité due (veille du dernier mois dû, ou dernier jour dû,
+    # `dus`, toutes tranches, même si la dernière n'en a aucune), au moins celle de l'origine
+    k_fin <- if (is.na(fin_der)) NA_integer_ else h$index(max(max(dus$p) - regle$decalage, o))
+    # horizon (point 6) : première lecture jusqu'à la fin, ou une coordonnée au-delà de l'axe sans fin
     lu <- lapply(lois_etat, function(l) {
       tb <- .table_loi(l, t$sexe[1L])
-      haut <- if (is.na(k_fin)) max(k0, max(tb$axes$age) + 1L) else k_fin
-      x <- .lire_loi_rente(tb, k0:haut, generation, l$hors_axes)
+      haut <- if (is.na(k_fin)) max(k0, max(tb$axes[[h$axe]]) + 1L) else k_fin
+      x <- h$lire(tb, k0:haut, l$hors_axes)
       borne <- which(!is.na(x$valeurs) & x$valeurs == 1)
       list(table = tb, loi = l, ages = k0:haut, borne = if (length(borne)) k0 + borne[1L] - 1L else NA_integer_)
     })
@@ -574,7 +687,7 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     # seconde lecture sur la trajectoire seule (jusqu'à la borne ; tout ce qui a été lu sans borne)
     lois_lues <- lapply(lu, function(x) {
       ages <- if (borne) k0:k_end else x$ages
-      c(.lire_loi_rente(x$table, ages, generation, x$loi$hors_axes), list(usage = x$loi$usage, hors_axes = x$loi$hors_axes))
+      c(h$lire(x$table, ages, x$loi$hors_axes), list(usage = x$loi$usage, hors_axes = x$loi$hors_axes))
     })
     motifs <- character(0)
     for (x in lois_lues) {
@@ -594,35 +707,38 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     # retirée ; avis d'actuary, rang de #291). Sous force_constante, la survie est nulle dès
     # l'intérieur de l'année d'âge k_borne ((1 - q)^s = 0 pour s > 0) : les mois dus dont
     # l'instant y tombe gardent une ligne de probabilité 0, sans effet sur les montants
-    # (spécification de B4, § B.26 (e))
-    horizon <- if (is.na(k_borne)) Inf else as.numeric(date_atteinte_age(nai, k_borne + 1L, conventions$age)) - 1
+    # (spécification de B4, § B.26 (e)). Même règle sur la grille d'une ancienneté (point de
+    # grille k_borne + 1) et pour un jour dû (instant j avant ce point)
+    horizon <- if (is.na(k_borne)) Inf else h$grille(k_borne + 1L)
   }
-  # mois dus (point 1) : début <= p_m < fin, et p_m au plus l'horizon (survie nulle au-delà)
-  mois <- .mois_dus(deb, fin, horizon)
+  # unités dues (point 1) : début <= p < fin, et instant de survie avant l'horizon (survie nulle
+  # au-delà) ; `mois` : mois ou jours dus selon la règle de présence
+  mois <- regle$dues(deb, fin, horizon)
   vide <- data.frame(cle = character(0), date = structure(numeric(0), class = "Date"), etat = character(0),
                      type_flux = character(0), flux = numeric(0), probabilite = numeric(0), id_rente = character(0),
                      rang = integer(0), echu = logical(0), stringsAsFactors = FALSE)
   if (is.null(mois)) return(list(lignes = vide, arret = NA_character_, hors_axes_lu = hors_axes_lu, statut = statut,
                                  lois_lues = lois_lues))
-  # survie (points 4 et 5) : S_m = produit, dans l'ordre radix des usages, des survies de
-  # p_m - 1 conditionnelles à l'origine (survie_conditionnelle() : L(p_m - 1) / L(o), forme
-  # directe si L(o) = 0) de chaque loi, sur la grille des veilles D_k - 1 des dates
-  # d'atteinte D_k des âges k0..k_end + 1 : l'âge k est atteint au début du jour D_k, soit à la
-  # fin de la journée D_k - 1 sous instant_date = fin_journee (§ B.25, Q-181 (b), #291) ; 1
-  # avant l'origine et à l'origine (instant = o : survie 1, sans lecture de la grille, dont o
-  # peut être la dernière date si k_end = k0)
-  instant <- pmax(mois$p - 1, o)
+  # survie (points 4 et 5) : S = produit, dans l'ordre radix des usages, des survies de
+  # l'instant (p_m - 1 d'un mois, j d'un jour) conditionnelles à l'origine
+  # (survie_conditionnelle() : L(instant) / L(o), forme directe si L(o) = 0) de chaque loi, sur
+  # la grille de l'horloge, points k0..k_end + 1 : veilles D_k - 1 des dates d'atteinte D_k des
+  # âges (l'âge k est atteint au début du jour D_k, soit à la fin de la journée D_k - 1 sous
+  # instant_date = fin_journee ; § B.25, Q-181 (b), #291), ou veilles des dates d'atteinte des
+  # anciennetés (QB5-3 (a)) ; 1 avant l'origine et à l'origine (instant = o : survie 1, sans
+  # lecture de la grille, dont o peut être la dernière date si k_end = k0)
+  instant <- pmax(mois$p - regle$decalage, o)
   survie <- rep(1, nrow(mois))
   apres <- instant > o
   if (length(lois_lues) && any(apres)) {
-    grille <- as.numeric(date_atteinte_age(nai, k0:(k_end + 1L), conventions$age)) - 1
+    grille <- h$grille(k0:(k_end + 1L))
     for (x in lois_lues) {
       q <- as.vector(x$valeurs)
       survie[apres] <- survie[apres] * survie_conditionnelle(grille, o, instant[apres], q, conventions)
     }
   }
-  # montant mensuel revalorisé (point 7) : ancre = max(A, date d'effet du montant), 1er janvier
-  # y de (ancre, p_m] au taux du segment (résilié si la fin du contrat précède le 1er janvier y)
+  # montant de l'unité revalorisé (point 7) : ancre = max(A, date d'effet du montant), 1er janvier
+  # y de (ancre, p] au taux du segment (résilié si la fin du contrat précède le 1er janvier y)
   ancre <- pmax(a, as.numeric(t$date_effet_montant[mois$rang]))
   annee_a <- decomposer_date(a)$annee
   fin_contrat <- rv$date_fin_contrat
@@ -635,7 +751,7 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   d <- function(x) structure(x, class = "Date")
   facteur <- facteur_revalorisation(d(ancre), d(pmax(mois$p, ancre)), taux_par_annee, "palier_1er_janvier",
                                     conventions, arrete, taux_futur, rv$chemin)
-  montant <- t$montant_annuel[mois$rang] / 12 * facteur
+  montant <- t$montant_annuel[mois$rang] / regle$diviseur * facteur
   # termes (point 2) : périodes calendaires de P mois ; une ligne par terme et par tranche
   P <- MOIS_PERIODE_COTISATION[[t$periodicite[1L]]]
   dm <- decomposer_date(mois$p)
@@ -668,9 +784,12 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
 #     déterministe ; date_effet_montant : date d'effet du montant, ancre de la revalorisation ;
 #     origine_survie : date à laquelle le bénéficiaire est tenu pour présent ; periodicite dans
 #     names(MOIS_PERIODE_COTISATION), terme echu ou a_echoir ; sexe F ou M, lu seulement par une
-#     loi déclarée par sexe) ;
+#     loi déclarée par sexe ; date_entree_etat : date d'entrée dans l'état, origine de
+#     l'ancienneté, lue seulement par une loi de maintien ; regle_presence dans
+#     .REGLES_PRESENCE, constante par rente) ;
 #   `lois` : liste nommée par état payeur des lois de sortie (list(usage, table (table_provie
-#     ou list(F, M)), hors_axes, causes_multiples)) ; liste vide : service certain ;
+#     ou list(F, M)), hors_axes, causes_multiples)), de nature mortalite, incidence ou maintien,
+#     d'une même horloge par rente (.horloge_rente()) ; liste vide : service certain ;
 #   `actualisation` : data.frame (id_rente, type, taux), lignes futures ; échues : aucune ;
 #   `frais` : data.frame (id_rente, taux_chargement_gestion, taux_chargement_psap) ;
 #   `revalorisation` : data.frame (id_rente, taux_contrat_en_cours, taux_contrat_resilie,
@@ -2957,13 +3076,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       }
     }
     nt <- length(bornes)
-    # origine de survie : l'arrêté ; naissance substituée (#299) : la naissance, vivante et certaine
+    # origine de survie : l'arrêté ; naissance substituée (#299) : la naissance, vivante et certaine ;
+    # règle de présence des rentes : presence_debut_mois (règle de B4, spécification de B5, § 5.1)
     tranches[[i]] <- data.frame(cle = r$id_dossier[i], id_rente = id_calc[i], etat = etat_t,
                                 debut = structure(bornes, class = "Date"),
                                 fin = structure(c(bornes[-1L], fin), class = "Date"), montant_annuel = as.double(montants),
                                 date_effet_montant = structure(effets, class = "Date"), date_naissance = nai,
                                 date_entree_etat = structure(NA_real_, class = "Date"), origine_survie = if (substituee[i]) nai else a,
-                                periodicite = periodicite, terme = terme, sexe = sexe[i], stringsAsFactors = FALSE)[seq_len(nt), ]
+                                periodicite = periodicite, terme = terme, sexe = sexe[i],
+                                regle_presence = "presence_debut_mois", stringsAsFactors = FALSE)[seq_len(nt), ]
   }
   # noyau, par groupe de sexe (lois résolues ; spécification de B4, § B.2, QB6)
   # rentes valorisées par le noyau : sans arrêt, non vides, de taux connu (une rente dont le taux

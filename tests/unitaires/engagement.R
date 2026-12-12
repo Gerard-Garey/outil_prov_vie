@@ -2245,10 +2245,10 @@ conv_r <- list(age = "revolu", instant_date = "fin_journee", repartition_annee =
                fractionnement = "echeances_exactes", decompte_jours = "exact_exact")
 # tranche écrite à la main (colonnes de l'ADR 0014, point 4 ; spécification de B4, § B.4)
 tranche_r <- function(id, naissance, debut, fin, montant, periodicite = "annuelle", terme = "echu", etat = "E", cle = "K1",
-                      origine = A, effet = debut, sexe = NA_character_) {
+                      origine = A, effet = debut, sexe = NA_character_, entree = NA, presence = "presence_debut_mois") {
   data.frame(cle = cle, id_rente = id, etat = etat, debut = D(debut), fin = D(fin), montant_annuel = montant,
-             date_effet_montant = D(effet), date_naissance = D(naissance), date_entree_etat = D(NA), origine_survie = origine,
-             periodicite = periodicite, terme = terme, sexe = sexe, stringsAsFactors = FALSE)
+             date_effet_montant = D(effet), date_naissance = D(naissance), date_entree_etat = D(entree), origine_survie = origine,
+             periodicite = periodicite, terme = terme, sexe = sexe, regle_presence = presence, stringsAsFactors = FALSE)
 }
 loi_r <- function(usage, table, hors_axes = "refus", causes_multiples = FALSE) {
   list(usage = usage, table = table, hors_axes = hors_axes, causes_multiples = causes_multiples)
@@ -2618,6 +2618,161 @@ verifier_egal("recoupement (§ B.25, #291) : 12 rentes de conjoint de v1-modeste
                    max(abs(rec$p * rec$mois - rec$p_sim * rec$mois_periode)[coupe]) <= 1e-14,
                    sum(is.na(rec$p_sim)), sum(rec$p == 0)),
               list(12L, TRUE, 2559L, 5L, TRUE, TRUE, 0L, 0L))
+
+section("engagement : noyau vap_rente(), loi de maintien, axe anciennete, règle de présence (l'issue 345, rang 4a ; ADR 0014, annotation du rang 0 de B5 ; spécification de B5, § 5.1)")
+
+# Loi de maintien fictive au format anc_600_3 (statut fictive, aucune valeur de l'ANC, M1181),
+# écrite à la main : âge 23 (ligne ouverte vers le bas) l = 10 000 aux mois 0 à 3, 8 030, 7 227,
+# puis 5 781,6 jusqu'au mois 35 et 2 890,8 au mois 36, soit q(23, 3) = 0,197, q(23, 4) = 0,1,
+# q(23, 5) = 0,2, q(23, m) = 0 de 6 à 34 et q(23, 35) = 0,5 ; âge 24 : l = 10 000 x 0,5^m,
+# q = 0,5 à toute ancienneté (témoin de l'âge à l'entrée). Valeurs attendues : formes fermées
+# écrites en R de base, sans le package ; montant annuel de 365 (un euro par jour sous
+# prorata_presence, .JOURS_PAR_AN = 365), i = 0 sauf mention.
+l23_4a <- c(rep(10000, 4L), 8030, 7227, rep(5781.6, 30L), 2890.8)
+df_4a <- data.frame(age = 23:24)
+for (j in 0:36) df_4a[[paste0("m", j)]] <- c(l23_4a[j + 1L], 10000 * 0.5^j)
+t_mt <- ns$construire_table(df_4a, "anc_600_3", "maintien_fictif_4a", "fictive", "loi fictive, sans source (tests B5a, rang 4a)")
+q3_4a <- 0.197
+q4_4a <- 0.1
+q5_4a <- 0.2
+ij <- function(id, naissance, debut, fin, entree, presence = "prorata_presence", origine = A, montant = 365, effet = debut) {
+  tranche_r(id, naissance, debut, fin, montant, "mensuelle", origine = origine, effet = effet, entree = entree, presence = presence)
+}
+verifier_egal("table de maintien du rang 4a : nature maintien, pas mois, axes age (0 à 24) et anciennete (0 à 35) ; q(23, 3), q(23, 4), q(23, 5), q(23, 35), q(24, 3) lus par 1 - probabilite()",
+              list(t_mt$nature, t_mt$pas, names(t_mt$axes), range(t_mt$axes$age), range(t_mt$axes$anciennete),
+                   1 - as.vector(ns$probabilite(t_mt, age = c(23, 23, 23, 23, 24), anciennete = c(3, 4, 5, 35, 3), hors_axes = "refus"))),
+              list("maintien", "mois", c("age", "anciennete"), c(0L, 24L), c(0L, 35L), c(q3_4a, q4_4a, q5_4a, 0.5, 0.5)),
+              tolerance = TOL)
+# ancre de la grille (QB5-3 (a)) : l'ancienneté m est atteinte au début du jour
+# ajouter_mois(entrée, m), soit à la fin de la journée de sa veille ; quantième absent : 1er du
+# mois suivant ; le jour d'entrée appartient au pas 0 ; pas `an` : 12 mois
+verifier_egal(".anciennete_rente() : entrée le 2025-01-31 ; jour d'entrée et 2025-02-27 : 0 ; 2025-02-28 (veille du 1er mars, quantième absent) : 1 ; 2025-03-29 : 1 ; 2025-03-30 (veille du 31 mars) : 2 ; au pas de 12 mois : 2026-01-29 : 0, 2026-01-30 : 1",
+              list(ns$.anciennete_rente(as.numeric(D("2025-01-31")), as.numeric(D(c("2025-01-31", "2025-02-27", "2025-02-28", "2025-03-29",
+                                                                                   "2025-03-30"))), 1L),
+                   ns$.anciennete_rente(as.numeric(D("2025-01-31")), as.numeric(D(c("2026-01-29", "2026-01-30"))), 12L)),
+              list(c(0L, 0L, 1L, 1L, 2L), c(0L, 1L)))
+
+# Critère 3 (spécification de B5, § 5.1 ; M6) : entrée le 2025-01-01, origine A = 2025-03-31 =
+# ajouter_mois(entrée, 3) - 1 (début du pas 3), tranche d'avril 2025 (pas de 30 jours), terme
+# égal au pas, q = 0,197, uniforme : survie de fin de journée 1 - q j / 30, j = 1..30, somme
+# n - q (n + 1) / 2 = 26,9465 (et non n (1 - q / 2) = 27,045, lecture « milieu ») ; probabilité
+# 26,9465 / 30 = 0,898216666666667 (mesure M4, QB5-1 (a)). Sous presence_debut_mois, la même
+# tranche vaut 365 / 12 (présence au premier jour, survie 1 à la veille du 1er avril = A).
+c3_pp <- vr(ij("C3", "2001-02-01", "2025-04-01", "2025-05-01", "2025-01-01", origine = D("2025-03-31")),
+            list(E = list(loi_r("m", t_mt))), arrete = D("2025-03-31"))
+c3_dm <- vr(ij("C3", "2001-02-01", "2025-04-01", "2025-05-01", "2025-01-01", "presence_debut_mois", origine = D("2025-03-31")),
+            list(E = list(loi_r("m", t_mt))), arrete = D("2025-03-31"))
+verifier_egal("critère 3 : prorata_presence, pas de 30 jours, q = 0,197, terme égal au pas, uniforme : 26,9465 = 30 - 0,197 x 31 / 2 ; un terme au 2025-04-30, flux 30, probabilité 0,898216666666667 ; exact ; presence_debut_mois : 365 / 12",
+              list(c3_pp$rentes$valeur_futurs, arrerages(c3_pp)$date, arrerages(c3_pp)$flux, arrerages(c3_pp)$probabilite,
+                   c3_pp$rentes$statut_resultat, c3_dm$rentes$valeur_futurs),
+              list(26.9465, D("2025-04-30"), 30, 26.9465 / 30, "exact", 365 / 12), tolerance = TOL)
+# Critère 4, âge à l'entrée constant : la bénéficiaire de C3, née le 2001-02-01, a 23 ans à
+# l'entrée et 24 ans à A ; la ligne 23 est lue tout du long. Témoin né le 2000-12-01 (24 ans à
+# l'entrée) : ligne 24, q = 0,5, 30 - 0,5 x 31 / 2 = 22,25
+c3_24 <- vr(ij("C3", "2000-12-01", "2025-04-01", "2025-05-01", "2025-01-01", origine = D("2025-03-31")),
+            list(E = list(loi_r("m", t_mt))), arrete = D("2025-03-31"))
+verifier_egal("critère 4 : âge à date_entree_etat constant le long de la trajectoire (23 ans à l'entrée, 24 à A : ligne 23, 26,9465) ; 24 ans à l'entrée : ligne 24, 22,25",
+              c(c3_pp$rentes$valeur_futurs, c3_24$rentes$valeur_futurs), c(26.9465, 22.25), tolerance = TOL)
+
+# Critère 4, début et fin en cours de mois, origine en cours de pas : entrée le 2025-01-15,
+# grille des veilles 2025-04-14, 2025-05-14, 2025-06-14, 2025-07-14 (pas 3 à 5 de 30, 31 et 30
+# jours) ; origine A = 2025-04-20, au 6e jour du pas 3 : L(o) = 1 - 6 q3 / 30 ; tranche du
+# 2025-03-10 au 2025-06-20 (fin exclue) : mars échu (22 jours, probabilité 1, nominal), avril (20
+# jours au plus l'origine, survie 1, puis d = 7..16 du pas 3), mai (d = 17..30 du pas 3, puis
+# d' = 1..17 du pas 4), juin (d' = 18..31 du pas 4, puis d'' = 1..5 du pas 5, fin le 19)
+lo_4a <- 1 - 6 * q3_4a / 30
+s3_4a <- function(d) (1 - q3_4a * d / 30) / lo_4a
+s4_4a <- function(d) (1 - q3_4a) * (1 - q4_4a * d / 31) / lo_4a
+s5_4a <- function(d) (1 - q3_4a) * (1 - q4_4a) * (1 - q5_4a * d / 30) / lo_4a
+sv_4a <- list(avril = c(rep(1, 20L), s3_4a(7:16)), mai = c(s3_4a(17:30), s4_4a(1:17)), juin = c(s4_4a(18:31), s5_4a(1:5)))
+c4 <- vr(ij("C4", "2001-02-01", "2025-03-10", "2025-06-20", "2025-01-15", origine = D("2025-04-20")),
+         list(E = list(loi_r("m", t_mt))), arrete = D("2025-04-20"))
+verifier_egal("critère 4 : début (2025-03-10) et fin (2025-06-20) en cours de mois, origine en cours de pas (2025-04-20) : termes des 2025-03-31, 04-30, 05-31, 06-30, flux 22, 30, 31, 19 jours, probabilités 1 (échu) puis moyennes des survies de fin de journée ; futurs = somme des survies, échus 22",
+              list(arrerages(c4)$date, arrerages(c4)$flux, arrerages(c4)$echu, arrerages(c4)$probabilite,
+                   c4$rentes$valeur_futurs, c4$rentes$valeur_echus),
+              list(D(c("2025-03-31", "2025-04-30", "2025-05-31", "2025-06-30")), c(22, 30, 31, 19), c(TRUE, FALSE, FALSE, FALSE),
+                   c(1, unname(vapply(sv_4a, mean, 0))), sum(unlist(sv_4a)), 22), tolerance = TOL)
+
+# Critère 4, ancienneté 36 (hors de l'axe 0 à 35) : entrée le 2023-01-15, A = 2025-12-31 dans le
+# pas 35 (2025-12-14 au 2026-01-14, 31 jours, q = 0,5), tranche de janvier 2026 : le 2026-01-15,
+# l'ancienneté 36 est lue. refus : arrêt hors_axes ; derniere_valeur : q(23, 35) = 0,5 reprise,
+# valorisée, hors_axes_lu, une ligne d'indicateur (axe anciennete, valeur 36, un point) ; somme
+# des survies (d = 18..31 du pas 35, puis d' = 1..17 du pas 36), rapportée à L(o) = 1 - 0,5 x 17 / 31
+lo_36 <- 1 - 0.5 * 17 / 31
+v_36 <- (sum(1 - 0.5 * (18:31) / 31) + sum(0.5 * (1 - 0.5 * (1:17) / 31))) / lo_36
+c36_r <- vr(ij("C36", "2001-02-01", "2026-01-01", "2026-02-01", "2023-01-15"), list(E = list(loi_r("m", t_mt, "refus"))))
+c36_d <- vr(ij("C36", "2001-02-01", "2026-01-01", "2026-02-01", "2023-01-15"), list(E = list(loi_r("m", t_mt, "derniere_valeur"))))
+verifier_egal("critère 4 : ancienneté 36 sous refus : arrêt hors_axes, aucune ligne ; sous derniere_valeur : valorisée (somme des survies, 21,6777...), hors_axes_lu, ligne hors_axes_derniere_valeur sur l'axe anciennete",
+              list(c36_r$rentes$arret, nrow(c36_r$echeancier), c36_r$rentes$valeur_futurs,
+                   c36_d$rentes$arret, c36_d$rentes$valeur_futurs, c36_d$rentes$hors_axes_lu, c36_d$indicateurs$regle,
+                   c36_d$indicateurs$valeur_retenue, c36_d$indicateurs$detail),
+              list("hors_axes", 0L, NA_real_, NA_character_, v_36, TRUE, "hors_axes_derniere_valeur", 1,
+                   "usage=m;identifiant=maintien_fictif_4a;id_dossier=K1;axe=anciennete;valeurs=36"), tolerance = TOL)
+
+# Survie nulle sous une loi de maintien (avis d'actuary, Q3) : table fictive où l(23, 4) = 0, soit
+# q(23, 3) = 1 (anciennetés suivantes hors domaine, non lues). Entrée le 2025-01-01, origine A =
+# 2025-03-31 (début du pas 3, avril, n = 30 jours), tranche du 2025-04-01 au 2025-05-15 :
+# horizon au point de grille 2025-04-30 (survie nulle à la fin de cette journée). Le jour V =
+# 2025-04-30, dont la fin coïncide avec ce point, n'est pas dû (règle du mois de #291 transposée
+# au jour), ni aucun jour de mai : le terme d'avril porte n - 1 = 29 jours. uniforme : survies
+# 1 - j / 30, j = 1..29, valeur 14,5 = somme des survies des 30 jours (celle de V est nulle),
+# probabilité 0,5 ; force_constante : (1 - 1)^s = 0 dès l'intérieur du pas, la ligne du terme est
+# gardée, de probabilité 0, valeur 0 (spécification de B4, § B.26 (e))
+df_q1 <- data.frame(age = 23:24)
+for (j in 0:36) df_q1[[paste0("m", j)]] <- c(if (j <= 3L) 10000 else 0, 10000 * 0.5^j)
+t_q1 <- ns$construire_table(df_q1, "anc_600_3", "maintien_q1_4a", "fictive", "loi fictive, sans source (tests B5a, rang 4a)")
+q1 <- lapply(c("uniforme", "force_constante"), function(r) {
+  vr(ij("Q1", "2001-02-01", "2025-04-01", "2025-05-15", "2025-01-01", origine = D("2025-03-31")), list(E = list(loi_r("m", t_q1))),
+     arrete = D("2025-03-31"), conventions = modifyList(conv_r, list(repartition_annee = r)))
+})
+lire_q1 <- function(x) list(arrerages(x)$date, arrerages(x)$flux, arrerages(x)$probabilite, x$rentes$valeur_futurs,
+                           x$rentes$arret)
+verifier_egal("q = 1 (Q3), uniforme : jour V (2025-04-30, fin de journée au point de survie nulle) exclu ; un terme au 2025-04-30 de n - 1 = 29 jours ; probabilité 0,5, valeur 14,5 = somme des survies 1 - j / 30, j = 1..30 ; sans arrêt",
+              lire_q1(q1[[1L]]), list(D("2025-04-30"), 29, 0.5, sum(1 - (1:30) / 30), NA_character_), tolerance = TOL)
+# zéros exacts par construction ((1 - 1)^s = 0, somme de produits nuls) : tolérance nulle (harnais, #110, M358)
+verifier_egal("q = 1 (Q3), force_constante : jour V exclu ; ligne gardée, 29 jours, probabilité 0, valeur 0 ; sans arrêt",
+              lire_q1(q1[[2L]]), list(D("2025-04-30"), 29, 0, 0, NA_character_), tolerance = 0)
+
+# Critère 5 et revalorisation au jour : tranche du 2025-12-10 au 2026-02-10 (entrée le
+# 2025-10-01, origine A, pas 2 : 2025-11-30 au 2025-12-31, puis pas 3 jusqu'au 2026-01-31, pas 4),
+# revalorisation 0,01 au 1er janvier, frais de gestion 0,03 et de PSAP 0,01, i = 0,02 :
+# prorata_presence, flux 22 (décembre, échu, nominal), 31 x 1,01 et 9 x 1,01 ;
+# presence_debut_mois, janvier et février (le 1er décembre précède le début), 365 / 12 x 1,01
+# chacun ; sous les deux, valeur d'une rente identical() à la somme (somme_montants()) de ses
+# lignes, futures et échues
+c5 <- lapply(c("prorata_presence", "presence_debut_mois"), function(r) {
+  vr(ij("C5", "2001-02-01", "2025-12-10", "2026-02-10", "2025-10-01", r, effet = "2025-01-01"), list(E = list(loi_r("m", t_mt))),
+     taux = 0.02, gestion = 0.03, psap = 0.01, en_cours = 0.01)
+})
+verifier_egal("critère 5 : flux revalorisés au jour (palier du 1er janvier) : prorata_presence 22, 31,31, 9,09 ; presence_debut_mois 30,7208333..., 30,7208333...",
+              list(arrerages(c5[[1L]])$flux, arrerages(c5[[2L]])$flux), list(c(22, 31 * 1.01, 9 * 1.01), rep(365 / 12 * 1.01, 2L)),
+              tolerance = TOL)
+verifier("critère 5 : valeur d'une rente identical() à la somme (somme_montants()) de ses lignes, futures et échues, sous prorata_presence et sous presence_debut_mois (frais, actualisation, revalorisation)",
+         all(vapply(c5, function(x) {
+           e <- x$echeancier
+           identical(x$rentes$valeur_futurs, ns$somme_montants(e$valeur_actuelle[!e$echu])$montant) &&
+             identical(x$rentes$valeur_echus, ns$somme_montants(e$valeur_actuelle[e$echu])$montant) && nrow(e) > 0L
+         }, NA)))
+
+verifier_egal("entrées : règle de présence hors liste ; loi de maintien sans date_entree_etat, ou entrée postérieure à l'origine ; loi de maintien composée avec une loi des âges (horloges différentes) : erreurs internes",
+              list(interne_r(vr(ij("E1", "2001-02-01", "2026-01-01", "2026-02-01", "2025-10-01", "prorata_mois"), list(E = list(loi_r("m", t_mt))))),
+                   interne_r(vr(ij("E2", "2001-02-01", "2026-01-01", "2026-02-01", NA), list(E = list(loi_r("m", t_mt))))),
+                   interne_r(vr(ij("E3", "2001-02-01", "2026-01-01", "2026-02-01", "2026-01-05"), list(E = list(loi_r("m", t_mt))))),
+                   interne_r(vr(ij("E4", "2001-02-01", "2026-01-01", "2026-02-01", "2025-10-01"),
+                                list(E = list(loi_r("m", t_mt), loi_r("n", t_age1)))))),
+              list(TRUE, TRUE, TRUE, TRUE))
+
+# Critère 6 (grep) : une seule valeur_actuelle_probable(), une seule règle de fraction de pas
+# (.pas_fraction(), survie_effet(), survie_conditionnelle()) ; aucun nom de garantie ni de poste
+# du catalogue, ni de l'arrêt de travail, ni de référentiel dans la branche nouvelle
+corps_4a <- unlist(lapply(c(".lire_loi_rente", ".probabilite_rente", ".horloge_rente", ".anciennete_rente", ".jours_dus",
+                            ".arrerages_rente", ".controler_entrees_rente", "vap_rente"), function(f) deparse(ns[[f]])))
+noms_4a <- unique(c(cat_g$garanties$code_garantie, cat_g$postes$poste, "incapacite", "invalidite", "indemnites_journalieres",
+                    "comptes_sociaux", "solvabilite"))
+verifier_egal("critère 6 : une définition de valeur_actuelle_probable(), .pas_fraction(), survie_effet(), survie_conditionnelle() dans R/ ; aucun nom de garantie, de poste ni de référentiel dans la branche nouvelle et le noyau",
+              list(vapply(c("valeur_actuelle_probable", ".pas_fraction", "survie_effet", "survie_conditionnelle"), definitions, 0L),
+                   noms_4a[vapply(noms_4a, function(g) any(grepl(g, corps_4a, fixed = TRUE)), NA)]),
+              list(c(valeur_actuelle_probable = 1L, .pas_fraction = 1L, survie_effet = 1L, survie_conditionnelle = 1L), character(0)))
 
 section("engagement : branche des rentes en service (#281, rang 4b ; ADR 0014, points 10 et 22 à 29 ; spécification de B4, § B.3 à § B.12)")
 # forme (ADR 0014, point 10 ; G1) : la branche des rentes n'écrit le nom d'aucune garantie du

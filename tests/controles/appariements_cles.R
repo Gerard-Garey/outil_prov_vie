@@ -71,6 +71,8 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/engagement.R | .lire_loi_rente | \"age\" %in% axes" =
     "metadonnee",
+  "R/engagement.R | .lire_loi_rente | \"anciennete\" %in% axes" =
+    "metadonnee",
   "R/engagement.R | .controler_entrees_rente | tranches $ periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
     "code",
   "R/engagement.R | .controler_entrees_rente | tranches $ etat %in% names ( lois )" =
