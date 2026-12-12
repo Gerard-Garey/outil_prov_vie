@@ -28,7 +28,7 @@ source(file.path(racine, "tests", "b5_bases.R"))
 # Couples I1 à I3 des indemnités journalières en cours (spécification de B5, § 7.3 ; QB5-14 (a),
 # M1195 à M1199 ; #345) : I1 et I2 sur v1-modeste-08 au 2025-12-31 et au 2024-12-31, plan
 # `incapacite` ; I3 sur construite-arret-01 au 2025-12-31, plan `incapacite_construite`, échéanciers
-# restitués (`tous`) ; déclarés `a_produire` au rang 4b de B5a, produits par la CI au rang 4c.
+# restitués (`tous`) ; déclarés `a_produire` au rang 4b de B5a, produits par la CI au rang 4c (ada0a4e).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
@@ -39,7 +39,7 @@ COUPLES_REFERENCE <- data.frame(
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
              "2025-12-31", "2024-12-31", "2025-12-31"),
-  etat = c(rep("produit", 15L), rep("a_produire", 3L)),
+  etat = rep("produit", 18L),
   issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L)),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
