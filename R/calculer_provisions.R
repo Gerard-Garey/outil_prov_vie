@@ -68,6 +68,9 @@ POSTE_TOTAL <- "total"
 # Colonnes des paramètres retenus fixées en (4) (spécification de B2, § 2.8 : « celles des cinq
 # autres sont fixées en (4) ») pour les deux qui n'ont pas de source dans le bilan en B2.
 .COLONNES_PLAFONDS <- c("regle", "garantie", "poste", "valeur")
+# Règles d'indicateur dont les lignes forment les plafonds retenus (ADR 0007 ; spécification de B5,
+# § 5.10, point 2 ; #345) : une ligne de plafonds par ligne d'indicateur de ces règles.
+.REGLES_PLAFONDS <- "ANC_143_12"
 # Colonnes du champ `survenances` de l'objet retourné (ADR 0013, point 15 ; M945 ; spécification
 # de B3b, § D.10), dans cet ordre : colonnes génériques de l'orchestration, puis colonnes de
 # chaque composante, préfixées par « <composante>_ » (Q-surv, M979) : nombre (§ D.4, point 2),
@@ -321,6 +324,9 @@ print.resultat_provie <- function(x, ...) {
 # #328) : chemin du champ famille_connue des rentes à constituer, mêmes usages (lois de sortie de la
 # garantie, sans la série TME).
 .METHODES_TARDIFS_RENTE_CP <- "vap_moyenne_ouverture"
+# Méthode du poste des indemnités journalières en cours (spécification de B5, § 5.6 ; #345) : usages
+# des lois de sortie de la garantie (même dérivation) et série TME (ligne ANC_143_12).
+.METHODE_IJ_CP <- "vap_indemnites_journalieres"
 # Absence déclarée d'une loi au plan (ADR 0014, point 14 ; M1021).
 .ABSENCE_LOI_CP <- "aucun"
 
@@ -339,14 +345,14 @@ print.resultat_provie <- function(x, ...) {
       cp$postes[[garantie]][[poste]]$cout_moyen$methode %in% .METHODES_TARDIFS_RENTE_CP) {
     m <- cp$postes[[garantie]][[poste]]$cout_moyen$methode
   }
-  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP, .METHODES_TARDIFS_RENTE_CP)) {
+  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP, .METHODES_TARDIFS_RENTE_CP, .METHODE_IJ_CP)) {
     res <- character(0)
     for (us in unique(lois_garantie(catalogue, garantie)$usage)) {
       x <- cp$tables[[us]]
       if (identical(x, .ABSENCE_LOI_CP)) next
       res <- c(res, if (is.list(x) && identical(names(x), c("F", "M"))) paste0(us, c("/F", "/M")) else us)
     }
-    if (m == "vap_rente") res <- c(res, USAGE_SERIE_TME)
+    if (m %in% c("vap_rente", .METHODE_IJ_CP)) res <- c(res, USAGE_SERIE_TME)
     return(sort(unique(res), method = "radix"))
   }
   u <- .USAGES_POSTES[.USAGES_POSTES$garantie == garantie & .USAGES_POSTES$poste == poste, , drop = FALSE]
@@ -1205,6 +1211,24 @@ print.resultat_provie <- function(x, ...) {
   t
 }
 
+# Plafonds retenus de la fiche (spécification de B5, § 5.10, point 2 ; #345) : une ligne (regle,
+# garantie, poste, valeur = valeur_regle, NA si la série est incomplète, ligne gardée) par ligne
+# d'indicateur d'une règle de .REGLES_PLAFONDS des sorties des postes, dans l'ordre des postes et
+# de leurs lignes. Sans ligne, data.frame vide construit exactement comme en B2 (`vide`, colonnes
+# de texte, puis valeur numeric(0)) : un data.frame() vide range ses attributs dans un autre ordre,
+# ce qui changerait les octets sérialisés et les empreintes des couples existants.
+.plafonds_retenus <- function(sorties, vide) {
+  plafonds <- vide(.COLONNES_PLAFONDS)
+  plafonds$valeur <- numeric(0)
+  ind <- do.call(rbind, c(list(.indicateurs_vides_cp()), lapply(sorties, function(s) s$indicateurs)))
+  k <- which(ind$regle %in% .REGLES_PLAFONDS)
+  if (length(k) == 0L) return(plafonds)
+  res <- data.frame(regle = ind$regle[k], garantie = ind$garantie[k], poste = ind$poste[k], valeur = as.double(ind$valeur_regle[k]),
+                    stringsAsFactors = FALSE)
+  rownames(res) <- NULL
+  res[.COLONNES_PLAFONDS]
+}
+
 # Paramètres retenus de la fiche (ADR 0010, point 10 ; spécification de B2, § 2.8) :
 #   postes : une ligne par poste du plan (garantie, referentiel, poste, famille, methode,
 #     statut_methode de la cellule `ensemble` ; parametres : texte canonique de
@@ -1216,7 +1240,8 @@ print.resultat_provie <- function(x, ...) {
 #     list(postes = postes sommés)) ;
 #   tables : lignes de resoudre_tables() ;
 #   hypotheses_defaut, exclusions : ceux du bilan ;
-#   plafonds : aucun plafond appliqué en B2 (regle, garantie, poste, valeur) ;
+#   plafonds : une ligne (regle, garantie, poste, valeur = valeur_regle) par ligne d'indicateur
+#     d'une règle de .REGLES_PLAFONDS des sorties (.plafonds_retenus()) ; aucune en B2 ;
 #   colonnes_ecrasees : aucune en B2 (table, colonne) ;
 #   tables_absentes : tables facultatives absentes (table).
 .parametres_retenus <- function(postes_plan, sorties, rt, bilan, cp, catalogue) {
@@ -1254,8 +1279,7 @@ print.resultat_provie <- function(x, ...) {
   vide <- function(colonnes) {
     stats::setNames(as.data.frame(lapply(colonnes, function(x) character(0)), stringsAsFactors = FALSE), colonnes)
   }
-  plafonds <- vide(.COLONNES_PLAFONDS)
-  plafonds$valeur <- numeric(0)
+  plafonds <- .plafonds_retenus(sorties, vide)
   list(postes = postes, tables = rt$parametres, hypotheses_defaut = bilan$hypotheses_defaut,
        exclusions = bilan$exclusions, plafonds = plafonds, colonnes_ecrasees = vide(.COLONNES_COLONNES_ECRASEES),
        tables_absentes = data.frame(table = as.character(bilan$tables_absentes), stringsAsFactors = FALSE))

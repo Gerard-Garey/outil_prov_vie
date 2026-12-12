@@ -10,3 +10,7 @@ enfant_etudes,beneficiaire,FALSE,Enfant scolarisé ou apprenti entre age_limite 
 enfant_handicape,beneficiaire,FALSE,Enfant handicapé à charge sans limite d'âge (prolongation_handicap)
 enfant_fin_charge,beneficiaire,TRUE,Fin de la charge (fin déterministe atteinte)
 enfant_decede,beneficiaire,TRUE,Enfant décédé
+incapacite,assure,FALSE,"Arrêt de travail en incapacité temporaire, franchise comprise"
+invalidite,assure,FALSE,Invalidité reconnue (catégorie portée par le montant)
+clos,assure,TRUE,Arrêt terminé sans décès ; rechute après l'arrêté non modélisée en v1 (M1191)
+retraite,assure,TRUE,Fin de l'arrêt à la retraite (fin déterministe)

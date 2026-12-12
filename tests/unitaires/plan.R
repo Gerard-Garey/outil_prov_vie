@@ -261,7 +261,9 @@ invalide("méthode hors des options du catalogue", avec(plan_min(), c(P1, "metho
          "postes$deces$sinistres_declares_non_regles$methode")
 invalide("doublon dans perimetre$garanties", avec(plan_min(), c("perimetre", "garanties"), c("deces", "deces")),
          "perimetre$garanties")
-invalide("garantie hors du catalogue de B2", avec(plan_min(), c("perimetre", "garanties"), "incapacite"), "perimetre$garanties")
+# incapacite est au catalogue depuis le rang 4b de B5a (#345) : invalidite (code du dictionnaire,
+# sans ligne de garanties.csv avant B5b) en tient lieu
+invalide("garantie hors du catalogue", avec(plan_min(), c("perimetre", "garanties"), "invalidite"), "perimetre$garanties")
 invalide("entrée inconnue au premier niveau", avec(plan_min(), "options", list()), "options")
 # série TME : hors_axes `refus` seul (§ 2.2, § 3.5, erratum v1.0.15) ; témoin : derniere_valeur
 # reste admise pour une autre table (mortalite_tarif).
@@ -669,8 +671,10 @@ admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardi
 # sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue ;
 # rentes_a_constituer (#316) lit aussi affiliations (assiette du montant reconstitué) : admis pour
 # D03c après les postes du capital décès
-RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer"
-admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer")
+# indemnites_journalieres_en_cours (#345, rang 4b de B5a) lit affiliations (montant reconstitué
+# S2), evenements, sinistres et assures : admis à la suite, dernier dans l'ordre du catalogue
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -795,14 +799,20 @@ verifier_egal("critère 4 : decalage_publication_mois = 0 refusé (plan_invalide
               list("plan_invalide", "plan : tables$serie_tme$decalage_publication_mois : entier hors du domaine [1 ; 2]"))
 verifier("liste unique METHODES_ANC_143_12 de garanties, lue par .v_tables() (rang 1 : vap_indemnites_journalieres seule)",
          identical(ns$METHODES_ANC_143_12, "vap_indemnites_journalieres"))
-# Critère 5 : obligation avant le rang 4b, par appel direct au validateur de section (la méthode
-# n'est pas encore au catalogue) ; `methodes` est lu tel quel.
+# Critère 5 : obligation, par appel direct au validateur de section ; `methodes` est lu tel quel.
+# Depuis le rang 4b (#345), la méthode est au catalogue et sa loi de maintien est exigée
+# (spécification de B5, § 5.6) : elle est jointe à l'entrée par le gabarit et retirée du rendu, les
+# critères portant sur la seule série TME.
 k348 <- catalogue_garanties()
 ij348 <- c(`incapacite/indemnites_journalieres_en_cours` = "vap_indemnites_journalieres")
 tme348 <- list(identifiant = "tme_fictive_v1_03", empreinte = strrep("b", 32), statut = "fictive", hors_axes = "refus",
                decalage_publication_mois = 1L)
+m348 <- list(identifiant = "maintien_vraie_v1_08", empreinte = strrep("c", 32), statut = "fictive", hors_axes = "refus")
 v_tables348 <- function(x, garanties = "incapacite", referentiels = "comptes_sociaux", methodes = ij348) {
-  ns$.v_tables(k348, garanties, referentiels, methodes)(x, "tables")
+  if (length(methodes)) x$maintien_incapacite <- m348
+  r <- ns$.v_tables(k348, garanties, referentiels, methodes)(x, "tables")
+  r$maintien_incapacite <- NULL
+  r
 }
 verifier_chemin("critère 5 : vap_indemnites_journalieres sous comptes_sociaux, entrée absente : plan_incomplet sur tables$serie_tme$fin_fenetre_143_12",
                 v_tables348(list(serie_tme = tme348)), "plan_incomplet", CHEMIN_FIN_143_12)
@@ -853,6 +863,52 @@ verifier("critère 6 : C1 avec l'entrée : fiche$plan la porte ; relue identique
 verifier("C1 avec l'entrée (non lue hors de METHODES_ANC_143_12) : provisions, indicateurs et paramètres retenus identiques à ceux de C1 sans l'entrée",
          identical(r348$provisions, r348_sans$provisions) && identical(r348$indicateurs, r348_sans$indicateurs) &&
            identical(r348$fiche$parametres_retenus, r348_sans$fiche$parametres_retenus))
+
+section("plan : méthode vap_indemnites_journalieres (spécification de B5, § 5.4 et § 5.6 ; #345, rang 4b)")
+
+# plan du couple I3 (b5_plan_incapacite(), tests/b5_bases.R) : valide ; chaque entrée exigée sous la
+# méthode, absente, est un refus plan_incomplet ; valeurs hors des listes fermées, taux_tarif et
+# entrée solvabilite_2 du poste : plan_invalide
+tb_ij <- b5_tables_incapacite("construite-arret-01")
+p_ij <- b5_plan_incapacite("incapacite_construite", as.Date("2025-12-31"), tb_ij, b5_declarations_construite("regle"), "tous")
+IJ <- c("postes", "incapacite", "indemnites_journalieres_en_cours")
+verifier_egal("plan de I3 : valide ; paramètres canonisés dans l'ordre du schéma ; jours_par_an canonisé en integer",
+              { cp_ij <- canoniser_plan(p_ij)$postes$incapacite$indemnites_journalieres_en_cours$parametres
+                list(names(cp_ij), cp_ij$jours_par_an) },
+              list(c("origine_duree_max", "jours_par_an", "part_securite_sociale", "service_suspendu", "origine_survie",
+                     "anciennete_rechute", "franchise_discontinue"), 365L))
+for (k in names(p_ij$postes$incapacite$indemnites_journalieres_en_cours$parametres)) {
+  incomplet(paste0("vap_indemnites_journalieres : paramètre absent : ", k), sans(p_ij, c(IJ, "parametres", k)),
+            paste0(paste(IJ, collapse = "$"), "$parametres$", k))
+}
+incomplet("vap_indemnites_journalieres : tables$maintien_incapacite absente", sans(p_ij, c("tables", "maintien_incapacite")),
+          "tables$maintien_incapacite")
+incomplet("vap_indemnites_journalieres : tables$serie_tme$fin_fenetre_143_12 absente", sans(p_ij, c("tables", "serie_tme", "fin_fenetre_143_12")),
+          "tables$serie_tme$fin_fenetre_143_12")
+incomplet("vap_indemnites_journalieres : taux du poste absent", sans(p_ij, c("taux", "incapacite")), "taux$incapacite")
+incomplet("vap_indemnites_journalieres : chargement des échus absent",
+          sans(p_ij, c("frais", "incapacite", "indemnites_journalieres_en_cours", "comptes_sociaux", "taux_chargement_psap")),
+          "frais$incapacite$indemnites_journalieres_en_cours$comptes_sociaux$taux_chargement_psap")
+incomplet("vap_indemnites_journalieres : revalorisation$rentes$incapacite absente", sans(p_ij, c("revalorisation", "rentes", "incapacite")),
+          "revalorisation$rentes$incapacite")
+for (x in list(list("jours_par_an", 364L), list("jours_par_an", 365.5), list("origine_duree_max", "declaration"),
+               list("part_securite_sociale", 1.5), list("service_suspendu", "reprise_probable"),
+               list("anciennete_rechute", "rechute"), list("franchise_discontinue", "cumul"), list("origine_survie", "survenance"))) {
+  invalide(paste0("vap_indemnites_journalieres : ", x[[1L]], " = ", deparse(x[[2L]]), " : plan_invalide"),
+           avec(p_ij, c(IJ, "parametres", x[[1L]]), x[[2L]]), paste0(paste(IJ, collapse = "$"), "$parametres$", x[[1L]]))
+}
+r <- refus_de(valider_plan(avec(p_ij, c("taux", "incapacite", "indemnites_journalieres_en_cours", "comptes_sociaux"), "taux_tarif")))
+verifier_egal("vap_indemnites_journalieres : taux_tarif refusé (plan_invalide ; l'art. 143-12 ne connaît pas de taux du tarif)",
+              if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
+              list("plan_invalide", paste0("plan : taux$incapacite$indemnites_journalieres_en_cours$comptes_sociaux : taux_tarif refus\u00e9 ",
+                                           "pour la m\u00e9thode vap_indemnites_journalieres (l'art. 143-12 ne conna\u00eet pas de taux du tarif)")))
+invalide("vap_indemnites_journalieres : entrée solvabilite_2 du taux du poste : plan_invalide (entrée inconnue du schéma)",
+         avec(p_ij, c("taux", "incapacite", "indemnites_journalieres_en_cours", "solvabilite_2"), 0.01),
+         "taux$incapacite$indemnites_journalieres_en_cours$solvabilite_2")
+
+verifier("garde interne : une garantie à la fois de vap_indemnites_journalieres et de vap_rente au catalogue est une erreur interne (.controler_ij_rentes(), lue par .v_taux(), .v_frais() et .v_revalorisation()) ; catalogue livré : aucune",
+         grepl("erreur interne de provie", tryCatch(ns$.controler_ij_rentes("g", c("g", "h")), error = conditionMessage)) &&
+           is.null(ns$.controler_ij_rentes(ns$.garanties_ij_catalogue(catalogue_garanties()), ns$.garanties_rente_catalogue(catalogue_garanties()))))
 
 section("plan : exports (critère 1.9)")
 

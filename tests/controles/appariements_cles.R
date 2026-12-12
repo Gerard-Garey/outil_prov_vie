@@ -165,6 +165,23 @@ LISTE_BLANCHE <- c(
     "indice",
   "R/engagement.R | .rentes_calcul | periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
     "code",
+  # indemnités journalières en cours (#345, rang 4b de B5a) : mêmes lectures que les rentes
+  "R/engagement.R | .engagement_indemnites | periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
+    "code",
+  "R/engagement.R | .engagement_indemnites | code_dos %in% garantie" =
+    "code",
+  "R/engagement.R | .lectures_dossiers | valeurs_vue ( vue , \"parametres\" , \"parametre\" ) %in% setdiff ( arret_lec $ parametres , \"delai_rechute_jours\" )" =
+    "metadonnee",
+  "R/donnees.R | .paiements_periodes | vv ( \"prestations\" , \"type_prestation\" ) [ pp $ i ] %in% type_prestation" =
+    "code",
+  "R/donnees.R | survenance_rattachement_d08_vue | l %in% vus" =
+    "indice",
+  "R/donnees.R | indemnites_a_date | match ( type [ qm $ i ] , te $ type_evenement )" =
+    "code",
+  "R/donnees.R | indemnites_a_date | .classe_service ( type_b [ st $ suivants [[ j ] ] ] ) %in% classe [ j ]" =
+    "code",
+  "R/donnees.R | indemnites_a_date | seq_len ( n ) %in% pe $ j [ ex_ev [ pe $ i ] ]" =
+    "indice",
   "R/engagement.R | .paliers_parametre | valeurs_vue ( vue , \"parametres\" , \"parametre\" ) %in% nom" =
     "code",
   "R/engagement.R | .rentes_calcul | lg $ etat %in% etats" =

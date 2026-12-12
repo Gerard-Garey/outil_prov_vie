@@ -38,18 +38,20 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # spécification de B4b, § 4.1) : vap_rente_reconstituee (champ famille_connue) et
 # ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente(). Méthodes des
 # composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) :
-# deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`).
+# deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`). Méthode du
+# poste des indemnités journalières en cours (spécification de B5, § 5.5 ; #345) :
+# vap_indemnites_journalieres, adaptateur du noyau vap_rente().
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
-                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture")
+                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres")
 # Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
 # § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
 # liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
-# tables$serie_tme et son entrée fin_fenetre_143_12. Au rang 1 de B5a,
-# vap_indemnites_journalieres seule, sans lecteur de la ligne (rang 4b).
+# tables$serie_tme et son entrée fin_fenetre_143_12 ; lue aussi par `engagement` (restitution de
+# la ligne, ADR 0007, complément du 11 décembre 2026). vap_indemnites_journalieres seule en B5a.
 METHODES_ANC_143_12 <- "vap_indemnites_journalieres"
 # Champs d'un poste à champs : individuel et collectif (P3), famille_connue et famille_inconnue
 # (rentes à constituer, spécification de B4b, § 4.1 : les deux méthodes se partagent la population).

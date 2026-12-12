@@ -1524,16 +1524,18 @@ avant_retour_174 <- function(f, g) {
   length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316) et la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()) et .cout_moyen_capital() (#258) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316) et la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()), .cout_moyen_capital() (#258) et la branche des indemnités journalières (.engagement_indemnites(), #345) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
               list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".engagement_capital"),
                    avant_retour_174(".lectures_dossiers", ".engagement_capital"),
                    appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
+                   appels_174(".lectures_dossiers", ".engagement_indemnites"),
+                   avant_retour_174(".lectures_dossiers", ".engagement_indemnites"),
                    appelants_174(".lectures_contrats"), vapply(famille_p3_174, function(g) appels_174(".lectures_contrats", g), 0L),
                    appelants_174(".population_p3"), vapply(famille_p3_174, function(g) appels_174(".population_p3", g), 0L),
                    avant_retour_174(".lectures_contrats", "calculer_risque_en_cours"), appelants_174(".voie_capital")),
               list(c(".cout_moyen_rentes", ".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese", ".rentes_calcul",
                      ".rentes_constituer_calcul"),
-                   c(".cout_moyen_capital", ".engagement_capital"), 1L, TRUE, 1L, TRUE,
+                   c(".cout_moyen_capital", ".engagement_capital", ".engagement_indemnites"), 1L, TRUE, 1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174), TRUE,
                    c(".cout_moyen_capital", ".engagement_capital", ".reconstituer_capital")))
@@ -2708,6 +2710,19 @@ verifier_egal("critère 4 : ancienneté 36 sous refus : arrêt hors_axes, aucune
                    c36_d$indicateurs$valeur_retenue, c36_d$indicateurs$detail),
               list("hors_axes", 0L, NA_real_, NA_character_, v_36, TRUE, "hors_axes_derniere_valeur", 1,
                    "usage=m;identifiant=maintien_fictif_4a;id_dossier=K1;axe=anciennete;valeurs=36"), tolerance = TOL)
+
+# Frontière g36 (reprise du rang 4b, #345 ; spécification de B5, § 5.3 ; .horloge_rente()$fin) :
+# entrée le 2023-01-15, point de grille de l'ancienneté 36 au 2026-01-14 (veille du 2026-01-15).
+# Tranche du 2026-01-01 au 2026-01-15 exclu : dernier jour dû au point de grille g36, survie à la
+# fin du pas 35, la loi n'est pas lue en 36 : valorisée sous refus (somme des survies des jours
+# d = 18..31 du pas 35, rapportée à L(o)) ; un jour de plus (fin exclue le 2026-01-16) : ancienneté
+# 36 lue, arrêt hors_axes. Avant la retouche du noyau (k_fin lu à l'index de l'instant), le premier
+# cas était arrêté hors_axes.
+g36_r <- vr(ij("G36", "2001-02-01", "2026-01-01", "2026-01-15", "2023-01-15"), list(E = list(loi_r("m", t_mt, "refus"))))
+g36_r1 <- vr(ij("G36", "2001-02-01", "2026-01-01", "2026-01-16", "2023-01-15"), list(E = list(loi_r("m", t_mt, "refus"))))
+verifier_egal("frontière g36 : dernier jour dû au point de grille de l'ancienneté 36 (2026-01-14) : valorisé sous refus (survies des jours 18 à 31 du pas 35) ; un jour de plus : arrêt hors_axes",
+              list(g36_r$rentes$arret, g36_r$rentes$valeur_futurs, g36_r1$rentes$arret),
+              list(NA_character_, sum(1 - 0.5 * (18:31) / 31) / lo_36, "hors_axes"), tolerance = TOL)
 
 # Survie nulle sous une loi de maintien (avis d'actuary, Q3) : table fictive où l(23, 4) = 0, soit
 # q(23, 3) = 1 (anciennetés suivantes hors domaine, non lues). Entrée le 2025-01-01, origine A =
