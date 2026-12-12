@@ -11,6 +11,8 @@
 > *Annotation du 11 décembre 2026 (version `1.0.8`, validation de fin de branche par `actuary` ; M1206)* : **B5 close sans #345.** Les § 2 à 4 (#343, #344, #170) sont réalisés et validés en fin de branche. Le § 5 (rangs 4a à 4c), le § 7.3, le § 8 et la partie du § 7.2 propre au rang 4b sont **reportés** avec #345 (annotation du § 5). La provision totale nouvelle de `incapacite` annoncée ci-dessus n'est pas produite dans B5.
 >
 > *Annotation du 11 décembre 2026 (version `1.1.0`, étape 0b de la branche B5a `claude/incapacite-en-cours`, PR #353 ; périmètre M1212 : #348, #350, #351, #345, #352 ; Q-228 (a), M1216)* : **#345 est reprise par B5a**, aux rangs 4a à 4c. Trois corrections la précèdent : rang 1, #348 (fin de la fenêtre de 143-12, § 3.1) ; rang 2, #350 (points 9 et 11 de la liste de reprise, erratum `1.1.0` du § 4.2) ; rang 3, #351 (point 10 et point (ix), annotation `1.1.0` du § 4.5). Le § 5 visé reste la spécification de #345 ; la reprise de ses points 1 à 8 et des critères (i) à (vii) se lit au § 5.10. Le § 8 est remesuré à `a8e1701` (annotation `1.1.0` du § 8). Les points de décision du visa 0d de B5a sont au § 10 bis. Statut : ~~projet `1.1.0`, non visé~~ **version `1.1.0`, visée par le mainteneur le 11 décembre 2026 (étape 0d de B5a)** : option (a) de QB5a-1 à QB5a-11, lettre visée (QB5a-0) ; décisions consignées par `architect` (feuille de route, § 4.11). Mesures : R 4.3.3, package installé par `installer_provie()` (`tests/harnais.R`), appels directs (§ 13, M7 à M12). Résultats modifiés : aucun (document).
+>
+> *Annotation du 12 décembre 2026 (version `1.1.1`, annotations de fin de branche de B5a par `actuary-approfondi`, versées par la session ; feuille de route, § 1.33, P4, point 4 (a) à (n))* : la lettre `1.1.0` est complétée **sans règle nouvelle hors des décisions du mainteneur** qui la fondent : M1223 (nom `METHODES_ANC_143_12`, § 3.1), M1224 et M1225 (prédicat et appariement de la règle `ij_en_vigueur`, § 4.2), M1226 (#354, § 4.2), M1228 (D03a sous H, § 6 et § 11), M1229 (#355, § 11), M1230 (erratum du § 5.10 (ii)), M1231 (D08 écartée, #357, § 11), M1232 et M1235 (#358, #364 à #366). Elle écrit aussi la lettre du code de la revue finale (`b2d878f`, `1e46e43`, `9f283d7` : § 5.7, § 5.10, § 6), le complément S4 et la portée de `montant_securite_sociale` (§ 5.2, lecture du code), le sens non signé de D08 sous H (§ 6), la lecture de `.pas_fraction()` sous `exact_exact` (§ 5.1, aucun écart), le statut des points du § 9, les limites nouvelles (§ 11) et le jour au point de survie nulle (§ 12). Mesures M13 à M21, à `9f283d7` (§ 13). Résultats modifiés : aucun (document) ; dix-huit couples de référence inchangés à `9f283d7` (M13).
 
 ## 0. Objet, sources, mesures
 
@@ -257,6 +259,8 @@ Aucun taux retenu n'est modifié ; un dépassement est signalé, non refusé (M6
 6. Fiche : l'entrée est relue identique par `lire_fiche(ecrire_fiche())`, et un rejeu donne le même objet.
 7. Aucun taux retenu n'est modifié (E2.9) ; quinze couples `identical()` ; contrôle de conformité de `regulatory` en aval (fenêtre).
 
+> *Annotation du 12 décembre 2026 (version `1.1.1`, M1223)* : la liste des méthodes de 143-12 s'appelle **`METHODES_ANC_143_12`**, sans point, et elle est définie dans `R/garanties.R` (l. 55 à `9f283d7`), à côté de `METHODES_CATALOGUE` ; la liste des valeurs de l'entrée est **`FINS_FENETRE_143_12`**, sans point (`R/tables.R:65`). Là où la lettre `1.1.0` écrit `.METHODES_ANC_143_12` (§ 3.1, puce « Obligation » et critère 5 ; § 5.10, point 3 ; § 10 bis, QB5a-3 ; § 12), lire `METHODES_ANC_143_12`. Motif : la règle 6 de `tests/controles/graphe_modules.R` refuse un identifiant à point lu hors de son fichier (lecteurs : `plan` au rang 1, la restitution de la ligne `ANC_143_12` par `engagement` au rang 4b). Le fond ne change pas : liste unique, même valeur (`"vap_indemnites_journalieres"`), mêmes lecteurs. Le test d'inclusion dans `METHODES_CATALOGUE` (critère 5) est fait au rang 4b (`f8ae1bc`, *rapporté* par son message).
+
 ## 4. #170 — Automate de l'arrêt de travail (rang 3)
 
 ### 4.1 Interface
@@ -306,6 +310,16 @@ Aucun taux retenu n'est modifié ; un dépassement est signalé, non refusé (M6
 >   - La survenance lue par `.automate_arret()` (l. 748, reprise l. 782 et 786) est tenue pour **inconnue** si elle est absente, si elle porte une valeur refusée de portée ligne (`lignes_refus_ligne_vue(vue, "sinistres", "date_survenance")`), ou si la ligne du sinistre est hors de la vue. L'état reste celui que rend l'automate (entrée datée : l'état est connu), et `date_entree_etat` vaut `NA`.
 >   - Le prédicat `nd[arret]` est étendu à `!is.na(etat) & is.na(date_entree_etat)` : ancienneté inconnue, unité non déterminée, arrêt `parametre_non_determine` au rang 4b. Sous un état `clos`, `deces` ou `retraite`, `date_entree_etat` est la date d'effet d'une sortie de date connue. Le cas ne touche donc que `incapacite` et une `invalidite` d'entrée directe.
 >   - *Non mesuré* : à la lecture de `.valeurs_vue()` (`R/donnees.R:5018-5037`), seules les lignes non retenues et les dates D02a sous `H` sont masquées. Une survenance refusée d'une ligne retenue serait donc lue brute aujourd'hui. `coder` le mesure par le test de survenance refusée (critère 4 du § 4.5, annotation `1.1.0`).
+
+> *Annotation du 12 décembre 2026 (version `1.1.1`, M1224 à M1226)* :
+> - **Prédicat unique (M1224).** Le nom proposé `ij_non_determine_vue(vue, paires, n)` (erratum `1.1.0`, puce « Prédicat unique ») se lit ainsi :
+>   - **`.ij_non_determine(ctx, paires, n)`** est la seule implémentation (`R/donnees.R:964` à `9f283d7`). Elle porte sur les paires de `.paires_ij()` (`:922`) et sur la liste fermée **`.COLONNES_REGLE_IJ`** (`:951`) ;
+>   - l'enveloppe **`ij_non_determine_vue(vue, famille, id_dossier, id_sinistre)`**, sans point (`:982`), est lue par `engagement` : `.lectures_dossiers()` (`R/engagement.R:1315`) et `.engagement_indemnites()` (`:3958`) ;
+>   - `.ij_en_vigueur()` (`R/donnees.R:1003`) et `.composantes_dossiers()` (`:13731`), qui n'ont pas de vue, appellent le prédicat directement.
+>   Le fond ne change pas : un prédicat, trois lecteurs.
+> - **Événement de type refusé (M1225) : extension de la lettre « paires de `.paires_ij()` ».** Un événement dont le `type_evenement` porte une valeur refusée de portée ligne est apparié **par les deux clés** : par `id_dossier` comme un événement de service, et par `id_sinistre` comme une `sortie`. C'est la lecture de Kleene : son type peut être l'un ou l'autre. Il vaut pour **toutes les colonnes lues** de `.COLONNES_REGLE_IJ`, montant compris. La règle d'appariement est écrite à deux endroits, `.paires_ij_vue()` (`R/donnees.R:936`) et le rattachement de l'enjeu (`:13710`) : #362.
+> - **Précision de #354 (M1226).** Le « sans effet » du montant d'un `fin_service` ou d'une `sortie` (puce « Événements appariés et colonnes lues », troisième tiret) vaut pour la **règle** `ij_en_vigueur` : montant en vigueur, prédicat, unité lectrice. Il ne vaut **pas encore pour l'enjeu publié** du bilan. `.rattacher_composante()` rattache un refus à une composante par type d'événement, et non par paire (type, colonne) : la composante `ij_en_vigueur` de l'enjeu vaut `NA` sur un tel refus (sonde d'`audit` du rang 2, cas EV9m, *rapporté* par #354). Correction : #354, hors de B5a ; aucune provision ni aucun verdict n'en dépend.
+> - **Survenance refusée** (puce « `date_entree_etat` NA », *non mesuré* en `1.1.0`). La session l'a mesuré au rang 2 : `.valeurs_vue()` ne masquait pas une survenance refusée d'une ligne retenue (feuille de route, § 1.33, case du rang 2, *rapporté*). `.automate_arret()` la masque depuis `12dbff6` (`lignes_refus_ligne_vue()`, *lu*). La même règle s'étend en `b2d878f` à la chaîne de D08 et au décès connu (§ 5.7, annotation `1.1.1`).
 
 ### 4.3 Date tenue pour inconnue (critère d'origine de #170)
 
@@ -416,6 +430,18 @@ Forme fixée par l'ADR 0014, annotation du rang 0 ; lettre fixée ici.
 5. Identité « valeur d'une rente = somme de ses lignes » sous les deux règles.
 6. `grep` : une seule `valeur_actuelle_probable()`, une seule règle de fraction de pas, aucun nom de garantie ni de poste dans la branche nouvelle.
 
+> *Annotation du 12 décembre 2026 (version `1.1.1`, question d'`audit` du rang 4a ; avis d'`actuary-approfondi`)* — **fraction du pas sous `conventions$decompte_jours` = `exact_exact`**.
+> - **Règle.** `.pas_fraction()` (`R/engagement.R:230`, réemployée sans changement : puce « Ancre de la grille ») mesure la fraction écoulée du pas par `duree_annees()` : s = durée, en années, du début du pas à la date, rapportée à la durée du pas.
+> - **Effet de la convention.** Sous `exact_exact`, un jour compte 1/366 d'année dans une année bissextile et 1/365 sinon. Au pas `mois` qui enjambe un 31 décembre entre une année bissextile et une autre, s diffère donc du simple compte des jours. Sous `exact_365`, il lui est égal (*exact*, `duree_annees()`, `R/engagement.R:108`).
+> - *Mesuré* (M19) :
+>   - sur tous les pas mensuels de la grille des veilles de 2015 à 2035, |s(`exact_exact`) − s(jours)| ≤ 6,78 × 10⁻⁴. Le maximum est au pas du 2016-12-14 au 2017-01-14, à la date du 2016-12-31 : 0,547709418307 contre 0,548387096774194 ;
+>   - effet sur la survie d'un pas sous `uniforme` : q × |Δs| ≤ 2,59 × 10⁻⁴ pour q = 0,382 (q₀ de la loi vraie de `-08`) ;
+>   - l'exemple d'`audit` (0,5491 contre 0,5484, *rapporté*) est du même ordre.
+> - **Avis : pas d'écart.**
+>   - `uniforme` (comme `force_constante`) répartit la sortie du pas sur le temps que mesure la convention déclarée du plan, celle qui mesure aussi l'actualisation (`valeur_actuelle_probable()`, `R/engagement.R:331`). C'est une propriété de `exact_exact`, non une lecture fautive du § 5.1, et les valeurs du § 8 (I1, I2, K1, K3) sont calculées sous cette règle.
+>   - Statut : convention de répartition dans le pas, déclarée (hypothèse de modèle, non approximation numérique). L'écart à la lecture « en jours » est une erreur de convention, bornée ci-dessus.
+>   - Aucune issue. La documentation de fond le dit (partie « engagement », noyau, point 4 ; `docwriter`).
+
 ### 5.2 Population et situations (rang 4b)
 
 **Population** : dossiers `incapacite` retenus, non exclus pour `engagement`, dont le sinistre est, à l'arrêté A :
@@ -441,6 +467,33 @@ Les arrêts non déclarés à A relèvent de B5d.
 - à 2025-12-31 : 8 sinistres en incapacité, dont 5 en S1 (SI0202 ouvert le 2025-12-02 sans paiement) et **3 en S2 en franchise** (SI0207, SI0210, SI0213) ;
 - à 2024-12-31 : 5 sinistres, dont 1 en S2 ;
 - S4 : 0 cas aux deux arrêtés ; S1s, S3 : 0 cas (le simulateur ne suspend pas les indemnités).
+
+> *Annotation du 12 décembre 2026 (version `1.1.1`, Q4 et Q5 du rang 4b ; **lecture du code** à `9f283d7`, `R/engagement.R:3940-4160`, le texte des deux questions n'ayant été retrouvé ni dans le dépôt ni dans la PR #353 ; mesures M18)* :
+> - **Complément S4 (Q4).**
+>   - *Candidature.* Il faut les trois conditions suivantes :
+>     - un état de sortie `clos`, `deces`, `retraite` ou `invalidite` ;
+>     - une sortie de l'incapacité connue : `sortie_incapacite` d'`indemnites_a_date()`, soit le premier `fin_service` du dossier, `sortie` ou `passage_invalidite` du sinistre, d'effet au plus A et au moins l'ouverture du service en cours ;
+>     - un premier jour non payé, max(ouverture du service en cours, `fin_payee` + 1), strictement antérieur à la sortie, **ou** un paiement sans période (D03f, traité ensuite par la règle des rentes).
+>   - *Le montant ne décide pas de la candidature* (constat A du rang 4b). Un montant absent ou refusé arrête le poste au titre du dossier (motif de la ligne lue, ou `parametre_non_determine`), jamais une exclusion. Un dossier sorti sans échus non payés n'est pas une unité, quel que soit son montant (test « constat A, contrepartie »).
+>   - *Montant.* La lettre « montant en vigueur à la sortie » se lit **montant en vigueur à chaque jour dû** : le montant de l'événement en vigueur au premier jour non payé, puis une tranche par `modification_montant` d'effet dans la période (même règle qu'en S1 et S3). Les deux lectures donnent la même valeur à montant constant. Si le montant change pendant les jours échus, la lettre du code est celle de la prestation due.
+>   - *Termes.* Du premier jour non payé à la veille de la sortie (fin exclusive), probabilité 1, nominaux (coupure du noyau). D07a sous H borne aussi les échus à la veille du décès connu. La durée maximale et `age_fin_service` ne les bornent pas (limite, § 11).
+>   - *D08 en S4.* Aucun rattachement : ni ancienneté ni durée ne sont lues. La date d'entrée passée au noyau est la survenance du sinistre, sans survie lue.
+>   - *Hors S4.* Un arrêt sorti sans service ouvert (aucune ouverture, premier jour non payé NA) n'est pas valorisé : limite (§ 11, #358).
+>   - Valeurs en dur (test « I3 : S4 de K7 et de K9 ») : K7, 14 jours échus à 45 ; K9, 19 jours à 60.
+> - **Portée de `montant_securite_sociale` (Q5).**
+>   - Lu **en S2 seulement**, sous `regle_complement` = `deduction_securite_sociale`. En S1, S3 et S4, le montant de l'événement de service est lu tel quel.
+>   - Événements lus : ceux **du dossier** (rattachés par `id_dossier`), de tout type, retenus, non exclus pour `engagement`, d'effet au plus A, de valeur renseignée. Un événement du sinistre sans `id_dossier` n'est pas lu.
+>   - Unité : celle de `montant`, soit un montant journalier (`colonnes.csv:119`).
+>   - Selon le nombre de valeurs distinctes :
+>     - une seule : montant journalier = max(0, brut − valeur), statut `exact` (valeur lue, non supposée) ;
+>     - plusieurs : arrêt `parametre_non_determine` ;
+>     - aucune : `part_securite_sociale` déclarée, `jugement_expert`.
+>   - La valeur est constante sur la trajectoire : ni datée, ni revalorisée à part. Le montant net est revalorisé comme un tout, par la règle de la tranche.
+>   - Une valeur refusée est une ligne lue par l'unité : arrêt au motif du refus.
+>   - *Mesuré* (M18, variante de K5 du test « montant_securite_sociale ») :
+>     - valeur 10 : poste calculé, DI5 `exact` ;
+>     - valeur −10 : arrêt `hors_domaine`, DI5 ;
+>     - valeur 10 portée par un événement du sinistre sans `id_dossier` : non lue, DI5 `jugement_expert` (part déclarée).
 
 ### 5.3 Tranche d'un dossier
 
@@ -525,6 +578,20 @@ Les entrées sont exigées quand `incapacite` est au périmètre ; une entrée a
 - **Restitution des situations sans colonne nouvelle (QB5-5, recommandé (a))** : une ligne d'indicateur par unité hors S1, `regle` = `situation_indemnites`, `valeur_regle` NA, `valeur_retenue` = montant journalier retenu, `depassement` NA (information, non signal), `detail` « id_dossier=…;situation=service_suspendu|service_non_ouvert|service_eteint|sorti_echus;origine_montant=lu|reconstitue;regle_complement=… ». La valeur de chaque unité est déjà dans `dossiers`. `hypotheses_defaut` ne porte que des codes de défauts du dictionnaire.
 - **Objet retourné** : ni champ ni colonne nouveaux (ADR 0010, annotation, point 6, *hypothèse* mesurée au rang 4b). `provisions$provision` = `psap_arret_travail` ; `echeanciers` de type `rente_periodique` et `frais` ; codes nouveaux de `regle` : `ANC_143_12`, `situation_indemnites`, `rechute_hors_delai`, `incapacite_sans_dossier` (et `coherence_passage_maintien`, sans appel en B5).
 
+> *Annotation du 12 décembre 2026 (version `1.1.1`, revue finale de B5a : `b2d878f`, `9f283d7` ; lettre du code)* — **arrêts `parametre_non_determine` ajoutés à la liste du § 5.7**. Ils précèdent le noyau et visent une unité de la population (S1 à S4) ou non déterminée.
+> - **Survenance du sinistre du dossier postérieure à l'arrêté.**
+>   - Le cas n'est possible que sous D02a `conserver` : un sinistre visible à A dont la survenance suit A porte un défaut D02a ou D02b.
+>   - L'unité est non déterminée, en S1 à S3 comme en S4. Sous D08 H, la règle s'applique avant tout rattachement : aucune ancienneté négative, ni bornée à l'arrêté.
+>   - Le bornage de `date_entree_etat` à l'arrêté est retiré. Une date d'entrée postérieure à l'arrêté qui atteint le noyau est une erreur interne (garde).
+>   - *Jugement d'expert* (avis d'`actuary` du 12/12/2026, rapporté par `9f283d7`). Motif : la donnée est incohérente, et aucune date ne peut lui être substituée sans construire une ancienneté. Alternative écartée : borner l'ancienneté à 0, soit une valorisation sur une date construite. Effet (*rapporté*, base d'essai) : sous `derniere_valeur`, calculée 237 913,69, désormais arrêtée ; sous `refus`, l'arrêt `hors_axes` devient `parametre_non_determine` ; en S4, calculée 223 024,54, désormais arrêtée.
+> - **Sous D08 H, survenance du sinistre initial non déterminée** (`survenance_rattachement_d08_vue()` rend NA) dans deux cas :
+>   - un maillon a une survenance refusée de portée ligne ;
+>   - une sortie candidate `reprise_travail` d'un autre S1 peut former une paire et primer sur la dernière sortie lue, alors que son type, son motif ou sa date d'effet portent une valeur refusée (date d'effet inconnue par D02a ou absente : garde sans cas atteignable), ou que le délai de son S1 est refusé.
+>   La chaîne ne saute aucun maillon. Avant `b2d878f`, la survenance refusée (1800-01-01) était lue brute : DI17B à 0, poste calculé à 225 107,9 sur la base d'essai (*rapporté*).
+> - **Sous D07a H, date du décès connu non déterminée.** `indemnites_a_date()` rend `date_deces_connu` NA si un sinistre `deces` de l'assuré porte une survenance refusée de portée ligne : c'est un décès de date inconnue, possiblement au plus A, jamais ignoré. Avant `b2d878f` : 1800-01-01 lue, DI1 à 0, poste à 222 570 sur la base d'essai (*rapporté*).
+> - **Motif.** Une valeur refusée lue hors de l'unité (sinistre initial, sinistre `deces`) arrête au motif `parametre_non_determine`, non au motif du refus, et la cellule n'expose pas la ligne : limite (§ 11).
+> - Aucun des dix-huit couples n'est touché (M13). Tableaux avant / après sur bases d'essai : messages de `b2d878f` et `9f283d7`, visa d'`actuary`.
+
 ### 5.8 Incertitude (à signaler au mainteneur)
 
 - **Aléa de processus** : exact selon le recensement (§ 5.1 : un seul temps de sortie). Il **n'est pas restitué en B5** : il demande le second moment du noyau, dont le code va en B5b (M1179). **En B5, l'incertitude restituée du poste se réduit aux sensibilités** : seconds plans sur la loi (autre loi fictive ou certifiée), le taux, `jours_par_an`, `origine_duree_max`.
@@ -600,6 +667,16 @@ Signalement, jamais un refus. La valeur de l'unité ne change pas (l'état anté
 
 **Point du § 9 porté avec #345** : `colonnes.csv:89` (point 6 du § 9), selon l'annotation `1.0.8` du § 9.
 
+> *Erratum du 12 décembre 2026 (version `1.1.1`, décision du mainteneur Q1 (a) de la revue finale, **M1230** ; `1e46e43`)* :
+> - **(ii), dernière phrase.** « Lecture : chaque ligne de `rechutes_delai_non_determine` d'un dossier non exclu (§ 5.7) » se lit : **« chaque ligne de `rechutes_delai_non_determine` d'un dossier non exclu dont l'unité est de la population du poste, soit en état `incapacite` (S1 à S3), soit sorti avec des échus non payés (S4) ; § 5.2 »**. Un délai de rechute absent, multiple ou refusé ne rend pas non déterminé un dossier hors de la population, par exemple clos sans échus non payés. Il n'arrête plus le poste, ni par `parametre_non_determine`, ni par D09 sur la ligne lue. C'est la même garde que pour le montant en vigueur (§ 4.2).
+> - **La garde est exacte : la population ne dépend pas du délai.**
+>   - Une rechute hors délai rend l'état antérieur (§ 4.2).
+>   - Un délai refusé ne rend non déterminé que l'indicateur `rechute_hors_delai` (§ 4.5, annotation `1.1.0`).
+>   - La candidature S4 ne lit pas le délai (§ 5.2, annotation `1.1.1`).
+>   La garde n'écarte donc aucune unité dont la valeur dépendrait du délai (*exact*, lecture du code ; le témoin DI15, de la population, est toujours arrêté : test de `1e46e43`, M14).
+> - *Rapporté* (message de `1e46e43`, base d'essai hors référence) : DI6 clos, délai de GS1 absent ou refusé (−60). Avant : poste arrêté, par `parametre_non_determine` puis par D09. Après : calculé, 188 898,59162472. Dix-huit couples identiques.
+> - **(v), complément** (`9f283d7`) : « survenance inconnue, refusée ou hors vue sous un état déterminé » s'étend à la **survenance postérieure à l'arrêté** d'une unité de la population (§ 5.7, annotation `1.1.1`).
+
 ## 6. Défauts lus et traitements
 
 | Défaut | Effet dans B5 | Traitement |
@@ -624,6 +701,27 @@ Signalement, jamais un refus. La valeur de l'unité ne change pas (l'état anté
 | **D12** | suite d'états impossible | `X` pour `engagement` : sinistre hors population |
 
 Aucun défaut nouveau, aucune version du dictionnaire (recensement, § 4.4, *vérifié*). La ligne 89 de `colonnes.csv` (« un arrêt encore en franchise est un tardif de la garantie ») contredit M1184. Elle relève d'une **version du dictionnaire**, non de B5 (P0.2), ou d'une note de la documentation : à porter par `architect` en fin de branche (§ 9).
+
+> *Annotation du 12 décembre 2026 (version `1.1.1`, lettre du code et décisions du mainteneur)* :
+> - **D02a** (complément de la ligne). Sous `conserver`, la **survenance postérieure à l'arrêté** du sinistre d'une unité de la population n'est pas lue : unité non déterminée, arrêt `parametre_non_determine` (§ 5.7, annotation `1.1.1`). Le même cas sur un maillon de la chaîne de D08 reste une limite (§ 11). Sous `exclure` ou `H`, le défaut est traité en amont. La même règle est proposée pour les autres postes de la famille `engagement` : #366 (erreur sur le capital décès de C1, *mesuré*, M20).
+> - **D03a sous H (M1228).** La « règle déclarée ; `jugement_expert`, code D03a » de la ligne n'existe pas pour l'âge d'un assuré. Sous H, l'unité est **arrêtée** `parametre_non_determine` ; sous X, elle est hors de la population (test « D03a : naissance de AS3 manquante »). Limite (§ 11) ; règle à spécifier au plan de B5b (#356).
+> - **D07a sous H** (complément). Une survenance refusée de portée ligne d'un sinistre `deces` de l'assuré rend la date du décès connu non déterminée : arrêt `parametre_non_determine` (§ 5.7). Le lecteur des rentes en service (`rentes_a_date()`, B4) lit encore cette survenance brute : #365.
+> - **D08 sous H : sens non signé (Q3 du rang 4b ; lecture du code et mesure).**
+>   - *Trois voies.* Le rattachement n'agit qu'en S1, S1s et S2 ; en S3 et S4, aucune survie ni durée n'est lue :
+>     - l'ancienneté de la loi de maintien est comptée depuis la survenance du sinistre initial (chaîne remontée, QB5-12) ;
+>     - l'origine de la durée maximale aussi (`origine_duree_max`) ;
+>     - en S2, le début des termes est la survenance du sinistre rattaché, sans nouvelle franchise (constat B).
+>   - Les deux premières voies réduisent la durée restante et déplacent l'ancienneté lue. La troisième rend dus des jours de franchise. **Le sens de l'effet de H face à S n'est donc pas fixé** : il dépend de la situation, de la loi et des dates.
+>   - *Mesuré* (M17, `construite-arret-01`, plan de I3) :
+>     - sous D08 H : total 245 202,642872119 ; DI17B (S1) 20 094,784175, `jugement_expert`, code D08, entrée au 2025-01-05 ;
+>     - sous D08 S : total 246 303,040129153 ; DI17B 21 195,181432, `exact`, entrée au 2025-05-20 ;
+>     - H − S = −1 100,397257034.
+>   - *En sens inverse* (test « constat B » : DI17B sans service ni paiement, en S2) : échus de 226 jours à 70 sous H, contre 196 jours sous S, soit +2 100.
+>   - *Lecture.*
+>     - H n'est pas une hypothèse prudente par construction : c'est la lecture contractuelle d'une rechute dans le délai (même arrêt, QB5-12, visée).
+>     - Le plan choisit H ou S. L'écart se mesure en comparant deux plans (`docs/exigences.md`, E2.5) : c'est la sensibilité à restituer.
+>     - Statut de l'unité sous H : `jugement_expert`, code D08 (inchangé).
+>   - **D08 écartée** (verdict inconnu) : la ligne est lue comme un sinistre distinct, sans code ni trace par unité. Limite (§ 11, #357).
 
 ## 7. Données de test (M1181)
 
@@ -771,6 +869,15 @@ Ce sont des valeurs d'ancrage du prototype : `coder` les retrouve par un chemin 
 >
 > *Annotation du 11 décembre 2026 (version `1.1.0`)* : points 1, 3 et 4 à annoter en fin de B5a (plan de B5a, P4, point 4 : ADR 0010, 0014). Point 6 porté avec #345 (§ 5.10). Points 2 et 5 inchangés (B5c, B5b). **Point 8 ajouté** : point 9 de la liste de reprise de #345, lettre « fin_service » face à la règle. La sortie du sinistre est un événement apparié, et le montant d'un `fin_service` n'est pas lu. L'erratum `1.1.0` du § 4.2 fait foi.
 
+> *Annotation du 12 décembre 2026 (version `1.1.1`, fin de B5a)* :
+> - **Points 1, 3 et 4 soldés** par les annotations de fin de branche d'`architect` du 12 décembre 2026 (`b284384`) :
+>   - point 1 : `TYPES_FLUX` inchangé, sans `indemnite_journaliere` (ADR 0010, point 16) ;
+>   - point 3 : `age_anciennete` dans `transitions.csv` (l. 6 à 8), `age;anciennete` dans `usages_tables.csv` (l. 6), même annotation ;
+>   - point 4 : valeur de test n − q(n + 1)/2 = 26,9465, à l'ADR 0014 ; critère 3 du rang 4a mesuré à 26,9465 (`dc1f813`, *rapporté*).
+> - **Point 6** : issue **#364** (M1235 ; E-3 de `regulatory`). Le code applique déjà M1184 ; seule la définition du dictionnaire est en cause.
+> - **Point 8** : inchangé. L'erratum `1.1.0` du § 4.2 fait foi ; la précision de #354 est au § 4.2 (annotation `1.1.1`).
+> - Points 2 et 5 : inchangés (B5c, B5b).
+
 ## 10. Points de décision du mainteneur (visa 0d-2)
 
 | N° | Question | Options (recommandée en premier) | Motif |
@@ -828,6 +935,21 @@ Aucun point visé en 0d-2 de B5 (M1195 à M1199) n'est changé au-delà de sa le
   - Exclusions du dernier alinéa de 143-12 non lisibles (aucune colonne du dictionnaire) : ligne `ANC_143_12` restituée pour tout le poste (QB5a-9).
   - Prédicat de la règle `ij_en_vigueur` par excès : un refus qui ne pourrait pas changer le dernier événement rend quand même l'unité non déterminée (QB5a-6).
   - Délai de rechute lu sur le code de garantie brut (point (ix), aucun cas mesuré).
+- *Ajouts du 12/12/2026 (version `1.1.1`, fin de B5a)* :
+  - **D08 écartée (M1231).**
+    - Le cas : la règle D08 sous `H` n'est pas tranchée, soit parce que son verdict est inconnu (délai de rechute refusé ou absent pour une paire candidate), soit parce qu'une valeur refusée lue par le verdict le rend non déterminé. D07a est dans le même cas.
+    - L'effet : la ligne est lue telle quelle, le sinistre est valorisé comme distinct, et l'unité garde le statut `exact`, sans code.
+    - La seule trace est une ligne agrégée de `controles_non_executes` au bilan (code, table, colonne, cause), sans identifiant.
+    - Écart au témoin à délai lu : 1 100,40 sur DI17B (base d'essai, message de `1e46e43`, *rapporté*), égal à l'écart H − S mesuré au § 6 (M17). Trace par unité : #357.
+  - **Arrêt de travail sorti sans service ouvert** (constat C du rang 4b, M1232). Sans ouverture ni période payée, le premier jour non payé est indéterminé : pas de situation S4. Les indemnités dues entre la fin de franchise et la sortie ne sont pas valorisées (0 non prudent, sans signalement propre). #358, destination proposée B5d.
+  - **S3 et S4 : échus bornés par la gestion** (lecture du code ; § 5.2, annotation `1.1.1`). Les échus courent jusqu'à la veille de l'extinction ou de la sortie, sans borne par la durée maximale ni par `age_fin_service` (lettre du § 5.2). Une sortie saisie au-delà du terme contractuel compte les jours entre les deux : sens prudent, non mesuré, aucun cas dans les bases.
+  - **D03a de l'assuré sous H** (M1228) : arrêt de l'unité, la règle déclarée du § 6 n'existant pas ; #356 (B5b).
+  - **Loi de 600-3 publiée** (M1229). Dans le recueil ANC consolidé au 1er janvier 2025, elle n'est pas non croissante aux âges 62 à 66, et la contrainte 8 du format `anc_600_3` la refuse. Aucun calcul n'est possible sous la loi réglementaire telle que publiée dans le recueil ; format inchangé ; #355.
+  - **Sens de D08 sous H non fixé** (§ 6, annotation `1.1.1`) : H n'est pas prudent par construction ; la sensibilité H / S se lit sur un second plan.
+  - **Chaîne de D08 et décès connu : lectures hors de l'unité** (revue finale de B5a : constat m-4, questions Q-a et Q-b d'`audit` ; #367) :
+    - *Maillon postérieur à l'arrêté.* Un maillon de la chaîne de D08 dont la survenance suit l'arrêté (D02a `conserver`) forme une paire, et sa survenance est rendue ; `min(entrée, initiale)` l'ignore. L'unité est alors valorisée depuis sa propre survenance, ce qui est la valeur sous D08 S, mais elle porte le code D08 et le statut `jugement_expert`. *Mesuré* (M15) : SI17 au 2026-01-10 ; DI17B à 21 195,18, `jugement_expert`, D08 ; total 246 303,04, égal au total sous D08 S.
+    - *Ex-æquo.* Deux sorties candidates ex-æquo de S1 différents sont départagées par l'ordre des lignes de la table (tri stable) ; une sortie non déterminée ex-æquo ne prime que si elle la précède. Le résultat dépend donc de l'ordre des lignes de la base, contre le principe des arbres de D08 (`.ORDRE_D08`, « indépendant de l'ordre des lignes »). *Mesuré* par le test « M1 (m-1) » : 2025-01-05 ou NA selon la place de EV5Z.
+    - *Motif.* Une valeur refusée lue hors de l'unité (survenance d'un maillon de la chaîne, survenance d'un sinistre `deces` sous D07a H) arrête le poste au motif `parametre_non_determine`, non au motif du refus, et la cellule n'expose pas la ligne (`refus_ligne`). *Mesuré* (M16) : survenance de SI17 refusée → `parametre_non_determine`, DI17B ; survenance de SI17B, sinistre de l'unité, refusée → `D02c`, DI17B. Aucune provision n'est calculée sur la valeur refusée ; seul le motif diffère.
 
 ## 12. Points pour l'architecte et pour `regulatory`
 
@@ -836,6 +958,12 @@ Aucun point visé en 0d-2 de B5 (M1195 à M1199) n'est changé au-delà de sa le
 - *Ajout du 11/12/2026 (version `1.1.0`, B5a)* :
   - **Architecte** : annotation de l'ADR 0007 après 0d (entrée `fin_fenetre_143_12`, liste `.METHODES_ANC_143_12`) ; en fin de B5a, ADR 0010 (attribut `rechutes_delai_non_determine`, codes d'indicateur, prédicat de la règle `ij_en_vigueur`), ADR 0014 (§ 9, point 4 ; aucun ADR nouveau, annotation `1.1.0` du § 5).
   - **`regulatory`** : en aval du rang 1, la fenêtre (deux lectures, choix déclaré au plan) ; en aval du rang 4b, le rattachement et les exclusions (§ 5.10, point 3, dont l'*interprétation* sur le 3° de L310-1) ; en fin de branche, la date du droit (#352).
+- *Ajout du 12/12/2026 (version `1.1.1`)* :
+  - **Jour au point de survie nulle** (rang 4a, `dc1f813` ; précision du § 5.1, règle de présence `prorata_presence` ; pour `architect` et `docwriter`, documentation, partie « engagement », noyau, point 4).
+    - *Règle.* Un jour dû est un jour j de la tranche dont l'instant de survie (la fin de la journée j) précède strictement le point de survie nulle de la loi, c'est-à-dire la première date de la grille où la survie devient nulle (q = 1). Le jour dont la fin coïncide avec ce point n'est **pas dû** (`.jours_dus()`, `R/engagement.R:540` : j ≤ horizon − 1) ; le terme porte alors n − 1 jours. C'est la règle du mois de l'issue 291 (`.mois_dus()` : mois dû si son instant p − 1 précède le point), transposée au jour.
+    - *Valeur.* Elle est inchangée à montant journalier constant sur le groupe (tranche, terme), puisque le jour exclu aurait une survie nulle : égalité mathématique, non nécessairement au bit près. Seuls le flux et la probabilité restitués dans l'échéancier changent de lettre. Le montant est constant par groupe par construction : termes calendaires alignés sur janvier, revalorisation au palier du 1er janvier, tranches coupées aux événements de montant.
+    - Cas q = 1 testé au rang 4a (`uniforme` et `force_constante`, zéros exacts à tolérance nulle).
+  - **`regulatory`** : la réserve sur R343-7 et L310-1 (non relus, Légifrance en 403) est maintenue (M1234).
 
 ## 13. Mesures (commandes et sorties)
 
@@ -885,6 +1013,20 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
   - **M12** `m_refus.R` : plan de C1 avec `decalage_publication_mois` = 0 : « refus_provie » ; « plan : tables$serie_tme$decalage_publication_mois : entier hors du domaine [1 ; 2] ». Avec `fin_fenetre_143_12` : « plan : tables$serie_tme$fin_fenetre_143_12 : entrée inconnue du schéma ».
   - **Lectures de code** (à `a8e1701`) : `R/plan.R:15-18` (règle d'exigence), `:60`, `:90`, `:686-687`, `:697-703` ; `R/tables.R:629-643`, `:755-772`, `:905-924` ; `R/donnees.R:555-566`, `:668-698`, `:733-841`, `:845-878`, `:5018-5037`, `:9268-9330`, `:9369` et suivantes, `:13130-13141`, `:13320-13340` ; `R/engagement.R:991`, `:1028-1041`, `:1131-1175` ; `docs/adr/0014-…md`, annotation du 10 décembre 2026. Issues #348, #350, #351 lues par l'API REST.
   - **Non mesuré** : comportement de `.valeurs_vue()` face à une survenance refusée d'une ligne retenue (§ 4.2, erratum `1.1.0`) ; motif rendu par le mécanisme des valeurs refusées lues par unité sous `adm_par` étendu (§ 4.5) ; invariance des quinze couples et du bilan aux rangs 1 à 4b (constat par les batteries) ; total de I3 ; valeurs revalorisées de K1 et K3 par le noyau.
+- *Mesures de la version `1.1.1`* (le 12/12/2026, à `9f283d7` ; `b284384` ne touche ni `R/`, ni `tests/`, ni `inst/` : `git diff --stat 9f283d7 b284384 -- R tests inst` vide ; R 4.3.3 ; package installé par `R CMD INSTALL --no-docs --no-multiarch` dans une bibliothèque temporaire, comme `installer_provie()` ; scripts hors dépôt, sous le répertoire temporaire de la consultation) :
+  - **M13** `Rscript tests/test_reproductibilite.R` (racine du dépôt) : « Bilan : 210 OK, 0 ECHEC, 1 ATTENDU, 0 SUCCES INATTENDU ». L'ATTENDU est `cout_moyen:cout_moyen_capital_reglement`, #262. Durée 5 min 49 s.
+  - **M14** `un_bca.R` (`tests/unitaires/base_construite_arret.R` seul, harnais sourcé, `options(warn = 2)`) : « Bilan : 81 OK, 0 ECHEC, 0 ATTENDU, 0 SUCCES INATTENDU ».
+  - **M15** `adv2.R` (script d'`audit`, constat m-4 ; plan de I3, survenance de SI17 au 2026-01-10) : « initiale SI17B : 2026-01-10 » ; poste calculé, 246 303. DI17B : entrée 2025-05-20, 21 195,18, `jugement_expert`, D08 ; sur la base d'origine : entrée 2025-01-05, 20 094,78.
+  - **M16** `qa.R` : « survenance de SI17 refusée : arrete parametre_non_determine DI17B | contrôle : D02c » ; « survenance de SI17B refusée : arrete D02c DI17B | contrôle : D02c ».
+  - **M17** `d08sens.R` : « D08 regle total 245202.642872119 | DI17B 20094.784175 jugement_expert D08 entree 2025-01-05 » ; « D08 signalement total 246303.040129153 | DI17B 21195.181432 exact entree 2025-05-20 » ; « I3 (couple) total 245202.642872119 ».
+  - **M18** `mss.R` (variante K5 du test « montant_securite_sociale ») : « mss = 10 : calcule NA exact » ; « mss = -10 : arrete hors_domaine DI5 » ; « sans id_dossier : calcule NA jugement_expert ».
+  - **M19** `pasfrac.R` : « ecart max |s_exact_exact - s_jours| sur les pas mensuels 2015-2035 : 0.0006776785 », au pas du 2016-12-14 au 2017-01-14, à la date du 2016-12-31 (0.547709418307 contre 0.548387096774194). Sous `exact_365` : 0.5483871, soit le compte des jours. « effet max sur la survie d'un pas (q = 0,382) : 0.0002588732 ».
+  - **M20** `deces3.R` (C1, survenance de SIR1 portée à A + 20, D02a déclaré pour les quatre familles) :
+    - sous `conserver` : « ERREUR facteur_revalorisation() : `fin` antérieure à `debut` », pile `calculer_engagement > .engagement_capital > capital_deces_dossier > facteur_revalorisation` ;
+    - sous `exclure` : calculé, SIR1 hors population.
+  - **M21** `rentes_d07a.R` (R3, `construite-rentes-01`, survenance du décès SI7 de la conjointe de RC7) :
+    - 1800-01-01 (refus D02c de portée ligne) : `rentes_a_date()` rend `date_deces_connu` = 1800-01-01 ; `rente_conjoint` inchangée en comptes sociaux (`rentes_en_service` 1 295 855,28 ; `arrerages_echus` 19 505,62 ; DC8 à 0, D07a) ;
+    - 2099-01-01 (refusée) : `date_deces_connu` NA ; postes de `rente_conjoint` arrêtés `parametre_non_determine` en comptes sociaux.
 
 ## Historique
 
@@ -902,3 +1044,4 @@ Environnement : `Rscript`, R 4.3.3, à `6379588`. `charger.R` source chaque fich
 | `1.0.8` | 11/12/2026 | Validation de fin de branche (`actuary`) : § 5 reporté avec #345 (M1206 ; § 7.3, § 8 et cas du rang 4b de la base construite compris) ; erratum du § 4.2 (attribut `rechutes_hors_delai`, valeur refusée de la règle `ij_en_vigueur`, colonnes de l'automate) ; points (viii) et (x) du § 4.5 soldés, (ix) reporté ; statut des points du § 9 (point 0 `eteint` / `deces` soldé). Aucun résultat changé. |
 | `1.0.9` | 11/12/2026 | Forme de citation alignée sur M1207 : « art. 143-12 (éléments du calcul, 2.) » (l'article compte deux listes numérotées ; constat C3 de `regulatory`), trois occurrences. Aucun résultat changé. |
 | `1.1.0` | 11/12/2026 | Étape 0b de B5a (`actuary-approfondi`), visée par le mainteneur le 11/12/2026 (0d ; option (a) de QB5a-0 à QB5a-11) : § 3.1 (entrée `fin_fenetre_143_12`, #348, Q-228 (a), M1216) ; erratum du § 4.2 (#350 : événements et colonnes de la règle `ij_en_vigueur`, prédicat unique, colonnes de l'automate, `date_entree_etat` NA, rang 2) ; annotation du § 4.5 (#351 : délai inconnu, attribut `rechutes_delai_non_determine`, `adm_par` sous garde ; D08 `identical()`, M9 ; point (ix) soldé) ; reprise du § 5 par B5a (ADR 0014 suffisant) et § 5.10 (points 1 à 8, critères (i) à (vii)) ; remesure du § 8 à `a8e1701` (valeurs identiques ; colonne « Plan I3 » du § 8.3 sans revalorisation) ; § 10 bis (QB5a-0 à QB5a-11) ; limites et mesures M7 à M12. Aucun résultat changé. |
+| `1.1.1` | 12/12/2026 | Annotations de fin de branche de B5a (`actuary-approfondi`, feuille de route, § 1.33, P4, point 4) : nom `METHODES_ANC_143_12` (§ 3.1, M1223) ; prédicat et appariement de la règle `ij_en_vigueur`, précision de #354 (§ 4.2, M1224 à M1226) ; lecture de `.pas_fraction()` sous `exact_exact`, sans écart (§ 5.1) ; complément S4 et portée de `montant_securite_sociale` (§ 5.2, lecture du code) ; arrêts de la revue finale (§ 5.7 : survenance postérieure à l'arrêté, chaîne de D08 et décès connu non déterminés ; `b2d878f`, `9f283d7`) ; erratum du § 5.10 (ii) (M1230, `1e46e43`) ; § 6 (D02a ; D03a sous H, M1228 ; D07a ; sens non signé de D08 sous H) ; statut des points du § 9 (#364) ; limites du § 11 (#355 à #358, chaîne de D08, S3 et S4) ; jour au point de survie nulle (§ 12) ; mesures M13 à M21. Aucun résultat changé. |
