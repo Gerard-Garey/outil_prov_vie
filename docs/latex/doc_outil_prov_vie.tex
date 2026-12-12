@@ -5116,10 +5116,10 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \code{resoudre\_tables()} & \code{plan\_tables}, \code{tables\_recues}, \code{usages\_exiges} & Résout la table de chaque usage exigé (\code{usages\_exiges}~: usage, garantie, nature et formes d'axes admises) et rend ces tables avec les lignes des paramètres retenus des tables\fsp; refus \code{table\_absente}, \code{liste\_invalide}, \code{empreinte\_discordante} ou \code{plan\_invalide} (statut, nature, ou axes hors des formes admises). \\
 \code{minimum\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage} & Minimum de l'article R132-3-1 pour des années civiles~: le moins élevé de la moyenne des douze derniers mois, lus comme les derniers disponibles, au 1er~novembre de l'année précédente et du dernier mois disponible\fsp; sans plancher\fsp; \code{NA} si un mois manque. \\
 \code{plafond\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{duree\_au\_plus\_\allowbreak 8\_ans}, \code{decalage} & Taux de référence de l'article A132-1 à des dates (75~\% du TME semestriel en prime unique sur huit ans au plus, sinon le minimum de 3,5~\% et de 60~\% de ce taux), bornes de l'échelle de l'article A132-1-1 (hors de la branche à 75~\%, sur 60~\% du TME non plafonné, puis plafonnées à 3,5~\%) et drapeau \code{reference\_plafonnee\_3\_5}. \\
-\code{plafond\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage} & Plafond du taux d'actualisation de l'article 143-12 (éléments du calcul,~2.) du règlement ANC 2015-11 à des dates~: 75~\% de la moyenne des vingt-quatre derniers mois disponibles, au plus 4,5~\%, 0 si la moyenne est négative\fsp; \code{NA} si un mois manque. \\
+\code{plafond\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{fin\_fenetre} & Plafond du taux d'actualisation de l'article 143-12 (éléments du calcul,~2.) du règlement ANC 2015-11 à des dates~: 75~\% de la moyenne des vingt-quatre derniers mois de la fenêtre, dont la fin est déclarée par \code{fin\_fenetre} (\code{FINS\_FENETRE\_143\_12}, sans défaut\fsp; \code{decalage} contrôlé, lu sous \code{decalage\_publication} seulement), au plus 4,5~\%, 0 si la moyenne est négative\fsp; \code{NA} si un mois manque. \\
 \code{indicateur\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{R132\_3\_1} par année~: minimum de \code{minimum\_r132\_3\_1()}, taux retenu, et \code{depassement} vrai si le taux retenu est inférieur au minimum de plus de $10^{-12}$ (faux à l'égalité, manquant si le minimum l'est). \\
 \code{indicateur\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{date\_effet}, \code{date\_terme}, \code{decalage}, \code{taux\_tarif}, \code{id\_contrat}, \code{poste}, \code{garantie}, \code{type\_organisme}, \code{approximation\_\allowbreak arrete} & Rend une ligne d'indicateur \code{A132\_1} par contrat~: taux de référence de \code{plafond\_a132\_1()}, taux du tarif, dépassement à trois valeurs (certain, exclu, indéterminé) au regard des bornes de l'échelle. \\
-\code{indicateur\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{ANC\_143\_12} par poste~: plafond de \code{plafond\_anc\_143\_12()} à la date d'arrêté, taux retenu, et \code{depassement} vrai si le taux retenu dépasse le plafond de plus de $10^{-12}$ (faux à l'égalité, manquant si un mois manque)\fsp; aucun appel dans l'état du code. \\
+\code{indicateur\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{fin\_fenetre}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{ANC\_143\_12} par poste~: plafond de \code{plafond\_anc\_143\_12()} à la date d'arrêté, taux retenu, et \code{depassement} vrai si le taux retenu dépasse le plafond de plus de $10^{-12}$ (faux à l'égalité, manquant si un mois manque)\fsp; appelée par la famille \code{engagement} pour un poste dont la méthode est de \code{METHODES\_ANC\_143\_12} (issues~344 et~348). \\
 \code{indicateur\_hors\_axes()} & \code{table}, \code{points}, \code{valeurs}, \code{usage}, \code{cle}, \code{id\_unite}, \code{poste}, \code{garantie} & Seule construction des lignes d'indicateur \code{hors\_axes\_derniere\_valeur} d'une unité dont un point est lu hors des axes sous \code{derniere\_valeur}~: une ligne par axe sorti, dans l'ordre des axes de la table\fsp; nombre de points de l'unité lus hors de cet axe, répétitions comprises, \code{depassement} vrai (signal), usage, table, clé (\code{id\_contrat} ou \code{id\_dossier}), axe et valeurs distinctes hors des bornes de l'axe dans \code{detail} (axe \code{date} en \code{AAAA-MM})\fsp; aucune ligne sans point hors des axes. \\
 \code{controle\_passage\_maintien()} & \code{maintien}, \code{passage}, \code{usage\_maintien}, \code{usage\_passage}, \code{garantie}, \code{poste} & Contrôle de cohérence de la loi de passage face à la loi de maintien en incapacité~: une ligne d'indicateur \code{coherence\_passage\_maintien} par âge et mois où $f(x,m)/10\,000$ dépasse de plus de $10^{-12}$ la sortie du mois de la loi de maintien, $L(x,m)\,(1-p(x,m))$ avec $L(x,m)=\prod_{k<m}p(x,k)$ (condition nécessaire, non suffisante), puis, si des âges de la loi de passage dépassent le dernier âge de la loi de maintien, une ligne \code{coherence\_passage\_\allowbreak maintien\_\allowbreak non\_\allowbreak comparee} qui compte les points non comparés et nomme leurs âges\fsp; signalement, jamais un refus\fsp; aucun appel dans l'état du code. \\
 \code{format.table\_provie()} & \code{x}, \code{...} & Décrit une table en lignes de texte~: identifiant, nature, statut, pas, nombre de points par axe, format natif, conversion, empreinte. \\
@@ -5441,8 +5441,8 @@ pas tranchées). En
   derniers mois des emprunts de l'Etat français, sans que ce plafond ne
   puisse être supérieur à 4,5\%. Dans le cas où le taux moyen au cours des
   vingt-quatre derniers mois des emprunts de l'Etat français est négatif,
-  l'entreprise d'assurance retient, en fonction de la situation
-  considérée, un taux d'actualisation inférieur ou égal à zéro.~» La
+  l’entreprise d’assurance retient, en fonction de la situation
+  considérée, un taux d’actualisation inférieur ou égal à zéro.~» La
   rédaction lue est celle issue du règlement ANC 2020-11, art.~2
   (exercices ouverts à compter du 1er~janvier 2021), non modifiée par les
   règlements postérieurs lus (2023-05 à 2026-05), sur le recueil
@@ -5450,8 +5450,8 @@ pas tranchées). En
   l'ANC (lectures de l'agent \code{regulatory} du 10~décembre 2026)~; la
   version publiée au Journal officiel n'a pas été lue.
   \code{plafond\_anc\_143\_12()} calcule la moyenne arithmétique $M$ des
-  vingt-quatre derniers mois disponibles de la série, le dernier étant le
-  mois de la date diminué du décalage de publication. Si $M \ge 0$, le
+  vingt-quatre derniers mois de la série, le dernier étant fixé par
+  l'hypothèse déclarée au plan (ci-dessous, «~Fin de la fenêtre~»). Si $M \ge 0$, le
   plafond vaut le moins élevé de 4,5~\% et de 75~\% de $M$ (branche
   \code{positive})~; une moyenne nulle relève de cette branche, «~négatif~»
   étant lu au sens strict (interprétation~: au sens large, une moyenne
@@ -5483,20 +5483,60 @@ pas tranchées). En
   la sous-section au 2\textsuperscript{o} de l'article L310-1 du Code des
   assurances est lu comme désignant la nature du risque, par analogie avec
   l'article~330-4 du règlement (interprétation retenue par le mainteneur,
-  M1205). Deux hypothèses sont déclarées. La fin de la fenêtre des
-  vingt-quatre mois n'est pas fixée par le texte~: la convention du
-  décalage de publication est retenue (M1204), et l'autre lecture, les
-  mois civils clos à l'arrêté, que la convention ne permet pas
-  d'exprimer, est renvoyée à l'issue~348. L'assimilation de la série
-  importée au taux moyen des emprunts de l'État visé par le texte est,
-  comme pour \code{R132\_3\_1}, une approximation (question ouverte à
-  l'ADR~0009). Le rattachement de la ligne aux postes, qui doit écarter
-  les prestations issues de contrats d'assurance de groupe souscrits par
-  un établissement de crédit ayant pour objet la garantie du remboursement
-  d'un emprunt, et celles issues de contrats couvrant des risques visés au
-  3\textsuperscript{o} du premier alinéa de l'article L310-1 du Code des
-  assurances (dernier alinéa de l'article 143-12), relève de l'appelant~; aucun appel
-  ne produit de ligne \code{ANC\_143\_12} dans l'état du code.
+  M1205). \textbf{Fin de la fenêtre} (spécification de la branche B5,
+  §~3.1\fsp; décisions M1216 et M1219\fsp; issue~348 du dépôt). Le texte
+  parle des «~vingt-quatre derniers mois~» sans en fixer la fin (lecture
+  de l'agent \code{regulatory}). Deux lectures sont admises, et le plan
+  choisit entre elles par l'entrée
+  \code{tables\$serie\_tme\$fin\_fenetre\_143\_12}, sans valeur par
+  défaut (liste fermée \code{FINS\_FENETRE\_143\_12})~: c'est une
+  hypothèse déclarée, non une lecture du texte.
+  \begin{itemize}[itemsep=1pt]
+  \item \code{mois\_clos\_arrete}~: le dernier mois de la fenêtre est le
+    dernier mois civil entièrement écoulé à la fin de la journée de la
+    date, soit le mois de la date si elle est le dernier jour de son mois
+    (au 31~décembre 2025, fenêtre de janvier 2024 à décembre 2025), le mois
+    précédent sinon (au 15~décembre 2025, fenêtre de décembre 2023 à
+    novembre 2025)\fsp; le décalage de publication déclaré est contrôlé
+    (1 ou~2) sans être lu\fsp;
+  \item \code{decalage\_publication}~: le dernier mois est le mois de la
+    date diminué de \code{tables\$\allowbreak serie\_tme\$\allowbreak decalage\_\allowbreak publication\_mois}
+    (1 ou~2), convention retenue avant l'issue~348 (M1204), inchangée.
+  \end{itemize}
+  L'entrée est exigée (\code{plan\_incomplet} si elle manque), avec la
+  série \code{serie\_tme}, quand le référentiel \code{comptes\_sociaux}
+  est au périmètre et que le plan déclare une méthode de la liste
+  \code{METHODES\_ANC\_143\_12} (module \code{garanties}), exigence tirée
+  de la méthode, sans nom de garantie ni lecture des données~; hors de ce
+  cas, elle est admise et canonisée sans être lue (règle d'exigence,
+  section~\ref{sec:plan-schema}). Elle fait partie du plan canonique que
+  porte la fiche de calcul, et un rejeu la relit. Le décalage de
+  publication garde son domaine (1 ou~2) pour les indicateurs
+  \code{R132\_3\_1} et \code{A132\_1}~: un décalage nul y ferait entrer
+  un mois non encore publié à la date d'un tarif ou au 1er~novembre.
+  L'assimilation de la série importée au taux moyen des emprunts de
+  l'État visé par le texte est, comme pour \code{R132\_3\_1}, une
+  approximation (question ouverte à l'ADR~0009).
+  \textbf{Ligne restituée.} Un poste dont la méthode déclarée est de
+  \code{METHODES\_ANC\_143\_12} (dans l'état du code,
+  \code{vap\_indemnites\_journalieres}, poste des indemnités
+  journalières en cours de la garantie \code{incapacite}) restitue une
+  seule ligne \code{ANC\_143\_12} pour tout le poste, à la date
+  d'arrêté, y compris quand la famille de calcul arrête le poste~: taux retenu
+  \code{taux\$\allowbreak <garantie>\$\allowbreak <poste>\$\allowbreak comptes\_sociaux}, série,
+  décalage et fin de la fenêtre lus dans \code{tables\$serie\_tme} du
+  plan, type d'organisme lu dans \code{extraction}. La liste des
+  méthodes est unique, définie dans le module \code{garanties} (M1223)~:
+  le module \code{plan} la lit pour l'exigence de l'entrée, la famille
+  \code{engagement} pour la restitution (ADR~0007).
+  Aucun taux retenu n'est modifié~: un dépassement est signalé, jamais
+  refusé. \textbf{Limite} (décision QB5a-9~(a))~: le dernier alinéa de
+  l'article 143-12 écarte les prestations issues de contrats d'assurance
+  de groupe souscrits par un établissement de crédit ayant pour objet la
+  garantie du remboursement d'un emprunt\fsp; aucune colonne du
+  dictionnaire de la base n'identifie ces contrats, si bien que
+  l'exclusion n'est pas lue et que la ligne est restituée pour tout le
+  poste.
 \end{itemize}
 
 \textbf{Extrapolation hors des axes.} La ligne
@@ -10526,16 +10566,19 @@ date (classe \code{Date}), l'entier, le réel, la chaîne et le logique~; un
 réel entier est admis là où un entier est attendu, et mis en entier par la
 canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 
-\begin{center}
-\small
+{\small
 \rowcolors{2}{tablerow}{white}
-\begin{tabular}{@{}p{3.4cm}>{\raggedright\arraybackslash}p{11.7cm}@{}}
+\begin{longtable}{@{}p{3.4cm}>{\raggedright\arraybackslash}p{11.7cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Section}} & \textcolor{financeblue}{\textbf{Contenu dans l'état du code}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Section}} & \textcolor{financeblue}{\textbf{Contenu dans l'état du code}} \\
+\endhead
 \code{version\_plan} & Entier égal à \code{VERSION\_PLAN}. \\
 \code{arrete} & Date d'arrêté, au plus la date d'extraction (contrôlée à l'exécution par \code{controler\_base()}). \\
 \code{perimetre} & Garanties (sous-ensemble non vide du catalogue~: \code{deces}, \code{rente\_conjoint}, \code{rente\_education}), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION}, avec la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}, et le libellé \code{segment\_non\_determine} pour les règles \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, et pour une segmentation de règle \code{contrat}, \code{nature\_contrat} ou \code{ligne\_activite} qui n'est pas la maille d'un poste d'unité \code{survenances}). \\
-\code{tables} & Une entrée par usage de table~: identifiant, empreinte (exigée, aucune table n'étant embarquée), statut, comportement hors des axes\fsp; pour l'usage commun \code{serie\_tme}, en plus, le décalage de publication en mois, et le comportement hors des axes \code{refus} seul (\code{derniere\_valeur}~: \code{plan\_invalide})\fsp; pour un usage d'une loi de rente, l'entrée, ou une table par sexe (\code{F}, \code{M}), ou l'absence déclarée \code{"aucun"} si le catalogue l'admet (section~\ref{sec:engagement-rentes}). \\
+\code{tables} & Une entrée par usage de table~: identifiant, empreinte (exigée, aucune table n'étant embarquée), statut, comportement hors des axes\fsp; pour l'usage commun \code{serie\_tme}, en plus, le décalage de publication en mois, la fin de fenêtre de l'indicateur \code{ANC\_143\_12} (section~\ref{sec:tables-indicateurs}) et le comportement hors des axes \code{refus} seul (\code{derniere\_valeur}~: \code{plan\_invalide})\fsp; pour un usage d'une loi de rente, l'entrée, ou une table par sexe (\code{F}, \code{M}), ou l'absence déclarée \code{"aucun"} si le catalogue l'admet (section~\ref{sec:engagement-rentes}). \\
 \code{taux} & Taux technique retenu par garantie, poste et référentiel, réel dans $[-0{,}05\,;\,0{,}20]$ ou chaîne \code{taux\_tarif} (taux du tarif de chaque contrat). \\
 \code{frais} & Chargements par garantie, poste et référentiel (chargement de gestion des sinistres déclarés, des capitaux non réclamés et des tardifs, chargements de gestion, d'acquisition et de cotisation de la provision mathématique\fsp; chargement de gestion des arrérages futurs et chargement des arrérages échus d'une garantie de rente, l'un et l'autre exigés pour les rentes à constituer et les tardifs d'une garantie de rente). \\
 \code{revalorisation} & Revalorisation légale du capital décès~: taux retenu par année civile, prorata (\code{simple} ou \code{compose}), et, selon les méthodes déclarées, taux futur et durée sans dépôt\fsp; revalorisation des rentes par garantie (\code{rentes}~: règle \code{palier\_1er\_janvier}, taux futurs des contrats en cours et des contrats résiliés). \\
@@ -10545,8 +10588,8 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \code{restitution} & Échéanciers restitués (\code{tous}, \code{aucun} ou liste d'identifiants) et triangles (\code{aucun} ou \code{postes}, liste fermée~; section~\ref{sec:poste-combine}, paragraphe «~Restitution des triangles~»). \\
 \code{liens} & Liens déclarés entre garanties, \code{liens\$<garantie>\$<garantie\_liee>\$<lien>}, une entrée par ligne de \code{liens.csv}\fsp; seule forme fixée, le lien \code{ouverture\_rente} d'une garantie de rente vers \code{deces}, de taux d'ouverture \code{taux\_ouverture\$comptes\_sociaux} (réel de $[0\,;1]$ pour une garantie à un bénéficiaire, positif ou nul pour la rente d'éducation), exigé dès que la garantie de rente est au périmètre (\code{lien\_non\_declare} sinon\fsp; ADR~0010, point~17, annotation du 6~décembre~2026\fsp; issue~316). \\
 \code{graine} & Entier fini, consigné dans la fiche de calcul. \\
-\end{tabular}
-\end{center}
+\end{longtable}
+}
 
 \textbf{Règle d'exigence.} Une entrée est exigée si un lecteur du périmètre
 la lit, le lecteur s'entendant de la méthode déclarée d'un poste,
@@ -10570,7 +10613,12 @@ de rente sont tirées de la méthode \code{vap\_rente}, sans nom de garantie
 méthodes du poste des rentes à constituer, avec la section \code{liens}
 (section~\ref{sec:engagement-constituer}, paragraphe «~Plan~»), et des
 méthodes des deux composantes du poste \code{tardifs} (ci-dessous,
-«~Poste combiné \code{tardifs}~»). La loi de
+«~Poste combiné \code{tardifs}~»). La série \code{serie\_tme} et son
+entrée \code{fin\_fenetre\_143\_12} sont exigées, en comptes sociaux,
+dès que le plan déclare une méthode de \code{METHODES\_ANC\_143\_12}
+(indicateur \code{ANC\_143\_12}, section~\ref{sec:tables-indicateurs}\fsp;
+exigence tirée de la méthode, sans nom de garantie\fsp; hors de ce cas,
+l'entrée est admise et canonisée sans être lue\fsp; issue~348). La loi de
 l'âge d'un enfant sans date de naissance, \code{loi\_age\_enfant}
 (issue~100\fsp; section~\ref{sec:engagement-capital}, paragraphe «~Âge
 par défaut d'un enfant~»), est admise dans les paramètres des postes qui
