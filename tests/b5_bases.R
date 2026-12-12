@@ -32,8 +32,23 @@ source(file.path(racine, "tests", "b2_bases.R"))
 #   K19 (hors du tableau du § 7.2) : entrée 2025-01-15, sortie retraite le 2025-11-30.
 # Les valeurs que le § 7.2 ne fixe pas sont des choix de construction (dates de naissance hors K1,
 # salaires, dates de déclaration, d'instruction, de saisie et d'ouverture). Sans prestation au
-# rang 3. Sans couple de référence, elle est complétée en place au rang 4b (#345 : K3 à K5, K8,
-# K10, K11, K17, prestations) ; une base de couple ne change jamais en place.
+# rang 3. Sans couple de référence, elle est complétée en place au rang 4b (#345 ; lignes ajoutées
+# après celles du rang 3, dont l'ordre et la numérotation ne changent pas) :
+#   K3 : né le 1990-03-10, survenance 2025-12-10 (35 ans), déclaré le 2025-12-15, sans service
+#        (S2 en franchise, 70,00 €/j reconstitués) ;
+#   K4 : survenance 2025-11-01, sans service (S2, instruction pendante : fin de franchise au
+#        2025-12-01, avant l'arrêté) ;
+#   K5 : contrat CT2 (effet 2015-01-01, en cours) : GS4 incapacite sous deduction_securite_sociale et
+#        franchise discontinue (mêmes paramètres que GS1) ; survenance 2025-12-01, sans service (S2) ;
+#   K8 : service 45,00 €/j le 2025-08-31, suspension le 2025-11-15 (S1s) ;
+#   K10 : né le 1964-06-10 (62 ans atteints le 2026-06-10), service 55,00 €/j le 2025-10-01 ;
+#   K11 : né le 1958-03-01 (67 ans à la survenance du 2025-10-01), service 40,00 €/j le 2025-10-31 ;
+#   K17 : D08 : SI17 (entrée 2025-01-05, service 50,00 €/j le 2025-02-04, sortie reprise_travail et
+#         fin du service le 2025-04-30) et SI17B du même assuré, survenance 2025-05-20 (20 jours
+#         après la reprise), service 50,00 €/j le 2025-06-19 ;
+#   prestations : un paiement d'indemnités journalières par dossier en service, de période
+#   couverte jusqu'au 2025-11-30 (DI1, DI2, DI6, DI7, DI9, DI10, DI11, DI17B), jusqu'au 2025-11-14
+#   (DI8, veille de la suspension) ou jusqu'au 2025-04-29 (DI17, veille de la reprise).
 b5_base_construite_arret_01 <- function() {
   cas <- c("1", "2", "6", "7", "9", "12", "13", "14", "15", "16", "18", "19")
   as_ <- paste0("AS", cas)
@@ -98,7 +113,7 @@ b5_base_construite_arret_01 <- function() {
                 justificatif = eve$justificatif)
   naissance <- D(c("1985-06-15", "1985-06-15", "1980-02-10", "1975-05-20", "1970-09-01", "1990-03-10", "1968-11-30",
                    "1982-01-25", "1988-07-14", "1979-04-04", "1972-12-12", "1963-02-01"))
-  list(
+  b <- list(
     extraction = b2_tab("extraction", date_extraction = D("2026-01-31"), debut_historique = D("2016-01-01"),
                         type_organisme = "institution_prevoyance", version_dictionnaire = "1.6", devise = "EUR"),
     adherents = b2_tab("adherents", id_adherent = "AD1"),
@@ -139,4 +154,158 @@ b5_base_construite_arret_01 <- function() {
     evenements = eve,
     prestations = b2_tab("prestations"),
     cotisations = b2_tab("cotisations"))
+  .b5_cas_rang_4b(b)
+}
+
+# Cas du rang 4b de construite-arret-01 (K3, K4, K5, K8, K10, K11, K17 et prestations ; voir
+# l'en-tête de b5_base_construite_arret_01()), ajoutés après les lignes du rang 3.
+.b5_cas_rang_4b <- function(b) {
+  cas <- c("3", "4", "5", "8", "10", "11", "17", "17B")
+  as_ <- c(paste0("AS", cas[1:7]), "AS17")
+  sin <- paste0("SI", cas)
+  surv <- D(c("2025-12-10", "2025-11-01", "2025-12-01", "2025-08-01", "2025-09-01", "2025-10-01", "2025-01-05", "2025-05-20"))
+  decl <- surv + c(5, 4, 4, 4, 4, 4, 4, 4)
+  gs <- c("GS1", "GS1", "GS4", "GS1", "GS1", "GS1", "GS1", "GS1")
+  dos <- paste0("DI", cas)
+  ajouter <- function(t, x) { b[[t]] <<- rbind(b[[t]], x) }
+  ajouter("contrats", b2_tab("contrats", id_contrat = "CT2", nature_contrat = "collectif_obligatoire", id_adherent = "AD1",
+                             date_effet = D("2015-01-01"), mois_echeance = 1L, jour_echeance = 1L, preavis_mois = 2L,
+                             tacite_reconduction = TRUE, gestionnaire = "interne", date_debut_gestion = D("2015-01-01")))
+  ajouter("garanties_souscrites", b2_tab("garanties_souscrites", id_garantie_souscrite = "GS4", id_contrat = "CT2",
+                                         code_garantie = "incapacite", college = "ensemble", date_effet = D("2015-01-01"),
+                                         type_assiette = "salaire_reference", type_franchise = "discontinue",
+                                         regle_complement = "deduction_securite_sociale", periodicite_prestation = "mensuelle",
+                                         terme_prestation = "echu", periodicite_cotisation = "annuelle"))
+  ajouter("parametres", b2_tab("parametres", id_garantie_souscrite = "GS4",
+                               parametre = c("franchise_jours", "taux_indemnite", "duree_max_jours", "delai_rechute_jours",
+                                             "age_fin_service"),
+                               valeur = c(30, 0.7, 1095, 60, 62)))
+  naissance <- D(c("1990-03-10", "1980-01-20", "1978-08-08", "1983-05-05", "1964-06-10", "1958-03-01", "1975-02-02"))
+  ajouter("assures", b2_tab("assures", id_assure = as_[1:7], sexe = "M", date_naissance = naissance))
+  ajouter("affiliations", b2_tab("affiliations", id_affiliation = paste0("AF", cas[1:7]), id_assure = as_[1:7],
+                                 id_contrat = c("CT1", "CT1", "CT2", "CT1", "CT1", "CT1", "CT1"), college = "ensemble",
+                                 type_affiliation = "cotisant", date_debut = D("2015-01-01"), date_saisie = D("2015-01-05"),
+                                 salaire_reference = 36500))
+  ajouter("sinistres", b2_tab("sinistres", id_sinistre = sin, id_assure = as_, nature_sinistre = "arret_travail",
+                              date_survenance = surv, date_declaration = decl, date_instruction = decl + 1,
+                              canal_declaration = "assure", cause = "maladie", gestionnaire = "interne", date_saisie = decl + 1))
+  ajouter("dossiers", b2_tab("dossiers", id_dossier = dos, id_sinistre = sin, id_garantie_souscrite = gs, date_ouverture = decl + 2))
+  ev <- function(id, sinistre, dossier, type, effet, saisie = effet, montant = NA_real_, motif = NA_character_,
+                 justificatif = NA_character_) {
+    b2_tab("evenements", id_evenement = paste0("EV", id), id_sinistre = sinistre, id_dossier = dossier, type_evenement = type,
+           date_effet = D(effet), date_saisie = D(saisie), montant = montant, motif = motif, justificatif = justificatif)
+  }
+  ajouter("evenements", rbind(
+    ev(40, "SI3", NA, "entree_incapacite", "2025-12-10", "2025-12-16"),
+    ev(41, "SI4", NA, "entree_incapacite", "2025-11-01", "2025-11-06"),
+    ev(42, "SI5", NA, "entree_incapacite", "2025-12-01", "2025-12-06"),
+    ev(43, "SI8", NA, "entree_incapacite", "2025-08-01", "2025-08-06"),
+    ev(44, "SI8", "DI8", "ouverture_service", "2025-08-31", "2025-09-01", 45),
+    ev(45, "SI8", "DI8", "suspension", "2025-11-15", "2025-11-16", motif = "justificatif_manquant"),
+    ev(46, "SI10", NA, "entree_incapacite", "2025-09-01", "2025-09-06"),
+    ev(47, "SI10", "DI10", "ouverture_service", "2025-10-01", "2025-10-02", 55),
+    ev(48, "SI11", NA, "entree_incapacite", "2025-10-01", "2025-10-06"),
+    ev(49, "SI11", "DI11", "ouverture_service", "2025-10-31", "2025-11-01", 40),
+    ev(50, "SI17", NA, "entree_incapacite", "2025-01-05", "2025-01-10"),
+    ev(51, "SI17", "DI17", "ouverture_service", "2025-02-04", "2025-02-05", 50),
+    ev(52, "SI17", NA, "sortie", "2025-04-30", "2025-05-02", motif = "reprise_travail", justificatif = "certificat_medical"),
+    ev(53, "SI17", "DI17", "fin_service", "2025-04-30", "2025-05-02", motif = "reprise_travail"),
+    ev(54, "SI17B", NA, "entree_incapacite", "2025-05-20", "2025-05-25"),
+    ev(55, "SI17B", "DI17B", "ouverture_service", "2025-06-19", "2025-06-20", 50)))
+  # prestations : un paiement par dossier en service (période du premier jour du dernier mois payé
+  # à la fin de la période payée), réglé cinq jours après la fin de période
+  pr <- data.frame(d = c("DI1", "DI2", "DI6", "DI7", "DI9", "DI8", "DI10", "DI11", "DI17", "DI17B"),
+                   debut = D(c(rep("2025-11-01", 5L), "2025-11-01", "2025-11-01", "2025-11-01", "2025-04-01", "2025-11-01")),
+                   fin = D(c(rep("2025-11-30", 5L), "2025-11-14", "2025-11-30", "2025-11-30", "2025-04-29", "2025-11-30")),
+                   taux = c(50, 50, 42, 45, 60, 45, 55, 40, 50, 50), stringsAsFactors = FALSE)
+  b$prestations <- b2_tab("prestations", id_prestation = paste0("PR", seq_len(nrow(pr))), id_dossier = pr$d,
+                          type_prestation = "indemnite_journaliere", nature_mouvement = "paiement", date_reglement = pr$fin + 5,
+                          debut_periode = pr$debut, fin_periode = pr$fin,
+                          montant = pr$taux * as.numeric(pr$fin - pr$debut + 1), date_saisie = pr$fin + 5)
+  b
+}
+
+# --- Plans et tables des couples de l'incapacité (spécification de B5, § 5.6 et § 7.3 ; #345) ---
+
+source(file.path(racine, "tests", "b5_lois.R"))
+source(file.path(racine, "tests", "b4_bases.R"))
+
+# Tables des couples I1 à I3, indexées par usage : loi de maintien (maintien_vraie_v1_08 pour
+# v1-modeste-08, maintien_fictif_b5 pour construite-arret-01 ; format anc_600_3, statut fictive)
+# et série TME (tme_fictive_v1_03, tme_fictive_b4).
+b5_tables_incapacite <- function(donnees) {
+  if (donnees == "v1-modeste-08") {
+    return(list(maintien_incapacite = b2_ns$construire_table(b5_maintien_vraie_v1_08(), "anc_600_3", "maintien_vraie_v1_08",
+                                                              "fictive", PROVENANCE_MAINTIEN_VRAIE_V1_08),
+                serie_tme = b2_tables_v1_03()$serie_tme))
+  }
+  stopifnot(donnees == "construite-arret-01")
+  list(maintien_incapacite = b2_ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_fictif_b5", "fictive",
+                                                    PROVENANCE_LOIS_B5),
+       serie_tme = b4_tables_rentes()$serie_tme)
+}
+
+# Plan `incapacite` (I1, I2 : v1-modeste-08, déclarations du jeu) ou `incapacite_construite` (I3 :
+# construite-arret-01) du § 5.6 : périmètre incapacite seul, comptes sociaux ; taux 0,015 (I1, I2)
+# ou 0,025 (I3, au-dessus du plafond de 143-12) ; frais 0,01 et 0,01 ; revalorisation 0 (I1, I2)
+# ou 0,01 (I3) ; part_securite_sociale 0 (I1, I2) ou 0,5 (I3) ; fin_fenetre_143_12
+# decalage_publication (I1, I2) ou mois_clos_arrete (I3, QB5a-4 (a)) ; conventions des références
+# (limite_age comprise : requise par le bilan de v1-modeste-08, D07c, comme pour R1 et R2).
+b5_plan_incapacite <- function(nom, arrete, tables, donnees, echeanciers = "aucun") {
+  stopifnot(nom %in% c("incapacite", "incapacite_construite"))
+  construite <- nom == "incapacite_construite"
+  entree <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
+  rv <- if (construite) 0.01 else 0
+  list(version_plan = 1L, arrete = arrete,
+       perimetre = list(garanties = "incapacite", referentiels = "comptes_sociaux", segmentations = list()),
+       tables = list(maintien_incapacite = entree(tables$maintien_incapacite),
+                     serie_tme = c(entree(tables$serie_tme),
+                                   list(decalage_publication_mois = 1L,
+                                        fin_fenetre_143_12 = if (construite) "mois_clos_arrete" else "decalage_publication"))),
+       taux = list(incapacite = list(indemnites_journalieres_en_cours = list(comptes_sociaux = if (construite) 0.025 else 0.015))),
+       frais = list(incapacite = list(indemnites_journalieres_en_cours = list(
+         comptes_sociaux = list(taux_chargement_gestion = 0.01, taux_chargement_psap = 0.01)))),
+       revalorisation = list(rentes = list(incapacite = list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = rv),
+                                                             contrat_resilie = list(taux_futur = rv)))),
+       conventions = list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme",
+                          fractionnement = "echeances_exactes", decompte_jours = "exact_exact",
+                          limite_age = list(regle = "atteinte", age = "revolu")),
+       postes = list(incapacite = list(indemnites_journalieres_en_cours = list(
+         methode = "vap_indemnites_journalieres",
+         parametres = list(origine_duree_max = "survenance", jours_par_an = 365L, part_securite_sociale = if (construite) 0.5 else 0,
+                           service_suspendu = "reprise_certaine", origine_survie = "arrete",
+                           anciennete_rechute = "survenance_origine", franchise_discontinue = "comme_continue")))),
+       donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = "aucun"), liens = list(), graine = 1L)
+}
+
+# Déclarations des couples I1 et I2 (v1-modeste-08) : celles du jeu, complétées de ce que le bilan
+# exige à ces arrêtés (mesuré : D07b sur onze rentes d'éducation, en signalement pour les deux
+# référentiels, comme R1 et R2 ; à 2024-12-31, D12 sur SI0181, traitement X : action `exclure` pour
+# engagement, la seule qui garde le poste calculé, DO0086 portant sinon la cause sans_entree, arrêt
+# parametre_non_determine ; spécification de B5, § 4.5, annotation 1.0.8, point (viii) ; V2 et R2
+# déclarent `conserver`).
+b5_declarations_incapacite <- function(jeu, arrete) {
+  d <- jeu$declarations$declarations
+  h <- function(r) list(motif = "D07b", referentiel = r, poste = "tous", valeur = "signalement")
+  d$hypotheses <- c(unname(d$hypotheses), list(h("comptes_sociaux"), h("solvabilite_2")))
+  if (arrete == as.Date("2024-12-31")) {
+    d$exclusions <- c(d$exclusions, list(list(motif = "D12", famille = "engagement", action = "exclure")))
+  }
+  d
+}
+
+# Déclarations du couple I3 (construite-arret-01), mesurées comme requises par le bilan : D02a
+# conservée pour toutes les familles (contre-témoin de K12 : entrée lue à sa date, § 4.3), D12
+# exclue pour engagement (K14), D06 en signalement (justificatifs), D08 sous `d08` (K17 :
+# `signalement`, sinistres distincts, ou `regle`, rattachement ; spécification de B5, § 6), seuils
+# D02c des plans de référence et d07b_mois = 6.
+b5_declarations_construite <- function(d08 = "signalement") {
+  h <- function(m, r, v) list(motif = m, referentiel = r, poste = "tous", valeur = v)
+  ex <- function(m, f, a) list(motif = m, famille = f, action = a)
+  list(exclusions = c(lapply(b2_ns$FAMILLES_CALCUL, function(f) ex("D02a", f, "conserver")), list(ex("D12", "engagement", "exclure"))),
+       hypotheses = list(h("D06", "comptes_sociaux", "signalement"), h("D06", "solvabilite_2", "signalement"),
+                         h("D08", "comptes_sociaux", d08), h("D08", "solvabilite_2", "signalement")),
+       seuils = list(d02c_age_min = list(assures_sinistre = 16, assures_affiliation = 16, famille = 0),
+                     d02c_age_max = list(assures_sinistre = 75, assures_affiliation = 70, famille = 110),
+                     d07b_mois = 6L))
 }

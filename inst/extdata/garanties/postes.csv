@@ -11,3 +11,4 @@ rente_education,rentes_en_service,engagement,dossiers,,,provision_mathematique_v
 rente_education,arrerages_echus,engagement,dossiers,,,psap_vie,TRUE,termes_echus_non_payes,
 rente_education,rentes_a_constituer,engagement,dossiers,,,psap_vie,TRUE,famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee,
 rente_education,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture,
+incapacite,indemnites_journalieres_en_cours,engagement,dossiers,,,psap_arret_travail,TRUE,vap_indemnites_journalieres,

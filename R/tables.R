@@ -56,6 +56,13 @@ COLONNES_INDICATEURS <- c("regle", "poste", "garantie", "valeur_regle", "valeur_
 .MOIS_ANC_143_12 <- 24L
 .PART_ANC_143_12 <- 0.75
 .PLAFOND_ANC_143_12 <- 0.045
+# Fin de la fenêtre des vingt-quatre mois d'ANC, art. 143-12 (éléments du calcul, 2.)
+# (spécification de B5, § 3.1 ; #348, M1216 ; le texte ne la fixe pas) : liste fermée de
+# l'entrée tables$serie_tme$fin_fenetre_143_12 du plan, sans valeur par défaut, lue par
+# `plan` et par plafond_anc_143_12() ;
+# "mois_clos_arrete" : dernier mois civil entièrement écoulé à la fin de la journée de la date ;
+# "decalage_publication" : mois de la date moins tables$serie_tme$decalage_publication_mois.
+FINS_FENETRE_143_12 <- c("mois_clos_arrete", "decalage_publication")
 # Comparaison de tarif_vie (taux retenu > taux du tarif), à 1e-12 près, même seuil que les
 # indicateurs (approximation numérique) ; lue par `risque_en_cours` (P3) et `engagement` (rentes).
 TOLERANCE_TARIF_VIE <- 1e-12
@@ -739,12 +746,17 @@ plafond_a132_1 <- function(serie, date, nature_primes, duree_au_plus_8_ans, deca
 # l'Etat français, sans que ce plafond ne puisse être supérieur à 4,5%. Dans le cas où le taux
 # moyen [...] est négatif, l'entreprise d'assurance retient [...] un taux d'actualisation
 # inférieur ou égal à zéro. ») : M = moyenne arithmétique des vingt-quatre derniers mois
-# disponibles à la date, par .fenetre_serie(), seule fenêtre (fin de la fenêtre : hypothèse
-# déclarée, le texte ne la fixant pas, M1204 ; dernier mois = mois de la date moins `decalage`,
-# tables$serie_tme$decalage_publication_mois ; autre lecture, « mois civils clos à l'arrêté »,
-# renvoyée à #348) ; M >= 0 : plafond min(4,5 % ; 75 % x M), branche "positive" ; M < 0 :
-# plafond 0, branche "negative" (lecture littérale de « inférieur ou égal à zéro » : borne 0
-# confirmée par regulatory, spécification de B5, § 3, annotation 1.0.4, M1203) ; plafond,
+# de la fenêtre, dont la fin est donnée par `fin_fenetre`, par .fenetre_serie(), seule fenêtre. Fin de la fenêtre : hypothèse
+# déclarée, le texte ne la fixant pas (spécification de B5, § 3.1 ; #348, M1216), `fin_fenetre`
+# (tables$serie_tme$fin_fenetre_143_12, liste fermée FINS_FENETRE_143_12, sans défaut) :
+# "mois_clos_arrete", dernier mois = dernier mois civil entièrement écoulé à la fin de la
+# journée de la date, de rang .rang_date(date + 1) - 1 (mois de la date si elle est le dernier
+# jour de son mois, mois précédent sinon), `decalage` contrôlé (1 ou 2) mais non lu ;
+# "decalage_publication", dernier mois = mois de la date moins `decalage`
+# (tables$serie_tme$decalage_publication_mois, règle de B5). M >= 0 : plafond
+# min(4,5 % ; 75 % x M), branche "positive" ; M < 0 : plafond 0, branche "negative" (lecture
+# littérale de « inférieur ou égal à zéro » : borne 0 confirmée par regulatory, spécification
+# de B5, § 3, annotation 1.0.4, M1203) ; plafond,
 # branche et plafond_4_5 NA si un mois manque (aucune valeur supposée). Approximation (A4) : la
 # série unique déclarée est assimilée au « taux moyen [...] des emprunts de l'Etat français »
 # (question ouverte à l'ADR 0009). plafond_4_5 vaut TRUE quand
@@ -752,13 +764,19 @@ plafond_a132_1 <- function(serie, date, nature_primes, duree_au_plus_8_ans, deca
 # reference_plafonnee_3_5 de plafond_a132_1() : pmin() plafonne sans tolérance, la mention
 # demande un dépassement de plus de 1e-12. Rend un data.frame (moyenne_24_mois, plafond,
 # branche, plafond_4_5), une ligne par date.
-plafond_anc_143_12 <- function(serie, date, decalage) {
+plafond_anc_143_12 <- function(serie, date, decalage, fin_fenetre) {
   .controler_serie(serie, "plafond_anc_143_12")
   .controler_decalage(decalage, "plafond_anc_143_12")
+  if (!(is.character(fin_fenetre) && length(fin_fenetre) == 1L && !is.na(fin_fenetre) &&
+        fin_fenetre %in% FINS_FENETRE_143_12)) {
+    stop(paste0("plafond_anc_143_12() : `fin_fenetre` (tables$serie_tme$fin_fenetre_143_12) doit valoir ",
+                paste0("\"", FINS_FENETRE_143_12, "\"", collapse = " ou ")), call. = FALSE)
+  }
   if (!identical(class(date), "Date") || length(date) < 1L || anyNA(date)) {
     stop("plafond_anc_143_12() : `date` doit \u00eatre un vecteur de Date renseign\u00e9", call. = FALSE)
   }
-  moyenne <- .fenetre_serie(serie, .rang_date(date) - as.integer(decalage), .MOIS_ANC_143_12)$moyenne
+  dernier <- if (fin_fenetre == "mois_clos_arrete") .rang_date(date + 1L) - 1L else .rang_date(date) - as.integer(decalage)
+  moyenne <- .fenetre_serie(serie, dernier, .MOIS_ANC_143_12)$moyenne
   negative <- !is.na(moyenne) & moyenne < 0
   part <- .PART_ANC_143_12 * moyenne
   plafond <- pmin(.PLAFOND_ANC_143_12, part)
@@ -890,8 +908,10 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
 }
 
 # Ligne d'indicateur ANC_143_12 (spécification de B5, § 3 ; #344), une par poste sous
-# ANC, art. 143-12 (éléments du calcul, 2.) : `date`, date d'arrêté (Date unique renseignée) ; `taux_retenu`, taux retenu
-# du poste (double unique renseigné) ; `type_organisme`, extraction.type_organisme.
+# ANC, art. 143-12 (éléments du calcul, 2.) : `date`, date d'arrêté (Date unique renseignée) ; `decalage` et
+# `fin_fenetre` (tables$serie_tme$fin_fenetre_143_12, sans défaut), passés à plafond_anc_143_12() ;
+# `taux_retenu`, taux retenu du poste (double unique renseigné) ; `type_organisme`,
+# extraction.type_organisme.
 # valeur_regle = plafond de plafond_anc_143_12() à la date ; valeur_retenue = taux retenu ;
 # depassement = TRUE si le taux retenu dépasse le plafond de plus de 1e-12, FALSE sinon (un
 # taux égal au plafond n'est pas un dépassement), NA si un mois manque. Aucun taux retenu n'est
@@ -902,7 +922,7 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
 # sous-section au 2° de L310-1 lu comme désignant la nature du risque, par analogie avec 330-4
 # (interprétation, M1205)), « ;serie_incomplete » (un mois manque : moyenne_24_mois, branche et
 # plafond_4_5 écrits NA).
-indicateur_anc_143_12 <- function(serie, date, decalage, taux_retenu, poste, garantie, type_organisme) {
+indicateur_anc_143_12 <- function(serie, date, decalage, fin_fenetre, taux_retenu, poste, garantie, type_organisme) {
   .controler_libelles("indicateur_anc_143_12", poste, garantie, type_organisme)
   if (!identical(class(date), "Date") || length(date) != 1L || is.na(date)) {
     stop("indicateur_anc_143_12() : `date` doit \u00eatre une Date unique renseign\u00e9e (date d'arr\u00eat\u00e9)", call. = FALSE)
@@ -910,7 +930,7 @@ indicateur_anc_143_12 <- function(serie, date, decalage, taux_retenu, poste, gar
   if (!(is.double(taux_retenu) && length(taux_retenu) == 1L && !is.na(taux_retenu))) {
     stop("indicateur_anc_143_12() : `taux_retenu` doit \u00eatre un double unique renseign\u00e9", call. = FALSE)
   }
-  p <- plafond_anc_143_12(serie, date, decalage)
+  p <- plafond_anc_143_12(serie, date, decalage, fin_fenetre)
   detail <- paste0("date=", ecrire_valeurs(date, "texte"), ";moyenne_24_mois=", .reel_detail(p$moyenne_24_mois),
                    ";branche=", ifelse(is.na(p$branche), "NA", p$branche),
                    ";plafond_4_5=", ifelse(is.na(p$plafond_4_5), "NA", ifelse(p$plafond_4_5, "TRUE", "FALSE")),
