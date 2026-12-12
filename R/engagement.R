@@ -3955,9 +3955,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   nd_cause <- !is.na(apparier_cles(etats$id_dossier, non_det$id_dossier[non_det$cause %in% .CAUSES_ND_ARRET_IJ]))
   nd_delai <- !is.na(apparier_cles(etats$id_dossier, delai_nd$id_dossier))
   nd_ij <- if (n) ij_non_determine_vue(vue, "engagement", etats$id_dossier, etats$id_sinistre) else logical(0)
-  # montant en vigueur non déterminé : unité de la population (S1 à S4) ; un dossier sorti sans échus
-  # non payés n'est pas une unité, quel que soit son montant
-  nd <- nd_cause | nd_delai | (nd_ij & (incap | !is.na(situation))) | is.na(etats$etat) |
+  # montant en vigueur ou délai de rechute (absent ou refusé ; décision Q1 (a) du mainteneur, #345)
+  # non déterminés : unité de la population (S1 à S4) ; un dossier sorti sans échus non payés n'est
+  # pas une unité, quel que soit son montant ou son délai
+  nd <- nd_cause | ((nd_delai | nd_ij) & (incap | !is.na(situation))) | is.na(etats$etat) |
     (incap & (is.na(etats$date_entree_etat) | is.na(sit_ij$classe) | sit_ij$evenement_exclu %in% TRUE))
   pop <- !is.na(situation)
   unites <- pop | nd

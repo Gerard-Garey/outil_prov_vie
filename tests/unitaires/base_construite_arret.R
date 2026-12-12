@@ -512,6 +512,23 @@ verifier_egal("critère reporté (rang 3, point 5) : EV32 (sortie sans motif apr
               { r <- calc_ij(ev32_ij(60), d05_ij(p_ij))
                 list(arret_ij(calc_ij(ev32_ij(-60), d05_ij(p_ij))), r$provisions$statut_calcul[1L], "DI15" %in% r$dossiers$id_dossier) },
               list(c("arrete", "D09", "DI6"), "calcule", FALSE))
+# Q1 (a) du mainteneur (#345) : un délai de rechute non déterminé (absent ou refusé) n'arrête le
+# poste que pour une unité de la population (S1 à S4), comme le montant en vigueur. DI6 rendu clos
+# sans échus non payés (sortie et fin_service de SI6 au 2025-12-01 ; rechute EV25 de K15 retirée)
+q1_ij <- { b <- b5
+  b$evenements <- b$evenements[b$evenements$id_evenement != "EV25", ]
+  b$evenements <- rbind(b$evenements, transform(b$evenements[b$evenements$id_evenement %in% c("EV8", "EV9"), ], id_evenement = c("EV80", "EV81"),
+                                                date_effet = D("2025-12-01"), date_saisie = D("2025-12-02")))
+  b }
+verifier_egal("Q1 (a) : DI6 clos sans échus non payés, délai de GS1 absent ou refusé (-60, D09) : poste calculé (188 898,59 : DI17B sans D08, 21 195,18), DI6 hors des unités, ni arrêt parametre_non_determine ni arrêt D09 par la ligne lue ; témoin, unité de la population (DI15, rechute EV25) : arrêts parametre_non_determine et D09 inchangés",
+              { r1 <- calc_ij({ b <- q1_ij; b$parametres <- b$parametres[-4L, ]; b })
+                r2 <- calc_ij({ b <- q1_ij; b$parametres$valeur[4L] <- -60; b })
+                list(r1$provisions$statut_calcul[1L], r1$provisions$montant[1L], "DI6" %in% r1$dossiers$id_dossier,
+                     r2$provisions$statut_calcul[1L], r2$provisions$montant[1L], "DI6" %in% r2$dossiers$id_dossier,
+                     arret_ij(calc_ij({ b <- b5; b$parametres <- b$parametres[-4L, ]; b })),
+                     arret_ij(calc_ij({ b <- b5; b$parametres$valeur[4L] <- -60; b }))) },
+              list("calcule", 188898.59162472, FALSE, "calcule", 188898.59162472, FALSE,
+                   c("arrete", "parametre_non_determine", "DI15"), c("arrete", "D09", "DI15")), tolerance = 1e-10)
 verifier_egal("critère (iii) : attributs de etats_a_date() lus avant tout sous-ensemble (ordre des lectures dans le corps de .engagement_indemnites()) ; la ligne rechute_hors_delai de K15 (DI15) est restituée",
               { corps <- deparse(ns$.engagement_indemnites)
                 l_attr <- max(grep("attr(etats, \"rechutes_delai_non_determine\")", corps, fixed = TRUE),
