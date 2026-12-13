@@ -21,18 +21,7 @@ Rien n'est en cours. Ce qui suit n'est écrit nulle part ailleurs.
 ## 3. En attente du mainteneur
 
 - **Fusion de la PR #353.**
-- **Issues proposées, non créées** (texte dans la fiche, `docs/feuille-de-route.md`, § 1.33) :
-  - (a) maintien des indemnités journalières après la fin d'un contrat individuel, hypothèse à déclarer au plan (corps rédigé par `actuary-approfondi`, repris ci-dessous) ;
-  - (b) commentaire « grille annuelle » de `survie_effet()` (`R/engagement.R` vers l. 206) ;
-  - (c) règle « une base construite ne change jamais en place » à préciser (« une fois référencée ») ;
-  - (d) numérotation des contraintes du format `anc_600_3` ;
-  - (e) complément à #367 : mesurer le maillon postérieur de D08 en S2.
-
-  Corps proposé pour (a), titre « Indemnités journalières en cours : maintien après la fin d'un contrat individuel, hypothèse à déclarer au plan », libellé `needs-triage` :
-
-  > *Rédigé par l'agent actuary (IA).*
-  > Le poste `indemnites_journalieres_en_cours` ne lit pas la couverture à l'arrêté. Pour les contrats collectifs, la loi n° 89-1009, art. 7, le fonde. Pour un contrat `individuel` (admis par `contrats.nature_contrat`), c'est une hypothèse implicite : aucune entrée du plan, statut `exact`. À spécifier par `actuary` au plan de la branche d'accueil. Options : (a) paramètre de poste à valeur unique déclarée (sur le modèle de `service_suspendu`), avec unité abaissée à `jugement_expert` pour un contrat individuel résilié ; (b) indicateur de signalement par unité. Aucune base simulée ni construite n'est concernée (`R/simulation.R:1583`, l. 1591-1600) ; aucun résultat de référence ne change.
-
+- **Issues créées le 13/12/2026 sur accord du mainteneur** (en session), toutes `needs-triage` : **#368** (maintien des indemnités journalières après la fin d'un contrat individuel, hypothèse à déclarer au plan), **#369** (commentaire « grille annuelle » de `survie_effet()`), **#370** (règle « une base construite ne change jamais en place », une fois référencée), **#371** (numérotation des contraintes du format `anc_600_3`) ; commentaire de mesure du maillon postérieur de D08 en S2 ajouté à **#367** (commentaire 7669949774). La fiche (`docs/feuille-de-route.md`, § 1.33) les dit encore « proposées, non créées » : `architect` les range au point d'étape (accord du mainteneur à consigner sous M1237).
 - **R343-7 et L310-1** restent non relus (Légifrance répondait 403 les 12 et 13 décembre). La réserve est écrite (M1234, `507ce01`). Pour la lever : une copie LEGI fournie par le mainteneur, ou une relance de `regulatory` quand le site répond.
 - **D08 sous H non prudent par construction** : désormais documenté (`507ce01`) ; pour information.
 
@@ -45,5 +34,5 @@ Rien n'est en cours. Ce qui suit n'est écrit nulle part ailleurs.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` (routine) pour le point d'étape de la série, premier commit de la branche suivante : archivage de la fiche § 1.33, rangement des issues (a) à (e) une fois créées.
+- `architect` (routine) pour le point d'étape de la série, premier commit de la branche suivante : archivage de la fiche § 1.33, consignation de l'accord du 13/12 (M1237) et rangement de #368 à #371.
 - Aucun workflow.
