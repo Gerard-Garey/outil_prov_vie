@@ -1,92 +1,49 @@
-# Handoff — claude/incapacite-en-cours (12 décembre 2026, cours de branche, fin de branche engagée)
+# Handoff — claude/incapacite-en-cours (13 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré à la tête `88b27fc`, dernier commit avant ce handoff.
+> *Rédigé par la session principale (IA).* État mesuré : tête `2e9fc99`, dernier commit avant ce handoff.
 >
-> **CI.** Aucun run R complet n'a abouti depuis les corrections de la revue finale. Les jobs « Tests » et « Invariance du bilan » de `9f283d7` et de `b284384` ont été annulés par les pushes suivants ; les jobs « Contrôles du dépôt » et « Documents LaTeX » sont verts sur ces deux commits. Le dernier run R vert date d'avant les corrections : `18f5568`, avec Tests 4 656 OK, 0 ECHEC, 5 ATTENDU.
+> **CI.** Le dernier run R complet est celui du handoff précédent `31b31fb` (run 49031028135), vert : unitaires 4 663 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 210 OK, 1 ATTENDU ; concordance 45 OK ; Invariance du bilan, Contrôles du dépôt, Documents LaTeX verts (journal du job lu le 13/12). L'écart de +7 OK sur les 4 656 du run de régénération correspond aux sept tests ajoutés dans `tests/unitaires/base_construite_arret.R` par `b2d878f`, `1e46e43` et `9f283d7` (75 → 82 appels, mesuré par `grep -c`).
 >
-> Le run de régénération 49015711419, sur `78f1214`, est vert : batterie unitaire 4 656 OK, 0 ECHEC, 5 ATTENDU.
->
-> **La CI qui fait foi est celle du commit de ce handoff.** Attendu :
-> - batterie unitaire : 0 ECHEC, et 4 656 OK plus les tests ajoutés par `b2d878f`, `1e46e43` et `9f283d7` dans `base_construite_arret.R` (décompte exact non mesuré sur la CI ; localement 81 ou 82 OK selon le lanceur) ;
-> - reproductibilité : 210 OK, 1 ATTENDU ;
-> - concordance : 45 OK.
->
-> **Batteries mesurées par les agents sur le code final `9f283d7`**, fichier par fichier, dans des bibliothèques du scratchpad (la batterie complète dépasse le conteneur) :
-> - `base_construite_arret` : 82 OK (coder, audit) ;
-> - `engagement` : 271 OK, 1 ATTENDU ;
-> - `calculer_provisions` : 344 OK, 1 ATTENDU ;
-> - `donnees` : 1000 OK, 2 ATTENDU (coder) ;
-> - `test_reproductibilite.R` : 210 OK, 0 ECHEC, 1 ATTENDU (audit, actuary-approfondi) ;
-> - concordance `--strict` : 45 OK ;
-> - dix-huit couples `identical()` hors empreinte du code (coder, actuary-approfondi).
+> Les trois commits suivants ne touchent ni `R/` ni `tests/` : `507ce01` (documentation et spécification), `601b359` (`DESCRIPTION`), `2e9fc99` (feuille de route). Mesuré localement à `507ce01` : concordance `--strict` 45 OK ; préambule identique à la charte ; pdfLaTeX 3 passes, 0 erreur, 0 overfull, 0 référence indéfinie. La batterie unitaire n'a pas été relancée localement (durée supérieure à une heure) : **la CI qui fait foi est celle du commit de ce handoff**, attendue identique à celle de `31b31fb`.
 
 ## 1. Suite prévue
 
-Il reste les étapes P4 de la fiche (`docs/feuille-de-route.md`, § 1.33), dans cet ordre :
-
-1. **Lire la CI du commit de ce handoff.** Un écart aux attendus ci-dessus est un point de décision.
-2. **Valider le diff documentaire, une fois** (règle 9).
-   - Faire valider le diff des commits `573e152`, `578d371`, `1c44f0e`, `2b51d79` et `88b27fc` par `actuary-approfondi`.
-   - Faire relire par `regulatory` la formulation de I-1, I-2, I-3, O-1 et de la réserve R343-7 / L310-1 dans la section `sec:engagement-ij`. Lui soumettre aussi la citation de la loi 89-1009, art. 7, que `docwriter` a donnée comme interprétation, `\datedroit` et les apostrophes.
-   - Toute correction passe par un commit `docs:`, revu sur son diff.
-3. **Relèvement de version `0.30.0`** : commit `repo:` (`DESCRIPTION`), par la session.
-4. **Contrôle des mots-clés de fermeture** (P4, point 5). Avec `git log --format=%B main..HEAD | grep -i -E '\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b:?\s+#[0-9]+'`, rien d'autre ne doit sortir que #348, #350, #351, #345 et #352.
-5. **Handoff de fin de branche** en dernier commit, puis `bash .claude/outils/controle_handoff.sh origin/claude/incapacite-en-cours` au statut 0. Cocher les cases de la PR #353, attendre la CI verte, et sortir du brouillon.
+La branche est terminée : il ne reste que la fusion de la PR #353 par le mainteneur (commit de fusion), puis la vérification que #348, #350, #351, #345 et #352 sont fermées. La session suivante ouvre la branche de travail suivante, dont le premier commit est le point d'étape d'`architect` (M1124).
 
 ## 2. En cours, et pourquoi
 
-Rien n'est en cours dans l'arbre : il est propre à `88b27fc`. Ce qui suit n'est écrit nulle part ailleurs.
+Rien n'est en cours. Ce qui suit n'est écrit nulle part ailleurs.
 
-- **Revue finale faite sur `18f5568`, corrections revues sur leur diff** (règle 10).
-  - L'audit en effort `high` a conclu « non conforme » (constat M1).
-  - Les corrections sont dans `b2d878f`, `1e46e43` et `9f283d7`. Chacune a eu son audit léger, conforme avec réserves.
-  - `actuary-approfondi` a validé la branche au fond, avec réserves. Ces réserves sont portées par #367 et par le § 11 de la spécification `1.1.1`.
-  - Il n'y a pas eu de seconde revue complète sur la tête : le diff des corrections a été audité, conformément à la règle 10.
-- **Deux reprises de `coder-approfondi` en revue finale**, au-delà de la règle « au plus une reprise » d'un rang (P3 bis, point 7).
-  - Seconde reprise : la survenance postérieure à l'arrêté, que l'avis d'`actuary` place dans B5a.
-  - Elle est notée dans la PR. Le mainteneur ne l'a pas commentée.
-- **Références.**
-  - `ada0a4e` est l'enfant direct de `78f1214`, le commit calculé par le run 49015711419.
-  - Les corrections postérieures ne changent aucun des dix-huit couples. La reproductibilité à 210 OK sur `9f283d7` le mesure.
-- **Durée des jobs.** La batterie unitaire dure de 66 à 88 minutes sur la CI. Chaque push annule les jobs R en cours : pousser groupé.
-- **Retenu par `docwriter`, sans issue ni correction.**
-  - Le commentaire de `survie_effet()` (`R/engagement.R:206`) dit encore « grille annuelle ». La documentation est corrigée.
-  - « Une base construite ne change jamais en place » : `construite-arret-01` a été complétée en place avant sa première référence. Préciser la règle (« une fois référencée ») est une question pour `actuary` ou `architect`.
-- **Texte perdu.**
-  - I-1 à I-3 et O-1 (`regulatory`, rang 4b) ont été reconstitués le 12/12 (M1234).
-  - Q3, Q4 et Q5 du rang 4b ont été rédigés d'après le code (« lecture du code », spécification `1.1.1`, § 5.2 et § 6).
+- **Contrats individuels et loi Évin.** Le poste ne lit pas la couverture à l'arrêté. L'art. 7 de la loi n° 89-1009 ne le fonde que pour les contrats collectifs ; pour un contrat `individuel`, c'est désormais un jugement d'expert prudent déclaré comme limite (`507ce01`), sans entrée du plan ni abaissement du statut. Le code n'a pas été changé : aucune base simulée ni construite ne porte ce cas (le simulateur ne pose `incapacite` que sur des contrats collectifs, `R/simulation.R:1583` et 1591-1600, mesuré par `actuary-approfondi`), donc aucune référence n'est touchée.
+- **Maillon postérieur de D08 en S2.** La limite écrite (`507ce01`) repose sur une lecture du code (`R/engagement.R:4055`, 4059, 4093), non sur une mesure : en S2 les termes partent de la survenance, sans nouvelle franchise, comme sous `regle`.
+- **« Contrainte 7 » / « contrainte 8 ».** La documentation numérote 7 ce que la spécification (et M1229, #355) numérote 8 : pas d'écart de fond (avis d'`actuary-approfondi`), à aligner au point d'étape.
 
 ## 3. En attente du mainteneur
 
-- **D08 sous H n'est pas prudent par construction** (avis d'`actuary-approfondi`, C.1). L'effet est −1 100,40 sur I3 et +2 100 sur une variante en S2. `actuary-approfondi` recommande de garder H tel que visé, de le documenter comme non signé (c'est fait au § 6 de la spécification `1.1.1`) et de restituer la sensibilité H / S. Ce point est pour information, aucune décision n'est demandée.
-- **R343-7 et L310-1 restent non relus** : Légifrance répondait 403, et `regulatory` n'a pas pu contourner le refus. La réserve sur le rattachement reste écrite (M1234). Pour la lever, il faut une copie LEGI fournie par le mainteneur, ou une relance quand le site répond.
-- **Issues proposées par `docwriter`, non créées** : alignement du commentaire de `survie_effet()` ; règle « base construite ».
+- **Fusion de la PR #353.**
+- **Issues proposées, non créées** (texte dans la fiche, `docs/feuille-de-route.md`, § 1.33) :
+  - (a) maintien des indemnités journalières après la fin d'un contrat individuel, hypothèse à déclarer au plan (corps rédigé par `actuary-approfondi`, repris ci-dessous) ;
+  - (b) commentaire « grille annuelle » de `survie_effet()` (`R/engagement.R` vers l. 206) ;
+  - (c) règle « une base construite ne change jamais en place » à préciser (« une fois référencée ») ;
+  - (d) numérotation des contraintes du format `anc_600_3` ;
+  - (e) complément à #367 : mesurer le maillon postérieur de D08 en S2.
+
+  Corps proposé pour (a), titre « Indemnités journalières en cours : maintien après la fin d'un contrat individuel, hypothèse à déclarer au plan », libellé `needs-triage` :
+
+  > *Rédigé par l'agent actuary (IA).*
+  > Le poste `indemnites_journalieres_en_cours` ne lit pas la couverture à l'arrêté. Pour les contrats collectifs, la loi n° 89-1009, art. 7, le fonde. Pour un contrat `individuel` (admis par `contrats.nature_contrat`), c'est une hypothèse implicite : aucune entrée du plan, statut `exact`. À spécifier par `actuary` au plan de la branche d'accueil. Options : (a) paramètre de poste à valeur unique déclarée (sur le modèle de `service_suspendu`), avec unité abaissée à `jugement_expert` pour un contrat individuel résilié ; (b) indicateur de signalement par unité. Aucune base simulée ni construite n'est concernée (`R/simulation.R:1583`, l. 1591-1600) ; aucun résultat de référence ne change.
+
+- **R343-7 et L310-1** restent non relus (Légifrance répondait 403 les 12 et 13 décembre). La réserve est écrite (M1234, `507ce01`). Pour la lever : une copie LEGI fournie par le mainteneur, ou une relance de `regulatory` quand le site répond.
+- **D08 sous H non prudent par construction** : désormais documenté (`507ce01`) ; pour information.
 
 ## 4. Renvois
 
-- **PR #353** : corps mis à jour (commits, résultats, journal du rang 4c et de la revue finale).
-- **Fiche** : `docs/feuille-de-route.md`, § 1.33.
-  - Décisions **M1230 à M1235** (`b284384`). Prochain numéro : **M1236**.
-  - `78f1214` est **validé par le mainteneur le 12/12/2026, en session**. Ce n'est pas encore consigné : à noter avec M1236 par `architect`.
-  - Compteur Fable : 0/3.
-- **Commits de cette session** :
-  - `78f1214` : délai du workflow de régénération ;
-  - `ada0a4e`, `c75c392` : rang 4c ;
-  - `b2d878f`, `1e46e43`, `9f283d7` : corrections de la revue finale ;
-  - `b284384` : consignation et annotations d'`architect` ;
-  - `4953a7d` : spécification de B5 `1.1.1` ;
-  - `573e152`, `578d371`, `1c44f0e`, `2b51d79`, `88b27fc` : passage de `docwriter`, un commit par issue.
-- **Issues créées** :
-  - #357 à #363 ;
-  - #364 : E-3 ;
-  - #365 : `rentes_a_date()` ;
-  - #366 : survenance postérieure, autres postes ;
-  - #367 : chaîne de D08 (m-4, ex-æquo, motif).
-  
-  Commentaires de mesure sur #365 et #366.
+- **PR #353** : corps à jour (commits, journal du 13/12, cases cochées).
+- **Fiche** : `docs/feuille-de-route.md`, § 1.33 ; décision **M1236** (validation de `78f1214`, `2e9fc99`). Prochain numéro : **M1237**. Compteur Fable : 0/3.
+- **Commits de cette session** : `507ce01` (corrections de la validation documentaire, erratum `1.1.2` de la spécification de B5, § 5.2), `601b359` (version `0.30.0`), `2e9fc99` (consignation).
+- **Handoff précédent** : `31b31fb`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `actuary-approfondi` pour la validation du diff documentaire, et `regulatory` pour les textes. Brief resserré : citer les cinq SHA `docs:`, les sources et le format du rendu. `regulatory` a une limite de 50 à 60 tours.
-- `architect`, en routine, pour consigner la validation de `78f1214` (M1236) et cocher la fin de branche dans la fiche.
-- Pas de workflow. Pas de `coder`, sauf si la validation documentaire relève un écart dans le code.
+- `architect` (routine) pour le point d'étape de la série, premier commit de la branche suivante : archivage de la fiche § 1.33, rangement des issues (a) à (e) une fois créées.
+- Aucun workflow.
