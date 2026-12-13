@@ -1,0 +1,384 @@
+# Spécification de la branche B5b — loi de maintien en invalidité et rentes d'invalidité en service (v1)
+
+> *Rédigé par l'agent actuary-approfondi (IA) le 13 décembre 2026 (étape 0b de la branche B5b `claude/invalidite-passage`, PR #373, tête `15e5a62` ; périmètre M1246 : #376 (rang 0, fait), #349 (point 1), #356, #368, #377 ; avis sur #360). Mesures : R 4.3.3, `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` dans une bibliothèque hors dépôt, appels directs aux fonctions du package, scripts hors dépôt (§ 11).*
+>
+> *Statut : **projet `0.1.0`, non visé**. Visa du mainteneur attendu à l'étape 0d (questions QB5b-1 à QB5b-12, § 9). Les noms (formats, colonnes, paramètres, codes d'indicateur) sont **proposés** ; ils deviennent la lettre au visa.*
+>
+> *Renvois : feuille de route, § 1.34 (plan 0a, P0 à P6 ; M1239 à M1257) ; ADR 0009 (annotations du 13 décembre 2026), 0011 (point 13), 0014 (points 13 à 19, 28 à 31) ; spécification de B5 (`b5-arret-de-travail-v1.md`, § 2.2 à 2.5, § 5.1 à 5.7, QB5-2, QB5-4) ; spécification de B4 (§ B.3, § B.8 à B.10) ; recensement de l'arrêt de travail (`recensement-methodes-v1-arret-travail.md`, § 4, § 5.3) ; registre de `docu_actu` (`sources/registre.csv`, commit `53ad3dd`, lignes ANC-600-2-TABLE-2016-12, TABLE-ANC-600-2, ARR-2010-12-24-MAINTIEN) ; #378 et le commentaire issuecomment-7679508739. Ce document ne réécrit rien de ces textes.*
+>
+> *Résultats modifiés : aucun (document). Prévu : provisions totales nouvelles de `invalidite` au rang 4b (comptes sociaux seuls, § 5.13), visa du mainteneur ; aucun des dix-huit couples existants ne change (§ 3.4, M4).*
+>
+> **Aucune valeur des articles 600-2 à 600-4 n'est citée ni employée (M1181).** Les seuls chiffres de loi viennent de la loi vraie fictive de `v1-modeste-08` et de lois fictives. Le contrôle M5 a été exécuté sur l'extrait du texte en vigueur tenu par `docu_actu`, hors dépôt, et n'imprime que des décomptes et des booléens.
+
+## 0. Objet, sources, mesures
+
+**Objet**, dans l'ordre des rangs (M1246) :
+- rang 1, **#349, point 1** : format natif `anc_600_2` de la loi de maintien en invalidité, en import (§ 2) ;
+- rang 2, **#356** : règle D03a (H) de la naissance manquante de l'assuré d'un arrêt de travail (§ 3) ;
+- rang 3, **#368** : hypothèse déclarée du service des prestations après la fin d'un contrat individuel, une entrée du plan pour deux postes (§ 4) ;
+- rangs 4a à 4c, **#377** : postes `rentes_en_service` et `arrerages_echus` de la garantie `invalidite` (§ 5) ;
+- avis sur **#360** (§ 6).
+
+**Hors périmètre** : appel du contrôle passage ≤ maintien et #347 (B5e, M1245) ; provision d'invalidité en attente, rentes d'invalidité à constituer, #332 (B5e) ; meilleure estimation (B7) ; tardifs (B5d).
+
+| N° | Script (hors dépôt) | Objet |
+|---|---|---|
+| M1 | `m1_age.R` | dernière cellule l(x, k + 1) lue, cas du 15/09/1970 – 01/03/2018, par couple de conventions (axe, fin), sans le décalage de `.horloge_rente()$fin` (lecture brute, corrigée par M2) |
+| M2 | `m2_noyau.R` | `vap_rente()` sous une loi fictive au pas `an` triangulaire à 62 : arrêt ou valeur selon les conventions de l'axe et de la fin ; énumération de 3 120 cas par convention |
+| M3 | `m3_pop.R` | population d'invalidité de `v1-modeste-08` (dossiers, événements, prestations) |
+| M4 | `m4_d03a.R` | portée de #356 sur les dix-huit couples |
+| M5 | `m5_forme.R` | contrôles de forme proposés (§ 2.3) appliqués au texte en vigueur (extrait de `docu_actu`), sans valeur imprimée |
+| M6, M6b | `m6_enum.R`, `m6b.R` | énumération exhaustive (naissances : chaque jour de 1960 à 1963 ; entrées : un jour sur trois de 2012 à 2016 ; 892 671 couples) de x + k_fin + 1, même convention pour l'axe et la fin, deux règles de présence ; cas à 63 décrits |
+| M7 | `m7_proto.R` | prototype du poste sur `v1-modeste-08` (RE001, RE004) par `vap_rente()` seule, loi fictive égale à la loi vraie ; vérité sous la règle du simulateur |
+
+## 1. Lecture et conventions
+
+- **Statuts** (E2.25) : exact, asymptotique, approximation numérique, constat de simulation, jugement d'expert. *Vérifié* : mesuré (§ 11) ou lu dans le code ou un texte cité. *Hypothèse* : non mesuré, à mesurer au rang indiqué. *À établir* : point ouvert, sans mesure ni source à ce jour.
+- Dates en fin de journée (`instant_date = fin_journee`). Âge à l'entrée : `calculer_age(naissance, date_entree_etat, conventions$age)`.
+- Notation : l(x, k) effectif publié à l'âge à l'entrée x et à l'ancienneté entière k (années) ; p(x, k) = l(x, k + 1) / l(x, k) ; B la borne (âge à l'entrée + ancienneté de la dernière cellule remplie).
+
+## 2. Rang 1 — #349, point 1 : format `anc_600_2`
+
+### 2.1 Texte en vigueur et sa forme (aucune valeur)
+
+- **Texte** : art. 61 du règlement ANC n° 2016-12 (« L'article 600-2 est ainsi rédigé : »), homologué par l'arrêté du 26/12/2016, JORF n° 0301 du 28/12/2016, texte n° 31, fac-similé p. 39 à 44 ; en vigueur le 29/12/2016 (*vérifié* par renvoi, M1255 ; registre de `docu_actu`, ligne ANC-600-2-TABLE-2016-12). **Une seule disposition** est lue : celle du texte en vigueur (M1256). Le JO de 2010 et le rectificatif du 3/1/2016 sont l'histoire du texte ; aucune de leurs cellules ne complète le texte en vigueur.
+- **Forme** (registre, *vérifié* ; et M5, *mesuré* sur l'extrait) :
+  - bloc 1 : années 0 à 20, lignes « 30 ans ou moins » puis 31 à 61 ;
+  - bloc 2 : années 21 à 42, lignes 20 à 41 ;
+  - 734 valeurs, effectifs entiers, 10 000 à l'année 0 de chaque ligne du bloc 1 ;
+  - chaque ligne finit à âge + ancienneté = 62, **sauf la ligne 61, réduite à l'année 0** (M5 : « lignes qui finissent à B : 41 sur 42 ; lignes qui finissent avant : 61 (x + d = 61) ») ;
+  - la classe « 30 ans ou moins » porte les années 0 à 20 ; les lignes 20 à 30 commencent à l'année 21 (M5) : aucune cellule n'est publiée deux fois.
+
+### 2.2 Représentation du fichier (QR-3 ; QB5b-1)
+
+**Recommandé : (a) fichier long, une ligne par cellule publiée.** Colonnes, dans cet ordre :
+
+| Colonne | Type | Domaine |
+|---|---|---|
+| `age_min` | `integer` | NA pour la classe ouverte (« … ans ou moins ») ; sinon égal à `age_max` |
+| `age_max` | `integer` | ≥ 0 |
+| `anciennete` | `integer` | ≥ 0, années entières |
+| `effectif` | `numeric` | fini, ≥ 0 |
+
+- Motifs : chaque cellule publiée est une ligne, lue telle quelle ; la classe ouverte est portée **par le fichier** (`age_min` NA), non par le format ; les deux blocs et leur jonction n'exigent aucune duplication ; aucune cellule vide n'est écrite (le triangle est implicite). La forme correspond, colonne pour colonne, à l'extrait de `docu_actu` (`age_entree_min`, `age_entree_max`, `anciennete`, `lx_retenue`) : l'import se fait par sélection et renommage de colonnes, dans la couche de lecture, hors moteur.
+- (b) fichier large fusionné (`age;a0;…;a42`, lignes 20 à 61, cellules vides en NA) : les lignes 20 à 30 recopieraient les valeurs de la classe aux années 0 à 20, soit des cellules écrites qui ne sont pas publiées comme telles ; écarté.
+- (c) deux blocs empilés au format large : les lignes 31 à 41 apparaîtraient deux fois ; écarté.
+- (d) deux fichiers, un par bloc : `construire_table()` reçoit une table ; écarté.
+
+### 2.3 Contraintes (refus `format_table_inconnu`, première ligne fautive, champ `colonne` renseigné)
+
+1. au moins deux lignes ;
+2. `age_max` et `anciennete` renseignés, ≥ 0 ; `effectif` fini, ≥ 0 ;
+3. `age_min` NA ou égal à `age_max` ; au plus une classe ouverte (`age_min` NA) ;
+4. clé (`age_min`, `age_max`, `anciennete`) unique ;
+5. ordre exigé : `age_max` croissant, classe ouverte avant la ligne fermée de même `age_max`, `anciennete` croissante (une même loi a ainsi une seule écriture, donc une seule empreinte) ;
+6. âges fermés entiers consécutifs (de la plus petite à la plus grande ligne fermée), sans trou ;
+7. pour chaque âge à l'entrée x couvert (lignes fermées et âges ≤ `age_max` de la classe ouverte, à partir de la plus petite ligne fermée) : aucune cellule (x, k) portée à la fois par la classe et par la ligne x ; anciennetés contiguës de 0 à d(x) ;
+8. l(x, 0) > 0 ;
+9. effectifs non croissants le long de chaque x, **jonction comprise** (classe à l'année 20, ligne x à l'année 21) : c'est la contrainte du raccord (QR-3) ;
+10. **borne** : B = max(x + d(x)) ; toute ligne sauf la dernière (plus grand âge) finit à B ; la dernière finit à B ou avant (cas de la ligne 61 du texte en vigueur, lue telle quelle).
+
+Effectifs entiers **non exigés** (QB5b-2 (a)) : l'article ne l'impose pas et la conversion ne lit que des rapports ; une loi certifiée ou une loi de test peut porter des décimales (précédent de `anc_600_3`, § 2.2 de la spécification de B5). L'effectif de 10 000 à l'année 0 n'est pas exigé.
+
+*Mesuré* (M5) sur le texte en vigueur : contraintes 3 à 10 satisfaites (« cellules en double : 0 », « anciennetés contiguës : TRUE », « non croissant le long de chaque x (jonction comprise) : TRUE », « ordre déjà respecté : TRUE », B = 62). Le format accepte donc le texte en vigueur sans retouche.
+
+### 2.4 Conversion (résultat exact)
+
+- `convertir_maintien()` réemployée (seule implémentation de q = 1 − l₁/l₀ par `convertir_lx_qx()`, G1), sur la trajectoire de chaque âge x reconstituée par la règle de la contrainte 7, pas `an`.
+- Axes : `age` de 0 au dernier âge (61), `anciennete` de 0 à B − (plus petite ligne fermée) − 1 (41 pour le texte en vigueur).
+- Âges inférieurs à la plus petite ligne fermée (0 à 19) : valeurs de la classe ouverte aux anciennetés qu'elle publie (0 à 19 pour p, p(x, 19) = l(≤30, 20) / l(≤30, 19)) ; même principe que `.ligne_ouverte()` (valeur publiée pour les âges que la ligne couvre). Au-delà : NA (QR-2, § 2.6).
+- p(x, k) NA dès que l(x, k + 1) n'est pas publiée : **hors domaine** (QB5-4 (a), M1195, M1256), arrêt de l'unité par `probabilite()` (attribut `hors_domaine`), jamais extrapolé.
+- Aucune interpolation entre âges ni valeur mensuelle construite (ADR 0009, précision 1).
+
+### 2.5 Borne : lue dans le fichier, restituée, indicateur (QB5b-3)
+
+- B est **calculée à la construction** (contrainte 10), jamais fixée par le code ; portée par `origine$borne` de la `table_provie` (champ ajouté à `origine` pour ce seul format ; les autres formats sont inchangés).
+- **Restitution recommandée (a)** : une ligne d'indicateur par poste lecteur et par valeur d'`age_fin_service` de sa population, `regle` = `borne_loi_maintien`, `valeur_regle` = B, `valeur_retenue` = `age_fin_service`, `depassement` = `age_fin_service` > B, `detail` « usage=…;identifiant=…;id_garantie_souscrite=… ». Toujours émise (information quand FALSE), **y compris quand le poste est arrêté** (c'est l'explication de l'arrêt `hors_domaine`). La borne atteint ainsi le rapport par `indicateurs`, sans colonne nouvelle ; la fiche est inchangée dans sa structure (la borne est déterminée par l'empreinte de la table).
+- (b) colonne `borne` dans `fiche$parametres_retenus$tables` : change la structure de la fiche des dix-huit couples (régénération) ; non recommandé.
+
+### 2.6 Irrégularités (QR-1, QR-2 ; visa 0d)
+
+**QR-1 — entrée en invalidité à 61 ans, et à 62 ans et plus** (QB5b-4).
+- Ligne 61 : seule l(61, 0) est publiée ; p(61, 0) n'est pas défini. Précision sur la lettre de la fiche (« hors domaine dès l'année 1 ») : la survie est indéfinie **dès le premier instant postérieur à l'entrée** (la fraction de l'année 0 lit q(61, 0)). Une rente d'un entrant à 61 ans qui a un terme dû après l'arrêté arrête son unité, **donc le poste** (règle des arrêts de la branche des rentes, spécification de B4, § B.10).
+- Entrée à 62 ans et plus : hors de l'axe `age`. Sous `hors_axes = refus` : arrêt `hors_axes` ; sous `derniere_valeur` : le point est ramené à la ligne 61, dont la cellule est NA, donc arrêt `hors_domaine`. Sans terme dû après l'arrêté (fin à 62 ans déjà atteinte), aucune loi n'est lue et l'unité vaut 0 (branche « sans loi » du noyau), sans arrêt.
+- Options : **(a) recommandée** : hors domaine, lu tel quel (M1256 : aucune cellule complétée d'une autre version ; la cellule de 2010 n'est pas reprise) ; l'indicateur de borne et l'identifiant d'arrêt nomment le dossier ; (b) survie certaine sur la fin de service d'un entrant à 61 ans, entrée du plan sans défaut, `jugement_expert` prudent ; (c) rattachement déclaré à la ligne 60 pour l'année 0, `jugement_expert`. Motif de (a) : (b) et (c) construisent une probabilité que le texte ne publie pas ; l'enjeu par rente est de moins d'un an d'arrérages, mais l'arrêt bloque le poste entier : à rouvrir par une issue si un portefeuille réel en porte.
+
+**QR-2 — entrée avant 20 ans** (QB5b-5).
+- Années 0 à 20 : couvertes par la classe « 30 ans ou moins » (valeur publiée), sans indicateur.
+- Au-delà : le bloc 2 commence à la ligne fermée « 20 » ; p(x, 20) (qui lit l(x, 21)) n'est pas publié pour x < 20.
+- **La lecture « hors des axes » du plan 0a n'est pas représentable** sans changer `probabilite()` : le point (x < 20, k ≥ 20) est à l'intérieur des deux axes, sur une cellule NA ; `probabilite()` le classe hors domaine (contrat partagé, ADR 0010, point 15). Options :
+  - **(a) recommandée** : hors domaine (même règle que les cellules vides, QB5-4 (a)), arrêt ;
+  - (b) rattachement déclaré au plan : âge à l'entrée lu = max(x, plus petite ligne fermée, lue dans la table), `jugement_expert`, code de l'indicateur `rattachement_premiere_ligne` par unité. Exact aux années 0 à 20 (même classe), hypothèse au-delà ; un entrant à 18 ans atteint l'ancienneté 42 à 60 ans : les anciennetés 43 et 44 restent hors de l'axe (`hors_axes` du plan).
+- Motif de (a) : même lecture que QR-1, aucune entrée de plan nouvelle ; un assuré entré en invalidité avant 20 ans et encore en service plus de 20 ans plus tard est un cas rare dont l'arrêt se voit.
+
+### 2.7 Critères et cas de test (loi fictive `maintien_invalidite_fictif_b5b`, statut `fictive`)
+
+- Loi fictive au format (a), forme du texte en vigueur (classe « 30 ans ou moins », lignes 31 à 61 au bloc 1, lignes 20 à 41 au bloc 2, ligne 61 à l'année 0, B = 62), effectifs écrits en littéraux, provenance « loi fictive, sans source (tests B5b) ». Valeurs : **à établir** par `coder-approfondi` (formule de construction à écrire en commentaire, la table fait foi), sur le modèle de `maintien_fictif_b5`.
+- Un cas de refus par contrainte 1 à 10, champ `colonne` renseigné.
+- Conversion à valeurs en dur : p(25, 5) = p(30, 5) (classe) ; p(25, 20) = l(25, 21) / l(≤30, 20) (jonction) ; p(18, 20) NA (QR-2 (a)) ; p(61, 0) NA (QR-1 (a)) ; p(60, 1) défini, p(60, 2) NA ; `origine$borne` = 62 ; une loi fictive de borne 60 rend `origine$borne` = 60 (borne lue, non fixée).
+- `probabilite()` : (61, 0) hors domaine ; (62, 0) hors des axes ; (40, 42) hors des axes ; (40, 22) hors domaine.
+- `grep` cité : aucune valeur de l'ANC dans `R/`, `tests/`, `inst/` (M1181) ; dix-huit couples `identical()`.
+
+### 2.8 Écarts à corriger (#378, M1257 ; relevés ici, non corrigés)
+
+| Lieu | Lettre actuelle | Correction proposée |
+|---|---|---|
+| `recensement-methodes-v1-arret-travail.md:108` | 600-2 « triangulaire (cellules vides au-delà d'un âge atteint voisin de 62 ans) » | « borne lue dans le fichier (62 au texte en vigueur, art. 61 de 2016-12), ligne 61 réduite à l'année 0 » |
+| `recensement-methodes-v1-arret-travail.md:114` | « les lignes … "30 ans ou moins" couvrent tous les âges inférieurs » | vrai au bloc 1 seulement ; au bloc 2, ligne fermée « 20 » (§ 2.6, QR-2) |
+| `recensement-methodes-v1-arret-travail.md:115` | « au-delà de la dernière cellule non vide de 600-2 : point hors axes » | « hors domaine » (QB5-4 (a), M1195, M1256) ; seules l'âge > 61 et l'ancienneté > 41 sont hors des axes |
+| `recensement-methodes-v1-arret-travail.md:203` (§ 5.3, « Limite ») | « points hors axes, traités selon `hors_axes` » | « hors domaine, arrêt, indicateur `borne_loi_maintien` » |
+| `b5-arret-de-travail-v1.md:122` | « triangulaire au-delà de l'âge atteint 62, lecture R-AT2 » | ajouter : « texte en vigueur : art. 61 de 2016-12 ; borne lue dans le fichier » |
+| `b5-arret-de-travail-v1.md:124` | « une rente d'invalidité dont l'`age_fin_service` dépasse l'âge atteint 62 est arrêtée » | « dépasse la borne B de la loi déclarée » ; et entrant à 61 ans (QR-1) |
+| `b5-arret-de-travail-v1.md:870` (§ 9, point 5) | point 5 « ouvert » | soldé par le § 2.8 de la présente spécification (annotation à porter par `architect` ou la session) |
+| `b5-arret-de-travail-v1.md:895` (QB5-7) | « Trois irrégularités de 600-2 (ligne 61, entrée avant 20 ans, jonction des blocs) » | lettre exacte pour le texte en vigueur ; ajouter le renvoi à la présente spécification (QR-1 à QR-3) |
+
+Les écarts de la recherche (`2026-12-10-lectures-regulatory-b5-r-at.md:33`, `2026-11-07-cadre-provisionnement-vie.md:132`) et de la documentation de fond vont au passage de `docwriter` (M1257).
+
+## 3. Rang 2 — #356 : règle D03a (H) de la naissance de l'assuré
+
+### 3.1 Règle (QB5b-6)
+
+- **Recommandé (a) : âge déclaré à l'entrée dans l'état.** Paramètre du poste `age_entree_d03a` (entier, 16 à 70), sans défaut, dans `postes$incapacite$indemnites_journalieres_en_cours$parametres` et `postes$invalidite$rentes_en_service$parametres` (un par poste : l'âge à l'arrêt et l'âge à l'entrée en invalidité n'ont pas la même distribution).
+  - Naissance imputée = `ajouter_mois(date_entree_etat, −12 × age_entree_d03a)` ; âge à l'entrée lu ensuite par `calculer_age()` sous `conventions$age` (égal au paramètre sous `revolu` et `millesime` : *hypothèse*, test au rang 2 ; 29 février compris).
+  - Une seule implémentation (fonction de `donnees` ou d'`engagement`, sans point), lue par les deux adaptateurs : axe `age` des lois de 600-3 et de 600-2, fin par `age_fin_service`.
+  - Unité au statut `jugement_expert`, code D03a dans `hypotheses_defaut`.
+- (b) loi d'âge déclarée, mélange exact (précédent de `loi_age_enfant`, #100) : central, mais une sous-rente par âge et un poids par sous-rente ; coût sans cas mesuré.
+- **Sens de l'effet** : non monotone (âge plus élevé : maintien en incapacité plus long sous les lois usuelles, mais fin par `age_fin_service` plus tôt) ; aucune valeur déclarée n'est prudente par construction. C'est un jugement d'expert documenté par son motif ; la sensibilité se lit sur un second plan (E2.5).
+
+### 3.2 Obligation (QB5b-7)
+
+- **Recommandé (a) : exigée seulement si une unité de la population porte une naissance manquante sous D03a `regle`** (refus `plan_incomplet` levé à la lecture, nommant le chemin ; précédents : `.requerir()` de D07c, refus `plan_incomplet` de `facteur_revalorisation()`). Un plan qui ne la déclare pas reste valide tant qu'aucune unité n'en a besoin : I1 et I2, qui déclarent D03a `regle` pour `tous`, gardent leur plan et leur fiche.
+- (b) exigée par le validateur du plan dès que D03a `regle` est déclaré pour le poste : I1 et I2 deviendraient `plan_incomplet` ; leurs plans et fiches changeraient (régénération, visa d'`actuary`, provisions inchangées).
+
+### 3.3 Sous X et sous S
+
+Inchangés : sous X, l'unité est hors population (code existant) ; S n'est pas admis pour les familles qui lisent la colonne.
+
+### 3.4 Effet sur les dix-huit couples (*mesuré*, M4)
+
+| Couples | Garanties au plan | D03a déclaré | Assurés d'un arrêt de travail sans naissance |
+|---|---|---|---|
+| J1, J2, C1 à C4, V1, V2 | `deces` | non | 0 |
+| J3, J4 (`v1-modeste-07`) | `deces` | `regle` (CS et S2, `tous`) | **1** (sur 54), sans lecteur : aucune garantie de l'arrêt de travail au plan |
+| R1 à R5 | rentes de conjoint et d'éducation | `regle` | 0 |
+| I1, I2 (`v1-modeste-08`) | `incapacite` | `regle` (CS et S2, `tous`) | 0 (0 dans toute la base) |
+| I3 (`construite-arret-01`) | `incapacite` | non | 0 |
+
+Conclusion : **aucun couple ne change** sous l'option (a) de QB5b-7 (*mesuré* pour la population ; l'invariance des sorties est une *hypothèse* à constater par les batteries au rang 2). Totaux recalculés à la tête (M4) : I1 153 388,387933796 ; I2 78 428,5744648469 ; I3 245 202,642872119, égaux aux valeurs du § 8 de la spécification de B5. Aucun tableau avant / après, aucun visa du mainteneur requis.
+
+### 3.5 Critères (rang 2)
+
+Tests X / H sur la base construite (§ 5.12, cas N1) : sous X hors population ; sous H avec paramètre, valeur en dur, `jugement_expert`, code D03a ; sous H sans paramètre, `plan_incomplet` nommant le chemin ; même règle lue par le poste IJ (variante de K1 de `construite-arret-01`, base d'essai) ; `grep` : une seule fonction d'imputation ; dix-huit couples `identical()`, fiches comprises.
+
+## 4. Rang 3 — #368 : prestations après la fin d'un contrat individuel
+
+### 4.1 Forme de l'entrée (QB5b-8 ; contrat partagé « format du plan »)
+
+- **Recommandé (a) : une entrée de `conventions`**, `conventions$contrat_individuel_termine` ∈ {`maintien`, `fin_contrat`}, sans défaut, lue par les deux postes (`indemnites_journalieres_en_cours`, `rentes_en_service` de `invalidite`) et par `arrerages_echus` de `invalidite` au travers de l'échéancier commun. Précédent : `conventions$limite_age`, admise au schéma et exigée seulement quand une règle la lit.
+  - `maintien` : les prestations nées pendant le contrat se poursuivent après sa fin (lecture actuelle, implicite) ;
+  - `fin_contrat` : fin déterministe à `contrats.date_fin` (ajoutée aux fins de la tranche) ;
+  - dans les deux cas, unité concernée abaissée à `jugement_expert` et une ligne d'indicateur par unité, `regle` = `contrat_individuel_termine`, `valeur_regle` NA, `valeur_retenue` NA, `depassement` NA, `detail` « id_dossier=…;id_contrat=…;date_fin=…;hypothese=maintien|fin_contrat » (les codes de `hypotheses_defaut` sont réservés aux défauts du dictionnaire).
+- (b) un paramètre par poste, égalité contrôlée (précédent QB4b-5) : deux écritures de la même hypothèse, contre la lettre de #368.
+- (c) section nouvelle du plan : `SECTIONS_PLAN` changerait, donc toutes les fiches.
+
+### 4.2 Portée et obligation
+
+- **Unité concernée** : contrat de `nature_contrat` = `individuel` dont la `date_fin` est visible à l'arrêté et antérieure à la fin de la dernière tranche de l'unité.
+- **Obligation conditionnelle** (P2.1 (c)) : l'entrée n'est exigée que si une unité concernée existe (refus `plan_incomplet` à la lecture) ; elle est admise sinon et restituée dans la fiche. Aucun couple n'a d'arrêt de travail sur contrat individuel (corps de #368 ; *rapporté*, non remesuré ici) : dix-huit couples `identical()`, fiches comprises.
+- **Lecture de texte** (pour `regulatory`, en aval) : pour un contrat individuel, aucun texte lu ne fonde le maintien (art. 7 de la loi n° 89-1009 vise les assurés « garantis collectivement », erratum `1.1.2` du § 5.2 de la spécification de B5).
+- **Limite** : les rentes de conjoint et d'éducation sur contrat individuel ne lisent pas l'entrée (hors périmètre).
+
+### 4.3 Critères (rang 3)
+
+Obligation testée (présente, absente et exigée, absente et non exigée) ; `maintien` : valeur identique à la lecture actuelle, statut abaissé, ligne d'indicateur ; `fin_contrat` : valeur en dur sur un cas de la base construite (N7) ; une seule entrée lue par les deux postes (`grep` du chemin cité) ; dix-huit couples `identical()`, fiches comprises.
+
+## 5. Rangs 4a à 4c — #377 : rentes d'invalidité en service
+
+### 5.1 Catalogue (rang 4a ; QB5b-9 pour le rattachement)
+
+- `garanties.csv` : `invalidite,arret_travail,v1`.
+- `etats.csv` : inchangé (`invalidite`, individu `assure`, non absorbant ; `clos`, `deces`, `retraite` existent).
+- `transitions.csv` : `invalidite,clos,maintien_invalidite,an,age_anciennete,` et `invalidite,deces,maintien_invalidite,an,age_anciennete,` (un usage, deux transitions : loi non décomposée, `causes_multiples` TRUE, ADR 0014, point 19, précision 2). La retraite est une fin déterministe (`age_fin_service`), hors des transitions (point 13).
+- `usages_tables.csv` : `invalidite,maintien_invalidite,maintien,age;anciennete,FALSE`.
+- `flux.csv` : `invalidite,arrerage,rente_periodique,invalidite,taux_rente;age_fin_service` et `invalidite,frais,frais,invalidite,`.
+- `postes.csv` : `invalidite,rentes_en_service,engagement,dossiers,,,psap_arret_travail,TRUE,vap_rente,` et `invalidite,arrerages_echus,engagement,dossiers,,,psap_arret_travail,TRUE,termes_echus_non_payes,`.
+- **`arrerages_echus` dans le périmètre** : la branche des rentes exige, pour toute garantie, un poste de chaque méthode (`.poste_methode()`, `R/engagement.R`, erreur interne sinon) ; les deux postes partagent l'échéancier (ADR 0014, point 23), sans code propre.
+- `lectures.csv` : colonnes arrêtées par `coder`, contrôlées par `audit` (celles de B4 pour `rentes`, `evenements` (dont `categorie_invalidite`), `prestations`, `dossiers`, `garanties_souscrites`, `parametres`, `contrats` ; `assures.date_naissance` à la place de `famille`).
+- **Rattachement** : `psap_arret_travail` pour les deux postes (*établi* : M83, interprétation 3 du 07/11/2026 ; matrice de 0r de B5, ligne « Rentes d'invalidité en service » : 143-12 (provisions, 1.), PSAP, chargement de 143-11). Aucune valeur nouvelle de la liste fermée. **Point pour `regulatory`** : `CONTEXT.md:60` (précisé par #376) range « en pratique les rentes en service » sous la provision mathématique des rentes (R343-7, 1°), alors que `CONTEXT.md:61` et M83 rangent les rentes d'invalidité en service en PSAP : les deux lignes se contredisent pour l'invalidité ; lecture à établir par `regulatory` (R343-7, 1° « rentes … mises à la charge » face à la section de l'ANC où figure 143-12), décision du mainteneur si M83 devait changer (QB5b-9).
+
+### 5.2 Adaptateur : paramétrage de `.rentes_calcul()`, sans seconde implémentation
+
+Ce qui change, lu sur le catalogue ou le dictionnaire, jamais sur un nom de garantie :
+
+1. **Bénéficiaire** : quand l'état payeur a l'individu `assure` (`etats.csv`), la naissance est `assures.date_naissance` de l'assuré du sinistre ; aucune ligne de `famille` n'est lue (`rentes.id_membre` manquant pour `invalidite`, `colonnes.csv:108`). D03a de l'assuré : § 3.
+2. **Date d'entrée dans l'état** : date d'entrée dans `invalidite` selon l'automate de l'arrêt de travail (`etats_a_date()`, B5, § 4 : `passage_invalidite` ou `entree_invalidite`) ; un `changement_categorie` ne la change pas (*hypothèse*, test sur K13 de `construite-arret-01` et N4). Lue seulement parce que la loi est de nature `maintien`.
+3. **Fin par `age_fin_service`** : `date_atteinte_age(naissance, age_fin_service, conventions$age)` — **la convention de l'axe `age`**, comme l'adaptateur des indemnités, **non** `conventions$limite_age$age` (règle des enfants, B4, § B.3) ; une seule fonction partagée avec `.engagement_indemnites()` (G1). Motif mesuré (M2, § 5.4).
+4. **`taux_rente` à dimension `categorie_invalidite`** (`parametres.csv:24`) : lu pour la catégorie en vigueur à l'arrêté (dernier événement d'état portant `categorie_invalidite`, visible à A), par la même règle de dimension que les paliers d'âge (`dimensions_parametre()`). Absent, ambigu ou exclu : `parametre_non_determine`. Catégorie manquante : D03e (H : catégorie déclarée, `jugement_expert` ; X : unité exclue). Le montant reste celui des événements de la rente ; aucun changement de catégorie futur (hypothèse déclarée dans la documentation, restituée par le statut `exact` de la règle : le rapport des taux vaut 1).
+5. **Règle de taux** (QB5b-10) : pour une garantie de la famille `arret_travail` (`garanties.csv`), la branche rend la ligne `ANC_143_12` (fonction existante `indicateur_anc_143_12()`), refuse la valeur `taux_tarif` et ne rend ni `tarif_vie` ni `A132_1` (règles de la vie, 142-3 et A132-1). Liste unique proposée : `FAMILLES_ANC_143_12 = "arret_travail"` dans `garanties`, lue par `plan` (exigence de `tables$serie_tme` et `fin_fenetre_143_12`) et par `engagement`.
+6. **Règle de présence** (QB5b-11) : `prorata_presence` posée par l'adaptateur pour l'état payeur d'individu `assure`, avec la constante `.JOURS_PAR_AN` = 365 (M1197).
+7. **Lois** : dérivation existante (`lois_garantie()`) ; pas de sexe (`lit_sexe` FALSE) ; horloge `anciennete an` (`.horloge_rente()`, M = 12 mois), ancre `ajouter_mois(entrée, 12k) − 1` (QB5-3 (a)), testée de bout en bout.
+
+Si l'un de ces points exigeait une seconde implémentation, un amendement de l'interface du noyau ou une composition de lois d'horloges différentes : arrêt (P3 bis, point 4).
+
+### 5.3 Population et situations
+
+- Rentes de dossiers `invalidite` retenus, non exclus pour `engagement`, de couverture non exclue, de classe `service` ou `suspension` (ou `extinction` sous D06 H), selon `rentes_a_date()` (règle de B4) ;
+- état du sinistre à A selon l'automate : `invalidite` ; si l'état est `clos`, `deces` ou `retraite` d'effet au plus A alors que la rente est en service, la tranche finit à la sortie (échus seuls, comme S4 des indemnités) ; état non déterminé : `parametre_non_determine` ;
+- sinistre en `invalidite` sans rente en service (`non_ouvert`, aucune ligne de `rentes`) : non valorisé (rentes à constituer, B5e), une ligne d'indicateur `invalidite_sans_rente_en_service` par sinistre ; limite.
+- **`v1-modeste-08`** (*mesuré*, M3) : RE001 (DO0058, né le 17/02/1963, passage le 23/03/2023, cat2, 20 090 €/an, fin `retraite` le 17/02/2025) ; RE004 (DO0113, né le 17/10/1977, passage le 31/07/2022, cat2, 19 600 €/an, en service) ; RE005 (DO0136, fin `retraite` le 20/07/2024). Population : **RE004 seule à 2025-12-31 ; RE001 et RE004 à 2024-12-31**. Arrérages trimestriels à terme échu, au prorata des jours sur 365 (`R/simulation.R:1448-1456`).
+
+### 5.4 Convention d'âge et borne : la cellule « 63 » (point P2.1 (d))
+
+- *Mesuré* (M2) : né le 15/09/1970, entré le 01/03/2018, B = 62, loi fictive au pas `an`, `presence_debut_mois` :
+  - axe `millesime`, fin `millesime` : x = 48, fin 2032-01-01, dernière cellule l(48, 14) (48 + 14 = 62), valorisée ;
+  - axe `millesime`, **fin `revolu`** : x = 48, fin 2032-09-15, dernière cellule 63, **arrêt `hors_domaine`** ;
+  - même convention pour l'axe et la fin (`revolu`, `millesime`, `plus_proche`, `naissance_31_decembre`) : 3 120 cas chacune, maximum 62, aucun arrêt.
+- La cellule 63 de la mesure rapportée du 13/12/2026 vient donc du **mélange des conventions** (axe sous `conventions$age`, fin sous une convention de naissance réelle), que le point 3 du § 5.2 exclut.
+- *Mesuré* (M6, 892 671 couples) sous la même convention : maximum 62 pour `revolu`, `millesime`, `naissance_31_decembre` aux deux règles de présence, et pour `plus_proche` sous `presence_debut_mois` ; **`plus_proche` sous `prorata_presence` : 366 cas à 63** (M6b : né le 31/08/1960, entré le 01/03/2012, x = 52 par égalité de distance, fin le 02/03/2022, dernier jour dû le 01/03/2022, qui est le dixième anniversaire d'entrée : la survie de ce jour lit l(52, 11)). Artefact des années bissextiles dans `plus_proche` (le milieu entre deux anniversaires dépend du nombre de jours de l'année).
+- Statut : pour `revolu`, `millesime` et `naissance_31_decembre`, **résultat exact** (au dernier instant de survie t < fin, l'anniversaire d'entrée de rang k_fin précède t, et l'âge à cet anniversaire est au moins x + k_fin, donc x + k_fin ≤ âge(t) ≤ 61), confirmé par énumération ; pour `plus_proche`, **constat d'énumération**.
+- Traitement (QB5b-12) : **(a) recommandé**, aucune règle propre : hors domaine et indicateur de borne (M1256), limite déclarée avec l'incidence mesurée (366 sur 892 671, soit 0,041 % des couples naissance × entrée de la grille) ; (b) dernier jour dû lu dans la cellule précédente, `jugement_expert` : une valeur construite.
+- **P2.1 (d), parts de la queue au-delà d'une borne 60** : sans objet depuis M1256 (une seule disposition, borne 62 du texte en vigueur) ; retirées.
+
+### 5.5 Montant, revalorisation, termes, frais, taux
+
+- Montant : dernier événement de montant de la rente (`ouverture_service`, `modification_montant`), annuel ; revalorisation `revalorisation$rentes$invalidite` (`palier_1er_janvier`, `contrat_en_cours$taux_futur`, `contrat_resilie$taux_futur`), validateur partagé (QB5-15) ; le simulateur ne revalorise pas : plans de `-08` à 0.
+- Termes : `periodicite_prestation`, `terme_prestation` de la garantie souscrite ; coupure du noyau (échu au plus A : probabilité 1, nominal, poste `arrerages_echus`).
+- **Constante de 365 jours** (M1197) : sous `prorata_presence`, flux d'un jour = montant annuel / 365. Elle **n'est plus neutre** : une année bissextile verse 366/365 du montant annuel (+0,27 %), un trimestre de 92 jours 92/365 et non 1/4. C'est la règle du simulateur (`round(rente × jours / 365, 2)`), donc aucune erreur de convention sur `-08` ; pour un contrat réel, convention à déclarer dans la documentation (jugement d'expert).
+- Frais : `frais$invalidite$rentes_en_service$comptes_sociaux$taux_chargement_gestion` et `…$arrerages_echus$…$taux_chargement_psap` (143-11), doubles ≥ 0, exigés.
+- Taux : `taux$invalidite$rentes_en_service$comptes_sociaux`, double ; `taux_tarif` refusé (§ 5.2, point 5).
+
+### 5.6 Statut, arrêts, restitution
+
+- Statut `exact` (ADR 0014, point 19, deuxième cas), abaissé par `statut_le_plus_faible()` : D03a (§ 3), D03e, contrat individuel terminé (§ 4), hypothèses H lues (D03f, D06, D07a), point lu hors des axes sous `derniere_valeur`.
+- Arrêts : ordre de B4, § B.10 ; `hors_domaine` (borne, ligne 61, QR-2) ; `hors_axes` (âge à l'entrée > 61 sous `refus`) ; `horizon_non_borne` impossible (`age_fin_service` obligatoire, `parametres.csv:25`).
+- Codes de `regle` nouveaux : `borne_loi_maintien`, `contrat_individuel_termine`, `invalidite_sans_rente_en_service` ; `ANC_143_12` restitué pour `rentes_en_service`.
+- Référentiel : **comptes sociaux seuls** (`.REFERENTIEL_RENTE`, `R/engagement.R:2468` ; *vérifié*). La lettre de #377 (« dans les deux référentiels ») est à corriger : la meilleure estimation des rentes vient en B7.
+
+### 5.7 Plan (méthode `vap_rente`, garantie `invalidite`)
+
+| Chemin | Valeurs | Couple sur `-08` (I4) | Base construite (I5) |
+|---|---|---|---|
+| `postes$invalidite$rentes_en_service$methode` | `vap_rente` | idem | idem |
+| `…$parametres$origine_survie`, `rente_suspendue` | existants | `arrete`, `reprise_certaine` | idem |
+| `…$parametres$age_entree_d03a` | entier (§ 3) | absent | 45 |
+| `postes$invalidite$arrerages_echus$methode` | `termes_echus_non_payes` | idem | idem |
+| `tables$maintien_invalidite` | identifiant, empreinte, `fictive`, `hors_axes` | `maintien_invalidite_vraie_v1_08`, `refus` | `maintien_invalidite_fictif_b5b`, `refus` |
+| `tables$serie_tme` | existante, `fin_fenetre_143_12` | `tme_fictive_v1_03`, décalage 1, `decalage_publication` | `tme_fictive_b4`, `mois_clos_arrete` |
+| `taux$invalidite$rentes_en_service$comptes_sociaux` | double | 0,015 | 0,025 (dépassement signalé) |
+| `frais$invalidite$…` | gestion ; psap | 0,01 ; 0,01 | 0,01 ; 0,01 |
+| `revalorisation$rentes$invalidite` | règle, deux taux | `palier_1er_janvier`, 0, 0 | `palier_1er_janvier`, 0,01, 0,01 |
+| `conventions$contrat_individuel_termine` | § 4 | absente | `maintien` |
+| `conventions` | existantes | celles des références (`exact_exact`, `uniforme`, `revolu`) | idem |
+
+Valeurs des plans : proposées, visées au rang 4b (précédent de QB5-16).
+
+### 5.8 Loi fictive égale à la loi vraie (`maintien_invalidite_vraie_v1_08`)
+
+Format `anc_600_2`, forme du texte en vigueur, constante en âge : l(k) = 10 000 × (1 − 0,0035)^(365 k / 30), littéraux à 15 chiffres significatifs (taux mensuels de la loi vraie : reprise 0,002, décès 0,0015, pas de 30 jours, `loi_vraie.txt:179-180`). Écart de convention : la loi vraie est géométrique par pas de 30 jours, linéaire dans le pas ; la loi fictive est annuelle, `uniforme` dans l'année. Effectifs non entiers (QB5b-2 (a)).
+
+### 5.9 Tableau prévisionnel (*prototype*, M7 ; comptes sociaux ; revalorisation 0, frais 0)
+
+| Grandeur | 2025-12-31 (RE004) | 2024-12-31 (RE001, RE004) |
+|---|---|---|
+| Termes futurs, taux 0 | 204 445,967539 | 2 579,573919 + 215 087,542084 = 217 667,116003 |
+| Échus non payés (nominal) | 4 940,27 | 5 063,78 + 4 940,27 = 10 004,05 |
+| Termes futurs, taux 1,5 % | 186 325,686603 | 197 479,497379 |
+| Vérité (règle du simulateur), taux 0 | 204 424,126859 (écart +0,0107 %) | 2 579,687623 (−0,0044 %) ; 215 073,844431 (+0,0064 %) |
+| Statut | `exact` | `exact` |
+
+- Statut des chiffres : approximation du prototype (tranches écrites à la main d'après la base, premier jour non payé lu sur `prestations`, `vap_rente()` du package, loi construite en mémoire) ; `coder` les retrouve par le poste au rang 4b ou explique l'écart. L'écart à la vérité est une **erreur de convention** (pas annuel uniforme face au pas de 30 jours), aucune erreur d'estimation (loi du plan = loi vraie).
+- **Provision totale nouvelle attendue** au plan I4 (taux 1,5 %, frais 1 % sur les deux postes) : ≈ 186 325,69 × 1,01 + 4 940,27 × 1,01 ≈ 193 178 (2025-12-31) ; **à établir** au rang 4b, visa du mainteneur.
+- **Incertitude** : une ou deux rentes ; l'aléa de processus domine (une sortie de RE004 en 2026 annule presque tout le poste) ; aucun verdict de validation n'est interprété ; second moment en B5e (#332).
+- Choix du couple I4 (QB5b-13) : **(a) arrêté 2025-12-31** (RE004 seule, échu non payé présent) ; (b) 2024-12-31 (deux rentes, dont RE001 à fin proche) ; (c) les deux.
+
+### 5.10 Base construite `construite-invalidite-01` (fonction de `tests/`, arrêté 2025-12-31 ; M1247)
+
+| Cas | Contenu | Attendu |
+|---|---|---|
+| N1 | entrée à 45 ans, en service, mensuel échu, payé au 2025-11-30 | valeur en dur ; échu de décembre |
+| N2 | entrée à 25 ans (classe « 30 ans ou moins »), ancienneté de part et d'autre de 20 ans au cours de la projection | jonction lue |
+| N3 | entrée à 18 ans, ancienneté 19 à l'arrêté | QR-2 : arrêt `hors_domaine` (a) ou rattachement (b), sur une base d'essai (un arrêt bloquerait le couple) |
+| N4 | `entree_invalidite` puis `changement_categorie` | date d'entrée inchangée, `taux_rente` de la nouvelle catégorie lu |
+| N5 | entrée à 61 ans | QR-1 : arrêt, base d'essai |
+| N6 | naissance manquante sous H | § 3, `age_entree_d03a` = 45, `jugement_expert`, D03a |
+| N7 | contrat individuel terminé avant l'arrêté | § 4, `maintien` (couple) et `fin_contrat` (base d'essai) |
+| N8 | `modification_montant` programmée en 2026 et revalorisation 1 % | deux tranches, revalorisation |
+| N9 | terme trimestriel en cours à l'arrêté | prorata des jours |
+| N10 | `age_fin_service` = 65 > B | ligne `borne_loi_maintien` `depassement` TRUE ; arrêt, base d'essai |
+| N11 | sinistre en invalidité sans rente | ligne `invalidite_sans_rente_en_service` |
+
+Valeurs en dur : **à établir** (prototype de `coder-approfondi` validé par `actuary`, ou mesure d'`actuary` avant le rang 4b). Les cas qui arrêtent le poste vivent dans des bases d'essai dérivées, non dans le couple I5.
+
+### 5.11 Critères (rangs 4a à 4c)
+
+1. Une seule implémentation de la valeur actuelle probable, du noyau et de l'adaptateur (`grep` cité) ; test de suppression (ADR 0014, point 30).
+2. Branches `mortalite`, `incidence` et `maintien` mensuelle inchangées (`diff` des fonctions) ; ancre au pas `an` testée de bout en bout.
+3. Dix-huit couples `identical()` (rang 4a : ajout au catalogue sans effet sur les trois dossiers `invalidite` de `-08` dans les couples existants, P3 bis, point 2 ; *hypothèse*, à constater).
+4. Cas N1 à N11 ; invariant « réunion des lignes des deux postes = échéancier du noyau ».
+5. Tableau avant / après des provisions totales nouvelles de `invalidite` (I4, I5), une ligne par grandeur, visa du mainteneur ; références produites par la CI au rang 4c.
+6. Contrôle de conformité de `regulatory` (rattachement, 143-12, contrat individuel).
+
+## 6. Avis sur #360 (montant d'ouverture nul en situation S4)
+
+- **Lecture** : D09 (montant aberrant) porte sur `evenements.montant` et `salaire_reference` selon les règles existantes ; un montant nul d'`ouverture_service` n'est pas couvert (lettre de la question d'`audit`). Comportement actuel **non mesuré** ici (*à établir* sur une variante de K7 ou K9 de `construite-arret-01`).
+- **Avis** : (b) au fond, avec une réserve. Sous `regle_complement` = `deduction_securite_sociale`, un montant nul est licite (complément nul quand la part de la sécurité sociale atteint la garantie) : un refus serait une correction de données licites. Sous `forfaitaire` avec `taux_indemnite` > 0, il contredit le contrat : c'est un cas de D09, dont l'extension (traitement déclaré R/X/H/S) relève du lot B5ar (hors périmètre, M1241), sur issue. En B5b : aucun code ; limite déclarée (un S4 à montant nul vaut 0, `exact`).
+- Effet sur les couples : aucun montant nul d'ouverture dans les couples I1 à I3 (*hypothèse*, à mesurer avec la base d'essai).
+
+## 7. Défauts lus (poste `invalidite`)
+
+D03a (assuré, § 3) ; D03e (catégorie, H déclarée) ; D03f (période d'arrérage, règle de B4) ; D06, D07a (décès connu de l'assuré : `rentes_a_date()` avec `id_membre` manquant, *à établir* au rang 4b), D07b ; D10a, D10b, D10d (signalement) ; D12 (suite d'états impossible, `X` pour `engagement`). Aucun défaut nouveau, aucune version du dictionnaire.
+
+## 8. Limites déclarées
+
+- Entrée à 61 ans, avant 20 ans au-delà de l'année 20, `age_fin_service` > B : arrêt du poste (QB5b-4, QB5b-5, § 2.5).
+- Cellule 63 sous `plus_proche` et `prorata_presence` (0,041 % des couples de la grille, M6).
+- Aucun changement de catégorie futur ; invalidité sans rente en service non valorisée (B5e) ; meilleure estimation en B7 ; aléa de processus non restitué (B5e) ; `cloture_dossier` non lu (limite de B5, § 11) ; rentes de conjoint et d'éducation sur contrat individuel hors de l'entrée du § 4 ; lois de l'ANC jamais vérifiées en CI (licence, #9).
+
+## 9. Questions au mainteneur (visa 0d)
+
+QB5b-0 : visa de la lettre de la présente version (noms, valeurs, critères), sous les options retenues ci-dessous.
+
+| N° | Question | Options (recommandée en premier) | Motif |
+|---|---|---|---|
+| **QB5b-1** (QR-3) | Représentation du fichier `anc_600_2` | **(a)** fichier long, une ligne par cellule publiée (`age_min` NA pour la classe ouverte, `age_max`, `anciennete`, `effectif`) ; (b) large fusionné, classe recopiée sur les lignes 20 à 30 ; (c) deux blocs empilés ; (d) deux fichiers | (a) lit les 734 cellules telles quelles, sans duplication ni cellule vide écrite ; accepte le texte en vigueur (M5) ; colonnes de l'extrait de `docu_actu` |
+| **QB5b-2** | Effectifs entiers exigés | **(a)** non (finis, ≥ 0, l(x, 0) > 0) ; (b) oui | Le texte ne l'impose pas ; la conversion ne lit que des rapports ; une loi certifiée ou la loi fictive égale à la loi vraie a des décimales (précédent `anc_600_3`) |
+| **QB5b-3** | Restitution de la borne | **(a)** `origine$borne` et ligne `borne_loi_maintien` par poste et par `age_fin_service`, émise aussi quand le poste est arrêté ; (b) colonne `borne` dans la fiche | (b) change la fiche des dix-huit couples ; la borne est déterminée par l'empreinte |
+| **QB5b-4** (QR-1) | Entrée à 61 ans (ligne réduite à l'année 0) | **(a)** hors domaine dès le premier instant après l'entrée, arrêt du poste, lu tel quel ; (b) survie certaine déclarée, `jugement_expert` prudent ; (c) rattachement déclaré à la ligne 60 | M1256 : aucune cellule complétée ; (b) et (c) construisent une probabilité non publiée. Entrée à 62 ans et plus : hors des axes (`refus`) ou hors domaine (`derniere_valeur`), sans effet si aucun terme n'est dû |
+| **QB5b-5** (QR-2) | Entrée avant 20 ans, ancienneté ≥ 20 | **(a)** hors domaine (cellule vide à l'intérieur des axes) ; (b) rattachement déclaré à la plus petite ligne fermée, `jugement_expert` | « Hors des axes » n'est pas représentable sans changer `probabilite()` ; (b) est exact aux années 0 à 20, hypothèse au-delà |
+| **QB5b-6** (#356) | Forme de la règle D03a de l'assuré | **(a)** âge déclaré à l'entrée, `age_entree_d03a` par poste, naissance imputée, `jugement_expert` ; (b) loi d'âge, mélange exact | (a) simple, lisible, mesurable par second plan ; aucun sens prudent par construction |
+| **QB5b-7** (#356) | Obligation de `age_entree_d03a` | **(a)** exigée seulement si une unité en a besoin (`plan_incomplet` à la lecture) ; (b) exigée dès D03a `regle` déclaré | (b) rend I1 et I2 `plan_incomplet` et change leurs fiches (régénération) ; (a) : dix-huit couples `identical()` (M4) |
+| **QB5b-8** (#368) | Forme de l'entrée | **(a)** `conventions$contrat_individuel_termine` ∈ {`maintien`, `fin_contrat`}, une entrée, exigée seulement si une unité est concernée, statut abaissé et ligne d'indicateur par unité ; (b) un paramètre par poste, égalité contrôlée ; (c) section nouvelle | Lettre de #368 (une entrée) ; précédent `conventions$limite_age` ; la seconde valeur rend la sensibilité mesurable |
+| **QB5b-9** (#377) | Rattachement | **(a)** `psap_arret_travail` pour les deux postes (M83), lecture de `regulatory` sur la contradiction de `CONTEXT.md:60` et `:61` avant le rang 4b ; (b) provision mathématique des rentes (R343-7, 1°), valeur nouvelle de la liste fermée (contrat partagé, rouvre M83) | M83 décidé ; matrice de 0r de B5 *établie* |
+| **QB5b-10** (#377) | Règle de taux des rentes d'invalidité | **(a)** liste `FAMILLES_ANC_143_12` (`arret_travail`) : ligne `ANC_143_12`, `taux_tarif` refusé, ni `tarif_vie` ni `A132_1` ; (b) dérivée de `provision_comptes_sociaux` ; (c) colonne nouvelle du catalogue | 143-12 vise les prestations d'incapacité et d'invalidité : la famille de garanties est le critère du texte ; `vap_rente` sert aussi la vie, la méthode ne suffit plus (QB5a-3 (a) ne s'étend pas) ; (b) écarté en B5a ; (c) contrat partagé |
+| **QB5b-11** (#377) | Règle de présence de la rente de l'assuré | **(a)** `prorata_presence`, 365 jours, posée par l'adaptateur pour l'état payeur d'individu `assure` ; (b) paramètre déclaré `regle_presence` du poste ; (c) `presence_debut_mois` (règle de B4) | (a) : règle du simulateur (M7 : écart à la vérité ≤ 0,011 %), fin à `age_fin_service` au jour près, précédent des indemnités ; (b) plus explicite pour un contrat réel ; (c) compte en entier le mois de la fin |
+| **QB5b-12** (#377) | Cellule 63 (`plus_proche` et `prorata_presence`) | **(a)** aucune règle propre : hors domaine, indicateur, limite (0,041 %, M6) ; (b) lecture de la cellule précédente pour le dernier jour, `jugement_expert` | (a) suit M1256 ; le mélange de conventions qui produisait 63 ailleurs est exclu par le § 5.2, point 3 (M2) |
+| **QB5b-13** (#377) | Arrêté du couple sur `-08` | **(a)** 2025-12-31 ; (b) 2024-12-31 ; (c) les deux | (a) : RE004 avec un échu non payé ; (c) allonge la CI (#372) pour un recoupement d'ordre de grandeur |
+
+## 10. Points pour `architect` et `regulatory`
+
+- **`architect`** : annotation de l'ADR 0009 (format `anc_600_2`, `origine$borne`, QR-1 à QR-3) ; ADR 0007 (`age_entree_d03a`, `conventions$contrat_individuel_termine`, obligations conditionnelles) ; ADR 0014 (paramétrage de l'adaptateur, § 5.2 ; ancre au pas `an`) ; ADR 0010 (codes `borne_loi_maintien`, `contrat_individuel_termine`, `invalidite_sans_rente_en_service`) ; fiche § 1.34 : retrait de l'effet chiffré de la borne 60 de P2.1 (d) (sans objet, M1256) ; lettre de #377 (« deux référentiels » → comptes sociaux seuls) ; spécification de B5, § 9, point 5, soldé.
+- **`regulatory`** (avant le rang 4b) : contradiction de `CONTEXT.md:60` et `:61` pour les rentes d'invalidité en service (QB5b-9) ; portée de 143-12 (éléments du calcul, 2.) pour les rentes en service (QB5b-10) ; fondement, pour un contrat individuel, du maintien des prestations après la fin du contrat (§ 4).
+
+## 11. Mesures (commandes et sorties)
+
+Environnement : R 4.3.3 ; `R CMD INSTALL --no-docs --no-multiarch --library=<bibliothèque hors dépôt> .` à `15e5a62` ; scripts sous le répertoire temporaire de la consultation, hors dépôt.
+
+- **M1** `m1_age.R` : « axe=millesime fin=revolu x=48 k=14 … x+k+1=63 » ; lecture brute qui ignore le décalage de `.horloge_rente()$fin` (« un instant situé sur le point de grille k ne lit pas la loi en k ») ; corrigée par M2 et M6.
+- **M2** `m2_noyau.R` (`vap_rente()`, loi fictive pas `an`, p = 0,97 où défini) :
+  - « axe=revolu fin=revolu x=47 fin=2032-09-15 k_fin=14 x+k_fin+1=62 arret=NA valeur=73315.2420063 » ;
+  - « axe=millesime fin=millesime x=48 fin=2032-01-01 k_fin=13 x+k_fin+1=62 arret=NA valeur=65893.3504735 » ;
+  - « axe=millesime fin=revolu x=48 fin=2032-09-15 k_fin=14 x+k_fin+1=63 arret=hors_domaine valeur=NA » ;
+  - « revolu : 3120 cas, max(x+k_fin+1) = 62, arrets = 0 » (idem `millesime`, `plus_proche`, `naissance_31_decembre`).
+- **M3** `m3_pop.R` : DO0058/SI0069/AS0440 né 1963-02-17, `passage_invalidite` 2023-03-23 cat2, `ouverture_service` RE001 20 090, `fin_service` et `sortie` `retraite` 2025-02-17 ; DO0113/SI0054/AS0831 né 1977-10-17, passage 2022-07-31 cat2, RE004 19 600, dernière `fin_periode` 2025-09-30 ; DO0136/SI0018/AS1048 né 1962-07-20, RE005 24 920, `retraite` 2024-07-20 ; trois contrats `collectif_obligatoire`.
+- **M4** `m4_d03a.R` (`entrees_couple()`, `calculer_couple()` de `tests/references.R`) : tableau du § 3.4 ; « J3 … D03a=comptes_sociaux/tous=regle,solvabilite_2/tous=regle | dossiers AT=56 assures AT=54 sans naissance=1 (base: 11) | - » ; « I1 … sans naissance=0 (base: 0) | indemnites_journalieres_en_cours:calcule:153388.387933796 » ; « I2 … 78428.5744648469 » ; « I3 … D03a= | … 245202.642872119 ».
+- **M5** `m5_forme.R` (extrait de `docu_actu`, aucune valeur imprimée) : « lignes : 734 » ; « classes ouvertes (age_min NA) : 21 cellules ; age_max de la classe : 30 » ; « cles uniques : TRUE » ; « effectifs entiers : TRUE » ; « ordre … deja respecte : TRUE » ; « ages lus : 20 a 61 » ; « cellules en double : 0 » ; « anciennetes contigues : TRUE » ; « l(x,0) > 0 : TRUE » ; « non croissant … (jonction comprise) : TRUE » ; « borne B = 62 ; lignes qui finissent a B : 41 sur 42 ; … 61 (x + d = 61) » ; « derniere annee de la classe ouverte : 20 ; premiere annee des lignes 20 a 30 : 21 ».
+- **M6** `m6_enum.R` : « revolu presence_debut_mois : 892671 couples, max = 62, cas > 62 : 0 » (idem `prorata_presence`, `millesime`, `naissance_31_decembre`, `plus_proche` sous `presence_debut_mois`) ; « plus_proche prorata_presence : 892671 couples, max = 63, cas > 62 : 366 ». **M6b** `m6b.R` : « naissance 1960-08-31 entree 2012-03-01 : x = 52 (revolu 51) ; fin 2022-03-02 ; dernier jour du 2022-03-01 ; k_fin = 10 ; x + k_fin + 1 = 63 ; anniversaire d'entree 10 : 2022-03-01 ».
+- **M7** `m7_proto.R` : « A=2025-12-31 RE004 : futurs taux 0 = 204445.967539 ; echus = 4940.27 ; futurs 1,5 % = 186325.686603 ; verite taux 0 = 204424.126859 ; ecart = +0.0107 % ; arret=NA statut=exact » ; « A=2024-12-31 RE001 : … 2579.573919 ; echus = 5063.78 ; … 2570.121240 ; verite 2579.687623 ; ecart = -0.0044 % » ; « RE004 : 215087.542084 ; 4940.27 ; 194909.376138 ; verite 215073.844431 ; +0.0064 % » ; « A=2024-12-31 total futurs 0 = 217667.116003 ; total futurs 1,5 % = 197479.497379 ; echus = 10004.05 ».
+- **Lectures de code** (à `15e5a62`) : `R/tables.R:79-221`, `:302-344`, `:385-453`, `:480-519` ; `R/engagement.R:218-300`, `:404-433`, `:552-760`, `:820-880`, `:2468-2990`, `:3262-3295`, `:3330-3400`, `:4030-4060`, `:4125-4192` ; `R/outils.R:554-639` ; `R/garanties.R:49-55` ; `R/plan.R:495-556` ; `R/simulation.R:1036-1058`, `:1440-1462` ; catalogue `inst/extdata/garanties/*.csv` ; dictionnaire `colonnes.csv:27-120`, `parametres.csv:24-25`, `types_evenements.csv`, `defauts.csv`.
+- **Non mesuré** : comportement de `rentes_a_date()` pour une rente sans `id_membre` ; date d'entrée de l'automate après `changement_categorie` ; invariance des dix-huit couples sous les rangs 1 à 4a (batteries) ; montant d'ouverture nul en S4 (#360) ; valeurs en dur de N1 à N11 ; total exact de I4 et I5.
+
+## Historique
+
+| Version | Date | Objet |
+|---|---|---|
+| `0.1.0` | 13/12/2026 | Projet de la consultation 0b (`actuary-approfondi`), non visé. |
