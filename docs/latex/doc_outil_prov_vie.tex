@@ -660,6 +660,8 @@
 \vfill
 \noindent
 {\footnotesize\color{black}
+ Date de référence du droit~: \datedroit\par
+ \smallskip\noindent
  Établie le \datedoc\quad\textbar\quad Version \versiondoc\quad\textbar\quad
  Statut~: \statutdoc\quad\textbar\quad Auteur~: \auteurdoc\par}
 \vspace{2.6cm}
@@ -5342,6 +5344,14 @@ d'une ligne, sans ligne pour la première contrainte)~:
   comparée sans tolérance.
 \end{enumerate}
 
+\noindent La loi de l'article 600-3 telle que publiée dans le recueil de
+l'ANC consolidé au 1\textsuperscript{er}~janvier 2025 n'est pas non
+croissante le long des lignes des âges~62 à~66~: la contrainte~7 la
+refuse, et aucun calcul n'est possible sous cette loi telle que publiée
+(constat sur le recueil consolidé, version du Journal officiel non lue par
+l'agent \code{regulatory}\fsp; format inchangé, décision attendue, M1229,
+issue~355).
+
 \noindent L'effectif \code{m0} égal à 10\,000 n'est pas exigé pour
 \code{anc\_600\_3}~: l'article 600-3 ne l'énonce pas, et la conversion ne
 lit que des rapports. \textbf{Première ligne ouverte.} Dans la
@@ -9137,9 +9147,11 @@ pour sinistres à payer repose sur le règlement ANC 2015-11, art.~143-9
 art.~R343-7), 143-10 (évaluation dossier par dossier), 143-11
 (chargement de gestion) et sur la place de l'article~143-12 dans la
 section~4, «~Provision pour sinistres à payer~», du recueil en vigueur au
-1er~janvier 2025 (consolidation publiée par l'ANC). \textbf{Réserve}~:
-les articles R343-7 et L310-1 du Code des assurances n'ont pas été relus
-(Légifrance inaccessible le 12~décembre 2026)\fsp; la réserve est
+1\textsuperscript{er}~janvier 2025 (consolidation publiée par l'ANC).
+\textbf{Réserve}~: l'article R343-7 du Code des assurances (version en
+vigueur depuis le 10~juin 2024) a été lu le 7~novembre 2026 sur la
+consolidation et n'a pas été relu depuis\fsp; l'article L310-1 n'a pas été
+lu (Légifrance inaccessible les 12 et 13~décembre 2026)\fsp; la réserve est
 maintenue (M1234). Quatre lectures complètent ce rattachement~:
 
 \begin{itemize}[itemsep=2pt]
@@ -9150,7 +9162,7 @@ maintenue (M1234). Quatre lectures complètent ce rattachement~:
   risques visés au 2\textsuperscript{o} de l’article L.310-1~»)~;
   l'exclusion des contrats couvrant des risques du 3\textsuperscript{o}
   (dernier alinéa de l'article 143-12) n'atteint donc pas le poste
-  (M1205\fsp; L310-1 non relu)\fsp;
+  (M1205\fsp; L310-1 non lu)\fsp;
 \item \textbf{I-2} (interprétation)~: les dossiers sortis de
   l'incapacité au plus tard à l'arrêté avec des indemnités échues non
   payées (situation S4, ci-dessous) ne sont pas des «~sinistres en cours
@@ -9173,13 +9185,21 @@ l'art.~143-12 (éléments du calcul,~2.) par la ligne \code{ANC\_143\_12}
 (section~\ref{sec:tables-indicateurs})~; la loi lue est une entrée du plan,
 loi de l'article 600-3 ou loi certifiée que l'article 143-12 admet
 (section~\ref{sec:tables-indicateurs}, formats \code{anc\_600\_3} et
-\code{anc\_600\_4}). La couverture à l'arrêté n'est pas lue~: les
-prestations nées pendant le contrat se poursuivent après sa résiliation
-(loi n\textsuperscript{o}~89-1009, art.~7, qui vise les prestations
-«~immédiates ou différées, acquises ou nées durant son exécution~»,
-lecture de l'agent \code{regulatory} du 10~décembre 2026, texte établi\fsp;
-son application aux indemnités journalières en cours est une
-interprétation).
+\code{anc\_600\_4}). La couverture à l'arrêté n'est pas lue~: un arrêt
+survenu pendant la couverture (survenance hors couverture~: D11a) est
+provisionné jusqu'à sa fin contractuelle, même si le contrat a pris fin
+depuis. Pour un contrat collectif (\code{collectif\_obligatoire},
+\code{collectif\_facultatif}), la non-lecture se fonde sur la loi
+n\textsuperscript{o}~89-1009, art.~7, qui vise les assurés «~garantis
+collectivement~» et les prestations «~immédiates ou différées, acquises ou
+nées durant son exécution~» (lectures de l'agent \code{regulatory} des
+7~novembre et 10~décembre 2026, base LEGI, texte établi\fsp; le moment où l'indemnité naît reste une
+interprétation, la survenance étant retenue\fsp; le rangement de
+\code{collectif\_facultatif} parmi les contrats «~garantis
+collectivement~» est aussi une interprétation). Pour un contrat
+\code{individuel}, que l'article ne vise pas, c'est un jugement d'expert
+prudent en comptes sociaux~: maintien des prestations en cours après la
+cessation de la garantie, sans entrée du plan ni abaissement du statut.
 
 \textbf{Catalogue} (spécification, §~5.5). La garantie \code{incapacite}
 apporte au catalogue quatre états de l'assuré (\code{incapacite},
@@ -9325,6 +9345,25 @@ franchise~; une survenance initiale non déterminée arrête l'unité. La date
 d'entrée restituée dans \code{dossiers} est alors celle du sinistre
 initial.
 
+L'hypothèse \code{regle} est la lecture contractuelle d'une rechute dans
+le délai, qui prolonge le même arrêt (décision QB5-12)~; elle n'est pas
+prudente par construction, car son effet face à \code{signalement} n'a
+pas de signe fixé (spécification, §~6, annotation~1.1.1, et §~11). Il
+passe par trois voies, en S1, S1s et S2 seulement~: l'ancienneté lue dans
+la loi de maintien, l'origine de la durée maximale, toutes deux reportées
+à la survenance initiale, ce qui réduit la durée restante et déplace
+l'ancienneté lue, et, en S2, les jours de franchise rendus dus par des
+termes partant de la survenance du sinistre rattaché. Le sens dépend
+donc de la situation, de la loi et des dates. Sur la base construite
+\code{construite-arret-01} (plan du couple~I3, au 31~décembre~2025), le total du
+poste vaut 245\,202,642872119 sous \code{regle} et 246\,303,0401291529
+sous \code{signalement}, soit un écart de $-1\,100{,}40$ (mesuré, tests
+unitaires de la base construite de l'arrêt de travail)~; le test du
+dossier sans service ni paiement en S2 donne au contraire un écart
+positif. L'effet se mesure en comparant deux plans qui ne diffèrent que
+par l'hypothèse de D08 (\code{docs/exigences.md}, E2.5)~: c'est la
+sensibilité à restituer.
+
 \textbf{Statut, arrêts, indicateurs} (spécification, §~5.7 et §~5.10). Le
 statut d'une unité est \code{exact}, abaissé à \code{jugement\_expert} par
 une hypothèse par défaut appliquée (D03c, D03f, D07a, D08, et les
@@ -9418,7 +9457,54 @@ de la loi est amont~: la table est une entrée, portée par sa provenance.
   en franchise est un tardif de la garantie~») contredit M1184 jusqu'à une
   version du dictionnaire (issue~364)\fsp;
 \item les lois de l'ANC ne sont vérifiées par aucun test de la CI (licence,
-  issue~9).
+  issue~9)\fsp;
+\item l'effet de D08 sous l'hypothèse \code{regle} face à
+  \code{signalement} n'a pas de signe fixé (paragraphe «~Rechute et
+  D08~» ci-dessus)~: l'hypothèse n'est pas prudente par construction, et
+  la sensibilité se lit sur un second plan\fsp;
+\item la loi de l'article 600-3 telle que publiée dans le recueil de l'ANC
+  consolidé est refusée par la contrainte~7 du format \code{anc\_600\_3}
+  (section~\ref{sec:tables-indicateurs})~: aucun calcul n'est possible
+  sous la loi réglementaire telle que publiée dans ce recueil, la version
+  du Journal officiel n'ayant pas été lue (M1229, décision attendue,
+  issue~355)\fsp;
+\item un maillon de la chaîne de D08 dont la survenance suit l'arrêté
+  (D02a sous \code{conserver}) est ignoré~: l'unité est valorisée depuis
+  sa propre survenance, comme sous \code{signalement}, mais porte le
+  code D08 et le statut \code{jugement\_expert}~; en S1 et S1s, le
+  montant est celui sous \code{signalement} (mesuré une fois, script de
+  l'agent \code{audit}, M15 de la spécification)~; en S2, les termes
+  partent encore de la survenance du sinistre, sans nouvelle franchise,
+  comme sous \code{regle} (lecture du code, non mesuré\fsp; sens prudent)
+  (issue~367)\fsp;
+\item deux sorties candidates de D08 ex-æquo de sinistres différents sont
+  départagées par l'ordre des lignes de la table, contre le principe
+  d'indépendance à l'ordre des lignes~: selon la place d'une ligne, la
+  survenance initiale est lue ou non déterminée, et l'unité valorisée sous
+  \code{regle} ou le poste arrêté (\code{parametre\_non\_determine})
+  (mesuré par un test unitaire)~; écart chiffré non mesuré
+  (issue~367)\fsp;
+\item une valeur refusée lue hors de l'unité (survenance d'un maillon de
+  la chaîne de D08, survenance d'un sinistre \code{deces} sous D07a
+  \code{regle}) arrête l'unité au motif \code{parametre\_non\_determine},
+  non au motif du refus (D02c), sans exposer la ligne~; aucune provision
+  n'est calculée sur la valeur refusée, seul le motif diffère
+  (issue~367)\fsp;
+\item en S3 et S4, les indemnités échues courent jusqu'à la veille de
+  l'extinction ou de la sortie, sans borne par la durée maximale ni par
+  \code{age\_fin\_service}~: une sortie saisie au-delà du terme
+  contractuel compte les jours entre les deux (sens prudent, non mesuré,
+  aucun cas dans les bases)\fsp;
+\item un dossier sorti de l'incapacité sans service ouvert ni période payée
+  n'a pas de situation S4~: les indemnités dues entre la fin de franchise
+  et la sortie valent~0 (limite non prudente, sans signalement propre,
+  M1232, issue~358)\fsp;
+\item pour un contrat \code{individuel} portant la garantie
+  \code{incapacite}, le maintien des indemnités après la fin du contrat
+  n'est pas une hypothèse déclarée au plan et n'abaisse pas le statut
+  (jugement d'expert prudent, non sourcé)~; aucune base simulée ni
+  construite ne porte ce cas, les contrats individuels du simulateur ne
+  portant que la garantie \code{deces}.
 \end{itemize}
 
 
