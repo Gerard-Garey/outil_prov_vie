@@ -3,3 +3,6 @@ actif,deces,mortalite_tarif,an,age,"sans table incidence_iad : invalidité absol
 conjoint_survivant,conjoint_decede,mortalite_conjoint_cs,an,generation,
 conjoint_survivant,conjoint_remarie,remariage,an,age_anciennete,lue seulement si non_remariage ; absence déclarée seule en B4 (M1024)
 enfant_handicape,enfant_decede,mortalite_handicape,an,age,
+incapacite,clos,maintien_incapacite,mois,age_anciennete,
+incapacite,deces,maintien_incapacite,mois,age_anciennete,
+incapacite,invalidite,maintien_incapacite,mois,age_anciennete,

@@ -604,7 +604,7 @@ serie_36 <- function(x, id) {
 }
 tme_7 <- serie_36(7, "tme_7_b5")
 tme_moins_04 <- serie_36(-0.4, "tme_moins_04_b5")
-anc <- function(serie, date) ns$plafond_anc_143_12(serie, as.Date(date), 1L)
+anc <- function(serie, date) ns$plafond_anc_143_12(serie, as.Date(date), 1L, "decalage_publication")
 m4 <- rbind(anc(tme_v1_03, "2025-12-31"), anc(tme_v1_03, "2024-12-31"), anc(tme_v1_03, "2023-06-30"),
             anc(tme, "2025-12-31"), anc(tme, "2024-06-30"), anc(tme_b4, "2025-12-31"), anc(tme_7, "2025-12-31"),
             anc(tme_moins_04, "2025-12-31"))
@@ -632,24 +632,24 @@ verifier("branche positive à M = 0 exactement : série à 0 %, plafond 0, plafo
 # (absent) à 2024-11 : NA ; M = 0 donne la branche positive et un plafond nul.
 verifier("plafond_anc_143_12() : fenêtre de 24 mois, premier mois disponible, décalage 2 sur une fenêtre incomplète, M = 0 en branche positive",
          abs(anc(tme, "2025-01-31")$moyenne_24_mois - (23 * 3 + 3.2) / 2400) <= 1e-15 &&
-           is.na(ns$plafond_anc_143_12(tme, as.Date("2025-01-31"), 2L)$plafond) &&
+           is.na(ns$plafond_anc_143_12(tme, as.Date("2025-01-31"), 2L, "decalage_publication")$plafond) &&
            identical(anc(serie_36(0, "tme_nul_b5"), "2025-12-31")[c("plafond", "branche")],
                      data.frame(plafond = 0, branche = "positive", stringsAsFactors = FALSE)))
 m4_13 <- m4[c(1L, 3L), ]
 rownames(m4_13) <- NULL
 verifier("plafond_anc_143_12() vectorisée sur date",
-         identical(ns$plafond_anc_143_12(tme_v1_03, as.Date(c("2025-12-31", "2023-06-30")), 1L), m4_13))
+         identical(ns$plafond_anc_143_12(tme_v1_03, as.Date(c("2025-12-31", "2023-06-30")), 1L, "decalage_publication"), m4_13))
 verifier("plafond_anc_143_12() : série, date ou décalage mal formés : erreur de programmation",
-         identical(erreur_de(ns$plafond_anc_143_12(mortalite, as.Date("2025-12-31"), 1L)), "erreur") &&
-           identical(erreur_de(ns$plafond_anc_143_12(tme, "2025-12-31", 1L)), "erreur") &&
-           identical(erreur_de(ns$plafond_anc_143_12(tme, as.Date("2025-12-31"), 3L)), "erreur"))
+         identical(erreur_de(ns$plafond_anc_143_12(mortalite, as.Date("2025-12-31"), 1L, "decalage_publication")), "erreur") &&
+           identical(erreur_de(ns$plafond_anc_143_12(tme, "2025-12-31", 1L, "decalage_publication")), "erreur") &&
+           identical(erreur_de(ns$plafond_anc_143_12(tme, as.Date("2025-12-31"), 3L, "decalage_publication")), "erreur"))
 
 ij <- "indemnites_journalieres_en_cours"
-l_sa <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, 0.02, ij, "incapacite", "societe_assurance")
-l_egal <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, 0.0225, ij, "incapacite", "societe_assurance")
-l_7 <- ns$indicateur_anc_143_12(tme_7, as.Date("2025-12-31"), 1L, 0.05, ij, "incapacite", "mutuelle")
-l_neg <- ns$indicateur_anc_143_12(tme_moins_04, as.Date("2025-12-31"), 1L, 0.001, ij, "incapacite", "institution_prevoyance")
-l_na <- ns$indicateur_anc_143_12(tme, as.Date("2024-06-30"), 1L, 0.02, ij, "incapacite", "societe_assurance")
+l_sa <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, "decalage_publication", 0.02, ij, "incapacite", "societe_assurance")
+l_egal <- ns$indicateur_anc_143_12(tme_v1_03, as.Date("2025-12-31"), 1L, "decalage_publication", 0.0225, ij, "incapacite", "societe_assurance")
+l_7 <- ns$indicateur_anc_143_12(tme_7, as.Date("2025-12-31"), 1L, "decalage_publication", 0.05, ij, "incapacite", "mutuelle")
+l_neg <- ns$indicateur_anc_143_12(tme_moins_04, as.Date("2025-12-31"), 1L, "decalage_publication", 0.001, ij, "incapacite", "institution_prevoyance")
+l_na <- ns$indicateur_anc_143_12(tme, as.Date("2024-06-30"), 1L, "decalage_publication", 0.02, ij, "incapacite", "societe_assurance")
 mesurer_anc <- function(nom, l) cat("    mesure :", nom, ":", sprintf("%.17g", l$valeur_regle), l$valeur_retenue, l$depassement, l$detail, "\n")
 mesurer_anc("SA, v1_03, 2 %", l_sa)
 mesurer_anc("mutuelle, 7 %", l_7)
@@ -676,9 +676,100 @@ verifier_egal("ANC_143_12 : un mois manque : valeur_regle et depassement NA, ser
               list(NA_real_, 0.02, NA,
                    "date=2024-06-30;moyenne_24_mois=NA;branche=NA;plafond_4_5=NA;type_organisme=societe_assurance;serie_incomplete"))
 verifier("ANC_143_12 : date multiple, taux absent ou libellé manquant : erreur de programmation",
-         identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date(c("2025-12-31", "2024-12-31")), 1L, 0.02, ij, "incapacite", "mutuelle")), "erreur") &&
-           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, NA_real_, ij, "incapacite", "mutuelle")), "erreur") &&
-           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, 0.02, ij, "incapacite", NA_character_)), "erreur"))
+         identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date(c("2025-12-31", "2024-12-31")), 1L, "decalage_publication", 0.02, ij, "incapacite", "mutuelle")), "erreur") &&
+           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, "decalage_publication", NA_real_, ij, "incapacite", "mutuelle")), "erreur") &&
+           identical(erreur_de(ns$indicateur_anc_143_12(tme, as.Date("2025-12-31"), 1L, "decalage_publication", 0.02, ij, "incapacite", NA_character_)), "erreur"))
+
+# --- Fin de la fenêtre des 24 mois de 143-12 (spécification de B5, § 3.1, critères 1 à 4 ; #348) ---
+
+section("tables : fin de la fenêtre des 24 mois de 143-12, mois_clos_arrete et decalage_publication (spécification de B5, § 3.1, #348)")
+# Séries fictives à valeurs distinctes par mois (aucune valeur réelle) : `serie_rang_36`, mois i
+# (1 à 36, de 2023-01 à 2025-12) à i / 10 % ; `serie_rang_24`, mois i (1 à 24, de 2024-01 à
+# 2025-12) à i / 10 %. Moyennes attendues écrites en dur, calculées à la main : fenêtre de
+# 2024-01 à 2025-12 sur serie_rang_36, mois 13 à 36, M = 24,5 / 1 000 = 0,0245 ; fenêtre de
+# 2023-12 à 2025-11, mois 12 à 35, M = 0,0235 ; serie_rang_24 au 31/12/2025 sous
+# mois_clos_arrete, mois 1 à 24, M = 0,0125.
+serie_rangs <- function(premier, n, id) {
+  rang <- seq.int(0L, n - 1L) + premier
+  ns$construire_table(data.frame(mois = sprintf("%04d-%02d", rang %/% 12L, rang %% 12L + 1L),
+                                 taux_pourcent = seq_len(n) / 10, stringsAsFactors = FALSE),
+                      "serie_tme_mensuelle", id, "fictive", "série fictive, sans source")
+}
+serie_rang_36 <- serie_rangs(12L * 2023L, 36L, "tme_rangs_36_b5a")
+serie_rang_24 <- serie_rangs(12L * 2024L, 24L, "tme_rangs_24_b5a")
+anc_f <- function(serie, date, fin, decalage = 1L) ns$plafond_anc_143_12(serie, as.Date(date), decalage, fin)
+f_clos <- anc_f(serie_rang_36, "2025-12-31", "mois_clos_arrete")
+f_pub <- anc_f(serie_rang_36, "2025-12-31", "decalage_publication")
+f_mi <- anc_f(serie_rang_36, "2025-12-15", "mois_clos_arrete")
+cat("    mesure : M (clos au 31/12/2025 ; publication, décalage 1, au 31/12/2025 ; clos au 15/12/2025) =",
+    sprintf("%.17g", c(f_clos$moyenne_24_mois, f_pub$moyenne_24_mois, f_mi$moyenne_24_mois)), "\n")
+verifier_egal("critère 1 : mois_clos_arrete au 31/12/2025, fenêtre de 2024-01 à 2025-12 (mois 13 à 36) : M = 0,0245, plafond 0,018375",
+              list(f_clos$moyenne_24_mois, f_clos$plafond), list(0.0245, 0.018375), tolerance = 1e-15)
+verifier("critère 1 : la fenêtre sous mois_clos_arrete au 31/12/2025 commence en 2024-01 (série de 2024-01 à 2025-12 seule : complète, M = 0,0125) ; sous decalage_publication, décalage 1, elle demande 2023-12 (NA)",
+         abs(anc_f(serie_rang_24, "2025-12-31", "mois_clos_arrete")$moyenne_24_mois - 0.0125) <= 1e-15 &&
+           is.na(anc_f(serie_rang_24, "2025-12-31", "decalage_publication")$moyenne_24_mois))
+verifier_egal("critère 2 : decalage_publication, décalage 1, au 31/12/2025 : fenêtre de 2023-12 à 2025-11 (mois 12 à 35), M = 0,0235 ; décalage 2 : mois 11 à 34, M = 0,0225",
+              list(f_pub$moyenne_24_mois, anc_f(serie_rang_36, "2025-12-31", "decalage_publication", 2L)$moyenne_24_mois),
+              list(0.0235, 0.0225), tolerance = 1e-15)
+verifier("critère 3 : arrêté en cours de mois (15/12/2025) sous mois_clos_arrete : dernier mois novembre 2025, M = 0,0235 (mois 12 à 35) ; série de 2024-01 à 2025-12 seule : NA (2023-12 demandé)",
+         abs(f_mi$moyenne_24_mois - 0.0235) <= 1e-15 &&
+           is.na(anc_f(serie_rang_24, "2025-12-15", "mois_clos_arrete")$moyenne_24_mois))
+verifier("mois_clos_arrete : 30/11/2025 (dernier jour du mois) et 01/12/2025 (premier jour) finissent en novembre 2025 ; 01/01/2026 en décembre 2025",
+         identical(anc_f(serie_rang_36, "2025-11-30", "mois_clos_arrete"), f_mi) &&
+           identical(anc_f(serie_rang_36, "2025-12-01", "mois_clos_arrete"), f_mi) &&
+           identical(anc_f(serie_rang_36, "2026-01-01", "mois_clos_arrete"), f_clos))
+verifier("mois_clos_arrete : `decalage` contrôlé (1 ou 2) mais non lu : décalages 1 et 2, même résultat ; 0 et 3 refusés",
+         identical(anc_f(serie_rang_36, "2025-12-31", "mois_clos_arrete", 2L), f_clos) &&
+           identical(erreur_de(anc_f(serie_rang_36, "2025-12-31", "mois_clos_arrete", 0L)), "erreur") &&
+           identical(erreur_de(anc_f(serie_rang_36, "2025-12-31", "mois_clos_arrete", 3L)), "erreur"))
+verifier("mois_clos_arrete vectorisée sur date (31/12/2025 et 15/12/2025)",
+         identical(anc_f(serie_rang_36, c("2025-12-31", "2025-12-15"), "mois_clos_arrete"),
+                   `rownames<-`(rbind(f_clos, f_mi), NULL)))
+verifier("`fin_fenetre` sans valeur par défaut, contrôlé dans la liste fermée : absent, hors liste, NA, multiple ou non chaîne : erreur de programmation",
+         identical(names(formals(ns$plafond_anc_143_12)), c("serie", "date", "decalage", "fin_fenetre")) &&
+           identical(formals(ns$plafond_anc_143_12)$fin_fenetre, quote(expr = )) &&
+           identical(formals(ns$indicateur_anc_143_12)$fin_fenetre, quote(expr = )) &&
+           identical(names(formals(ns$indicateur_anc_143_12)),
+                     c("serie", "date", "decalage", "fin_fenetre", "taux_retenu", "poste", "garantie", "type_organisme")) &&
+           identical(ns$FINS_FENETRE_143_12, c("mois_clos_arrete", "decalage_publication")) &&
+           identical(erreur_de(ns$plafond_anc_143_12(serie_rang_36, as.Date("2025-12-31"), 1L)), "erreur") &&
+           all(vapply(list("mois_clos", NA_character_, c("mois_clos_arrete", "decalage_publication"), 0L),
+                      function(f) identical(erreur_de(anc_f(serie_rang_36, "2025-12-31", f)), "erreur"), NA)) &&
+           identical(erreur_de(ns$indicateur_anc_143_12(serie_rang_36, as.Date("2025-12-31"), 1L, "mois_clos", 0.02, ij, "incapacite",
+                                                        "mutuelle")), "erreur"))
+# Tableau avant / après de l'indicateur (spécification de B5, § 3.1, M8 ; remesuré le
+# 11 décembre 2026, R 4.3.3) : avant = decalage_publication, décalage 1 (règle de B5) ; après =
+# mois_clos_arrete. Valeurs écrites en dur.
+ab <- function(serie, date) c(anc_f(serie, date, "decalage_publication")$plafond, anc_f(serie, date, "mois_clos_arrete")$plafond)
+ab_v1 <- vapply(c("2025-12-31", "2024-12-31", "2023-06-30", "2024-06-30", "2025-12-15"), ab, numeric(2L), serie = tme_v1_03)
+ab_b2 <- vapply(c("2025-12-31", "2024-12-31"), ab, numeric(2L), serie = tme)
+ab_b4 <- vapply(c("2025-12-31", "2024-12-31", "2023-06-30", "2024-06-30"), ab, numeric(2L), serie = tme_b4)
+cat("    mesure : avant / après, v1_03 :", sprintf("%.17g", ab_v1), "; b2 :", sprintf("%.17g", ab_b2), "; b4 :", sprintf("%.17g", ab_b4), "\n")
+verifier_egal("tableau avant / après (§ 3.1, M8), tme_fictive_v1_03 aux 2025-12-31, 2024-12-31, 2023-06-30, 2024-06-30, 2025-12-15 : 0,0225 / 0,0225 ; 0,0225 / 0,0225 ; 0,014375 / 0,015 ; 0,021875 / 0,0225 ; 0,0225 / 0,0225",
+              unname(ab_v1), matrix(c(0.0225, 0.0225, 0.0225, 0.0225, 0.014375, 0.015, 0.021875, 0.0225, 0.0225, 0.0225), 2L),
+              tolerance = 1e-15)
+verifier_egal("tableau avant / après (§ 3.1, M8), tme_fictive_b2 aux 2025-12-31 et 2024-12-31 : 0,022375 / 0,022375 ; NA / 0,0225625 (fenêtre devenue complète)",
+              unname(ab_b2), matrix(c(0.022375, 0.022375, NA, 0.0225625), 2L), tolerance = 1e-15)
+verifier_egal("tableau avant / après (§ 3.1, M8), tme_fictive_b4 aux 2025-12-31, 2024-12-31, 2023-06-30, 2024-06-30 : 0,015 partout",
+              unname(ab_b4), matrix(0.015, 2L, 4L), tolerance = 1e-15)
+l_clos <- ns$indicateur_anc_143_12(tme, as.Date("2024-12-31"), 1L, "mois_clos_arrete", 0.02, ij, "incapacite", "societe_assurance")
+l_pub <- ns$indicateur_anc_143_12(tme, as.Date("2024-12-31"), 1L, "decalage_publication", 0.02, ij, "incapacite", "societe_assurance")
+mesurer_anc("b2 au 2024-12-31, mois_clos_arrete", l_clos)
+verifier_egal("ANC_143_12 sous mois_clos_arrete (tme_fictive_b2 au 2024-12-31) : plafond 0,0225625, taux retenu 0,02 non modifié, pas de dépassement ; detail de la lettre du § 3, inchangée (aucune mention de la fin de fenêtre)",
+              list(l_clos$valeur_regle, l_clos$valeur_retenue, l_clos$depassement, l_clos$detail),
+              list(0.0225625, 0.02, FALSE,
+                   "date=2024-12-31;moyenne_24_mois=0.0300833333333333;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance"),
+              tolerance = 1e-15)
+verifier_egal("ANC_143_12 sous decalage_publication (même cas) : serie_incomplete, valeur_regle et depassement NA",
+              list(l_pub$valeur_regle, l_pub$depassement, l_pub$detail),
+              list(NA_real_, NA,
+                   "date=2024-12-31;moyenne_24_mois=NA;branche=NA;plafond_4_5=NA;type_organisme=societe_assurance;serie_incomplete"))
+# Critère 4 (§ 3.1, M8) : decalage_publication_mois garde son domaine 1 ou 2 pour A132-1 et R132-3-1.
+verifier("critère 4 : plafond_a132_1() et minimum_r132_3_1() refusent un décalage 0 (erreur de programmation)",
+         identical(erreur_de(ns$plafond_a132_1(tme_v1_03, as.Date("2025-12-31"), "periodique", TRUE, 0L)), "erreur") &&
+           identical(erreur_de(ns$minimum_r132_3_1(tme_v1_03, 2025, 0)), "erreur") &&
+           identical(erreur_de(ns$minimum_r132_3_1(tme_v1_03, 2025, 0L)), "erreur"))
+
 verifier("règle de 0r citée dans le commentaire de plafond_anc_143_12() (R/tables.R)",
          any(grepl("75% du taux moyen au cours des vingt-quatre derniers mois des emprunts de",
                    readLines(file.path(racine, "R", "tables.R"), warn = FALSE), fixed = TRUE, useBytes = TRUE)))

@@ -3,3 +3,4 @@ deces,mortalite_tarif,mortalite,age,FALSE
 rente_conjoint,mortalite_conjoint_cs,mortalite,age|age;generation,FALSE
 rente_conjoint,remariage,incidence,age,TRUE
 rente_education,mortalite_handicape,mortalite,age|age;generation,FALSE
+incapacite,maintien_incapacite,maintien,age;anciennete,FALSE

@@ -16,6 +16,10 @@
 #     soit 184,2 + 5 = 189,2.
 
 PROVENANCE_LOIS_B5 <- "loi fictive, sans source (tests B5)"
+# Provenance de maintien_vraie_v1_08 (spécification de B5, § 7.1) : loi vraie du jeu simulé
+# v1-modeste-08 (loi_vraie.txt, tables/maintien_incapacite, reprise + deces + passage des mois 0 à
+# 35), écrite au format natif anc_600_3, constante en âge ; fictive, aucune valeur de l'ANC.
+PROVENANCE_MAINTIEN_VRAIE_V1_08 <- "loi vraie du jeu simul\u00e9 v1-modeste-08 au format anc_600_3, constante en \u00e2ge (tests B5)"
 
 # Tableau publié en data.frame du format : `age` entier, puis une colonne double par mois.
 .b5_tableau <- function(valeurs) {
@@ -253,4 +257,20 @@ b5_passage_fictif <- function(fautive = FALSE) {
         10.5, 9.7, 9.1, 8.4, 7.9, 7.3, 6.8, 6.3, 5.9, 5.5, 5.1, 4.8, 4.4, 4.1, 3.8, 3.6, 3.3, 3.1))
   if (fautive) f["40", 11L] <- 189.2
   .b5_tableau(f)
+}
+
+# maintien_vraie_v1_08 (format anc_600_3, statut fictive ; spécification de B5, § 7.1) : loi vraie
+# de v1-modeste-08, constante en âge (lignes 23 à 66 identiques) ; l(0) = 10 000 et
+# l(m + 1) = l(m) (1 - q_m), q_m = reprise + deces + passage du mois m (loi_vraie.txt, mois 0 à
+# 35 ; q_36 non lu), en littéraux à 15 chiffres significatifs (%.15g) : la table fait foi, non la
+# formule. Le mélange des arrêts sans suite et le pas de 30 jours du simulateur ne sont pas
+# représentables (jugement de forme, § 7.1).
+b5_maintien_vraie_v1_08 <- function() {
+  l <- c(10000, 6180, 4297.69390621655, 3247.82860915445, 2606.94013226153, 2187.85416037084, 1898.4520781171,
+         1681.84713262635, 1519.00921287075, 1392.37344148539, 1290.88371923033, 1207.32513942722, 1136.8478345272,
+         1076.11120018271, 1022.76732121206, 975.137983715765, 932.006449755548, 892.479614812856, 855.894660384946,
+         821.754606824328, 789.68309134215, 759.392205068395, 730.65936208703, 703.310511817619, 677.207864275336,
+         652.240860497754, 628.319497146397, 605.369371193924, 583.327988700019, 562.142006911304, 541.765168062827,
+         522.156747366204, 503.280384167642, 485.103199221521, 467.595125972857, 450.72840215166, 434.477181617245)
+  .b5_tableau(matrix(rep(l, each = 44L), nrow = 44L, dimnames = list(as.character(23:66), NULL)))
 }

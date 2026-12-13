@@ -7,3 +7,5 @@ rente_conjoint,arrerage,rente_periodique,conjoint_survivant,taux_rente;age_terme
 rente_conjoint,frais,frais,conjoint_survivant,
 rente_education,arrerage,rente_periodique,enfant_a_charge;enfant_etudes;enfant_handicape,taux_rente;age_limite;age_limite_etudes
 rente_education,frais,frais,enfant_a_charge;enfant_etudes;enfant_handicape,
+incapacite,indemnite,rente_periodique,incapacite,franchise_jours;taux_indemnite;duree_max_jours;delai_rechute_jours;age_fin_service
+incapacite,frais,frais,incapacite,
