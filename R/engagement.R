@@ -203,7 +203,7 @@ facteur_revalorisation <- function(debut, fin, taux_par_annee, prorata, conventi
 
 # --- Survie sur une fraction de pas --------------------------------------------------
 
-# Survie aux dates `dates` (jours) sur la grille annuelle `grille` (jours, croissante, une date
+# Survie aux dates `dates` (jours) sur la grille `grille` (jours, croissante, une date
 # de plus que `q` ; `dates` au moins grille[1], au plus la dernière date de la grille) :
 # produit des (1 - q) des pas complets, puis p(s) de la fraction s du pas en cours (s =
 # duree_annees(grille[k], date) / duree_annees(grille[k], grille[k + 1])) sous
@@ -213,7 +213,8 @@ facteur_revalorisation <- function(debut, fin, taux_par_annee, prorata, conventi
 # Seule implémentation de la règle (ADR 0014, point 17 ; Q-A6 (a), M1023), déplacée de
 # `risque_en_cours` avec l'argument `grille` (spécification de B4, § B.4, point 4) : P3 y passe
 # les anniversaires d'effet, vap_rente() les veilles D_k - 1 des dates d'atteinte des âges
-# (§ B.25, #291). Sans point : lue par `risque_en_cours` ; non exportée.
+# (§ B.25, #291) ou celles des anciennetés mensuelles, ajouter_mois(entrée, m M) - 1 (B5a) : la
+# grille n'est donc pas toujours annuelle. Sans point : lue par `risque_en_cours` ; non exportée.
 survie_effet <- function(grille, dates, q, conventions) {
   ks <- .pas_fraction(grille, dates, q, "survie_effet", conventions)
   k <- ks$k
