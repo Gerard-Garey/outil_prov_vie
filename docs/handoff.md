@@ -1,38 +1,57 @@
-# Handoff — claude/incapacite-en-cours (13 décembre 2026, fin de branche)
+# Handoff — claude/invalidite-passage (13 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `2e9fc99`, dernier commit avant ce handoff.
->
-> **CI.** Le dernier run R complet est celui du handoff précédent `31b31fb` (run 49031028135), vert : unitaires 4 663 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 210 OK, 1 ATTENDU ; concordance 45 OK ; Invariance du bilan, Contrôles du dépôt, Documents LaTeX verts (journal du job lu le 13/12). L'écart de +7 OK sur les 4 656 du run de régénération correspond aux sept tests ajoutés dans `tests/unitaires/base_construite_arret.R` par `b2d878f`, `1e46e43` et `9f283d7` (75 → 82 appels, mesuré par `grep -c`).
->
-> Les trois commits suivants ne touchent ni `R/` ni `tests/` : `507ce01` (documentation et spécification), `601b359` (`DESCRIPTION`), `2e9fc99` (feuille de route). Mesuré localement à `507ce01` : concordance `--strict` 45 OK ; préambule identique à la charte ; pdfLaTeX 3 passes, 0 erreur, 0 overfull, 0 référence indéfinie. La batterie unitaire n'a pas été relancée localement (durée supérieure à une heure) : **la CI qui fait foi est celle du commit de ce handoff**, attendue identique à celle de `31b31fb`.
+> *Rédigé par la session principale (IA).* État mesuré : tête `b7bbd25` (dernier commit avant ce handoff). Batteries non lancées localement : la batterie unitaire dure plus d'une heure. CI : le dernier run R complet de la branche est celui de `6a6ea9d` (run 49125680839), entièrement vert : unitaires 4 663 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 210 OK, 1 ATTENDU ; concordance 45 OK ; Invariance du bilan, Contrôles du dépôt et Documents LaTeX verts (journal du job lu le 13/12). Depuis `6a6ea9d`, le seul changement sous `R/`, `tests/`, `inst/` et `DESCRIPTION` est le commentaire de `survie_effet()` venu de `main` (#375, `git diff --stat 6a6ea9d b7bbd25` : `R/engagement.R`, 3+/2−). Les runs de `15e5a62`, `f68f44a` et `4b47368` ont été annulés par les pushes suivants (`cancel-in-progress` de `ci.yml`). **La CI qui fait foi pour les décomptes de départ (0c) est celle du commit de ce handoff.** Décomptes attendus : ceux de `6a6ea9d` (supposé, non remesuré).
 
 ## 1. Suite prévue
 
-La branche est terminée : il ne reste que la fusion de la PR #353 par le mainteneur (commit de fusion), puis la vérification que #348, #350, #351, #345 et #352 sont fermées. La session suivante ouvre la branche de travail suivante, dont le premier commit est le point d'étape d'`architect` (M1124).
+1. **Relever 0c** sur la CI du commit de ce handoff, puis cocher la case de la fiche (`docs/feuille-de-route.md`, § 1.34). Tant que ce run tourne, ne rien pousser, sinon il est annulé.
+2. **Rang 1 (#349, point 1)** : format `anc_600_2` par `coder-approfondi`, circuit 1 (d'office), suivi d'un `audit` léger. Il suit la spécification `docs/specifications/b5b-invalidite-v1.md` (0.1.1, visée), § 2, et la loi fictive du § 2.7 bis : littéraux contrôlés par la somme des effectifs 2 586 271 et le md5 `803eb3c7f408bcb0a7c4b80e7d72cebc`.
+3. **Rangs suivants**, dans l'ordre fixé par M1246 : 2 (#356), 3 (#368), 4a à 4c (#377).
 
 ## 2. En cours, et pourquoi
 
-Rien n'est en cours. Ce qui suit n'est écrit nulle part ailleurs.
+Aucun code n'est écrit : la branche ne porte encore que des documents (point d'étape, consignations, `CONTEXT.md`, ADR 0009, spécification).
 
-- **Contrats individuels et loi Évin.** Le poste ne lit pas la couverture à l'arrêté. L'art. 7 de la loi n° 89-1009 ne le fonde que pour les contrats collectifs ; pour un contrat `individuel`, c'est désormais un jugement d'expert prudent déclaré comme limite (`507ce01`), sans entrée du plan ni abaissement du statut. Le code n'a pas été changé : aucune base simulée ni construite ne porte ce cas (le simulateur ne pose `incapacite` que sur des contrats collectifs, `R/simulation.R:1583` et 1591-1600, mesuré par `actuary-approfondi`), donc aucune référence n'est touchée.
-- **Maillon postérieur de D08 en S2.** La limite écrite (`507ce01`) repose sur une lecture du code (`R/engagement.R:4055`, 4059, 4093), non sur une mesure : en S2 les termes partent de la survenance, sans nouvelle franchise, comme sous `regle`.
-- **« Contrainte 7 » / « contrainte 8 ».** La documentation numérote 7 ce que la spécification (et M1229, #355) numérote 8 : pas d'écart de fond (avis d'`actuary-approfondi`), à aligner au point d'étape.
+Points qui ne sont écrits nulle part ailleurs :
+
+- **Points « à établir » de la spécification 0.1.1**, à trancher aux rangs indiqués :
+  - lecture de `contrats.date_fin` sous `fin_contrat`, au rang 3 : dernier jour couvert (recommandé) ou fin exclusive ; cas N7b, 14 895,64 contre 14 871,27 ;
+  - exigence pour `coder` : l'adaptateur ne transmet pas de tranche vide au noyau (cas N7 sous `fin_contrat`) ;
+  - total exact du couple I4, au rang 4b ;
+  - invariance des dix-huit couples aux rangs 1 à 4a : supposée, à constater par les batteries.
+- **Total attendu du couple I5** : 608 904,401613764 (rentes en service 604 187,701613764, plus arrérages échus 4 716,70). C'est une provision totale nouvelle de `invalidite` : visa du mainteneur au rang 4b, avec tableau avant / après.
+- **Écart de lettre de #377** : l'issue écrit « dans les deux référentiels », alors que la branche des rentes ne calcule qu'en comptes sociaux (`R/engagement.R:2468`, `.REFERENTIEL_RENTE`). La lettre de l'issue n'est pas corrigée : la session le fait sur accord du mainteneur.
+- **Table de 600-2** : le texte en vigueur est l'art. 61 du règlement ANC 2016-12, validé dans `Gerard-Garey/docu_actu` (`sources/registre.csv`, ligne ANC-600-2-TABLE-2016-12, vérifiée le 02/12/2026) et repris sur ordre du mainteneur (M1255). Les commentaires 7675328069, 7676933499 et 7677789807 de `regulatory` sur #378 concluent à tort que le rectificatif du 3/1/2016 est en vigueur. Le commentaire 7679508739 corrige cette conclusion ; les constats sur pièces restent justes.
+- **Environnement cloud** : l'hôte `cclrf.banque-france.fr` a été ajouté à l'environnement « Assurances » à la demande du mainteneur (M1252). Il n'a pas servi : le PDF du CCLRF répond 404.
+- **Pièces fournies par le mainteneur**, hors dépôt et perdues avec le conteneur : JO n° 302 du 30/12/2010 (SHA-256 `4d51189a…6bad`), JO n° 302 du 30/12/2015 (`a43a9654…b6b8`), JO n° 2 du 3/1/2016, texte 39 (`352d0142…1576`). Leurs empreintes sont citées sur #378.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #353.**
-- **Issues créées le 13/12/2026 sur accord du mainteneur** (en session), toutes `needs-triage` : **#368** (maintien des indemnités journalières après la fin d'un contrat individuel, hypothèse à déclarer au plan), **#369** (commentaire « grille annuelle » de `survie_effet()`), **#370** (règle « une base construite ne change jamais en place », une fois référencée), **#371** (numérotation des contraintes du format `anc_600_3`) ; commentaire de mesure du maillon postérieur de D08 en S2 ajouté à **#367** (commentaire 7669949774). La fiche (`docs/feuille-de-route.md`, § 1.33) les dit encore « proposées, non créées » : `architect` les range au point d'étape (accord du mainteneur à consigner sous M1237).
-- **R343-7 et L310-1** restent non relus (Légifrance répondait 403 les 12 et 13 décembre). La réserve est écrite (M1234, `507ce01`). Pour la lever : une copie LEGI fournie par le mainteneur, ou une relance de `regulatory` quand le site répond.
-- **D08 sous H non prudent par construction** : désormais documenté (`507ce01`) ; pour information.
+- **Issue proposée par `actuary-approfondi`, non créée** :
+  - titre : « D09 : montant nul d'ouverture_service sous règle forfaitaire, non signalé » ;
+  - libellé : `needs-triage` ;
+  - corps : mesure M10 de la spécification 0.1.1, § 6. Sur I3, une ouverture à montant nul est valorisée 0 sans refus ni signalement : −636,30 pour K7, −1 151,40 pour K9 ;
+  - destination proposée : lot B5ar (M1241).
+- **Correction de la lettre de #377** (voir rubrique 2).
+- **Visa du total de I5** au rang 4b.
+- **Fermeture de #378** après la fusion, par un commentaire qui cite les commits de correction (M1257). Ces corrections viennent en 0b (spécifications) et au passage de `docwriter`.
 
 ## 4. Renvois
 
-- **PR #353** : corps à jour (commits, journal du 13/12, cases cochées).
-- **Fiche** : `docs/feuille-de-route.md`, § 1.33 ; décision **M1236** (validation de `78f1214`, `2e9fc99`). Prochain numéro : **M1237**. Compteur Fable : 0/3.
-- **Commits de cette session** : `507ce01` (corrections de la validation documentaire, erratum `1.1.2` de la spécification de B5, § 5.2), `601b359` (version `0.30.0`), `2e9fc99` (consignation).
-- **Handoff précédent** : `31b31fb`.
+- **PR #373** (brouillon) : `Closes` #376, #349, #356, #368, #377, et journal du 13/12/2026.
+- **Fiche** : `docs/feuille-de-route.md`, § 1.34 ; décisions **M1237 à M1260**, prochain numéro **M1261**. Compteur Fable : 0/3.
+- **Correctifs rapides fusionnés** : #374 (délai de la CI porté à 180 minutes, `Refs #372`) et #375 (fermeture de #369).
+- **Issues créées le 13/12/2026** : #376, #377, #378.
+- **Spécification** : `docs/specifications/b5b-invalidite-v1.md`, versions `f68f44a` (0.1.0) et `b7bbd25` (0.1.1). Les mesures M2 à M10 y sont citées (§ 11). Leurs scripts étaient dans le répertoire temporaire de la session et ont disparu avec le conteneur.
+- **ADR 0009** : annotations du 13/12/2026 (`09cbec2`, `aa3569e`).
+- **Handoff précédent** : `416237f` (fin de B5a).
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` (routine) pour le point d'étape de la série, premier commit de la branche suivante : archivage de la fiche § 1.33, consignation de l'accord du 13/12 (M1237) et rangement de #368 à #371.
+- `coder-approfondi` (circuit 1, d'office) pour les rangs 1 à 4, puis `audit` léger après chaque rang.
+- `regulatory` en aval aux rangs 1 et 4b, pour le contrôle de conformité.
+- `docwriter` une seule fois, en fin de branche (règle 9). Son passage couvre :
+  - le point (4) de #376 (`doc_outil_prov_vie.tex:9151-9165`, M1243) ;
+  - les écarts listés dans #378 et au § 2 de la spécification ;
+  - la limite emprunteur (M1259).
 - Aucun workflow.
