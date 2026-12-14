@@ -971,13 +971,17 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # Section `conventions` (spécification de B2, § 2.6) : `limite_age` n'est exigée par aucune
 # garantie de B2 (aucun lecteur au catalogue) ; elle est admise et canonisée ; exigée dès qu'une
 # garantie dont un poste déclare vap_rente est au périmètre (`rente` ; fins déterministes,
-# spécification de B4, § B.2, QB13).
+# spécification de B4, § B.2, QB13). `contrat_individuel_termine` (#368 ; spécification de B5b,
+# § 4.1 et § 4.2, QB5b-8 (a)) : admise et canonisée, jamais exigée ici ; son obligation dépend
+# des données (unité concernée), refus de lecture du poste qui la lit
+# (.refuser_lecture_contrat_individuel()).
 .v_conventions <- function(rente) {
   .v_noeud(list(
     age = .v_chaine(CONVENTIONS_AGE), instant_date = .v_chaine(INSTANTS_DATE),
     repartition_annee = .v_chaine(REPARTITIONS_ANNEE), fractionnement = .v_chaine(FRACTIONNEMENTS),
     decompte_jours = .v_chaine(DECOMPTES_JOURS),
-    limite_age = .v_noeud(list(regle = .v_chaine(REGLES_LIMITE_AGE), age = .v_chaine(CONVENTIONS_LIMITE_AGE)))),
+    limite_age = .v_noeud(list(regle = .v_chaine(REGLES_LIMITE_AGE), age = .v_chaine(CONVENTIONS_LIMITE_AGE))),
+    contrat_individuel_termine = .v_chaine(HYPOTHESES_CONTRAT_INDIVIDUEL_TERMINE)),
     c("age", "instant_date", "repartition_annee", "fractionnement", "decompte_jours", if (rente) "limite_age"))
 }
 

@@ -128,9 +128,10 @@ CONTROLES_HORS_DICTIONNAIRE <- data.frame(code = "dossier_rente_non_ouvert", tab
 RUBRIQUES_DECLARATIONS <- c("exclusions", "hypotheses", "seuils", "evaluations_gestion")
 # `instant_date`, `repartition_annee`, `fractionnement` et `decompte_jours` (entrée nouvelle de
 # B2) sont admises sans contrôle de valeur : leur domaine est contrôlé par valider_plan()
-# (spécification de B2, docs/specifications/b2-capital-deces-v1.md, § 2.6).
+# (spécification de B2, docs/specifications/b2-capital-deces-v1.md, § 2.6) ; de même
+# `contrat_individuel_termine` (#368 ; spécification de B5b, § 4.1), lue par `engagement` seul.
 ENTREES_CONVENTIONS <- c("age", "instant_date", "repartition_annee", "fractionnement", "decompte_jours",
-                         "limite_age")
+                         "limite_age", "contrat_individuel_termine")
 
 # Contrôles prévus par la spécification (§ 2.4) et reportés (décision du mainteneur : #18 se
 # ferme avec un report déclaré ; #34) : rendus dans
@@ -165,6 +166,13 @@ CONTROLES_NON_IMPLEMENTES <- .ni("D09", c("parametres", "affiliations", "eveneme
 # (spécification, § 5.3 ; M154 : naissance réelle de l'enfant).
 REGLES_LIMITE_AGE <- c("atteinte", "depassement")
 CONVENTIONS_LIMITE_AGE <- c("revolu", "millesime")
+
+# Valeurs de conventions$contrat_individuel_termine (#368 ; spécification de B5b, § 4.1, QB5b-8
+# (a)) : maintien (les prestations nées pendant le contrat se poursuivent après sa fin) ou
+# fin_contrat (fin déterministe au lendemain de contrats.date_fin, dernier jour couvert, M1261).
+# Sans point : lue par le schéma du plan (.v_conventions()) et par .contrat_individuel_termine()
+# de `engagement`.
+HYPOTHESES_CONTRAT_INDIVIDUEL_TERMINE <- c("maintien", "fin_contrat")
 
 # Couples (motif, famille) traités S par le dictionnaire (§ 9) : la famille ne lit pas la
 # colonne (D03a : « S pour la famille triangle » ; D12 : « S pour la famille triangle, qui ne lit

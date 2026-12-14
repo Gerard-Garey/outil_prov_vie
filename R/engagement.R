@@ -3861,18 +3861,23 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # paiement manquante sans D03f `regle`), puis ceux du noyau ; le poste non arrêté, refus de lecture
 # différés, dans l'ordre : D03c (R2 puis R1), puis R1 de D03a (age_entree_d03a absent quand une
 # unité porte une naissance manquante sous D03a `regle` : unité en attente, contrôlée sans fin par
-# l'âge ni tranches ; .age_entree_d03a(), .refuser_lecture_d03a(), #356). Tranches : § 5.3 (règle de présence
+# l'âge ni tranches ; .age_entree_d03a(), .refuser_lecture_d03a(), #356), puis R1 de
+# conventions$contrat_individuel_termine (absente quand une unité est concernée : unité en attente,
+# sans tranches ; .contrat_individuel_termine(), .refuser_lecture_contrat_individuel(), #368).
+# Tranches : § 5.3 (règle de présence
 # prorata_presence, origine de survie l'arrêté, ancienneté depuis la survenance d'origine) ; montant
 # journalier lu (une tranche par événement de montant, programmés compris) ou reconstitué (S2) ;
 # montant annuel = montant journalier x .JOURS_PAR_AN (constante du noyau). Statut : exact, abaissé à
-# jugement_expert par une hypothèse par défaut (S1 : D03a, D03c, D03f, D07a ; S2 de la vue), S2 sous
+# jugement_expert par une hypothèse par défaut (S1 : D03a, D03c, D03f, D07a ; S2 de la vue), unité
+# concernée par conventions$contrat_individuel_termine (#368, sous les deux valeurs), S2 sous
 # deduction_securite_sociale avec part_securite_sociale, franchise discontinue (S2), rechute dans
 # la trajectoire (QB5-12), point lu hors des axes sous derniere_valeur. Indicateurs, dans cet ordre :
 # ANC_143_12 (méthode de METHODES_ANC_143_12 de `garanties`, liste lue ici, ADR 0007, complément du
 # 11 décembre 2026 ; une ligne pour tout le poste, même arrêté), situation_indemnites (une par unité
 # hors S1, information), rechute_hors_delai (une par ligne de l'attribut d'une unité, signal),
 # incapacite_sans_dossier (une par sinistre en incapacité sans dossier de la garantie, retenu et
-# non exclu, signal), hors_axes_derniere_valeur (noyau).
+# non exclu, signal), contrat_individuel_termine (une par unité concernée, #368 ;
+# .indicateurs_contrat_individuel()), hors_axes_derniere_valeur (noyau).
 .engagement_indemnites <- function(vue, plan, tables, catalogue, garantie, poste) {
   if (!inherits(vue, "vue_provie")) stop("calculer_engagement() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   declaration <- plan$postes[[garantie]][[poste]]
@@ -4019,6 +4024,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   tranches <- vector("list", nu0)
   vide <- rep(FALSE, nu0)
   fin_contrat <- structure(rep(NA_real_, nu0), class = "Date")
+  # contrat individuel terminé (#368) : unités concernées, contrat, hypothèse lue ; en attente si
+  # conventions$contrat_individuel_termine est absente (refus de lecture R1 après les arrêts)
+  contrat_u <- rep(NA_character_, nu0)
+  nature_u <- rep(NA_character_, nu0)
+  cit_u <- rep(FALSE, nu0)
+  hyp_cit <- rep(NA_character_, nu0)
+  attente_cit <- rep(FALSE, nu0)
   refus_d03c <- NULL
   gs_u <- dos_gs[apparier_cles(etats_u$id_dossier, dos_id)]
   ig_u <- apparier_cles(gs_u, gs_id)
@@ -4055,6 +4067,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     ic <- apparier_cles(vv("garanties_souscrites", "id_contrat")[ig], vv("contrats", "id_contrat"))
     if (is.na(ic) || is.na(vue$parties$contrats[ic])) { arret[i] <- "parametre_non_determine"; next }
     fin_contrat[i] <- vv("contrats", "date_fin")[ic]
+    contrat_u[i] <- vv("contrats", "id_contrat")[ic]
+    nature_u[i] <- vv("contrats", "nature_contrat")[ic]
     # naissance de l'assuré (âge à l'entrée, fin par l'âge ; D03a : ligne exclue, unité hors de la
     # population ; `regle`, naissance imputée après la date d'entrée, ci-dessous ; sinon arrêt)
     nai <- nai_as[i]
@@ -4194,6 +4208,18 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     # unité en attente de age_entree_d03a : contrôles faits, aucune tranche (refus R1 ci-après)
     if (attente_d03a[i]) next
     fin <- min(fins)
+    # contrat individuel terminé (#368 ; spécification de B5b, § 4.1 et § 4.2) : unité concernée
+    # (fin de sa dernière tranche, s'il en a une, postérieure au lendemain de date_fin) abaissée à
+    # jugement_expert ; fin_contrat : fin au lendemain de date_fin (dernier jour couvert, M1261),
+    # tranche vide possible (unité valorisée 0, sans tranche) ; entrée absente : unité en attente
+    ct_i <- .contrat_individuel_termine(conv, nature_u[i], as.numeric(fin_contrat[i]), if (fin > debut) fin else NA_real_)
+    if (ct_i$concernee) {
+      cit_u[i] <- TRUE
+      jugement[i] <- TRUE
+      hyp_cit[i] <- ct_i$hypothese
+      if (is.na(ct_i$hypothese)) { attente_cit[i] <- TRUE; next }
+      fin <- ct_i$fin
+    }
     if (is.na(entree)) entree <- min(debut, an)
     if ((entree > an) %in% TRUE) {
       stop("erreur interne de provie : .engagement_indemnites() : date d'entr\u00e9e post\u00e9rieure \u00e0 l'arr\u00eat\u00e9 (",
@@ -4258,11 +4284,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     return(arreter(arret[k], etats_u$id_dossier[k]))
   }
   # refus de lecture différés, après les arrêts (poste non arrêté) : D03c (R2 puis R1), puis R1 de
-  # D03a (age_entree_d03a absent, unité en attente ; #356)
+  # D03a (age_entree_d03a absent, unité en attente ; #356), puis R1 de
+  # conventions$contrat_individuel_termine (absente, unité concernée en attente ; #368)
   if (!is.null(refus_d03c)) .refuser_lecture_d03c(refus_d03c, poste)
   .refuser_lecture_d03a(garantie, poste, attente_d03a, as_u, etats_u$id_dossier)
+  .refuser_lecture_contrat_individuel(attente_cit, contrat_u, etats_u$id_dossier, fin_contrat)
   # unités valorisées
   garde_u <- !hors
+  ind_cit <- .indicateurs_contrat_individuel(poste, garantie, etats_u$id_dossier[garde_u & cit_u], contrat_u[garde_u & cit_u],
+                                             fin_contrat[garde_u & cit_u], hyp_cit[garde_u & cit_u])
   etats_u <- etats_u[garde_u, , drop = FALSE]
   entree_u <- entree_u[garde_u]
   situation <- situation[garde_u]
@@ -4321,7 +4351,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   sans <- sans[etat_sinistre_arret_vue(vue, "engagement", sans) %in% "incapacite"]
   ind_sd <- .lignes_indicateurs_engagement(length(sans), "incapacite_sans_dossier", poste, garantie, NA_real_, NA_real_, TRUE,
                                            paste0("id_sinistre=", sans))
-  indicateurs <- rbind(ind_anc, ind_sit, ind_hd, ind_sd, ind_h)
+  indicateurs <- rbind(ind_anc, ind_sit, ind_hd, ind_sd, ind_cit, ind_h)
   rownames(indicateurs) <- NULL
   cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, somme$montant, nu, methode,
                   statut_methode, statut_le_plus_faible(statut), NA_character_)
@@ -4355,6 +4385,56 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   refuser(paste0("plan : entr\u00e9e exig\u00e9e absente : ", chemin, " (naissance manquante de l'assur\u00e9 ", assures[j],
                  " sous l'hypoth\u00e8se D03a regle, dossier ", dossiers[j], ")"), "plan_incomplet", module = "engagement",
           table = "assures", colonne = "date_naissance", identifiants = assures[j], attendu = chemin)
+}
+
+# Hypothèse de prestations après la fin d'un contrat individuel pour une unité (#368 ;
+# spécification de B5b, § 4.1 et § 4.2, QB5b-8 (a) ; décision M1261 du mainteneur : date_fin est le
+# dernier jour couvert). Seule lecture de conventions$contrat_individuel_termine (`conv`,
+# conventions canoniques du plan). `nature` : nature_contrat du contrat de l'unité ; `date_fin` :
+# sa date de fin visible à l'arrêté (numérique, NA si inconnue ou invisible) ; `fin` : fin
+# exclusive de la dernière tranche de l'unité sans l'hypothèse (numérique, NA si l'unité n'a pas de
+# tranche). Unité concernée : contrat individuel, date_fin renseignée, date_fin + 1 < fin. Rend
+# list(concernee, hypothese, fin) : `hypothese` NA si l'unité n'est pas concernée ou si l'entrée
+# est absente (l'appelant met l'unité en attente, refus .refuser_lecture_contrat_individuel()) ;
+# `fin` : fin retenue, min(fin, date_fin + 1) sous fin_contrat (tranche vide possible : fin au plus
+# le premier jour non payé, l'appelant ne transmet alors aucune tranche au noyau), `fin` sinon.
+# Commune au poste des indemnités journalières en cours et, au rang 4b de B5b, à ceux des rentes
+# d'invalidité en service et des arrérages échus (échéancier commun).
+.contrat_individuel_termine <- function(conv, nature, date_fin, fin) {
+  concernee <- nature %in% "individuel" && !is.na(date_fin) && !is.na(fin) && date_fin + 1 < fin
+  if (!concernee) return(list(concernee = FALSE, hypothese = NA_character_, fin = fin))
+  h <- conv$contrat_individuel_termine
+  if (is.null(h)) return(list(concernee = TRUE, hypothese = NA_character_, fin = fin))
+  if (!(is.character(h) && length(h) == 1L && h %in% HYPOTHESES_CONTRAT_INDIVIDUEL_TERMINE)) {
+    stop("erreur interne de provie : conventions$contrat_individuel_termine hors de la liste ferm\u00e9e", call. = FALSE)
+  }
+  list(concernee = TRUE, hypothese = h, fin = if (h == "fin_contrat") min(fin, date_fin + 1) else fin)
+}
+
+# Refus de lecture R1 de conventions$contrat_individuel_termine (#368 ; spécification de B5b,
+# § 4.2 ; spécification de B2, § 6.2) : `attente` (logique), unités concernées sans l'entrée ;
+# `contrats`, `dossiers`, `dates_fin` : contrat, dossier et date de fin du contrat de chaque unité.
+# Sans unité en attente, rien ; sinon refus plan_incomplet qui nomme le chemin
+# conventions$contrat_individuel_termine et le contrat du plus petit dossier en attente (ordre des
+# octets). L'appelant ne l'appelle qu'une fois les arrêts du poste écartés, après les autres refus de
+# lecture (R2, puis R1 de D03c et de D03a). Commune aux postes qui lisent l'entrée.
+.refuser_lecture_contrat_individuel <- function(attente, contrats, dossiers, dates_fin) {
+  if (!any(attente)) return(invisible(NULL))
+  chemin <- "conventions$contrat_individuel_termine"
+  j <- which(attente)[order(dossiers[attente], method = "radix")[1L]]
+  refuser(paste0("plan : entr\u00e9e exig\u00e9e absente : ", chemin, " (contrat individuel ", contrats[j], " termin\u00e9 le ",
+                 format(structure(as.numeric(dates_fin[j]), class = "Date")), ", dossier ", dossiers[j], ")"), "plan_incomplet",
+          module = "engagement", table = "contrats", colonne = "date_fin", identifiants = contrats[j], attendu = chemin)
+}
+
+# Lignes d'indicateur contrat_individuel_termine (#368 ; spécification de B5b, § 4.1) : une par
+# unité concernée (`dossiers`, `contrats`, `dates_fin`, `hypotheses`, vecteurs alignés, dans l'ordre
+# des unités), sous les deux valeurs de l'entrée ; valeur_regle, valeur_retenue et depassement NA.
+# Commune aux postes qui lisent l'entrée.
+.indicateurs_contrat_individuel <- function(poste, garantie, dossiers, contrats, dates_fin, hypotheses) {
+  .lignes_indicateurs_engagement(length(dossiers), "contrat_individuel_termine", poste, garantie, NA_real_, NA_real_, NA,
+                                 paste0("id_dossier=", dossiers, ";id_contrat=", contrats, ";date_fin=",
+                                        format(structure(as.numeric(dates_fin), class = "Date")), ";hypothese=", hypotheses))
 }
 
 # Plus grande valeur non manquante, NA si toutes manquent (jours).

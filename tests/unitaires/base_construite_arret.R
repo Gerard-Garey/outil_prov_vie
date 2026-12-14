@@ -882,6 +882,140 @@ verifier_egal("#356 : naissance_imputee_d03a() : plus_proche : âge lu = age_ent
                    all(ns$calculer_age(n_356, d_356[g_356$i], "naissance_31_decembre") ==
                          g_356$a - as.integer(md_356 > 701L & md_356 != 1231L))),
               list(TRUE, TRUE))
+# Prestations après la fin d'un contrat individuel (#368 ; spécification de B5b, § 4.1 à § 4.3,
+# QB5b-8 (a) ; M1261 : date_fin est le dernier jour couvert) : bases d'essai dérivées de
+# construite-arret-01 (base référencée non modifiée) : DI1 (K1, S1, fin par la durée maximale le
+# 2028-06-30 exclu) porté par GS91 (copie de GS1) sur le contrat CT91 de nature `nature`, date_fin
+# `df` saisie le 2025-10-01 ; contrat individuel : assuré AS1, sans adhérent ni affiliation ;
+# collectif : affiliation AF91 (copie de AF1). Témoin indépendant de fin_contrat : contrat
+# collectif de même date_fin (taux de revalorisation lu identique) et fin_service de DI1 au
+# lendemain de date_fin (programmé, motif age_limite, saisi le 2025-12-20, après l'arrêté ; motif
+# reprise_travail saisi le lendemain sinon), fin exclusive de la tranche lue par un autre chemin du
+# poste.
+cit_ij <- function(p, v) { p$conventions$contrat_individuel_termine <- v; p }
+k1_368 <- function(nature = "individuel", df = "2026-06-30", saisie_fin = "2025-10-01", b = b5) {
+  ct <- b$contrats[b$contrats$id_contrat == "CT1", ]
+  ct$id_contrat <- "CT91"
+  ct$nature_contrat <- nature
+  ct$date_fin <- D(df)
+  ct$motif_fin <- "resiliation_adherent"
+  ct$date_saisie_fin <- D(saisie_fin)
+  if (nature == "individuel") {
+    ct$id_adherent <- NA
+    ct$id_assure <- "AS1"
+  }
+  b$contrats <- rbind(b$contrats, ct)
+  b$garanties_souscrites <- rbind(b$garanties_souscrites,
+                                  transform(b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GS1", ],
+                                            id_garantie_souscrite = "GS91", id_contrat = "CT91"))
+  b$parametres <- rbind(b$parametres, transform(b$parametres[b$parametres$id_garantie_souscrite == "GS1", ],
+                                                id_garantie_souscrite = "GS91"))
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == "DI1"] <- "GS91"
+  if (nature != "individuel") {
+    b$affiliations <- rbind(b$affiliations, transform(b$affiliations[b$affiliations$id_affiliation == "AF1", ],
+                                                      id_affiliation = "AF91", id_contrat = "CT91"))
+  }
+  b
+}
+temoin_368 <- function(df) {
+  b <- k1_368("collectif_obligatoire", df)
+  fin <- D(df) + 1
+  b$evenements <- rbind(b$evenements, ev_ij("EV91", "SI1", "DI1", "fin_service", format(fin), format(if (fin > A5) A5 - 11 else fin + 1),
+                                            mo = if (fin > A5) "age_limite" else "reprise_travail"))
+  calc_ij(b)
+}
+chemin_368 <- "conventions$contrat_individuel_termine"
+ind_368 <- function(r) r$indicateurs[r$indicateurs$regle == "contrat_individuel_termine", , drop = FALSE]
+sans_cit_368 <- function(i) { i <- i[i$regle != "contrat_individuel_termine", , drop = FALSE]; rownames(i) <- NULL; i }
+verifier_egal("#368 : .contrat_individuel_termine() : concernée si contrat individuel, date_fin renseignée et date_fin + 1 < fin ; fin_contrat : fin au lendemain de date_fin ; maintien : fin inchangée ; entrée absente : hypothèse NA ; non concernée : date_fin + 1 = fin, contrat collectif, date_fin NA, sans tranche (fin NA)",
+              { f <- function(conv, nature, df, fin) unlist(ns$.contrat_individuel_termine(conv, nature, df, fin))
+                list(f(list(contrat_individuel_termine = "fin_contrat"), "individuel", 100, 150),
+                     f(list(contrat_individuel_termine = "maintien"), "individuel", 100, 150),
+                     f(list(), "individuel", 100, 150),
+                     f(list(contrat_individuel_termine = "fin_contrat"), "individuel", 100, 101),
+                     f(list(contrat_individuel_termine = "fin_contrat"), "collectif_obligatoire", 100, 150),
+                     f(list(contrat_individuel_termine = "fin_contrat"), "individuel", NA_real_, 150),
+                     f(list(contrat_individuel_termine = "fin_contrat"), "individuel", 100, NA_real_)) },
+              list(c(concernee = "TRUE", hypothese = "fin_contrat", fin = "101"), c(concernee = "TRUE", hypothese = "maintien", fin = "150"),
+                   c(concernee = "TRUE", hypothese = NA, fin = "150"), c(concernee = "FALSE", hypothese = NA, fin = "101"),
+                   c(concernee = "FALSE", hypothese = NA, fin = "150"), c(concernee = "FALSE", hypothese = NA, fin = "150"),
+                   c(concernee = "FALSE", hypothese = NA, fin = NA)))
+verifier_egal("#368, obligation : entrée absente et exigée (DI1 sur contrat individuel CT91 terminé le 2026-06-30) : refus de lecture R1 plan_incomplet, poste non arrêté par ailleurs, qui nomme le chemin (attendu et message) et le contrat CT91",
+              refus_ij(calc_ij(k1_368())),
+              list("plan_incomplet", "engagement", "contrats", "date_fin", "CT91", chemin_368, TRUE))
+verifier_egal("#368, obligation : entrée absente et non exigée : construite-arret-01 (aucun contrat individuel) ; contrat individuel terminé le 2028-06-29 (lendemain = fin de la dernière tranche) ; date_fin saisie après l'arrêté (invisible) ; contrat collectif terminé le 2026-06-30 : calculé, DI1 exact, aucune ligne contrat_individuel_termine",
+              lapply(list(b5, k1_368(df = "2028-06-29"), k1_368(saisie_fin = "2026-01-05"), k1_368("collectif_obligatoire")), function(b) {
+                r <- calc_ij(b)
+                list(r$provisions$statut_calcul[1L], r$dossiers$statut_resultat[r$dossiers$id_dossier == "DI1"], nrow(ind_368(r)))
+              }),
+              rep(list(list("calcule", "exact", 0L)), 4L))
+verifier_egal("#368, obligation : entrée présente et non exigée (construite-arret-01, maintien et fin_contrat) : plan valide, provisions, dossiers, échéanciers et indicateurs de I3 inchangés, entrée restituée dans la fiche (plan canonique)",
+              lapply(c("maintien", "fin_contrat"), function(h) {
+                r <- calc_ij(b5, cit_ij(p_ij, h))
+                list(identical(r$provisions, r_ij$provisions), identical(r$dossiers, r_ij$dossiers), identical(r$echeanciers, r_ij$echeanciers),
+                     identical(r$indicateurs, r_ij$indicateurs), r$fiche$plan$conventions$contrat_individuel_termine)
+              }),
+              list(list(TRUE, TRUE, TRUE, TRUE, "maintien"), list(TRUE, TRUE, TRUE, TRUE, "fin_contrat")))
+verifier_refus("#368 : conventions$contrat_individuel_termine hors de la liste fermée : plan_invalide",
+               canoniser_plan(cit_ij(p_ij, "resiliation")), "plan_invalide")
+rm_368 <- calc_ij(k1_368(), cit_ij(p_ij, "maintien"))
+rc_368 <- calc_ij(k1_368("collectif_obligatoire"))
+verifier_egal("#368, maintien : valeur identique à la lecture actuelle (même base, contrat collectif : échéanciers, montants et total identical() ; DI1 22 632,6066029627, valeur de K1 dans I3) ; DI1 abaissée à jugement_expert sans code ; autres unités et autres indicateurs inchangés ; une ligne contrat_individuel_termine",
+              list(identical(rm_368$echeanciers, rc_368$echeanciers), identical(rm_368$dossiers$montant, rc_368$dossiers$montant),
+                   identical(rm_368$provisions$montant, rc_368$provisions$montant),
+                   identical(rm_368$dossiers$montant[rm_368$dossiers$id_dossier == "DI1"], r_ij$dossiers$montant[r_ij$dossiers$id_dossier == "DI1"]),
+                   rm_368$dossiers$statut_resultat[rm_368$dossiers$id_dossier == "DI1"], rm_368$dossiers$hypotheses_defaut[rm_368$dossiers$id_dossier == "DI1"],
+                   identical(rm_368$dossiers$statut_resultat[rm_368$dossiers$id_dossier != "DI1"],
+                             rc_368$dossiers$statut_resultat[rc_368$dossiers$id_dossier != "DI1"]),
+                   identical(sans_cit_368(rm_368$indicateurs), rc_368$indicateurs), rm_368$provisions$statut_resultat[1L]),
+              list(TRUE, TRUE, TRUE, TRUE, "jugement_expert", "", TRUE, TRUE, "jugement_expert"))
+verifier_egal("#368, ligne d'indicateur (maintien) : regle contrat_individuel_termine, poste et garantie du poste, valeur_regle, valeur_retenue et depassement NA, detail id_dossier;id_contrat;date_fin;hypothese",
+              { i <- ind_368(rm_368); rownames(i) <- NULL; i },
+              data.frame(regle = "contrat_individuel_termine", poste = "indemnites_journalieres_en_cours", garantie = "incapacite",
+                         valeur_regle = NA_real_, valeur_retenue = NA_real_, depassement = NA,
+                         detail = "id_dossier=DI1;id_contrat=CT91;date_fin=2026-06-30;hypothese=maintien", stringsAsFactors = FALSE))
+# fin_contrat : date_fin 2026-06-30 (fin 2026-07-01 : échus de décembre et six termes futurs) ;
+# 2025-12-14 (fin dans la période échue : 14 jours échus à 50, aucun terme futur) ; 2025-11-15
+# (antérieure au premier jour non payé, 2025-12-01 : tranche vide, aucune tranche transmise au
+# noyau, unité valorisée 0, ligne d'indicateur maintenue)
+rf_368 <- lapply(c("2026-06-30", "2025-12-14", "2025-11-15"), function(df) calc_ij(k1_368(df = df), cit_ij(p_ij, "fin_contrat")))
+rt_368 <- lapply(c("2026-06-30", "2025-12-14", "2025-11-15"), temoin_368)
+verifier_egal("#368, fin_contrat : DI1 aux date_fin 2026-06-30, 2025-12-14 et 2025-11-15 : jugement_expert sans code ; termes futurs 6, 0, 0 ; échus nominaux 1 550, 700, 0 ; dernier terme 2026-06-30, 2025-12-31, aucun (aucune ligne d'échéancier) ; une ligne d'indicateur hypothese=fin_contrat",
+              lapply(seq_along(rf_368), function(j) {
+                r <- rf_368[[j]]
+                k <- r$dossiers$id_dossier == "DI1"
+                x <- r$echeanciers[r$echeanciers$cle == "DI1" & r$echeanciers$type_flux == "rente_periodique", ]
+                list(r$provisions$statut_calcul[1L], r$dossiers$statut_resultat[k], r$dossiers$hypotheses_defaut[k], sum(x$date > A5),
+                     sum(x$flux[x$date <= A5]), if (nrow(x)) format(max(x$date)) else "aucun", sum(r$echeanciers$cle == "DI1"), ind_368(r)$detail)
+              }),
+              list(list("calcule", "jugement_expert", "", 6L, 1550, "2026-06-30", 14L,
+                        "id_dossier=DI1;id_contrat=CT91;date_fin=2026-06-30;hypothese=fin_contrat"),
+                   list("calcule", "jugement_expert", "", 0L, 700, "2025-12-31", 2L,
+                        "id_dossier=DI1;id_contrat=CT91;date_fin=2025-12-14;hypothese=fin_contrat"),
+                   list("calcule", "jugement_expert", "", 0L, 0, "aucun", 0L,
+                        "id_dossier=DI1;id_contrat=CT91;date_fin=2025-11-15;hypothese=fin_contrat")), tolerance = 1e-12)
+verifier_egal("#368, fin_contrat : montant de DI1 : 9 250,5916291366 ; 707 ; 0",
+              vapply(rf_368, function(r) r$dossiers$montant[r$dossiers$id_dossier == "DI1"], 0), c(9250.5916291366, 707, 0), tolerance = 1e-10)
+verifier_egal("#368, fin_contrat : échéanciers, montants des dossiers et total identical() à ceux du témoin (contrat collectif, fin_service de DI1 au lendemain de date_fin), aux trois date_fin",
+              lapply(seq_along(rf_368), function(j) list(identical(rf_368[[j]]$echeanciers, rt_368[[j]]$echeanciers),
+                                                         identical(rf_368[[j]]$dossiers$montant, rt_368[[j]]$dossiers$montant),
+                                                         identical(rf_368[[j]]$provisions$montant, rt_368[[j]]$provisions$montant))),
+              rep(list(list(TRUE, TRUE, TRUE)), 3L))
+# rang du refus (refus de lecture R1, après les arrêts du poste et après les R1 de D03c et de D03a ;
+# spécification de B2, § 6.2)
+verifier_egal("#368, rang R1 : montant de l'ouverture de DI7 refusé (D09) et DI1 concernée sans l'entrée : arrêt D09, DI7, sans refus ; naissance de AS3 manquante sous D03a regle sans age_entree_d03a et DI1 concernée sans l'entrée : refus R1 de D03a en premier (AS3)",
+              list(refus_ij(r <- calc_ij(evt5(k1_368(), "EV13", "montant", -5))), arret_ij(r),
+                   refus_ij({ b <- k1_368()
+                              b$assures$date_naissance[b$assures$id_assure == "AS3"] <- NA
+                              calc_ij(b, hyp_ij(p_ij, "D03a", "regle")) })[c(1L, 5L, 6L)]),
+              list("aucun refus", c("arrete", "D09", "DI7"), list("plan_incomplet", "AS3", chemin_d03a)))
+verifier("#368 : une seule lecture de conventions$contrat_individuel_termine dans le package (.contrat_individuel_termine(), hors commentaires et chaînes)",
+         { l <- unlist(lapply(list.files(file.path(racine, "R"), pattern = "[.]R$", full.names = TRUE), function(f) {
+             x <- sub("#.*$", "", gsub("\"[^\"]*\"", "\"\"", readLines(f, encoding = "UTF-8")))
+             paste(basename(f), grep("[$]contrat_individuel_termine", x, value = TRUE))
+           }))
+           l <- l[grepl("[$]contrat_individuel_termine", l)]
+           length(l) == 1L && grepl("^engagement[.]R +h <- conv[$]contrat_individuel_termine$", l) })
 # montant_securite_sociale (K5 sous franchise continue, statut exact hors déduction par la part)
 bss <- b5
 bss$garanties_souscrites$type_franchise[bss$garanties_souscrites$id_garantie_souscrite == "GS4"] <- "continue"
