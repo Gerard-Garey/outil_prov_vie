@@ -47,14 +47,14 @@ tme <- lire_table(fichier_csv(c("mois,taux_pourcent", paste(mois_tme, sprintf("%
 section("tables : formats et lecture de la table fictive (critère 2.1)")
 
 ft <- formats_tables()
-verifier("formats_tables() rend les deux formats du § 3.2, lx_generation (spécification de B4, § A.2, #279), puis anc_600_3 et anc_600_4 (spécification de B5, § 2.2, #343 ; colonnes et types vérifiés à leur section), colonnes fixées",
+verifier("formats_tables() rend les deux formats du § 3.2, lx_generation (spécification de B4, § A.2, #279), puis anc_600_3 et anc_600_4 (spécification de B5, § 2.2, #343) et anc_600_2 (spécification de B5b, § 2.2, #349 ; colonnes et types vérifiés à leur section), colonnes fixées",
          identical(names(ft), c("format", "nature", "colonnes", "types", "description", "conversion")) &&
-           identical(ft$format, c("lx_age", "serie_tme_mensuelle", "lx_generation", "anc_600_3", "anc_600_4")) &&
-           identical(ft$nature, c("mortalite", "taux", "mortalite", "maintien", "passage")) &&
+           identical(ft$format, c("lx_age", "serie_tme_mensuelle", "lx_generation", "anc_600_3", "anc_600_4", "anc_600_2")) &&
+           identical(ft$nature, c("mortalite", "taux", "mortalite", "maintien", "passage", "maintien")) &&
            identical(ft$colonnes[1:3], c("age;lx", "mois;taux_pourcent", "generation;age;lx")) &&
            identical(ft$types[1:3], c("integer;numeric", "character;numeric", "integer;integer;numeric")) &&
            identical(ft$conversion, c("convertir_lx_qx", "convertir_pourcent", "convertir_lx_qx_generation",
-                                      "convertir_maintien", "convertir_passage")) &&
+                                      "convertir_maintien", "convertir_passage", "convertir_maintien")) &&
            identical(ft$description[3L],
                      paste0("Table de mortalit\u00e9 par g\u00e9n\u00e9ration en effectifs de survivants : g\u00e9n\u00e9rations",
                             " enti\u00e8res cons\u00e9cutives croissantes ; par g\u00e9n\u00e9ration, \u00e2ges entiers",
@@ -1289,3 +1289,240 @@ verifier("lois de test de B5 au statut fictive, provenance « loi fictive, sans 
          all(vapply(list(maintien_b5, passage_b5, passage_fautif, maintien_nul), function(t) identical(t$statut, "fictive"), NA)) &&
            identical(PROVENANCE_LOIS_B5, "loi fictive, sans source (tests B5)") &&
            any(grepl("AUCUNE VALEUR DES LOIS DE L'ANC", readLines(file.path(racine, "tests", "b5_lois.R"), warn = FALSE), fixed = TRUE)))
+
+# --- Format natif de l'article 600-2 (spécification de B5b, § 2, #349, point 1) ----------------
+
+section("tables : format anc_600_2, loi fictive maintien_invalidite_fictif_b5b, conversion et borne (spécification de B5b, § 2.2 à 2.7 bis, #349)")
+# Loi fictive maintien_invalidite_fictif_b5b (spécification de B5b, § 2.7 bis) : tests/b5b_lois.R,
+# littéraux, statut fictive ; AUCUNE VALEUR DES LOIS DE L'ANC (M1181).
+source(file.path(racine, "tests", "b5b_lois.R"))
+df_inv <- b5b_maintien_invalidite_fictif()
+inv <- ns$construire_table(df_inv, "anc_600_2", "maintien_invalidite_fictif_b5b", "fictive", PROVENANCE_LOIS_B5B)
+# Empreinte mesurée le 14 décembre 2026 (R 4.3.3) : écrite en dur.
+EMPREINTE_INVALIDITE_B5B <- "2f3d9dc60a86a6c9c01c2c172ff4c2d0"
+canonique_inv <- tempfile("anc-600-2-", fileext = ".csv")
+writeBin(b5b_canonique(df_inv), canonique_inv)
+md5_inv <- unname(as.character(tools::md5sum(canonique_inv)))
+cat("    mesure : lignes, somme des effectifs, plus petit effectif, md5 du fichier canonique =", nrow(df_inv),
+    sprintf("%.0f", sum(df_inv$effectif)), min(df_inv$effectif), md5_inv, "\n")
+verifier_egal("loi fictive du § 2.7 bis : 734 lignes, somme des effectifs 2 586 271, plus petit effectif 382, md5 du fichier canonique 803eb3c7f408bcb0a7c4b80e7d72cebc (littéraux contrôlés)",
+              list(nrow(df_inv), sum(df_inv$effectif), min(df_inv$effectif), md5_inv),
+              list(734L, 2586271, 382, "803eb3c7f408bcb0a7c4b80e7d72cebc"))
+verifier_egal("loi fictive du § 2.7 bis : cellules en dur l(<=30, 5), l(<=30, 6), l(<=30, 19), l(<=30, 20), l(25, 21), l(45, 0 à 2), l(60, 1), l(60, 2), l(61, 0)",
+              df_inv$effectif[c(which(is.na(df_inv$age_min) & df_inv$anciennete %in% c(5L, 6L, 19L, 20L)),
+                                which(df_inv$age_min %in% 25L & df_inv$anciennete == 21L),
+                                which(df_inv$age_min %in% 45L & df_inv$anciennete <= 2L),
+                                which(df_inv$age_min %in% 60L & df_inv$anciennete >= 1L),
+                                which(df_inv$age_min %in% 61L))],
+              c(6591, 6064, 2051, 1887, 1745, 10000, 8900, 7921, 8600, 7396, 10000))
+verifier_egal("formats_tables() : anc_600_2 (age_min;age_max;anciennete;effectif, integer x 3 puis numeric), nature maintien, conversion convertir_maintien (seule implémentation, G1)",
+              as.list(ft[ft$format == "anc_600_2", c("format", "nature", "colonnes", "types", "conversion")]),
+              list(format = "anc_600_2", nature = "maintien", colonnes = "age_min;age_max;anciennete;effectif",
+                   types = "integer;integer;integer;numeric", conversion = "convertir_maintien"))
+verifier("description de anc_600_2 : texte en vigueur (article 61 du règlement ANC 2016-12), fichier long, classe ouverte portée par le fichier, borne lue dans le fichier",
+         grepl("article 61 du règlement ANC 2016-12", ft$description[6L], fixed = TRUE) &&
+           grepl("une ligne par cellule publiée", ft$description[6L], fixed = TRUE) &&
+           grepl("portée par le fichier", ft$description[6L], fixed = TRUE) &&
+           grepl("lue dans le fichier", ft$description[6L], fixed = TRUE))
+verifier_egal("table_provie de maintien_invalidite_fictif_b5b : nature maintien, axes age 0:62 (dernier âge + 1) puis anciennete 0:42 (K = max d(x) = 42), pas an, statut fictive, origine avec borne 62 (entier lu dans le fichier), empreinte en dur inchangée",
+              list(names(inv), inv$nature, inv$axes, inv$pas, inv$statut, inv$origine, dim(inv$valeurs)),
+              list(c("identifiant", "nature", "axes", "pas", "valeurs", "statut", "origine"), "maintien",
+                   list(age = 0:62, anciennete = 0:42), "an", "fictive",
+                   list(format_natif = "anc_600_2", provenance = PROVENANCE_LOIS_B5B, conversion = "convertir_maintien",
+                        empreinte = EMPREINTE_INVALIDITE_B5B, borne = 62L), c(63L, 43L)))
+verifier("amendement des axes (décision du mainteneur du 14/12/2026) : ligne de l'âge 62 et colonne de l'ancienneté 42 entièrement NA",
+         all(is.na(inv$valeurs[63L, ])) && all(is.na(inv$valeurs[, 43L])))
+seconde_voie_inv <- ns$empreinte(do.call(c, lapply(names(df_inv), function(k) {
+  c(ns$ecrire_valeurs(k, "octets"), ns$ecrire_valeurs(df_inv[[k]], "octets"))
+})))
+verifier("empreinte de maintien_invalidite_fictif_b5b : règle inchangée (nom puis valeurs de chaque colonne, ordre du format), égale à la seconde voie",
+         identical(seconde_voie_inv, EMPREINTE_INVALIDITE_B5B))
+verifier("origine$borne propre à anc_600_2 : les autres formats gardent leurs quatre champs (maintien_fictif_b5, passage_fictif_b5, mortalite_fictive_b2)",
+         all(vapply(list(maintien_b5, passage_b5, mortalite), function(t) {
+           identical(names(t$origine), c("format_natif", "provenance", "conversion", "empreinte"))
+         }, NA)))
+inv_60 <- ns$construire_table(b5b_maintien_invalidite_fictif(60L), "anc_600_2", "maintien_invalidite_fictif_b5b_60", "fictive",
+                              PROVENANCE_LOIS_B5B)
+# axes mesurés le 14 décembre 2026 (reprise du rang 1) : age 0:61, anciennete 0:40
+verifier_egal("borne lue, non fixée (§ 2.5) : variante de borne 60 (lignes fermées x <= 60 et x + k <= 60) : origine$borne 60, axes age 0:61 et anciennete 0:40",
+              list(inv_60$origine$borne, inv_60$axes), list(60L, list(age = 0:61, anciennete = 0:40)))
+p_inv <- ns$probabilite(inv, age = c(25L, 30L, 31L, 25L, 60L), anciennete = c(5L, 5L, 5L, 20L, 1L))
+cat("    mesure : p(25, 5), p(30, 5), p(31, 5), p(25, 20), p(60, 1) =", sprintf("%.15g", p_inv), "\n")
+verifier("conversion (§ 2.4, § 2.7 bis, valeurs en dur à 1e-15 près) : p(25, 5) = p(30, 5) = 6 064 / 6 591 = 0,92004248217266 (classe) ; p(31, 5) = 0,918085595950299 (ligne fermée) ; p(25, 20) = 1 745 / 1 887 = 0,924748277689454 (jonction) ; p(60, 1) = 0,86",
+         all(abs(as.vector(p_inv) - c(0.92004248217266, 0.92004248217266, 0.918085595950299, 0.924748277689454, 0.86)) <= 1e-15) &&
+           identical(p_inv[[1L]], p_inv[[2L]]) &&
+           identical(attributes(p_inv), list(hors_axes = integer(0), hors_domaine = integer(0))))
+verifier("classe ouverte (§ 2.4) : les âges 0 à 30 lisent les valeurs de la classe aux anciennetés 0 à 19, à l'identique",
+         all(vapply(0:30, function(x) identical(inv$valeurs[x + 1L, 1:20], inv$valeurs[31L, 1:20]), NA)))
+# trajectoires reconstituées par la règle de la contrainte 7 : classe seule (âges 0 à 19), classe
+# puis ligne fermée (20 à 30), ligne fermée seule (31 à 61)
+traj_inv <- function(x) {
+  cl <- df_inv[is.na(df_inv$age_min) & x <= 30L, ]
+  li <- df_inv[df_inv$age_min %in% x, ]
+  r <- rbind(cl, li)
+  r$effectif[order(r$anciennete)]
+}
+# matrice des âges 0 à 61 et anciennetés 0 à 41, telle qu'avant l'amendement des axes (version
+# rendue au premier passage du rang 1) : 1 - convertir_lx_qx() de chaque trajectoire, NA au-delà
+valeurs_avant_inv <- t(vapply(0:61, function(x) {
+  l <- traj_inv(x)
+  q <- 1 - as.vector(ns$convertir_lx_qx(seq_along(l) - 1L, l)$valeurs)
+  c(q, rep(NA_real_, 42L - length(q)))
+}, numeric(42L)))
+verifier("une seule implémentation (G1) : inv$valeurs[1:62, 1:42] identical() à la matrice des trajectoires reconstituées (1 - convertir_lx_qx(), NA au-delà), inchangée par l'amendement des axes",
+         identical(inv$valeurs[1:62, 1:42], valeurs_avant_inv))
+# amendement des axes (décision du mainteneur du 14/12/2026) : la ligne NA de l'âge 62 et la
+# colonne NA de l'ancienneté 42 font de tout point au-delà des cellules publiées un point hors
+# domaine (probabilite() ramène le point sur une cellule NA), jamais hors des axes, quelle que soit
+# la déclaration hors_axes, et sans erreur sans déclaration
+pts_inv <- list(age = c(18L, 61L, 60L, 40L, 62L, 63L, 40L, 20L, 20L, 0L),
+                anciennete = c(20L, 0L, 2L, 22L, 0L, 0L, 42L, 42L, 43L, 45L))
+h_rf <- ns$probabilite(inv, age = pts_inv$age, anciennete = pts_inv$anciennete, hors_axes = "refus")
+h_dv <- ns$probabilite(inv, age = pts_inv$age, anciennete = pts_inv$anciennete, hors_axes = "derniere_valeur")
+h_sd <- ns$probabilite(inv, age = pts_inv$age, anciennete = pts_inv$anciennete)
+verifier_egal("probabilite() (§ 2.6, QR-1 (a), QR-2 (a) ; axes amendés) : (18, 20), (61, 0), (60, 2), (40, 22), (62, 0), (63, 0), (40, 42), (20, 42), (20, 43), (0, 45) hors domaine, NA sous refus, sous derniere_valeur et sans déclaration ; aucun point hors des axes",
+              list(as.vector(h_rf), attributes(h_rf), as.vector(h_dv), attributes(h_dv), as.vector(h_sd), attributes(h_sd)),
+              list(rep(NA_real_, 10L), list(hors_axes = integer(0), hors_domaine = 1:10),
+                   rep(NA_real_, 10L), list(hors_axes = integer(0), hors_domaine = 1:10),
+                   rep(NA_real_, 10L), list(hors_axes = integer(0), hors_domaine = 1:10)))
+p_20_41 <- ns$probabilite(inv, age = 20L, anciennete = 41L)
+verifier("p(20, 41) = l(20, 42) / l(20, 41) = 382 / 411 à 1e-15 près (dernière cellule publiée de la plus petite ligne fermée), point dans les axes",
+         abs(as.vector(p_20_41) - 382 / 411) <= 1e-15 &&
+           identical(attributes(p_20_41), list(hors_axes = integer(0), hors_domaine = integer(0))))
+# lecture générique : lire_table() lit anc_600_2 par formats_tables(), age_min vide pour la classe
+lignes_inv <- c("age_min,age_max,anciennete,effectif",
+                sprintf("%s,%d,%d,%.0f", ifelse(is.na(df_inv$age_min), "", df_inv$age_min), df_inv$age_max, df_inv$anciennete,
+                        df_inv$effectif))
+verifier("lire_table() lit anc_600_2 (lecture générique de formats_tables() ; age_min vide pour la classe ouverte) : même objet que construit en mémoire",
+         identical(lire_table(fichier_csv(lignes_inv), "anc_600_2", "maintien_invalidite_fictif_b5b", "fictive",
+                              PROVENANCE_LOIS_B5B), inv))
+verifier_refus("anc_600_2, age_min en double (mémoire) : type_incompatible, sans conversion",
+               ns$construire_table(transform(df_inv, age_min = as.double(age_min)), "anc_600_2", "a2", "fictive", "x"),
+               "type_incompatible")
+verifier_refus("anc_600_2, colonnes dans un autre ordre : format_table_inconnu",
+               ns$construire_table(df_inv[c(2L, 1L, 3L, 4L)], "anc_600_2", "a2", "fictive", "x"), "format_table_inconnu")
+inv_dec <- df_inv
+inv_dec$effectif[inv_dec$age_min %in% 45L] <- inv_dec$effectif[inv_dec$age_min %in% 45L] * 1.5 + 0.25
+verifier("effectifs entiers et effectif 10 000 à l'année 0 non exigés (QB5b-2 (a)) : ligne 45 à 15 000,25 ... admise",
+         is.null(refus_de(ns$construire_table(inv_dec, "anc_600_2", "a2", "fictive", "x"))))
+# sans classe ouverte (« au plus une classe », contrainte 3) : lignes fermées 31 à 61 seules ; l'axe
+# age commence à 0 (§ 2.4), les âges 0 à 30 sans cellule publiée sont hors domaine (jamais la ligne 31)
+inv_sans <- ns$construire_table(df_inv[df_inv$age_max >= 31L, ], "anc_600_2", "a2", "fictive", "x")
+p_sans <- ns$probabilite(inv_sans, age = c(30L, 31L, 62L, 31L), anciennete = c(0L, 31L, 0L, 0L))
+verifier_egal("sans classe ouverte (lignes 31 à 61) : borne 62, axes age 0:62 et anciennete 0:31 ; (30, 0), (31, 31), (62, 0) hors domaine, p(31, 0) = 0,918",
+              list(inv_sans$origine$borne, inv_sans$axes, as.vector(p_sans), attributes(p_sans)),
+              list(62L, list(age = 0:62, anciennete = 0:31), c(NA, NA, NA, 9180 / 10000),
+                   list(hors_axes = integer(0), hors_domaine = 1:3)))
+
+section("tables : refus du format anc_600_2, un par contrainte (spécification de B5b, § 2.3, contraintes 1 à 10, #349)")
+# Message « table a2 (format anc_600_2) : <contrainte> (colonne <c>), ligne <k> » ; rangs des lignes
+# de maintien_invalidite_fictif_b5b mesurés le 14 décembre 2026 : ligne 20, rangs 1 à 22 ; ligne 25,
+# k = 21 au rang 101 ; classe « 30 ans ou moins », rangs 176 à 196 ; ligne 30, rangs 197 à 208 ;
+# ligne 31, k = 0 au rang 209 ; ligne 40, k = 5, 6, 21, 22 aux rangs 466, 467, 482, 483 ; ligne 45,
+# rangs 566 (k = 0) à 583 ; ligne 61 au rang 734.
+# Champs vérifiés : motif, message, colonne et identifiants (rang de la ligne fautive ; vide pour
+# un refus sans ligne : contrainte 1, sans colonne, comme les autres formats).
+refus_inv <- function(nom, df, contrainte, ligne, colonne = NA_character_) {
+  r <- refus_de(ns$construire_table(df, "anc_600_2", "a2", "fictive", "x"))
+  attendu <- paste0("table a2 (format anc_600_2) : ", contrainte,
+                    if (!is.na(colonne)) paste0(" (colonne ", colonne, ")") else "",
+                    if (!is.na(ligne)) paste0(", ligne ", ligne) else "")
+  verifier_egal(paste0("anc_600_2, refus ", nom), list(r$motif, conditionMessage(r), r$colonne, r$identifiants),
+                list("format_table_inconnu", attendu, colonne, if (is.na(ligne)) character(0) else as.character(ligne)))
+}
+cellule_inv <- function(ligne, colonne, valeur) { d <- df_inv; d[[colonne]][ligne] <- valeur; d }
+refus_inv("1 : une seule ligne", df_inv[1L, ], "au moins deux lignes attendues", NA)
+refus_inv("2 : age_max manquant (ligne 3)", cellule_inv(3L, "age_max", NA_integer_), "age_max manquant", 3L, "age_max")
+refus_inv("2 : age_max négatif (ligne 1, avant l'écart à age_min qu'il crée)", cellule_inv(1L, "age_max", -1L),
+          "age_max négatif", 1L, "age_max")
+refus_inv("2 : ancienneté manquante (ligne 4)", cellule_inv(4L, "anciennete", NA_integer_), "ancienneté manquante", 4L,
+          "anciennete")
+refus_inv("2 : ancienneté négative (ligne 200)", cellule_inv(200L, "anciennete", -1L), "ancienneté négative", 200L,
+          "anciennete")
+refus_inv("2 : effectif non fini (ligne 7)", cellule_inv(7L, "effectif", Inf), "effectif manquant ou non fini", 7L, "effectif")
+refus_inv("2 : effectif négatif (ligne 8)", cellule_inv(8L, "effectif", -1), "effectif négatif", 8L, "effectif")
+refus_inv("3 : age_min différent de age_max (ligne 5)", cellule_inv(5L, "age_min", 21L),
+          "age_min différent de age_max (NA pour la classe ouverte)", 5L, "age_min")
+refus_inv("3 : seconde classe ouverte (ligne 209, age_max 31)", cellule_inv(209L, "age_min", NA_integer_),
+          "plus d'une classe ouverte (age_min NA)", 209L, "age_min")
+refus_inv("4 : clé en double (ligne 11, ancienneté 30 de la ligne 20 répétée)", cellule_inv(11L, "anciennete", 30L),
+          "clé (age_min, age_max, anciennete) en double", 11L, "anciennete")
+ordre_inv <- paste0("ordre attendu : age_max croissant, classe ouverte avant la ligne fermée de même age_max,",
+                    " ancienneté croissante")
+refus_inv("5 : anciennetés décroissantes (lignes 2 et 3 permutées)", df_inv[c(1L, 3L, 2L, 4:734), ], ordre_inv, 3L, "anciennete")
+refus_inv("5 : classe après la ligne fermée 30 (ligne 188)", df_inv[c(1:175, 197:208, 176:196, 209:734), ], ordre_inv, 188L,
+          "age_min")
+refus_inv("5 : ligne 21 avant la ligne 20 (ligne 22)", df_inv[c(23:43, 1:22, 44:734), ], ordre_inv, 22L, "age_max")
+refus_inv("6 : aucune ligne fermée (classe seule)", df_inv[176:196, ],
+          "au moins une ligne fermée (age_min renseigné) attendue", 1L, "age_min")
+classe_18 <- df_inv[176:196, ]
+classe_18$age_max <- 18L
+refus_inv("6 : classe « 18 ans ou moins » disjointe de la ligne 20 (ligne 22)", rbind(classe_18, df_inv[-(176:196), ]),
+          "classe ouverte (18 ans ou moins) disjointe de la plus petite ligne fermée (20) ; âges consécutifs attendus",
+          22L, "age_max")
+refus_inv("6 : ligne fermée 45 retirée (ligne 566, première de la ligne 46)", df_inv[-(566:583), ],
+          "âges des lignes fermées entiers consécutifs attendus", 566L, "age_max")
+refus_inv("7 : cellule (25, 20) publiée par la classe et par la ligne 25 (ligne 101)",
+          rbind(df_inv[1:100, ], data.frame(age_min = 25L, age_max = 25L, anciennete = 20L, effectif = 1887), df_inv[101:734, ]),
+          "cellule publiée par la classe ouverte et par la ligne fermée de même âge", 101L, "anciennete")
+refus_inv("7 : ancienneté 5 de la ligne 40 retirée (ligne 466)", df_inv[-466L, ],
+          "anciennetés contiguës de 0 à d(x) attendues", 466L, "anciennete")
+refus_inv("7 : ancienneté 21 de la ligne 25 retirée, trou à la jonction (ligne 101)", df_inv[-101L, ],
+          "anciennetés contiguës de 0 à d(x) attendues", 101L, "anciennete")
+r <- refus_de(ns$construire_table(data.frame(age_min = c(NA, 5L), age_max = 4:5, anciennete = c(0L, 0L), effectif = c(10, 10)),
+                                 "anc_600_2", "a2", "fictive", "x"))
+verifier_egal("anc_600_2, refus 7 : aucun âge à deux anciennetés (classe « 4 ans ou moins » et ligne 5, une cellule chacune) : aucune probabilité définie ; colonne anciennete, sans ligne (identifiants vide)",
+              list(r$motif, conditionMessage(r), r$colonne, r$identifiants),
+              list("format_table_inconnu",
+                   "table a2 (format anc_600_2) : au moins un âge à l'entrée à deux anciennetés attendu (colonne anciennete)",
+                   "anciennete", character(0)))
+# 7, volet 2 : la classe, prise seule, sans trou, contrôlée sans condition (reprise du rang 1, R4) :
+# classe « 0 an ou moins » aux anciennetés 0 à 2 puis 5 et 6, trou comblé par la ligne fermée 0
+# (anciennetés 3 et 4) ; refus à la première ligne de la classe après le trou (ancienneté 5, rang 4)
+refus_inv("7 : classe trouée (0 à 2, puis 5 et 6) comblée par la ligne fermée 0 (ligne 4)",
+          data.frame(age_min = c(NA, NA, NA, NA, NA, 0L, 0L, rep(1L, 6L)), age_max = c(rep(0L, 7L), rep(1L, 6L)),
+                     anciennete = c(0:2, 5:6, 3:4, 0:5), effectif = c(100, 90, 80, 50, 40, 70, 60, 100, 90, 80, 70, 60, 50)),
+          "anciennetés contiguës de 0 à d(x) attendues", 4L, "anciennete")
+refus_inv("8 : l(45, 0) nul (ligne 566, avant la hausse qu'il crée)", cellule_inv(566L, "effectif", 0),
+          "effectif nul à l'ancienneté 0 ; strictement positif attendu", 566L, "effectif")
+refus_inv("9 : l(45, 2) = 8 901 > l(45, 1) = 8 900 (ligne 568)", cellule_inv(568L, "effectif", 8901),
+          "effectifs croissants ; non croissants attendus le long de chaque âge à l'entrée (jonction comprise)",
+          568L, "effectif")
+refus_inv("9 : jonction, l(25, 21) = 1 888 > l(<=30, 20) = 1 887 (ligne 101)", cellule_inv(101L, "effectif", 1888),
+          "effectifs croissants ; non croissants attendus le long de chaque âge à l'entrée (jonction comprise)",
+          101L, "effectif")
+refus_inv("10 : ligne 40 finie à 61, avant la borne 62 (ligne 482)", df_inv[-483L, ],
+          "ligne finie avant la borne 62 (âge à l'entrée + ancienneté) ; seule la dernière ligne peut finir avant",
+          482L, "anciennete")
+inv_sans_61 <- ns$construire_table(df_inv[-734L, ], "anc_600_2", "a2", "fictive", "x")
+p_sans_61 <- ns$probabilite(inv_sans_61, age = 61L, anciennete = 0L)
+verifier("10 : la dernière ligne (61) finit avant la borne, admise (texte en vigueur lu tel quel, § 2.1) ; sans elle, la ligne 60 devient la dernière : borne 62, axes age 0:61 et anciennete 0:42, (61, 0) hors domaine",
+         is.null(refus_de(ns$construire_table(df_inv, "anc_600_2", "a2", "fictive", "x"))) &&
+           identical(inv_sans_61$origine$borne, 62L) && identical(inv_sans_61$axes, list(age = 0:61, anciennete = 0:42)) &&
+           identical(attributes(p_sans_61), list(hors_axes = integer(0), hors_domaine = 1L)) && is.na(p_sans_61[[1L]]))
+# 10 : borne sur tous les âges de l'axe, âges de la seule classe compris (reprise du rang 1, R3)
+classe_inv <- function(age_max, anciennetes, effectifs) {
+  data.frame(age_min = NA_integer_, age_max = age_max, anciennete = anciennetes, effectif = effectifs)
+}
+ligne_inv <- function(x, anciennetes, effectifs) data.frame(age_min = x, age_max = x, anciennete = anciennetes, effectif = effectifs)
+refus_inv("10 : classe « 19 ans ou moins » aux années 0 à 50 (B = 19 + 50 = 69), lignes 20 et 21 finies à 22 (ligne 54, dernière cellule de la ligne 20)",
+          rbind(classe_inv(19L, 0:50, seq(1000, 500, by = -10)), ligne_inv(20L, 0:2, c(100, 90, 80)), ligne_inv(21L, 0:1, c(100, 90))),
+          "ligne finie avant la borne 69 (âge à l'entrée + ancienneté) ; seule la dernière ligne peut finir avant", 54L, "anciennete")
+t_19 <- ns$construire_table(rbind(classe_inv(19L, 0:2, c(100, 90, 80)), ligne_inv(20L, 0:2, c(100, 90, 80)), ligne_inv(21L, 0:1, c(100, 90))),
+                            "anc_600_2", "a2", "fictive", "x")
+verifier_egal("10 : classe « 19 ans ou moins » aux années 0 à 2 (19 + 2 = 21 < 22), lignes 20 et 21 finies à 22 : admise, borne 22 (les âges de la seule classe sous f0 peuvent finir avant B)",
+              t_19$origine$borne, 22L)
+# 10 : âges au-delà de f1 + 1 couverts par la seule classe (interprétation retenue, R5) : seul
+# age_max de la classe = f1 + 1 est admis (dernier âge de l'axe)
+refus_inv("10 : classe « 22 ans ou moins » au-delà de la dernière ligne fermée 20 (âge 21 fini à 22 < 23 ; ligne 4, dernière cellule de la classe)",
+          rbind(ligne_inv(20L, 2:3, c(4, 2)), classe_inv(22L, 0:1, c(10, 8))),
+          "ligne finie avant la borne 23 (âge à l'entrée + ancienneté) ; seule la dernière ligne peut finir avant", 4L, "anciennete")
+t_21 <- ns$construire_table(rbind(ligne_inv(20L, 2:3, c(4, 2)), classe_inv(21L, 0:1, c(10, 8))), "anc_600_2", "a2", "fictive", "x")
+verifier_egal("10 : classe « 21 ans ou moins », age_max = f1 + 1 (dernier âge de l'axe, fini à 22 <= 23) : admise, borne 23, axes age 0:22 et anciennete 0:3",
+              list(t_21$origine$borne, t_21$axes), list(23L, list(age = 0:22, anciennete = 0:3)))
+
+section("tables : statut et provenance de la loi de test de B5b (spécification de B5b, § 2.7, #349)")
+verifier("loi de test de B5b au statut fictive, provenance « loi fictive, sans source (tests B5b) » ; le fichier des lois se déclare fictif, sans valeur de l'ANC",
+         all(vapply(list(inv, inv_60), function(t) identical(t$statut, "fictive"), NA)) &&
+           identical(PROVENANCE_LOIS_B5B, "loi fictive, sans source (tests B5b)") &&
+           any(grepl("AUCUNE VALEUR DES LOIS DE L'ANC", readLines(file.path(racine, "tests", "b5b_lois.R"), warn = FALSE), fixed = TRUE)))
