@@ -751,10 +751,137 @@ verifier_egal("M1 : D07a sous H, second décès de AS1 de survenance refusée (D
 # D03a : naissance de AS3 manquante
 b03a <- b5
 b03a$assures$date_naissance[b03a$assures$id_assure == "AS3"] <- NA
-verifier_egal("D03a : naissance de AS3 manquante : X (exclure, familles admises) : DI3 hors de la population, poste calculé sans elle ; H : arrêt parametre_non_determine, DI3 (question au mainteneur, comportement gardé)",
+verifier_egal("D03a : naissance de AS3 manquante : X (exclure, familles admises) : DI3 hors de la population, poste calculé sans elle",
               { r <- calc_ij(b03a, excl_ij(p_ij, "D03a", "exclure", setdiff(ns$FAMILLES_CALCUL, "triangle")))
-                list(r$provisions$statut_calcul[1L], "DI3" %in% r$dossiers$id_dossier, arret_ij(calc_ij(b03a, hyp_ij(p_ij, "D03a", "regle")))) },
-              list("calcule", FALSE, c("arrete", "parametre_non_determine", "DI3")))
+                list(r$provisions$statut_calcul[1L], "DI3" %in% r$dossiers$id_dossier) },
+              list("calcule", FALSE))
+# D03a sous H `regle` (#356 ; spécification de B5b, § 3.1 à § 3.5, QB5b-6 (a), QB5b-7 (a)) : base
+# d'essai dérivée de construite-arret-01 (variante de K1 : naissance de AS1 manquante ; la base
+# référencée ne change pas), paramètre age_entree_d03a du poste
+age_ij <- function(p, a) { p$postes$incapacite$indemnites_journalieres_en_cours$parametres$age_entree_d03a <- a; p }
+refus_ij <- function(expr) {
+  e <- tryCatch({ expr; NULL }, refus_provie = function(e) e)
+  if (is.null(e)) "aucun refus" else list(e$motif, e$module, e$table, e$colonne, e$identifiants, e$attendu, grepl(e$attendu, e$message, fixed = TRUE))
+}
+chemin_d03a <- "postes$incapacite$indemnites_journalieres_en_cours$parametres$age_entree_d03a"
+b03a_k1 <- b5
+b03a_k1$assures$date_naissance[b03a_k1$assures$id_assure == "AS1"] <- NA
+verifier_egal("#356, QB5b-7 (a) : H sans age_entree_d03a, une unité concernée : refus de lecture R1, poste non arrêté par ailleurs, qui nomme le chemin (attendu et message) et l'assuré (AS1, dossier DI1) ; de même pour AS3 (DI3, S2)",
+              list(refus_ij(calc_ij(b03a_k1, hyp_ij(p_ij, "D03a", "regle"))), refus_ij(calc_ij(b03a, hyp_ij(p_ij, "D03a", "regle")))),
+              list(list("plan_incomplet", "engagement", "assures", "date_naissance", "AS1", chemin_d03a, TRUE),
+                   list("plan_incomplet", "engagement", "assures", "date_naissance", "AS3", chemin_d03a, TRUE)))
+# rang du refus de D03a (refus de lecture R1, spécification de B5b, § 3.2, erratum 0.1.3 ; B2, § 6.2) :
+# après les arrêts du poste, après les refus de lecture de D03c (R2 puis R1)
+sans_ev1_ij <- function(b) { b$evenements <- b$evenements[b$evenements$id_evenement != "EV1", ]; b }
+verifier_egal("#356, rang R1 : DI1 non déterminée (EV1 retiré), naissance de AS1 manquante, H sans age_entree_d03a : arrêt parametre_non_determine, DI1, sans refus ; naissance de AS3 manquante (DI3 en attente) et DI1 non déterminée (cause indépendante de la naissance) : arrêt parametre_non_determine, DI1, sans refus",
+              list(refus_ij(r <- calc_ij(sans_ev1_ij(b03a_k1), hyp_ij(p_ij, "D03a", "regle"))), arret_ij(r),
+                   refus_ij(r2 <- calc_ij(sans_ev1_ij(b03a), hyp_ij(p_ij, "D03a", "regle"))), arret_ij(r2)),
+              list("aucun refus", c("arrete", "parametre_non_determine", "DI1"), "aucun refus", c("arrete", "parametre_non_determine", "DI1")))
+verifier_egal("#356, rang R1 : salaire de AS3 manquant sous D03c déclarée pour un autre poste seulement (R2 de D03c) et naissance de AS1 manquante sous H sans age_entree_d03a : refus declaration_manquante de D03c en premier (affiliation AF3)",
+              { b <- b03a_k1
+                b$affiliations$salaire_reference[b$affiliations$id_assure == "AS3"] <- NA
+                p <- hyp_ij(p_ij, "D03a", "regle")
+                p$donnees$hypotheses <- c(p$donnees$hypotheses, lapply(c("comptes_sociaux", "solvabilite_2"), function(r)
+                  list(motif = "D03c", referentiel = r, poste = "sinistres_declares_non_regles", valeur = "ensemble=30000")))
+                refus_ij(calc_ij(b, p))[1:5] },
+              list("declaration_manquante", "engagement", "affiliations", "salaire_reference", "AF3"))
+# âge 40 : naissance imputée 1985-07-01, même âge révolu à l'entrée (2025-07-01) que la naissance
+# lue (1985-06-15), fin par l'âge (2047) au-delà de la durée maximale : valeur de K1 du couple I3
+# (critère 1 ci-dessus) ; âge 60 : fin par l'âge 62 le 2027-07-01, avant la durée maximale
+r40_ij <- calc_ij(b03a_k1, age_ij(hyp_ij(p_ij, "D03a", "regle"), 40L))
+r60_ij <- calc_ij(b03a_k1, age_ij(hyp_ij(p_ij, "D03a", "regle"), 60L))
+k1_ij <- function(r) {
+  k <- r$dossiers$id_dossier == "DI1"
+  x <- r$echeanciers[r$echeanciers$cle == "DI1" & r$echeanciers$type_flux == "rente_periodique", ]
+  list(r$provisions$statut_calcul[1L], r$dossiers$statut_resultat[k], r$dossiers$hypotheses_defaut[k], sum(x$date > A5),
+       format(max(x$date)))
+}
+verifier_egal("#356 : H avec age_entree_d03a, DI1 (K1, naissance de AS1 manquante) : âge 40 : 30 termes futurs, dernier au 2028-06-30 (fin par la durée maximale) ; âge 60 : 18 termes futurs, dernier au 2027-06-30 (fin par age_fin_service 62) ; jugement_expert, code D03a",
+              list(k1_ij(r40_ij), k1_ij(r60_ij)),
+              list(list("calcule", "jugement_expert", "D03a", 30L, "2028-06-30"), list("calcule", "jugement_expert", "D03a", 18L, "2027-06-30")))
+verifier_egal("#356 : H avec age_entree_d03a, montant de DI1 : âge 40 : 22 632,6066029627 (valeur de K1 dans I3) ; âge 60 : 17 056,3672500614",
+              c(r40_ij$dossiers$montant[r40_ij$dossiers$id_dossier == "DI1"], r60_ij$dossiers$montant[r60_ij$dossiers$id_dossier == "DI1"]),
+              c(22632.6066029627, 17056.3672500614), tolerance = 1e-10)
+verifier_egal("#356 : H, âge 60 : échéanciers et montants égaux à ceux de la base où AS1 est né le 1965-07-01 (naissance imputée lue par l'axe `age` et par la fin d'age_fin_service) ; âge 40 : autres unités et total de I3 inchangés",
+              { b <- b5
+                b$assures$date_naissance[b$assures$id_assure == "AS1"] <- D("1965-07-01")
+                re <- calc_ij(b)
+                list(identical(r60_ij$echeanciers, re$echeanciers), identical(r60_ij$dossiers$montant, re$dossiers$montant),
+                     identical(r40_ij$dossiers$montant, r_ij$dossiers$montant), identical(r40_ij$provisions$montant, r_ij$provisions$montant)) },
+              list(TRUE, TRUE, TRUE, TRUE))
+verifier_egal("#356, QB5b-7 (a) : H avec age_entree_d03a admis, aucune unité concernée (base construite-arret-01) : plan valide, provisions et dossiers de I3 inchangés, paramètre restitué dans la fiche",
+              { r <- calc_ij(b5, age_ij(hyp_ij(p_ij, "D03a", "regle"), 40L))
+                list(identical(r$provisions, r_ij$provisions), identical(r$dossiers, r_ij$dossiers),
+                     ns$lire_liste(charToRaw(enc2utf8(r$fiche$parametres_retenus$postes$parametres[1L])))$declaration$parametres$age_entree_d03a) },
+              list(TRUE, TRUE, 40L))
+verifier_egal("#356 : X avec age_entree_d03a admis : DI1 hors de la population, paramètre non lu",
+              { r <- calc_ij(b03a_k1, age_ij(excl_ij(p_ij, "D03a", "exclure", setdiff(ns$FAMILLES_CALCUL, "triangle")), 40L))
+                list(r$provisions$statut_calcul[1L], "DI1" %in% r$dossiers$id_dossier) },
+              list("calcule", FALSE))
+# DI17B (D08 H, entrée retenue la survenance initiale 2025-01-05 ; spécification de B5b, § 3.1 bis,
+# erratum 0.1.3) et DI7 (S4 : naissance imputée, aucune survie lue, valeur inchangée ; limite
+# déclarée) ; valeurs validées par actuary
+b03a_17 <- b5
+b03a_17$assures$date_naissance[b03a_17$assures$id_assure == "AS17"] <- NA
+r40_17 <- calc_ij(b03a_17, age_ij(hyp_ij(p_ij, "D03a", "regle"), 40L))
+r60_17 <- calc_ij(b03a_17, age_ij(hyp_ij(p_ij, "D03a", "regle"), 60L))
+u_ij <- function(r, d) { k <- r$dossiers$id_dossier == d; list(r$dossiers$statut_resultat[k], r$dossiers$hypotheses_defaut[k], format(r$dossiers$date_entree_etat[k])) }
+m_ij <- function(r, d) r$dossiers$montant[r$dossiers$id_dossier == d]
+verifier_egal("#356 : DI17B (D08 H), naissance de AS17 manquante, H : âges 40 et 60 : jugement_expert, codes D03a;D08, entrée 2025-01-05 ; témoin (naissance lue 1975-02-02) : code D08",
+              list(u_ij(r40_17, "DI17B"), u_ij(r60_17, "DI17B"), u_ij(r_ij, "DI17B")),
+              list(list("jugement_expert", "D03a;D08", "2025-01-05"), list("jugement_expert", "D03a;D08", "2025-01-05"),
+                   list("jugement_expert", "D08", "2025-01-05")))
+verifier_egal("#356 : DI17B, montants : âge 40 : 20 920,2424464682 ; âge 60 : 14 003,9906504445 ; témoin : 20 094,7841747359",
+              c(m_ij(r40_17, "DI17B"), m_ij(r60_17, "DI17B"), m_ij(r_ij, "DI17B")),
+              c(20920.2424464682, 14003.9906504445, 20094.7841747359), tolerance = 1e-10)
+verifier_egal("#356 : DI17B : échéanciers et montants identical() à ceux de la base où AS17 naît le 1985-01-05 (âge 40) et le 1965-01-05 (âge 60), date d'entrée retenue sous D08 H",
+              { e <- lapply(c("1985-01-05", "1965-01-05"), function(n) {
+                  b <- b5
+                  b$assures$date_naissance[b$assures$id_assure == "AS17"] <- D(n)
+                  calc_ij(b) })
+                list(identical(r40_17$echeanciers, e[[1L]]$echeanciers), identical(r40_17$dossiers$montant, e[[1L]]$dossiers$montant),
+                     identical(r60_17$echeanciers, e[[2L]]$echeanciers), identical(r60_17$dossiers$montant, e[[2L]]$dossiers$montant)) },
+              list(TRUE, TRUE, TRUE, TRUE))
+b03a_7 <- b5
+b03a_7$assures$date_naissance[b03a_7$assures$id_assure == "AS7"] <- NA
+r16_7 <- calc_ij(b03a_7, age_ij(hyp_ij(p_ij, "D03a", "regle"), 16L))
+r70_7 <- calc_ij(b03a_7, age_ij(hyp_ij(p_ij, "D03a", "regle"), 70L))
+verifier_egal("#356 : DI7 (S4), naissance de AS7 manquante, H : âges 16 et 70 : jugement_expert, code D03a, montant 636,3 (aucune survie lue, limite déclarée) ; sans age_entree_d03a : refus plan_incomplet (poste non arrêté par ailleurs), AS7",
+              list(u_ij(r16_7, "DI7")[1:2], u_ij(r70_7, "DI7")[1:2], refus_ij(calc_ij(b03a_7, hyp_ij(p_ij, "D03a", "regle")))[c(1L, 5L, 6L)]),
+              list(list("jugement_expert", "D03a"), list("jugement_expert", "D03a"), list("plan_incomplet", "AS7", chemin_d03a)))
+verifier_egal("#356 : DI7 (S4), montant aux âges 16 et 70 : 636,3",
+              c(m_ij(r16_7, "DI7"), m_ij(r70_7, "DI7")), c(636.3, 636.3), tolerance = 1e-10)
+verifier_refus("#356 : age_entree_d03a = 15 (hors de [16 ; 70]) : plan_invalide", canoniser_plan(age_ij(p_ij, 15L)), "plan_invalide")
+verifier_refus("#356 : age_entree_d03a = 71 : plan_invalide", canoniser_plan(age_ij(p_ij, 71L)), "plan_invalide")
+verifier_refus("#356 : age_entree_d03a = 40,5 (non entier) : plan_invalide", canoniser_plan(age_ij(p_ij, 40.5)), "plan_invalide")
+verifier_refus("#356 : age_entree_d03a = \"40\" (chaîne) : plan_invalide", canoniser_plan(age_ij(p_ij, "40")), "plan_invalide")
+verifier_egal("#356 : age_entree_d03a = 16 et 70 (bornes) : admis, canonisé en entier",
+              list(canoniser_plan(age_ij(p_ij, 16))$postes$incapacite$indemnites_journalieres_en_cours$parametres$age_entree_d03a,
+                   canoniser_plan(age_ij(p_ij, 70L))$postes$incapacite$indemnites_journalieres_en_cours$parametres$age_entree_d03a),
+              list(16L, 70L))
+# naissance_imputee_d03a() (seule imputation sous D03a, #100 et #356) : âge à la date d'entrée égal
+# au paramètre sous revolu et millesime, chaque jour de 2023 à 2025 (29 février 2024 compris), âges
+# 16 à 70 ; 29 février d'une année d'arrivée commune : 28 février (ajouter_mois() seul donnerait le
+# 1er mars, âge révolu diminué de 1)
+d_356 <- seq(D("2023-01-01"), D("2025-12-31"), by = "day")
+g_356 <- expand.grid(i = seq_along(d_356), a = 16:70)
+n_356 <- structure(ns$naissance_imputee_d03a(d_356[g_356$i], g_356$a), class = "Date")
+verifier_egal("#356 : naissance_imputee_d03a() : calculer_age() à la date d'entrée = age_entree_d03a sous revolu et millesime (1 096 jours x 55 âges) ; 2024-02-29 : 41 ans -> 1983-02-28 (ajouter_mois() seul : 1983-03-01, 40 ans révolus), 40 ans -> 1984-02-29",
+              list(all(ns$calculer_age(n_356, d_356[g_356$i], "revolu") == g_356$a),
+                   all(ns$calculer_age(n_356, d_356[g_356$i], "millesime") == g_356$a),
+                   format(structure(ns$naissance_imputee_d03a(D("2024-02-29"), c(41L, 40L)), class = "Date")),
+                   format(structure(ns$ajouter_mois(D("2024-02-29"), -12L * 41L), class = "Date")),
+                   ns$calculer_age(structure(ns$ajouter_mois(D("2024-02-29"), -12L * 41L), class = "Date"), D("2024-02-29"), "revolu")),
+              list(TRUE, TRUE, c("1983-02-28", "1984-02-29"), "1983-03-01", 40L))
+md_356 <- {
+  x <- ns$decomposer_date(as.numeric(d_356[g_356$i]))
+  x$mois * 100L + x$jour
+}
+verifier_egal("#356 : naissance_imputee_d03a() : plus_proche : âge lu = age_entree_d03a ; naissance_31_decembre : âge lu = age_entree_d03a si (mois, jour) de la date d'entrée <= 1er juillet ou = 31 décembre, age_entree_d03a - 1 sinon (même grille)",
+              list(all(ns$calculer_age(n_356, d_356[g_356$i], "plus_proche") == g_356$a),
+                   all(ns$calculer_age(n_356, d_356[g_356$i], "naissance_31_decembre") ==
+                         g_356$a - as.integer(md_356 > 701L & md_356 != 1231L))),
+              list(TRUE, TRUE))
 # montant_securite_sociale (K5 sous franchise continue, statut exact hors déduction par la part)
 bss <- b5
 bss$garanties_souscrites$type_franchise[bss$garanties_souscrites$id_garantie_souscrite == "GS4"] <- "continue"

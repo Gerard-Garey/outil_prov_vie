@@ -1075,11 +1075,11 @@ verifier_egal("#100 : .ages_enfant_d03a() : uniforme sur 0:17 censurée à 10 (�
 # survenance ; grille de survenances (29 février bissextile, 28 février, fins de mois), a = 0 à 30
 s_100 <- D(c("2024-02-29", "2024-02-28", "2025-02-28", "2025-01-31", "2024-04-30", "2023-12-31", "2025-03-01", "2020-05-10"))
 g_100 <- expand.grid(s = seq_along(s_100), a = 0:30)
-n_100 <- structure(b2_ns$.naissance_enfant_d03a(s_100[g_100$s], g_100$a), class = "Date")
-verifier_egal("#100, erratum 1.0.3 : .naissance_enfant_d03a() : âge révolu à la survenance = a (a de 0 à 30) ; lendemain : a - 1 (a >= 1) ; 2024-02-29, a = 1 : 2023-02-28 ; a = 4 : 2020-02-29",
+n_100 <- structure(b2_ns$naissance_imputee_d03a(s_100[g_100$s], g_100$a), class = "Date")
+verifier_egal("#100, erratum 1.0.3 : naissance_imputee_d03a() : âge révolu à la survenance = a (a de 0 à 30) ; lendemain : a - 1 (a >= 1) ; 2024-02-29, a = 1 : 2023-02-28 ; a = 4 : 2020-02-29",
               list(all(b2_ns$calculer_age(n_100, s_100[g_100$s], "revolu") == g_100$a),
                    all(b2_ns$calculer_age(n_100 + 1, s_100[g_100$s], "revolu")[g_100$a >= 1] == g_100$a[g_100$a >= 1] - 1L),
-                   structure(b2_ns$.naissance_enfant_d03a(D("2024-02-29"), c(1L, 4L)), class = "Date")),
+                   structure(b2_ns$naissance_imputee_d03a(D("2024-02-29"), c(1L, 4L)), class = "Date")),
               list(TRUE, TRUE, D(c("2023-02-28", "2020-02-29"))))
 r_u100 <- calc_r3(base = b_na, plan = plan_r3(garanties = GAR_RENTES))
 verifier_egal("#100 : ME2 sans date de naissance, loi uniforme sur 0:17 censurée à 13 : DE1 rentes_en_service 177 293,3360044260, arrerages_echus 3 903,2291666667, jugement_expert, codes D03a ; poste rentes_en_service 887 697,0767261384, total 894 251,5558928050",

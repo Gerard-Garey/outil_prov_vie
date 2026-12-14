@@ -87,6 +87,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .SERVICES_SUSPENDUS <- "reprise_certaine"
 .ANCIENNETES_RECHUTE <- "survenance_origine"
 .FRANCHISES_DISCONTINUES <- "comme_continue"
+# Domaine de l'âge déclaré à l'entrée dans l'état d'un assuré sans date de naissance sous D03a
+# `regle` (paramètre age_entree_d03a d'un poste ; spécification de B5b, § 3.1, QB5b-6 (a) ; #356) :
+# entier de 16 à 70, sans valeur par défaut.
+.AGES_ENTREE_D03A <- c(16L, 70L)
 # Poursuite d'études (spécification de B4, § B.2) : `certaine` seule en B4 (`loi` en B7), exigée
 # pour tout poste vap_rente d'une garantie dont le flux rente_periodique lit le paramètre
 # PARAMETRE_ETUDES de `donnees` (flux.csv ; exigence tirée du catalogue, sans nom de garantie).
@@ -512,7 +516,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
   if (identical(methode, .METHODE_ECHUS)) return(.v_vide("termes_echus_non_payes ne prend aucun param\u00e8tre"))
   # poste des indemnités journalières en cours (spécification de B5, § 5.6) : schéma tiré de la
-  # méthode, sans nom de garantie ; toutes les entrées exigées
+  # méthode, sans nom de garantie ; toutes les entrées exigées, sauf age_entree_d03a (spécification
+  # de B5b, § 3.1 et § 3.2, QB5b-6 (a), QB5b-7 (a) ; #356), admis ici et exigé à la lecture par
+  # `engagement` seulement si une unité porte une naissance manquante sous D03a `regle`
   if (identical(methode, .METHODE_IJ)) {
     jours <- function(x, chemin) {
       v <- .v_entier(min(.JOURS_PAR_AN_IJ), max(.JOURS_PAR_AN_IJ))(x, chemin)
@@ -524,7 +530,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     return(.v_noeud(list(origine_duree_max = .v_chaine(.ORIGINES_DUREE_MAX), jours_par_an = jours,
                          part_securite_sociale = .v_reel(0, 1), service_suspendu = .v_chaine(.SERVICES_SUSPENDUS),
                          origine_survie = .v_chaine(.ORIGINES_SURVIE), anciennete_rechute = .v_chaine(.ANCIENNETES_RECHUTE),
-                         franchise_discontinue = .v_chaine(.FRANCHISES_DISCONTINUES))))
+                         franchise_discontinue = .v_chaine(.FRANCHISES_DISCONTINUES),
+                         age_entree_d03a = .v_entier(.AGES_ENTREE_D03A[1L], .AGES_ENTREE_D03A[2L])),
+                    c("origine_duree_max", "jours_par_an", "part_securite_sociale", "service_suspendu", "origine_survie",
+                      "anciennete_rechute", "franchise_discontinue")))
   }
   # poste des rentes à constituer (spécification de B4b, § 4.3) : schéma tiré de la méthode, sans
   # nom de garantie ; ecart_age_conjoint et loi_age_enfant du champ famille_connue admis ici,
