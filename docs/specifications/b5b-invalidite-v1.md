@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 13 décembre 2026 (étape 0b de la branche B5b `claude/invalidite-passage`, PR #373, tête `15e5a62` ; périmètre M1246 : #376 (rang 0, fait), #349 (point 1), #356, #368, #377 ; avis sur #360). Mesures : R 4.3.3, `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` dans une bibliothèque hors dépôt, appels directs aux fonctions du package, scripts hors dépôt (§ 11).*
 >
-> *Statut : **`0.1.1`, visée**. La lettre de la version `0.1.0` a été **visée par le mainteneur le 13/12/2026** (visa 0d : QB5b-0 à QB5b-13, **option (a) de chacune**) ; les noms (formats, colonnes, paramètres, codes d'indicateur) sont la lettre. La version `0.1.1` (seconde passe de l'étape 0b, même jour) porte des **errata datés** (marqués « *Erratum `0.1.1`* ») et les valeurs en dur de la loi fictive et des cas N1 à N11 (§ 2.7 bis, § 5.10 bis, § 11 bis), sans réécrire le texte visé. Historique en fin de document.*
+> *Statut : **`0.1.2`, visée** (`0.1.2` du 14/12/2026 : annotations et errata de type (a) validés par `actuary` au rang 1, amendement de type (b) des axes du § 2.4 décidé par le mainteneur, M1264). La lettre de la version `0.1.0` a été **visée par le mainteneur le 13/12/2026** (visa 0d : QB5b-0 à QB5b-13, **option (a) de chacune**) ; les noms (formats, colonnes, paramètres, codes d'indicateur) sont la lettre. La version `0.1.1` (seconde passe de l'étape 0b, même jour) porte des **errata datés** (marqués « *Erratum `0.1.1`* ») et les valeurs en dur de la loi fictive et des cas N1 à N11 (§ 2.7 bis, § 5.10 bis, § 11 bis), sans réécrire le texte visé. Historique en fin de document.*
 >
 > *Renvois : feuille de route, § 1.34 (plan 0a, P0 à P6 ; M1239 à M1257) ; ADR 0009 (annotations du 13 décembre 2026), 0011 (point 13), 0014 (points 13 à 19, 28 à 31) ; spécification de B5 (`b5-arret-de-travail-v1.md`, § 2.2 à 2.5, § 5.1 à 5.7, QB5-2, QB5-4) ; spécification de B4 (§ B.3, § B.8 à B.10) ; recensement de l'arrêt de travail (`recensement-methodes-v1-arret-travail.md`, § 4, § 5.3) ; registre de `docu_actu` (`sources/registre.csv`, commit `53ad3dd`, lignes ANC-600-2-TABLE-2016-12, TABLE-ANC-600-2, ARR-2010-12-24-MAINTIEN) ; #378 et le commentaire issuecomment-7679508739. Ce document ne réécrit rien de ces textes.*
 >
@@ -82,6 +82,14 @@ Effectifs entiers **non exigés** (QB5b-2 (a)) : l'article ne l'impose pas et la
 
 *Mesuré* (M5) sur le texte en vigueur : contraintes 3 à 10 satisfaites (« cellules en double : 0 », « anciennetés contiguës : TRUE », « non croissant le long de chaque x (jonction comprise) : TRUE », « ordre déjà respecté : TRUE », B = 62). Le format accepte donc le texte en vigueur sans retouche.
 
+> *Annotation `0.1.2` (14/12/2026, type (a), validée par `actuary` au rang 1 ; questions de `coder-approfondi` et de l'`audit` léger)* :
+> - **Contrainte 1** : refus sans colonne ni ligne (fichier entier ; précédent des autres formats, `R/tables.R`, refus « au moins deux lignes »).
+> - **Contrainte 6** : au moins une ligne fermée. La classe ouverte touche la plus petite ligne fermée f0 (`age_max` de la classe ≥ f0 − 1), sinon refus sur la première ligne de f0, colonne `age_max`.
+> - **Contrainte 7** : la classe ouverte, prise seule, porte les anciennetés 0 à d_c sans trou (contrôle sans condition) ; chaque ligne fermée x ≤ `age_max` de la classe commence donc à d_c + 1 (jonction unique, contrainte 9). Au moins un âge à l'entrée a une trajectoire de deux anciennetés (refus sans ligne, colonne `anciennete`). Les âges inférieurs à f0 ont pour trajectoire la classe seule.
+> - **Contrainte 10**, lettre précisée : B = max(x + d(x)) **sur tous les âges de l'axe**, âges couverts par la seule classe compris. Toute trajectoire d'un âge x ≥ f0 finit à B, sauf celle du dernier âge de l'axe, qui finit à B ou avant ; les âges inférieurs à f0 peuvent finir avant B (19 + 20 = 39 au texte en vigueur). Conséquence : `age_max` de la classe ≤ f1 + 1, f1 étant la plus grande ligne fermée.
+> - **Présentation des refus** : clé en double, colonne `anciennete`, seconde occurrence ; cellule portée par la classe et par une ligne fermée, la cellule de la ligne fermée ; ligne finie avant B, sa dernière cellule, colonne `anciennete`.
+
+
 ### 2.4 Conversion (résultat exact)
 
 - `convertir_maintien()` réemployée (seule implémentation de q = 1 − l₁/l₀ par `convertir_lx_qx()`, G1), sur la trajectoire de chaque âge x reconstituée par la règle de la contrainte 7, pas `an`.
@@ -89,6 +97,9 @@ Effectifs entiers **non exigés** (QB5b-2 (a)) : l'article ne l'impose pas et la
 - Âges inférieurs à la plus petite ligne fermée (0 à 19) : valeurs de la classe ouverte aux anciennetés qu'elle publie (0 à 19 pour p, p(x, 19) = l(≤30, 20) / l(≤30, 19)) ; même principe que `.ligne_ouverte()` (valeur publiée pour les âges que la ligne couvre). Au-delà : NA (QR-2, § 2.6).
 - p(x, k) NA dès que l(x, k + 1) n'est pas publiée : **hors domaine** (QB5-4 (a), M1195, M1256), arrêt de l'unité par `probabilite()` (attribut `hors_domaine`), jamais extrapolé.
 - Aucune interpolation entre âges ni valeur mensuelle construite (ADR 0009, précision 1).
+
+> *Amendement `0.1.2` (14/12/2026, type (b), **décision du mainteneur**, M1264)* : la lettre des axes ci-dessus contredisait, dans le même paragraphe, la règle « hors domaine, jamais extrapolé » (sur la ligne f0 = 20, le point (20, k ≥ 42) était hors des axes et rendait p(20, 41) sous `derniere_valeur` ; mesure d'`actuary` du 14/12/2026). Elle est remplacée par : « Axes : `age` de 0 au dernier âge + 1, `anciennete` de 0 à K = max d(x) (âges couverts par la seule classe compris). La dernière ligne et la dernière colonne sont entièrement NA. **Aucun point n'est hors des axes : tout point au-delà des cellules publiées est hors domaine** (QB5-4 (a), M1256). Texte en vigueur : `age` 0 à 62, `anciennete` 0 à 42. Sans classe ouverte, les âges inférieurs à f0 sont hors domaine (QB5b-5 (a)). » Les valeurs publiées, la borne et l'empreinte ne changent pas ; `convertir_maintien()` n'est pas modifiée (la ligne et la colonne NA sont ajoutées à la matrice des effectifs avant la conversion).
+
 
 ### 2.5 Borne : lue dans le fichier, restituée, indicateur (QB5b-3)
 
@@ -111,6 +122,9 @@ Effectifs entiers **non exigés** (QB5b-2 (a)) : l'article ne l'impose pas et la
   - (b) rattachement déclaré au plan : âge à l'entrée lu = max(x, plus petite ligne fermée, lue dans la table), `jugement_expert`, code de l'indicateur `rattachement_premiere_ligne` par unité. Exact aux années 0 à 20 (même classe), hypothèse au-delà ; un entrant à 18 ans atteint l'ancienneté 42 à 60 ans : les anciennetés 43 et 44 restent hors de l'axe (`hors_axes` du plan).
 - Motif de (a) : même lecture que QR-1, aucune entrée de plan nouvelle ; un assuré entré en invalidité avant 20 ans et encore en service plus de 20 ans plus tard est un cas rare dont l'arrêt se voit.
 
+> *Erratum `0.1.2` (14/12/2026, type (a))* : QR-1, entrée à 62 ans et plus : lire « hors domaine sous toute déclaration (ligne 62 entièrement NA, § 2.4 amendé ; le classement de B4 § A.6 donnait déjà ce résultat, la ligne 61 étant entièrement NA), arrêt `hors_domaine` » au lieu de « Sous `hors_axes = refus` : arrêt `hors_axes` ; sous `derniere_valeur` : … arrêt `hors_domaine` ». QR-2, option écartée (b) : lire « les anciennetés 43 et 44 seraient hors domaine » au lieu de « restent hors de l'axe ».
+
+
 ### 2.7 Critères et cas de test (loi fictive `maintien_invalidite_fictif_b5b`, statut `fictive`)
 
 - Loi fictive au format (a), forme du texte en vigueur (classe « 30 ans ou moins », lignes 31 à 61 au bloc 1, lignes 20 à 41 au bloc 2, ligne 61 à l'année 0, B = 62), effectifs écrits en littéraux, provenance « loi fictive, sans source (tests B5b) ». Valeurs : **à établir** par `coder-approfondi` (formule de construction à écrire en commentaire, la table fait foi), sur le modèle de `maintien_fictif_b5`.
@@ -118,6 +132,9 @@ Effectifs entiers **non exigés** (QB5b-2 (a)) : l'article ne l'impose pas et la
 - Conversion à valeurs en dur : p(25, 5) = p(30, 5) (classe) ; p(25, 20) = l(25, 21) / l(≤30, 20) (jonction) ; p(18, 20) NA (QR-2 (a)) ; p(61, 0) NA (QR-1 (a)) ; p(60, 1) défini, p(60, 2) NA ; `origine$borne` = 62 ; une loi fictive de borne 60 rend `origine$borne` = 60 (borne lue, non fixée).
 - `probabilite()` : (61, 0) hors domaine ; (62, 0) hors des axes ; (40, 42) hors des axes ; (40, 22) hors domaine.
 - `grep` cité : aucune valeur de l'ANC dans `R/`, `tests/`, `inst/` (M1181) ; dix-huit couples `identical()`.
+
+> *Erratum `0.1.2` (14/12/2026, type (a))* : « champ `colonne` renseigné » se lit « quand la contrainte porte sur une colonne ; la contrainte 1 ne porte ni colonne ni ligne, et le volet 3 de la contrainte 7 porte la colonne `anciennete` sans ligne ». La ligne `probabilite()` se lit : « (18, 20), (61, 0), (60, 2), (40, 22), (62, 0), (63, 0), (40, 42), (20, 42) et (20, 43) hors domaine, attribut `hors_axes` vide, sous `refus` comme sous `derniere_valeur`, sans erreur sans déclaration ; axes `0:62` et `0:42` ; `origine$borne` = 62 » (§ 2.4 amendé).
+
 
 > *Annotation `0.1.1`* : les valeurs « à établir » de la loi fictive sont fixées au § 2.7 bis ; la formule y est donnée, mais **la table écrite en littéraux fait foi**, contrôlée par les sommes de contrôle du § 2.7 bis.
 
@@ -161,6 +178,8 @@ Variante de **borne 60** (§ 2.7, « borne lue, non fixée ») : même construct
 | `b5-arret-de-travail-v1.md:124` | « une rente d'invalidité dont l'`age_fin_service` dépasse l'âge atteint 62 est arrêtée » | « dépasse la borne B de la loi déclarée » ; et entrant à 61 ans (QR-1) |
 | `b5-arret-de-travail-v1.md:870` (§ 9, point 5) | point 5 « ouvert » | soldé par le § 2.8 de la présente spécification (annotation à porter par `architect` ou la session) |
 | `b5-arret-de-travail-v1.md:895` (QB5-7) | « Trois irrégularités de 600-2 (ligne 61, entrée avant 20 ans, jonction des blocs) » | lettre exacte pour le texte en vigueur ; ajouter le renvoi à la présente spécification (QR-1 à QR-3) |
+
+> *Erratum `0.1.2` (14/12/2026, type (a))* : dans la correction proposée pour `recensement-methodes-v1-arret-travail.md:115`, lire « aucun point n'est hors des axes pour le format `anc_600_2` (§ 2.4 amendé) » au lieu de « seules l'âge > 61 et l'ancienneté > 41 sont hors des axes ».
 
 Les écarts de la recherche (`2026-12-10-lectures-regulatory-b5-r-at.md:33`, `2026-11-07-cadre-provisionnement-vie.md:132`) et de la documentation de fond vont au passage de `docwriter` (M1257).
 
@@ -286,6 +305,9 @@ Si l'un de ces points exigeait une seconde implémentation, un amendement de l'i
 - Arrêts : ordre de B4, § B.10 ; `hors_domaine` (borne, ligne 61, QR-2) ; `hors_axes` (âge à l'entrée > 61 sous `refus`) ; `horizon_non_borne` impossible (`age_fin_service` obligatoire, `parametres.csv:25`).
 - Codes de `regle` nouveaux : `borne_loi_maintien`, `contrat_individuel_termine`, `invalidite_sans_rente_en_service` ; `ANC_143_12` restitué pour `rentes_en_service`.
 - Référentiel : **comptes sociaux seuls** (`.REFERENTIEL_RENTE`, `R/engagement.R:2468` ; *vérifié*). La lettre de #377 (« dans les deux référentiels ») est à corriger : la meilleure estimation des rentes vient en B7.
+
+> *Erratum `0.1.2` (14/12/2026, type (a))* : arrêts, lire « `hors_domaine` aussi pour un âge à l'entrée ≥ 62 ; `hors_axes` sans objet pour `maintien_invalidite` au format `anc_600_2` » au lieu de « `hors_axes` (âge à l'entrée > 61 sous `refus`) » ; dans les abaissements de statut, « point lu hors des axes sous `derniere_valeur` » est sans objet pour cette loi (§ 2.4 amendé). Le § 5.4 (cellule « 63 », hors domaine) devient exact pour tout âge à l'entrée, x = 20 compris. *Ajout au rang 4a (décision du mainteneur du 14/12/2026, M1266)* : `resoudre_tables()` refuse `plan_invalide` une table dont le pas diffère de celui de l'usage (colonne `pas` des usages, lue dans `transitions.csv` ; contrôle unique d'admission, ADR 0014, point 15) : `anc_600_2` sous `maintien_incapacite` et `anc_600_3` sous `maintien_invalidite` sont refusées ; dix-huit couples `identical()`.
+
 
 ### 5.7 Plan (méthode `vap_rente`, garantie `invalidite`)
 
@@ -471,3 +493,4 @@ Environnement : R 4.3.3 ; `R CMD INSTALL --no-docs --no-multiarch --library=<bib
 |---|---|---|
 | `0.1.0` | 13/12/2026 | Projet de la consultation 0b (`actuary-approfondi`), non visé. |
 | `0.1.1` | 13/12/2026 | Visa 0d du mainteneur (QB5b-0 à QB5b-13, option (a) de chacune). Seconde passe de 0b (`actuary`) : errata datés (§ 5.1 : 143-12 (provisions, **2.**), contradiction de `CONTEXT.md:60-61` établie par la lecture de `regulatory` du 13/12/2026 ; § 5.2, point 5 : exclusion emprunteur en limite déclarée ; § 5.4 : remarque sur 143-3 ; renvois de § 3.5 et de l'en-tête) ; § 2.7 bis (valeurs de la loi fictive) ; § 5.10 bis (cas N1 à N11, valeurs attendues, couple I5) ; mesure de #360 (§ 6) ; mesures M8 à M10. Aucun résultat du dépôt changé. |
+| `0.1.2` | 14/12/2026 | Rang 1 (#349) : annotation (a) du § 2.3 (contraintes 1, 6, 7, 10, présentation des refus ; questions de `coder-approfondi` et de l'`audit`, avis d'`actuary`) ; amendement (b) des axes du § 2.4 (décision du mainteneur, M1264 : aucun point hors des axes) ; errata (a) des § 2.6, 2.7, 2.8 et 5.6 qui en découlent ; contrôle du pas au rang 4a (M1266). Texte visé non réécrit. |
