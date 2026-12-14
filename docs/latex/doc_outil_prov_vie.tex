@@ -4675,7 +4675,7 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 
 {\small
 \rowcolors{2}{tablerow}{white}
-\begin{longtable}{@{}p{5.6cm}p{9.5cm}@{}}
+\begin{longtable}{@{}p{6.9cm}p{8.2cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
 \endfirsthead
@@ -4690,9 +4690,10 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{SEUILS\_AGE\_D02C} & \code{d02c\_age\_min}, \code{d02c\_age\_max}~: entrées de \code{seuils} qui portent les bornes basse et haute de l'âge du défaut D02c, en années entières, par emploi\fsp; lues aussi par le module \code{plan} (entrées admises de \code{seuils}). \\
 \code{SEUIL\_MOIS\_D07B} & \code{"d07b\_mois"}~: entrée de \code{seuils} qui porte le nombre de mois du défaut D07~(b), entier au moins égal à 1 et au plus égal au plafond technique \code{.MOIS\_D07B\_MAX} (2\,147\,363\,648, limite de calcul de \code{ajouter\_mois()}), commun aux deux référentiels\fsp; lue aussi par le module \code{plan} (entrées admises de \code{seuils}). \\
 \code{SEUIL\_MOIS\_D03D} & \code{"d03d\_mois"}~: entrée de \code{seuils} qui porte le nombre de mois du défaut D03d (péremption de la situation de famille), entier positif ou nul et au plus égal au plafond technique \code{.MOIS\_D07B\_MAX}, commun aux deux référentiels, requis par le bilan quand la population de D03d n'est pas vide (spécification de B4b, §~3, issue~116)\fsp; lue aussi par le module \code{plan} (entrées admises de \code{seuils}). \\
-\code{ENTREES\_CONVENTIONS} & \code{age}, \code{instant\_date}, \code{repartition\_annee}, \code{fractionnement}, \code{decompte\_jours}, \code{limite\_age}~: entrées admises de \code{conventions}\fsp; seules \code{age} et \code{limite\_age} sont contrôlées et lues par \code{controler\_base()}, \code{valider\_plan()} contrôlant les valeurs de toutes (section~\ref{sec:plan-schema}). \\
+\code{ENTREES\_CONVENTIONS} & \code{age}, \code{instant\_date}, \code{repartition\_annee}, \code{fractionnement}, \code{decompte\_jours}, \code{limite\_age}, \code{contrat\_individuel\_termine}~: entrées admises de \code{conventions}\fsp; seules \code{age} et \code{limite\_age} sont contrôlées et lues par \code{controler\_base()}, \code{valider\_plan()} contrôlant les valeurs de toutes (section~\ref{sec:plan-schema}). \\
 \code{REGLES\_LIMITE\_AGE} & \code{atteinte}, \code{depassement}~: règle de limite d'âge du défaut D07~(c). \\
 \code{CONVENTIONS\_LIMITE\_AGE} & \code{revolu}, \code{millesime}~: conventions d'âge admises pour le défaut D07~(c). \\
+\code{HYPOTHESES\_CONTRAT\_INDIVIDUEL\_TERMINE} & \code{maintien}, \code{fin\_contrat}~: valeurs admises de \code{conventions\$contrat\_individuel\_termine}, sort des prestations après la fin d'un contrat individuel (maintien des prestations nées pendant le contrat, ou fin au lendemain de \code{contrats.date\_fin}, dernier jour couvert)\fsp; lue aussi par le module \code{plan} (valeurs admises de l'entrée) et par \code{engagement} (indemnités journalières en cours, issue~368). \\
 \code{LECTURES\_SEGMENTATION} & Lectures des clés de segmentation (règle, type d'unité, table, colonne, segment désigné), dix-huit lignes\fsp; lectures de la restitution, hors de \code{lectures.csv}~: elles n'arrêtent aucun poste (issue~89). \\
 \code{REGLES\_SEGMENTATION} & \code{contrat}, \code{adherent}, \code{college}, \code{gestionnaire}, \code{nature\_contrat}, \code{secteur\_activite}, \code{annee\_survenance}, \code{ligne\_activite}~: règles de segmentation du schéma de la première version, toutes admises, dérivées de \code{LECTURES\_SEGMENTATION}\fsp; seule liste, lue aussi par le module \code{plan}. \\
 \code{MOIS\_PERIODE\_COTISATION} & Mois de la période d'une cotisation par périodicité (défaut D03f), vecteur nommé~: 12 pour \code{annuelle}, 6 pour \code{semestrielle}, 3 pour \code{trimestrielle}, 1 pour \code{mensuelle}\fsp; seule table des mois par périodicité, lue aussi par \code{risque\_en\_cours}. \\
