@@ -5191,11 +5191,11 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
 \endhead
-\code{formats\_tables()} & Aucun & Rend les formats de tables admis, en \code{data.frame} (format, nature, colonnes et types, description, conversion)\fsp; cinq formats~: \code{lx\_age} (mortalité), \code{serie\_tme\_mensuelle} (taux), \code{lx\_generation} (mortalité par génération), \code{anc\_600\_3} (maintien) et \code{anc\_600\_4} (passage), ces deux derniers aux dispositions des articles 600-3 et 600-4 du règlement ANC 2015-11, en import seulement. \\
-\code{construire\_table()} & \code{donnees}, \code{format}, \code{identifiant}, \code{statut}, \code{provenance} & Construit une \code{table\_provie} depuis le contenu d'une table au format natif, sans conversion de type, avec l'empreinte MD5 de l'écriture canonique de ce contenu, après les contrôles propres au format (onze, dans un ordre fixé, pour \code{lx\_generation})\fsp; refus \code{liste\_invalide}, \code{format\_table\_inconnu} ou \code{type\_incompatible}. \\
+\code{formats\_tables()} & Aucun & Rend les formats de tables admis, en \code{data.frame} (format, nature, colonnes et types, description, conversion)\fsp; six formats~: \code{lx\_age} (mortalité), \code{serie\_tme\_mensuelle} (taux), \code{lx\_generation} (mortalité par génération), \code{anc\_600\_3} (maintien), \code{anc\_600\_4} (passage) et \code{anc\_600\_2} (maintien), ces trois derniers aux dispositions des articles 600-3, 600-4 et 600-2 du règlement ANC 2015-11, en import seulement (\code{anc\_600\_2}~: fichier long, une ligne par cellule publiée, issue~349). \\
+\code{construire\_table()} & \code{donnees}, \code{format}, \code{identifiant}, \code{statut}, \code{provenance} & Construit une \code{table\_provie} depuis le contenu d'une table au format natif, sans conversion de type, avec l'empreinte MD5 de l'écriture canonique de ce contenu, après les contrôles propres au format (onze, dans un ordre fixé, pour \code{lx\_generation}\fsp; dix pour \code{anc\_600\_2})\fsp; pour \code{anc\_600\_2} seul, l'origine porte en plus la borne lue dans le fichier (\code{origine\$borne})\fsp; refus \code{liste\_invalide}, \code{format\_table\_inconnu} ou \code{type\_incompatible}. \\
 \code{convertir\_lx\_qx()} & \code{age}, \code{lx} & Convertit le format \code{lx\_age}~: $q_x = 1 - l_{x+1}/l_x$ pour chaque âge sauf le dernier\fsp; un $l_x$ nul met hors des axes cet âge et les suivants. \\
 \code{convertir\_lx\_qx\_generation()} & \code{generation}, \code{age}, \code{lx} & Convertit le format \code{lx\_generation} en appelant \code{convertir\_lx\_qx()} génération par génération\fsp; rend les axes \code{age} puis \code{generation}, le pas annuel et une matrice âge $\times$ génération, dont une cellule \code{NA} est hors domaine. \\
-\code{convertir\_maintien()} & \code{age}, \code{effectifs}, \code{pas} & Convertit une loi de maintien au format \code{anc\_600\_3} en probabilités de maintien d'une ancienneté à la suivante, $p(x,m) = l(x,m+1)/l(x,m)$, par \code{convertir\_lx\_qx()} appelée ligne par ligne\fsp; un effectif nul met hors domaine (\code{NA}) cette ancienneté et les suivantes\fsp; axes \code{age} (de 0 au dernier âge, la première ligne valant pour les âges inférieurs) puis \code{anciennete}. \\
+\code{convertir\_maintien()} & \code{age}, \code{effectifs}, \code{pas} & Convertit une loi de maintien aux formats \code{anc\_600\_3} (pas \code{mois}) et \code{anc\_600\_2} (pas \code{an}) en probabilités de maintien d'une ancienneté à la suivante, $p(x,m) = l(x,m+1)/l(x,m)$, par \code{convertir\_lx\_qx()} appelée ligne par ligne sur les seules cellules publiées\fsp; un effectif nul ou une cellule non publiée met hors domaine (\code{NA}) cette ancienneté et les suivantes\fsp; axes \code{age} (de 0 au dernier âge, la première ligne valant pour les âges inférieurs\fsp; pour \code{anc\_600\_2}, de 0 au dernier âge plus un) puis \code{anciennete}. \\
 \code{convertir\_passage()} & \code{age}, \code{flux} & Convertit une loi de passage au format \code{anc\_600\_4} en flux du mois rapportés à l'effectif originel, $f(x,m)/10\,000$, non en probabilités conditionnelles par pas\fsp; axes \code{age} (de 0 au dernier âge, la première ligne valant pour les âges inférieurs) puis \code{anciennete}, pas mensuel. \\
 \code{convertir\_pourcent()} & \code{mois}, \code{taux\_pourcent} & Convertit le format \code{serie\_tme\_mensuelle}~: valeur divisée par 100, au pas mensuel. \\
 \code{probabilite()} & \code{table}, \code{...}, \code{hors\_axes} & Seul accès aux valeurs d'une \code{table\_provie}, vectorisé sur les axes\fsp; hors des axes, applique la déclaration \code{hors\_axes} (\code{refus}~: \code{NA}\fsp; \code{derniere\_valeur}~: valeur de la cellule ramenée dans les bornes), sans défaut, et rend les indices des points hors des axes en attribut\fsp; à plusieurs axes, un point dont la cellule ramenée est \code{NA} est hors domaine~: \code{NA} sous toute déclaration, sans erreur, indices en attribut \code{hors\_domaine}. \\
@@ -5228,7 +5228,7 @@ table embarquée n'existe donc pas~; toute table est importée par
 passée au point d'entrée. Les tests et les jeux emploient des tables
 fictives déclarées, au statut \code{fictive}.
 
-\textbf{Formats admis.} \code{formats\_tables()} en rend cinq~:
+\textbf{Formats admis.} \code{formats\_tables()} en rend six~:
 \code{lx\_age} (mortalité~: âges entiers consécutifs croissants, $l_x$ fini,
 positif ou nul, non croissant, premier terme strictement positif), converti
 par \code{convertir\_lx\_qx()} en $q_x = 1 - l_{x+1}/l_x$ pour chaque âge
@@ -5239,7 +5239,9 @@ par \code{convertir\_pourcent()} (valeur divisée par 100)\fsp;
 \code{lx\_generation} (mortalité par génération, décrit ci-dessous)\fsp;
 \code{anc\_600\_3} (maintien) et \code{anc\_600\_4} (passage), aux
 dispositions des articles 600-3 et 600-4 du règlement ANC 2015-11, en
-import seulement (décrits ci-dessous). Un
+import seulement\fsp; \code{anc\_600\_2} (maintien), à la disposition de
+l'article 600-2 du même règlement dans sa rédaction en vigueur, en import
+seulement (ces trois formats sont décrits ci-dessous). Un
 contenu qui ne respecte pas son format, ou un format hors de la liste, est
 refusé (\code{format\_table\_inconnu}).
 
@@ -5318,8 +5320,8 @@ même disposition s'y lit au statut \code{certifiee}, une loi de l'ANC au
 statut \code{loi\_anc}. Aucune valeur des lois de l'ANC n'est dans le
 dépôt, tests compris, la licence de réutilisation du recueil n'étant pas
 établie (M1181)~: les tests emploient des lois fictives de même
-disposition, au statut \code{fictive}. Le format de l'article 600-2 (loi
-de maintien en invalidité) n'existe pas dans l'état du code.
+disposition, au statut \code{fictive}. Le format de l'article 600-2 est
+décrit au paragraphe suivant.
 \code{construire\_table()} contrôle, dans cet ordre, et refuse à la
 première ligne en défaut (\code{format\_table\_inconnu}, message
 «~table <identifiant> (format <format>)~: <contrainte> (colonne <c>),
@@ -5382,10 +5384,139 @@ axes \code{age} puis \code{anciennete} (0 à~35), au pas mensuel, et les
 deux conversions sont des résultats exacts. \code{probabilite()} les lit
 sans changement~: un âge au-delà de la dernière ligne, ou une ancienneté
 au-delà de~35, est hors des axes, et une cellule \code{NA} hors domaine
-(paragraphe «~Représentation commune~» ci-dessous). Aucun usage du
-catalogue n'est de nature \code{maintien} ou \code{passage} dans l'état du
-code~: une table à ces formats se lit (\code{lire\_table()}) et se
-construit, mais aucun plan ne la déclare.
+(paragraphe «~Représentation commune~» ci-dessous). Un usage du
+catalogue est de nature \code{maintien} et lit le format
+\code{anc\_600\_3}~: \code{maintien\_incapacite}, au pas mensuel
+(section~\ref{sec:engagement-ij}). Aucun usage n'est de nature
+\code{passage}~: une table au format \code{anc\_600\_4} se lit
+(\code{lire\_table()}) et se construit, mais aucun plan ne la déclare.
+
+\textbf{Format \code{anc\_600\_2}} (spécification de la branche B5b,
+§~2.1 à~2.7, en version 0.1.6 visée, avec son annotation 0.1.2 du
+§~2.3 et l'amendement des axes du §~2.4\fsp; décisions QB5b-1 à QB5b-5~(a) du visa du mainteneur du
+13~décembre~2026, M1255, M1256, M1264 et M1268\fsp; ADR~0009,
+annotations du 13~décembre~2026\fsp; issue~349 du dépôt). L'article 600-2
+du règlement ANC 2015-11 publie la loi de maintien en invalidité~: ce nom
+est une qualification, tirée de l'économie du livre~VI, non une citation
+du texte en vigueur, dont la table n'a pas de titre (M1268). Le texte en
+vigueur est l'article 600-2 dans sa rédaction issue de l'article~61 du
+règlement ANC n\textsuperscript{o}~2016-12 du 12~décembre~2016, homologué
+par l'arrêté du 26~décembre~2016 (JORF n\textsuperscript{o}~0301 du
+28~décembre~2016, texte n\textsuperscript{o}~31), en vigueur le
+29~décembre~2016 (statut vérifié par renvoi au registre des sources du
+dépôt \code{docu\_actu}, qui l'a lu sur le fac-similé\fsp; M1255). Le
+format admet une seule disposition, celle de ce texte (M1256)~: les
+versions antérieures (annexe de l'arrêté du 24~décembre~2010, rectificatif
+du 3~janvier~2016) sont l'histoire du texte, et aucune de leurs cellules
+ne complète le texte en vigueur (l'issue~378 relève leurs différences de
+forme, dont la ligne~61, que la version de 2010 publie aux années 0
+et~1). La forme du texte en vigueur, lue sans recopier aucune valeur
+(spécification, §~2.1, contrôle M5 exécuté hors du dépôt), est un tableau
+à double entrée en deux blocs, âge à l'entrée en invalidité en ligne,
+ancienneté en années entières en colonne~: au premier bloc, une classe
+«~30~ans ou moins~» puis les âges 31 à~61, aux années 0 à~20\fsp; au
+second, les âges 20 à~41, aux années 21 à~42\fsp; chaque ligne finit à
+l'âge atteint (âge à l'entrée plus ancienneté) de~62, sauf la ligne~61,
+réduite à l'année~0\fsp; aucune cellule n'est publiée deux fois.
+
+\noindent Le fichier est \emph{long}, une ligne par cellule publiée,
+colonnes \code{age\_min;age\_max;anciennete;effectif} de types
+\code{integer;integer;integer;numeric} (option~(a) de QB5b-1)~:
+\code{age\_min} vide pour la classe ouverte («~\ldots{} ans ou
+moins~»), égal à \code{age\_max} sinon. La classe ouverte est portée par
+le fichier, non par le format, à la différence de la première ligne
+ouverte des formats \code{anc\_600\_3} et \code{anc\_600\_4}~; les deux
+blocs et leur jonction ne demandent aucune duplication, et aucune
+cellule vide n'est écrite. Les options écartées (fichier large fusionné,
+qui recopierait les valeurs de la classe sur les lignes 20 à~30, deux
+blocs empilés, qui écriraient deux fois les lignes 31 à~41, deux
+fichiers) écrivaient des cellules qui ne sont pas publiées comme telles,
+ou demandaient deux tables pour une loi. Les effectifs entiers ne sont
+pas exigés, ni l'effectif de 10\,000 à l'année~0 (QB5b-2~(a))~: le texte
+ne l'impose pas, la conversion ne lit que des rapports, et une loi
+certifiée ou une loi de test peut porter des décimales.
+\code{construire\_table()} contrôle, dans cet ordre, et refuse à la
+première ligne en défaut (\code{format\_table\_inconnu}, message
+«~table <identifiant> (format anc\_600\_2)~: <contrainte> (colonne <c>),
+ligne <k>~», la colonne fautive étant aussi portée par le champ
+\code{colonne} du refus)~; on note $x$ un âge à l'entrée, $f_0$ et $f_1$
+la plus petite et la plus grande ligne fermée, et $d(x)$ la dernière
+ancienneté de la \emph{trajectoire} de~$x$, suite de ses cellules par
+ancienneté croissante, faite des cellules de la classe si $x$ ne dépasse
+pas l'âge de la classe, puis de celles de la ligne fermée~$x$ si elle
+existe~:
+
+\begin{enumerate}[itemsep=2pt]
+\item au moins deux lignes (refus sans colonne ni ligne)\fsp;
+\item \code{age\_max} et \code{anciennete} renseignés, positifs ou
+  nuls\fsp; \code{effectif} fini, positif ou nul\fsp;
+\item \code{age\_min} vide ou égal à \code{age\_max}\fsp; une classe
+  ouverte au plus\fsp;
+\item clé (\code{age\_min}, \code{age\_max}, \code{anciennete}) unique
+  (refus à la seconde occurrence)\fsp;
+\item ordre~: \code{age\_max} croissant, classe ouverte avant la ligne
+  fermée de même \code{age\_max}, ancienneté croissante, de sorte qu'une
+  même loi n'a qu'une écriture, donc qu'une empreinte\fsp;
+\item au moins une ligne fermée\fsp; une classe qui touche la plus petite
+  ligne fermée (âge de la classe au moins $f_0 - 1$, sans quoi les âges
+  entre les deux n'auraient aucune cellule publiée)\fsp; âges des lignes
+  fermées entiers consécutifs\fsp;
+\item aucune cellule $(x, k)$ portée à la fois par la classe et par la
+  ligne fermée~$x$\fsp; anciennetés contiguës de 0 à $d(x)$ pour chaque
+  trajectoire, la classe prise seule comprise\fsp; au moins une
+  trajectoire de deux anciennetés (refus sans ligne, colonne
+  \code{anciennete})\fsp;
+\item effectif strictement positif à l'ancienneté~0 de chaque
+  trajectoire\fsp;
+\item effectifs non croissants le long de chaque trajectoire,
+  \emph{jonction comprise} (dernière cellule de la classe, première de la
+  ligne fermée)~: c'est la contrainte qui raccorde les deux blocs\fsp;
+\item \textbf{borne}~: $B = \max_x \bigl(x + d(x)\bigr)$ sur tous les
+  âges de l'axe, âges couverts par la seule classe compris~; toute
+  trajectoire d'un âge $x \ge f_0$ finit à~$B$, sauf celle du dernier âge,
+  qui peut finir avant (cas de la ligne~61 du texte en vigueur, lue telle
+  quelle)\fsp; une classe dont l'âge dépasse $f_1 + 1$ est refusée comme
+  telle, sur sa première ligne, colonne \code{age\_max}.
+\end{enumerate}
+
+\noindent La borne est calculée à la construction, jamais fixée par le
+code (QB5b-3~(a), M1256)~: elle est portée par le champ \code{borne} de
+l'origine de la \code{table\_provie}, ajouté pour ce seul format, et
+restituée par une ligne d'indicateur \code{borne\_loi\_maintien} du
+poste qui lit la loi (section~\ref{sec:engagement-rentes})\fsp; la
+fiche de calcul n'a pas de colonne nouvelle, la borne étant déterminée par
+l'empreinte de la table. \code{convertir\_maintien()}, seule conversion
+d'une loi de maintien, rend $p(x,k) = l(x,k+1)/l(x,k)$ sur la trajectoire
+de chaque âge, au pas \code{an}, par \code{convertir\_lx\_qx()}, sans
+interpolation entre âges ni valeur mensuelle construite (résultat
+exact\fsp; ADR~0009, annotation du 10~décembre~2026, précision~1). Les
+axes vont de 0 au dernier âge plus un pour \code{age}, et de 0 à la plus
+grande ancienneté publiée $K = \max_x d(x)$ pour \code{anciennete}~; la
+dernière ligne et la dernière colonne sont entièrement manquantes, si
+bien qu'\emph{aucun point n'est hors des axes}~: tout point au-delà des
+cellules publiées est hors domaine, rend \code{NA} sous toute déclaration
+et arrête l'unité qui le lit, sans extrapolation (amendement du §~2.4,
+M1264\fsp; décision QB5-4~(a), M1195). Pour la forme du texte en
+vigueur, les axes vont de 0 à~62 et de 0 à~42. Les âges inférieurs à
+$f_0$ prennent les valeurs de la classe aux anciennetés qu'elle publie,
+comme la première ligne ouverte des autres formats~; sans classe, ils
+sont hors domaine. La lettre initiale des axes, qui les arrêtait au
+dernier âge et à $B - f_0 - 1$, rendait hors des axes un point de la
+ligne~20 au-delà de l'ancienneté~41, que \code{derniere\_valeur} aurait
+lu dans la cellule $(20, 41)$, contre la règle «~hors domaine, jamais
+extrapolé~» du même paragraphe~: l'amendement (M1264) l'a remplacée. Trois cas de la forme
+du texte en vigueur sont ainsi hors domaine, lus tels quels sans cellule
+construite (QB5b-4 et QB5b-5~(a))~: une entrée à 61~ans, dès le premier
+instant postérieur à l'entrée ($p(61,0)$ n'est pas publié)\fsp; une
+entrée à 62~ans ou plus (ligne de l'axe entièrement manquante)\fsp; une
+entrée avant 20~ans, à partir de l'ancienneté~20 ($p(x, 20)$, qui lit
+$l(x, 21)$, n'est pas publié pour $x < 20$). Les options écartées (survie certaine déclarée,
+rattachement à la ligne~60 ou à la plus petite ligne fermée)
+construisaient une probabilité que le texte ne publie pas. Les tests
+emploient la loi fictive \code{maintien\_invalidite\_fictif\_b5b}, de la
+forme du texte en vigueur, et sa variante de borne~60, qui vérifie que la
+borne est lue et non fixée (\code{tests/b5b\_lois.R}\fsp; statut
+\code{fictive}, aucune valeur de l'ANC, M1181).
 
 \textbf{Représentation commune.} Une table est un objet
 \code{table\_provie} (ADR~0010, point~15), dont le statut est pris dans
