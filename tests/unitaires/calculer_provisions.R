@@ -3752,6 +3752,10 @@ lisible_par <- function(catalogue) {
   # usages des lois de la méthode vap_indemnites_journalieres (#345) : lus par .lire_loi_rente() du
   # noyau, à l'âge à l'entrée et aux anciennetés 0 à 2
   usages_ij <- unique(unlist(lapply(ns$.garanties_ij_catalogue(catalogue), function(g) ns$lois_garantie(catalogue, g)$usage)))
+  # usages des lois de maintien des rentes servies à l'assuré (maintien_invalidite, #377, rang 4a de
+  # B5b ; vap_rente, entrée simple) : même lecture, à l'âge à l'entrée et aux anciennetés 0 à 2
+  usages_ij <- c(usages_ij, unique(unlist(lapply(ns$.garanties_rente_assure(catalogue),
+                                                 function(g) ns$lois_garantie(catalogue, g)$usage))))
   usages_p3 <- setdiff(ns$.USAGES_POSTES$usage, ns$USAGE_SERIE_TME)
   u <- catalogue$usages_tables
   unlist(lapply(seq_len(nrow(u)), function(i) {
@@ -3768,8 +3772,8 @@ lisible_par <- function(catalogue) {
   }))
 }
 k_294 <- catalogue_garanties()
-verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (7 formes, 5 usages ; maintien_incapacite, #345) est lue par la méthode qui consomme l'usage",
-              lisible_par(k_294), rep("lisible", 7L))
+verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (8 formes, 6 usages ; maintien_incapacite, #345 ; maintien_invalidite, #377) est lue par la méthode qui consomme l'usage",
+              lisible_par(k_294), rep("lisible", 8L))
 k_mut <- k_294
 k_mut$usages_tables$axes[k_mut$usages_tables$usage == "mortalite_tarif"] <- "age|age;generation"
 verifier("témoin « forme admise lisible » : une forme age;generation admise pour mortalite_tarif (que P3 ne lit pas) le fait échouer",

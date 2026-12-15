@@ -9,3 +9,5 @@ rente_education,arrerage,rente_periodique,enfant_a_charge;enfant_etudes;enfant_h
 rente_education,frais,frais,enfant_a_charge;enfant_etudes;enfant_handicape,
 incapacite,indemnite,rente_periodique,incapacite,franchise_jours;taux_indemnite;duree_max_jours;delai_rechute_jours;age_fin_service
 incapacite,frais,frais,incapacite,
+invalidite,arrerage,rente_periodique,invalidite,taux_rente;age_fin_service
+invalidite,frais,frais,invalidite,

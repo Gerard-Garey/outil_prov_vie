@@ -365,9 +365,10 @@ print.resultat_provie <- function(x, ...) {
 }
 
 # Usages exigés par les postes du plan, pour resoudre_tables() : data.frame (usage, garantie,
-# nature, axes) ; série TME : nature `taux`, axes AXES_SERIE_TME de `tables` (seul format de
+# nature, axes, pas) ; série TME : nature `taux`, axes AXES_SERIE_TME de `tables` (seul format de
 # nature taux, que lisent les indicateurs) ; autres usages : nature et formes d'axes admises de usages_tables.csv
-# (spécification de B4, § B.25).
+# (spécification de B4, § B.25) ; pas : colonne `pas` de transitions.csv (spécification de B5b,
+# § 5.6, erratum 0.1.2 ; M1266), NA pour un usage sans transition (série TME comprise).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
   ut <- catalogue$usages_tables
@@ -379,12 +380,20 @@ print.resultat_provie <- function(x, ...) {
       j <- ut$code_garantie == g & ut$usage == base
       nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
       axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
-      lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, axes = axes, stringsAsFactors = FALSE)
+      # pas de l'usage (transitions.csv ; M1266) : un seul par usage, NA sans transition
+      pas <- unique(catalogue$transitions$pas[catalogue$transitions$usage == base])
+      if (length(pas) > 1L) {
+        stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas dans transitions.csv",
+             call. = FALSE)
+      }
+      if (length(pas) == 0L) pas <- NA_character_
+      lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, axes = axes, pas = pas,
+                                                  stringsAsFactors = FALSE)
     }
   }
   if (length(lignes) == 0L) {
     return(data.frame(usage = character(0), garantie = character(0), nature = character(0), axes = character(0),
-                      stringsAsFactors = FALSE))
+                      pas = character(0), stringsAsFactors = FALSE))
   }
   res <- unique(do.call(rbind, lignes))
   rownames(res) <- NULL

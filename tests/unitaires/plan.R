@@ -261,9 +261,9 @@ invalide("méthode hors des options du catalogue", avec(plan_min(), c(P1, "metho
          "postes$deces$sinistres_declares_non_regles$methode")
 invalide("doublon dans perimetre$garanties", avec(plan_min(), c("perimetre", "garanties"), c("deces", "deces")),
          "perimetre$garanties")
-# incapacite est au catalogue depuis le rang 4b de B5a (#345) : invalidite (code du dictionnaire,
-# sans ligne de garanties.csv avant B5b) en tient lieu
-invalide("garantie hors du catalogue", avec(plan_min(), c("perimetre", "garanties"), "invalidite"), "perimetre$garanties")
+# incapacite est au catalogue depuis le rang 4b de B5a (#345), invalidite depuis le rang 4a de B5b
+# (#377) : double_effet (code du dictionnaire, sans ligne de garanties.csv) en tient lieu
+invalide("garantie hors du catalogue", avec(plan_min(), c("perimetre", "garanties"), "double_effet"), "perimetre$garanties")
 invalide("entrée inconnue au premier niveau", avec(plan_min(), "options", list()), "options")
 # série TME : hors_axes `refus` seul (§ 2.2, § 3.5, erratum v1.0.15) ; témoin : derniere_valeur
 # reste admise pour une autre table (mortalite_tarif).

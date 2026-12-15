@@ -287,7 +287,7 @@ plan_tables <- list(
                    decalage_publication_mois = 1L))
 recues <- list(tme_fictive_b2 = tme, mortalite_fictive_b2 = mortalite)
 usages <- data.frame(usage = c("serie_tme", "mortalite_tarif"), garantie = c("deces", "deces"),
-                     nature = c("taux", "mortalite"), axes = c("date", "age"), stringsAsFactors = FALSE)
+                     nature = c("taux", "mortalite"), axes = c("date", "age"), pas = c(NA, "an"), stringsAsFactors = FALSE)
 res <- ns$resoudre_tables(plan_tables, recues, usages)
 verifier("resoudre_tables() : tables par usage trié, objets reçus rendus tels quels",
          identical(names(res$tables), c("mortalite_tarif", "serie_tme")) &&
@@ -959,7 +959,7 @@ entree_m <- list(identifiant = "mortalite_fictive_b2", empreinte = empreinte_m, 
 entree_g <- list(identifiant = "generation_fictive_b4", empreinte = empreinte_g, statut = "fictive", hors_axes = "refus")
 recues_ax <- list(mortalite_fictive_b2 = mortalite, generation_fictive_b4 = generation, tme_fictive_b2 = tme)
 usage_ax <- function(usage, garantie, axes) {
-  data.frame(usage = usage, garantie = garantie, nature = "mortalite", axes = axes, stringsAsFactors = FALSE)
+  data.frame(usage = usage, garantie = garantie, nature = "mortalite", axes = axes, pas = "an", stringsAsFactors = FALSE)
 }
 r <- refus_de(ns$resoudre_tables(list(mortalite_tarif = entree_g), recues_ax, usage_ax("mortalite_tarif", "deces", "age")))
 verifier("table lx_generation déclarée pour mortalite_tarif (forme age) : plan_invalide qui nomme l'usage, la table, ses axes et les formes admises",
@@ -989,7 +989,8 @@ entree_i <- list(identifiant = "incidence_fictive_294", empreinte = empreinte_m,
 incidence_g <- generation
 incidence_g$identifiant <- "incidence_generation_294"
 incidence_g$nature <- "incidence"
-u_rem <- data.frame(usage = "remariage", garantie = "rente_conjoint", nature = "incidence", axes = "age", stringsAsFactors = FALSE)
+u_rem <- data.frame(usage = "remariage", garantie = "rente_conjoint", nature = "incidence", axes = "age", pas = "an",
+                    stringsAsFactors = FALSE)
 r <- refus_de(ns$resoudre_tables(list(remariage = list(identifiant = "incidence_generation_294", empreinte = empreinte_g,
                                                        statut = "fictive", hors_axes = "refus")),
                                  list(incidence_generation_294 = incidence_g), u_rem))
@@ -1001,7 +1002,7 @@ verifier("remariage (forme age) : table d'axe age admise ; table par génératio
 r <- refus_de(ns$resoudre_tables(list(serie_tme = list(identifiant = "tme_fictive_b2", empreinte = empreinte_s, statut = "fictive",
                                                        hors_axes = "refus", decalage_publication_mois = 1L)),
                                  recues_ax, data.frame(usage = "serie_tme", garantie = "deces", nature = "taux", axes = "age",
-                                                       stringsAsFactors = FALSE)))
+                                                       pas = NA_character_, stringsAsFactors = FALSE)))
 verifier("forme absente de la colonne : série d'axe date sous une forme age : plan_invalide, axes et forme nommés",
          !is.null(r) && identical(r$motif, "plan_invalide") && identical(r$usage, "serie_tme") &&
            grepl("a pour axes date ; formes admises pour l'usage : age$", conditionMessage(r)))
@@ -1276,7 +1277,7 @@ verifier("controle_passage_maintien() n'est appelée par aucun autre module en B
 
 section("tables : admission et statut des lois de test de B5 (spécification de B5, § 2.1 et § 2.3, #343, critère 5)")
 u_maintien <- data.frame(usage = "maintien_incapacite", garantie = "incapacite", nature = "maintien", axes = "age;anciennete",
-                         stringsAsFactors = FALSE)
+                         pas = "mois", stringsAsFactors = FALSE)
 entree_b5 <- list(identifiant = "maintien_fictif_b5", empreinte = EMPREINTE_MAINTIEN_B5, statut = "fictive", hors_axes = "refus")
 r <- refus_de(ns$resoudre_tables(list(maintien_incapacite = entree_b5), list(maintien_fictif_b5 = maintien_b5),
                                  transform(u_maintien, axes = "age")))
@@ -1526,3 +1527,28 @@ verifier("loi de test de B5b au statut fictive, provenance « loi fictive, sans 
          all(vapply(list(inv, inv_60), function(t) identical(t$statut, "fictive"), NA)) &&
            identical(PROVENANCE_LOIS_B5B, "loi fictive, sans source (tests B5b)") &&
            any(grepl("AUCUNE VALEUR DES LOIS DE L'ANC", readLines(file.path(racine, "tests", "b5b_lois.R"), warn = FALSE), fixed = TRUE)))
+
+section("tables : admission par le pas de l'usage (spécification de B5b, § 5.6, erratum 0.1.2 ; M1266 ; #377, rang 4a)")
+# Pas de l'usage : colonne `pas` de transitions.csv (maintien_incapacite au pas mois,
+# maintien_invalidite au pas an), passée par l'orchestration dans usages_exiges ; NA : aucun contrôle.
+u_inv <- data.frame(usage = "maintien_invalidite", garantie = "invalidite", nature = "maintien", axes = "age;anciennete", pas = "an",
+                    stringsAsFactors = FALSE)
+entree_inv <- list(identifiant = "maintien_invalidite_fictif_b5b", empreinte = inv$origine$empreinte, statut = "fictive",
+                   hors_axes = "refus")
+r_600_3 <- refus_de(ns$resoudre_tables(list(maintien_invalidite = entree_b5), list(maintien_fictif_b5 = maintien_b5), u_inv))
+r_600_2 <- refus_de(ns$resoudre_tables(list(maintien_incapacite = entree_inv), list(maintien_invalidite_fictif_b5b = inv), u_maintien))
+verifier_egal("M1266 : anc_600_3 (pas mois) sous maintien_invalidite (pas an) et anc_600_2 (pas an) sous maintien_incapacite (pas mois) : plan_invalide, usage, table, pas de la table et de l'usage nommés ; témoins : chaque loi admise sous l'usage de son pas, et sous un pas NA (aucun contrôle)",
+              list(r_600_3$motif, r_600_3$usage, r_600_3$recu, r_600_3$attendu, conditionMessage(r_600_3),
+                   r_600_2$motif, r_600_2$usage, conditionMessage(r_600_2),
+                   ns$resoudre_tables(list(maintien_invalidite = entree_inv), list(maintien_invalidite_fictif_b5b = inv), u_inv)$tables,
+                   ns$resoudre_tables(list(maintien_incapacite = entree_b5), list(maintien_fictif_b5 = maintien_b5), u_maintien)$tables,
+                   ns$resoudre_tables(list(maintien_invalidite = entree_b5), list(maintien_fictif_b5 = maintien_b5),
+                                      transform(u_inv, pas = NA_character_))$tables),
+              list("plan_invalide", "maintien_invalidite", "maintien_fictif_b5", "tables$maintien_invalidite$identifiant",
+                   "plan : tables$maintien_invalidite : la table maintien_fictif_b5 est au pas mois ; pas de l'usage : an",
+                   "plan_invalide", "maintien_incapacite",
+                   "plan : tables$maintien_incapacite : la table maintien_invalidite_fictif_b5b est au pas an ; pas de l'usage : mois",
+                   list(maintien_invalidite = inv), list(maintien_incapacite = maintien_b5), list(maintien_invalidite = maintien_b5)))
+verifier("usages_exiges sans colonne pas : erreur de programmation de resoudre_tables()",
+         inherits(tryCatch(ns$resoudre_tables(list(), list(), u_inv[c("usage", "garantie", "nature", "axes")]), error = function(e) e),
+                  "error"))

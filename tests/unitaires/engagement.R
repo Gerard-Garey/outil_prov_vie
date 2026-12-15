@@ -2806,3 +2806,196 @@ verifier_egal("ADR 0014, point 10 : méthode sans branche : erreur interne de pr
                        error = function(e) startsWith(conditionMessage(e), "erreur interne de provie : calculer_engagement() : m") &&
                          grepl("sans branche (garantie deces, poste sinistres_declares_non_regles)", conditionMessage(e), fixed = TRUE)),
               TRUE)
+
+section("engagement : rentes d'invalidité en service, adaptateur des rentes paramétré (#377, rang 4a ; spécification de B5b, § 5.1 à 5.4 ; M1266)")
+# v1-modeste-08 (dossiers invalidite RE001, RE004, RE005 ; § 5.3, mesure M3), loi fictive
+# maintien_invalidite_fictif_b5b (tests/b5b_lois.R, format anc_600_2, statut fictive, AUCUNE
+# VALEUR DES LOIS DE L'ANC, M1181), périmètre invalidite seul, comptes sociaux ; taux 0,015, frais
+# 0,01 et 0,01, revalorisation 0 ; decompte_jours exact_365 (fraction d'un pas linéaire en jours,
+# pour le recalcul indépendant de l'ancre). Aucune valeur des cas N1 à N11 ni du couple I4 (rang
+# 4b). ecart_age_conjoint déclaré : D03a `regle` des déclarations du jeu l'exige pour tout poste
+# vap_rente (.v_rentes_hypotheses()), exigence à conditionner au rang 4b (handoff, § 2).
+source(file.path(racine, "tests", "b5b_lois.R"))
+tb_inv <- b5_tables_incapacite("v1-modeste-08")
+t_inv <- ns$construire_table(b5b_maintien_invalidite_fictif(), "anc_600_2", "maintien_invalidite_fictif_b5b", "fictive",
+                             PROVENANCE_LOIS_B5B)
+entree_inv <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
+plan_inv <- function(arrete) {
+  p <- b5_plan_incapacite("incapacite", arrete, tb_inv, b5_declarations_incapacite(j8_r, arrete))
+  p$perimetre$garanties <- "invalidite"
+  p$tables <- list(maintien_invalidite = entree_inv(t_inv), serie_tme = p$tables$serie_tme)
+  p$taux <- list(invalidite = list(rentes_en_service = list(comptes_sociaux = 0.015)))
+  p$frais <- list(invalidite = list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.01)),
+                                    arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01))))
+  p$revalorisation <- list(rentes = list(invalidite = list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = 0),
+                                                           contrat_resilie = list(taux_futur = 0))))
+  p$conventions$decompte_jours <- "exact_365"
+  p$postes <- list(invalidite = list(
+    rentes_en_service = list(methode = "vap_rente", parametres = list(origine_survie = "arrete", rente_suspendue = "reprise_certaine",
+                                                                      ecart_age_conjoint = 0L)),
+    arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list())))
+  p$restitution$echeanciers <- "tous"
+  p
+}
+tid_inv <- c(par_identifiant(tb_inv), list(maintien_invalidite_fictif_b5b = t_inv))
+calc_inv <- function(base, arrete = D("2025-12-31"), p = plan_inv(arrete)) calculer_provisions(base, p, tid_inv)
+cel_inv <- function(r) {
+  p <- r$provisions[r$provisions$garantie == "invalidite" & r$provisions$niveau == "calcul", , drop = FALSE]
+  p[order(p$poste), c("poste", "statut_calcul", "motif_arret", "statut_resultat")]
+}
+b_inv <- j8_r$base
+r_inv <- calc_inv(b_inv)
+d_inv <- r_inv$dossiers[r_inv$dossiers$garantie == "invalidite", ]
+e_inv <- r_inv$echeanciers[r_inv$echeanciers$garantie == "invalidite", ]
+ef_inv <- e_inv[e_inv$poste == "rentes_en_service" & e_inv$type_flux == "rente_periodique", ]
+verifier_egal("2025-12-31 : deux postes calculés, statut exact (loi non décomposée appliquée seule, ADR 0014, point 19) ; une unité, DO0113 (RE004 ; RE001 et RE005 éteintes par fin_service retraite, § 5.3) ; date d'entrée restituée ; indicateurs : ANC_143_12 seule (ni tarif_vie ni A132_1, § 5.2, point 5), plafond de la série et taux déclaré",
+              list(cel_inv(r_inv)$statut_calcul, cel_inv(r_inv)$statut_resultat, d_inv$id_dossier, d_inv$poste, format(d_inv$date_entree_etat),
+                   unname(as.list(r_inv$indicateurs[r_inv$indicateurs$garantie == "invalidite", c("regle", "poste", "valeur_retenue")]))),
+              list(c("calcule", "calcule"), c("exact", "exact"), c("DO0113", "DO0113"), c("arrerages_echus", "rentes_en_service"),
+                   c("2022-07-31", "2022-07-31"),
+                   list("ANC_143_12", "rentes_en_service", 0.015)))
+# présence au prorata des jours (§ 5.2, point 6 ; .JOURS_PAR_AN = 365) : flux d'un terme trimestriel
+# = 19 600 x jours dus / 365 ; fin par age_fin_service = 62 sous conventions$age (revolu) : né le
+# 17/10/1977, dernier jour dû le 16/10/2039, dernier terme le 31/12/2039 (16 jours)
+fin_inv <- D("2039-10-17")
+debut_trimestre <- function(d) as.Date(format(d - 80, "%Y-%m-01"))
+verifier_egal("prorata_presence et fin par l'âge (§ 5.2, points 3 et 6) : 56 termes futurs, flux = 19 600 x jours dus / 365 à 1e-9 près, dernier terme le 2039-12-31 de 16 jours ; terme échu du 2025-12-31 (92 jours) au poste arrerages_echus",
+              list(nrow(ef_inv), max(abs(ef_inv$flux - 19600 * as.numeric(pmin(ef_inv$date, fin_inv - 1) - debut_trimestre(ef_inv$date) + 1) / 365)) < 1e-9,
+                   format(max(ef_inv$date)), abs(ef_inv$flux[nrow(ef_inv)] - 19600 * 16 / 365) < 1e-9,
+                   abs(e_inv$flux[e_inv$poste == "arrerages_echus" & e_inv$type_flux == "rente_periodique"] - 19600 * 92 / 365) < 1e-9),
+              list(56L, TRUE, "2039-12-31", TRUE, TRUE))
+# ancre au pas an, de bout en bout (§ 5.2, point 7 ; QB5-3 (a)) : x = 44 (âge revolu à l'entrée du
+# 31/07/2022), grille des veilles ajouter_mois(entrée, 12k) - 1 = 30 juillet de 2022 + k ; survie
+# du jour j (fin de journée), conditionnelle à l'arrêté, recalculée sans le package sur les
+# effectifs l(44, k) de la loi (uniforme : interpolation linéaire de l entre deux points de grille ;
+# exact_365 : fraction linéaire en jours) ; probabilité d'un terme = moyenne des survies de ses jours
+# dus. Mutant : grille des anniversaires sans la veille (31 juillet), écart > 1e-6 (mutant tué).
+df_inv <- b5b_maintien_invalidite_fictif()
+l44 <- df_inv$effectif[df_inv$age_min %in% 44L][order(df_inv$anciennete[df_inv$age_min %in% 44L])]
+survie_inv <- function(g) {
+  L <- function(t) {
+    k <- findInterval(as.numeric(t), as.numeric(g))
+    s <- (as.numeric(t) - as.numeric(g[k])) / (as.numeric(g[k + 1L]) - as.numeric(g[k]))
+    l44[k] - s * (l44[k] - l44[k + 1L])
+  }
+  function(j) L(j) / L(D("2025-12-31"))
+}
+p_inv <- function(g) {
+  S <- survie_inv(g)
+  vapply(seq_len(nrow(ef_inv)), function(i) mean(S(seq(debut_trimestre(ef_inv$date[i]), min(ef_inv$date[i], fin_inv - 1), by = "day"))), 0)
+}
+verifier_egal("ancre au pas an de bout en bout (calculer_provisions() -> adaptateur -> noyau) : probabilités des 56 termes égales au recalcul sur la grille des veilles du 30 juillet à 1e-14 près ; le mutant (31 juillet) s'en écarte de plus de 1e-6 ; anciennetés 0 à 18 de l'âge 44 lues (cellule 44 + 18 = 62, borne)",
+              list(max(abs(ef_inv$probabilite - p_inv(D(sprintf("%d-07-30", 2022:2040))))) <= 1e-14,
+                   max(abs(ef_inv$probabilite - p_inv(D(sprintf("%d-07-31", 2022:2040))))) > 1e-6, length(l44)),
+              list(TRUE, TRUE, 19L))
+# 2024-12-31 : RE001 (DO0058, né le 17/02/1963) et RE004 en service ; RE001 finit à 62 ans le
+# 17/02/2025 : dernier terme le 31/03/2025, 31 + 16 jours de 20 090 / 365
+r_24 <- calc_inv(b_inv, D("2024-12-31"))
+e_24 <- r_24$echeanciers[r_24$echeanciers$garantie == "invalidite" & r_24$echeanciers$poste == "rentes_en_service" &
+                           r_24$echeanciers$type_flux == "rente_periodique" & r_24$echeanciers$cle == "DO0058", ]
+verifier_egal("2024-12-31 : unités DO0058 et DO0113 des deux postes ; RE001 : un terme futur, le 2025-03-31, de 47 jours (fin à 62 ans le 2025-02-17)",
+              list(sort(unique(r_24$dossiers$id_dossier[r_24$dossiers$garantie == "invalidite"])), format(e_24$date),
+                   abs(e_24$flux - 20090 * 47 / 365) < 1e-9),
+              list(c("DO0058", "DO0113"), "2025-03-31", TRUE))
+# situations du § 5.3 : sinistre sorti (sortie fin_droits le 15/11/2025, état clos) alors que la
+# rente est en service : tranche finie à la sortie, termes échus seuls (45 jours), aucune catégorie
+# lue ; rente non ouverte (ouverture_service EV00289 retirée) : aucune unité, ligne
+# invalidite_sans_rente_en_service du sinistre SI0054
+b_sortie <- b_inv
+ev_s <- b_sortie$evenements[b_sortie$evenements$id_evenement == "EV00291", ]
+ev_s$id_evenement <- "EV99001"
+ev_s$type_evenement <- "sortie"
+ev_s$date_effet <- D("2025-11-15")
+ev_s$date_saisie <- D("2025-11-20")
+ev_s$categorie_invalidite <- NA_character_
+ev_s$motif <- "fin_droits"
+b_sortie$evenements <- rbind(b_sortie$evenements, ev_s)
+r_s <- calc_inv(b_sortie)
+e_s <- r_s$echeanciers[r_s$echeanciers$garantie == "invalidite", ]
+b_sans <- b_inv
+b_sans$evenements <- b_sans$evenements[b_sans$evenements$id_evenement != "EV00289", ]
+r_n <- calc_inv(b_sans)
+verifier_egal("§ 5.3 : sinistre clos le 2025-11-15, rente en service : rentes_en_service à 0 (unité DO0113), arrerages_echus = 19 600 x 45 / 365 x 1,01 ; aucune ligne future ; rente non ouverte : postes calculés sans unité, indicateurs ANC_143_12 puis invalidite_sans_rente_en_service (SI0054)",
+              list(cel_inv(r_s)$statut_calcul, r_s$dossiers$montant[r_s$dossiers$garantie == "invalidite" & r_s$dossiers$poste == "rentes_en_service"],
+                   abs(r_s$dossiers$montant[r_s$dossiers$garantie == "invalidite" & r_s$dossiers$poste == "arrerages_echus"] -
+                         19600 * 45 / 365 * 1.01) < 1e-9, unique(e_s$poste),
+                   cel_inv(r_n)$statut_calcul, sum(r_n$dossiers$garantie == "invalidite"),
+                   r_n$indicateurs[r_n$indicateurs$garantie == "invalidite", c("regle", "detail")]$regle,
+                   r_n$indicateurs[r_n$indicateurs$garantie == "invalidite", c("regle", "detail")]$detail[2L]),
+              list(c("calcule", "calcule"), 0, TRUE, "arrerages_echus", c("calcule", "calcule"), 0L,
+                   c("ANC_143_12", "invalidite_sans_rente_en_service"), "id_sinistre=SI0054"))
+# arrêts (§ 5.2, points 2 à 4) : taux_rente de la catégorie en vigueur (cat2) absent ; témoin : cat1
+# absente, sans effet ; age_fin_service absent ; passage_invalidite retiré (état incapacite à
+# l'arrêté, autre que l'état payeur) : parametre_non_determine, DO0113, les deux postes ; ligne
+# ANC_143_12 rendue par le poste arrêté
+sans_param <- function(nom, categorie = NA_character_) {
+  b <- b_inv
+  k <- b$parametres$id_garantie_souscrite == "GS012" & b$parametres$parametre == nom &
+    (is.na(categorie) | b$parametres$categorie_invalidite %in% categorie)
+  b$parametres <- b$parametres[!k, ]
+  b
+}
+b_passage <- b_inv
+b_passage$evenements <- b_passage$evenements[b_passage$evenements$id_evenement != "EV00291", ]
+arrets_inv <- lapply(list(sans_param("taux_rente", "cat2"), sans_param("age_fin_service"), b_passage), function(b) {
+  r <- calc_inv(b)
+  list(cel_inv(r)$motif_arret, r$indicateurs$regle[r$indicateurs$garantie == "invalidite"])
+})
+verifier_egal("§ 5.2 : taux_rente de la catégorie en vigueur absent, age_fin_service absent, état à l'arrêté autre que l'état payeur : les deux postes arrêtés parametre_non_determine, ligne ANC_143_12 rendue ; témoin : taux_rente d'une autre catégorie absent, résultat inchangé",
+              list(arrets_inv, identical(calc_inv(sans_param("taux_rente", "cat1"))$provisions, r_inv$provisions)),
+              list(rep(list(list(rep("parametre_non_determine", 2L), "ANC_143_12")), 3L), TRUE))
+# plan (§ 5.2, points 5 et 7 ; M1266) : taux_tarif refusé ; table par sexe refusée (pas de sexe,
+# entrée simple) ; fin_fenetre_143_12 exigée ; table au pas mois sous maintien_invalidite refusée
+# (contrôle du pas de resoudre_tables(), pas de l'usage lu dans transitions.csv par l'orchestration)
+p_tt <- plan_inv(D("2025-12-31"))
+p_tt$taux$invalidite$rentes_en_service$comptes_sociaux <- "taux_tarif"
+p_sx <- plan_inv(D("2025-12-31"))
+p_sx$tables$maintien_invalidite <- list(F = entree_inv(t_inv), M = entree_inv(t_inv))
+p_ff <- plan_inv(D("2025-12-31"))
+p_ff$tables$serie_tme$fin_fenetre_143_12 <- NULL
+p_ps <- plan_inv(D("2025-12-31"))
+p_ps$tables$maintien_invalidite <- entree_inv(tb_inv$maintien_incapacite)
+refus_inv <- function(p) tryCatch({ calc_inv(b_inv, p = p); NULL }, refus_provie = function(e) list(e$motif, conditionMessage(e)))
+verifier_egal("plan : taux_tarif refusé (plan_invalide) ; table par sexe : entrée inconnue (plan_invalide) ; fin_fenetre_143_12 absente : plan_incomplet ; loi anc_600_3 (pas mois) sous maintien_invalidite (pas an) : plan_invalide (M1266)",
+              lapply(list(p_tt, p_sx, p_ff, p_ps), refus_inv),
+              list(list("plan_invalide", paste0("plan : taux$invalidite$rentes_en_service$comptes_sociaux : taux_tarif refusé pour la ",
+                                                "méthode vap_rente (l'art. 143-12 ne connaît pas de taux du tarif)")),
+                   list("plan_invalide", "plan : tables$maintien_invalidite$F : entrée inconnue du schéma"),
+                   list("plan_incomplet", paste0("plan : entrée exigée absente : tables$serie_tme$fin_fenetre_143_12 (aucune ",
+                                                 "valeur par défaut)")),
+                   list("plan_invalide", "plan : tables$maintien_invalidite : la table maintien_vraie_v1_08 est au pas mois ; pas de l'usage : an")))
+# une méthode, une implémentation (§ 5.2, point 3 ; G1) : la fin par l'âge de fin de service des
+# deux adaptateurs passe par .date_fin_service(), seule ; .engagement_indemnites() n'appelle plus
+# date_atteinte_age() ; aucun nom de garantie dans l'adaptateur des rentes
+corps_ij <- deparse(ns$.engagement_indemnites)
+corps_rc <- deparse(ns$.rentes_calcul)
+verifier_egal("G1 : .date_fin_service() appelée par .engagement_indemnites() et .rentes_calcul() ; plus aucun date_atteinte_age() dans .engagement_indemnites() ; .usages_exiges() porte le pas des usages (maintien_invalidite : an ; serie_tme : NA)",
+              list(any(grepl(".date_fin_service(", corps_ij, fixed = TRUE)), any(grepl(".date_fin_service(", corps_rc, fixed = TRUE)),
+                   any(grepl("date_atteinte_age(", corps_ij, fixed = TRUE)),
+                   {
+                     cp_inv <- ns$canoniser_plan(plan_inv(D("2025-12-31")))
+                     u <- ns$.usages_exiges(ns$.postes_plan(cp_inv, cat_g), cp_inv, cat_g)
+                     u[order(u$usage), c("usage", "pas")]
+                   }),
+              list(TRUE, TRUE, FALSE, data.frame(usage = c("maintien_invalidite", "serie_tme"), pas = c("an", NA), stringsAsFactors = FALSE)))
+# D03e (§ 5.2, point 4 ; § 5.6) : catégorie manquante sur l'événement qui l'a fixée (EV00291,
+# passage_invalidite de SI0054) ; sous H (catégorie déclarée cat2, les deux référentiels) : valeurs
+# égales au témoin (catégorie cat2 renseignée), statut jugement_expert, code D03e aux deux postes ;
+# sans déclaration : refus declaration_manquante du bilan ; traitement X : non admis (defauts.csv :
+# D03e traité H seul), plan_invalide
+b_d03e <- b_inv
+b_d03e$evenements$categorie_invalidite[b_d03e$evenements$id_evenement == "EV00291"] <- NA_character_
+p_d03e <- plan_inv(D("2025-12-31"))
+h_d03e <- function(r) list(motif = "D03e", referentiel = r, poste = "tous", valeur = "cat2")
+p_d03e$donnees$hypotheses <- c(p_d03e$donnees$hypotheses, list(h_d03e("comptes_sociaux"), h_d03e("solvabilite_2")))
+r_d03e <- calc_inv(b_d03e, p = p_d03e)
+dd_d03e <- r_d03e$dossiers[r_d03e$dossiers$garantie == "invalidite", ]
+p_x <- plan_inv(D("2025-12-31"))
+p_x$donnees$exclusions <- c(p_x$donnees$exclusions, list(list(motif = "D03e", famille = "engagement", action = "exclure")))
+verifier_egal("D03e sous H : montants des deux postes identical() au témoin cat2 renseignée, statut jugement_expert, code D03e ; sans déclaration : declaration_manquante ; X : plan_invalide (traitement H seul)",
+              list(identical(dd_d03e$montant, d_inv$montant), dd_d03e$statut_resultat, dd_d03e$hypotheses_defaut,
+                   cel_inv(r_d03e)$statut_resultat, refus_inv(plan_inv(D("2025-12-31")))[[1L]],
+                   tryCatch({ calc_inv(b_d03e); NULL }, refus_provie = function(e) e$motif),
+                   tryCatch({ calc_inv(b_d03e, p = p_x); NULL }, refus_provie = function(e) e$motif)),
+              list(TRUE, rep("jugement_expert", 2L), rep("D03e", 2L), rep("jugement_expert", 2L), NULL, "declaration_manquante",
+                   "plan_invalide"))

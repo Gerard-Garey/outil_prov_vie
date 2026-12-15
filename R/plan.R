@@ -2,7 +2,7 @@
 # docs/specifications/b2-capital-deces-v1.md, § 2) : validation du plan de calcul sans
 # valeur par défaut, canonisation, sérialisation du plan et de la fiche de calcul en texte
 # aplati (outils::ecrire_liste()), construction de la fiche et contrôles d'entrée du rejeu.
-# Appelle `garanties` (catalogue, liste METHODES_ANC_143_12), `donnees` (sous-schéma
+# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12 et FAMILLES_ANC_143_12), `donnees` (sous-schéma
 # `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
 # `tables` (listes fermées des statuts de table, du comportement hors des axes et de la fin
 # de la fenêtre d'ANC, art. 143-12 (éléments du calcul, 2.)), `dictionnaire` et `outils`
@@ -718,12 +718,18 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # QB5a-1 à QB5a-3 (a)) : liste fermée FINS_FENETRE_143_12 de `tables`, sans valeur par défaut ;
 # exigée, avec tables$serie_tme, sous comptes_sociaux quand le plan déclare une méthode de la
 # liste unique METHODES_ANC_143_12 de `garanties` (exigence tirée de la méthode, sans nom de
-# garantie ni lecture des données) ; hors de ce cas, admise et canonisée (règle d'exigence de
-# l'en-tête). `methodes` est lu tel quel (valeurs : méthodes déclarées).
+# garantie ni lecture des données), ou un poste vap_rente d'une garantie d'une famille de
+# FAMILLES_ANC_143_12 (spécification de B5b, § 5.2, point 5 ; #377) ; hors de ce cas, admise et
+# canonisée (règle d'exigence de l'en-tête). `methodes` est lu tel quel (valeurs : méthodes
+# déclarées).
 .v_tables <- function(catalogue, garanties, referentiels, methodes) {
   exigees <- character(0)
   rentes <- intersect(.garanties_rente_plan(methodes), garanties)
-  anc_143_12 <- "comptes_sociaux" %in% referentiels && any(methodes %in% METHODES_ANC_143_12)
+  # ligne ANC_143_12 : méthode de METHODES_ANC_143_12, ou poste vap_rente d'une garantie d'une
+  # famille de FAMILLES_ANC_143_12 (rentes d'invalidité en service ; spécification de B5b, § 5.2,
+  # point 5 ; #377)
+  anc_143_12 <- "comptes_sociaux" %in% referentiels &&
+    (any(methodes %in% METHODES_ANC_143_12) || length(intersect(rentes, .garanties_anc_143_12(catalogue))) > 0L)
   if ("comptes_sociaux" %in% referentiels && (any(garanties %in% .GARANTIES_SERIE_TME) || length(rentes) > 0L) ||
       anc_143_12) {
     exigees <- USAGE_SERIE_TME
@@ -829,9 +835,30 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   any(unlist(lapply(fl$parametres, eclater_champ), use.names = FALSE) == parametre)
 }
 
-# Usages des lois de sortie des garanties de rente du catalogue (lois_garantie()).
+# Usages des lois de sortie des garanties de rente du catalogue (lois_garantie()) dont l'état payeur
+# de l'arrérage est celui d'un bénéficiaire (etats.csv, individu `beneficiaire`) : seuls usages qui
+# admettent une table par sexe ou l'absence déclarée. Une garantie de rente dont l'assuré est le
+# bénéficiaire (rentes d'invalidité en service ; spécification de B5b, § 5.2, point 7 : pas de sexe)
+# déclare ses lois par une entrée simple, comme le poste des indemnités journalières.
 .usages_rente_catalogue <- function(catalogue) {
-  unique(unlist(lapply(.garanties_rente_catalogue(catalogue), function(g) lois_garantie(catalogue, g)$usage)))
+  g <- setdiff(.garanties_rente_catalogue(catalogue), .garanties_rente_assure(catalogue))
+  unique(unlist(lapply(g, function(x) lois_garantie(catalogue, x)$usage)))
+}
+
+# Garanties de rente du catalogue dont un état payeur du flux rente_periodique a l'individu
+# `assure` (flux.csv, etats.csv ; rentes d'invalidité en service, spécification de B5b, § 5.2,
+# point 1) : exigences tirées du catalogue, sans nom de garantie (ADR 0014, point 28).
+.garanties_rente_assure <- function(catalogue) {
+  g <- .garanties_rente_catalogue(catalogue)
+  g[vapply(g, function(x) {
+    any(catalogue$etats$individu[match(etats_payeurs(catalogue, x, "rente_periodique"), catalogue$etats$etat)] %in% "assure")
+  }, NA, USE.NAMES = FALSE)]
+}
+
+# Garanties du catalogue d'une famille de FAMILLES_ANC_143_12 de `garanties` (garanties.csv,
+# colonne famille_garanties ; spécification de B5b, § 5.2, point 5, QB5b-10 ; #377).
+.garanties_anc_143_12 <- function(catalogue) {
+  catalogue$garanties$code_garantie[catalogue$garanties$famille_garanties %in% FAMILLES_ANC_143_12]
 }
 
 # Absence déclarée admise pour l'usage `usage` : colonne absence_admise de usages_tables.csv,
@@ -856,29 +883,37 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   ij_cat <- .garanties_ij_catalogue(catalogue)
   .controler_ij_rentes(ij_cat, rentes_cat)
   ij <- intersect(.garanties_ij_plan(methodes), garanties)
+  # taux d'un poste sous la règle de 143-12 : double dans les bornes ; taux_tarif refusé (l'art.
+  # 143-12 ne connaît pas de taux du tarif), le message nomme la méthode du poste
+  reel <- .v_reel(.BORNES_TAUX[1L], .BORNES_TAUX[2L])
+  taux_anc <- function(methode) {
+    function(x, chemin) {
+      if (identical(x, .TAUX_TARIF)) {
+        .refus_invalide(chemin, paste0(.TAUX_TARIF, " refus\u00e9 pour la m\u00e9thode ", methode,
+                                       " (l'art. 143-12 ne conna\u00eet pas de taux du tarif)"))
+      }
+      reel(x, chemin)
+    }
+  }
   .v_libre(intersect(c("deces", rentes_cat, ij_cat), catalogue$garanties$code_garantie),
            c(if (exige) "deces", rentes, ij), function(g) {
     if (g %in% ij_cat) {
       # taux du poste des indemnités journalières en cours (spécification de B5, § 5.4) : double
       # dans les bornes ; taux_tarif refusé (l'art. 143-12 ne connaît pas de taux du tarif)
-      reel <- .v_reel(.BORNES_TAUX[1L], .BORNES_TAUX[2L])
-      taux_ij <- function(x, chemin) {
-        if (identical(x, .TAUX_TARIF)) {
-          .refus_invalide(chemin, paste0(.TAUX_TARIF, " refus\u00e9 pour la m\u00e9thode ", .METHODE_IJ,
-                                         " (l'art. 143-12 ne conna\u00eet pas de taux du tarif)"))
-        }
-        reel(x, chemin)
-      }
+      taux_ij <- taux_anc(.METHODE_IJ)
       postes <- .postes_methode(catalogue, g, .METHODE_IJ)
       return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = taux_ij))), postes),
                       if (g %in% ij) postes else character(0)))
     }
     if (g %in% rentes_cat) {
       # taux du poste des rentes à constituer (spécification de B4b, § 4.3) et du poste des tardifs des
-      # rentes (spécification de B4c, § 4.5) : même forme, exigés avec celui du poste vap_rente
+      # rentes (spécification de B4c, § 4.5) : même forme, exigés avec celui du poste vap_rente ;
+      # garantie d'une famille de FAMILLES_ANC_143_12 (spécification de B5b, § 5.2, point 5 ; #377) :
+      # double dans les bornes, taux_tarif refusé, comme le poste des indemnités journalières
       postes <- c(.postes_methode(catalogue, g, .METHODE_RENTE), .postes_methode(catalogue, g, .METHODE_RECONSTITUEE),
                   .postes_methode(catalogue, g, .METHODE_TARDIFS_RENTE))
-      return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = .v_taux_technique()))),
+      taux_g <- if (g %in% .garanties_anc_143_12(catalogue)) taux_anc(.METHODE_RENTE) else .v_taux_technique()
+      return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = taux_g))),
                                       postes), if (g %in% rentes) postes else character(0)))
     }
     .v_noeud(list(provision_mathematique_temporaire_deces = .v_noeud(list(comptes_sociaux = .v_taux_technique()))),

@@ -131,6 +131,20 @@ cp4 <- canoniser_plan(plan_r3())
 cat4 <- catalogue_garanties()
 rt4 <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp4$tables), tid4, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp4, cat4), cp4, cat4))
 noyau4 <- b2_ns$.rentes_calcul(v4, cp4, rt4$tables, cat4, "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+# loi à plusieurs causes déclarée par deux transitions d'un même usage (ADR 0014, point 19,
+# précision 2 ; #377, rang 4a de B5b) : catalogue altéré en mémoire, conjoint_survivant ->
+# conjoint_remarie porté par mortalite_conjoint_cs (comme k_mult de tests/unitaires/garanties.R),
+# remariage déclaré absent au plan ; la branche des rentes applique la loi une seule fois (une loi
+# par état et par usage) : statut exact, rentes et échéancier identical() à ceux du catalogue
+# embarqué (sans la déduplication, deux lois dont une à plusieurs causes : erreur interne)
+k_mult4 <- cat4
+k_mult4$transitions$usage[k_mult4$transitions$depuis == "conjoint_survivant" & k_mult4$transitions$vers == "conjoint_remarie"] <-
+  "mortalite_conjoint_cs"
+mult4 <- b2_ns$.rentes_calcul(v4, cp4, rt4$tables, k_mult4, "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+verifier_egal("ADR 0014, point 19, précision 2 (#377) : loi mortalite_conjoint_cs portée par deux transitions (causes_multiples) appliquée une fois par la branche des rentes : statut exact, rentes et échéancier égaux (identical) à ceux du catalogue embarqué",
+              list(b2_ns$lois_garantie(k_mult4, "rente_conjoint")$causes_multiples, unique(mult4$rentes$statut),
+                   identical(mult4$rentes, noyau4$rentes), identical(mult4$echeancier, noyau4$echeancier)),
+              list(c(TRUE, TRUE), "exact", TRUE, TRUE))
 reunion4 <- e4[order(e4$cle, as.numeric(e4$date), e4$type_flux, method = "radix"), c("cle", "date", "etat", "type_flux", "flux", "probabilite",
                                                                                     "actualisation", "valeur_actuelle")]
 n4 <- noyau4$echeancier[order(noyau4$echeancier$cle, as.numeric(noyau4$echeancier$date), noyau4$echeancier$type_flux, method = "radix"),
