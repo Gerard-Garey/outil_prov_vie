@@ -1020,7 +1020,7 @@ documentera avec eux.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Levé, dans l'état du code, par}} \\
 \endhead
-\code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()} pour le calcul par rente des rentes en service et des rentes à constituer, et \code{composante\_engagement()} pour celui du coût d'une rente tardive, après tous les arrêts du poste ou de la composante et après leurs refus \code{declaration\_manquante}~: clé du membre absente de la valeur de l'hypothèse D03b lue pour un sexe manquant, le plus petit membre en cause étant nommé (table \code{famille}, colonne \code{sexe}\fsp; section~\ref{sec:engagement-rentes})\fsp; \code{composante\_engagement()}, pour le coût d'un tardif du capital décès et le coût d'une rente tardive, après tous les arrêts de la composante et après ses refus \code{declaration\_manquante}~: collège de l'affiliation absent de la valeur de l'hypothèse D03c lue (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; sections~\ref{sec:engagement-cout-moyen} et~\ref{sec:engagement-cout-rentes})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
+\code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()} pour le calcul par rente des rentes en service et des rentes à constituer, et \code{composante\_engagement()} pour celui du coût d'une rente tardive, après tous les arrêts du poste ou de la composante et après leurs refus \code{declaration\_manquante}~: clé du membre absente de la valeur de l'hypothèse D03b lue pour un sexe manquant, le plus petit membre en cause étant nommé (table \code{famille}, colonne \code{sexe}\fsp; section~\ref{sec:engagement-rentes})\fsp; \code{calculer\_engagement()}, pour les indemnités journalières en cours, après tous les arrêts du poste et après ses autres refus de lecture~: paramètre \code{age\_entree\_d03a} absent quand une unité porte une naissance d'assuré manquante sous l'hypothèse D03a \code{regle}, l'assuré du plus petit dossier en attente étant nommé (table \code{assures}, colonne \code{date\_naissance}\fsp; section~\ref{sec:engagement-ij})\fsp; \code{composante\_engagement()}, pour le coût d'un tardif du capital décès et le coût d'une rente tardive, après tous les arrêts de la composante et après ses refus \code{declaration\_manquante}~: collège de l'affiliation absent de la valeur de l'hypothèse D03c lue (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; sections~\ref{sec:engagement-cout-moyen} et~\ref{sec:engagement-cout-rentes})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
 \code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée, argument \code{lecteurs\_famille} mal formé (issue~116)\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage (section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
 \code{liste\_invalide} & \code{ecrire\_valeurs()}, \code{ecrire\_liste()} et \code{lire\_liste()}~: valeur, liste ou texte que l'écriture canonique ou le format de liste n'admet pas (sections~\ref{sec:ecriture} et~\ref{sec:format-liste})\fsp; \code{controler\_types()}, \code{constater\_forme()} et \code{controler\_base()}~: base qui n'est pas une liste nommée de \code{data.frame} aux tables connues\fsp; \code{ecrire\_base()}~: valeur que le CSV ne relirait pas à l'identique\fsp; \code{construire\_fiche()}, \code{ecrire\_fiche()}, \code{lire\_fiche()} et les contrôles du rejeu~: objet ou liste qui n'a pas la forme d'une fiche de calcul. \\
 \code{fichier\_invalide} & \code{lire\_base()}, \code{ecrire\_base()}, \code{ecrire\_jeu()} et \code{lire\_jeu()}~: chemin qui n'est pas une chaîne unique, dossier introuvable, non vide ou impossible à créer, fichier inconnu du dictionnaire, fichier dont la lecture ne rendrait pas le texte exact (section~\ref{sec:lecture-base})\fsp; pour \code{lire\_jeu()}, disposition d'un jeu, liste d'empreintes, volumétrie ou tables de vérité non conformes (section~\ref{sec:lecture-jeu}). \\
@@ -7007,7 +7007,14 @@ est la date la plus tardive dont l'âge révolu à la survenance vaut $a$,
 soit la survenance moins $a$ années (\code{ajouter\_mois()} de
 $-12a$~mois), sauf pour une survenance un 29~février et une année
 d'arrivée commune, où elle est le 28~février de cette année (le report au
-1er~mars donnerait $a-1$ ans révolus). Pour les postes du capital, la
+1er~mars donnerait $a-1$ ans révolus). Cette règle n'a qu'une
+implémentation, \code{naissance\_imputee\_d03a()}, seule imputation d'une
+naissance sous D03a du package~: elle sert aussi, depuis l'issue~356, à
+l'assuré d'un arrêt de travail sans date de naissance, à l'âge déclaré
+\code{age\_entree\_d03a} et à la date d'entrée dans l'état
+(section~\ref{sec:engagement-ij}, paragraphe «~Naissance manquante de
+l'assuré~»), la naissance d'un conjoint (\code{ecart\_age\_conjoint}) n'y
+passant pas. Pour les postes du capital, la
 majoration de l'enfant vaut \code{majoration\_enfant} $\times$ assiette
 $\times\, P_\pi(\text{âge à la date d'entrée dans l'état} <
 \code{age\_limite\_enfant\_majoration})$, l'âge suivant
@@ -7202,7 +7209,9 @@ seules~:
   défaut n'est détecté qu'en présence d'une rente de conjoint en service
   ou suspendue du sinistre, et le poste est alors arrêté avant toute
   lecture de D10f, paragraphe «~Second décès~» de la
-  section~\ref{sec:engagement-constituer})\fsp;
+  section~\ref{sec:engagement-constituer})\fsp; D03a, D03c, D03f, D07a et
+  D08 pour les indemnités journalières en cours
+  (section~\ref{sec:engagement-ij})\fsp;
 \item \textbf{S2, hypothèse appliquée par la vue}~: une ligne lue pour
   l'unité figure parmi les lignes d'une hypothèse D02a, D02b ou D03g
   placée par la vue (comptes sociaux, poste du calcul ou tous les postes),
@@ -9370,6 +9379,11 @@ méthode)~:
   \code{origine\_\allowbreak survie} (\code{arrete}),
   \code{anciennete\_\allowbreak rechute} (\code{survenance\_\allowbreak origine})
   et \code{franchise\_\allowbreak discontinue} (\code{comme\_\allowbreak continue})\fsp;
+  un huitième paramètre, \code{age\_\allowbreak entree\_\allowbreak d03a}
+  (entier de $[16\,;70]$, âge révolu déclaré à l'entrée dans l'état d'un
+  assuré sans date de naissance), est admis sans être exigé par
+  \code{valider\_plan()}~: il ne l'est qu'à la lecture, si une unité en a
+  besoin (paragraphe «~Naissance manquante de l'assuré~» ci-dessous)\fsp;
 \item la table \code{maintien\_incapacite}, sans table par sexe ni absence
   déclarée, et la série \code{serie\_tme} avec sa fin de fenêtre
   (section~\ref{sec:tables-indicateurs})\fsp;
@@ -9500,7 +9514,7 @@ sensibilité à restituer.
 
 \textbf{Statut, arrêts, indicateurs} (spécification, §~5.7 et §~5.10). Le
 statut d'une unité est \code{exact}, abaissé à \code{jugement\_expert} par
-une hypothèse par défaut appliquée (D03c, D03f, D07a, D08, et les
+une hypothèse par défaut appliquée (D03a, D03c, D03f, D07a, D08, et les
 hypothèses de la vue sur les lignes lues), par un montant de S2 calculé sur
 \code{part\_securite\_sociale}, par une franchise \code{discontinue} comptée
 comme continue (S2), par une rechute dans la trajectoire et par un point lu
@@ -9529,15 +9543,67 @@ déterminée}, et arrête le poste (\code{parametre\_non\_determine}), si~:
 \item un paramètre lu est absent, à plusieurs valeurs ou exclu,
   périodicité ou terme hors liste, partie de fin du contrat non
   déterminée, assiette inconnue (D03c sous l'exclusion), naissance de
-  l'assuré inconnue (D03a sous l'hypothèse~: arrêt, la règle déclarée
-  promise n'existant pas, M1228, issue~356\fsp; sous l'exclusion, l'unité
-  sort de la population), paiement sans période hors de D03f
+  l'assuré inconnue hors de D03a \code{regle} (sous l'exclusion, l'unité
+  sort de la population), date d'entrée retenue inconnue sous D03a
+  \code{regle}, paiement sans période hors de D03f
   \code{regle}, ou date du décès connu non déterminée sous D07a
   \code{regle}.
 \end{itemize}
 
-\noindent Les refus de lecture de D03c sont levés après tous les arrêts.
-Les indicateurs du poste sont, dans cet ordre~: la ligne
+\noindent Les refus de lecture sont levés après tous les arrêts, le poste
+n'étant arrêté par aucune source, dans cet ordre~: D03c (R2, puis R1),
+puis le refus R1 de D03a (\code{age\_entree\_d03a} absent, paragraphe
+suivant).
+
+\textbf{Naissance manquante de l'assuré} (défaut D03a sous l'hypothèse
+\code{regle}\fsp; spécification de la branche B5b,
+\code{docs/specifications/b5b-invalidite-v1.md}, §~3, version~0.1.6
+visée, errata~0.1.3 et~0.1.6\fsp; décisions QB5b-6~(a) et QB5b-7~(a) du
+visa du mainteneur du 13~décembre~2026\fsp; issue~356 du dépôt). Jusqu'à
+l'issue~356, une naissance manquante sous D03a \code{regle} arrêtait le
+poste, la règle déclarée n'existant pas pour l'assuré (M1228). Le plan
+déclare désormais, par poste, l'âge révolu de l'assuré à l'entrée dans
+l'état, \code{age\_entree\_d03a}, sans valeur par défaut~: un paramètre
+par poste, l'âge à l'arrêt de travail et l'âge à l'entrée en invalidité
+n'ayant pas la même distribution. La naissance imputée est celle que rend
+\code{naissance\_imputee\_d03a()} (paragraphe «~Âge par défaut d'un
+enfant~» de la section~\ref{sec:engagement-capital}, seule imputation
+d'une naissance sous D03a du package) pour l'âge déclaré à la date
+d'entrée retenue par le calcul, origine de l'ancienneté~: la survenance
+d'origine, la survenance initiale de la chaîne sous D08 \code{regle},
+la survenance du sinistre en S4. Elle sert à l'axe \code{age} de la loi
+et à la fin par \code{age\_fin\_service}. L'âge lu par
+\code{calculer\_age()} y égale l'âge déclaré sous les conventions
+\code{revolu}, \code{millesime} et \code{plus\_proche} (résultat exact,
+confirmé par l'énumération de la spécification, §~3.1, erratum~0.1.3)~;
+sous \code{naissance\_31\_decembre}, la naissance imputée est reportée au
+31~décembre comme toute naissance lue, et l'âge lu vaut l'âge déclaré si
+la date d'entrée tombe au plus tard le 1\textsuperscript{er}~juillet ou
+le 31~décembre, l'âge déclaré moins un sinon (limite déclarée, résultat
+exact\fsp; aucun plan de référence ne déclare cette convention). L'unité
+porte le code \code{D03a} et prend le statut \code{jugement\_expert}.
+L'alternative écartée, une loi d'âge déclarée et un mélange exact comme
+pour l'enfant, demandait une sous-rente par âge sans cas mesuré. Le sens
+de l'effet n'est pas fixé~: un âge plus élevé allonge en général le
+maintien, mais avance la fin par \code{age\_fin\_service}~; aucune valeur
+n'est prudente par construction, et la sensibilité se lit sur un second
+plan (\code{docs/exigences.md}, E2.5). Le paramètre n'est exigé que si
+une unité de la population porte une naissance manquante sous D03a
+\code{regle} (QB5b-7~(a))~: l'unité est alors mise en attente, poursuit
+les contrôles qui ne lisent pas la naissance, qui peuvent l'arrêter, et
+le refus \code{plan\_incomplet}, qui nomme le chemin
+\code{postes\$<garantie>\$<poste>\$parametres\$age\_entree\_d03a} et
+l'assuré du plus petit dossier en attente, est un refus de lecture de
+rang~R1, levé après les arrêts et après les refus de D03c. L'option
+écartée, l'exiger dès que D03a \code{regle} est déclarée, aurait rendu
+incomplets les plans des couples I1 et~I2, qui déclarent cette hypothèse
+pour \code{tous} sans unité concernée. Une unité en S3 ou en S4 ne lit
+ni survie ni durée~: sa valeur ne dépend pas de la naissance imputée,
+mais elle porte le code et le statut, et le paramètre reste exigé
+(classement prudent sans effet sur la valeur, limite déclarée,
+issue~381).
+
+\noindent Les indicateurs du poste sont, dans cet ordre~: la ligne
 \code{ANC\_143\_12} (une pour tout le poste, rendue même si le poste est
 arrêté)\fsp; une ligne \code{situation\_indemnites} par unité hors S1
 (information, non signal~: \code{valeur\_retenue} est le montant journalier
@@ -11289,6 +11355,14 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \textbf{Règle d'exigence.} Une entrée est exigée si un lecteur du périmètre
 la lit, le lecteur s'entendant de la méthode déclarée d'un poste,
 indépendamment des données~: \code{valider\_plan()} ne voit pas la base.
+Une entrée dont l'emploi dépend des données est admise et canonisée par
+\code{valider\_plan()} sans y être exigée, et son absence est refusée à la
+lecture, par le poste qui en a besoin, comme refus de lecture de
+rang~R1 (\code{plan\_incomplet}, levé après les arrêts du poste)~: c'est
+le cas du paramètre \code{age\_entree\_d03a}, exigé seulement si une
+unité porte une naissance d'assuré manquante sous D03a \code{regle}
+(section~\ref{sec:engagement-ij}, paragraphe «~Naissance manquante de
+l'assuré~»).
 Une entrée exigée et absente est refusée (\code{plan\_incomplet}), le
 message nommant son chemin\fsp; une entrée présente et mal formée, ou
 inconnue du schéma, est refusée (\code{plan\_invalide})\fsp; une entrée
