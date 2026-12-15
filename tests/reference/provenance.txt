@@ -1,7 +1,7 @@
 provie-liste 1
 version_references	integer	1
-commit	character	78f1214dd2f46b9731cd2525a31011feb63aaf49
-run	character	49015711419
+commit	character	c08b26746deddf0478d8b87e7e5311fafe4ee666
+run	character	49611067189
 tentative	character	1
 image	character	rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
 plateforme/r	character	R version 4.3.3 (2024-02-29)
@@ -15,4 +15,4 @@ plateforme/lapack	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libopenbl
 plateforme/lapack_version	character	3.10.0
 plateforme/pcre	character	10.39 2021-10-29
 plateforme/icu	character	70.1
-couples	character	v1-modeste-04/recommandees/2025-12-31	v1-modeste-04/recommandees/2024-12-31	v1-modeste-07/recommandees/2025-12-31	v1-modeste-07/recommandees/2024-12-31	construite-deces-02/recommandees/2025-12-31	construite-deces-02/recommandees/2025-01-01	construite-deces-02/alternatives/2025-12-31	construite-deces-02/alternatives/2025-01-01	v1-modeste-06/recommandees/2025-12-31	v1-modeste-06/recommandees/2024-12-31	v1-modeste-08/recommandees/2025-12-31	v1-modeste-08/recommandees/2024-12-31	construite-rentes-01/recommandees/2025-12-31	construite-rentes-02/recommandees/2025-12-31	construite-rentes-03/recommandees/2025-12-31	v1-modeste-08/incapacite/2025-12-31	v1-modeste-08/incapacite/2024-12-31	construite-arret-01/incapacite_construite/2025-12-31
+couples	character	v1-modeste-04/recommandees/2025-12-31	v1-modeste-04/recommandees/2024-12-31	v1-modeste-07/recommandees/2025-12-31	v1-modeste-07/recommandees/2024-12-31	construite-deces-02/recommandees/2025-12-31	construite-deces-02/recommandees/2025-01-01	construite-deces-02/alternatives/2025-12-31	construite-deces-02/alternatives/2025-01-01	v1-modeste-06/recommandees/2025-12-31	v1-modeste-06/recommandees/2024-12-31	v1-modeste-08/recommandees/2025-12-31	v1-modeste-08/recommandees/2024-12-31	construite-rentes-01/recommandees/2025-12-31	construite-rentes-02/recommandees/2025-12-31	construite-rentes-03/recommandees/2025-12-31	v1-modeste-08/incapacite/2025-12-31	v1-modeste-08/incapacite/2024-12-31	construite-arret-01/incapacite_construite/2025-12-31	v1-modeste-08/invalidite/2025-12-31	construite-invalidite-01/invalidite_construite/2025-12-31
