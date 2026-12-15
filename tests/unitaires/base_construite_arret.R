@@ -785,6 +785,24 @@ verifier_egal("#356, rang R1 : salaire de AS3 manquant sous D03c déclarée pour
                   list(motif = "D03c", referentiel = r, poste = "sinistres_declares_non_regles", valeur = "ensemble=30000")))
                 refus_ij(calc_ij(b, p))[1:5] },
               list("declaration_manquante", "engagement", "affiliations", "salaire_reference", "AF3"))
+# M-D de la revue finale : R1 de D03c (salaire de AS3 manquant, D03c cadres=40000 pour tous :
+# collège ensemble absent) avant R1 de D03a (naissance de AS1 manquante sous H sans
+# age_entree_d03a) : refus plan_incomplet de D03c en premier (affiliation AF3)
+verifier_egal("#356, rang R1 : R1 de D03c (collège ensemble absent de cadres=40000, AF3) et R1 de D03a (AS1, sans age_entree_d03a) : plan_incomplet de D03c en premier (affiliations, salaire_reference, AF3)",
+              { b <- b03a_k1
+                b$affiliations$salaire_reference[b$affiliations$id_assure == "AS3"] <- NA
+                refus_ij(calc_ij(b, hyp_ij(hyp_ij(p_ij, "D03a", "regle"), "D03c", "cadres=40000")))[1:5] },
+              list("plan_incomplet", "engagement", "affiliations", "salaire_reference", "AF3"))
+# M-D de la revue finale, S3 sous D03a : fin_service de DI1 le 2025-12-15 sous l'état incapacite
+# (S3 : 14 jours échus à 50, aucun terme futur), naissance de AS1 manquante : H avec
+# age_entree_d03a 40 : jugement_expert, code D03a, montant échu inchangé (aucune survie lue, limite
+# déclarée, comme DI7 en S4) ; sans age_entree_d03a : refus plan_incomplet (AS1)
+b03a_s3 <- b03a_k1
+b03a_s3$evenements <- rbind(b03a_s3$evenements, ev_ij("EV70", "SI1", "DI1", "fin_service", "2025-12-15", "2025-12-16", mo = "autre"))
+verifier_egal("#356, S3 sous D03a : DI1 (fin_service au 2025-12-15), naissance de AS1 manquante, H, âge 40 : jugement_expert, code D03a, 14 jours échus à 50, aucun terme futur ; sans age_entree_d03a : refus plan_incomplet, AS1",
+              list(res_ij(calc_ij(b03a_s3, age_ij(hyp_ij(p_ij, "D03a", "regle"), 40L)), "DI1"),
+                   refus_ij(calc_ij(b03a_s3, hyp_ij(p_ij, "D03a", "regle")))[c(1L, 5L, 6L)]),
+              list(list("jugement_expert", "D03a", "2025-07-01", 700, 0L), list("plan_incomplet", "AS1", chemin_d03a)))
 # âge 40 : naissance imputée 1985-07-01, même âge révolu à l'entrée (2025-07-01) que la naissance
 # lue (1985-06-15), fin par l'âge (2047) au-delà de la durée maximale : valeur de K1 du couple I3
 # (critère 1 ci-dessus) ; âge 60 : fin par l'âge 62 le 2027-07-01, avant la durée maximale
@@ -1009,6 +1027,13 @@ verifier_egal("#368, rang R1 : montant de l'ouverture de DI7 refusé (D09) et DI
                               b$assures$date_naissance[b$assures$id_assure == "AS3"] <- NA
                               calc_ij(b, hyp_ij(p_ij, "D03a", "regle")) })[c(1L, 5L, 6L)]),
               list("aucun refus", c("arrete", "D09", "DI7"), list("plan_incomplet", "AS3", chemin_d03a)))
+# M-E de la revue finale : R1 de D03c (salaire de AS3 manquant, D03c cadres=40000 pour tous) et
+# R1 de #368 (DI1 concernée sans l'entrée) : refus plan_incomplet de D03c en premier (AF3)
+verifier_egal("#368, rang R1 : R1 de D03c (collège ensemble absent de cadres=40000, AF3) et DI1 concernée sans l'entrée : plan_incomplet de D03c en premier (affiliations, salaire_reference, AF3)",
+              { b <- k1_368()
+                b$affiliations$salaire_reference[b$affiliations$id_assure == "AS3"] <- NA
+                refus_ij(calc_ij(b, hyp_ij(p_ij, "D03c", "cadres=40000")))[1:5] },
+              list("plan_incomplet", "engagement", "affiliations", "salaire_reference", "AF3"))
 verifier("#368 : une seule lecture de conventions$contrat_individuel_termine dans le package (.contrat_individuel_termine(), hors commentaires et chaînes)",
          { l <- unlist(lapply(list.files(file.path(racine, "R"), pattern = "[.]R$", full.names = TRUE), function(f) {
              x <- sub("#.*$", "", gsub("\"[^\"]*\"", "\"\"", readLines(f, encoding = "UTF-8")))

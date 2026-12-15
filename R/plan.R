@@ -917,12 +917,16 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       # taux du poste des rentes à constituer (spécification de B4b, § 4.3) et du poste des tardifs des
       # rentes (spécification de B4c, § 4.5) : même forme, exigés avec celui du poste vap_rente ;
       # garantie d'une famille de FAMILLES_ANC_143_12 (spécification de B5b, § 5.2, point 5 ; #377) :
-      # double dans les bornes, taux_tarif refusé, comme le poste des indemnités journalières
-      postes <- c(.postes_methode(catalogue, g, .METHODE_RENTE), .postes_methode(catalogue, g, .METHODE_RECONSTITUEE),
-                  .postes_methode(catalogue, g, .METHODE_TARDIFS_RENTE))
-      taux_g <- if (g %in% .garanties_anc_143_12(catalogue)) taux_anc(.METHODE_RENTE) else .v_taux_technique()
-      return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = taux_g))),
-                                      postes), if (g %in% rentes) postes else character(0)))
+      # double dans les bornes, taux_tarif refusé, comme le poste des indemnités journalières (le
+      # message du refus nomme la méthode du poste)
+      methodes_r <- c(.METHODE_RENTE, .METHODE_RECONSTITUEE, .METHODE_TARDIFS_RENTE)
+      postes_m <- lapply(methodes_r, function(m) .postes_methode(catalogue, g, m))
+      postes <- unlist(postes_m)
+      methode_p <- rep(methodes_r, lengths(postes_m))
+      anc <- g %in% .garanties_anc_143_12(catalogue)
+      return(.v_noeud(stats::setNames(lapply(seq_along(postes), function(k) {
+        .v_noeud(list(comptes_sociaux = if (anc) taux_anc(methode_p[k]) else .v_taux_technique()))
+      }), postes), if (g %in% rentes) postes else character(0)))
     }
     .v_noeud(list(provision_mathematique_temporaire_deces = .v_noeud(list(comptes_sociaux = .v_taux_technique()))),
              if (exige) "provision_mathematique_temporaire_deces" else character(0))

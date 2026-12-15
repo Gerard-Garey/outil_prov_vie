@@ -368,23 +368,27 @@ print.resultat_provie <- function(x, ...) {
 # nature, axes, pas) ; série TME : nature `taux`, axes AXES_SERIE_TME de `tables` (seul format de
 # nature taux, que lisent les indicateurs) ; autres usages : nature et formes d'axes admises de usages_tables.csv
 # (spécification de B4, § B.25) ; pas : colonne `pas` de transitions.csv (spécification de B5b,
-# § 5.6, erratum 0.1.2 ; M1266), NA pour un usage sans transition (série TME comprise).
+# § 5.6, erratum 0.1.2 ; M1266), lu sur les transitions de la garantie (lois_garantie() : transitions
+# qui partent de ses états payeurs), NA pour un usage sans transition de la garantie (série TME
+# comprise).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
   ut <- catalogue$usages_tables
   for (i in seq_len(nrow(postes_plan))) {
     g <- postes_plan$garantie[i]
+    lg <- lois_garantie(catalogue, g)
     for (u in .usages_poste(cp, g, postes_plan$poste[i], catalogue)) {
       # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature et axes de l'usage
       base <- sub("/[FM]$", "", u)
       j <- ut$code_garantie == g & ut$usage == base
       nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
       axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
-      # pas de l'usage (transitions.csv ; M1266) : un seul par usage, NA sans transition
-      pas <- unique(catalogue$transitions$pas[catalogue$transitions$usage == base])
+      # pas de l'usage (transitions.csv ; M1266) : un seul par usage et par garantie, NA sans
+      # transition de la garantie
+      pas <- unique(lg$pas[lg$usage == base])
       if (length(pas) > 1L) {
-        stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas dans transitions.csv",
-             call. = FALSE)
+        stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas dans transitions.csv (",
+             g, ")", call. = FALSE)
       }
       if (length(pas) == 0L) pas <- NA_character_
       lignes[[length(lignes) + 1L]] <- data.frame(usage = u, garantie = g, nature = nature, axes = axes, pas = pas,

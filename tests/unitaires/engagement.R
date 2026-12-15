@@ -2979,6 +2979,43 @@ verifier_egal("G1 : .date_fin_service() appelée par .engagement_indemnites() et
                      u[order(u$usage), c("usage", "pas")]
                    }),
               list(TRUE, TRUE, FALSE, data.frame(usage = c("maintien_invalidite", "serie_tme"), pas = c("an", NA), stringsAsFactors = FALSE)))
+# refus de taux_tarif sous la règle de 143-12 : le message nomme la méthode du poste (revue finale,
+# /code-review) : catalogue modifié où invalidite a aussi les postes rentes_a_constituer et tardifs
+# de rente_conjoint (vap_rente_reconstituee, vap_moyenne_ouverture), validateur .v_taux() lu
+# directement
+verifier_egal("plan : taux_tarif refusé sous la règle de 143-12 : le message nomme la méthode du poste (vap_rente, vap_rente_reconstituee, vap_moyenne_ouverture)",
+              {
+                cat_tx <- cat_g
+                ajout <- cat_tx$postes[cat_tx$postes$code_garantie == "rente_conjoint" & cat_tx$postes$poste %in% c("rentes_a_constituer", "tardifs"), ]
+                ajout$code_garantie <- "invalidite"
+                cat_tx$postes <- rbind(cat_tx$postes, ajout)
+                v_tx <- ns$.v_taux(cat_tx, "invalidite", c("invalidite/rentes_en_service" = "vap_rente"))
+                taux_tx <- function(p) {
+                  x <- list(rentes_a_constituer = list(comptes_sociaux = 0.01), rentes_en_service = list(comptes_sociaux = 0.01),
+                            tardifs = list(comptes_sociaux = 0.01))
+                  x[[p]]$comptes_sociaux <- "taux_tarif"
+                  tryCatch({ v_tx(list(invalidite = x), "taux"); "aucun refus" }, refus_provie = function(e) conditionMessage(e))
+                }
+                vapply(c("rentes_en_service", "rentes_a_constituer", "tardifs"), taux_tx, "", USE.NAMES = FALSE)
+              },
+              paste0("plan : taux$invalidite$", c("rentes_en_service", "rentes_a_constituer", "tardifs"),
+                     "$comptes_sociaux : taux_tarif refusé pour la méthode ", c("vap_rente", "vap_rente_reconstituee", "vap_moyenne_ouverture"),
+                     " (l'art. 143-12 ne connaît pas de taux du tarif)"))
+# pas lu sur les transitions de la garantie (revue finale, /code-review) : catalogue modifié d'une
+# transition au pas mois de maintien_invalidite depuis un état qui n'est l'état payeur d'aucune
+# garantie : pas de maintien_invalidite toujours an pour invalidite (aucune erreur interne)
+verifier_egal(".usages_exiges() : pas de l'usage lu sur les transitions de la garantie (transition étrangère au pas mois sans effet)",
+              {
+                cat_tr <- cat_g
+                tr <- cat_tr$transitions[cat_tr$transitions$usage == "maintien_invalidite", , drop = FALSE][1L, ]
+                tr$depuis <- "etat_hors_garantie"
+                tr$pas <- "mois"
+                cat_tr$transitions <- rbind(cat_tr$transitions, tr)
+                cp_inv <- ns$canoniser_plan(plan_inv(D("2025-12-31")))
+                u <- ns$.usages_exiges(ns$.postes_plan(cp_inv, cat_tr), cp_inv, cat_tr)
+                u[order(u$usage), c("usage", "pas")]
+              },
+              data.frame(usage = c("maintien_invalidite", "serie_tme"), pas = c("an", NA), stringsAsFactors = FALSE))
 # D03e (§ 5.2, point 4 ; § 5.6) : catégorie manquante sur l'événement qui l'a fixée (EV00291,
 # passage_invalidite de SI0054) ; sous H (catégorie déclarée cat2, les deux référentiels) : valeurs
 # égales au témoin (catégorie cat2 renseignée), statut jugement_expert, code D03e aux deux postes ;
