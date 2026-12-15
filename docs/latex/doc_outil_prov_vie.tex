@@ -1020,7 +1020,7 @@ documentera avec eux.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Levé, dans l'état du code, par}} \\
 \endhead
-\code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()} pour le calcul par rente des rentes en service et des rentes à constituer, et \code{composante\_engagement()} pour celui du coût d'une rente tardive, après tous les arrêts du poste ou de la composante et après leurs refus \code{declaration\_manquante}~: clé du membre absente de la valeur de l'hypothèse D03b lue pour un sexe manquant, le plus petit membre en cause étant nommé (table \code{famille}, colonne \code{sexe}\fsp; section~\ref{sec:engagement-rentes})\fsp; \code{calculer\_engagement()}, pour les indemnités journalières en cours, après tous les arrêts du poste et après ses autres refus de lecture~: paramètre \code{age\_entree\_d03a} absent quand une unité porte une naissance d'assuré manquante sous l'hypothèse D03a \code{regle}, l'assuré du plus petit dossier en attente étant nommé (table \code{assures}, colonne \code{date\_naissance}\fsp; section~\ref{sec:engagement-ij})\fsp; \code{composante\_engagement()}, pour le coût d'un tardif du capital décès et le coût d'une rente tardive, après tous les arrêts de la composante et après ses refus \code{declaration\_manquante}~: collège de l'affiliation absent de la valeur de l'hypothèse D03c lue (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; sections~\ref{sec:engagement-cout-moyen} et~\ref{sec:engagement-cout-rentes})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
+\code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()} pour le calcul par rente des rentes en service et des rentes à constituer, et \code{composante\_engagement()} pour celui du coût d'une rente tardive, après tous les arrêts du poste ou de la composante et après leurs refus \code{declaration\_manquante}~: clé du membre absente de la valeur de l'hypothèse D03b lue pour un sexe manquant, le plus petit membre en cause étant nommé (table \code{famille}, colonne \code{sexe}\fsp; section~\ref{sec:engagement-rentes})\fsp; \code{calculer\_engagement()}, pour les indemnités journalières en cours, après tous les arrêts du poste et après ses autres refus de lecture~: paramètre \code{age\_entree\_d03a} absent quand une unité porte une naissance d'assuré manquante sous l'hypothèse D03a \code{regle}, l'assuré du plus petit dossier en attente étant nommé (table \code{assures}, colonne \code{date\_naissance}\fsp; section~\ref{sec:engagement-ij})\fsp; puis \code{conventions\$contrat\_individuel\_termine} absente quand une unité est concernée par la fin d'un contrat individuel, le contrat du plus petit dossier en attente étant nommé (table \code{contrats}, colonne \code{date\_fin})\fsp; \code{composante\_engagement()}, pour le coût d'un tardif du capital décès et le coût d'une rente tardive, après tous les arrêts de la composante et après ses refus \code{declaration\_manquante}~: collège de l'affiliation absent de la valeur de l'hypothèse D03c lue (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; sections~\ref{sec:engagement-cout-moyen} et~\ref{sec:engagement-cout-rentes})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
 \code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée, argument \code{lecteurs\_famille} mal formé (issue~116)\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage (section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
 \code{liste\_invalide} & \code{ecrire\_valeurs()}, \code{ecrire\_liste()} et \code{lire\_liste()}~: valeur, liste ou texte que l'écriture canonique ou le format de liste n'admet pas (sections~\ref{sec:ecriture} et~\ref{sec:format-liste})\fsp; \code{controler\_types()}, \code{constater\_forme()} et \code{controler\_base()}~: base qui n'est pas une liste nommée de \code{data.frame} aux tables connues\fsp; \code{ecrire\_base()}~: valeur que le CSV ne relirait pas à l'identique\fsp; \code{construire\_fiche()}, \code{ecrire\_fiche()}, \code{lire\_fiche()} et les contrôles du rejeu~: objet ou liste qui n'a pas la forme d'une fiche de calcul. \\
 \code{fichier\_invalide} & \code{lire\_base()}, \code{ecrire\_base()}, \code{ecrire\_jeu()} et \code{lire\_jeu()}~: chemin qui n'est pas une chaîne unique, dossier introuvable, non vide ou impossible à créer, fichier inconnu du dictionnaire, fichier dont la lecture ne rendrait pas le texte exact (section~\ref{sec:lecture-base})\fsp; pour \code{lire\_jeu()}, disposition d'un jeu, liste d'empreintes, volumétrie ou tables de vérité non conformes (section~\ref{sec:lecture-jeu}). \\
@@ -9340,9 +9340,9 @@ nées durant son exécution~» (lectures de l'agent \code{regulatory} des
 interprétation, la survenance étant retenue\fsp; le rangement de
 \code{collectif\_facultatif} parmi les contrats «~garantis
 collectivement~» est aussi une interprétation). Pour un contrat
-\code{individuel}, que l'article ne vise pas, c'est un jugement d'expert
-prudent en comptes sociaux~: maintien des prestations en cours après la
-cessation de la garantie, sans entrée du plan ni abaissement du statut.
+\code{individuel}, que l'article ne vise pas, le sort des prestations
+après la fin du contrat est une hypothèse déclarée au plan, sans valeur
+par défaut (paragraphe «~Contrat individuel terminé~» ci-dessous).
 
 \textbf{Catalogue} (spécification, §~5.5). La garantie \code{incapacite}
 apporte au catalogue quatre états de l'assuré (\code{incapacite},
@@ -9474,7 +9474,10 @@ durée maximale plus \code{duree\_max\_jours}\fsp; la date d'atteinte de
 \code{age\_fin\_service} sous \code{conventions\$age}\fsp; un
 \code{fin\_service} programmé d'effet postérieur à l'arrêté\fsp; en S3 et
 S4, l'extinction ou la sortie\fsp; sous D07a \code{regle}, la date du
-décès connu de l'assuré (fins déterministes hors des transitions,
+décès connu de l'assuré\fsp; pour une unité concernée sous
+\code{conventions\$contrat\_individuel\_termine = "fin\_contrat"}, le
+lendemain de \code{contrats.date\_fin} (paragraphe «~Contrat individuel
+terminé~» ci-dessous) (fins déterministes hors des transitions,
 ADR~0014, point~13). Une unité dont la fin précède ou égale le début vaut
 0 (résultat exact). Sous \code{origine\_duree\_max = survenance}, la
 dernière journée due d'une durée maximale de 1\,095~jours est lue dans
@@ -9515,7 +9518,8 @@ sensibilité à restituer.
 \textbf{Statut, arrêts, indicateurs} (spécification, §~5.7 et §~5.10). Le
 statut d'une unité est \code{exact}, abaissé à \code{jugement\_expert} par
 une hypothèse par défaut appliquée (D03a, D03c, D03f, D07a, D08, et les
-hypothèses de la vue sur les lignes lues), par un montant de S2 calculé sur
+hypothèses de la vue sur les lignes lues), par l'hypothèse du contrat
+individuel terminé pour une unité concernée, par un montant de S2 calculé sur
 \code{part\_securite\_sociale}, par une franchise \code{discontinue} comptée
 comme continue (S2), par une rechute dans la trajectoire et par un point lu
 hors des axes sous \code{derniere\_valeur}. Les arrêts suivent cet ordre~:
@@ -9553,7 +9557,9 @@ déterminée}, et arrête le poste (\code{parametre\_non\_determine}), si~:
 \noindent Les refus de lecture sont levés après tous les arrêts, le poste
 n'étant arrêté par aucune source, dans cet ordre~: D03c (R2, puis R1),
 puis le refus R1 de D03a (\code{age\_entree\_d03a} absent, paragraphe
-suivant).
+suivant), puis le refus R1 de
+\code{conventions\$contrat\_individuel\_termine} (paragraphe «~Contrat
+individuel terminé~»).
 
 \textbf{Naissance manquante de l'assuré} (défaut D03a sous l'hypothèse
 \code{regle}\fsp; spécification de la branche B5b,
@@ -9603,6 +9609,53 @@ mais elle porte le code et le statut, et le paramètre reste exigé
 (classement prudent sans effet sur la valeur, limite déclarée,
 issue~381).
 
+\textbf{Contrat individuel terminé} (spécification de la branche B5b,
+§~4, version~0.1.6 visée, erratum~0.1.4\fsp; décision QB5b-8~(a) du visa
+du mainteneur du 13~décembre~2026, M1261\fsp; issue~368 du dépôt). Pour
+un contrat \code{individuel}, aucun texte lu ne fonde le maintien des
+prestations après la fin du contrat~: l'article~7 de la loi
+n\textsuperscript{o}~89-1009 vise les assurés «~garantis
+collectivement~», et l'agent \code{regulatory} n'a trouvé aucun texte
+dans le Code des assurances (lecture du 13~décembre~2026\fsp; le Code de
+la mutualité, le Code de la sécurité sociale et la jurisprudence n'ont
+pas été consultés). Jusqu'à l'issue~368, le poste maintenait ces
+prestations sans entrée du plan ni abaissement du statut. Le plan déclare
+désormais l'hypothèse par une seule entrée,
+\code{conventions\$contrat\_individuel\_termine}, de valeurs
+\code{maintien} (les prestations nées pendant le contrat se poursuivent
+après sa fin) et \code{fin\_contrat} (fin déterministe au lendemain de
+\code{contrats.date\_fin}, lue comme le dernier jour couvert, M1261),
+sans valeur par défaut, lue par la seule
+\code{.contrat\_individuel\_termine()}, commune à ce poste et aux deux
+postes des rentes d'invalidité en service
+(section~\ref{sec:engagement-rentes}). Une unité est
+\emph{concernée} si son contrat est de nature \code{individuel}, de
+\code{date\_fin} visible à l'arrêté, et si le lendemain de cette date
+précède la fin exclusive de sa dernière tranche sans l'hypothèse~; une
+unité sans tranche ne l'est pas. Sous les deux valeurs, l'unité concernée
+prend le statut \code{jugement\_expert}, sans code dans
+\code{hypotheses\_defaut} (ces codes sont réservés aux défauts du
+dictionnaire), et une ligne d'indicateur
+\code{contrat\_individuel\_termine} la signale (\code{valeur\_regle},
+\code{valeur\_retenue} et \code{depassement} manquants, \code{detail}
+\code{id\_dossier=...;id\_contrat=...;date\_fin=...;hypothese=...})~;
+sous \code{fin\_contrat}, la tranche finit au plus tard au lendemain de
+\code{date\_fin}, et une unité dont la fin tombe au plus tard au premier
+jour non payé vaut~0, sans tranche transmise au noyau, sa ligne
+d'indicateur étant maintenue. L'entrée n'est exigée que si une unité
+concernée existe~: absente, l'unité est mise en attente et le refus
+\code{plan\_incomplet}, qui nomme le chemin et le contrat du plus petit
+dossier en attente, est un refus de lecture de rang~R1, levé après celui
+de D03a. Elle est restituée dans le plan canonique de la fiche de calcul,
+qu'elle soit lue ou non. Options écartées~: un paramètre par poste dont
+l'égalité serait contrôlée, deux écritures d'une même hypothèse, et une
+section nouvelle du plan, qui aurait changé toutes les fiches. La
+seconde valeur rend la sensibilité mesurable sur un second plan
+(\code{docs/exigences.md}, E2.5)~: \code{fin\_contrat} ne fait que
+tronquer une tranche de flux positifs ou nuls, si bien que
+\code{maintien} donne, à plan égal par ailleurs, une valeur au moins
+égale (résultat exact, par construction).
+
 \noindent Les indicateurs du poste sont, dans cet ordre~: la ligne
 \code{ANC\_143\_12} (une pour tout le poste, rendue même si le poste est
 arrêté)\fsp; une ligne \code{situation\_indemnites} par unité hors S1
@@ -9615,6 +9668,8 @@ délai d'une unité valorisée (\code{valeur\_regle} le délai,
 jamais un refus, la valeur de l'unité ne changeant pas)\fsp; une ligne
 \code{incapacite\_sans\_dossier} par sinistre retenu, non exclu, en
 incapacité selon l'automate, sans dossier retenu de la garantie (signal)\fsp;
+une ligne \code{contrat\_individuel\_termine} par unité concernée
+(paragraphe «~Contrat individuel terminé~»)\fsp;
 les lignes \code{hors\_axes\_derniere\_valeur} du noyau. Les dossiers
 valorisés sont restitués dans \code{dossiers} (état, date d'entrée,
 montant, statut, codes d'hypothèse), l'échéancier en lignes
@@ -9699,12 +9754,12 @@ de la loi est amont~: la table est une entrée, portée par sa provenance.
   n'a pas de situation S4~: les indemnités dues entre la fin de franchise
   et la sortie valent~0 (limite non prudente, sans signalement propre,
   M1232, issue~358)\fsp;
-\item pour un contrat \code{individuel} portant la garantie
-  \code{incapacite}, le maintien des indemnités après la fin du contrat
-  n'est pas une hypothèse déclarée au plan et n'abaisse pas le statut
-  (jugement d'expert prudent, non sourcé)~; aucune base simulée ni
-  construite ne porte ce cas, les contrats individuels du simulateur ne
-  portant que la garantie \code{deces}.
+\item le sort des indemnités après la fin d'un contrat \code{individuel}
+  est une hypothèse déclarée, sans texte qui la fonde (paragraphe
+  «~Contrat individuel terminé~»)~; aucune base simulée ne porte ce cas,
+  les contrats individuels du simulateur ne portant que la garantie
+  \code{deces}, et il n'est exercé que par des variantes en mémoire de
+  \code{construite-arret-01}.
 \end{itemize}
 
 
@@ -11343,7 +11398,7 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \code{taux} & Taux technique retenu par garantie, poste et référentiel, réel dans $[-0{,}05\,;\,0{,}20]$ ou chaîne \code{taux\_tarif} (taux du tarif de chaque contrat), refusée pour la méthode \code{vap\_indemnites\_journalieres} (section~\ref{sec:engagement-ij}). \\
 \code{frais} & Chargements par garantie, poste et référentiel (chargement de gestion des sinistres déclarés, des capitaux non réclamés et des tardifs, chargements de gestion, d'acquisition et de cotisation de la provision mathématique\fsp; chargement de gestion des arrérages futurs et chargement des arrérages échus d'une garantie de rente, l'un et l'autre exigés pour les rentes à constituer et les tardifs d'une garantie de rente, comme pour les indemnités journalières en cours). \\
 \code{revalorisation} & Revalorisation légale du capital décès~: taux retenu par année civile, prorata (\code{simple} ou \code{compose}), et, selon les méthodes déclarées, taux futur et durée sans dépôt\fsp; revalorisation des rentes et des indemnités journalières par garantie (\code{rentes}~: règle \code{palier\_1er\_janvier}, taux futurs des contrats en cours et des contrats résiliés). \\
-\code{conventions} & Conventions d'âge, d'instant de date, de répartition dans l'année, de fractionnement, de décompte des jours et de limite d'âge, cette dernière exigée dès qu'une garantie du périmètre déclare la méthode \code{vap\_rente} pour un poste (fins déterministes), comme les tables, le taux, les frais et la revalorisation des rentes, et admise sans être lue sinon, y compris quand le plan déclare un poste de rente pour une garantie hors du périmètre. \\
+\code{conventions} & Conventions d'âge, d'instant de date, de répartition dans l'année, de fractionnement, de décompte des jours et de limite d'âge, cette dernière exigée dès qu'une garantie du périmètre déclare la méthode \code{vap\_rente} pour un poste (fins déterministes), comme les tables, le taux, les frais et la revalorisation des rentes, et admise sans être lue sinon, y compris quand le plan déclare un poste de rente pour une garantie hors du périmètre\fsp; hypothèse \code{contrat\_individuel\_termine} (\code{maintien} ou \code{fin\_contrat}, \code{HYPOTHESES\_CONTRAT\_INDIVIDUEL\_TERMINE}), admise et canonisée, jamais exigée par \code{valider\_plan()}, son absence étant refusée à la lecture si une unité est concernée (section~\ref{sec:engagement-ij}, paragraphe «~Contrat individuel terminé~»). \\
 \code{postes} & Pour chaque poste de chaque garantie du périmètre, la méthode et ses paramètres\fsp; pour un poste à champs, une déclaration par champ (\code{individuel}, \code{collectif}\fsp; \code{famille\_connue}, \code{famille\_inconnue} pour les rentes à constituer, section~\ref{sec:engagement-constituer})\fsp; pour un poste combiné, une déclaration par composante (\code{nombre}, \code{cout\_moyen}). \\
 \code{donnees} & Sous-schéma du module \code{donnees} (exclusions, hypothèses, seuils, évaluations de gestion), validé par la fonction de ce module qui le lit (\code{lire\_declarations()}), puis, au plan seul, pour le poste de chaque hypothèse (ci-dessous, «~Poste d'une hypothèse~»). \\
 \code{restitution} & Échéanciers restitués (\code{tous}, \code{aucun} ou liste d'identifiants) et triangles (\code{aucun} ou \code{postes}, liste fermée~; section~\ref{sec:poste-combine}, paragraphe «~Restitution des triangles~»). \\
@@ -11362,7 +11417,10 @@ rang~R1 (\code{plan\_incomplet}, levé après les arrêts du poste)~: c'est
 le cas du paramètre \code{age\_entree\_d03a}, exigé seulement si une
 unité porte une naissance d'assuré manquante sous D03a \code{regle}
 (section~\ref{sec:engagement-ij}, paragraphe «~Naissance manquante de
-l'assuré~»).
+l'assuré~»), et de la convention
+\code{conventions\$contrat\_individuel\_termine}, exigée seulement si une
+unité est concernée par la fin d'un contrat individuel (même section,
+paragraphe «~Contrat individuel terminé~»).
 Une entrée exigée et absente est refusée (\code{plan\_incomplet}), le
 message nommant son chemin\fsp; une entrée présente et mal formée, ou
 inconnue du schéma, est refusée (\code{plan\_invalide})\fsp; une entrée
