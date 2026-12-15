@@ -1514,10 +1514,16 @@ t_19 <- ns$construire_table(rbind(classe_inv(19L, 0:2, c(100, 90, 80)), ligne_in
 verifier_egal("10 : classe « 19 ans ou moins » aux années 0 à 2 (19 + 2 = 21 < 22), lignes 20 et 21 finies à 22 : admise, borne 22 (les âges de la seule classe sous f0 peuvent finir avant B)",
               t_19$origine$borne, 22L)
 # 10 : âges au-delà de f1 + 1 couverts par la seule classe (interprétation retenue, R5) : seul
-# age_max de la classe = f1 + 1 est admis (dernier âge de l'axe)
-refus_inv("10 : classe « 22 ans ou moins » au-delà de la dernière ligne fermée 20 (âge 21 fini à 22 < 23 ; ligne 4, dernière cellule de la classe)",
+# age_max de la classe = f1 + 1 est admis (dernier âge de l'axe) ; la classe d'age_max au-delà de
+# f1 + 1 est refusée comme telle (M-C de la revue finale : classe et age_max nommés, première ligne
+# de la classe, colonne age_max), sauf ligne fautive antérieure de la contrainte 10
+refus_inv("10 : classe « 22 ans ou moins » au-delà de la dernière ligne fermée 20 + 1 (ligne 3, première ligne de la classe)",
           rbind(ligne_inv(20L, 2:3, c(4, 2)), classe_inv(22L, 0:1, c(10, 8))),
-          "ligne finie avant la borne 23 (âge à l'entrée + ancienneté) ; seule la dernière ligne peut finir avant", 4L, "anciennete")
+          "classe ouverte (22 ans ou moins) au-delà de la plus grande ligne fermée (20) + 1 ; age_max de la classe au plus 21 attendu",
+          3L, "age_max")
+refus_inv("10 : classe « 22 ans ou moins » au-delà de la ligne fermée 20 + 1, ligne 19 finie à 21 avant la borne 23 (ligne 1, antérieure à la classe)",
+          rbind(ligne_inv(19L, 2L, 6), ligne_inv(20L, 2:3, c(4, 2)), classe_inv(22L, 0:1, c(10, 8))),
+          "ligne finie avant la borne 23 (âge à l'entrée + ancienneté) ; seule la dernière ligne peut finir avant", 1L, "anciennete")
 t_21 <- ns$construire_table(rbind(ligne_inv(20L, 2:3, c(4, 2)), classe_inv(21L, 0:1, c(10, 8))), "anc_600_2", "a2", "fictive", "x")
 verifier_egal("10 : classe « 21 ans ou moins », age_max = f1 + 1 (dernier âge de l'axe, fini à 22 <= 23) : admise, borne 23, axes age 0:22 et anciennete 0:3",
               list(t_21$origine$borne, t_21$axes), list(23L, list(age = 0:22, anciennete = 0:3)))

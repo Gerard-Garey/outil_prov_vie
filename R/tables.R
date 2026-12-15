@@ -493,14 +493,19 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
   # par la seule classe compris : au-dessous de f0 (le plus grand, f0 - 1) comme au-dessus de f1
   # (le plus grand, a_c) ; « finit à B » pour les âges x >= f0 sauf le dernier (a_c au-delà de f1),
   # qui finit à B ou avant ; les âges sous f0 (classe seule) peuvent finir avant B. La classe seule
-  # au-delà de f1 compte pour chacun des âges f1 + 1 à a_c : seul a_c = f1 + 1 est admis
+  # au-delà de f1 compte pour chacun des âges f1 + 1 à a_c : seul a_c = f1 + 1 est admis ; une
+  # classe d'age_max au-delà de f1 + 1 est refusée comme telle (première ligne de la classe, colonne
+  # age_max), à la première ligne fautive de la contrainte (lignes finies avant la borne comprises)
   fin_f <- ages_f + vapply(trajectoires, function(r) k[r[length(r)]], 0)
   dernier <- max(f1, a_c)
   d_c <- if (classe) k[i_c[length(i_c)]] else NA_real_
   borne <- max(fin_f, if (classe && f0 > 0) f0 - 1 + d_c, if (a_c > f1) a_c + d_c)
   court <- trajectoires[ages_f != dernier & fin_f != borne]
   courts <- vapply(court, function(r) r[length(r)], 0L)
-  if (a_c > f1 + 1) courts <- c(courts, i_c[length(i_c)])
+  if (a_c > f1 + 1 && (length(courts) == 0L || i_c[1L] < min(courts))) {
+    refus(sprintf("classe ouverte (%.0f ans ou moins) au-del\u00e0 de la plus grande ligne ferm\u00e9e (%.0f) + 1 ; %s %.0f attendu",
+                  a_c, f1, "age_max de la classe au plus", f1 + 1), i_c[1L], "age_max")
+  }
   if (length(courts) > 0L) {
     refus(sprintf("ligne finie avant la borne %.0f (%s) ; seule la derni\u00e8re ligne peut finir avant", borne,
                   "\u00e2ge \u00e0 l'entr\u00e9e + anciennet\u00e9"), min(courts), "anciennete")
