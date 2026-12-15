@@ -8,6 +8,7 @@
 source(file.path(racine, "tests", "b2_bases.R"))
 source(file.path(racine, "tests", "b4_bases.R"))
 source(file.path(racine, "tests", "b5_bases.R"))
+source(file.path(racine, "tests", "b5b_bases.R"))
 
 # --- Couples de référence (ADR 0011, point 11 ; M257, M258) ---------------------------------
 
@@ -29,18 +30,24 @@ source(file.path(racine, "tests", "b5_bases.R"))
 # M1195 à M1199 ; #345) : I1 et I2 sur v1-modeste-08 au 2025-12-31 et au 2024-12-31, plan
 # `incapacite` ; I3 sur construite-arret-01 au 2025-12-31, plan `incapacite_construite`, échéanciers
 # restitués (`tous`) ; déclarés `a_produire` au rang 4b de B5a, produits par la CI au rang 4c (ada0a4e).
+# Couples I4 et I5 des rentes d'invalidité en service (spécification de B5b, § 5.7 à § 5.10 bis ;
+# QB5b-13 (a) ; #377) : I4 sur v1-modeste-08 au 2025-12-31, plan `invalidite` ; I5 sur
+# construite-invalidite-01 au 2025-12-31, plan `invalidite_construite`, échéanciers restitués
+# (`tous`) ; déclarés `a_produire` au rang 4b de B5b, produits par la CI au rang 4c après visa.
 COUPLES_REFERENCE <- data.frame(
-  couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3"),
+  couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3", "I4",
+             "I5"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
               "v1-modeste-06", "v1-modeste-06", "v1-modeste-08", "v1-modeste-08", "construite-rentes-01", "construite-rentes-02",
-              "construite-rentes-03", "v1-modeste-08", "v1-modeste-08", "construite-arret-01"),
+              "construite-rentes-03", "v1-modeste-08", "v1-modeste-08", "construite-arret-01", "v1-modeste-08",
+              "construite-invalidite-01"),
   plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 7L), "incapacite", "incapacite",
-           "incapacite_construite"),
+           "incapacite_construite", "invalidite", "invalidite_construite"),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
-             "2025-12-31", "2024-12-31", "2025-12-31"),
-  etat = rep("produit", 18L),
-  issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L)),
+             "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31"),
+  etat = c(rep("produit", 18L), "a_produire", "a_produire"),
+  issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L), "#377", "#377"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
 # Les dix couples du capital décès (B2, B3b), seuls parcourus par les tests qui portent sur eux.
@@ -49,6 +56,8 @@ COUPLES_DECES <- c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2")
 COUPLES_RENTES <- c("R1", "R2", "R3", "R4", "R5")
 # Couples des indemnités journalières en cours (spécification de B5, § 7.3).
 COUPLES_INCAPACITE <- c("I1", "I2", "I3")
+# Couples des rentes d'invalidité en service (spécification de B5b, § 5.7).
+COUPLES_INVALIDITE <- c("I4", "I5")
 BASES_CONSTRUITES <- c("construite-deces-02", "construite-rentes-01", "construite-rentes-02", "construite-rentes-03")
 DOSSIER_REFERENCES <- file.path(racine, "tests", "reference")
 VERSION_REFERENCES <- 1L
@@ -184,6 +193,20 @@ entrees_couple <- function(i) {
       jeu <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", donnees))
       base <- jeu$base
       plan <- b5_plan_incapacite(nom_plan, arrete, tables, b5_declarations_incapacite(jeu, arrete))
+    }
+    return(list(base = base, plan = plan, tables = par_identifiant(tables)))
+  }
+  if (COUPLES_REFERENCE$couple[i] %in% COUPLES_INVALIDITE) {
+    # I4 : déclarations du jeu complétées comme celles de I1 (b5_declarations_incapacite()) ; I5 :
+    # b5b_declarations_construite() (tests/b5b_bases.R)
+    tables <- b5b_tables_invalidite(donnees)
+    if (donnees == "construite-invalidite-01") {
+      base <- b5b_base_construite_invalidite_01()
+      plan <- b5b_plan_invalidite(nom_plan, arrete, tables, b5b_declarations_construite(), "tous")
+    } else {
+      jeu <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", donnees))
+      base <- jeu$base
+      plan <- b5b_plan_invalidite(nom_plan, arrete, tables, b5_declarations_incapacite(jeu, arrete))
     }
     return(list(base = base, plan = plan, tables = par_identifiant(tables)))
   }

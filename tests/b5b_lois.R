@@ -18,9 +18,20 @@
 #     de contrôle du § 2.7 bis, vérifiées par le test : 734 lignes, somme des effectifs 2 586 271,
 #     md5 du fichier canonique 803eb3c7f408bcb0a7c4b80e7d72cebc ;
 #   - variante de borne 60 (borne = 60L ; § 2.7 bis) : mêmes cellules, lignes fermées x <= 60 et
-#     x + k <= 60, classe inchangée.
+#     x + k <= 60, classe inchangée ;
+#   - maintien_invalidite_vraie_v1_08 (format anc_600_2 ; § 5.8, couple I4 ; #377) : loi vraie du
+#     jeu simulé v1-modeste-08 écrite au format, constante en âge, sur les cellules de
+#     maintien_invalidite_fictif_b5b (forme du texte en vigueur) : l(x, k) = l(k) =
+#     10 000 x (1 - 0,0035)^(365 k / 30) (taux mensuels de la loi vraie : reprise 0,002, décès
+#     0,0015, pas de 30 jours, loi_vraie.txt), en littéraux à 15 chiffres significatifs (%.15g) : la
+#     table fait foi, non la formule. Effectifs non entiers (QB5b-2 (a)).
 
 PROVENANCE_LOIS_B5B <- "loi fictive, sans source (tests B5b)"
+# Provenance de maintien_invalidite_vraie_v1_08 (spécification de B5b, § 5.8) : loi vraie du jeu
+# simulé v1-modeste-08 (loi_vraie.txt, invalidité : reprise et décès mensuels), au format natif
+# anc_600_2, constante en âge ; fictive, aucune valeur de l'ANC.
+PROVENANCE_MAINTIEN_INVALIDITE_VRAIE_V1_08 <-
+  "loi vraie du jeu simul\u00e9 v1-modeste-08 au format anc_600_2, constante en \u00e2ge (tests B5b)"
 
 # Effectifs de maintien_invalidite_fictif_b5b, dans l'ordre du fichier (contrainte 5 du § 2.3) :
 # par ligne, list(première ancienneté, effectifs des anciennetés consécutives) ; la classe
@@ -121,4 +132,20 @@ b5b_canonique <- function(df) {
               sprintf("%s;%d;%d;%.0f", ifelse(is.na(df$age_min), "", df$age_min), df$age_max, df$anciennete,
                       df$effectif))
   charToRaw(paste0(paste(lignes, collapse = "\n"), "\n"))
+}
+
+# maintien_invalidite_vraie_v1_08 : data.frame age_min;age_max;anciennete;effectif aux cellules de
+# maintien_invalidite_fictif_b5b (734 lignes, ordre de la contrainte 5), effectif l(k) de
+# l'ancienneté k (0 à 42), constant en âge (spécification de B5b, § 5.8).
+b5b_maintien_invalidite_vraie_v1_08 <- function() {
+  l <- c(10000, 9582.39024473514, 9182.22028023951, 8798.76180383763, 8431.31692748419, 8079.21690761947, 7741.8209280672,
+         7418.51493375975, 7108.71051316814, 6811.84382740285, 6527.37458403643, 6254.78505378028, 5993.57912822593,
+         5743.28141693603, 5503.43638224164, 5273.60751017127, 5053.37651600272, 4842.34258299181, 4640.12163289263,
+         4446.34562694148, 4260.66189603248, 4082.73249886563, 3912.23360689932, 3748.8549149877, 3592.29907663055,
+         3442.28116280756, 3298.52814341227, 3160.77839034181, 3028.7812013381, 2902.29634371394, 2781.09361713349,
+         2664.95243465151, 2553.66142124878, 2447.01802913308, 2344.82816910558, 2246.90585732175, 2153.07287680381,
+         2063.15845308887, 1976.99894342216, 1894.43753893002, 1815.32397923031, 1739.51427896103, 1666.87046572936)
+  df <- b5b_maintien_invalidite_fictif()
+  df$effectif <- l[df$anciennete + 1L]
+  df
 }

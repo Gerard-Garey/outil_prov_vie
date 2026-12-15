@@ -188,6 +188,8 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | .rentes_calcul | lg $ etat %in% etats" =
     "code",
+  "R/engagement.R | .indicateurs_borne_maintien | lg $ etat %in% etats" =
+    "code",
   "R/engagement.R | .rentes_calcul | \"age_min\" %in% dimensions_parametre ( vue , garantie , .PARAMETRE_TAUX_RENTE )" =
     "metadonnee",
   "R/engagement.R | .rentes_calcul | lg $ etat %in% etat_r" =

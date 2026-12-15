@@ -2813,8 +2813,10 @@ section("engagement : rentes d'invalidité en service, adaptateur des rentes par
 # VALEUR DES LOIS DE L'ANC, M1181), périmètre invalidite seul, comptes sociaux ; taux 0,015, frais
 # 0,01 et 0,01, revalorisation 0 ; decompte_jours exact_365 (fraction d'un pas linéaire en jours,
 # pour le recalcul indépendant de l'ancre). Aucune valeur des cas N1 à N11 ni du couple I4 (rang
-# 4b). ecart_age_conjoint déclaré : D03a `regle` des déclarations du jeu l'exige pour tout poste
-# vap_rente (.v_rentes_hypotheses()), exigence à conditionner au rang 4b (handoff, § 2).
+# 4b). ecart_age_conjoint non déclaré : D03a `regle` des déclarations du jeu ne l'exige pas pour une
+# garantie dont l'état payeur a l'individu assure (.v_rentes_hypotheses(), rang 4b). Les lignes
+# borne_loi_maintien (rang 4b) sont testées par tests/unitaires/base_construite_invalidite.R et
+# écartées ici (inv_sans_borne()).
 source(file.path(racine, "tests", "b5b_lois.R"))
 tb_inv <- b5_tables_incapacite("v1-modeste-08")
 t_inv <- ns$construire_table(b5b_maintien_invalidite_fictif(), "anc_600_2", "maintien_invalidite_fictif_b5b", "fictive",
@@ -2831,14 +2833,14 @@ plan_inv <- function(arrete) {
                                                            contrat_resilie = list(taux_futur = 0))))
   p$conventions$decompte_jours <- "exact_365"
   p$postes <- list(invalidite = list(
-    rentes_en_service = list(methode = "vap_rente", parametres = list(origine_survie = "arrete", rente_suspendue = "reprise_certaine",
-                                                                      ecart_age_conjoint = 0L)),
+    rentes_en_service = list(methode = "vap_rente", parametres = list(origine_survie = "arrete", rente_suspendue = "reprise_certaine")),
     arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list())))
   p$restitution$echeanciers <- "tous"
   p
 }
 tid_inv <- c(par_identifiant(tb_inv), list(maintien_invalidite_fictif_b5b = t_inv))
 calc_inv <- function(base, arrete = D("2025-12-31"), p = plan_inv(arrete)) calculer_provisions(base, p, tid_inv)
+inv_sans_borne <- function(r) r$indicateurs[r$indicateurs$garantie == "invalidite" & r$indicateurs$regle != "borne_loi_maintien", ]
 cel_inv <- function(r) {
   p <- r$provisions[r$provisions$garantie == "invalidite" & r$provisions$niveau == "calcul", , drop = FALSE]
   p[order(p$poste), c("poste", "statut_calcul", "motif_arret", "statut_resultat")]
@@ -2850,7 +2852,7 @@ e_inv <- r_inv$echeanciers[r_inv$echeanciers$garantie == "invalidite", ]
 ef_inv <- e_inv[e_inv$poste == "rentes_en_service" & e_inv$type_flux == "rente_periodique", ]
 verifier_egal("2025-12-31 : deux postes calculés, statut exact (loi non décomposée appliquée seule, ADR 0014, point 19) ; une unité, DO0113 (RE004 ; RE001 et RE005 éteintes par fin_service retraite, § 5.3) ; date d'entrée restituée ; indicateurs : ANC_143_12 seule (ni tarif_vie ni A132_1, § 5.2, point 5), plafond de la série et taux déclaré",
               list(cel_inv(r_inv)$statut_calcul, cel_inv(r_inv)$statut_resultat, d_inv$id_dossier, d_inv$poste, format(d_inv$date_entree_etat),
-                   unname(as.list(r_inv$indicateurs[r_inv$indicateurs$garantie == "invalidite", c("regle", "poste", "valeur_retenue")]))),
+                   unname(as.list(inv_sans_borne(r_inv)[c("regle", "poste", "valeur_retenue")]))),
               list(c("calcule", "calcule"), c("exact", "exact"), c("DO0113", "DO0113"), c("arrerages_echus", "rentes_en_service"),
                    c("2022-07-31", "2022-07-31"),
                    list("ANC_143_12", "rentes_en_service", 0.015)))
@@ -2920,8 +2922,7 @@ verifier_egal("§ 5.3 : sinistre clos le 2025-11-15, rente en service : rentes_e
                    abs(r_s$dossiers$montant[r_s$dossiers$garantie == "invalidite" & r_s$dossiers$poste == "arrerages_echus"] -
                          19600 * 45 / 365 * 1.01) < 1e-9, unique(e_s$poste),
                    cel_inv(r_n)$statut_calcul, sum(r_n$dossiers$garantie == "invalidite"),
-                   r_n$indicateurs[r_n$indicateurs$garantie == "invalidite", c("regle", "detail")]$regle,
-                   r_n$indicateurs[r_n$indicateurs$garantie == "invalidite", c("regle", "detail")]$detail[2L]),
+                   inv_sans_borne(r_n)$regle, inv_sans_borne(r_n)$detail[2L]),
               list(c("calcule", "calcule"), 0, TRUE, "arrerages_echus", c("calcule", "calcule"), 0L,
                    c("ANC_143_12", "invalidite_sans_rente_en_service"), "id_sinistre=SI0054"))
 # arrêts (§ 5.2, points 2 à 4) : taux_rente de la catégorie en vigueur (cat2) absent ; témoin : cat1
@@ -2939,7 +2940,7 @@ b_passage <- b_inv
 b_passage$evenements <- b_passage$evenements[b_passage$evenements$id_evenement != "EV00291", ]
 arrets_inv <- lapply(list(sans_param("taux_rente", "cat2"), sans_param("age_fin_service"), b_passage), function(b) {
   r <- calc_inv(b)
-  list(cel_inv(r)$motif_arret, r$indicateurs$regle[r$indicateurs$garantie == "invalidite"])
+  list(cel_inv(r)$motif_arret, inv_sans_borne(r)$regle)
 })
 verifier_egal("§ 5.2 : taux_rente de la catégorie en vigueur absent, age_fin_service absent, état à l'arrêté autre que l'état payeur : les deux postes arrêtés parametre_non_determine, ligne ANC_143_12 rendue ; témoin : taux_rente d'une autre catégorie absent, résultat inchangé",
               list(arrets_inv, identical(calc_inv(sans_param("taux_rente", "cat1"))$provisions, r_inv$provisions)),

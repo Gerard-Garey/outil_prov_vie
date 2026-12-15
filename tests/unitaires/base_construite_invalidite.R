@@ -1,0 +1,277 @@
+# Tests des rentes d'invalidité en service au rang 4b de B5b (spécification de B5b,
+# docs/specifications/b5b-invalidite-v1.md, § 3, § 4, § 5.2 à § 5.11 ; #377, #356, #368 ; décisions
+# M1269 et M1270 du mainteneur) sur la base construite `construite-invalidite-01` (§ 5.10 bis,
+# tests/b5b_bases.R) et ses bases d'essai dérivées, et sur v1-modeste-08 (couple I4). Exécuté par
+# tests/test_unitaires.R : le package est installé et chargé, le harnais est sourcé, `racine` est
+# défini. Valeurs en dur du § 5.10 bis (mesure M8 d'actuary, chemin indépendant du package ;
+# recoupée par M9), tolérance mixte 1e-10 (§ 5.10 bis, « Statut des valeurs »). AUCUNE VALEUR DES
+# LOIS DE L'ANC (M1181) : lois fictives de tests/b5b_lois.R.
+
+source(file.path(racine, "tests", "references.R"))
+ns <- asNamespace("provie")
+A_inv <- D("2025-12-31")
+TOL_inv <- 1e-10
+tb_n <- b5b_tables_invalidite("construite-invalidite-01")
+plan_n <- function(cit = "maintien") b5b_plan_invalidite("invalidite_construite", A_inv, tb_n, b5b_declarations_construite(), "tous", cit)
+calc_n <- function(b = b5b_base_construite_invalidite_01(), p = plan_n()) calculer_provisions(b, p, par_identifiant(tb_n))
+refus_n <- function(expr) {
+  e <- tryCatch({ expr; NULL }, refus_provie = function(e) e)
+  if (is.null(e)) "aucun refus" else list(e$motif, e$table, e$colonne, e$identifiants, e$attendu)
+}
+dos_n <- function(r, poste, d) r$dossiers[r$dossiers$poste == poste & r$dossiers$id_dossier == d, , drop = FALSE]
+mt_n <- function(r, poste, d) dos_n(r, poste, d)$montant
+cel_n <- function(r, poste) r$provisions[r$provisions$poste == poste, , drop = FALSE]
+arret_n <- function(r) {
+  c(cel_n(r, "rentes_en_service")$statut_calcul, cel_n(r, "rentes_en_service")$motif_arret,
+    ns$lire_liste(charToRaw(enc2utf8(r$fiche$parametres_retenus$postes$parametres[r$fiche$parametres_retenus$postes$poste ==
+                                                                                       "rentes_en_service"])))$identifiant_arret)
+}
+sans_noms <- function(x) { rownames(x) <- NULL; x }
+ind_n <- function(r, regle) sans_noms(r$indicateurs[r$indicateurs$regle %in% regle, , drop = FALSE])
+r_n <- calc_n()
+
+section("rentes d'invalidité en service : base construite construite-invalidite-01, cas N1 à N11 (#377, rang 4b ; spécification de B5b, § 5.10 bis)")
+verifier_egal("§ 5.10 bis, couple I5 : rentes_en_service 604 187,701613764, arrerages_echus 4 716,70, provision totale nouvelle de invalidite 608 904,401613764 (comptes sociaux) ; postes calculés, statut jugement_expert (N6, N7)",
+              list(r_n$provisions$poste, r_n$provisions$montant, r_n$provisions$statut_calcul, r_n$provisions$statut_resultat),
+              list(c("arrerages_echus", "rentes_en_service", "total"), c(4716.70, 604187.701613764, 608904.401613764),
+                   rep("calcule", 3L), rep("jugement_expert", 3L)), tolerance = TOL_inv)
+verifier_egal("§ 5.10 bis, rentes_en_service au plan I5 : N1 109 222,091026930 ; N2 126 916,178772098 ; N4 90 536,2024431891 ; N6 103 125,312251320 ; N7 (maintien) 36 450,3516677502 ; N8 90 626,4603880213 ; N9 47 311,1050644555 ; N11 sans unité",
+              vapply(c("DN1", "DN2", "DN4", "DN6", "DN7", "DN8", "DN9"), function(d) mt_n(r_n, "rentes_en_service", d), 0),
+              c(DN1 = 109222.091026930, DN2 = 126916.178772098, DN4 = 90536.2024431891, DN6 = 103125.312251320,
+                DN7 = 36450.3516677502, DN8 = 90626.4603880213, DN9 = 47311.1050644555), tolerance = TOL_inv)
+verifier_egal("§ 5.10 bis, arrerages_echus au plan I5 : N1 1 565,50 (échu de décembre, 31 x 50 x 1,01) ; N9 3 151,20 (premier terme trimestriel de 52 jours) ; N6 restituée à 0 (code D03a, § B.7) ; aucune autre unité",
+              list(r_n$dossiers$id_dossier[r_n$dossiers$poste == "arrerages_echus"],
+                   r_n$dossiers$montant[r_n$dossiers$poste == "arrerages_echus"]),
+              list(c("DN1", "DN6", "DN9"), c(1565.50, 0, 3151.20)), tolerance = TOL_inv)
+verifier_egal("§ 5.6 : statut des unités : exact, sauf N6 (jugement_expert, code D03a, aux deux postes) et N7 (jugement_expert sans code, contrat individuel terminé sous maintien, #368)",
+              list(r_n$dossiers$statut_resultat[r_n$dossiers$poste == "rentes_en_service"],
+                   r_n$dossiers$hypotheses_defaut[r_n$dossiers$poste == "rentes_en_service"],
+                   dos_n(r_n, "arrerages_echus", "DN6")$statut_resultat, dos_n(r_n, "arrerages_echus", "DN6")$hypotheses_defaut),
+              list(c("exact", "exact", "exact", "jugement_expert", "jugement_expert", "exact", "exact"), c("", "", "", "D03a", "", "", ""),
+                   "jugement_expert", "D03a"))
+verifier_egal("M1270 : table dossiers : etat de l'automate à l'arrêté (invalidite) et date d'entrée dans cet état (passage_invalidite ; N4 : entree_invalidite du 2019-02-01, inchangée par le changement_categorie du 2023-04-01)",
+              list(unique(r_n$dossiers$etat), format(r_n$dossiers$date_entree_etat[r_n$dossiers$poste == "rentes_en_service"])),
+              list("invalidite", c("2020-06-15", "2006-09-01", "2019-02-01", "2021-10-01", "2022-03-01", "2023-05-01", "2025-11-10")))
+verifier_egal("indicateurs du couple I5 : ANC_143_12 (taux 2,5 % au-dessus du plafond) ; borne_loi_maintien, une ligne par garantie souscrite de la population (GS1, GS2, GS4 : 62 sous la borne 62, depassement FALSE) ; invalidite_sans_rente_en_service (SN11, N11) ; contrat_individuel_termine (DN7, maintien), au seul poste rentes_en_service (DN7 n'est pas une unité des arrérages échus)",
+              ind_n(r_n, c("borne_loi_maintien", "invalidite_sans_rente_en_service", "contrat_individuel_termine"))[
+                c("regle", "poste", "valeur_regle", "valeur_retenue", "depassement", "detail")],
+              data.frame(regle = c(rep("borne_loi_maintien", 3L), "invalidite_sans_rente_en_service", "contrat_individuel_termine"),
+                         poste = "rentes_en_service", valeur_regle = c(62, 62, 62, NA, NA), valeur_retenue = c(62, 62, 62, NA, NA),
+                         depassement = c(FALSE, FALSE, FALSE, TRUE, NA),
+                         detail = c(paste0("usage=maintien_invalidite;identifiant=maintien_invalidite_fictif_b5b;id_garantie_souscrite=",
+                                           c("GS1", "GS2", "GS4")), "id_sinistre=SN11",
+                                    "id_dossier=DN7;id_contrat=CT2;date_fin=2024-12-31;hypothese=maintien"),
+                         stringsAsFactors = FALSE))
+verifier_egal("indicateurs du couple I5 : ordre ANC_143_12, borne_loi_maintien, invalidite_sans_rente_en_service, contrat_individuel_termine ; aucune autre ligne",
+              r_n$indicateurs$regle,
+              c("ANC_143_12", rep("borne_loi_maintien", 3L), "invalidite_sans_rente_en_service", "contrat_individuel_termine"))
+# invariant du § 5.11, critère 4 (ADR 0014, point 23) : la réunion des lignes des deux postes est
+# l'échéancier du noyau (.rentes_calcul(), un échéancier pour les deux postes)
+cp_n <- canoniser_plan(plan_n())
+cat_n <- catalogue_garanties()
+v_n <- ns$vue_a_date(b5b_base_construite_invalidite_01(), A_inv, cp_n$donnees, cp_n$conventions)
+rt_n <- ns$resoudre_tables(ns$.tables_plan_eclatees(cp_n$tables), par_identifiant(tb_n), ns$.usages_exiges(ns$.postes_plan(cp_n, cat_n), cp_n, cat_n))
+noyau_n <- ns$.rentes_calcul(v_n, cp_n, rt_n$tables, cat_n, "invalidite", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+reunion_n <- r_n$echeanciers[order(r_n$echeanciers$cle, as.numeric(r_n$echeanciers$date), r_n$echeanciers$type_flux, method = "radix"),
+                             c("cle", "date", "etat", "type_flux", "flux", "probabilite", "actualisation", "valeur_actuelle")]
+e_noyau_n <- noyau_n$echeancier[order(noyau_n$echeancier$cle, as.numeric(noyau_n$echeancier$date), noyau_n$echeancier$type_flux,
+                                      method = "radix"), names(reunion_n)]
+rownames(reunion_n) <- NULL
+rownames(e_noyau_n) <- NULL
+verifier("§ 5.11, critère 4 (ADR 0014, point 23) : la réunion des lignes retenues par rentes_en_service et arrerages_echus est identical() à l'échéancier du noyau, sans ligne commune ni perdue ; aucune ligne pour DN7 sous fin_contrat n'est en cause ici (maintien)",
+         identical(reunion_n, e_noyau_n) && !anyDuplicated(reunion_n) && nrow(reunion_n) > 0L)
+verifier("ADR 0014, point 27 : montant de chaque dossier identical() à la somme commune de ses rentes (futurs, échus)",
+         all(vapply(c("DN1", "DN2", "DN4", "DN6", "DN7", "DN8", "DN9"), function(d)
+           identical(ns$somme_montants(noyau_n$rentes$valeur_futurs[noyau_n$rentes$cle == d])$montant, mt_n(r_n, "rentes_en_service", d)), NA)) &&
+           all(vapply(c("DN1", "DN6", "DN9"), function(d)
+             identical(ns$somme_montants(noyau_n$rentes$valeur_echus[noyau_n$rentes$cle == d])$montant, mt_n(r_n, "arrerages_echus", d)), NA)))
+
+section("rentes d'invalidité en service : bases d'essai (N3, N5, N10, variante de N4 ; § 5.10 bis, QB5b-3 (a) à QB5b-5 (a))")
+r_n3 <- calc_n(b5b_cas_essai("N3"))
+r_n5 <- calc_n(b5b_cas_essai("N5"))
+r_n10 <- calc_n(b5b_cas_essai("N10"))
+verifier_egal("N3 (entrée à 18 ans, p(18, 20) non publiée, QR-2 (a)), N5 (entrée à 61 ans, p(61, 0) non publiée, QR-1 (a)), N10 (age_fin_service 65, l(50, 15) non publiée) : poste arrêté hors_domaine, identifiant DN3, DN5, DN10 ; arrerages_echus arrêté de même (un échéancier)",
+              lapply(list(r_n3, r_n5, r_n10), function(r) list(arret_n(r), cel_n(r, "arrerages_echus")$motif_arret)),
+              list(list(c("arrete", "hors_domaine", "DN3"), "hors_domaine"), list(c("arrete", "hors_domaine", "DN5"), "hors_domaine"),
+                   list(c("arrete", "hors_domaine", "DN10"), "hors_domaine")))
+verifier_egal("N10 (§ 2.5, QB5b-3 (a)) : ligne borne_loi_maintien de GS3, valeur_regle 62, valeur_retenue 65, depassement TRUE, émise par le poste arrêté (après ANC_143_12) ; borne lue dans la table (origine$borne), non fixée",
+              list(r_n10$indicateurs$regle, sans_noms(ind_n(r_n10, "borne_loi_maintien")[3L, c("valeur_regle", "valeur_retenue", "depassement", "detail")]),
+                   tb_n$maintien_invalidite$origine$borne),
+              list(c("ANC_143_12", rep("borne_loi_maintien", 4L)),
+                   data.frame(valeur_regle = 62, valeur_retenue = 65, depassement = TRUE,
+                              detail = "usage=maintien_invalidite;identifiant=maintien_invalidite_fictif_b5b;id_garantie_souscrite=GS3",
+                              stringsAsFactors = FALSE), 62L))
+r_n4e <- calc_n(b5b_cas_essai("N4e"))
+verifier_egal("N4, variante discriminante (§ 5.10 bis) : entrée lue au 2023-04-01 (passage_invalidite, x = 53) : 88 356,0653826344 au plan I5, soit - 2 180,14 face à N4 (entree_invalidite du 2019-02-01 gardée malgré le changement_categorie)",
+              list(mt_n(r_n4e, "rentes_en_service", "DN4"), format(dos_n(r_n4e, "rentes_en_service", "DN4")$date_entree_etat),
+                   round(mt_n(r_n4e, "rentes_en_service", "DN4") - mt_n(r_n, "rentes_en_service", "DN4"), 2)),
+              list(88356.0653826344, "2023-04-01", -2180.14), tolerance = TOL_inv)
+# N4 : taux_rente de la catégorie en vigueur (cat2, fixée par le changement_categorie) lu, sans effet
+# sur le montant (rapport des taux 1) : absent, arrêt ; celui de cat1 absent, sans effet
+sans_taux_n <- function(cat) {
+  b <- b5b_base_construite_invalidite_01()
+  b$parametres <- b$parametres[!(b$parametres$id_garantie_souscrite == "GS1" & b$parametres$categorie_invalidite %in% cat), ]
+  b
+}
+verifier_egal("N4 (§ 5.2, point 4) : taux_rente de cat2 de GS1 absent : arrêt parametre_non_determine (DN1, plus petit dossier de GS1 en cat2) ; taux_rente de cat1 absent (catégorie de l'ouverture de N4) : résultat identical()",
+              list(arret_n(calc_n(sans_taux_n("cat2"))), identical(calc_n(sans_taux_n("cat1"))$provisions, r_n$provisions)),
+              list(c("arrete", "parametre_non_determine", "DN1"), TRUE))
+
+section("rentes d'invalidité en service : contrat individuel terminé (#368 ; spécification de B5b, § 4, erratum 0.1.4 ; N7, N7b)")
+r_n7f <- calc_n(p = plan_n("fin_contrat"))
+r_n7bf <- calc_n(b5b_cas_essai("N7b"), plan_n("fin_contrat"))
+r_n7bm <- calc_n(b5b_cas_essai("N7b"), plan_n("maintien"))
+verifier_egal("N7 sous fin_contrat (date_fin 2024-12-31, antérieure au premier jour non payé) : aucune tranche transmise au noyau (aucune ligne d'échéancier de DN7), unité valorisée 0, jugement_expert sans code, ligne d'indicateur maintenue ; autres unités identical() au couple I5",
+              list(mt_n(r_n7f, "rentes_en_service", "DN7"), sum(r_n7f$echeanciers$cle == "DN7"),
+                   dos_n(r_n7f, "rentes_en_service", "DN7")[c("statut_resultat", "hypotheses_defaut")]$statut_resultat,
+                   dos_n(r_n7f, "rentes_en_service", "DN7")$hypotheses_defaut, ind_n(r_n7f, "contrat_individuel_termine")$detail,
+                   identical(r_n7f$dossiers[r_n7f$dossiers$id_dossier != "DN7", ], r_n$dossiers[r_n$dossiers$id_dossier != "DN7", ])),
+              list(0, 0L, "jugement_expert", "", "id_dossier=DN7;id_contrat=CT2;date_fin=2024-12-31;hypothese=fin_contrat", TRUE))
+verifier_egal("N7b (date_fin 2027-06-30, dernier jour couvert, M1261) : fin_contrat 14 895,6411248472 ; maintien 36 450,3516677502 (valeur de N7) ; jugement_expert ; une ligne d'indicateur",
+              list(mt_n(r_n7bf, "rentes_en_service", "DN7"), mt_n(r_n7bm, "rentes_en_service", "DN7"),
+                   dos_n(r_n7bf, "rentes_en_service", "DN7")$statut_resultat, ind_n(r_n7bf, "contrat_individuel_termine")$detail,
+                   max(r_n7bf$echeanciers$date[r_n7bf$echeanciers$cle == "DN7"])),
+              list(14895.6411248472, 36450.3516677502, "jugement_expert", "id_dossier=DN7;id_contrat=CT2;date_fin=2027-06-30;hypothese=fin_contrat",
+                   D("2027-06-30")), tolerance = TOL_inv)
+# une ligne d'indicateur par unité et par poste : N7 avec un échu non payé (paiement jusqu'au
+# 2025-11-30) est une unité des deux postes
+b_n7e <- b5b_base_construite_invalidite_01()
+k_n7e <- b_n7e$prestations$id_prestation == "PN7"
+b_n7e$prestations$debut_periode[k_n7e] <- D("2025-11-01")
+b_n7e$prestations$fin_periode[k_n7e] <- D("2025-11-30")
+b_n7e$prestations$date_reglement[k_n7e] <- D("2025-11-30")
+b_n7e$prestations$date_saisie[k_n7e] <- D("2025-11-30")
+b_n7e$prestations$montant[k_n7e] <- 900
+r_n7e <- calc_n(b_n7e)
+verifier_egal("#368 : une ligne contrat_individuel_termine par unité et par poste : DN7 avec l'échu de décembre (31 x 30 x 1,01 = 939,30) a une ligne à rentes_en_service et une à arrerages_echus, et le statut jugement_expert aux deux postes",
+              list(ind_n(r_n7e, "contrat_individuel_termine")$poste, mt_n(r_n7e, "arrerages_echus", "DN7"),
+                   dos_n(r_n7e, "arrerages_echus", "DN7")$statut_resultat),
+              list(c("rentes_en_service", "arrerages_echus"), 939.30, "jugement_expert"), tolerance = TOL_inv)
+# un dossier à deux rentes, la première non concernée, la seconde concernée (reprise du rang 4b,
+# constat C1 d'audit) : N7b sous fin_contrat, rente RN0 ajoutée à DN7 avant RN7 (ouverte à
+# l'entrée, 3 650 €/an, payée jusqu'au 2025-12-31, fin_service programmée au 2027-01-01, avant le
+# lendemain de date_fin : non concernée) ; la ligne contrat_individuel_termine de DN7 est émise
+b_2r <- b5b_cas_essai("N7b")
+b_2r$rentes <- rbind(b2_tab("rentes", id_rente = "RN0", id_dossier = "DN7", date_saisie = D("2022-03-02")), b_2r$rentes)
+b_2r$evenements <- rbind(b_2r$evenements,
+  b5b_ev("EV0O", "SN7", "DN7", "RN0", "ouverture_service", "2022-03-01", "2022-03-03", montant = 3650),
+  b5b_ev("EV0F", "SN7", "DN7", "RN0", "fin_service", "2027-01-01", "2025-12-01", motif = "retraite"))
+b_2r$prestations <- rbind(b_2r$prestations,
+  b2_tab("prestations", id_prestation = "PN0", id_dossier = "DN7", id_rente = "RN0", type_prestation = "arrerage",
+         nature_mouvement = "paiement", date_reglement = D("2025-12-31"), debut_periode = D("2025-12-01"),
+         fin_periode = D("2025-12-31"), montant = 310, date_saisie = D("2025-12-31")))
+r_2r <- calc_n(b_2r, plan_n("fin_contrat"))
+v_2r <- ns$vue_a_date(b_2r, A_inv, canoniser_plan(plan_n("fin_contrat"))$donnees, canoniser_plan(plan_n("fin_contrat"))$conventions)
+verifier_egal("#368, dossier à deux rentes (RN0 non concernée, en premier ; RN7 concernée) : une ligne contrat_individuel_termine pour DN7 (fin_contrat, date_fin 2027-06-30), DN7 jugement_expert ; RN0 précède RN7 dans rentes_a_date()",
+              list(ind_n(r_2r, "contrat_individuel_termine")$detail, dos_n(r_2r, "rentes_en_service", "DN7")$statut_resultat,
+                   { x <- ns$rentes_a_date(v_2r, "engagement")$rentes; x$id_rente[x$id_dossier == "DN7"] }),
+              list("id_dossier=DN7;id_contrat=CT2;date_fin=2027-06-30;hypothese=fin_contrat", "jugement_expert", c("RN0", "RN7")))
+p_sans_cit <- plan_n()
+p_sans_cit$conventions$contrat_individuel_termine <- NULL
+p_sans_age <- plan_n()
+p_sans_age$postes$invalidite$rentes_en_service$parametres$age_entree_d03a <- NULL
+chemin_age_n <- "postes$invalidite$rentes_en_service$parametres$age_entree_d03a"
+verifier_egal("#368, obligation (refus de lecture R1, rang des indemnités journalières) : conventions$contrat_individuel_termine absente, DN7 concernée : plan_incomplet qui nomme le chemin et le contrat CT2 ; age_entree_d03a et l'entrée absents : refus de D03a d'abord (#356, puis #368)",
+              list(refus_n(calc_n(p = p_sans_cit)),
+                   refus_n(calc_n(p = { p <- p_sans_age; p$conventions$contrat_individuel_termine <- NULL; p }))),
+              list(list("plan_incomplet", "contrats", "date_fin", "CT2", "conventions$contrat_individuel_termine"),
+                   list("plan_incomplet", "assures", "date_naissance", "AN6", chemin_age_n)))
+
+section("rentes d'invalidité en service : D03a de l'assuré bénéficiaire (#356 ; spécification de B5b, § 3, § 5.2, point 7, erratum 0.1.5 ; N6)")
+b_n6n <- b5b_base_construite_invalidite_01()
+b_n6n$assures$date_naissance[b_n6n$assures$id_assure == "AN6"] <- D("1976-10-01")
+r_n6n <- calc_n(b_n6n)
+verifier_egal("N6 sous H (age_entree_d03a 45) : naissance imputée 1976-10-01 (naissance_imputee_d03a(), seule imputation) ; montants et échéancier de DN6 identical() à ceux de la base où AN6 naît le 1976-10-01, sans code ; code D03a et jugement_expert sous H",
+              list(identical(mt_n(r_n, "rentes_en_service", "DN6"), mt_n(r_n6n, "rentes_en_service", "DN6")),
+                   identical(r_n$echeanciers[r_n$echeanciers$cle == "DN6", ], r_n6n$echeanciers[r_n6n$echeanciers$cle == "DN6", ]),
+                   dos_n(r_n6n, "rentes_en_service", "DN6")[c("statut_resultat", "hypotheses_defaut")]$statut_resultat,
+                   format(structure(ns$naissance_imputee_d03a(as.numeric(D("2021-10-01")), 45L), class = "Date"))),
+              list(TRUE, TRUE, "exact", "1976-10-01"))
+verifier_egal("N6, QB5b-7 (a) : age_entree_d03a absent, une unité concernée : refus de lecture R1 plan_incomplet qui nomme le chemin et l'assuré AN6 ; base sans naissance manquante (N6 née le 1976-10-01) : plan sans age_entree_d03a calculé, valeurs identical()",
+              list(refus_n(calc_n(p = p_sans_age)), identical(calc_n(b_n6n, p_sans_age)$provisions, r_n6n$provisions)),
+              list(list("plan_incomplet", "assures", "date_naissance", "AN6", chemin_age_n), TRUE))
+p_x_n <- plan_n()
+p_x_n$donnees$hypotheses <- list()
+p_x_n$donnees$exclusions <- lapply(setdiff(ns$FAMILLES_CALCUL, "triangle"), function(f) list(motif = "D03a", famille = f, action = "exclure"))
+r_x_n <- calc_n(p = p_x_n)
+verifier_egal("N6 sous X (ligne de l'assuré exclue) : unité hors de la population (comme le poste des indemnités journalières) : postes calculés, DN6 absente, total = total de I5 - valeurs de DN6, statut toujours jugement_expert (N7)",
+              list(r_x_n$provisions$statut_calcul, "DN6" %in% r_x_n$dossiers$id_dossier,
+                   cel_n(r_x_n, "rentes_en_service")$montant, cel_n(r_x_n, "rentes_en_service")$statut_resultat),
+              list(rep("calcule", 3L), FALSE, 604187.701613764 - 103125.312251320, "jugement_expert"), tolerance = TOL_inv)
+# plan (§ 5.2, point 7, erratum 0.1.5) : ecart_age_conjoint non exigé pour une garantie dont l'état
+# payeur a l'individu assure (plan I4 : D03a `regle` des déclarations de v1-modeste-08, sans
+# ecart_age_conjoint) ; age_entree_d03a refusé pour un poste vap_rente d'une garantie de bénéficiaire
+# non assuré
+p_rc <- b4_plan_rentes(A_inv, b4_tables_rentes(), b4_declarations_rentes(), "tous")
+p_rc$postes$rente_conjoint$rentes_en_service$parametres$age_entree_d03a <- 45L
+verifier_egal("plan : age_entree_d03a pour rente_conjoint : entrée inconnue du schéma (plan_invalide) ; plan I4 (D03a regle, sans ecart_age_conjoint ni age_entree_d03a) : valide",
+              list(tryCatch({ canoniser_plan(p_rc); NULL }, refus_provie = function(e) list(e$motif, conditionMessage(e))),
+                   is.list(canoniser_plan(entrees_couple(match("I4", COUPLES_REFERENCE$couple))$plan))),
+              list(list("plan_invalide", "plan : postes$rente_conjoint$rentes_en_service$parametres$age_entree_d03a : entrée inconnue du schéma"),
+                   TRUE))
+
+section("rentes d'invalidité en service : sortie sans motif (M1269) et sinistres sans rente en service (§ 5.3, erratum 0.1.5 (b))")
+# M1269 : sortie de SN9 (N9, aucune prestation sur le sinistre) le 2025-12-15 sans motif, D05
+# déclarée en signalement (la ligne est gardée : cause sortie_sans_motif de l'automate ; un motif
+# hors de la liste, ou absent sur un sinistre payé, est refusé en portée ligne) : sortie absorbante
+# à sa date, termes échus seuls (35 jours, du 2025-11-10 au 2025-12-14, à 60 €), jugement_expert,
+# une ligne sortie_sans_motif par sinistre
+b_ssm <- b5b_base_construite_invalidite_01()
+b_ssm$evenements <- rbind(b_ssm$evenements, b5b_ev("EVS9", "SN9", NA, NA, "sortie", "2025-12-15", "2025-12-16"))
+p_ssm <- plan_n()
+p_ssm$donnees$hypotheses <- c(p_ssm$donnees$hypotheses, lapply(c("comptes_sociaux", "solvabilite_2"), function(r)
+  list(motif = "D05", referentiel = r, poste = "tous", valeur = "signalement")))
+r_ssm <- calc_n(b_ssm, p_ssm)
+verifier_egal("M1269 : sortie sans motif de SN9 le 2025-12-15 : DN9 rentes_en_service 0, arrerages_echus 35 x 60 x 1,01 = 2 121, jugement_expert aux deux postes, sans code ; etat NA (non déterminé par l'automate), date d'entrée 2025-12-15 ; une ligne sortie_sans_motif (SN9) ; aucune ligne d'échéancier future de DN9 ; autres unités identical() au couple I5",
+              list(mt_n(r_ssm, "rentes_en_service", "DN9"), mt_n(r_ssm, "arrerages_echus", "DN9"),
+                   r_ssm$dossiers$statut_resultat[r_ssm$dossiers$id_dossier == "DN9"], r_ssm$dossiers$hypotheses_defaut[r_ssm$dossiers$id_dossier == "DN9"],
+                   unique(r_ssm$dossiers$etat[r_ssm$dossiers$id_dossier == "DN9"]),
+                   unique(format(r_ssm$dossiers$date_entree_etat[r_ssm$dossiers$id_dossier == "DN9"])),
+                   ind_n(r_ssm, "sortie_sans_motif")[c("poste", "valeur_regle", "valeur_retenue", "depassement", "detail")],
+                   sum(r_ssm$echeanciers$cle == "DN9" & r_ssm$echeanciers$date > A_inv),
+                   identical(r_ssm$dossiers[r_ssm$dossiers$id_dossier != "DN9", ], r_n$dossiers[r_n$dossiers$id_dossier != "DN9", ])),
+              list(0, 2121, rep("jugement_expert", 2L), c("", ""), NA_character_, "2025-12-15",
+                   data.frame(poste = "rentes_en_service", valeur_regle = NA_real_, valeur_retenue = NA_real_, depassement = NA,
+                              detail = "id_sinistre=SN9;date_sortie=2025-12-15", stringsAsFactors = FALSE), 0L, TRUE), tolerance = TOL_inv)
+# erratum 0.1.5 (b) : rente non ouverte (ouverture_service de RN1 retirée) : ligne
+# invalidite_sans_rente_en_service de SN1 ; rente éteinte (fin_service de RN1, motif autre) alors que
+# l'automate rend invalidite : aucune ligne (limite déclarée, B5e)
+b_no <- b5b_base_construite_invalidite_01()
+b_no$evenements <- b_no$evenements[b_no$evenements$id_evenement != "EV1O", ]
+b_no$prestations <- b_no$prestations[b_no$prestations$id_prestation != "PN1", ]
+b_et <- b5b_base_construite_invalidite_01()
+b_et$evenements <- rbind(b_et$evenements, b5b_ev("EVF1", "SN1", "DN1", "RN1", "fin_service", "2025-11-30", "2025-12-02", motif = "autre"))
+verifier_egal("§ 5.3, erratum 0.1.5 (b) : RN1 non ouverte : lignes invalidite_sans_rente_en_service SN1 et SN11, DN1 sans unité ; RN1 éteinte sous l'état invalidite : SN11 seule (une rente éteinte n'est pas une rente à constituer), DN1 sans unité",
+              lapply(list(b_no, b_et), function(b) {
+                r <- calc_n(b)
+                list(ind_n(r, "invalidite_sans_rente_en_service")$detail, "DN1" %in% r$dossiers$id_dossier)
+              }),
+              list(list(c("id_sinistre=SN1", "id_sinistre=SN11"), FALSE), list("id_sinistre=SN11", FALSE)))
+
+section("rentes d'invalidité en service : couple I4 (v1-modeste-08, loi maintien_invalidite_vraie_v1_08 ; § 5.8, § 5.9)")
+e_i4 <- entrees_couple(match("I4", COUPLES_REFERENCE$couple))
+r_i4 <- calculer_couple(e_i4)
+p_i4 <- function(taux) {
+  p <- e_i4$plan
+  p$taux$invalidite$rentes_en_service$comptes_sociaux <- taux
+  p$frais$invalidite$rentes_en_service$comptes_sociaux$taux_chargement_gestion <- 0
+  p$frais$invalidite$arrerages_echus$comptes_sociaux$taux_chargement_psap <- 0
+  p
+}
+r_i4_0 <- calculer_provisions(e_i4$base, p_i4(0), e_i4$tables)
+r_i4_15 <- calculer_provisions(e_i4$base, p_i4(0.015), e_i4$tables)
+verifier_egal("§ 5.9, prototype M7 retrouvé par le poste (RE004, DO0113, 2025-12-31, frais 0) : termes futurs 204 445,967539 au taux 0 et 186 325,686603 au taux 1,5 % (six décimales du prototype) ; échus 19 600 x 92 / 365 (le prototype lit le paiement arrondi, 4 940,27)",
+              list(mt_n(r_i4_0, "rentes_en_service", "DO0113"), mt_n(r_i4_15, "rentes_en_service", "DO0113"),
+                   mt_n(r_i4_0, "arrerages_echus", "DO0113")),
+              list(204445.967539, 186325.686603, 19600 * 92 / 365), tolerance = 1e-11)
+verifier_egal("§ 5.9, couple I4 (taux 1,5 %, frais 1 % aux deux postes) : provision totale = (futurs à 1,5 % + échus) x 1,01, statut exact ; une unité DO0113 aux deux postes, etat invalidite, entrée 2022-07-31 (M1270) ; loi constante en âge (maintien_invalidite_vraie_v1_08, § 5.8 : 734 cellules, borne 62)",
+              list(cel_n(r_i4, "total")$montant, cel_n(r_i4, "total")$statut_resultat, r_i4$dossiers$id_dossier, unique(r_i4$dossiers$etat),
+                   unique(format(r_i4$dossiers$date_entree_etat)), nrow(b5b_maintien_invalidite_vraie_v1_08()),
+                   e_i4$tables$maintien_invalidite_vraie_v1_08$origine$borne),
+              list((mt_n(r_i4_15, "rentes_en_service", "DO0113") + mt_n(r_i4_0, "arrerages_echus", "DO0113")) * 1.01, "exact",
+                   c("DO0113", "DO0113"), "invalidite", "2022-07-31", 734L, 62L), tolerance = 1e-12)
+verifier_egal("§ 2.5 (reprise du rang 4b, Q2 d'actuary) : couple I4 : une seule ligne borne_loi_maintien, celle de GS012 (garantie souscrite du seul dossier qui a une rente dans la population, DO0113 ; les dossiers DO0058 et DO0136, rentes éteintes par fin_service retraite, n'en émettent pas)",
+              ind_n(r_i4, "borne_loi_maintien")[c("valeur_regle", "valeur_retenue", "depassement", "detail")],
+              data.frame(valeur_regle = 62, valeur_retenue = 62, depassement = FALSE,
+                         detail = "usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS012",
+                         stringsAsFactors = FALSE))

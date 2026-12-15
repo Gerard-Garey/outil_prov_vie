@@ -474,7 +474,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                                                              paste(options, collapse = ", "), ")"))
       }
       .v_noeud(list(methode = .v_chaine(options),
-                    parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m, segmentations)))(x, chemin)
+                    parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m, segmentations,
+                                               ligne$code_garantie %in% .garanties_rente_assure(catalogue))))(x, chemin)
     }
   }
   champs <- unique(methodes$champ)
@@ -487,8 +488,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # (periode, maille : "ensemble" ou le nom d'une segmentation de `segmentations` de règle autre
 # qu'annee_survenance, M889 ; queue : facteur réel fini >= 1, écarts-types réels finis >= 0, Q23 ;
 # tete_sans_unite) ; `cout_moyen` (§ C.2 ; probabilite_reconnaissance_iad hors schéma, Q4 (a) ;
-# delai_reglement_jours exigé sous cout_moyen_capital_reglement, admis sinon).
-.v_parametres <- function(garantie, poste, champ, methode, segmentations) {
+# delai_reglement_jours exigé sous cout_moyen_capital_reglement, admis sinon). `assure` : la
+# garantie est une garantie de rente dont un état payeur du flux rente_periodique a l'individu
+# `assure` (.garanties_rente_assure() ; rentes d'invalidité en service, spécification de B5b, § 5.2).
+.v_parametres <- function(garantie, poste, champ, methode, segmentations, assure = FALSE) {
   familiaux <- list(
     taux_sans_suite = .v_reel(0, 1),
     probabilite_reconnaissance_iad = .v_reel(0, 1),
@@ -507,11 +510,16 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # postes de rente (spécification de B4, § B.2) : schéma tiré de la méthode, sans nom de
   # garantie (ADR 0014, point 28) ; ecart_age_conjoint et loi_age_enfant admis ici, exigés par
   # .v_rentes_hypotheses() et .v_loi_age_enfant_postes() sous une hypothèse D03a `regle` ;
-  # poursuite_etudes admis ici, exigé par .v_rentes_hypotheses() selon le catalogue
+  # poursuite_etudes admis ici, exigé par .v_rentes_hypotheses() selon le catalogue ;
+  # age_entree_d03a (naissance manquante de l'assuré bénéficiaire, spécification de B5b, § 3.1 et
+  # § 3.2, QB5b-6 (a), QB5b-7 (a) ; § 5.2, point 7, erratum 0.1.5 ; #356, #377) admis seulement
+  # pour une garantie dont l'état payeur a l'individu `assure` (entrée inconnue du schéma ailleurs,
+  # plan_invalide), exigé à la lecture par `engagement` seulement si une unité en a besoin
   if (identical(methode, .METHODE_RENTE)) {
-    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), rente_suspendue = .v_chaine(.RENTES_SUSPENDUES),
-                         ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
-                         loi_age_enfant = .v_loi_age_enfant()),
+    return(.v_noeud(c(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), rente_suspendue = .v_chaine(.RENTES_SUSPENDUES),
+                           ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
+                           loi_age_enfant = .v_loi_age_enfant()),
+                      if (assure) list(age_entree_d03a = .v_entier(.AGES_ENTREE_D03A[1L], .AGES_ENTREE_D03A[2L]))),
                     c("origine_survie", "rente_suspendue")))
   }
   if (identical(methode, .METHODE_ECHUS)) return(.v_vide("termes_echus_non_payes ne prend aucun param\u00e8tre"))
@@ -1025,7 +1033,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # termes_echus_non_payes est refusée (plan_invalide ; les deux postes lisent un seul échéancier,
 # sous les hypothèses de rentes_en_service ou de `tous`, QB12) ; sous une hypothèse D03a `regle`
 # de comptes_sociaux déclarée pour un poste vap_rente ou pour `tous`, le paramètre
-# ecart_age_conjoint de chaque poste vap_rente du périmètre est exigé (plan_incomplet) ; le
+# ecart_age_conjoint de chaque poste vap_rente du périmètre est exigé (plan_incomplet), sauf pour
+# une garantie dont l'état payeur a l'individu `assure` (.garanties_rente_assure() : aucun conjoint
+# lu ; l'âge déclaré age_entree_d03a y est exigé à la lecture seulement, par `engagement`,
+# spécification de B5b, § 3.2, QB5b-7 (a), et § 5.2, point 7, erratum 0.1.5 ; #377) ; le
 # paramètre poursuite_etudes d'un poste vap_rente est exigé (plan_incomplet) si le flux
 # rente_periodique de sa garantie lit PARAMETRE_ETUDES (spécification de B4, § B.2).
 .v_rentes_hypotheses <- function(res, catalogue, methodes) {
@@ -1039,11 +1050,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     }
   }
   rentes <- intersect(.garanties_rente_plan(methodes), res$perimetre$garanties)
+  assure <- .garanties_rente_assure(catalogue)
   for (g in rentes) {
     for (p in .postes_methode(catalogue, g, .METHODE_RENTE)) {
       d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
                            identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
-      if (d03a && is.null(res$postes[[g]][[p]]$parametres$ecart_age_conjoint)) {
+      if (d03a && !(g %in% assure) && is.null(res$postes[[g]][[p]]$parametres$ecart_age_conjoint)) {
         .refus_incomplet(paste0("postes$", g, "$", p, "$parametres$ecart_age_conjoint"))
       }
       fl <- catalogue$flux[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique", , drop = FALSE]
