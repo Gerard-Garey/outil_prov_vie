@@ -1,0 +1,129 @@
+> *Rédigé par l'agent regulatory-approfondi (IA), le 16 décembre 2026 (étape 0r de B5e, branche `claude/invalidite-attente`, PR #389 ; M1283, Q-245 (a)).* Lectures R-1 à R-5 du plan 0a (`docs/feuille-de-route.md`, § 1.35, P2.1). Statut : **partiel**. Les fac-similés du JO nécessaires ne sont pas accessibles depuis le conteneur (Légifrance : 403 ; `journal-officiel.gouv.fr` : connexion refusée ; XML de la DILA : renvoi « Vous pouvez consulter l'intégralité du texte avec ses images à partir de l'extrait du Journal officiel électronique authentifié » pour les annexes en cause). La reprise de la validation du registre de `docu_actu` n'est pas autorisée pour cette lecture (M1283) et n'a pas été employée. Aucune valeur de loi n'est recopiée (M1181). Texte versé tel que rendu par l'agent, sans les chemins de son répertoire temporaire.
+
+# Sources lues le 16/12/2026
+
+- **DILA, base JORF** : archive globale `Freemium_jorf_global_20261108-140000.tar.gz`, SHA-256 `6e09df4105f15b62ff363c74c39637e1c9007a801aa8cca2f4bbeddb27edeb1a` (identique à celle du 13/12/2026, #378). Incréments `JORF_20261108-210452` à `JORF_20261216-012942` (73 archives), parcourus pour les arrêtés d'homologation de l'ANC.
+- **DILA, base LEGI** : archive globale `Freemium_legi_global_20261108-140000.tar.gz`, SHA-256 `90c9dc4a0a362943eef055881f00a727ac5d5f08fb9b4ec472e9da6da572bda2`. Incréments `LEGI_20261108-210452` à `LEGI_20261215-215752` (41 archives ; dernier SHA-256 `6a2e344dbe3519d43914ed0e441aac678937a197ec6d2b43c32552e944962fb3`).
+- **Site de l'ANC** (versions diffusées par l'émetteur, **pas** la publication au JO) :
+  - règlement n° 2018-08, `Reglt_2018-08_assurance.pdf`, SHA-256 `d3eb6b8fc9a59bdf90f2d11eac398380c1ebe8c084b8a9f8cf65b9ec2fd86bb1` ;
+  - règlement n° 2020-11, `REGLT_2020_11_secteur_assurance.pdf`, SHA-256 `29f4f3b4b7c591955498a8eda19b6bf1fa6d8427ba8860d38e2dae0e4fc76823` ;
+  - règlement n° 2023-04, `R_2023_04.pdf`, SHA-256 `de682986073bb402fff1340fefe3e7eb74d9e57f7fda3b1c23154b1c1834ebeb` ;
+  - recueil ANC 2025 (consolidation), retéléchargé, SHA-256 `0d7fb3c86e6293e57c4141bf859f926056ba6617bed4794830c83839e9319766` (inchangé). Sa page « Mise à jour » énumère les règlements modificatifs intégrés : 2016-12, 2018-08, 2019-07, 2020-11 et 2023-04.
+- **Aucun fac-similé du JO n'a été lu ce jour.**
+
+## Liste des textes modificatifs du règlement 2015-11 publiés au JO
+
+**Statut : vérifié** sur le XML JORF de la DILA (article 1er de chaque arrêté d'homologation depuis 2016), le 16/12/2026.
+
+| Règlement | Arrêté d'homologation | JO | XML de la DILA |
+|---|---|---|---|
+| **2016-12** du 12/12/2016 (« modifiant le règlement ANC n° 2015-11 ») | 26/12/2016, NOR ECFT1637076A, `JORFTEXT000033702801` | n° 0301 du 28/12/2016, texte n° 31 | annexe `JORFARTI000033702825` (SHA-256 `165f44d3…021a`) : **44 renvois au fac-similé, aucun texte** |
+| **2018-08** du 11/12/2018 | 26/12/2018, NOR ECOT1832420A, `JORFTEXT000037883633` | n° 0302 du 30/12/2018, texte n° 51 | annexe : 81 renvois au fac-similé, aucun texte |
+| **2019-07** du 6/12/2019 | 26/12/2019, NOR ECOT1937137A, `JORFTEXT000039684996` | n° 0302 du 29/12/2019, texte n° 38 | **texte complet en XML** |
+| **2020-11** du 22/12/2020 | 29/12/2020, NOR ECOT2035103A, `JORFTEXT000042838505` | n° 0316 du 31/12/2020, texte n° 43 | annexe : 223 renvois au fac-similé, aucun texte |
+| **2023-04** du 8/11/2023 | 26/12/2023, NOR ECOT2332129A, `JORFTEXT000048727999` | n° 0303 du 30/12/2023, texte n° 18 | annexe : 1 renvoi au fac-similé, aucun texte |
+
+- **2023-04, intitulé au JO** : l'article 1er de l'arrêté l'intitule « modifiant le règlement ANC N° 2011-05 relatif aux comptes annuels des entreprises d'assurance relevant du code des assurances, du code de la mutualité et du code de la sécurité sociale ». La version de l'ANC l'intitule « modifiant le règlement ANC N° 2015-11 ». C'est un constat de forme, sans effet sur la présente lecture.
+- **Arrêtés sans texte modificatif de 2015-11** : homologations du 7/07/2016, du 26/12/2017, du 22/04/2020, du 22/11/2021, du 13/12/2022, du 20/12/2024, du 28/07/2025, du 26/12/2025 et du 12/08/2026. Aucun règlement qu'elles homologuent ne modifie 2015-11 :
+  - pour 2017, par les intitulés de l'article 1er ;
+  - pour les autres, par le texte XML complet, où la chaîne « 2015-11 » n'apparaît jamais.
+- **Règlement n° 2026-05 du 19/11/2026** : aucun arrêté d'homologation dans les incréments JORF jusqu'au 16/12/2026.
+
+## R-1 — Texte en vigueur de 600-3 et de 600-4
+
+**Statut : non établi (incertain).** Pièce manquante : fac-similé de 2016-12 (P1).
+
+1. **Version d'origine publiée.** Les art. 600-3 et 600-4 du règlement 2015-11 ont été publiés au JO par le rectificatif du JO n° 0002 du 3/1/2016, texte n° 39 (NOR EINT1531578Z), article `JORFARTI000031742459`, SHA-256 du XML `7848497646ba4b205c048417fc8d73c1c5bad3b9bd0c317873d79a8b48eed048` (*vérifié*, XML ; déjà établi le 13/12/2026, #378).
+2. **Forme dans le XML du rectificatif.** Lue par script sur la structure seule, aucune valeur relevée. C'est une extraction de texte, donc **un indice, pas une lecture recevable** :
+   - **600-3** : 2 blocs (mois 0 à 18, mois 19 à 36) ; lignes « 23 ans ou moins » puis 24 à **64** dans les deux blocs ; **aucune ligne 65 ni 66** ; tableau rectangulaire sur ces lignes.
+   - **600-4** : 2 blocs (mois 0 à 17, mois 18 à 35). Le premier bloc porte les lignes « 20 ans ou moins » à **45**, le second « 20 ans ou moins » à **59**. Les lignes 46 à 59 n'ont donc aucune cellule pour les mois 0 à 17 (252 cellules), et il n'y a **ni ligne 60 ni ligne 61**.
+   - **Recueil ANC 2025** (consolidation, lecture du 10/12/2026) : 600-3 va jusqu'à la ligne **66**, 600-4 jusqu'à la ligne **61**, mois 0 à 35 pour toutes les lignes.
+3. **Ce qui exclut les textes postérieurs à 2016-12** :
+   - **2019-07** (XML complet, *vérifié*) : art. 1er à 6 seulement (chapitre CMU-C devenu CSS, art. 252-1 à 252-4, art. 423-30, application) ; ne touche ni 600-3 ni 600-4.
+   - **2018-08, 2020-11 et 2023-04** (versions de l'ANC, *incertain* tant que le JO n'est pas lu) : ils ne touchent ni 600-3 ni 600-4. 2018-08 modifie 143-2 et 143-12. 2020-11 modifie 143-2, 143-12 et 143-9. 2023-04 modifie 143-7, 143-9, 230-1, 232-20, 232-26, insère 232-28 à 232-36, et modifie 423-13 et 423-24.
+4. **Conséquence.** Le texte en vigueur de 600-3 et de 600-4 est :
+   - soit le rectificatif du 3/1/2016 ;
+   - soit une réécriture par le règlement **2016-12**, comme son art. 61 l'a fait pour 600-2 (M1255).
+
+   L'écart de forme entre le rectificatif et le recueil est de même nature que celui de 600-2. 600-2 allait jusqu'à l'âge atteint 60 au 3/1/2016 et jusqu'à 62 après 2016-12. C'est un **indice fort** d'une réécriture de 600-3 et de 600-4 par 2016-12, mais **pas une preuve** : la consolidation de l'ANC pourrait aussi reprendre les tables de 2010.
+5. **Si le rectificatif restait en vigueur** (critère d'arrêt P3 bis, point 2), le texte en vigueur différerait du format `anc_600_3` (borne haute 66) et du format `anc_600_4` (lignes 46 à 59 incomplètes, lignes 60 et 61 absentes) au-delà de la contrainte 8. Ce serait un point de décision avant 0b (contrat partagé, ADR 0009). Pas de conclusion sans P1 et P2.
+
+## R-2 — Hausses d'effectif de #355 dans le texte en vigueur de 600-3
+
+**Statut : incertain** (dépend de R-1).
+
+- **Dans le XML du rectificatif du 3/1/2016** (indice, non recevable), des hausses d'un mois au suivant figurent :
+  - ligne 62 : mois 32 → 33 ;
+  - lignes 63 et 64 : mois 19 → 20 et mois 32 → 33.
+
+  C'est la même position qu'au JO de 2010 et dans le recueil pour ces âges (#355, commentaire 7675206630). Les lignes 65 et 66, qui portent en 2010 et dans le recueil les hausses des mois 19 → 20 et 26 → 27, n'existent pas dans ce texte.
+- **Si 2016-12 a réécrit 600-3**, les hausses se lisent sur sa table (P1). **S'il ne l'a pas fait**, elles se confirment sur le fac-similé du rectificatif (P2).
+- **Lecture non faite** : aucune lecture du texte en vigueur sur son fac-similé.
+
+## R-3 — Ce que publie 600-4 ; terme de 36 mois
+
+**Statut : incertain** pour le texte en vigueur ; **non trouvé** pour le terme de 36 mois.
+
+- **Grandeur publiée, dans le recueil** (consolidation, lecture du 10/12/2026) : « le nombre d'incapables reconnus invalides par la sécurité sociale au cours d'un mois fixé, ce nombre étant rapporté à un effectif originel de 10 000 ». C'est un flux mensuel ; mois 0 à 35 ; lignes « 20 ans ou moins » à 61.
+- **Dans le XML du rectificatif** (R-1, point 2), les axes diffèrent. La phrase d'en-tête du rectificatif n'a pas été comparée ce jour.
+- **Ce qui reste à lire sur le texte en vigueur** (P1 ou P2) : grandeur, axes, borne ouverte, mois couverts.
+- **Terme de 36 mois** : aucun article lu ne fixe le sort des personnes encore en incapacité à 36 mois (R-AT1, 10/12/2026), et aucun texte modificatif lu ce jour n'en parle (2019-07 au JO ; 2018-08, 2020-11, 2023-04 dans leur version ANC). À confirmer sur 2016-12 (P1). Le sort de la masse l(x, 36) reste une hypothèse déclarée du plan (0b, visa 0d).
+
+## R-4 — Article 143-12 en vigueur (confirmation de M1210)
+
+**Statut : incertain.**
+
+- **Version d'origine** : JO n° 0302 du 30/12/2015, texte n° 139 (arrêté du 28/12/2015, NOR EINT1531578A). 143-12 figure à la p. 672 du PDF fourni par le mainteneur le 13/12/2026 (SHA-256 `a43a9654e49270b8f3c7b0b165ecad81fb1820bf3f159514dd732e05b468b6b8`, #378, commentaire 7675328069). La pièce n'est plus dans le conteneur et n'a pas été relue.
+- **Modifications** (versions de l'ANC, *incertain* tant que le JO n'est pas lu) :
+  - **2018-08, art. 2** : « Au septième alinéa de l'article 143-12, le taux de « 2,25% » est remplacé par le taux de « 2% » » (inflation des rentes).
+  - **2020-11, art. 2** : « 1° Au sixième alinéa, après les mots : « ne peut excéder », les mots : « un plafond égal à » sont ajoutés. 2° Au sixième alinéa, les mots : « sans pouvoir dépasser 4,5% » sont remplacés par les mots : « sans que ce plafond ne puisse être supérieur à 4,5%. Dans le cas où le taux moyen au cours des vingt-quatre derniers mois des emprunts de l'Etat français est négatif, l'entreprise d'assurance retient, en fonction de la situation considérée, un taux d'actualisation inférieur ou égal à zéro. L'entreprise d'assurance donne une information sur les modalités de détermination du taux retenu. » ». Applicable aux exercices ouverts à compter du 1er janvier 2021 (art. 4).
+  - **2016-12** : contenu inconnu (P1).
+  - **2019-07 et 2023-04** : ne touchent pas 143-12.
+- **Pour M1210.** Aucune modification connue ne porte sur le passage des éléments du calcul (1.) qui admet une loi établie par l'entreprise et certifiée, ni sur la phrase qui nomme les art. 600-2 à 600-4. Les deux modifications connues portent sur le taux (6e alinéa) et l'inflation (7e alinéa). La lecture (a) de M1210 repose donc toujours sur le texte lu dans le recueil le 11/12/2026. Elle **reste à confirmer** sur le texte publié : 1., dérogation « une loi de maintien », renvoi aux trois articles (P6 et P1).
+- **Deux lectures, inchangées depuis le 11/12/2026, non tranchées ici** (le choix est fait par M1210, confirmation par `actuary` en 0b) :
+  - (a) l'admission d'une loi certifiée couvre la loi de passage ;
+  - (b) elle ne couvre que les lois de maintien.
+
+## R-5 — Rattachement de la provision d'invalidité en attente (#391)
+
+**Code des assurances, R343-7, 4°. Statut : vérifié** sur la consolidation LEGI le 16/12/2026.
+- `LEGIARTI000049684158`, SHA-256 du XML `95302caf0339e169ea2bfcfbda59b558a8f7eb633eb583065931492a482d460f`. En vigueur depuis le 10/06/2024 (décret n° 2024-523 du 7 juin 2024, art. 1, `JORFTEXT000049676035`). Aucune version nouvelle ni suppression dans les incréments LEGI jusqu'au 15/12/2026.
+- Extrait : « 4° Provision pour sinistres à payer : valeur estimative des dépenses en principal et en frais, tant internes qu'externes, nécessaires au règlement de tous les sinistres survenus et non payés, y compris les capitaux constitutifs des rentes non encore mises à la charge de l'entreprise. »
+- Le JO du décret n'a pas été lu.
+
+**ANC 143-12, provisions, 1. Statut : vérifié sur la consolidation** (recueil 2025, p. 26, lecture du 10/12/2026), **non relu sur le JO.**
+- Extrait : « des provisions correspondant aux prestations d'incapacité de travail à verser après le 31 décembre de l'exercice au titre des sinistres en cours à cette date majorées des provisions dites pour rentes en attente relatives aux rentes d'invalidité susceptibles d'intervenir ultérieurement au titre des sinistres d'incapacité en cours au 31 décembre de l'exercice ».
+- Emplacement : section 4 « Provision pour sinistres à payer », sous-section 2.
+- Aucun texte modificatif connu ne touche ce passage (R-4).
+
+**Poste de la garantie `incapacite` (M1284) : compatible avec le texte.**
+- 143-12, 1. rattache les rentes en attente aux « sinistres d'incapacité en cours » et en fait une majoration des provisions de l'incapacité.
+- Le rattachement comptable reste la PSAP. La valeur existante `psap_arret_travail` convient : aucune valeur nouvelle de la liste fermée.
+- Une seconde lecture, poste de la garantie `invalidite`, s'appuierait sur la nature des prestations (rentes d'invalidité). Le texte ne l'impose pas, et M1284 l'a écartée.
+- La ligne d'activité Solvabilité II (2 ou 33) reste ouverte (R-AT4, B7).
+
+# Pièces à fournir par le mainteneur
+
+Chaque pièce est le PDF de l'« extrait du Journal officiel électronique authentifié » du texte, en entier.
+
+| Pièce | Texte | JO | Pages | Pour |
+|---|---|---|---|---|
+| **P1** | arrêté du 26/12/2016 portant homologation des règlements n° 2016-04 à 2016-12 de l'ANC, NOR ECFT1637076A | n° 0301 du 28/12/2016, **texte n° 31** | toutes les pages du règlement n° 2016-12 (annexe : 44 pages de fac-similé) | R-1, R-2, R-3, R-4 |
+| **P2** | arrêté du 28/12/2015 (rectificatif), NOR EINT1531578Z | n° 0002 du 3/1/2016, **texte n° 39** (pièce déjà fournie le 13/12/2026, SHA-256 `352d0142…1576`) | pages de 600-3 et de 600-4, à la suite de 600-2 (p. 7 à 9 du PDF) | R-1, R-2, R-3 si P1 ne réécrit pas ces articles |
+| **P3** | arrêté du 26/12/2018, NOR ECOT1832420A | n° 0302 du 30/12/2018, **texte n° 51** | pages du règlement n° 2018-08 | R-1 (exclusion), R-4 |
+| **P4** | arrêté du 29/12/2020, NOR ECOT2035103A | n° 0316 du 31/12/2020, **texte n° 43** | pages du règlement n° 2020-11 | R-1 (exclusion), R-4 |
+| **P5** | arrêté du 26/12/2023, NOR ECOT2332129A | n° 0303 du 30/12/2023, **texte n° 18** | pages du règlement n° 2023-04 | R-1 (exclusion) |
+| **P6** | arrêté du 28/12/2015, NOR EINT1531578A | n° 0302 du 30/12/2015, **texte n° 139** (pièce déjà fournie le 13/12/2026, SHA-256 `a43a9654…b6b8`) | p. 672 du PDF (143-12) | R-4, R-5 |
+
+# Décisions non résolues
+
+- Texte en vigueur de 600-3 et 600-4 : rectificatif du 3/1/2016 ou 2016-12 (P1).
+- Si c'est le rectificatif, formats `anc_600_3` et `anc_600_4` face à un texte borné à 64 et 59/45 : critère d'arrêt P3 bis, point 2.
+- Contrainte 8 (#355) sur le texte en vigueur : après R-2.
+- Sort de la masse au terme de 36 mois : hypothèse du plan, 0b et 0d.
+- Confirmation de M1210 sur le texte publié de 143-12.
+- Ligne Solvabilité II de la provision (B7).
+
+# Manques
+
+Les 6 fac-similés ci-dessus. Le JO du décret n° 2024-523. La version JO de 2019-07 : XML complet lu, fac-similé non lu, lecture facultative.
