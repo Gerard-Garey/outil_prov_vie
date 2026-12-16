@@ -2505,7 +2505,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # Codes de `regle` des indicateurs de la branche des rentes d'un bénéficiaire assuré (rentes
 # d'invalidité en service ; spécification de B5b, § 2.5, § 5.3 et § 5.6 ; erratum 0.1.5 (b) ;
 # décision M1269 du mainteneur ; #377) : borne de la loi de maintien (information, une ligne par
-# poste lecteur et par age_fin_service de sa population), sinistre dans l'état payeur sans rente en
+# poste lecteur et par garantie souscrite des dossiers qui ont au moins une rente dans la population
+# du § 5.3 ; erratum 0.1.6 du § 2.5), sinistre dans l'état payeur sans rente en
 # service (signal, une ligne par sinistre), sortie sans motif lue comme une sortie absorbante
 # (jugement d'expert, une ligne par sinistre).
 .REGLE_BORNE_MAINTIEN <- "borne_loi_maintien"
