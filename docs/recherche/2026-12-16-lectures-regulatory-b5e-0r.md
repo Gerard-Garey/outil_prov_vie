@@ -1,4 +1,4 @@
-> *Rédigé par l'agent regulatory-approfondi (IA), le 16 décembre 2026 (étape 0r de B5e, branche `claude/invalidite-attente`, PR #389 ; M1283, Q-245 (a)).* Lectures R-1 à R-5 du plan 0a (`docs/feuille-de-route.md`, § 1.35, P2.1). Statut : **partiel**. Les fac-similés du JO nécessaires ne sont pas accessibles depuis le conteneur (Légifrance : 403 ; `journal-officiel.gouv.fr` : connexion refusée ; XML de la DILA : renvoi « Vous pouvez consulter l'intégralité du texte avec ses images à partir de l'extrait du Journal officiel électronique authentifié » pour les annexes en cause). La reprise de la validation du registre de `docu_actu` n'est pas autorisée pour cette lecture (M1283) et n'a pas été employée. Aucune valeur de loi n'est recopiée (M1181). Texte versé tel que rendu par l'agent, sans les chemins de son répertoire temporaire.
+> *Rédigé par l'agent regulatory-approfondi (IA), le 16 décembre 2026 (étape 0r de B5e, branche `claude/invalidite-attente`, PR #389 ; M1283, Q-245 (a)).* Lectures R-1 à R-5 du plan 0a (`docs/feuille-de-route.md`, § 1.35, P2.1). Statut : **partiel** ; *complété le 16/12/2026 par la lecture à l'image de P1, P2 et P3 (section Complément) : R-1 à R-4 vérifiés, réserves de P4 et P6*. Les fac-similés du JO nécessaires ne sont pas accessibles depuis le conteneur (Légifrance : 403 ; `journal-officiel.gouv.fr` : connexion refusée ; XML de la DILA : renvoi « Vous pouvez consulter l'intégralité du texte avec ses images à partir de l'extrait du Journal officiel électronique authentifié » pour les annexes en cause). La reprise de la validation du registre de `docu_actu` n'est pas autorisée pour cette lecture (M1283) et n'a pas été employée. Aucune valeur de loi n'est recopiée (M1181). Texte versé tel que rendu par l'agent, sans les chemins de son répertoire temporaire.
 
 # Sources lues le 16/12/2026
 
@@ -31,7 +31,7 @@
 
 ## R-1 — Texte en vigueur de 600-3 et de 600-4
 
-**Statut : non établi (incertain).** Pièce manquante : fac-similé de 2016-12 (P1).
+**Statut : non établi (incertain).** Pièce manquante : fac-similé de 2016-12 (P1). *(complément du 16/12/2026 : voir la section Complément)*
 
 1. **Version d'origine publiée.** Les art. 600-3 et 600-4 du règlement 2015-11 ont été publiés au JO par le rectificatif du JO n° 0002 du 3/1/2016, texte n° 39 (NOR EINT1531578Z), article `JORFARTI000031742459`, SHA-256 du XML `7848497646ba4b205c048417fc8d73c1c5bad3b9bd0c317873d79a8b48eed048` (*vérifié*, XML ; déjà établi le 13/12/2026, #378).
 2. **Forme dans le XML du rectificatif.** Lue par script sur la structure seule, aucune valeur relevée. C'est une extraction de texte, donc **un indice, pas une lecture recevable** :
@@ -50,7 +50,7 @@
 
 ## R-2 — Hausses d'effectif de #355 dans le texte en vigueur de 600-3
 
-**Statut : incertain** (dépend de R-1).
+**Statut : incertain** (dépend de R-1). *(complément du 16/12/2026 : voir la section Complément)*
 
 - **Dans le XML du rectificatif du 3/1/2016** (indice, non recevable), des hausses d'un mois au suivant figurent :
   - ligne 62 : mois 32 → 33 ;
@@ -62,7 +62,7 @@
 
 ## R-3 — Ce que publie 600-4 ; terme de 36 mois
 
-**Statut : incertain** pour le texte en vigueur ; **non trouvé** pour le terme de 36 mois.
+**Statut : incertain** pour le texte en vigueur ; **non trouvé** pour le terme de 36 mois. *(complément du 16/12/2026 : voir la section Complément)*
 
 - **Grandeur publiée, dans le recueil** (consolidation, lecture du 10/12/2026) : « le nombre d'incapables reconnus invalides par la sécurité sociale au cours d'un mois fixé, ce nombre étant rapporté à un effectif originel de 10 000 ». C'est un flux mensuel ; mois 0 à 35 ; lignes « 20 ans ou moins » à 61.
 - **Dans le XML du rectificatif** (R-1, point 2), les axes diffèrent. La phrase d'en-tête du rectificatif n'a pas été comparée ce jour.
@@ -71,7 +71,7 @@
 
 ## R-4 — Article 143-12 en vigueur (confirmation de M1210)
 
-**Statut : incertain.**
+**Statut : incertain.** *(complément du 16/12/2026 : voir la section Complément)*
 
 - **Version d'origine** : JO n° 0302 du 30/12/2015, texte n° 139 (arrêté du 28/12/2015, NOR EINT1531578A). 143-12 figure à la p. 672 du PDF fourni par le mainteneur le 13/12/2026 (SHA-256 `a43a9654e49270b8f3c7b0b165ecad81fb1820bf3f159514dd732e05b468b6b8`, #378, commentaire 7675328069). La pièce n'est plus dans le conteneur et n'a pas été relue.
 - **Modifications** (versions de l'ANC, *incertain* tant que le JO n'est pas lu) :
@@ -127,3 +127,104 @@ Chaque pièce est le PDF de l'« extrait du Journal officiel électronique authe
 # Manques
 
 Les 6 fac-similés ci-dessus. Le JO du décret n° 2024-523. La version JO de 2019-07 : XML complet lu, fac-similé non lu, lecture facultative.
+
+# Complément du 16/12/2026 : lecture à l'image de P1, P2, P3
+
+> *Rédigé par l'agent regulatory-approfondi (IA), le 16 décembre 2026 (relance ciblée de 0r, M1283).* Pièces fournies par le mainteneur le 16/12/2026, lues **à l'image**. Les pages ont été lues en rendu PDF, puis en rendu raster de 150 à 220 dpi, pivoté pour les tableaux. L'extraction de texte n'a servi qu'à localiser les pages de P2 et à constater que l'annexe de P1 n'a pas de couche texte. Aucune valeur de loi n'est recopiée (M1181) : seules des positions et des formes sont données. Le registre de `docu_actu` n'a pas été employé. P4 (2020-11) et P6 (texte d'origine de 2015) n'ont pas été fournis ; P5 (2023-04) l'a été en texte extrait défectueux, collé en session, non lu au fac-similé.
+
+## Pièces
+
+| Pièce | Texte | SHA-256 (recalculé le 16/12/2026) | Pages lues |
+|---|---|---|---|
+| P1 | JO n° 0301 du 28/12/2016, texte 31 (arrêté du 26/12/2016, NOR ECFT1637076A), 45 p. | `bb7258dff940318adc3cc35e495c460110251dec71a563c182d896f14da7b308` | 1, 30 à 45 (règlement 2016-12 : p. 31 à 45) |
+| P2 | JO n° 2 du 3/1/2016, texte 39 (rectificatif, NOR EINT1531578Z), 23 p. | `352d0142dd2a5fb25bc7e5e2461b6d52137a77872e3ad373c93e0bd3370a1576` | 9 à 18 (600-3 : p. 10 à 13 ; 600-4 : p. 14 à 18) |
+| P3 | JO n° 0302 du 30/12/2018, texte 51 (arrêté du 26/12/2018, NOR ECOT1832420A), 82 p. | `8882b09e35877d866b3902e1daf1ac944ab599aa68329d3987faf06b90a5302b` | 1, 79 à 82 (règlement 2018-08 : p. 81 et 82) |
+
+## R-1 : texte en vigueur de 600-3 et de 600-4
+
+**Statut : vérifié** (P1, P2), le 16/12/2026. Réserve sur l'absence de modification postérieure : voir le point 4.
+
+1. **Le règlement 2016-12 ne réécrit ni 600-3 ni 600-4, il les complète** (P1, p. 45) :
+   - art. 62 : « A l'article 600-3, les lignes suivantes sont insérées : ». Il insère les lignes 65 et 66, en deux blocs : mois 0 à 18, puis mois 19 à 36.
+   - art. 63 : « A l'article 600-4, les lignes suivantes sont insérées : ». Il insère un bloc des mois 0 à 17 pour les lignes 46 à 61, et un bloc des mois 18 à 35 pour les lignes 60 et 61.
+   - art. 64 : « A l'article 600-4 les lignes suivantes sont ainsi rédigées : ». Il réécrit les lignes « 20 ans ou moins », 21 et 22, pour les mois 18 à 35 seulement. Après réécriture, ces trois lignes sont identiques, cellule à cellule, à la ligne 23 du rectificatif sur ces mois (comparaison faite à la lecture, aucune valeur relevée).
+   - art. 65 : « L'article 600-6 est supprimé. »
+   - **Contraste avec 600-2.** L'art. 61 (p. 39 à 44) est seul à réécrire un article entier : « L'article 600-2 est ainsi rédigé : ».
+   - **Fin du règlement.** Le règlement s'arrête à l'art. 65 (p. 45, dernière page de la pièce). Aucun article d'application ne suit.
+2. **Texte publié par le rectificatif** (P2) ; la lecture à l'image confirme les indices tirés du XML :
+   - **600-3** (p. 10 à 13) : lignes « 23 ans ou moins », puis 24 à 64. Deux blocs : mois 0 à 18 (p. 10 et 11), puis mois 19 à 36 (p. 12 et 13). Tableau rectangulaire sur ces lignes.
+   - **600-4** (p. 14 à 18) : p. 14, en-tête seul ; premier bloc, mois 0 à 17 (p. 15 et 16), lignes « 20 ans ou moins » à 45 ; second bloc, mois 18 à 35 (p. 17 et 18), lignes « 20 ans ou moins » à 59.
+3. **Forme du texte en vigueur** (rectificatif + art. 62 à 64 de 2016-12) :
+   - **600-3** : lignes « 23 ans ou moins » à 66, mois 0 à 36, tableau rectangulaire.
+   - **600-4** : lignes « 20 ans ou moins » à 61, mois 0 à 35, tableau rectangulaire.
+   - C'est la forme du recueil ANC 2025 (lecture du 10/12/2026). La concordance des valeurs entre le recueil et le JO n'a pas été faite.
+4. **Aucune modification postérieure :**
+   - **2018-08** : *vérifié* au JO (P3, p. 81 et 82). Quatre articles : art. 1er sur 143-2 ; art. 2 sur 143-12 ; art. 3 et 4 sur l'application.
+   - **2019-07** : *vérifié* sur le XML JORF complet.
+   - **2020-11 et 2023-04** : *incertain* ; la conclusion repose sur leur version diffusée par l'ANC. Le rapport de la session sur le texte extrait de P5 (*rapporté, non vérifiable*) est compatible : ni lois de maintien, ni incapacité ou invalidité, ni art. 600-x, ni 143-12 ; l'intitulé visant le règlement 2011-05 concorde avec l'article 1er de l'arrêté lu dans le XML JORF.
+   - **Risque résiduel : faible.**
+
+## R-2 : hausses d'effectif de #355 dans le texte en vigueur de 600-3
+
+**Statut : vérifié** (P2, p. 10 à 13 ; P1, p. 45), le 16/12/2026. Chaque cellule a été comparée à la suivante le long de la ligne, sur toutes les lignes et à la jonction des blocs (mois 18 → 19). Seules les positions sont données.
+
+| Ligne (âge à l'arrêt) | Hausse du mois m au mois m + 1 | Pièce |
+|---|---|---|
+| 62 | 32 → 33 | P2, p. 13 (rectificatif) |
+| 63 | 19 → 20 ; 32 → 33 | P2, p. 13 |
+| 64 | 19 → 20 ; 32 → 33 | P2, p. 13 |
+| 65 | 19 → 20 ; 26 → 27 ; 32 → 33 | P1, p. 45 (art. 62 de 2016-12) |
+| 66 | 19 → 20 ; 26 → 27 ; 32 → 33 | P1, p. 45 (art. 62 de 2016-12) |
+
+- **Aucune autre hausse** : aucune sur les lignes « 23 ans ou moins » à 61 ; aucune dans le bloc des mois 0 à 18 ; aucune à la jonction 18 → 19.
+- **Égalités.** Des égalités d'un mois au suivant existent sur les lignes « 23 ans ou moins », 24 et 25 (bloc 19 à 36). La contrainte 8 les admet, sa comparaison étant stricte.
+- **Concordance avec #355.** 11 positions, exactement celles de #355 : 32 → 33 aux âges 62 à 66 ; 19 → 20 aux âges 63 à 66 ; 26 → 27 aux âges 65 et 66. Elles figuraient déjà au JO de 2010 (commentaire 7675206630).
+- **Conclusion.** Ce sont des propriétés du texte en vigueur, pas des coquilles : pour les âges 62 à 64, elles viennent du rectificatif ; pour les âges 65 et 66, de 2016-12.
+
+## R-3 : ce que publie 600-4 ; terme de 36 mois
+
+**Statut : vérifié** pour la grandeur et les axes (P2, p. 14 ; P1, p. 45). **Non trouvé** pour le terme de 36 mois.
+
+- **En-tête** (P2, p. 14, non modifié par 2016-12) : « Art. 600-4 / Probabilités de passage d'incapacité temporaire en invalidité (définition sécurité sociale) / Sur la première colonne figure l'âge à l'arrêt de travail et sur la première ligne, le nombre de mois écoulés depuis l'arrêt de travail. / Chaque ligne donne, pour un âge à l'arrêt de travail donné, le nombre d'incapables reconnus invalides par la sécurité sociale au cours d'un mois fixé, ce nombre étant rapporté à un effectif originel de 10 000. »
+- **Intitulé et grandeur.** L'intitulé dit « Probabilités », mais la grandeur décrite est un **nombre au cours d'un mois rapporté à un effectif originel de 10 000** : un flux mensuel, comme le lit le format.
+- **Axes** : âge à l'arrêt de travail, de « 20 ans ou moins » (borne ouverte) à 61 ; mois 0 à 35.
+- **En-tête de 600-3** (P2, p. 10) : « Art. 600-3 / Lois de maintien en incapacité temporaire (définition sécurité sociale) / Sur la première colonne figure l'âge à l'arrêt de travail et sur la première ligne, le nombre de mois écoulés depuis l'arrêt de travail. »
+- **Terme de 36 mois.** Aucun texte lu ne fixe le sort des personnes encore en incapacité au mois 36 : ni les en-têtes de 600-3 et 600-4 (P2), ni les art. 62 à 64 de 2016-12, ni 2018-08.
+- **Constat de forme, sans texte qui l'explique** (à `actuary`, pas une lecture du texte) : en 600-4, la colonne du mois 35 est, sur chaque ligne lue, nettement plus forte que les colonnes voisines (P2, p. 17 et 18 ; P1, p. 45) ; en 600-3, le mois 36 chute nettement par rapport au mois 35 sur chaque ligne, sans devenir nul.
+- **Conséquence.** Le sort de la masse l(x, 36) reste une hypothèse déclarée du plan (0b, visa 0d).
+
+## R-4 : 143-12 modifié par 2016-12 et 2018-08 ?
+
+**Statut : vérifié** pour 2016-12 et 2018-08 (P1, P3), le 16/12/2026.
+
+- **2016-12 ne modifie pas 143-12** (P1, p. 31 à 45, art. 1er à 65 lus en entier). Les articles qui touchent le chapitre des provisions visent 142-1, 142-2, 142-3, 142-4, 142-6, 142-8, 143-2 (art. 19), 143-7, 143-8, 143-9, 143-10, 143-15, 143-16, 144-1 et 144-2. L'art. 19 réécrit le paragraphe 1 du 5e alinéa de **143-2** (loi de survie en invalidité, avec loi certifiée admise), non 143-12.
+- **2018-08 modifie 143-12 au seul 7e alinéa** (P3, p. 81), art. 2 : « Au septième alinéa de l'article 143-12, le taux de « 2,25% » est remplacé par le taux de « 2% ». » Son art. 1er porte sur 143-2 : « 1° au sixième alinéa, après les mots « des emprunts de l'Etat français », sont ajoutés les mots : « majoré de 10 points de base, » ; 2° au septième alinéa, le taux de « 2,25% » est remplacé par le taux de « 2% ». » Art. 3 : application aux exercices ouverts à compter du 1er janvier 2019, application anticipée possible.
+- **Passages en cause pour M1210.** Ni 2016-12 ni 2018-08 ne touchent le passage qui admet une loi établie par l'entreprise et certifiée, ni la phrase qui renvoie aux art. 600-2 à 600-4.
+- **Ce qui reste incertain sans P4 ni P6 :**
+  1. **Lettre d'origine de 143-12 au JO (P6, p. 672)**, pour les passages en cause : éléments du calcul (1.), dérogation (« une loi de maintien ») et phrase de renvoi. Le 13/12/2026, seule l'existence du renvoi aux art. 600-2 à 600-4 a été constatée sur cette page (#378, commentaire 7675328069). La lettre de ces passages repose sur le recueil (consolidation, lecture du 11/12/2026).
+  2. **6e alinéa dans sa rédaction issue de 2020-11** (plafond, cas du taux moyen négatif, information) : connu par la seule version de l'ANC. Ce n'est pas un point de M1210 ; il touche la citation de `R/tables.R` (l. 943 à 948) et les constantes `.PART_ANC_143_12` et `.PLAFOND_ANC_143_12` (l. 55 à 59), à confirmer au contrôle de conformité en aval.
+  3. **Autre modification de 143-12 par 2020-11 ou 2023-04 au JO** : aucune selon leur version ANC, ni selon le rapport sur P5. Risque faible.
+- **Pour M1210.** L'absence de P4 **ne bloque pas** la confirmation. L'absence de P6 la laisse **adossée à la consolidation** pour la lettre des passages en cause ; tous les textes modificatifs lus au JO ou en XML les laissent intacts. Au mainteneur de dire si la confirmation se fait en 0b sur la consolidation, avec ce statut déclaré, ou après lecture de P6 p. 672. *Avis* : lire P6 p. 672 avant 0d ; ce n'est pas nécessaire avant 0b.
+
+## Conséquence pour les formats `anc_600_3` et `anc_600_4`
+
+**Statut : vérifié par mesure** sur des lois **fictives** qui ont la forme du texte en vigueur ; aucune valeur de l'ANC n'est employée. Package installé depuis l'arbre de travail au commit `346ce1a`, contrôle `.controler_anc()` (`R/tables.R`, l. 329 à 371) appelé par `construire_table()` (script de mesure hors dépôt).
+
+| Essai (loi fictive) | Résultat mesuré |
+|---|---|
+| 600-3, lignes 23 à 66, m0 à m36, effectifs strictement décroissants | admise |
+| 600-3, même forme, hausses aux 11 positions de R-2 | refus : « effectifs croissants ; non croissants attendus le long d'une ligne (colonne m33), ligne 40 » (ligne 40 = âge 62) |
+| 600-4, lignes 20 à 61, m0 à m35, flux positifs ou nuls | admise |
+| 600-4, forme du seul rectificatif (lignes 20 à 59 ; m0 à m17 vides de 46 à 59) | refus : « flux manquant ou non fini (colonne m0), ligne 27 » |
+
+- **Format `anc_600_3`.** Le texte en vigueur respecte les axes (âges entiers consécutifs ; m0 à m36), la borne ouverte (« 23 ans ou moins »), la forme rectangulaire et les contraintes « fini, ≥ 0, m0 > 0 ». **Seul écart : la contrainte 8**, aux 11 positions de R-2 : le texte en vigueur est refusé à l'import dès la ligne de l'âge 62, mois 33.
+- **Format `anc_600_4`.** Le texte en vigueur entre dans le format : axes « 20 ans ou moins » à 61 et m0 à m35 ; grandeur de l'en-tête = effectif originel de 10 000 ; flux positifs ou nuls ; somme de ligne au plus 10 000 (constat de lecture : sur les lignes 59 et 61, la somme reste inférieure au cinquième de 10 000 ; addition à la lecture, pas un décompte scripté). Le contrôle de monotonie ne s'applique pas à ce format.
+- **Critère d'arrêt P3 bis, point 2 : non déclenché.** Aucun écart sur les axes, les bornes ou la grandeur publiée. La crainte d'un rectificatif seul en vigueur est levée par P1.
+- **Point de décision restant** : la contrainte 8 (#355), visa attendu du mainteneur (§ 1.35, ADR 0009). Non tranché ici.
+
+# Décisions non résolues après le complément
+
+1. Contrainte 8 face au texte en vigueur : refus, signalement ou règle déclarée (#355, 0d, ADR 0009).
+2. Confirmation de M1210 sur la consolidation, ou après lecture de P6 p. 672 (avis : avant 0d).
+3. Sort de la masse l(x, 36) : hypothèse du plan (0b, 0d).
+4. Ligne Solvabilité II de la provision (B7), inchangée.
