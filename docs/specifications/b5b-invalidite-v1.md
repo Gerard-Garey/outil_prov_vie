@@ -185,6 +185,8 @@ Variante de **borne 60** (§ 2.7, « borne lue, non fixée ») : même construct
 
 Les écarts de la recherche (`2026-12-10-lectures-regulatory-b5-r-at.md:33`, `2026-11-07-cadre-provisionnement-vie.md:132`) et de la documentation de fond vont au passage de `docwriter` (M1257).
 
+> *Annotation du 16 décembre 2026 (#378, M1276)* : les corrections de ce tableau sont **versées** par la session principale, en annotations datées et sans réécriture du texte d'origine, dans l'en-tête de `recensement-methodes-v1-arret-travail.md` et dans celui de `b5-arret-de-travail-v1.md` (version `1.1.3`) ; celles des deux rapports de recherche, en errata d'en-tête rédigés par `regulatory` (#378). La documentation de fond est corrigée par `e76c54d` (passage de `docwriter` de B5b).
+
 ## 3. Rang 2 — #356 : règle D03a (H) de la naissance de l'assuré
 
 ### 3.1 Règle (QB5b-6)
