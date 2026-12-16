@@ -131,6 +131,20 @@ cp4 <- canoniser_plan(plan_r3())
 cat4 <- catalogue_garanties()
 rt4 <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp4$tables), tid4, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp4, cat4), cp4, cat4))
 noyau4 <- b2_ns$.rentes_calcul(v4, cp4, rt4$tables, cat4, "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+# loi à plusieurs causes déclarée par deux transitions d'un même usage (ADR 0014, point 19,
+# précision 2 ; #377, rang 4a de B5b) : catalogue altéré en mémoire, conjoint_survivant ->
+# conjoint_remarie porté par mortalite_conjoint_cs (comme k_mult de tests/unitaires/garanties.R),
+# remariage déclaré absent au plan ; la branche des rentes applique la loi une seule fois (une loi
+# par état et par usage) : statut exact, rentes et échéancier identical() à ceux du catalogue
+# embarqué (sans la déduplication, deux lois dont une à plusieurs causes : erreur interne)
+k_mult4 <- cat4
+k_mult4$transitions$usage[k_mult4$transitions$depuis == "conjoint_survivant" & k_mult4$transitions$vers == "conjoint_remarie"] <-
+  "mortalite_conjoint_cs"
+mult4 <- b2_ns$.rentes_calcul(v4, cp4, rt4$tables, k_mult4, "rente_conjoint", "rentes_en_service", "rentes_en_service", "arrerages_echus")
+verifier_egal("ADR 0014, point 19, précision 2 (#377) : loi mortalite_conjoint_cs portée par deux transitions (causes_multiples) appliquée une fois par la branche des rentes : statut exact, rentes et échéancier égaux (identical) à ceux du catalogue embarqué",
+              list(b2_ns$lois_garantie(k_mult4, "rente_conjoint")$causes_multiples, unique(mult4$rentes$statut),
+                   identical(mult4$rentes, noyau4$rentes), identical(mult4$echeancier, noyau4$echeancier)),
+              list(c(TRUE, TRUE), "exact", TRUE, TRUE))
 reunion4 <- e4[order(e4$cle, as.numeric(e4$date), e4$type_flux, method = "radix"), c("cle", "date", "etat", "type_flux", "flux", "probabilite",
                                                                                     "actualisation", "valeur_actuelle")]
 n4 <- noyau4$echeancier[order(noyau4$echeancier$cle, as.numeric(noyau4$echeancier$date), noyau4$echeancier$type_flux, method = "radix"),
@@ -1075,11 +1089,11 @@ verifier_egal("#100 : .ages_enfant_d03a() : uniforme sur 0:17 censurée à 10 (�
 # survenance ; grille de survenances (29 février bissextile, 28 février, fins de mois), a = 0 à 30
 s_100 <- D(c("2024-02-29", "2024-02-28", "2025-02-28", "2025-01-31", "2024-04-30", "2023-12-31", "2025-03-01", "2020-05-10"))
 g_100 <- expand.grid(s = seq_along(s_100), a = 0:30)
-n_100 <- structure(b2_ns$.naissance_enfant_d03a(s_100[g_100$s], g_100$a), class = "Date")
-verifier_egal("#100, erratum 1.0.3 : .naissance_enfant_d03a() : âge révolu à la survenance = a (a de 0 à 30) ; lendemain : a - 1 (a >= 1) ; 2024-02-29, a = 1 : 2023-02-28 ; a = 4 : 2020-02-29",
+n_100 <- structure(b2_ns$naissance_imputee_d03a(s_100[g_100$s], g_100$a), class = "Date")
+verifier_egal("#100, erratum 1.0.3 : naissance_imputee_d03a() : âge révolu à la survenance = a (a de 0 à 30) ; lendemain : a - 1 (a >= 1) ; 2024-02-29, a = 1 : 2023-02-28 ; a = 4 : 2020-02-29",
               list(all(b2_ns$calculer_age(n_100, s_100[g_100$s], "revolu") == g_100$a),
                    all(b2_ns$calculer_age(n_100 + 1, s_100[g_100$s], "revolu")[g_100$a >= 1] == g_100$a[g_100$a >= 1] - 1L),
-                   structure(b2_ns$.naissance_enfant_d03a(D("2024-02-29"), c(1L, 4L)), class = "Date")),
+                   structure(b2_ns$naissance_imputee_d03a(D("2024-02-29"), c(1L, 4L)), class = "Date")),
               list(TRUE, TRUE, D(c("2023-02-28", "2020-02-29"))))
 r_u100 <- calc_r3(base = b_na, plan = plan_r3(garanties = GAR_RENTES))
 verifier_egal("#100 : ME2 sans date de naissance, loi uniforme sur 0:17 censurée à 13 : DE1 rentes_en_service 177 293,3360044260, arrerages_echus 3 903,2291666667, jugement_expert, codes D03a ; poste rentes_en_service 887 697,0767261384, total 894 251,5558928050",

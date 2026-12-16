@@ -128,9 +128,10 @@ CONTROLES_HORS_DICTIONNAIRE <- data.frame(code = "dossier_rente_non_ouvert", tab
 RUBRIQUES_DECLARATIONS <- c("exclusions", "hypotheses", "seuils", "evaluations_gestion")
 # `instant_date`, `repartition_annee`, `fractionnement` et `decompte_jours` (entrée nouvelle de
 # B2) sont admises sans contrôle de valeur : leur domaine est contrôlé par valider_plan()
-# (spécification de B2, docs/specifications/b2-capital-deces-v1.md, § 2.6).
+# (spécification de B2, docs/specifications/b2-capital-deces-v1.md, § 2.6) ; de même
+# `contrat_individuel_termine` (#368 ; spécification de B5b, § 4.1), lue par `engagement` seul.
 ENTREES_CONVENTIONS <- c("age", "instant_date", "repartition_annee", "fractionnement", "decompte_jours",
-                         "limite_age")
+                         "limite_age", "contrat_individuel_termine")
 
 # Contrôles prévus par la spécification (§ 2.4) et reportés (décision du mainteneur : #18 se
 # ferme avec un report déclaré ; #34) : rendus dans
@@ -165,6 +166,13 @@ CONTROLES_NON_IMPLEMENTES <- .ni("D09", c("parametres", "affiliations", "eveneme
 # (spécification, § 5.3 ; M154 : naissance réelle de l'enfant).
 REGLES_LIMITE_AGE <- c("atteinte", "depassement")
 CONVENTIONS_LIMITE_AGE <- c("revolu", "millesime")
+
+# Valeurs de conventions$contrat_individuel_termine (#368 ; spécification de B5b, § 4.1, QB5b-8
+# (a)) : maintien (les prestations nées pendant le contrat se poursuivent après sa fin) ou
+# fin_contrat (fin déterministe au lendemain de contrats.date_fin, dernier jour couvert, M1261).
+# Sans point : lue par le schéma du plan (.v_conventions()) et par .contrat_individuel_termine()
+# de `engagement`.
+HYPOTHESES_CONTRAT_INDIVIDUEL_TERMINE <- c("maintien", "fin_contrat")
 
 # Couples (motif, famille) traités S par le dictionnaire (§ 9) : la famille ne lit pas la
 # colonne (D03a : « S pour la famille triangle » ; D12 : « S pour la famille triangle, qui ne lit
@@ -559,7 +567,7 @@ TYPES_AUTOMATE_ARRET <- c("entree_incapacite", "entree_invalidite", "passage_inv
 # .ij_non_determine(), #350) ; etat_dossier, date_etat_dossier et
 # motif_cloture valent NA au sens « sans objet » (l'automate du dossier deces n'est pas lu ;
 # spécification de B5, § 4.5, annotation 1.0.5), non « inconnu » ; instruit comme ci-dessus. Si
-# `garanties` contient un code de GARANTIES_ETATS_ARRET, le résultat porte trois attributs
+# `garanties` contient un code de GARANTIES_ETATS_ARRET, le résultat porte quatre attributs
 # (.automate_arret() ; data.frame à 0 ligne typé s'il n'y a rien à signaler ; une sélection de
 # lignes `x[i, ]` les garde, alors périmés, une sélection de colonnes les perd : le lecteur les lit
 # avant tout sous-ensemble, spécification de B5, § 5.9, critère (iii), erratum 1.0.7) :
@@ -570,7 +578,9 @@ TYPES_AUTOMATE_ARRET <- c("entree_incapacite", "entree_invalidite", "passage_inv
 # final NA ; #351) et `etats_non_determines` (id_dossier,
 # id_sinistre, cause : sortie_sans_motif, rechute_apres_sortie_sans_motif, date_inconnue ou
 # sans_entree), une ligne par dossier de l'arrêt de travail d'état NA, exclus pour la famille
-# compris ; leurs traitements (hors population pour sortie_sans_motif, D05 ; arrêt
+# compris ; et `lignes_categorie` (entier par ligne du résultat : événement qui a fixé la
+# catégorie, .automate_arret(), NA ailleurs ; lu pour l'hypothèse D03e par l'adaptateur des rentes
+# en service, #377) ; leurs traitements (hors population pour sortie_sans_motif, D05 ; arrêt
 # parametre_non_determine pour les trois autres) relèvent du lecteur (.engagement_indemnites() de
 # `engagement`). Sans code de GARANTIES_ETATS_ARRET, le résultat est celui de B2, sans attribut.
 # Sans point : appelée hors du module par la famille « engagement », non exportée.
@@ -657,6 +667,7 @@ etats_a_date <- function(vue, garanties, famille) {
   # instruction tenue pour inconnue par D02a sous H (R10) : inconnue, jamais « non instruit »
   instruit[dates_inconnues_vue(vue, "sinistres", "date_instruction")[i_sin] %in% TRUE] <- NA
   categorie <- rep(NA_character_, n)
+  ligne_categorie <- rep(NA_integer_, n)
   hors_delai <- NULL
   non_determines <- NULL
   if (any(garanties %in% GARANTIES_ETATS_ARRET)) {
@@ -667,6 +678,7 @@ etats_a_date <- function(vue, garanties, famille) {
     date_entree[ka] <- au$date_entree_etat
     date_entree <- structure(date_entree, class = "Date")
     categorie[ka] <- au$categorie_invalidite
+    ligne_categorie[ka] <- au$ligne_categorie
     etat_dossier[ka] <- NA_character_
     date_etat[ka] <- NA_real_
     motif_cloture[ka] <- NA_character_
@@ -701,6 +713,7 @@ etats_a_date <- function(vue, garanties, famille) {
     attr(res, "rechutes_hors_delai") <- hors_delai
     attr(res, "etats_non_determines") <- non_determines
     attr(res, "rechutes_delai_non_determine") <- delai_nd
+    attr(res, "lignes_categorie") <- ligne_categorie
   }
   res
 }
@@ -725,6 +738,9 @@ etats_a_date <- function(vue, garanties, famille) {
 #   date_entree_etat (numérique, jours ; NA sous un état déterminé si la survenance qu'il reprend
 #     est inconnue : absente, refusée de portée ligne ou hors de la vue, point 11 de #350 ; le
 #     lecteur arrête alors l'unité), categorie_invalidite ;
+#   ligne_categorie : indice dans la table evenements de l'événement qui a fixé la catégorie rendue
+#     (entree_invalidite, passage_invalidite, changement_categorie ; celui de l'état antérieur après
+#     une rechute), NA sans catégorie fixée ; lu pour l'hypothèse D03e (catégorie manquante, #377) ;
 #   etats_non_determines : une ligne par état NA, colonnes ligne (indice dans `id_sinistre`),
 #     id_sinistre, cause (une seule, dans cet ordre de priorité) : date_inconnue (événement de
 #     l'automate de date d'effet tenue pour inconnue, D02a sous H, dates_inconnues_vue(), R12
@@ -776,9 +792,12 @@ etats_a_date <- function(vue, garanties, famille) {
   ante <- rep(NA_character_, n)
   date_e <- rep(NA_real_, n)
   categorie <- rep(NA_character_, n)
+  # événement qui a fixé la catégorie (indice dans la table evenements ; NA sans catégorie fixée)
+  ligne_cat <- rep(NA_integer_, n)
   # date et catégorie de l'état antérieur à la dernière sortie (rendues par une rechute)
   ante_date <- rep(NA_real_, n)
   ante_categorie <- rep(NA_character_, n)
+  ante_ligne_cat <- rep(NA_integer_, n)
   effet_sortie <- rep(NA_real_, n)
   rechute_inconnue <- rep(FALSE, n)
   hd <- list(ligne = integer(0), id_evenement = character(0), ecart_jours = numeric(0), delai_rechute_jours = numeric(0))
@@ -807,26 +826,35 @@ etats_a_date <- function(vue, garanties, famille) {
         entree_incapacite = {
           date_e[d] <- survenance[d]
           categorie[d] <- NA_character_
+          ligne_cat[d] <- NA_integer_
         },
         entree_invalidite = {
           date_e[d] <- survenance[d]
           categorie[d] <- categorie_ev[e]
+          ligne_cat[d] <- e
         },
         passage_invalidite = {
           date_e[d] <- effet[e]
           categorie[d] <- categorie_ev[e]
+          ligne_cat[d] <- e
         },
-        changement_categorie = categorie[d] <- categorie_ev[e],
+        changement_categorie = {
+          categorie[d] <- categorie_ev[e]
+          ligne_cat[d] <- e
+        },
         sortie = {
           ante_date[d] <- date_e[d]
           ante_categorie[d] <- categorie[d]
+          ante_ligne_cat[d] <- ligne_cat[d]
           date_e[d] <- effet[e]
           categorie[d] <- NA_character_
+          ligne_cat[d] <- NA_integer_
           effet_sortie[d] <- effet[e]
         },
         rechute = {
           date_e[d] <- ante_date[d]
           categorie[d] <- ante_categorie[d]
+          ligne_cat[d] <- ante_ligne_cat[d]
           ecart <- effet[e] - effet_sortie[d]
           rechute_rendue[d] <- TRUE
           # rechute hors délai : l'état antérieur est rendu (la gestion l'a qualifiée de
@@ -863,6 +891,7 @@ etats_a_date <- function(vue, garanties, famille) {
   res_etat[date_inconnue] <- NA_character_
   date_e[cause %in% c("date_inconnue", "sans_entree", "rechute_apres_sortie_sans_motif")] <- NA_real_
   categorie[date_inconnue] <- NA_character_
+  ligne_cat[date_inconnue] <- NA_integer_
   nd <- which(!is.na(cause))
   hd <- as.data.frame(hd, stringsAsFactors = FALSE)
   hd <- hd[!is.na(res_etat[hd$ligne]), , drop = FALSE]
@@ -870,7 +899,7 @@ etats_a_date <- function(vue, garanties, famille) {
   dnd <- as.data.frame(dnd, stringsAsFactors = FALSE)
   dnd <- dnd[!is.na(res_etat[dnd$ligne]), , drop = FALSE]
   dnd$id_sinistre <- as.character(id_sinistre[dnd$ligne])
-  list(etat = res_etat, date_entree_etat = date_e, categorie_invalidite = categorie,
+  list(etat = res_etat, date_entree_etat = date_e, categorie_invalidite = categorie, ligne_categorie = ligne_cat,
        etats_non_determines = data.frame(ligne = nd, id_sinistre = as.character(id_sinistre[nd]), cause = cause[nd],
                                          stringsAsFactors = FALSE),
        rechutes_hors_delai = hd, rechutes_delai_non_determine = dnd, rechute_rendue = rechute_rendue)

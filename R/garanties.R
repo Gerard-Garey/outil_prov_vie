@@ -53,6 +53,14 @@ METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital
 # tables$serie_tme et son entrée fin_fenetre_143_12 ; lue aussi par `engagement` (restitution de
 # la ligne, ADR 0007, complément du 11 décembre 2026). vap_indemnites_journalieres seule en B5a.
 METHODES_ANC_143_12 <- "vap_indemnites_journalieres"
+# Familles de garanties (garanties.csv, colonne famille_garanties) dont les rentes en service
+# relèvent de la règle de taux de l'art. 143-12 du règlement ANC 2015-11 (spécification de B5b,
+# § 5.2, point 5, QB5b-10 ; #377) : liste unique, lue par `plan` (exigence de tables$serie_tme et
+# de son entrée fin_fenetre_143_12, taux_tarif refusé pour le poste vap_rente) et par
+# `engagement` (ligne ANC_143_12 à la place des lignes tarif_vie et A132_1 du poste vap_rente,
+# taux du tarif non lu). Limite déclarée : l'exclusion des contrats d'assurance emprunteur du
+# dernier alinéa de 143-12 n'est pas une règle du code (erratum 0.1.1, M1259).
+FAMILLES_ANC_143_12 <- "arret_travail"
 # Champs d'un poste à champs : individuel et collectif (P3), famille_connue et famille_inconnue
 # (rentes à constituer, spécification de B4b, § 4.1 : les deux méthodes se partagent la population).
 CHAMPS_POSTE <- c("individuel", "collectif", "famille_connue", "famille_inconnue")

@@ -1,38 +1,42 @@
-# Handoff — claude/incapacite-en-cours (13 décembre 2026, fin de branche)
+# Handoff — claude/invalidite-passage (16 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `2e9fc99`, dernier commit avant ce handoff.
->
-> **CI.** Le dernier run R complet est celui du handoff précédent `31b31fb` (run 49031028135), vert : unitaires 4 663 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 210 OK, 1 ATTENDU ; concordance 45 OK ; Invariance du bilan, Contrôles du dépôt, Documents LaTeX verts (journal du job lu le 13/12). L'écart de +7 OK sur les 4 656 du run de régénération correspond aux sept tests ajoutés dans `tests/unitaires/base_construite_arret.R` par `b2d878f`, `1e46e43` et `9f283d7` (75 → 82 appels, mesuré par `grep -c`).
->
-> Les trois commits suivants ne touchent ni `R/` ni `tests/` : `507ce01` (documentation et spécification), `601b359` (`DESCRIPTION`), `2e9fc99` (feuille de route). Mesuré localement à `507ce01` : concordance `--strict` 45 OK ; préambule identique à la charte ; pdfLaTeX 3 passes, 0 erreur, 0 overfull, 0 référence indéfinie. La batterie unitaire n'a pas été relancée localement (durée supérieure à une heure) : **la CI qui fait foi est celle du commit de ce handoff**, attendue identique à celle de `31b31fb`.
+> *Rédigé par la session principale (IA).* État mesuré : tête `317265c` (dernier commit avant ce handoff). Batteries : CI de `307395c` verte (run 49668021214 : unitaires 4797 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 226 OK, 0 ECHEC, 1 ATTENDU ; concordance 45 OK) ; depuis, le code n'a changé que d'un commentaire (`4702c8f`) et de la version (`7e26765`) ; concordance `--strict` remesurée sur `317265c` : 45 OK, 0 ECHEC. Batterie unitaire complète locale sur le code final : non relancée par la session (deux passes interrompues par des redémarrages du conteneur) ; dernière passe locale complète : 4799 OK, 0 ECHEC, 5 ATTENDU sur `c08b267`. **La CI qui fait foi pour la fin de branche est celle du commit de ce handoff.**
 
 ## 1. Suite prévue
 
-La branche est terminée : il ne reste que la fusion de la PR #353 par le mainteneur (commit de fusion), puis la vérification que #348, #350, #351, #345 et #352 sont fermées. La session suivante ouvre la branche de travail suivante, dont le premier commit est le point d'étape d'`architect` (M1124).
+La branche est terminée : les cinq issues du périmètre (#376, #349, #356, #368, #377) sont traitées. Suite :
+
+1. Relever la CI du commit de ce handoff (quatre jobs verts attendus ; décomptes ci-dessus). Un écart est un point d'arrêt.
+2. Sortie du brouillon de la PR #373 (fait par la session si la CI est verte), puis fusion par le mainteneur (commit de fusion).
+3. Après la fusion : vérifier que #376, #349, #356, #368 et #377 sont fermées ; fermer #378 par un commentaire qui cite les commits de correction (M1257) ; point d'étape d'`architect` en premier commit de la branche suivante (M1124).
 
 ## 2. En cours, et pourquoi
 
-Rien n'est en cours. Ce qui suit n'est écrit nulle part ailleurs.
+Rien d'engagé hors commits. Points écrits nulle part ailleurs :
 
-- **Contrats individuels et loi Évin.** Le poste ne lit pas la couverture à l'arrêté. L'art. 7 de la loi n° 89-1009 ne le fonde que pour les contrats collectifs ; pour un contrat `individuel`, c'est désormais un jugement d'expert prudent déclaré comme limite (`507ce01`), sans entrée du plan ni abaissement du statut. Le code n'a pas été changé : aucune base simulée ni construite ne porte ce cas (le simulateur ne pose `incapacite` que sur des contrats collectifs, `R/simulation.R:1583` et 1591-1600, mesuré par `actuary-approfondi`), donc aucune référence n'est touchée.
-- **Maillon postérieur de D08 en S2.** La limite écrite (`507ce01`) repose sur une lecture du code (`R/engagement.R:4055`, 4059, 4093), non sur une mesure : en S2 les termes partent de la survenance, sans nouvelle franchise, comme sous `regle`.
-- **« Contrainte 7 » / « contrainte 8 ».** La documentation numérote 7 ce que la spécification (et M1229, #355) numérote 8 : pas d'écart de fond (avis d'`actuary-approfondi`), à aligner au point d'étape.
+- **Batterie unitaire locale** : la session ne l'a pas relancée sur `52773bd` et suivants ; la CI de `307395c` (même code au commentaire près) l'a passée. Si la CI du handoff échoue, partir de là.
+- **Questions de fond restées sans suite, non bloquantes** (relevées par `audit` et `coder-approfondi`, laissées en l'état) : priorité de signalement de la classe ouverte face à une ligne fermée courte dans `.controler_anc_600_2()` (ordre « première ligne fautive » retenu) ; erreur interne « paliers d'âge et catégorie » placée dans `.rentes_calcul()` et non dans `.paliers_parametre()` ; rente à la fois hors population et arrêtée pour un autre motif : pas de ligne `borne_loi_maintien` (poste arrêté de toute façon).
+- **Constat hors périmètre non transformé en issue** (choix du mainteneur, 16/12/2026) : `age_fin_service` > 200 fait échouer `calculer_provisions()` par une erreur R brute (`date_atteinte_age()`), déjà sur `main`, indemnités journalières comprises.
+- **Corps de la PR** : la ligne du journal du 13/12 contient « (Closes #369) » ; #369 est déjà fermée, sans effet.
+- **Fichiers parasites hors dépôt** : trois journaux de 76 octets à la racine du conteneur (`/c2_*.log`), écrits par erreur par un agent ; suppression refusée par le contrôle de sécurité ; ils disparaissent avec le conteneur.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #353.**
-- **Issues créées le 13/12/2026 sur accord du mainteneur** (en session), toutes `needs-triage` : **#368** (maintien des indemnités journalières après la fin d'un contrat individuel, hypothèse à déclarer au plan), **#369** (commentaire « grille annuelle » de `survie_effet()`), **#370** (règle « une base construite ne change jamais en place », une fois référencée), **#371** (numérotation des contraintes du format `anc_600_3`) ; commentaire de mesure du maillon postérieur de D08 en S2 ajouté à **#367** (commentaire 7669949774). La fiche (`docs/feuille-de-route.md`, § 1.33) les dit encore « proposées, non créées » : `architect` les range au point d'étape (accord du mainteneur à consigner sous M1237).
-- **R343-7 et L310-1** restent non relus (Légifrance répondait 403 les 12 et 13 décembre). La réserve est écrite (M1234, `507ce01`). Pour la lever : une copie LEGI fournie par le mainteneur, ou une relance de `regulatory` quand le site répond.
-- **D08 sous H non prudent par construction** : désormais documenté (`507ce01`) ; pour information.
+- Fusion de la PR #373.
+- Fermeture de #378 après la fusion (M1257).
+- Triage des issues créées pendant la branche : #379 à #388 (#388 porte `ready-for-human` : portée de E3.4).
 
 ## 4. Renvois
 
-- **PR #353** : corps à jour (commits, journal du 13/12, cases cochées).
-- **Fiche** : `docs/feuille-de-route.md`, § 1.33 ; décision **M1236** (validation de `78f1214`, `2e9fc99`). Prochain numéro : **M1237**. Compteur Fable : 0/3.
-- **Commits de cette session** : `507ce01` (corrections de la validation documentaire, erratum `1.1.2` de la spécification de B5, § 5.2), `601b359` (version `0.30.0`), `2e9fc99` (consignation).
-- **Handoff précédent** : `31b31fb`.
+- **PR #373** : journal, résultats modifiés, relances.
+- **Décisions** : M1261 à M1275 (`docs/feuille-de-route.md`, § 4.11 ; visa des totaux M1271 ; M1268 annotée par M1274) ; prochain numéro **M1276**.
+- **Spécification** : `docs/specifications/b5b-invalidite-v1.md`, version **0.1.7**.
+- **Commits** : rang 4a `4b0744b`, `6353eba` ; rang 4b `c08b267` (tableau avant / après visé) ; rang 4c `51b6142` (commit de référence, enfant de `c08b267`, run 49611067189), `02d72b3` ; revue finale `44fbdef`, `52773bd`, `4702c8f` ; documentation `e76c54d`, `f924c59`, `44b7e23`, `307395c`, `da499d7` ; version `7e26765` ; annotations `317265c`.
+- **Totaux nouveaux** (comptes sociaux, `invalidite`) : I4 193 178,6201813833 ; I5 608 904,4016137632.
+- **ADR annotés** : 0007, 0009, 0010, 0011, 0014 (16/12/2026).
+- **Handoff précédent** : `57a56d8`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` (routine) pour le point d'étape de la série, premier commit de la branche suivante : archivage de la fiche § 1.33, consignation de l'accord du 13/12 (M1237) et rangement de #368 à #371.
+- Après la fusion : `architect` (fiche de base) pour le point d'étape et la branche suivante.
 - Aucun workflow.
