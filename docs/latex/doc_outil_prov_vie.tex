@@ -797,6 +797,10 @@ paramétrés.
   section~\ref{sec:engagement-rentes}). Les
   spécifications versées avant cette convention notent $\tau_g$ le taux
   d'ouverture (décision du mainteneur du 10~décembre 2026, M1175).
+\item \textbf{Droit cité.} Le droit cité est celui en vigueur au
+  \datedroit\fsp; les articles du Code des assurances relus le
+  13~décembre~2026 dans la base LEGI étaient, à cette date, dans la même
+  version.
 \end{itemize}
 
 
@@ -5409,9 +5413,13 @@ annuel, qui lit le format \code{anc\_600\_2}
 §~2.3 et l'amendement des axes du §~2.4\fsp; décisions QB5b-1 à QB5b-5~(a) du visa du mainteneur du
 13~décembre~2026, M1255, M1256, M1264 et M1268\fsp; ADR~0009,
 annotations du 13~décembre~2026\fsp; issue~349 du dépôt). L'article 600-2
-du règlement ANC 2015-11 publie la loi de maintien en invalidité~: ce nom
-est une qualification, tirée de l'économie du livre~VI, non une citation
-du texte en vigueur, dont la table n'a pas de titre (M1268). Le texte en
+du règlement ANC 2015-11 publie la loi de maintien en invalidité~:
+l'article~143-12 (éléments du calcul,~1.) renvoie aux «~lois de maintien
+en invalidité et en incapacité de travail indiquées aux articles 600-2,
+600-3 et 600-4 du présent règlement~», et le recueil de l'ANC consolidé au
+1\textsuperscript{er}~janvier 2025 donne à l'article le titre «~Lois de
+maintien en invalidité (définition sécurité sociale)~» (M1268, annotée le
+16~décembre~2026). Le texte en
 vigueur est l'article 600-2 dans sa rédaction issue de l'article~61 du
 règlement ANC n\textsuperscript{o}~2016-12 du 12~décembre~2016, homologué
 par l'arrêté du 26~décembre~2016 (JORF n\textsuperscript{o}~0301 du
@@ -5445,7 +5453,7 @@ qui recopierait les valeurs de la classe sur les lignes 20 à~30, deux
 blocs empilés, qui écriraient deux fois les lignes 31 à~41, deux
 fichiers) écrivaient des cellules qui ne sont pas publiées comme telles,
 ou demandaient deux tables pour une loi. Les effectifs entiers ne sont
-pas exigés, ni l'effectif de 10\,000 à l'année~0 (QB5b-2~(a))~: le texte
+pas exigés, ni un effectif donné à l'ancienneté~0 (QB5b-2~(a))~: le texte
 ne l'impose pas, la conversion ne lit que des rapports, et une loi
 certifiée ou une loi de test peut porter des décimales.
 \code{construire\_table()} contrôle, dans cet ordre, et refuse à la
@@ -8104,7 +8112,7 @@ QB5b-9~(a) du visa du mainteneur du 13~décembre~2026\fsp; M83). Le
 règlement ANC 2015-11, art.~143-12, figure à la section~4, «~Provision
 pour sinistres à payer~», sous-section~2 (risques du
 2\textsuperscript{o} de l'article L310-1 du Code des assurances), et son
-point~2 des provisions vise «~les provisions correspondant aux
+point~2 des provisions vise les «~provisions correspondant aux
 prestations d'invalidité à verser après le 31~décembre de l'exercice au
 titre des sinistres d'invalidité en cours à cette date~»~; les
 articles~143-2 et~143-3, à la section de la provision mathématique des
@@ -8186,14 +8194,16 @@ déclare \code{vap\_rente}, en comptes sociaux, sont exigés~:
   règlement ANC 2015-11 vise les autres opérations)~:
   \code{taux\_chargement\_\allowbreak psap} est une hypothèse du plan\fsp;
   pour la rente d'invalidité, rattachée à la PSAP de l'arrêt de travail,
-  l'article~143-11 prescrit un chargement de gestion sans en fixer la
+  le chargement de gestion de l'article~143-11 s'applique par ce
+  rattachement (interprétation, M83), sans que le texte en fixe la
   forme, et les deux fractions déclarées sont des hypothèses du plan,
   comme pour les indemnités journalières en cours\fsp;
 \item la revalorisation \code{revalorisation\$rentes\$<garantie>}~: règle
   \code{palier\_1er\_janvier} (liste fermée) et taux futurs des segments
   \code{contrat\_en\_cours} et \code{contrat\_resilie}\fsp;
 \item la convention \code{conventions\$limite\_age} (fins
-  déterministes)\fsp;
+  déterministes)~; pour la rente d'invalidité, elle est exigée sans être
+  lue (écart à la règle d'exigence, issue~387)\fsp;
 \item les paramètres du poste \code{rentes\_en\_service}~:
   \code{origine\_survie} (\code{arrete} seule), \code{rente\_suspendue}
   (\code{reprise\_certaine} seule) et, dès qu'une hypothèse D03a
@@ -8607,8 +8617,16 @@ interne).
   période payée (règle des indemnités journalières et du simulateur), non
   le premier jour du mois suivant. Une année bissextile verse donc
   366/365 du montant annuel, et un trimestre de 92~jours 92/365 et non le
-  quart~: c'est la règle du simulateur, et, pour un contrat réel, une
-  convention à déclarer (jugement d'expert).
+  quart~: c'est la règle du simulateur, et, pour un contrat réel, c'est un
+  jugement d'expert fixé par le code, que le plan ne permet pas de changer
+  (l'option~(b) de QB5b-11, une règle déclarée au plan, a été écartée).
+  Sous D07a \code{regle}, la rente s'éteint selon la règle des rentes,
+  au premier jour du mois qui suit le décès connu~; sous
+  \code{prorata\_presence}, les jours du mois du décès postérieurs au
+  décès restent donc dus, alors qu'une sortie \code{deces} de l'automate
+  finit la tranche au jour du décès, que les indemnités journalières
+  finissent au décès et que le simulateur paie au jour (limite prudente,
+  issue~386).
 \item \textbf{Taux de la rente et catégorie}~: \code{taux\_rente} a la
   dimension \code{categorie\_invalidite} au dictionnaire, lue par
   \code{dimensions\_parametre()}~; il est lu, par
@@ -8930,16 +8948,31 @@ concernée du poste.
   vraie, convention de décompte comprise.
 \item Rentes d'invalidité (spécification de la branche B5b, §~8, et ses
   ajouts~0.1.1 et~0.1.6)~: une entrée en invalidité à 61~ans, avant
-  20~ans au-delà de l'ancienneté~19, ou un \code{age\_fin\_service}
+  20~ans, à partir de l'ancienneté~20, ou un \code{age\_fin\_service}
   supérieur à la borne de la loi arrêtent le poste (paragraphe «~Rente
   d'invalidité de l'assuré~»)\fsp; sous \code{conventions\$age =
   "plus\_proche"} et la règle \code{prorata\_presence}, le dernier jour dû
   peut lire la cellule d'âge atteint~63 au-delà d'une borne de~62, et
-  arrêter la rente (366 couples naissance $\times$ entrée sur
-  892\,671 de la grille énumérée par la spécification, §~5.4, constat
-  d'énumération), aucune règle propre n'étant retenue (QB5b-12~(a))\fsp;
-  aucun changement de catégorie futur n'est modélisé\fsp; un sinistre
-  en invalidité sans rente en service n'est pas valorisé (rentes
+  arrêter la rente, aucune règle propre n'étant retenue (QB5b-12~(a)).
+  L'existence du cas est un résultat exact, établi par un
+  contre-exemple~: un assuré né le 31~août~1960, entré en invalidité le
+  1\textsuperscript{er}~mars~2012, a l'âge \code{plus\_proche}~52 à
+  l'entrée~; sa rente finit le 2~mars~2022, son dernier jour dû est le
+  1\textsuperscript{er}~mars~2022, dixième anniversaire de l'entrée, et
+  ce jour lit la cellule $l(52, 11)$, d'âge atteint $52 + 11 = 63$. Les
+  cas sont rares, artefact des années bissextiles (incidence~:
+  spécification, §~5.4)\fsp;
+  sous D07a \code{regle}, la rente s'éteint au premier jour du mois qui
+  suit le décès connu, et non au jour du décès comme une sortie
+  \code{deces} de l'automate, les indemnités journalières et le
+  simulateur (limite prudente, issue~386, paragraphe «~Rente
+  d'invalidité de l'assuré~»)\fsp; sous D03a \code{regle}, une unité
+  qui ne lit ni survie ni durée (sinistre sorti, ou unité à valeur nulle
+  du poste \code{arrerages\_echus}, comme le dossier DN6 du couple~I5)
+  porte le code \code{D03a} et le statut \code{jugement\_expert} sans
+  que sa valeur dépende de la naissance imputée (statut abaissé par
+  excès, issue~381)\fsp; aucun changement de catégorie futur n'est
+  modélisé\fsp; un sinistre en invalidité sans rente en service n'est pas valorisé (rentes
   d'invalidité à constituer, branche ultérieure)\fsp; l'aléa de processus
   n'est pas restitué\fsp; l'événement \code{cloture\_dossier} n'est pas
   lu\fsp; une loi d'expérience par sexe ne peut être déclarée\fsp; les
@@ -8948,9 +8981,10 @@ concernée du poste.
 \item Le moteur n'arrondit pas au centime l'arrérage d'une période~:
   l'arrérage échu d'un trimestre de 92~jours vaut le montant annuel fois
   92/365, quand le simulateur paie ce montant arrondi au centime
-  (convention de règlement)\fsp; sur le couple~I4, l'écart à la
-  provision totale prévue par le prototype de la spécification est de
-  $+0{,}0040$ (§~5.9, erratum~0.1.6).
+  (convention de règlement)\fsp; l'écart d'un terme, montant annuel
+  $\times$ jours / 365 moins son arrondi au centime, est au plus d'un
+  demi-centime avant chargement (résultat exact)\fsp; valeur mesurée sur
+  le couple~I4~: spécification, §~5.9, erratum~0.1.6.
 \item Une sortie sans motif n'est lue comme une sortie absorbante (M1269)
   que pour un sinistre sans prestation, seul cas que couvre D05~; avec des
   prestations, la sortie dont le motif manque est refusée
@@ -9974,7 +10008,7 @@ incomplets les plans des couples I1 et~I2, qui déclarent cette hypothèse
 pour \code{tous} sans unité concernée. Une unité en S3 ou en S4 ne lit
 ni survie ni durée~: sa valeur ne dépend pas de la naissance imputée,
 mais elle porte le code et le statut, et le paramètre reste exigé
-(classement prudent sans effet sur la valeur, limite déclarée,
+(statut abaissé par excès, sans effet sur la valeur, limite déclarée,
 issue~381).
 
 \textbf{Contrat individuel terminé} (spécification de la branche B5b,
@@ -10019,10 +10053,17 @@ qu'elle soit lue ou non. Options écartées~: un paramètre par poste dont
 l'égalité serait contrôlée, deux écritures d'une même hypothèse, et une
 section nouvelle du plan, qui aurait changé toutes les fiches. La
 seconde valeur rend la sensibilité mesurable sur un second plan
-(\code{docs/exigences.md}, E2.5)~: \code{fin\_contrat} ne fait que
-tronquer une tranche de flux positifs ou nuls, si bien que
-\code{maintien} donne, à plan égal par ailleurs, une valeur au moins
-égale (résultat exact, par construction).
+(\code{docs/exigences.md}, E2.5). Pour une unité valorisée sous les
+deux valeurs, \code{maintien} donne, à plan égal par ailleurs, une
+valeur au moins égale à celle de \code{fin\_contrat} (résultat exact,
+par construction)~: \code{fin\_contrat} ne retire que des jours dus,
+sans changer la date ni l'actualisation d'aucun terme~; la valeur d'un
+terme est le montant journalier, constant dans le terme, multiplié par
+la somme des survies de ses jours dus~; le montant et les frais sont
+positifs ou nuls, et la revalorisation positive. Le résultat ne vaut pas
+pour le poste entier~: sous \code{maintien}, une unité peut être arrêtée
+(lecture d'une cellule non publiée de la loi) alors que
+\code{fin\_contrat} la valorise.
 
 \noindent Les indicateurs du poste sont, dans cet ordre~: la ligne
 \code{ANC\_143\_12} (une pour tout le poste, rendue même si le poste est
@@ -11794,6 +11835,10 @@ Une entrée exigée et absente est refusée (\code{plan\_incomplet}), le
 message nommant son chemin\fsp; une entrée présente et mal formée, ou
 inconnue du schéma, est refusée (\code{plan\_invalide})\fsp; une entrée
 connue du schéma mais non lue par le périmètre est admise et canonisée.
+Un écart connu à cette règle~: \code{conventions\$limite\_age} est
+exigée dès qu'un poste d'une garantie du périmètre déclare
+\code{vap\_rente}, y compris pour la rente d'invalidité, qui ne la lit pas (sa fin par l'âge est lue sous
+\code{conventions\$age}\fsp; issue~387).
 Chaque poste du catalogue d'une garantie du périmètre doit être déclaré~:
 un total qui omettrait un poste du catalogue sous-évaluerait en silence. Les
 autres exigences propres au capital décès sont~: la série des taux
@@ -13972,8 +14017,11 @@ ainsi portée par un couple~; et, pour les rentes d'invalidité en service
 (spécification de la branche B5b, §~5.7 à~5.10~bis\fsp; décision
 QB5b-13~(a)\fsp; issue~377), un sur le jeu \code{v1-modeste-08} au
 31~décembre~2025 (I4, plan \code{invalidite}, loi fictive
-\code{maintien\_invalidite\_vraie\_v1\_08}, égale à la loi vraie du jeu
-écrite au format \code{anc\_600\_2}\fsp; plans écrits par
+\code{maintien\_invalidite\_vraie\_v1\_08}, écrite au format
+\code{anc\_600\_2} et construite sur la loi vraie du jeu (constante en
+âge), dont elle diffère par la répartition dans l'année (uniforme annuelle
+face à géométrique par pas de 30~jours)~: erreur de convention, aucune
+erreur d'estimation (spécification, §~5.8 et~§~5.9)\fsp; plans écrits par
 \code{tests/b5b\_bases.R}) et un sur la base construite
 \code{construite-invalidite-01} au 31~décembre~2025 (I5, plan
 \code{invalidite\_construite}, loi \code{maintien\_invalidite\_fictif\_b5b},
