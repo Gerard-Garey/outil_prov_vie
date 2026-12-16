@@ -128,6 +128,8 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   # tables
   rt <- resoudre_tables(.tables_plan_eclatees(cp$tables), tables, .usages_exiges(postes_plan, cp, catalogue))
   rt$parametres <- .absences_declarees(rt$parametres, cp, postes_plan, catalogue)
+  # lignes hausse_loi_maintien des tables de maintien résolues (spécification de B5e, § 2.3 et § 4.4)
+  hausses <- .indicateurs_hausse_maintien(rt$tables, postes_plan, cp, catalogue)
   # vue
   vue <- vue_a_date(donnees, cp$arrete, cp$donnees, cp$conventions, .lecteurs_famille(postes_plan, catalogue))
   # declarations
@@ -191,7 +193,10 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   dossiers <- dossiers[order(dossiers$garantie, dossiers$referentiel, dossiers$poste, dossiers$id_dossier,
                              method = "radix"), COLONNES_DOSSIERS, drop = FALSE]
   rownames(dossiers) <- NULL
-  indicateurs <- do.call(rbind, c(list(.indicateurs_vides_cp()), lapply(sorties, function(s) s$indicateurs)))
+  # lignes hausse_loi_maintien d'un poste avant ses indicateurs (spécification de B5e, § 4.4)
+  indicateurs <- do.call(rbind, c(list(.indicateurs_vides_cp()), lapply(seq_along(sorties), function(i) {
+    if (is.null(hausses[[i]])) sorties[[i]]$indicateurs else rbind(hausses[[i]], sorties[[i]]$indicateurs)
+  })))
   rownames(indicateurs) <- NULL
   survenances <- .survenances_restituees(sorties)
   # fiche
@@ -509,6 +514,47 @@ print.resultat_provie <- function(x, ...) {
 .indicateurs_vides_cp <- function() {
   data.frame(regle = character(0), poste = character(0), garantie = character(0), valeur_regle = numeric(0),
              valeur_retenue = numeric(0), depassement = logical(0), detail = character(0), stringsAsFactors = FALSE)
+}
+
+# Code de `regle` de la ligne d'indicateur des transitions croissantes d'une loi de maintien (#355 ;
+# spécification de B5e, § 2.3 et § 4.4 ; QB5e-1 (a), M1292).
+.REGLE_HAUSSE_MAINTIEN <- "hausse_loi_maintien"
+
+# Lignes d'indicateur .REGLE_HAUSSE_MAINTIEN (spécification de B5e, § 2.3 et § 4.4), émises par
+# l'orchestration juste après resoudre_tables() : une ligne par usage résolu de `tables` (liste
+# nommée usage -> table_provie, triée, rendue par resoudre_tables()) dont la table, de nature
+# maintien, porte origine$transitions_croissantes (format anc_600_3), information : valeur_regle
+# NA, valeur_retenue = nombre de positions, depassement NA, detail
+# « usage=…;identifiant=…;positions=âge:mois,… » (positions d'origine$transitions_croissantes,
+# triées par âge puis mois). Poste : premier poste lecteur de l'usage (.usages_poste(), seule
+# dérivation des usages d'un poste) dans l'ordre de postes.csv, puis du référentiel dans `postes_plan` ;
+# garantie : celle de ce poste. Rend une liste de longueur nrow(postes_plan) : pour chaque poste,
+# NULL ou le data.frame (COLONNES_INDICATEURS) de ses lignes, dans l'ordre des usages, restituées
+# avant les indicateurs du poste. Aucune ligne sans transition croissante.
+.indicateurs_hausse_maintien <- function(tables, postes_plan, cp, catalogue) {
+  res <- vector("list", nrow(postes_plan))
+  cles_cat <- paste(catalogue$postes$code_garantie, catalogue$postes$poste, sep = "\r")
+  for (u in names(tables)) {
+    t <- tables[[u]]
+    pos <- t$origine$transitions_croissantes
+    if (!identical(t$nature, "maintien") || is.null(pos)) next
+    lecteurs <- which(vapply(seq_len(nrow(postes_plan)), function(i) {
+      u %in% .usages_poste(cp, postes_plan$garantie[i], postes_plan$poste[i], catalogue)
+    }, NA))
+    if (length(lecteurs) == 0L) {
+      stop("erreur interne de provie : .indicateurs_hausse_maintien() : usage r\u00e9solu ", u, " sans poste lecteur",
+           call. = FALSE)
+    }
+    rang <- match(paste(postes_plan$garantie[lecteurs], postes_plan$poste[lecteurs], sep = "\r"), cles_cat)
+    i <- lecteurs[order(rang, lecteurs, method = "radix")][1L]
+    ligne <- data.frame(regle = .REGLE_HAUSSE_MAINTIEN, poste = postes_plan$poste[i], garantie = postes_plan$garantie[i],
+                        valeur_regle = NA_real_, valeur_retenue = as.double(nrow(pos)), depassement = NA,
+                        detail = paste0("usage=", u, ";identifiant=", t$identifiant, ";positions=",
+                                        paste(paste0(pos$age, ":", pos$anciennete), collapse = ",")),
+                        stringsAsFactors = FALSE)
+    res[[i]] <- rbind(if (is.null(res[[i]])) .indicateurs_vides_cp() else res[[i]], ligne)
+  }
+  res
 }
 
 # Unités de calcul d'une sortie de famille, du type `unite` déclaré par le catalogue (colonne

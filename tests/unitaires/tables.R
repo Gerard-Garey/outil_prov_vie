@@ -1188,8 +1188,11 @@ refus_anc("6 : effectif négatif (ligne 4, colonne m36)", cellule(df_maintien, 4
           "effectif n\u00e9gatif", 4L, "m36")
 refus_anc("7 : m0 nul (ligne 2, avant la hausse de m1)", cellule(df_maintien, 2L, "m0", 0), "anc_600_3",
           "effectif m0 nul ; strictement positif attendu", 2L)
-refus_anc("8 : effectif croissant (ligne 6, colonne m10)", cellule(df_maintien, 6L, "m10", df_maintien$m9[6L] + 0.1), "anc_600_3",
-          "effectifs croissants ; non croissants attendus le long d'une ligne", 6L, "m10")
+# contrainte 8 (effectifs non croissants) : plus un refus (#355 ; spécification de B5e, § 2.3,
+# QB5e-1 (a), M1292) ; la hausse est admise et sa transition lue hors domaine (section suivante)
+t_8 <- refus_de(ns$construire_table(cellule(df_maintien, 6L, "m10", df_maintien$m9[6L] + 0.1), "anc_600_3", "a3", "fictive", "x"))
+verifier("8 : effectif croissant (ligne 6, colonne m10) : admis, plus de refus format_table_inconnu (#355, QB5e-1 (a))",
+         is.null(t_8))
 verifier("anc_600_3 : effectif m0 différent de 10 000 admis (non exigé, § 2.2) ; effectifs nuls en fin de ligne admis",
          is.null(refus_de(ns$construire_table(cellule(df_maintien, 2L, "m0", 12000), "anc_600_3", "a3", "fictive", "x"))) &&
            is.null(refus_de(ns$construire_table(df_maintien_nul, "anc_600_3", "a3", "fictive", "x"))))
@@ -1211,6 +1214,87 @@ refus_anc("5 : flux infini (ligne 2, colonne m0)", cellule(df_passage, 2L, "m0",
 refus_anc("6 : flux négatif (ligne 7, colonne m35)", cellule(df_passage, 7L, "m35", -0.1), "anc_600_4", "flux n\u00e9gatif", 7L, "m35")
 refus_anc("7 : somme d'une ligne supérieure à 10 000 (ligne 3)", cellule(df_passage, 3L, "m0", 9500), "anc_600_4",
           "somme des flux sup\u00e9rieure \u00e0 l'effectif originel de 10000", 3L)
+
+section("tables : transitions croissantes du format anc_600_3, lues hors domaine (#355 ; spécification de B5e, § 2.3 et § 2.5, QB5e-1 (a), M1292)")
+# Loi fictive (AUCUNE VALEUR DE L'ANC, M1181) : maintien_fictif_b5 dont les effectifs d'un âge sont
+# doublés à partir de l'ancienneté m + 1 ; la hausse l(x, m + 1) > l(x, m) porte sur la seule
+# transition (x, m) (p(x, m) < 1 sous la loi d'origine, > 1/2 aux positions choisies, mesuré) ; le
+# doublement est exact en virgule flottante, les autres rapports l(x, j + 1) / l(x, j) sont
+# inchangés au bit près. Positions : les onze du texte en vigueur (spécification de B5e, § 2.1 ;
+# positions seules, aucune valeur) : mois 32 -> 33 aux âges 62 à 66, 19 -> 20 aux âges 63 à 66,
+# 26 -> 27 aux âges 65 et 66.
+hausser_b5e <- function(df, age, m) {
+  j <- paste0("m", seq.int(m + 1L, 36L))
+  df[df$age == age, j] <- 2 * df[df$age == age, j]
+  df
+}
+positions_b5e <- data.frame(age = c(62:66, 63:66, 65:66), anciennete = c(rep(32L, 5L), rep(19L, 4L), rep(26L, 2L)))
+df_hausse <- df_maintien
+for (k in seq_len(nrow(positions_b5e))) df_hausse <- hausser_b5e(df_hausse, positions_b5e$age[k], positions_b5e$anciennete[k])
+verifier("loi fictive à hausses : effectif croissant aux onze positions et à aucune autre (contrainte 8 violée), p(x, m) > 1/2 sous la loi d'origine",
+         { l <- unname(as.matrix(df_hausse[-1L]))
+           h <- which(l[, -1L] > l[, -37L], arr.ind = TRUE)
+           identical(sort(paste0(df_hausse$age[h[, 1L]], ":", h[, 2L] - 1L)),
+                     sort(paste0(positions_b5e$age, ":", positions_b5e$anciennete))) &&
+             all(maintien_b5$valeurs[cbind(positions_b5e$age + 1L, positions_b5e$anciennete + 1L)] > 0.5) })
+maintien_hausse <- ns$construire_table(df_hausse, "anc_600_3", "maintien_hausse_b5e", "fictive", PROVENANCE_LOIS_B5)
+na_hausse <- which(is.na(maintien_hausse$valeurs), arr.ind = TRUE)
+verifier_egal("critère 1 : loi admise ; les onze p(x, m) concernées NA (hors domaine), aucune autre ; toutes les autres égales à celles de maintien_fictif_b5 (identical)",
+              list(sort(paste0(na_hausse[, 1L] - 1L, ":", na_hausse[, 2L] - 1L)),
+                   identical(maintien_hausse$valeurs[!is.na(maintien_hausse$valeurs)], maintien_b5$valeurs[!is.na(maintien_hausse$valeurs)]),
+                   anyNA(maintien_b5$valeurs)),
+              list(sort(paste0(positions_b5e$age, ":", positions_b5e$anciennete)), TRUE, FALSE))
+verifier_egal("critère 1 : origine$transitions_croissantes porte les onze positions (data.frame age, anciennete, entiers, triées par âge puis ancienneté), après les quatre champs ; absent d'une loi sans hausse",
+              list(names(maintien_hausse$origine), maintien_hausse$origine$transitions_croissantes, names(maintien_b5$origine)),
+              list(c("format_natif", "provenance", "conversion", "empreinte", "transitions_croissantes"),
+                   data.frame(age = c(62L, 63L, 63L, 64L, 64L, 65L, 65L, 65L, 66L, 66L, 66L),
+                              anciennete = c(32L, 19L, 32L, 19L, 32L, 19L, 26L, 32L, 19L, 26L, 32L)),
+                   c("format_natif", "provenance", "conversion", "empreinte")))
+p_hausse <- ns$probabilite(maintien_hausse, age = c(62L, 62L, 62L, 61L), anciennete = c(31L, 32L, 33L, 32L))
+verifier_egal("probabilite() (inchangée) : transition croissante (62, 32) hors domaine, NA même sous derniere_valeur, attribut hors_domaine ; transitions voisines lues à l'identique",
+              list(as.vector(p_hausse), attributes(p_hausse),
+                   attr(ns$probabilite(maintien_hausse, age = 62L, anciennete = 32L, hors_axes = "derniere_valeur"), "hors_domaine")),
+              list(c(maintien_b5$valeurs[63L, 32L], NA, maintien_b5$valeurs[63L, 34L], maintien_b5$valeurs[62L, 33L]),
+                   list(hors_axes = integer(0), hors_domaine = 2L), 1L))
+verifier("critère 1 : empreinte de la loi à hausses = règle inchangée (fichier admis tel qu'il est publié)",
+         identical(maintien_hausse$origine$empreinte, ns$empreinte(do.call(c, lapply(names(df_hausse), function(k) {
+           c(ns$ecrire_valeurs(k, "octets"), ns$ecrire_valeurs(df_hausse[[k]], "octets"))
+         })))))
+# critère 2 : égalité d'un mois au suivant admise, p = 1, aucune position
+df_egal <- cellule(df_maintien, 6L, "m10", df_maintien$m9[6L])
+maintien_egal <- ns$construire_table(df_egal, "anc_600_3", "a3", "fictive", "x")
+verifier("critère 2 : effectifs égaux d'un mois au suivant (28, 9 -> 10) : admis, p(28, 9) = 1, aucune transition croissante (champ absent)",
+         identical(maintien_egal$valeurs[29L, 10L], 1) && is.null(maintien_egal$origine$transitions_croissantes))
+# hausse sur la première ligne (âge 23, borne ouverte) : position à l'âge du fichier ; la ligne
+# ouverte (âges 0 à 22) reprend la cellule NA, valeur publiée de la ligne
+maintien_h23 <- ns$construire_table(hausser_b5e(df_maintien, 23L, 5L), "anc_600_3", "a3", "fictive", "x")
+verifier_egal("hausse en première ligne (23, 5) : une position 23:5 ; p(x, 5) NA pour les âges 0 à 23 (ligne ouverte), lus ailleurs",
+              list(maintien_h23$origine$transitions_croissantes, which(is.na(maintien_h23$valeurs[, 6L])) - 1L,
+                   sum(is.na(maintien_h23$valeurs))),
+              list(data.frame(age = 23L, anciennete = 5L), 0:23, 24L))
+# hausse après un effectif nul (0 -> positif ; avis d'actuary, reprise du rang 1 de B5e) : la
+# position est définie sur les effectifs bruts (l(40, 25) = 100 > l(40, 24) = 0 : position 40:24) ;
+# l'ensemble des NA ne change pas (règle de l'effectif nul : NA dès l'ancienneté 20). Hausses en
+# (40, 5) et (30, 10) en plus, écrites dans le désordre : tri par âge puis ancienneté, unicité.
+df_nul_hausse <- df_maintien_nul
+df_nul_hausse[df_nul_hausse$age == 40L, "m25"] <- 100
+maintien_nul_hausse <- ns$construire_table(df_nul_hausse, "anc_600_3", "a3", "fictive", "x")
+verifier_egal("hausse après un effectif nul (l(40, 20) = 0, l(40, 25) = 100) : valeurs identiques à celles de la loi à effectif nul (p(40, 19) = 0, NA dès 20) ; une position 40:24 sur les effectifs bruts",
+              list(identical(maintien_nul_hausse$valeurs, maintien_nul$valeurs), maintien_nul_hausse$origine$transitions_croissantes),
+              list(TRUE, data.frame(age = 40L, anciennete = 24L)))
+maintien_nul_hausse3 <- ns$construire_table(hausser_b5e(hausser_b5e(df_nul_hausse, 40L, 5L), 30L, 10L), "anc_600_3", "a3", "fictive", "x")
+na_attendu <- maintien_nul$valeurs
+na_attendu[cbind(c(41L, 31L), c(6L, 11L))] <- NA_real_
+verifier_egal("trois hausses (40:24 après un effectif nul, 40:5, 30:10) : positions uniques triées par âge puis ancienneté (30:10, 40:5, 40:24) ; NA : ceux de la loi à effectif nul plus p(40, 5) et p(30, 10), autres valeurs identiques",
+              list(maintien_nul_hausse3$origine$transitions_croissantes,
+                   anyDuplicated(maintien_nul_hausse3$origine$transitions_croissantes) == 0L,
+                   identical(is.na(maintien_nul_hausse3$valeurs), is.na(na_attendu)),
+                   identical(maintien_nul_hausse3$valeurs[!is.na(na_attendu)], na_attendu[!is.na(na_attendu)])),
+              list(data.frame(age = c(30L, 40L, 40L), anciennete = c(10L, 5L, 24L)), TRUE, TRUE, TRUE))
+verifier("description de anc_600_3 (formats_tables()) : hausse admise, lue hors domaine ; « non croissants le long d'une ligne » retiré",
+         grepl("un effectif qui cro\u00eet d'un mois au suivant est admis, la transition \u00e9tant lue hors domaine",
+               ft$description[4L], fixed = TRUE) &&
+           !grepl("non croissants le long d'une ligne", ft$description[4L], fixed = TRUE))
 
 section("tables : contrôle de cohérence de la loi de passage face à la loi de maintien (spécification de B5, § 2.5, M1194, #343, critère 4)")
 passage_fautif <- ns$construire_table(b5_passage_fictif(fautive = TRUE), "anc_600_4", "passage_fictif_b5_fautive", "fictive",

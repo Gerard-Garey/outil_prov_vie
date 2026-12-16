@@ -1071,3 +1071,49 @@ bm_ij$dossiers <- rbind(bm_ij$dossiers, transform(bm_ij$dossiers[bm_ij$dossiers$
                                                   id_garantie_souscrite = "GS4"))
 verifier_egal("critère (ii) : délai multiple (deux garanties incapacite du sinistre SI15, 60 et 90 jours, sans chevauchement) : arrêt d'unité parametre_non_determine, DI15",
               arret_ij(calc_ij(bm_ij, excl_ij(p_ij, "D11a", "conserver"))), c("arrete", "parametre_non_determine", "DI15"))
+
+section("indemnités journalières en cours sous une loi de maintien à transitions croissantes (#355 ; spécification de B5e, § 2.3, § 2.5 et § 4.4, QB5e-1 (a), M1292)")
+# Lois fictives (AUCUNE VALEUR DE L'ANC, M1181) : maintien_fictif_b5 dont les effectifs d'un âge
+# sont doublés à partir de l'ancienneté m + 1 (hausse sur la seule transition (x, m), autres
+# rapports inchangés au bit près ; tests/unitaires/tables.R). DI1 et DI2 : 40 ans à l'entrée
+# (2025-07-01), ancienneté d'environ 6 mois à l'arrêté.
+hausser_ij <- function(df, age, m) {
+  j <- paste0("m", seq.int(m + 1L, 36L))
+  df[df$age == age, j] <- 2 * df[df$age == age, j]
+  df
+}
+calc_hausse_ij <- function(df) {
+  tb <- tb_ij
+  tb$maintien_incapacite <- ns$construire_table(df, "anc_600_3", "maintien_hausse_b5e", "fictive", PROVENANCE_LOIS_B5)
+  calculer_provisions(b5, b5_plan_incapacite("incapacite_construite", A5, tb, b5_declarations_construite("regle"), "tous"),
+                      par_identifiant(tb))
+}
+sans_premiere_ij <- function(x) { x <- x[-1L, , drop = FALSE]; rownames(x) <- NULL; x }
+r_h10 <- calc_hausse_ij(hausser_ij(b5_maintien_fictif(), 40L, 10L))
+verifier_egal("critère 1 : une unité qui traverse une hausse (40 ans, mois 10 -> 11) : arrêt hors_domaine (chemin existant de probabilite()), identifiant d'arrêt le dossier (DI1, plus petit de DI1 et DI2) ; noyau inchangé",
+              arret_ij(r_h10), c("arrete", "hors_domaine", "DI1"))
+verifier_egal("ligne hausse_loi_maintien à la résolution, poste lecteur de l'usage (indemnites_journalieres_en_cours), avant les indicateurs du poste, émise aussi quand le poste est arrêté : information (valeur_regle NA, valeur_retenue = 1 position, depassement NA)",
+              lapply(as.list(r_h10$indicateurs[1L, ]), unname),
+              list(regle = "hausse_loi_maintien", poste = "indemnites_journalieres_en_cours", garantie = "incapacite",
+                   valeur_regle = NA_real_, valeur_retenue = 1, depassement = NA,
+                   detail = "usage=maintien_incapacite;identifiant=maintien_hausse_b5e;positions=40:10"))
+r_h2 <- calc_hausse_ij(hausser_ij(b5_maintien_fictif(), 40L, 2L))
+verifier("critère 1 : unités dont l'origine de survie (l'arrêté) suit la hausse (40 ans, mois 2 -> 3) : provisions, dossiers et échéanciers identiques à ceux de la loi sans hausse (identical) ; indicateurs : la ligne hausse_loi_maintien (positions=40:2), puis ceux de la loi sans hausse",
+         identical(r_h2$provisions, r_ij$provisions) && identical(r_h2$dossiers, r_ij$dossiers) &&
+           identical(r_h2$echeanciers, r_ij$echeanciers) && identical(sans_premiere_ij(r_h2$indicateurs), r_ij$indicateurs) &&
+           identical(r_h2$indicateurs$detail[1L], "usage=maintien_incapacite;identifiant=maintien_hausse_b5e;positions=40:2"))
+df_h11 <- b5_maintien_fictif()
+for (a in 62:66) df_h11 <- hausser_ij(df_h11, a, 32L)
+for (a in 63:66) df_h11 <- hausser_ij(df_h11, a, 19L)
+for (a in 65:66) df_h11 <- hausser_ij(df_h11, a, 26L)
+r_h11 <- calc_hausse_ij(df_h11)
+verifier_egal("onze positions du texte en vigueur (âges 62 à 66) : aucune unité de I3 ne les traverse, résultat identique à la loi sans hausse ; une seule ligne hausse_loi_maintien, 11 positions triées par âge puis mois",
+              list(identical(r_h11$provisions, r_ij$provisions), identical(r_h11$dossiers, r_ij$dossiers),
+                   identical(r_h11$echeanciers, r_ij$echeanciers), identical(sans_premiere_ij(r_h11$indicateurs), r_ij$indicateurs),
+                   sum(r_h11$indicateurs$regle == "hausse_loi_maintien"), r_h11$indicateurs$valeur_retenue[1L],
+                   r_h11$indicateurs$detail[1L]),
+              list(TRUE, TRUE, TRUE, TRUE, 1L, 11,
+                   paste0("usage=maintien_incapacite;identifiant=maintien_hausse_b5e;positions=",
+                          "62:32,63:19,63:32,64:19,64:32,65:19,65:26,65:32,66:19,66:26,66:32")))
+verifier("loi sans hausse (plan de I3) : aucune ligne hausse_loi_maintien, origine sans transitions_croissantes",
+         !any(r_ij$indicateurs$regle == "hausse_loi_maintien") && is.null(tb_ij$maintien_incapacite$origine$transitions_croissantes))

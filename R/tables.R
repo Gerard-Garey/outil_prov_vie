@@ -114,7 +114,8 @@ formats_tables <- function() {
              " (disposition publi\u00e9e, en import) : une ligne par \u00e2ge \u00e0 l'arr\u00eat de travail, une",
              " colonne par mois d'anciennet\u00e9 (m0 \u00e0 m36), effectifs en maintien ; \u00e2ges entiers",
              " cons\u00e9cutifs croissants, au moins deux ; effectifs finis (tableau rectangulaire, aucun vide),",
-             " positifs ou nuls, non croissants le long d'une ligne, m0 strictement positif ; premi\u00e8re ligne",
+             " positifs ou nuls, m0 strictement positif ; un effectif qui cro\u00eet d'un mois au suivant est admis,",
+             " la transition \u00e9tant lue hors domaine ; premi\u00e8re ligne",
              " ouverte vers le bas (\u00ab 23 ans ou moins \u00bb dans la disposition publi\u00e9e) : elle vaut pour",
              " les \u00e2ges inf\u00e9rieurs, le libell\u00e9 \u00ab ou moins \u00bb \u00e9tant port\u00e9 par le format,",
              " non par le fichier"),
@@ -168,6 +169,10 @@ formats_tables <- function() {
 # nomme la contrainte et la première ligne), type_incompatible (colonne d'un autre type).
 # origine$borne (format anc_600_2 seul, spécification de B5b, § 2.5) : borne B de la loi, entier
 # lu dans le fichier (.controler_anc_600_2()) ; les autres formats n'ont pas ce champ.
+# origine$transitions_croissantes (format anc_600_3 seul, et seulement si la loi porte une hausse
+# d'effectif ; #355, spécification de B5e, § 2.3, QB5e-1 (a)) : positions (âge du fichier,
+# ancienneté m) des transitions lues hors domaine, data.frame (age, anciennete) de
+# convertir_maintien().
 # origine$empreinte : MD5 de l'écriture canonique du contenu (ecrire_valeurs(forme =
 # "octets") du nom puis des valeurs de chaque colonne du format, dans son ordre), indépendant
 # de la mise en forme d'un fichier : une table lue d'un fichier et la même construite en
@@ -232,8 +237,9 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
   octets <- unlist(lapply(f$colonnes, function(k) {
     list(ecrire_valeurs(k, "octets"), ecrire_valeurs(donnees[[k]], "octets"))
   }), recursive = FALSE)
-  # origine$borne : format anc_600_2 seul (spécification de B5b, § 2.5) ; les autres formats
-  # gardent leurs quatre champs
+  # origine$borne : format anc_600_2 seul (spécification de B5b, § 2.5) ;
+  # origine$transitions_croissantes : format anc_600_3, présent seulement s'il n'est pas vide
+  # (#355 ; spécification de B5e, § 2.3) ; les autres formats gardent leurs quatre champs
   structure(list(
     identifiant = identifiant,
     nature = f$nature,
@@ -243,7 +249,8 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
     statut = statut,
     origine = c(list(format_natif = f$format, provenance = provenance, conversion = f$conversion,
                      empreinte = empreinte(do.call(c, octets))),
-                if (!is.null(converti$borne)) list(borne = converti$borne))),
+                if (!is.null(converti$borne)) list(borne = converti$borne),
+                if (!is.null(converti$transitions_croissantes)) list(transitions_croissantes = converti$transitions_croissantes))),
     class = "table_provie")
 }
 
@@ -322,7 +329,9 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
 # égal à la borne du format, .BORNE_OUVERTE_ANC, exigence et non description ;
 # jointe à la contrainte 4, elle borne l'axe `age` par la taille du fichier, sans borne haute
 # d'âge) ; puis, anc_600_3 : effectifs
-# finis (aucun vide), >= 0, m0 > 0, non croissants le long d'une ligne ; anc_600_4 : flux finis,
+# finis (aucun vide), >= 0, m0 > 0 (la contrainte 8, effectifs non croissants le long d'une
+# ligne, n'est plus un refus : #355, spécification de B5e, § 2.3, QB5e-1 (a), M1292 ; une
+# hausse est admise et sa transition lue hors domaine par convertir_maintien()) ; anc_600_4 : flux finis,
 # >= 0, somme d'une ligne <= effectif originel (10 000 : une cohorte ne produit pas plus de
 # passages que son effectif), comparée sans tolérance. L'effectif m0 = 10 000 de 600-3 n'est pas
 # exigé (l'article ne l'énonce pas ; la conversion ne lit que des rapports).
@@ -361,8 +370,6 @@ construire_table <- function(donnees, format, identifiant, statut, provenance) {
   if (identical(format, "anc_600_3")) {
     nul <- which(!(valeurs[, 1L] > 0))
     if (length(nul) > 0L) refus("effectif m0 nul ; strictement positif attendu", nul[1L])
-    k <- premiere(valeurs[, -1L, drop = FALSE] > valeurs[, -ncol(valeurs), drop = FALSE])
-    if (!is.null(k)) refus("effectifs croissants ; non croissants attendus le long d'une ligne", k[[1L]], k[[2L]] + 1L)
   } else {
     exces <- which(rowSums(valeurs) > .EFFECTIF_ORIGINEL_ANC_600_4)
     if (length(exces) > 0L) refus("somme des flux sup\u00e9rieure \u00e0 l'effectif originel de 10000", exces[1L])
@@ -615,18 +622,44 @@ convertir_lx_qx_generation <- function(generation, age, lx) {
 # pas publiée, sans extrapolation ; aucun NA en 600-3, tableau rectangulaire) ; `pas` : pas de
 # l'ancienneté ("mois" pour 600-3, "an" pour 600-2). Axes : age (0 au dernier âge, première ligne
 # ouverte, .ligne_ouverte(), sans effet quand `age` commence à 0), puis anciennete (0 à n - 1) ;
-# valeurs : matrice (âge x ancienneté). Rend list(axes, pas, valeurs).
+# valeurs : matrice (âge x ancienneté). Transitions croissantes (#355 ; spécification de B5e,
+# § 2.3, QB5e-1 (a), M1292) : une hausse l(x, m + 1) > l(x, m), admise par le format anc_600_3
+# (la contrainte 8 n'est plus un refus), donne p(x, m) > 1 ; cette probabilité est lue hors
+# domaine (NA), sans valeur construite, les autres probabilités de la ligne inchangées ; la ligne
+# est lue jusqu'à son premier effectif nul compris (règle de l'effectif nul : cette ancienneté et
+# les suivantes hors domaine). Positions des transitions croissantes définies sur les effectifs
+# bruts publiés : chaque (x, m) avec l(x, m + 1) > l(x, m), y compris à partir d'un effectif nul
+# (0 -> positif), dont la probabilité est déjà hors domaine par la règle de l'effectif nul (avis
+# d'actuary, reprise du rang 1 de B5e) ; une position de la première ligne est à l'âge du fichier
+# (borne), les âges de la ligne ouverte en reprennent le NA. Le format anc_600_2 refuse toute
+# hausse (contrainte 9) : aucune transition croissante. Rend list(axes, pas, valeurs), plus
+# transitions_croissantes s'il y en a : data.frame (age : âge du fichier, anciennete : m),
+# entiers, une ligne par position (unique), triées par âge puis ancienneté.
 convertir_maintien <- function(age, effectifs, pas) {
   n <- ncol(effectifs) - 1L
   p <- matrix(NA_real_, nrow = length(age), ncol = n)
   for (i in seq_along(age)) {
     l <- effectifs[i, ]
     l <- l[!is.na(l)]
+    nul <- which(l == 0)
+    if (length(nul) > 0L) l <- l[seq_len(nul[1L])]
     q <- convertir_lx_qx(seq_along(l) - 1L, l)
     p[i, q$axes$age + 1L] <- 1 - as.vector(q$valeurs)
   }
+  # p(x, m) > 1 équivaut à l(x, m + 1) > l(x, m) sur la partie lue (l(x, m) > 0) : NA
+  p[!is.na(p) & p > 1] <- NA_real_
+  # positions sur les effectifs bruts (cellules publiées non NA des deux côtés)
+  hausse <- effectifs[, -1L, drop = FALSE] > effectifs[, -(n + 1L), drop = FALSE]
+  croissantes <- which(!is.na(hausse) & hausse, arr.ind = TRUE)
   o <- .ligne_ouverte(age, p)
-  list(axes = list(age = o$age, anciennete = seq.int(0L, n - 1L)), pas = pas, valeurs = o$valeurs)
+  res <- list(axes = list(age = o$age, anciennete = seq.int(0L, n - 1L)), pas = pas, valeurs = o$valeurs)
+  if (nrow(croissantes) > 0L) {
+    positions <- data.frame(age = as.integer(age[croissantes[, 1L]]), anciennete = as.integer(croissantes[, 2L] - 1L))
+    positions <- positions[order(positions$age, positions$anciennete, method = "radix"), , drop = FALSE]
+    rownames(positions) <- NULL
+    res$transitions_croissantes <- positions
+  }
+  res
 }
 
 # Conversion d'une loi de passage (format anc_600_4 ; spécification de B5, § 2.3 ; résultat
