@@ -2,8 +2,8 @@
 # docs/specifications/b2-capital-deces-v1.md, § 2) : validation du plan de calcul sans
 # valeur par défaut, canonisation, sérialisation du plan et de la fiche de calcul en texte
 # aplati (outils::ecrire_liste()), construction de la fiche et contrôles d'entrée du rejeu.
-# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12 et FAMILLES_ANC_143_12), `donnees` (sous-schéma
-# `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
+# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12, FAMILLES_ANC_143_12 et METHODES_PART),
+# `donnees` (sous-schéma `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
 # `tables` (listes fermées des statuts de table, du comportement hors des axes et de la fin
 # de la fenêtre d'ANC, art. 143-12 (éléments du calcul, 2.)), `dictionnaire` et `outils`
 # (graphe du point 1). Ne parle pas (point 12), hors des méthodes
@@ -104,6 +104,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .TOLERANCE_LOI_ENFANT <- 1e-12
 .REGLES_REVALORISATION_RENTES <- "palier_1er_janvier"
 .ABSENCE_LOI <- "aucun"
+# Convention du lien des cohortes d'un usage de part (entrée tables$<usage de part>$convention_cohorte ;
+# spécification de B5e, § 4.5 ; QB5e-3 (a), M1293 ; ADR 0014, point 19, annotation du 10 décembre
+# 2026) : liste fermée, une valeur en v1 (le flux de passage est rapporté à la cohorte originelle de
+# la loi de maintien de la transition qui le porte), sans valeur par défaut, exigée avec la table de
+# l'usage de part.
+.CONVENTIONS_COHORTE <- "cohorte_originelle_maintien"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
 .METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement")
 # Paramètres de la composante nombre du poste des tardifs (spécification de B3b, § D.3) : périodes
@@ -728,7 +734,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # liste unique METHODES_ANC_143_12 de `garanties` (exigence tirée de la méthode, sans nom de
 # garantie ni lecture des données), ou un poste vap_rente d'une garantie d'une famille de
 # FAMILLES_ANC_143_12 (spécification de B5b, § 5.2, point 5 ; #377) ; hors de ce cas, admise et
-# canonisée (règle d'exigence de l'en-tête). `methodes` est lu tel quel (valeurs : méthodes
+# canonisée (règle d'exigence de l'en-tête). Usage de part (colonne `usage_part` de
+# transitions.csv, parts_garantie() de `garanties` ; spécification de B5e, § 4.3 et § 4.5) : exigé,
+# avec son entrée convention_cohorte (.CONVENTIONS_COHORTE, sans défaut), pour une garantie dont un
+# poste déclare une méthode de METHODES_PART ; hors de ce cas, admis et canonisé ; convention_cohorte
+# n'est connue que de l'entrée d'un usage de part. `methodes` est lu tel quel (valeurs : méthodes
 # déclarées).
 .v_tables <- function(catalogue, garanties, referentiels, methodes) {
   exigees <- character(0)
@@ -753,6 +763,14 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # (même dérivation ; spécification de B5, § 5.6) : toujours exigés, une entrée sans table par
   # sexe ni absence déclarée (usages_tables.csv : absence non admise)
   for (g in intersect(.garanties_ij_plan(methodes), garanties)) exigees <- c(exigees, lois_garantie(catalogue, g)$usage)
+  # usages de part des garanties dont un poste déclare une méthode de METHODES_PART (parts_garantie(),
+  # seule lecture de la colonne ; spécification de B5e, § 4.3)
+  parts_exigees <- character(0)
+  for (g in intersect(.garanties_part_plan(methodes), garanties)) {
+    parts_exigees <- c(parts_exigees, parts_garantie(catalogue, g)$usage_part)
+  }
+  exigees <- c(exigees, parts_exigees)
+  usages_part <- unique(catalogue$transitions$usage_part[nzchar(catalogue$transitions$usage_part)])
   usages_rente <- .usages_rente_catalogue(catalogue)
   entree <- function(usage) {
     enfants <- list(identifiant = .v_chaine(), empreinte = .v_empreinte(), statut = .v_chaine(STATUTS_TABLE),
@@ -765,7 +783,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       enfants$hors_axes <- .v_chaine("refus", paste0("seule la valeur refus est admise pour l'usage ", USAGE_SERIE_TME,
                                                      " (aucune valeur suppos\u00e9e hors de la s\u00e9rie)"))
     }
-    noeud <- .v_noeud(enfants, setdiff(names(enfants), if (!anc_143_12) "fin_fenetre_143_12"))
+    if (usage %in% usages_part) enfants$convention_cohorte <- .v_chaine(.CONVENTIONS_COHORTE)
+    facultatives <- c(if (!anc_143_12) "fin_fenetre_143_12", if (!(usage %in% parts_exigees)) "convention_cohorte")
+    noeud <- .v_noeud(enfants, setdiff(names(enfants), facultatives))
     if (!(usage %in% usages_rente)) return(noeud)
     # usage d'une loi de rente (spécification de B4, § B.2 ; QB6) : une entrée, une table par sexe
     # list(F = <entrée>, M = <entrée>), ou l'absence déclarée « aucun » si usages_tables.csv
@@ -802,6 +822,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # § 5.6 ; exigences tirées de la méthode, ADR 0014, point 28).
 .garanties_ij_plan <- function(methodes) {
   cles <- names(methodes)[methodes == .METHODE_IJ]
+  sort(unique(sub("/.*$", "", cles)), method = "radix")
+}
+# Garanties dont un poste déclare une méthode de METHODES_PART de `garanties` (`methodes` :
+# .methodes_declarees() ; spécification de B5e, § 4.3).
+.garanties_part_plan <- function(methodes) {
+  cles <- names(methodes)[methodes %in% METHODES_PART]
   sort(unique(sub("/.*$", "", cles)), method = "radix")
 }
 .garanties_ij_catalogue <- function(catalogue) {

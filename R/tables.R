@@ -1273,8 +1273,8 @@ indicateur_hors_axes <- function(table, points, valeurs, usage, cle, id_unite, p
 # cause : l'intervalle peut recouvrir des points qui n'en sont pas (anciennetes comptées des deux
 # côtés de l'axe, âges non contigus), seul valeur_retenue est exact. Une cellule hors domaine à
 # l'intérieur des axes reste, elle-même, non comparée et non signalée (§ 2.4). Zéro ligne si
-# aucune. Signalement, jamais un refus. Appelée par l'orchestration à partir de B5b (QB5-6 (a)) ;
-# aucun appel en B5.
+# aucune. Signalement, jamais un refus. Appelée par l'orchestration après resoudre_tables(), par
+# .indicateurs_passage_maintien() (QB5-6 (a) ; spécification de B5e, § 4.4 ; #390).
 controle_passage_maintien <- function(maintien, passage, usage_maintien, usage_passage, garantie, poste) {
   axes <- c("age", "anciennete")
   if (!inherits(maintien, "table_provie") || !identical(maintien$nature, "maintien") ||

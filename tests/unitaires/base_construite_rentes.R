@@ -1713,7 +1713,7 @@ t_299 <- b2_ns$construire_table(data.frame(generation = rep(gen_299, each = 112L
 k_299 <- catalogue_garanties()
 k_299$transitions <- rbind(k_299$transitions,
                            data.frame(depuis = c("enfant_a_charge", "enfant_etudes"), vers = "enfant_decede", usage = "mortalite_handicape",
-                                      pas = "an", axes = "age", decomposition = "", stringsAsFactors = FALSE))
+                                      pas = "an", axes = "age", decomposition = "", usage_part = "", stringsAsFactors = FALSE))
 cp_299 <- canoniser_plan(e_r5$plan)
 cp_299$tables$mortalite_handicape <- list(identifiant = "rentes_fictive_299_u", empreinte = t_299$origine$empreinte, statut = "fictive",
                                           hors_axes = "refus")
@@ -1752,7 +1752,7 @@ rt_316 <- function(cp) b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp$tabl
 k316_sexe <- k316
 k316_sexe$transitions <- rbind(k316_sexe$transitions,
                                data.frame(depuis = c("enfant_a_charge", "enfant_etudes"), vers = "enfant_decede", usage = "mortalite_handicape",
-                                          pas = "an", axes = "age", decomposition = "", stringsAsFactors = FALSE))
+                                          pas = "an", axes = "age", decomposition = "", usage_part = "", stringsAsFactors = FALSE))
 cp_uni <- cp_316
 cp_uni$tables$mortalite_handicape <- cp_316$tables$mortalite_handicape$F
 p6_sexe <- function(cp, k) {

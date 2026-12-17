@@ -60,10 +60,10 @@ verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (ta
 verifier_egal("états lus : actif, deces, iad (B2) ; conjoint_survivant, conjoint_decede, conjoint_remarie, enfant_a_charge, enfant_etudes, enfant_handicape, enfant_fin_charge, enfant_decede (B4, § B.1) ; incapacite, invalidite, clos, retraite (B5a, § 5.5)", k$etats$etat,
               c("actif", "deces", "iad", "conjoint_survivant", "conjoint_decede", "conjoint_remarie", "enfant_a_charge", "enfant_etudes",
                 "enfant_handicape", "enfant_fin_charge", "enfant_decede", "incapacite", "invalidite", "clos", "retraite"))
-verifier_egal("absorbant, absence_admise et meilleure_estimation lus en logical",
+verifier_egal("absorbant, absence_admise et meilleure_estimation lus en logical (B5e, #390 : passage_invalidite, absence non admise)",
               list(k$etats$absorbant, k$usages_tables$absence_admise, k$postes$meilleure_estimation),
               list(c(FALSE, TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE),
-                   c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE),
+                   c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE),
                    c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)))
 verifier_egal("liens.csv : en-tête seul en B2 ; B4b (#316 ; spécification de B4b, § 4.1) : ouverture_rente de rente_conjoint et de rente_education vers deces",
               k$liens, data.frame(garantie = c("rente_conjoint", "rente_education"), garantie_liee = "deces", lien = "ouverture_rente",
@@ -530,12 +530,14 @@ verifier_egal("B5b (#377, rang 4a ; spécification de B5b, § 5.1) : invalidite 
                    "assure", TRUE))
 
 section("garanties : formes d'axes admises de usages_tables.csv (#294 ; ADR 0014, point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25)")
-verifier_egal("§ B.25 : colonne axes du catalogue, une ligne par usage (M1103, M1109)",
+verifier_egal("§ B.25 : colonne axes du catalogue, une ligne par usage (M1103, M1109 ; passage_invalidite, B5e, #390)",
               k$usages_tables[, c("code_garantie", "usage", "axes")],
-              data.frame(code_garantie = c("deces", "rente_conjoint", "rente_conjoint", "rente_education", "incapacite", "invalidite"),
+              data.frame(code_garantie = c("deces", "rente_conjoint", "rente_conjoint", "rente_education", "incapacite", "invalidite",
+                                           "incapacite"),
                          usage = c("mortalite_tarif", "mortalite_conjoint_cs", "remariage", "mortalite_handicape", "maintien_incapacite",
-                                   "maintien_invalidite"),
-                         axes = c("age", "age|age;generation", "age", "age|age;generation", "age;anciennete", "age;anciennete"),
+                                   "maintien_invalidite", "passage_invalidite"),
+                         axes = c("age", "age|age;generation", "age", "age|age;generation", "age;anciennete", "age;anciennete",
+                                  "age;anciennete"),
                          stringsAsFactors = FALSE))
 # grammaire : une ligne altérée par erreur, refus catalogue_invalide qui nomme l'usage et la règle
 ligne_tarif <- "deces,mortalite_tarif,mortalite,age,FALSE"
@@ -562,3 +564,55 @@ verifier_egal("grammaire de la colonne axes : formes conformes admises (une form
 verifier_egal(".raison_formes_axes() : conforme, puis axe hors liste",
               c(ns$.raison_formes_axes("age|age;generation"), ns$.raison_formes_axes("age|anciennete;sexe")),
               c("", "axe hors liste (age, anciennete, generation, date, maturite)"))
+
+section("garanties : colonne usage_part de transitions.csv, usage de passage, parts_garantie() (#390 ; spécification de B5e, § 4.1 à § 4.3 et § 4.6, critère 1 ; QB5e-3 (a), M1293)")
+ligne_part <- "incapacite,invalidite,maintien_incapacite,mois,age_anciennete,,passage_invalidite"
+verifier_egal("§ 4.1 : usage_part en dernière colonne de transitions.csv, renseignée sur la seule transition incapacite -> invalidite (passage_invalidite) ; usages_tables.csv : passage_invalidite de incapacite, nature passage, axes age;anciennete, absence non admise",
+              list(ns$COLONNES_CATALOGUE$transitions.csv[7L], k$transitions[nzchar(k$transitions$usage_part), c("depuis", "vers", "usage", "usage_part")],
+                   sum(nzchar(k$transitions$usage_part)),
+                   k$usages_tables[k$usages_tables$usage == "passage_invalidite", ]),
+              list("usage_part", data.frame(depuis = "incapacite", vers = "invalidite", usage = "maintien_incapacite",
+                                            usage_part = "passage_invalidite", row.names = 7L, stringsAsFactors = FALSE),
+                   1L,
+                   data.frame(code_garantie = "incapacite", usage = "passage_invalidite", nature = "passage", axes = "age;anciennete",
+                              absence_admise = FALSE, row.names = 7L, stringsAsFactors = FALSE)))
+verifier_egal("listes : METHODES_PART = passage_pondere (§ 4.3), .NATURES_PART = passage (§ 4.2, contrôle 2)",
+              list(ns$METHODES_PART, ns$.NATURES_PART), list("passage_pondere", "passage"))
+verifier_egal("§ 4.3 : parts_garantie() : incapacite, une ligne (état incapacite, vers invalidite, usage maintien_incapacite, usage de part passage_invalidite, pas mois) ; aucune ligne pour invalidite et deces ; lois_garantie() inchangée (aucun usage de part)",
+              list(ns$parts_garantie(k, "incapacite"), nrow(ns$parts_garantie(k, "invalidite")), nrow(ns$parts_garantie(k, "deces")),
+                   unique(ns$lois_garantie(k, "incapacite")$usage)),
+              list(data.frame(etat = "incapacite", vers = "invalidite", usage = "maintien_incapacite", usage_part = "passage_invalidite",
+                              pas = "mois", stringsAsFactors = FALSE), 0L, 0L, "maintien_incapacite"))
+verifier_egal("parts_garantie() sans ligne : colonnes etat, vers, usage, usage_part, pas, de texte",
+              ns$parts_garantie(k, "deces"),
+              data.frame(etat = character(0), vers = character(0), usage = character(0), usage_part = character(0),
+                         pas = character(0), stringsAsFactors = FALSE))
+# refus classé de chaque contrôle du § 4.2 (copie altérée, .lire_catalogue())
+cas_part <- list(
+  c("transitions.csv", ligne_part, sub("passage_invalidite$", "passage_inconnu", ligne_part),
+    "usage_part absent de usages_tables.csv"),
+  c("usages_tables.csv", "incapacite,passage_invalidite,passage,", "incapacite,passage_invalidite,incidence,",
+    "nature de l'usage_part hors liste (passage)"),
+  c("transitions.csv", "enfant_handicape,enfant_decede,mortalite_handicape,an,age,,",
+    "enfant_handicape,enfant_decede,mortalite_handicape,an,age,,passage_invalidite",
+    "au moins deux transitions depuis le m\u00eame \u00e9tat (loi non d\u00e9compos\u00e9e)"),
+  c("transitions.csv", "enfant_handicape,enfant_decede,mortalite_handicape,an,age,,",
+    "enfant_handicape,enfant_decede,passage_invalidite,an,age,,", "usage_part aussi usage d'une transition"),
+  c("transitions.csv", "incapacite,deces,maintien_incapacite,mois,age_anciennete,,",
+    "incapacite,deces,maintien_incapacite,mois,age_anciennete,,passage_invalidite",
+    "usage_part port\u00e9 par plusieurs transitions (passage_invalidite)"))
+r_part <- lapply(cas_part, function(cas) refus_de(lire_catalogue(copie_alteree(cas[1L], cas[2L], cas[3L]), d)))
+verifier("§ 4.6, critère 1 : chaque contrôle du § 4.2 refuse catalogue_invalide, colonne usage_part, message propre : (1) usage_part inconnu de usages_tables.csv ; (2) nature hors de .NATURES_PART ; (3) transition dont l'usage n'est pas porté par au moins deux transitions depuis le même état ; (4) usage_part aussi usage d'une transition ; (5) usage_part porté par plusieurs transitions (passage_invalidite aussi sur incapacite -> deces ; Q-251 (a), décision du mainteneur du 17 décembre 2026)",
+         all(vapply(seq_along(cas_part), function(i) {
+           r <- r_part[[i]]
+           !is.null(r) && identical(r$motif, "catalogue_invalide") && identical(r$colonne, "usage_part") &&
+             grepl(cas_part[[i]][4L], conditionMessage(r), fixed = TRUE)
+         }, NA)))
+verifier_egal("colonne usage_part absente de transitions.csv : catalogue_invalide (colonnes différentes de celles attendues)",
+              motif_de(lire_catalogue(copie_alteree("transitions.csv", "decomposition,usage_part", "decomposition"), d)),
+              "catalogue_invalide")
+k_part_inv <- lire_catalogue(copie_alteree("usages_tables.csv", "incapacite,passage_invalidite,passage,",
+                                           "invalidite,passage_invalidite,passage,"), d)
+verifier_egal("usage de part sans ligne de usages_tables.csv pour la garantie (déclaré pour invalidite seule) : catalogue admis, parts_garantie() de incapacite en erreur interne (même garde que lois_garantie())",
+              tryCatch({ ns$parts_garantie(k_part_inv, "incapacite"); "aucune" }, error = function(e) conditionMessage(e)),
+              "erreur interne de provie : parts_garantie() : usage_part passage_invalidite sans ligne de usages_tables.csv pour incapacite")

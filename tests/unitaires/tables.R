@@ -1512,11 +1512,18 @@ verifier("tables mal formées (nature, axes, ordre des arguments) ou libellé ma
          identical(erreur_de(ns$controle_passage_maintien(passage_b5, maintien_b5, "m", "p", "g", "q")), "erreur") &&
            identical(erreur_de(ns$controle_passage_maintien(maintien_b5, generation, "m", "p", "g", "q")), "erreur") &&
            identical(erreur_de(ns$controle_passage_maintien(maintien_b5, passage_b5, NA_character_, "p", "g", "q")), "erreur"))
-# lieu d'appel (QB5-6 (a)) : la fonction et ses tests en B5, l'appel dans l'orchestration en B5b
+# lieu d'appel (QB5-6 (a)) : la fonction et ses tests en B5, l'appel dans l'orchestration, après
+# resoudre_tables() (spécification de B5e, § 4.4 ; #390) : lignes de code (hors commentaires) qui
+# l'appellent, hors de R/tables.R
 appels_controle <- unlist(lapply(setdiff(list.files(file.path(racine, "R"), full.names = TRUE), file.path(racine, "R", "tables.R")),
-                                 function(f) grep("controle_passage_maintien", readLines(f, warn = FALSE), fixed = TRUE, value = TRUE)))
-verifier("controle_passage_maintien() n'est appelée par aucun autre module en B5 (appel dans l'orchestration en B5b, QB5-6 (a))",
-         length(appels_controle) == 0L)
+                                 function(f) {
+                                   x <- readLines(f, warn = FALSE)
+                                   x <- x[grepl("controle_passage_maintien(", x, fixed = TRUE) & !grepl("^\\s*#", x)]
+                                   if (length(x)) paste(basename(f), trimws(x)) else character(0)
+                                 }))
+verifier_egal("controle_passage_maintien() appelée en un seul lieu hors de son module : l'orchestration (R/calculer_provisions.R, .indicateurs_passage_maintien() ; QB5-6 (a), spécification de B5e, § 4.4, #390)",
+              appels_controle,
+              "calculer_provisions.R lignes <- controle_passage_maintien(tables[[u]], tables[[up]], u, up, g, postes_plan$poste[i])")
 
 section("tables : admission et statut des lois de test de B5 (spécification de B5, § 2.1 et § 2.3, #343, critère 5)")
 u_maintien <- data.frame(usage = "maintien_incapacite", garantie = "incapacite", nature = "maintien", axes = "age;anciennete",

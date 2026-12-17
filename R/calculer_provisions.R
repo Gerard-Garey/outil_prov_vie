@@ -128,8 +128,16 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   # tables
   rt <- resoudre_tables(.tables_plan_eclatees(cp$tables), tables, .usages_exiges(postes_plan, cp, catalogue))
   rt$parametres <- .absences_declarees(rt$parametres, cp, postes_plan, catalogue)
-  # lignes hausse_loi_maintien des tables de maintien résolues (spécification de B5e, § 2.3 et § 4.4)
+  # lignes hausse_loi_maintien des tables de maintien résolues (spécification de B5e, § 2.3 et § 4.4) ;
+  # elles et celles du contrôle passage <= maintien, faites juste après resoudre_tables(), relèvent
+  # de l'étape `tables` de ETAPES (pas d'étape propre ; Q-253, décision du mainteneur du 17 décembre 2026)
   hausses <- .indicateurs_hausse_maintien(rt$tables, postes_plan, cp, catalogue)
+  # contrôle passage <= maintien, une fois par couple (garantie, usage de part) résolu (spécification
+  # de B5e, § 4.4) : signalement, lignes restituées après celles de hausse_loi_maintien du même poste
+  passages <- .indicateurs_passage_maintien(rt$tables, postes_plan, cp, catalogue)
+  hausses <- lapply(seq_along(hausses), function(i) {
+    if (is.null(passages[[i]])) hausses[[i]] else if (is.null(hausses[[i]])) passages[[i]] else rbind(hausses[[i]], passages[[i]])
+  })
   # vue
   vue <- vue_a_date(donnees, cp$arrete, cp$donnees, cp$conventions, .lecteurs_famille(postes_plan, catalogue))
   # declarations
@@ -193,7 +201,8 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   dossiers <- dossiers[order(dossiers$garantie, dossiers$referentiel, dossiers$poste, dossiers$id_dossier,
                              method = "radix"), COLONNES_DOSSIERS, drop = FALSE]
   rownames(dossiers) <- NULL
-  # lignes hausse_loi_maintien d'un poste avant ses indicateurs (spécification de B5e, § 4.4)
+  # lignes hausse_loi_maintien, puis du contrôle passage <= maintien, d'un poste avant ses indicateurs
+  # (spécification de B5e, § 4.4)
   indicateurs <- do.call(rbind, c(list(.indicateurs_vides_cp()), lapply(seq_along(sorties), function(i) {
     if (is.null(hausses[[i]])) sorties[[i]]$indicateurs else rbind(hausses[[i]], sorties[[i]]$indicateurs)
   })))
@@ -339,7 +348,9 @@ print.resultat_provie <- function(x, ...) {
 # poste de rente, usages des lois de sortie déclarés par une table (une table par sexe : usages
 # « <usage>/F » et « <usage>/M » ; une absence déclarée n'est pas lue), plus serie_tme pour le
 # poste vap_rente ; poste des rentes à constituer (champ famille_connue) et poste des tardifs des
-# rentes (composante cout_moyen, .METHODES_TARDIFS_RENTE_CP) : usages des lois de sortie.
+# rentes (composante cout_moyen, .METHODES_TARDIFS_RENTE_CP) : usages des lois de sortie. Poste
+# dont une méthode déclarée est de METHODES_PART de `garanties` (.lit_part()) : usages de part de
+# la garantie en plus (parts_garantie(), spécification de B5e, § 4.3).
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
@@ -358,7 +369,7 @@ print.resultat_provie <- function(x, ...) {
       res <- c(res, if (is.list(x) && identical(names(x), c("F", "M"))) paste0(us, c("/F", "/M")) else us)
     }
     if (m %in% c("vap_rente", .METHODE_IJ_CP)) res <- c(res, USAGE_SERIE_TME)
-    return(sort(unique(res), method = "radix"))
+    return(.avec_parts(res, cp, garantie, poste, catalogue))
   }
   u <- .USAGES_POSTES[.USAGES_POSTES$garantie == garantie & .USAGES_POSTES$poste == poste, , drop = FALSE]
   garde <- vapply(seq_len(nrow(u)), function(i) {
@@ -366,7 +377,22 @@ print.resultat_provie <- function(x, ...) {
     m <- if (nzchar(u$champ[i])) cp$postes[[garantie]][[poste]][[u$champ[i]]]$methode else cp$postes[[garantie]][[poste]]$methode
     !is.null(m) && m %in% strsplit(u$methodes[i], ";", fixed = TRUE)[[1L]]
   }, NA)
-  sort(unique(u$usage[garde]), method = "radix")
+  .avec_parts(u$usage[garde], cp, garantie, poste, catalogue)
+}
+
+# Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
+# METHODES_PART de `garanties` (méthode du poste, ou d'un de ses champs) : lecteur de la part.
+.lit_part <- function(cp, garantie, poste) {
+  x <- cp$postes[[garantie]][[poste]]
+  m <- if (!is.null(x$methode)) x$methode else unlist(lapply(x, function(ch) if (is.list(ch)) ch$methode), use.names = FALSE)
+  any(m %in% METHODES_PART)
+}
+
+# Usages `res` d'un poste, complétés des usages de part de la garantie si le poste les lit
+# (.lit_part()), triés (radix) et uniques.
+.avec_parts <- function(res, cp, garantie, poste, catalogue) {
+  if (.lit_part(cp, garantie, poste)) res <- c(res, parts_garantie(catalogue, garantie)$usage_part)
+  sort(unique(res), method = "radix")
 }
 
 # Usages exigés par les postes du plan, pour resoudre_tables() : data.frame (usage, garantie,
@@ -375,13 +401,15 @@ print.resultat_provie <- function(x, ...) {
 # (spécification de B4, § B.25) ; pas : colonne `pas` de transitions.csv (spécification de B5b,
 # § 5.6, erratum 0.1.2 ; M1266), lu sur les transitions de la garantie (lois_garantie() : transitions
 # qui partent de ses états payeurs), NA pour un usage sans transition de la garantie (série TME
-# comprise).
+# comprise) ; usage de part : pas de la transition qui le porte (parts_garantie() ; spécification de
+# B5e, § 4.3), contrôlé par resoudre_tables() comme celui d'une loi.
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
   ut <- catalogue$usages_tables
   for (i in seq_len(nrow(postes_plan))) {
     g <- postes_plan$garantie[i]
     lg <- lois_garantie(catalogue, g)
+    pg <- parts_garantie(catalogue, g)
     for (u in .usages_poste(cp, g, postes_plan$poste[i], catalogue)) {
       # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature et axes de l'usage
       base <- sub("/[FM]$", "", u)
@@ -390,7 +418,7 @@ print.resultat_provie <- function(x, ...) {
       axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
       # pas de l'usage (transitions.csv ; M1266) : un seul par usage et par garantie, NA sans
       # transition de la garantie
-      pas <- unique(lg$pas[lg$usage == base])
+      pas <- unique(c(lg$pas[lg$usage == base], pg$pas[pg$usage_part == base]))
       if (length(pas) > 1L) {
         stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas dans transitions.csv (",
              g, ")", call. = FALSE)
@@ -553,6 +581,41 @@ print.resultat_provie <- function(x, ...) {
                                         paste(paste0(pos$age, ":", pos$anciennete), collapse = ",")),
                         stringsAsFactors = FALSE)
     res[[i]] <- rbind(if (is.null(res[[i]])) .indicateurs_vides_cp() else res[[i]], ligne)
+  }
+  res
+}
+
+# Lignes du contrôle passage <= maintien (controle_passage_maintien() de `tables` ; spécification
+# de B5e, § 4.4 ; QB5e-3 (a), M1293 ; QB5-6 (a), M1195 amendée par M1245), émises par
+# l'orchestration juste après resoudre_tables() : pour chaque garantie de `postes_plan` dont un
+# poste déclare une méthode de METHODES_PART (.lit_part()), et chaque ligne de parts_garantie() dont
+# les deux usages sont résolus dans `tables` (liste nommée usage -> table_provie, rendue par
+# resoudre_tables()), un appel ; aucun appel sinon. Une ligne par couple (usage, usage de part) :
+# un usage de part n'est porté que par une transition (contrôle 5 de .valider_catalogue(),
+# Q-251 (a)), le § 4.4 (un appel par ligne) et le § 4.6, critère 2 (un appel par couple)
+# coïncident. Poste : premier poste de la garantie lecteur de la part dans l'ordre de postes.csv,
+# puis du référentiel dans `postes_plan` ; les lignes sont rendues une fois par couple.
+# Signalement seul : ni refus ni arrêt, statut des postes inchangé. Rend une liste de longueur
+# nrow(postes_plan) : pour chaque poste, NULL ou le data.frame (COLONNES_INDICATEURS) de ses
+# lignes, dans l'ordre de parts_garantie().
+.indicateurs_passage_maintien <- function(tables, postes_plan, cp, catalogue) {
+  res <- vector("list", nrow(postes_plan))
+  cles_cat <- paste(catalogue$postes$code_garantie, catalogue$postes$poste, sep = "\r")
+  lecteurs <- which(vapply(seq_len(nrow(postes_plan)), function(i) .lit_part(cp, postes_plan$garantie[i], postes_plan$poste[i]),
+                           NA))
+  for (g in unique(postes_plan$garantie[lecteurs])) {
+    lg <- lecteurs[postes_plan$garantie[lecteurs] == g]
+    rang <- match(paste(g, postes_plan$poste[lg], sep = "\r"), cles_cat)
+    i <- lg[order(rang, lg, method = "radix")][1L]
+    couples <- parts_garantie(catalogue, g)
+    for (k in seq_len(nrow(couples))) {
+      u <- couples$usage[k]
+      up <- couples$usage_part[k]
+      if (!(u %in% names(tables) && up %in% names(tables))) next
+      lignes <- controle_passage_maintien(tables[[u]], tables[[up]], u, up, g, postes_plan$poste[i])
+      if (nrow(lignes) == 0L) next
+      res[[i]] <- rbind(if (is.null(res[[i]])) .indicateurs_vides_cp() else res[[i]], lignes)
+    }
   }
   res
 }

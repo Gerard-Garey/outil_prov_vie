@@ -1117,3 +1117,115 @@ verifier_egal("onze positions du texte en vigueur (âges 62 à 66) : aucune unit
                           "62:32,63:19,63:32,64:19,64:32,65:19,65:26,65:32,66:19,66:26,66:32")))
 verifier("loi sans hausse (plan de I3) : aucune ligne hausse_loi_maintien, origine sans transitions_croissantes",
          !any(r_ij$indicateurs$regle == "hausse_loi_maintien") && is.null(tb_ij$maintien_incapacite$origine$transitions_croissantes))
+
+section("contrôle passage <= maintien appelé à l'orchestration (#390 ; spécification de B5e, § 4.3 à § 4.6 ; QB5e-3 (a), M1293)")
+# Plan de test (§ 4.6, critère 2) : la méthode passage_pondere n'existe qu'à partir de #391 (rang 4) ;
+# METHODES_PART est remplacée, le temps d'un appel, par la méthode du poste des indemnités
+# journalières, qui devient ainsi lecteur de la part (usage passage_invalidite exigé). Lois fictives
+# (AUCUNE VALEUR DE L'ANC, M1181) : passage_fictif_b5 et sa variante fautive (cellule (40, 10)).
+avec_part <- function(expr) {
+  sauvee <- ns$METHODES_PART
+  utils::assignInNamespace("METHODES_PART", "vap_indemnites_journalieres", "provie")
+  on.exit(utils::assignInNamespace("METHODES_PART", sauvee, "provie"))
+  expr
+}
+# appels de controle_passage_maintien() pendant `expr` (trace()) : « garantie/usage/usage de part/poste »
+appels_controle <- function(expr) {
+  assign(".appels_390", character(0), envir = .GlobalEnv)
+  suppressMessages(trace("controle_passage_maintien", where = ns, print = FALSE, tracer = quote(
+    assign(".appels_390", c(get(".appels_390", envir = .GlobalEnv), paste(garantie, usage_maintien, usage_passage, poste, sep = "/")),
+           envir = .GlobalEnv))))
+  on.exit({ suppressMessages(untrace("controle_passage_maintien", where = ns)); rm(".appels_390", envir = .GlobalEnv) })
+  valeur <- tryCatch(expr, refus_provie = function(e) e)
+  list(appels = get(".appels_390", envir = .GlobalEnv), valeur = valeur)
+}
+t_pas <- ns$construire_table(b5_passage_fictif(), "anc_600_4", "passage_fictif_b5", "fictive", PROVENANCE_LOIS_B5)
+t_pas_f <- ns$construire_table(b5_passage_fictif(TRUE), "anc_600_4", "passage_fautif_b5", "fictive", PROVENANCE_LOIS_B5)
+plan_part <- function(t, p = p_ij, convention = "cohorte_originelle_maintien") {
+  p$tables$passage_invalidite <- c(list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive",
+                                        hors_axes = "refus"), if (!is.null(convention)) list(convention_cohorte = convention))
+  p
+}
+calc_part <- function(t, p = plan_part(t), tb = tb_ij) {
+  tb$passage_invalidite <- t
+  appels_controle(avec_part(calculer_provisions(b5, p, par_identifiant(tb))))
+}
+a_sans <- appels_controle(calc_ij())
+verifier_egal("§ 4.6, critère 2 : plan sans usage de part (plan de I3) : aucun appel ; plan de I3 déclarant la table de passage sans méthode de METHODES_PART : entrée admise sans convention_cohorte (non exigée), aucun appel, provisions, dossiers et indicateurs identiques",
+              list(a_sans$appels, { a <- appels_controle(calculer_provisions(b5, plan_part(t_pas, convention = NULL), par_identifiant(c(tb_ij, list(t_pas)))))
+                                    list(a$appels, identical(a$valeur$provisions, r_ij$provisions), identical(a$valeur$dossiers, r_ij$dossiers),
+                                         identical(a$valeur$indicateurs, r_ij$indicateurs)) }),
+              list(character(0), list(character(0), TRUE, TRUE, TRUE)))
+a_ok <- calc_part(t_pas)
+verifier_egal("§ 4.6, critère 2 : plan de test lecteur de la part, loi de passage cohérente : un appel (incapacite, maintien_incapacite, passage_invalidite, poste lecteur), aucune ligne ; provisions, dossiers, échéanciers et indicateurs identiques au plan de I3 (signalement seul) ; fiche : convention_cohorte au plan, table de passage aux paramètres retenus",
+              list(a_ok$appels, identical(a_ok$valeur$provisions, r_ij$provisions), identical(a_ok$valeur$dossiers, r_ij$dossiers),
+                   identical(a_ok$valeur$echeanciers, r_ij$echeanciers), identical(a_ok$valeur$indicateurs, r_ij$indicateurs),
+                   a_ok$valeur$fiche$plan$tables$passage_invalidite$convention_cohorte,
+                   a_ok$valeur$fiche$parametres_retenus$tables[, c("usage", "identifiant", "format_natif")]),
+              list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", TRUE, TRUE, TRUE, TRUE,
+                   "cohorte_originelle_maintien",
+                   data.frame(usage = c("maintien_incapacite", "passage_invalidite", "serie_tme"),
+                              identifiant = c("maintien_fictif_b5", "passage_fictif_b5", "tme_fictive_b4"),
+                              format_natif = c("anc_600_3", "anc_600_4", "serie_tme_mensuelle"), stringsAsFactors = FALSE)))
+a_f <- calc_part(t_pas_f)
+verifier_egal("§ 4.4 : loi de passage fautive (40, 10) : un appel, une ligne coherence_passage_maintien sous le poste lecteur, avant ses indicateurs ; provisions et dossiers identiques (ni refus ni arrêt, statut inchangé)",
+              list(length(a_f$appels), lapply(as.list(a_f$valeur$indicateurs[1L, ]), unname),
+                   identical(sans_premiere_ij(a_f$valeur$indicateurs), r_ij$indicateurs),
+                   identical(a_f$valeur$provisions, r_ij$provisions), identical(a_f$valeur$dossiers, r_ij$dossiers)),
+              list(1L, list(regle = "coherence_passage_maintien", poste = "indemnites_journalieres_en_cours", garantie = "incapacite",
+                            valeur_regle = 0.01842, valeur_retenue = 0.01892, depassement = TRUE,
+                            detail = paste0("usage_maintien=maintien_incapacite;identifiant=maintien_fictif_b5;usage_passage=passage_invalidite;",
+                                            "identifiant=passage_fautif_b5;age=40;mois=10")),
+                   TRUE, TRUE, TRUE),
+              tolerance = 1e-12)
+# hausse_loi_maintien et contrôle sous le même poste : hausse (40, 2) lue hors domaine, la cellule
+# fautive (40, 10) devient non comparée (cause apres_hors_domaine, spécification de B5e, § 3.2)
+tb_h2 <- tb_ij
+tb_h2$maintien_incapacite <- ns$construire_table(hausser_ij(b5_maintien_fictif(), 40L, 2L), "anc_600_3", "maintien_hausse_b5e",
+                                                 "fictive", PROVENANCE_LOIS_B5)
+p_h2 <- plan_part(t_pas_f, b5_plan_incapacite("incapacite_construite", A5, tb_h2, b5_declarations_construite("regle"), "tous"))
+a_h2 <- calc_part(t_pas_f, p_h2, tb_h2)
+verifier_egal("§ 4.4 : ligne hausse_loi_maintien puis lignes du contrôle, sous le même poste, avant ses indicateurs : hausse (40, 2), puis un point non comparé de cause apres_hors_domaine (âge 40, mois 3 à 35 : 33 points) ; un appel",
+              list(length(a_h2$appels), a_h2$valeur$indicateurs$regle[1:3], a_h2$valeur$indicateurs$valeur_retenue[2L],
+                   a_h2$valeur$indicateurs$detail[2L]),
+              list(1L, c("hausse_loi_maintien", "coherence_passage_maintien_non_comparee", "ANC_143_12"), 33,
+                   paste0("usage_maintien=maintien_incapacite;identifiant=maintien_hausse_b5e;usage_passage=passage_invalidite;",
+                          "identifiant=passage_fautif_b5;apres_hors_domaine=40-40")))
+t_an <- t_pas
+t_an$pas <- "an"
+verifier_egal("§ 4.5 et § 4.6, critère 3 : plan lecteur de la part : convention_cohorte absente : plan_incomplet ; hors liste : plan_invalide ; table de passage absente : plan_incomplet ; table de passage au pas an : plan_invalide (pas de la transition qui porte la part, mois) ; convention_cohorte sous un usage qui n'est pas de part : plan_invalide (entrée inconnue) ; aucun appel",
+              lapply(list(calc_part(t_pas, plan_part(t_pas, convention = NULL)),
+                          calc_part(t_pas, plan_part(t_pas, convention = "effectif_commun")),
+                          calc_part(t_pas, p_ij),
+                          calc_part(t_an, plan_part(t_pas)),
+                          calc_part(t_pas, { p <- plan_part(t_pas); p$tables$maintien_incapacite$convention_cohorte <- "cohorte_originelle_maintien"; p })),
+                     function(a) list(a$appels, a$valeur$motif, conditionMessage(a$valeur))),
+              list(list(character(0), "plan_incomplet",
+                        "plan : entr\u00e9e exig\u00e9e absente : tables$passage_invalidite$convention_cohorte (aucune valeur par d\u00e9faut)"),
+                   list(character(0), "plan_invalide",
+                        paste0("plan : tables$passage_invalidite$convention_cohorte : valeur \u00ab effectif_commun \u00bb hors de la liste ",
+                               "ferm\u00e9e (cohorte_originelle_maintien)")),
+                   list(character(0), "plan_incomplet",
+                        "plan : entr\u00e9e exig\u00e9e absente : tables$passage_invalidite (aucune valeur par d\u00e9faut)"),
+                   list(character(0), "plan_invalide",
+                        "plan : tables$passage_invalidite : la table passage_fictif_b5 est au pas an ; pas de l'usage : mois"),
+                   list(character(0), "plan_invalide",
+                        "plan : tables$maintien_incapacite$convention_cohorte : entr\u00e9e inconnue du sch\u00e9ma")))
+# appel direct : deux référentiels, deux garanties ; une fois par couple (garantie, usage de part),
+# sous le premier poste lecteur (comptes_sociaux) ; garantie sans lecteur de la part : aucun appel
+cp_390 <- list(perimetre = list(garanties = c("invalidite", "incapacite"), referentiels = c("comptes_sociaux", "solvabilite_2")),
+               postes = list(invalidite = list(rentes_en_service = list(methode = "vap_rente"),
+                                               arrerages_echus = list(methode = "termes_echus_non_payes")),
+                             incapacite = list(indemnites_journalieres_en_cours = list(methode = "vap_indemnites_journalieres"))))
+pp_390 <- ns$.postes_plan(cp_390, catalogue_garanties())
+tables_390 <- list(maintien_incapacite = tb_ij$maintien_incapacite, maintien_invalidite = tb_ij$maintien_incapacite,
+                   passage_invalidite = t_pas_f)
+d_390 <- appels_controle(avec_part(ns$.indicateurs_passage_maintien(tables_390, pp_390, cp_390, catalogue_garanties())))
+verifier_egal("§ 4.4 : deux référentiels, deux garanties : un appel (incapacite), lignes sous la ligne comptes_sociaux du poste lecteur (rang 5 de postes_plan) seule ; sans METHODES_PART lue : aucun appel, liste de NULL ; usage de part non résolu : aucun appel",
+              list(d_390$appels, which(!vapply(d_390$valeur, is.null, NA)), d_390$valeur[[5L]]$poste,
+                   { a <- appels_controle(ns$.indicateurs_passage_maintien(tables_390, pp_390, cp_390, catalogue_garanties()))
+                     list(a$appels, length(a$valeur), all(vapply(a$valeur, is.null, NA))) },
+                   appels_controle(avec_part(ns$.indicateurs_passage_maintien(tables_390[1:2], pp_390, cp_390, catalogue_garanties())))$appels),
+              list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", 5L,
+                   "indemnites_journalieres_en_cours", list(character(0), 6L, TRUE), character(0)))
+verifier_egal("METHODES_PART rétablie après le plan de test", ns$METHODES_PART, "passage_pondere")

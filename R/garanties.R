@@ -14,7 +14,7 @@
 COLONNES_CATALOGUE <- list(
   garanties.csv = c("code_garantie", "famille_garanties", "jalon"),
   etats.csv = c("etat", "individu", "absorbant", "description"),
-  transitions.csv = c("depuis", "vers", "usage", "pas", "axes", "decomposition"),
+  transitions.csv = c("depuis", "vers", "usage", "pas", "axes", "decomposition", "usage_part"),
   flux.csv = c("code_garantie", "flux", "type_flux", "etat_payeur", "parametres"),
   usages_tables.csv = c("code_garantie", "usage", "nature", "axes", "absence_admise"),
   postes.csv = c("code_garantie", "poste", "famille", "unite", "composantes", "regle_combinaison",
@@ -53,6 +53,13 @@ METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital
 # tables$serie_tme et son entrée fin_fenetre_143_12 ; lue aussi par `engagement` (restitution de
 # la ligne, ADR 0007, complément du 11 décembre 2026). vap_indemnites_journalieres seule en B5a.
 METHODES_ANC_143_12 <- "vap_indemnites_journalieres"
+# Méthodes qui lisent la part d'une cause donnée par un usage (colonne `usage_part` de
+# transitions.csv ; spécification de B5e, § 4.3 ; QB5e-3 (a), M1293 ; ADR 0014, point 19, annotation
+# du 10 décembre 2026) : liste unique, lue par `plan` (exigence de la table de l'usage de part et de
+# son entrée convention_cohorte) et par l'orchestration (usages exigés, appel du contrôle passage <=
+# maintien et poste de restitution de ses lignes). passage_pondere : méthode de #391 (rang 4),
+# absente de METHODES_CATALOGUE jusque-là, aucun plan ne l'exige donc au rang 3.
+METHODES_PART <- "passage_pondere"
 # Familles de garanties (garanties.csv, colonne famille_garanties) dont les rentes en service
 # relèvent de la règle de taux de l'art. 143-12 du règlement ANC 2015-11 (spécification de B5b,
 # § 5.2, point 5, QB5b-10 ; #377) : liste unique, lue par `plan` (exigence de tables$serie_tme et
@@ -72,6 +79,9 @@ USAGE_SERIE_TME <- "serie_tme"
 .PAS <- c("an", "mois")
 .AXES_TRANSITION <- c("age", "age_anciennete", "generation")
 .NATURES_TABLE <- c("mortalite", "maintien", "passage", "incidence", "taux")
+# Natures admises d'un usage de part (colonne `usage_part` de transitions.csv ; spécification de
+# B5e, § 4.2, contrôle 2) : liste fermée.
+.NATURES_PART <- "passage"
 .AXES_TABLE <- c("age", "anciennete", "generation", "date", "maturite")
 .FAMILLES_POSTE <- c("engagement", "triangle", "risque_en_cours", "projection", "regle_comptable",
                      "combinaison")
@@ -228,6 +238,25 @@ catalogue_garanties <- function() {
   exiger(tr$axes %in% .AXES_TRANSITION,
          paste0("transitions.csv : axes hors liste (", paste(.AXES_TRANSITION, collapse = ", "), ")"))
   exiger(!anyDuplicated(tr[, c("depuis", "vers")]), "transitions.csv : transition en double")
+  # colonne usage_part (spécification de B5e, § 4.2 ; ADR 0014, point 19, annotation du 10 décembre
+  # 2026) : vide, ou (1) un usage de usages_tables.csv, (2) dont toute ligne est d'une nature de
+  # .NATURES_PART, (3) porté par une transition dont l'usage est porté par au moins deux transitions
+  # depuis le même état (loi non décomposée), (4) qui n'est l'usage d'aucune transition, (5) porté par
+  # une seule transition du catalogue (une loi de passage ne se rapporte qu'à une cohorte de
+  # maintien ; Q-251 (a), décision du mainteneur du 17 décembre 2026)
+  avec_part <- nzchar(tr$usage_part)
+  part <- tr$usage_part[avec_part]
+  exiger(part %in% u$usage, "transitions.csv : usage_part absent de usages_tables.csv", colonne = "usage_part")
+  exiger(vapply(part, function(x) all(u$nature[u$usage == x] %in% .NATURES_PART), NA, USE.NAMES = FALSE),
+         paste0("transitions.csv : nature de l'usage_part hors liste (", paste(.NATURES_PART, collapse = ", "), ")"),
+         colonne = "usage_part")
+  exiger(vapply(which(avec_part), function(i) sum(tr$depuis == tr$depuis[i] & tr$usage == tr$usage[i]) >= 2L, NA),
+         paste0("transitions.csv : usage_part sur une transition dont l'usage n'est pas port\u00e9 par au moins deux ",
+                "transitions depuis le m\u00eame \u00e9tat (loi non d\u00e9compos\u00e9e)"), colonne = "usage_part")
+  exiger(!(part %in% tr$usage), "transitions.csv : usage_part aussi usage d'une transition", colonne = "usage_part")
+  exiger(!anyDuplicated(part),
+         paste0("transitions.csv : usage_part port\u00e9 par plusieurs transitions (",
+                paste(unique(part[duplicated(part)]), collapse = ", "), ")"), colonne = "usage_part")
 
   f <- catalogue$flux
   exiger(f$code_garantie %in% garanties, "flux.csv : garantie absente de garanties.csv")
@@ -494,6 +523,32 @@ lois_garantie <- function(catalogue, garantie) {
   res <- do.call(rbind, c(list(data.frame(etat = character(0), usage = character(0), pas = character(0),
                                           nature = character(0), absence_admise = logical(0),
                                           causes_multiples = logical(0), stringsAsFactors = FALSE)), lignes))
+  rownames(res) <- NULL
+  res
+}
+
+# Parts données par un usage pour la garantie `garantie` (spécification de B5e, § 4.3 ; ADR 0014,
+# points 13 et 19, annotation du 10 décembre 2026 ; QB5e-3 (a), M1293) : seule lecture de la colonne
+# `usage_part` de transitions.csv. Une ligne par transition qui part d'un état payeur de la garantie
+# (etats_payeurs(), tous les flux) et porte une usage_part, dans l'ordre des états puis du fichier :
+# etat, vers, usage (loi non décomposée), usage_part, pas (celui de la transition, pas de l'usage de
+# part). Un usage de part sans ligne de usages_tables.csv pour la garantie est une erreur interne
+# (même garde que lois_garantie()). lois_garantie() n'en rend rien. Sans point : lue par `plan`, par
+# l'orchestration et, à partir de #391, par `engagement` ; non exportée.
+parts_garantie <- function(catalogue, garantie) {
+  tr <- catalogue$transitions
+  u <- catalogue$usages_tables[catalogue$usages_tables$code_garantie == garantie, , drop = FALSE]
+  lignes <- lapply(etats_payeurs(catalogue, garantie), function(e) {
+    t <- tr[tr$depuis == e & nzchar(tr$usage_part), , drop = FALSE]
+    if (nrow(t) == 0L) return(NULL)
+    if (!all(t$usage_part %in% u$usage)) {
+      stop("erreur interne de provie : parts_garantie() : usage_part ", setdiff(t$usage_part, u$usage)[1L],
+           " sans ligne de usages_tables.csv pour ", garantie, call. = FALSE)
+    }
+    data.frame(etat = e, vers = t$vers, usage = t$usage, usage_part = t$usage_part, pas = t$pas, stringsAsFactors = FALSE)
+  })
+  res <- do.call(rbind, c(list(data.frame(etat = character(0), vers = character(0), usage = character(0),
+                                          usage_part = character(0), pas = character(0), stringsAsFactors = FALSE)), lignes))
   rownames(res) <- NULL
   res
 }
