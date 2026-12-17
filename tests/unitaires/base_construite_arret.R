@@ -529,8 +529,8 @@ verifier_egal("Q1 (a) : DI6 clos sans échus non payés, délai de GS1 absent ou
                      arret_ij(calc_ij({ b <- b5; b$parametres$valeur[4L] <- -60; b }))) },
               list("calcule", 188898.59162472, FALSE, "calcule", 188898.59162472, FALSE,
                    c("arrete", "parametre_non_determine", "DI15"), c("arrete", "D09", "DI15")), tolerance = 1e-10)
-verifier_egal("critère (iii) : attributs de etats_a_date() lus avant tout sous-ensemble (ordre des lectures dans le corps de .engagement_indemnites()) ; la ligne rechute_hors_delai de K15 (DI15) est restituée",
-              { corps <- deparse(ns$.engagement_indemnites)
+verifier_egal("critère (iii) : attributs de etats_a_date() lus avant tout sous-ensemble (ordre des lectures dans le corps de .population_arret(), population commune extraite de .engagement_indemnites() au rang 4a de B5e, #391) ; la ligne rechute_hors_delai de K15 (DI15) est restituée",
+              { corps <- deparse(ns$.population_arret)
                 l_attr <- max(grep("attr(etats, \"rechutes_delai_non_determine\")", corps, fixed = TRUE),
                               grep("attr(etats, \"etats_non_determines\")", corps, fixed = TRUE),
                               grep("attr(etats, \"rechutes_hors_delai\")", corps, fixed = TRUE))
@@ -1229,3 +1229,315 @@ verifier_egal("§ 4.4 : deux référentiels, deux garanties : un appel (incapaci
               list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", 5L,
                    "indemnites_journalieres_en_cours", list(character(0), 6L, TRUE), character(0)))
 verifier_egal("METHODES_PART rétablie après le plan de test", ns$METHODES_PART, "passage_pondere")
+
+section("provision d'invalidité en attente : méthode passage_pondere, rang 4a (#391 ; spécification de B5e, § 5.3 à § 5.13, § 5.19, critère 2)")
+# Rang 4a : aucune ligne de postes.csv. Les tests du poste passent par une copie du catalogue portant
+# la ligne du poste (choix de rang 4b, § 5.3 : incapacite,invalidite_en_attente,engagement,dossiers,
+# ,,psap_arret_travail,TRUE,passage_pondere,) et des lectures recopiées de celles du poste des
+# indemnités (plus parametres.categorie_invalidite) ; catalogue_garanties() du package est remplacée
+# le temps d'un appel (avec_attente()). Lois fictives (AUCUNE VALEUR DE L'ANC, M1181) :
+# maintien_fictif_b5, passage_fictif_b5 (contrôle passage <= maintien : 0 ligne),
+# maintien_invalidite_fictif_b5b. Bases : construite-arret-01 réduite à SI5 (CT2, sans invalidite),
+# SI10 (61 ans à l'arrêt), SI11 (67 ans), SI17 et SI17B (D08 sous regle), et ses variantes ; la base
+# construite-attente-01 et le couple I6 relèvent du rang 4b.
+dir_att <- file.path(tempdir(), "catalogue_attente_391")
+dir.create(dir_att, showWarnings = FALSE)
+invisible(file.copy(list.files(system.file("extdata", "garanties", package = "provie"), full.names = TRUE), dir_att, overwrite = TRUE))
+cat("incapacite,invalidite_en_attente,engagement,dossiers,,,psap_arret_travail,TRUE,passage_pondere,\n",
+    file = file.path(dir_att, "postes.csv"), append = TRUE)
+lec_att <- readLines(file.path(dir_att, "lectures.csv"), encoding = "UTF-8")
+writeLines(c(lec_att, sub("indemnites_journalieres_en_cours", "invalidite_en_attente",
+                          grep("^incapacite,indemnites_journalieres_en_cours,", lec_att, value = TRUE)),
+             "incapacite,invalidite_en_attente,,parametres,categorie_invalidite"),
+           file.path(dir_att, "lectures.csv"), useBytes = TRUE)
+cat_att <- ns$.lire_catalogue(dir_att, dictionnaire())
+avec_attente <- function(expr) {
+  sauvee <- ns$catalogue_garanties
+  remplacer <- function(f) { unlockBinding("catalogue_garanties", ns); assign("catalogue_garanties", f, envir = ns)
+                             lockBinding("catalogue_garanties", ns) }
+  remplacer(function() cat_att)
+  on.exit(remplacer(sauvee))
+  tryCatch(expr, refus_provie = function(e) e)
+}
+t_pas_att <- ns$construire_table(b5_passage_fictif(), "anc_600_4", "passage_fictif_b5", "fictive", PROVENANCE_LOIS_B5)
+t_inv_att <- b5b_tables_invalidite("construite-invalidite-01")$maintien_invalidite
+entree_att <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
+# plan de I3 étendu du poste (valeurs du § 5.12, colonne I3) ; `ehd`, `pss` : entree_hors_domaine,
+# part_securite_sociale_invalidite (NULL : absente)
+plan_att <- function(p = p_ij, ehd = "survie_certaine", pss = NULL, taux = 0.025) {
+  p$tables$passage_invalidite <- c(entree_att(t_pas_att), list(convention_cohorte = "cohorte_originelle_maintien"))
+  p$tables$maintien_invalidite <- entree_att(t_inv_att)
+  p$taux$incapacite$invalidite_en_attente <- list(comptes_sociaux = taux)
+  p$frais$incapacite$invalidite_en_attente <- list(comptes_sociaux = list(taux_chargement_gestion = 0.01))
+  p$revalorisation$rentes$invalidite <- list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = 0.01),
+                                             contrat_resilie = list(taux_futur = 0.01))
+  pa <- list(origine_survie = "arrete", date_passage_mois = "milieu_mois", part_passage_terme = 0.5,
+             repartition_categories = list(cat1 = 0.3, cat2 = 0.65, cat3 = 0.05))
+  if (!is.null(ehd)) pa$entree_hors_domaine <- ehd
+  if (!is.null(pss)) pa$part_securite_sociale_invalidite <- pss
+  p$postes$incapacite$invalidite_en_attente <- list(methode = "passage_pondere", parametres = pa)
+  p
+}
+tb_att <- par_identifiant(c(tb_ij, list(t_pas_att, t_inv_att)))
+calc_att <- function(b, p = plan_att(), tb = tb_att) avec_attente(calculer_provisions(b, p, tb))
+# base réduite aux sinistres `sin` (dossiers, événements, prestations de ces sinistres)
+reduire_att <- function(b, sin) {
+  b$sinistres <- b$sinistres[b$sinistres$id_sinistre %in% sin, , drop = FALSE]
+  b$dossiers <- b$dossiers[b$dossiers$id_sinistre %in% sin, , drop = FALSE]
+  b$evenements <- b$evenements[b$evenements$id_sinistre %in% sin, , drop = FALSE]
+  b$prestations <- b$prestations[b$prestations$id_dossier %in% b$dossiers$id_dossier, , drop = FALSE]
+  b
+}
+b_att <- reduire_att(b5, c("SI5", "SI10", "SI11", "SI17", "SI17B"))
+gs2_att <- function(b, parametre = NULL, valeur = NULL, regle = NULL) {
+  if (!is.null(parametre)) b$parametres$valeur[b$parametres$id_garantie_souscrite == "GS2" & b$parametres$parametre == parametre] <- valeur
+  if (!is.null(regle)) b$garanties_souscrites$regle_complement[b$garanties_souscrites$id_garantie_souscrite == "GS2"] <- regle
+  b
+}
+poste_att <- function(r, x = "provisions") r[[x]][r[[x]]$poste == "invalidite_en_attente", , drop = FALSE]
+sans_att <- function(r, x) { y <- r[[x]][r[[x]]$poste != "invalidite_en_attente", , drop = FALSE]; rownames(y) <- NULL; y }
+
+# --- fonctions de l'adaptateur, appel direct (valeurs écrites à la main) ---
+g_att <- as.numeric(ns$ajouter_mois(rep(as.numeric(D("2025-05-16")), 37L), 0:36)) - 1
+verifier_egal("§ 5.6, QB5e-7 (a) : dates de passage (entrée 2025-05-16, arrêté 2025-12-31, k = 7, t_7 = 2025-12-15, t_8 = 2026-01-15) : mois en cours sur [A, t_8], mois suivants sur [t_m, t_{m+1}] ; debut_mois, milieu_mois (début + plancher de la moitié), fin_mois",
+              lapply(c("debut_mois", "milieu_mois", "fin_mois"), function(r) format(D(structure(ns$.dates_passage(g_att, as.numeric(A5), 7L, 7:9, r), class = "Date")))),
+              list(c("2025-12-31", "2026-01-15", "2026-02-15"), c("2026-01-07", "2026-01-30", "2026-03-01"),
+                   c("2026-01-15", "2026-02-15", "2026-03-15")))
+gr_att <- as.numeric(D(c("2025-12-15", "2026-01-15")))
+rho_att <- function(rep_a, p) {
+  cv <- list(repartition_annee = rep_a, decompte_jours = "exact_exact")
+  la <- ns$survie_effet(gr_att, as.numeric(A5), 1 - p, cv)
+  ns$.part_apres_arrete(la, 1, p, ns$.pas_fraction(gr_att, as.numeric(A5), 1 - p, "test", cv)$s)
+}
+verifier_egal("§ 5.7 : rho_k (s = 16/31, p = 0,9) : uniforme, 1 - s = 15/31 ; force_constante, (p^s - p) / (1 - p) ; limite p = 1 : 1 - s sous les deux conventions ; s = 0 : 1 sans lire p",
+              list(rho_att("uniforme", 0.9), rho_att("force_constante", 0.9), rho_att("uniforme", 1), rho_att("force_constante", 1),
+                   ns$.part_apres_arrete(0.5, 0.5, NA_real_, 0)),
+              list(15 / 31, (0.9^(16 / 31) - 0.9) / 0.1, 15 / 31, 15 / 31, 1), tolerance = 1e-14)
+verifier_egal("§ 5.7 : poids : mois en cours phi rho / L(A), mois suivants phi / L(A), terme pi_T L(T) / L(A) ; sans terme dû, pas de poids du terme",
+              list(ns$.poids_passage(c(0.01, 0.02, 0.03), 7:9, 7L, 0.5, 0.5, TRUE, 0.5, 0.1),
+                   ns$.poids_passage(c(0.01, 0.02), 7:8, 7L, 0.5, 0.5, FALSE, 0.5, NA_real_)),
+              list(c(0.01, 0.04, 0.06, 0.1), c(0.01, 0.04)), tolerance = 1e-15)
+q_att <- 1 - as.vector(ns$probabilite(tb_ij$maintien_incapacite, age = rep(40, 36), anciennete = 0:35, hors_axes = "refus"))
+cv_att <- list(repartition_annee = "uniforme", decompte_jours = "exact_exact")
+ks_att <- ns$.pas_fraction(g_att, as.numeric(A5), q_att, "test", cv_att)
+la_att <- ns$survie_effet(g_att, as.numeric(A5), q_att, cv_att)
+w_att <- ns$.poids_passage(as.vector(ns$probabilite(t_pas_att, age = rep(40, 29), anciennete = 7:35, hors_axes = "refus")), 7:35, 7L,
+                           ns$.part_apres_arrete(la_att, prod(1 - q_att[1:7]), 1 - q_att[8], ks_att$s), la_att, TRUE, 1, prod(1 - q_att))
+verifier_egal("§ 5.7 : somme des poids <= 1 sous une loi cohérente (maintien_fictif_b5, passage_fictif_b5 : contrôle passage <= maintien sans ligne), 40 ans, entrée 2025-05-16, pi_T = 1 (borne haute) : k = 7, 30 poids, somme 0,261582810703275",
+              list(nrow(ns$controle_passage_maintien(tb_ij$maintien_incapacite, t_pas_att, "maintien_incapacite", "passage_invalidite",
+                                                     "incapacite", "p")), ks_att$k - 1L, length(w_att), sum(w_att) <= 1, sum(w_att)),
+              list(0L, 7L, 30L, TRUE, 0.261582810703275), tolerance = 1e-13)
+verifier_egal("§ 5.6, § 5.13 : montant reconstitué au montant moyen, salaire_reference x somme des parts x taux_rente : 36 500 x (0,4 x 0,3 + 0,6 x 0,5) = 15 330",
+              ns$.montant_rente_reconstitue(36500, c(0.3, 0.5), c(0.4, 0.6)), 15330, tolerance = 1e-9)
+verifier_egal("garantie_liee_passage() (lien passage de liens.csv, § 5.3, § 5.5) : incapacite -> invalidite ; garantie sans lien : erreur interne",
+              list(ns$garantie_liee_passage(catalogue_garanties(), "incapacite"),
+                   tryCatch(ns$garantie_liee_passage(catalogue_garanties(), "deces"), error = function(e) conditionMessage(e))),
+              list("invalidite", "erreur interne de provie : garantie_liee_passage() : un lien passage attendu au catalogue (deces)"))
+v_att <- ns$vue_a_date(b5, A5, canoniser_plan(p_ij)$donnees, conv5)
+i_att <- match(c("DI1", "DI5"), b5$dossiers$id_dossier)
+s_att <- as.numeric(b5$sinistres$date_survenance[match(c("SI1", "SI5"), b5$sinistres$id_sinistre)])
+gv_att <- ns$garantie_en_vigueur_dossiers(v_att, "invalidite", i_att, s_att, versions = TRUE)
+verifier_egal("garantie_en_vigueur_dossiers(versions = TRUE) (§ 5.5, règle de D10d) : DI1 (CT1) : vrai, version GS2 ; DI5 (CT2, sans invalidite) : faux, aucune version ; sans l'argument : verdict seul, sans attribut, identique",
+              list(as.vector(gv_att), attr(gv_att, "versions"),
+                   identical(ns$garantie_en_vigueur_dossiers(v_att, "invalidite", i_att, s_att), c(TRUE, FALSE))),
+              list(c(TRUE, FALSE), list("GS2", character(0)), TRUE))
+
+# --- plan : schéma et exigences tirés de la méthode (§ 5.12, sans valeur par défaut) ---
+refus_att <- function(f) { r <- avec_attente(canoniser_plan(f(plan_att()))); if (inherits(r, "refus_provie")) list(r$motif, conditionMessage(r)) else "admis" }
+verifier_egal("§ 5.12 : entrées exigées sans défaut (date_passage_mois, part_passage_terme, repartition_categories et chacune de ses catégories, tables$maintien_invalidite de la garantie liée, revalorisation$rentes$invalidite hors périmètre, taux et frais du poste) : plan_incomplet",
+              lapply(list(function(p) { p$postes$incapacite$invalidite_en_attente$parametres$date_passage_mois <- NULL; p },
+                          function(p) { p$postes$incapacite$invalidite_en_attente$parametres$part_passage_terme <- NULL; p },
+                          function(p) { p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories <- NULL; p },
+                          function(p) { p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories$cat3 <- NULL
+                                        p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories$cat2 <- 0.7; p },
+                          function(p) { p$tables$maintien_invalidite <- NULL; p },
+                          function(p) { p$revalorisation$rentes$invalidite <- NULL; p },
+                          function(p) { p$taux$incapacite$invalidite_en_attente <- NULL; p },
+                          function(p) { p$frais$incapacite$invalidite_en_attente <- NULL; p }),
+                     function(f) refus_att(f)[[1L]]),
+              as.list(rep("plan_incomplet", 8L)))
+verifier_egal("§ 5.12 : valeurs hors des listes ou des domaines : plan_invalide (somme des parts différente de 1, catégorie inconnue, part hors de [0 ; 1], date_passage_mois et entree_hors_domaine hors liste, taux_tarif, chargement PSAP du poste) ; entree_hors_domaine et part_securite_sociale_invalidite admises absentes",
+              c(lapply(list(function(p) { p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories$cat3 <- 0.1; p },
+                            function(p) { p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories$cat4 <- 0; p },
+                            function(p) { p$postes$incapacite$invalidite_en_attente$parametres$part_passage_terme <- 1.5; p },
+                            function(p) { p$postes$incapacite$invalidite_en_attente$parametres$date_passage_mois <- "quinzaine"; p },
+                            function(p) { p$postes$incapacite$invalidite_en_attente$parametres$entree_hors_domaine <- "valeur_nulle"; p },
+                            function(p) { p$taux$incapacite$invalidite_en_attente$comptes_sociaux <- "taux_tarif"; p },
+                            function(p) { p$frais$incapacite$invalidite_en_attente$comptes_sociaux$taux_chargement_psap <- 0.01; p }),
+                       function(f) refus_att(f)[[1L]]),
+                list(refus_att(function(p) plan_att(p_ij, ehd = NULL)))),
+              c(as.list(rep("plan_invalide", 7L)), list("admis")))
+verifier_egal("§ 5.12 : message de la somme des parts ; canonisation : clés de repartition_categories triées",
+              list(refus_att(function(p) { p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories$cat3 <- 0.1; p })[[2L]],
+                   names(avec_attente(canoniser_plan({ p <- plan_att()
+                     p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories <- list(cat3 = 0.05, cat1 = 0.3, cat2 = 0.65)
+                     p }))$postes$incapacite$invalidite_en_attente$parametres$repartition_categories)),
+              list("plan : postes$incapacite$invalidite_en_attente$parametres$repartition_categories : somme des parts 1.05 ; 1 attendu \u00e0 1e-12 pr\u00e8s",
+                   c("cat1", "cat2", "cat3")))
+
+# --- poste sur la base réduite ---
+r_att <- calc_att(b_att)
+r_ij_att <- calc_ij(b_att)
+d_att <- poste_att(r_att, "dossiers")
+i_att <- poste_att(r_att, "indicateurs")
+verifier_egal("§ 5.4 à § 5.11 : base réduite (SI5, SI10, SI11, SI17, SI17B) : unités DI10, DI11, DI17B (DI5 hors population) ; statut jugement_expert ; DI11 (67 ans) : 0, aucune rente fictive construite ni ligne d'échéancier (aucun terme dû, lois non lues) ; DI17B : D08 (survenance du sinistre initial) ; montants mesurés",
+              list(poste_att(r_att)$montant, poste_att(r_att)$nombre_dossiers, poste_att(r_att)$statut_resultat, d_att$id_dossier,
+                   d_att$montant, d_att$statut_resultat, d_att$hypotheses_defaut, sum(poste_att(r_att, "echeanciers")$cle == "DI11")),
+              list(14878.708071071396, 3L, "jugement_expert", c("DI10", "DI11", "DI17B"), c(118.52162392452215, 0, 14760.186447146874), rep("jugement_expert", 3L),
+                   c("", "", "D08"), 0L), tolerance = 1e-10)
+verifier_egal("§ 5.4 : poste des indemnités inchangé par le poste nouveau (provisions, dossiers, échéanciers et indicateurs du poste identiques au plan sans le poste) ; total = indemnités + attente",
+              list(identical(sans_att(r_att, "dossiers"), r_ij_att$dossiers), identical(sans_att(r_att, "echeanciers"), r_ij_att$echeanciers),
+                   identical(r_att$provisions[r_att$provisions$poste == "indemnites_journalieres_en_cours", ],
+                             r_ij_att$provisions[r_ij_att$provisions$poste == "indemnites_journalieres_en_cours", ]),
+                   r_att$provisions$montant[r_att$provisions$poste == "total"] -
+                     sum(r_att$provisions$montant[r_att$provisions$poste != "total"])),
+              list(TRUE, TRUE, TRUE, 0), tolerance = 1e-9)
+verifier_egal("§ 5.11 : indicateurs du poste, dans l'ordre : ANC_143_12, borne_loi_maintien (GS2, 62), garantie_liee_absente (DI5), entree_hors_domaine_maintien (DI10, 61 ans : mois 4 à 8 sous survie_certaine ; mois 9 et suivants et terme : passage après 62 ans, sans terme dû, non construits)",
+              list(i_att$regle, i_att$detail[-1L]),
+              list(c("ANC_143_12", "borne_loi_maintien", "garantie_liee_absente", rep("entree_hors_domaine_maintien", 5L)),
+                   c("usage=maintien_invalidite;identifiant=maintien_invalidite_fictif_b5b;id_garantie_souscrite=GS2",
+                     "id_dossier=DI5;lien=passage",
+                     paste0("id_dossier=DI10;mois=", 4:8, ";age_entree=61;hypothese=survie_certaine"))))
+r_arr <- calc_att(b_att, plan_att(ehd = "arret"))
+r_abs <- calc_att(b_att, plan_att(ehd = NULL))
+verifier_egal("§ 5.9, point 5, QB5e-6 (b) : entree_hors_domaine = arret : poste arrêté hors_domaine (DI10), lignes ANC_143_12 et borne_loi_maintien rendues ; absente : refus plan_incomplet qui nomme le chemin et le dossier",
+              list(poste_att(r_arr)$statut_calcul, poste_att(r_arr)$motif_arret, poste_att(r_arr, "indicateurs")$regle,
+                   r_abs$motif, conditionMessage(r_abs)),
+              list("arrete", "hors_domaine", c("ANC_143_12", "borne_loi_maintien"), "plan_incomplet",
+                   paste0("plan : entr\u00e9e exig\u00e9e absente : postes$incapacite$invalidite_en_attente$parametres$entree_hors_domaine ",
+                          "(rente fictive d'entr\u00e9e hors du domaine de la loi de la garantie li\u00e9e, dossier DI10)")))
+b_ct3 <- gs2_att(b_att, "age_fin_service", 65)
+r_ct3 <- lapply(c("survie_certaine", "arret"), function(x) calc_att(b_ct3, plan_att(ehd = x)))
+verifier_egal("M1299 (Q0.1.1-2 (a)) : garantie liée d'age_fin_service 65 > borne 62 : ligne borne_loi_maintien (valeur_regle 62, valeur_retenue 65, depassement TRUE) et arrêt hors_domaine sous survie_certaine comme sous arret (cellules lues au-delà de l'entrée)",
+              lapply(r_ct3, function(r) { x <- poste_att(r, "indicateurs"); x <- x[x$regle == "borne_loi_maintien", ]
+                list(poste_att(r)$statut_calcul, poste_att(r)$motif_arret, x$valeur_regle, x$valeur_retenue, x$depassement) }),
+              rep(list(list("arrete", "hors_domaine", 62, 65, TRUE)), 2L))
+b_ss <- gs2_att(b_att, regle = "deduction_securite_sociale")
+r_ss0 <- calc_att(b_ss)
+r_ss <- calc_att(b_ss, plan_att(pss = 0.3))
+verifier_egal("§ 5.6 : version liée sous deduction_securite_sociale : part_securite_sociale_invalidite absente : refus plan_incomplet ; 0,3 : montant diminué de 0,3 x 36 500 = 10 950 sur 16 060 (36 500 x (0,3 x 0,3 + 0,65 x 0,5 + 0,05 x 0,5)), poste au rapport 5 110 / 16 060 (linéarité), jugement_expert",
+              list(r_ss0$motif, conditionMessage(r_ss0), poste_att(r_ss)$montant / poste_att(r_att)$montant, poste_att(r_ss)$statut_resultat),
+              list("plan_incomplet",
+                   paste0("plan : entr\u00e9e exig\u00e9e absente : postes$incapacite$invalidite_en_attente$parametres$part_securite_sociale_invalidite ",
+                          "(garantie li\u00e9e sous deduction_securite_sociale, dossier DI10)"),
+                   5110 / 16060, "jugement_expert"), tolerance = 1e-12)
+r_cat3 <- calc_att(b_att, { p <- plan_att(); p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories <- list(cat1 = 0.3, cat2 = 0.65, cat3 = 0.05); p })
+b_nocat3 <- b_att
+b_nocat3$parametres <- b_nocat3$parametres[!(b_nocat3$parametres$id_garantie_souscrite == "GS2" & b_nocat3$parametres$categorie_invalidite %in% "cat3"), ]
+r_nocat3 <- lapply(list(list(cat1 = 0.3, cat2 = 0.65, cat3 = 0.05), list(cat1 = 0.35, cat2 = 0.65, cat3 = 0)), function(rc) {
+  p <- plan_att(); p$postes$incapacite$invalidite_en_attente$parametres$repartition_categories <- rc; calc_att(b_nocat3, p) })
+verifier_egal("§ 5.6 : taux_rente d'une catégorie de part positive absent : parametre_non_determine (DI10) ; de part nulle : non lu, poste calculé",
+              list(poste_att(r_nocat3[[1L]])$statut_calcul, poste_att(r_nocat3[[1L]])$motif_arret, poste_att(r_nocat3[[2L]])$statut_calcul),
+              list("arrete", "parametre_non_determine", "calcule"))
+# --- décisions du mainteneur et avis d'actuary du 17/12/2026 sur les questions Q2 à Q8 du rang 4a
+# (un test par point ; Q7, mois=36 du terme, et Q8, rang des refus R1, conformes, non retestés ici) ---
+# Q-255 (a) : SI11 (assuré né le 1975-02-02 : rentes dues) réentré à la date `d` (survenance,
+# déclaration, entrée) ; terme T = 36 mois
+b_q2 <- function(d) {
+  b <- reduire_att(b_att, "SI11")
+  b$assures$date_naissance[b$assures$id_assure == "AS11"] <- D("1975-02-02")
+  b$sinistres$date_survenance <- D(d)
+  b$sinistres$date_declaration <- D(d) + 4
+  b$sinistres$date_instruction <- D(d) + 5
+  b$sinistres$date_saisie <- D(d) + 5
+  b$dossiers$date_ouverture <- D(d) + 6
+  k <- b$evenements$type_evenement == "entree_incapacite"
+  b$evenements$date_effet[k] <- D(d)
+  b$evenements$date_saisie[k] <- D(d) + 6
+  b
+}
+r_q2 <- lapply(c("2022-12-31", "2023-01-01", "2023-01-02"), function(d) calc_att(b_q2(d)))
+verifier_egal("Q-255 (a) (Q2) : A > t_T (entrée 2022-12-31, t_36 = 2025-12-30) : arrêt hors_axes, DI11 ; A = t_T (entrée 2023-01-01) : rente du terme seule, poste calculé ; entrée 2023-01-02 (k = 35, s proche de 1) : calculé ; montants mesurés",
+              list(poste_att(r_q2[[1L]])$statut_calcul, poste_att(r_q2[[1L]])$motif_arret,
+                   ns$lire_liste(charToRaw(r_q2[[1L]]$fiche$parametres_retenus$postes$parametres[
+                     r_q2[[1L]]$fiche$parametres_retenus$postes$poste == "invalidite_en_attente"]))$identifiant_arret,
+                   poste_att(r_q2[[2L]])$statut_calcul, poste_att(r_q2[[2L]])$montant, poste_att(r_q2[[3L]])$montant),
+              list("arrete", "hors_axes", "DI11", "calcule", 45444.284883925757, 44911.20586840398), tolerance = 1e-10)
+r_q3 <- lapply(c(0.4, 1), function(x) calc_att(b_ss, plan_att(pss = x)))
+verifier_egal("Q3 (avis d'actuary) : déduction par catégorie, au plus tôt 0 par catégorie : part 0,4 : 36 500 x (0,3 x 0 + 0,65 x 0,1 + 0,05 x 0,1) = 2 555 sur 16 060 (et non 16 060 - 14 600) ; part 1 : poste nul",
+              list(poste_att(r_q3[[1L]])$montant / poste_att(r_att)$montant, poste_att(r_q3[[2L]])$montant),
+              list(2555 / 16060, 0), tolerance = 1e-12)
+verifier_egal("Q3 : .montant_rente_reconstitue() avec déduction : 36 500 x (0,4 x max(0, 0,3 - 0,4) + 0,6 x (0,5 - 0,4)) = 2 190",
+              ns$.montant_rente_reconstitue(36500, c(0.3, 0.5), c(0.4, 0.6), 0.4), 2190, tolerance = 1e-9)
+r_q4 <- calc_att(gs2_att(b_att, "age_fin_service", 62.5))
+verifier_egal("Q-256 (a) (Q4) : age_fin_service de la version liée GS2 à 62,5, refusé en portée ligne (lignes des versions candidates lues par l'arrêt par unité) : poste arrêté au motif du refus (hors_domaine) ; aucune ligne borne_loi_maintien pour GS2 (valeur refusée)",
+              list(poste_att(r_q4)$statut_calcul, poste_att(r_q4)$motif_arret, poste_att(r_q4, "indicateurs")$regle),
+              list("arrete", "hors_domaine", "ANC_143_12"))
+b_q5 <- b_att
+b_q5$sinistres <- rbind(b_q5$sinistres, transform(b5$sinistres[b5$sinistres$id_sinistre == "SI18D", ], id_sinistre = "SI10D", id_assure = "AS10",
+                                                  date_survenance = D("2025-12-20"), date_declaration = D("2025-12-22"),
+                                                  date_instruction = D("2025-12-23"), date_saisie = D("2025-12-23")))
+r_q5 <- calc_att(b_q5, plan_att(hyp_ij(p_ij, "D07a", "regle")))
+d_q5 <- poste_att(r_q5, "dossiers")
+verifier_egal("Q-257 (a) : D07a sous regle : décès de AS10 connu le 2025-12-20 (au plus l'arrêté) : DI10 à 0, aucune ligne d'échéancier, code D07a, jugement_expert ; DI17B inchangée",
+              list(d_q5$montant[d_q5$id_dossier == "DI10"], d_q5$hypotheses_defaut[d_q5$id_dossier == "DI10"],
+                   d_q5$statut_resultat[d_q5$id_dossier == "DI10"], sum(poste_att(r_q5, "echeanciers")$cle == "DI10"),
+                   d_q5$montant[d_q5$id_dossier == "DI17B"]),
+              list(0, "D07a", "jugement_expert", 0L, 14760.186447146874), tolerance = 1e-10)
+verifier_egal("Q5 (conforme) : D08 sous regle lu par le poste, S3 comprise (DI17B : ancienneté depuis la survenance du sinistre initial SI17, code D08), date d'entrée restituée celle rattachée",
+              list(d_att$hypotheses_defaut[d_att$id_dossier == "DI17B"], format(d_att$date_entree_etat[d_att$id_dossier == "DI17B"])),
+              list("D08", "2025-01-05"))
+b_q6 <- b_att
+b_q6$prestations$montant <- as.character(b_q6$prestations$montant)
+r_q6 <- calc_att(b_q6)
+verifier_egal("Q6 (lettre de B5b, § 2.5) : poste arrêté par le bilan (prestations.montant de type incompatible) : version liée établie avant l'arrêt, ligne borne_loi_maintien de GS2 rendue",
+              list(poste_att(r_q6)$statut_calcul, poste_att(r_q6, "indicateurs")$regle, poste_att(r_q6, "indicateurs")$detail[2L]),
+              list("arrete", c("ANC_143_12", "borne_loi_maintien"),
+                   "usage=maintien_invalidite;identifiant=maintien_invalidite_fictif_b5b;id_garantie_souscrite=GS2"))
+
+# --- reprise après l'audit léger du rang 4a (constats C1, C2 ; lecture d'actuary Q-A ; Q6) ---
+# C2 : unité sans naissance sous D03a regle (age_entree_d03a absent du poste des indemnités) et date
+# de décès non déterminée sous D07a regle (second décès de AS10 de survenance refusée, D02c) : l'arrêt
+# de D07a précède l'attente de D03a, comme au poste des indemnités (§ 5.11 : arrêts avant les refus
+# de lecture différés)
+b_c2 <- b_q5
+b_c2$sinistres <- rbind(b_c2$sinistres, transform(b_c2$sinistres[b_c2$sinistres$id_sinistre == "SI10D", ], id_sinistre = "SI10E",
+                                                  date_survenance = D("1800-01-01")))
+b_c2$assures$date_naissance[b_c2$assures$id_assure == "AS10"] <- NA
+r_c2 <- calc_att(b_c2, plan_att(hyp_ij(hyp_ij(p_ij, "D07a", "regle"), "D03a", "regle")))
+verifier_egal("C2 : D03a regle sans age_entree_d03a et décès non déterminé sous D07a regle (DI10) : poste arrêté parametre_non_determine, DI10 (comme le poste des indemnités), et non refus de lecture R1 d'age_entree_d03a",
+              list(class(r_c2)[1L], poste_att(r_c2)$statut_calcul, poste_att(r_c2)$motif_arret,
+                   ns$lire_liste(charToRaw(r_c2$fiche$parametres_retenus$postes$parametres[
+                     r_c2$fiche$parametres_retenus$postes$poste == "invalidite_en_attente"]))$identifiant_arret),
+              list("resultat_provie", "arrete", "parametre_non_determine", "DI10"))
+# Q-A (§ 5.9, point 1, lecture d'actuary) : une unité sans terme dû possible (fin au plus A + 1) vaut 0
+# sans lecture ni arrêt, avant le bord A > t_T ; SI11 né le 1958-03-01 (62 ans le 2020-03-01) : entrée
+# le 2022-12-31 (A > t_T) et le 2023-02-15 ; né le 1964-01-02 (62 ans le 2026-01-02 = A + 2), entrée
+# le 2022-12-31 : fin au-delà de A + 1, bord A > t_T, arrêt hors_axes
+b_qa <- function(d, naissance) { b <- b_q2(d); b$assures$date_naissance[b$assures$id_assure == "AS11"] <- D(naissance); b }
+r_qa <- lapply(list(c("2022-12-31", "1958-03-01"), c("2023-02-15", "1958-03-01"), c("2022-12-31", "1964-01-02")),
+               function(x) poste_att(calc_att(b_qa(x[1L], x[2L]))))
+verifier_egal("Q-A (§ 5.9, point 1) : fin au plus A + 1 : poste calculé, 0, entrées 2022-12-31 (A > t_T) et 2023-02-15 ; fin = A + 2 avec A > t_T : arrêt hors_axes",
+              lapply(r_qa, function(x) list(x$statut_calcul, x$montant, x$motif_arret)),
+              list(list("calcule", 0, NA_character_), list("calcule", 0, NA_character_), list("arrete", NA_real_, "hors_axes")))
+b_q6c <- b_att
+b_q6c$garanties_souscrites$college <- seq_len(nrow(b_q6c$garanties_souscrites))
+r_q6c <- calc_att(b_q6c)
+verifier_egal("Q6 : colonne college de garanties_souscrites refusée (numérique) : version liée lue avant l'arrêt sans erreur non classée ; poste arrêté type_incompatible ; aucune ligne borne_loi_maintien",
+              list(class(r_q6c)[1L], poste_att(r_q6c)$statut_calcul, poste_att(r_q6c)$motif_arret, poste_att(r_q6c, "indicateurs")$regle),
+              list("resultat_provie", "arrete", "type_incompatible", "ANC_143_12"))
+
+# --- extraction de la population commune (.population_arret()) sans changement du poste des
+# indemnités : I1 à I3, plan du couple et plan du couple étendu du poste (catalogue copié) ; C1 :
+# exclusion de S4 (DI7, DI9 de I3) ---
+r_pop <- lapply(c("I1", "I2", "I3"), function(cpl) {
+  e <- entrees_couple(which(COUPLES_REFERENCE$couple == cpl))
+  list(e = e, r0 = calculer_couple(e),
+       r1 = calc_att(e$base, plan_att(e$plan, taux = if (cpl == "I3") 0.025 else 0.015),
+                     c(e$tables, par_identifiant(list(t_pas_att, t_inv_att)))))
+})
+verifier_egal("§ 5.4, P3 bis, point 5 : I1, I2, I3 : poste des indemnités journalières (provisions, dossiers, échéanciers, indicateurs) identique avec et sans le poste nouveau ; unités du poste nouveau incluses dans celles de .population_arret()",
+              lapply(r_pop, function(x) {
+                ij <- function(r, y) { z <- r[[y]][r[[y]]$poste == "indemnites_journalieres_en_cours", , drop = FALSE]; rownames(z) <- NULL; z }
+                v <- ns$vue_a_date(x$e$base, x$e$plan$arrete, canoniser_plan(x$e$plan)$donnees, canoniser_plan(x$e$plan)$conventions)
+                list(all(vapply(c("provisions", "dossiers", "echeanciers", "indicateurs"), function(y) identical(ij(x$r0, y), ij(x$r1, y)), NA)),
+                     all(poste_att(x$r1, "dossiers")$id_dossier %in% ns$.population_arret(v, "incapacite")$etats$id_dossier),
+                     poste_att(x$r1)$statut_calcul)
+              }),
+              rep(list(list(TRUE, TRUE, "calcule")), 3L))
+d_c1 <- poste_att(r_pop[[3L]]$r1, "dossiers")
+verifier_egal("C1 (§ 5.4 : S4 exclu) : I3 (base complète) : DI7 et DI9 (S4 au poste des indemnités) hors des unités du poste nouveau ; onze unités (DI5 hors population : garantie liée absente) ; poste mesuré",
+              list(c("DI7", "DI9") %in% r_pop[[3L]]$r0$dossiers$id_dossier[r_pop[[3L]]$r0$dossiers$poste == "indemnites_journalieres_en_cours"], c("DI7", "DI9") %in% d_c1$id_dossier, d_c1$id_dossier,
+                   poste_att(r_pop[[3L]]$r1)$montant),
+              list(c(TRUE, TRUE), c(FALSE, FALSE), c("DI1", "DI10", "DI11", "DI12", "DI15", "DI17B", "DI2", "DI3", "DI4", "DI6", "DI8"),
+                   163657.66430470318), tolerance = 1e-10)

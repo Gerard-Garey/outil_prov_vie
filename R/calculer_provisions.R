@@ -341,6 +341,11 @@ print.resultat_provie <- function(x, ...) {
 # Méthode du poste des indemnités journalières en cours (spécification de B5, § 5.6 ; #345) : usages
 # des lois de sortie de la garantie (même dérivation) et série TME (ligne ANC_143_12).
 .METHODE_IJ_CP <- "vap_indemnites_journalieres"
+# Méthode du poste de la provision d'invalidité en attente (spécification de B5e, § 5.3 et § 5.12 ;
+# #391) : usages des lois de sortie de la garantie, série TME (ligne ANC_143_12), usage de part
+# (.avec_parts()) et usages des lois de sortie de la garantie liée par le lien `passage`
+# (garantie_liee_passage() de `garanties` : loi des rentes fictives).
+.METHODE_PASSAGE_CP <- "passage_pondere"
 # Absence déclarée d'une loi au plan (ADR 0014, point 14 ; M1021).
 .ABSENCE_LOI_CP <- "aucun"
 
@@ -350,7 +355,9 @@ print.resultat_provie <- function(x, ...) {
 # poste vap_rente ; poste des rentes à constituer (champ famille_connue) et poste des tardifs des
 # rentes (composante cout_moyen, .METHODES_TARDIFS_RENTE_CP) : usages des lois de sortie. Poste
 # dont une méthode déclarée est de METHODES_PART de `garanties` (.lit_part()) : usages de part de
-# la garantie en plus (parts_garantie(), spécification de B5e, § 4.3).
+# la garantie en plus (parts_garantie(), spécification de B5e, § 4.3). Poste passage_pondere
+# (.METHODE_PASSAGE_CP) : usages des lois de sortie de la garantie et de sa garantie liée par le lien
+# `passage`, plus serie_tme (spécification de B5e, § 5.12).
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
@@ -361,14 +368,17 @@ print.resultat_provie <- function(x, ...) {
       cp$postes[[garantie]][[poste]]$cout_moyen$methode %in% .METHODES_TARDIFS_RENTE_CP) {
     m <- cp$postes[[garantie]][[poste]]$cout_moyen$methode
   }
-  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP, .METHODES_TARDIFS_RENTE_CP, .METHODE_IJ_CP)) {
+  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP, .METHODES_TARDIFS_RENTE_CP, .METHODE_IJ_CP,
+                              .METHODE_PASSAGE_CP)) {
     res <- character(0)
-    for (us in unique(lois_garantie(catalogue, garantie)$usage)) {
+    lois <- unique(lois_garantie(catalogue, garantie)$usage)
+    if (m == .METHODE_PASSAGE_CP) lois <- unique(c(lois, lois_garantie(catalogue, garantie_liee_passage(catalogue, garantie))$usage))
+    for (us in lois) {
       x <- cp$tables[[us]]
       if (identical(x, .ABSENCE_LOI_CP)) next
       res <- c(res, if (is.list(x) && identical(names(x), c("F", "M"))) paste0(us, c("/F", "/M")) else us)
     }
-    if (m %in% c("vap_rente", .METHODE_IJ_CP)) res <- c(res, USAGE_SERIE_TME)
+    if (m %in% c("vap_rente", .METHODE_IJ_CP, .METHODE_PASSAGE_CP)) res <- c(res, USAGE_SERIE_TME)
     return(.avec_parts(res, cp, garantie, poste, catalogue))
   }
   u <- .USAGES_POSTES[.USAGES_POSTES$garantie == garantie & .USAGES_POSTES$poste == poste, , drop = FALSE]
@@ -402,17 +412,25 @@ print.resultat_provie <- function(x, ...) {
 # § 5.6, erratum 0.1.2 ; M1266), lu sur les transitions de la garantie (lois_garantie() : transitions
 # qui partent de ses états payeurs), NA pour un usage sans transition de la garantie (série TME
 # comprise) ; usage de part : pas de la transition qui le porte (parts_garantie() ; spécification de
-# B5e, § 4.3), contrôlé par resoudre_tables() comme celui d'une loi.
+# B5e, § 4.3), contrôlé par resoudre_tables() comme celui d'une loi. Usage d'une loi de la garantie
+# liée par le lien `passage` d'un poste passage_pondere (spécification de B5e, § 5.12), sans ligne de
+# usages_tables.csv pour la garantie du poste : ligne de la garantie liée (garantie, nature, axes,
+# pas de ses transitions).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
   ut <- catalogue$usages_tables
   for (i in seq_len(nrow(postes_plan))) {
-    g <- postes_plan$garantie[i]
-    lg <- lois_garantie(catalogue, g)
-    pg <- parts_garantie(catalogue, g)
-    for (u in .usages_poste(cp, g, postes_plan$poste[i], catalogue)) {
+    g0 <- postes_plan$garantie[i]
+    for (u in .usages_poste(cp, g0, postes_plan$poste[i], catalogue)) {
       # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature et axes de l'usage
       base <- sub("/[FM]$", "", u)
+      g <- g0
+      if (u != USAGE_SERIE_TME && !any(ut$code_garantie == g0 & ut$usage == base) &&
+          identical(cp$postes[[g0]][[postes_plan$poste[i]]]$methode, .METHODE_PASSAGE_CP)) {
+        g <- garantie_liee_passage(catalogue, g0)
+      }
+      lg <- lois_garantie(catalogue, g)
+      pg <- parts_garantie(catalogue, g)
       j <- ut$code_garantie == g & ut$usage == base
       nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
       axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]

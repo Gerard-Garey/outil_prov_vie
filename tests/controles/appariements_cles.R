@@ -172,6 +172,12 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | .engagement_indemnites | code_dos %in% garantie" =
     "code",
+  # provision d'invalidité en attente (#391, rang 4a de B5e) : mêmes lectures que les indemnités ;
+  # code de la garantie liée (versions candidates lues par l'arrêt par unité)
+  "R/engagement.R | .engagement_passage | periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
+    "code",
+  "R/engagement.R | .engagement_passage | code_gs %in% liee" =
+    "code",
   "R/engagement.R | .lectures_dossiers | valeurs_vue ( vue , \"parametres\" , \"parametre\" ) %in% setdiff ( arret_lec $ parametres , \"delai_rechute_jours\" )" =
     "metadonnee",
   "R/donnees.R | .paiements_periodes | vv ( \"prestations\" , \"type_prestation\" ) [ pp $ i ] %in% type_prestation" =

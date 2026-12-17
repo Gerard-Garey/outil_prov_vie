@@ -797,8 +797,8 @@ r <- refus_de(valider_plan(avec(plan_min(), c("tables", "serie_tme", "decalage_p
 verifier_egal("critère 4 : decalage_publication_mois = 0 refusé (plan_invalide), message de M12",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", "plan : tables$serie_tme$decalage_publication_mois : entier hors du domaine [1 ; 2]"))
-verifier("liste unique METHODES_ANC_143_12 de garanties, lue par .v_tables() (rang 1 : vap_indemnites_journalieres seule)",
-         identical(ns$METHODES_ANC_143_12, "vap_indemnites_journalieres"))
+verifier("liste unique METHODES_ANC_143_12 de garanties, lue par .v_tables() (rang 1 de B5a : vap_indemnites_journalieres ; rang 4a de B5e, #391 : passage_pondere)",
+         identical(ns$METHODES_ANC_143_12, c("vap_indemnites_journalieres", "passage_pondere")))
 # Critère 5 : obligation, par appel direct au validateur de section ; `methodes` est lu tel quel.
 # Depuis le rang 4b (#345), la méthode est au catalogue et sa loi de maintien est exigée
 # (spécification de B5, § 5.6) : elle est jointe à l'entrée par le gabarit et retirée du rendu, les

@@ -40,25 +40,30 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) :
 # deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`). Méthode du
 # poste des indemnités journalières en cours (spécification de B5, § 5.5 ; #345) :
-# vap_indemnites_journalieres, adaptateur du noyau vap_rente().
+# vap_indemnites_journalieres, adaptateur du noyau vap_rente(). Méthode du poste de la provision
+# d'invalidité en attente (spécification de B5e, § 5.2 et § 5.3 ; QB5e-4 (a), M1294 ; #391) :
+# passage_pondere, adaptateur du noyau vap_rente() (rentes fictives pondérées par la loi de passage).
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
-                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres")
+                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres",
+                        "passage_pondere")
 # Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
 # § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
 # liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
 # tables$serie_tme et son entrée fin_fenetre_143_12 ; lue aussi par `engagement` (restitution de
-# la ligne, ADR 0007, complément du 11 décembre 2026). vap_indemnites_journalieres seule en B5a.
-METHODES_ANC_143_12 <- "vap_indemnites_journalieres"
+# la ligne, ADR 0007, complément du 11 décembre 2026). vap_indemnites_journalieres seule en B5a ;
+# passage_pondere (spécification de B5e, § 5.3 et § 5.10 : 143-12, éléments du calcul, 2., vise le
+# taux des provisions de 143-12, rentes en attente comprises ; #391).
+METHODES_ANC_143_12 <- c("vap_indemnites_journalieres", "passage_pondere")
 # Méthodes qui lisent la part d'une cause donnée par un usage (colonne `usage_part` de
 # transitions.csv ; spécification de B5e, § 4.3 ; QB5e-3 (a), M1293 ; ADR 0014, point 19, annotation
 # du 10 décembre 2026) : liste unique, lue par `plan` (exigence de la table de l'usage de part et de
 # son entrée convention_cohorte) et par l'orchestration (usages exigés, appel du contrôle passage <=
-# maintien et poste de restitution de ses lignes). passage_pondere : méthode de #391 (rang 4),
-# absente de METHODES_CATALOGUE jusque-là, aucun plan ne l'exige donc au rang 3.
+# maintien et poste de restitution de ses lignes). passage_pondere : méthode de #391 (rang 4a), lue
+# aussi par `engagement`.
 METHODES_PART <- "passage_pondere"
 # Familles de garanties (garanties.csv, colonne famille_garanties) dont les rentes en service
 # relèvent de la règle de taux de l'art. 143-12 du règlement ANC 2015-11 (spécification de B5b,
@@ -111,7 +116,12 @@ LIEN_OUVERTURE_RENTE <- "ouverture_rente"
 # la valeur du paramètre, par l'adaptateur des rentes en service de `engagement`. Sans point ; non
 # exportée.
 PARAMETRE_FIN_CHARGE <- "age_limite"
-.LIENS <- c("maintien_garantie_deces", "passage", "double_effet", LIEN_OUVERTURE_RENTE)
+# LIEN_PASSAGE : lien de la garantie dont un état payeur porte une part de passage vers la garantie
+# qui sert la rente de l'état d'arrivée (liens.csv ; spécification de B5e, § 5.3 et § 5.5 ; QB5e-4
+# (a), M1294) : seule constante du lien, lue par garantie_liee_passage() et par `engagement` (détail
+# de la ligne garantie_liee_absente). Sans point ; non exportée.
+LIEN_PASSAGE <- "passage"
+.LIENS <- c("maintien_garantie_deces", LIEN_PASSAGE, "double_effet", LIEN_OUVERTURE_RENTE)
 
 # --- Lecture du catalogue ----------------------------------------------------------
 
@@ -463,6 +473,24 @@ lien_ouverture_rente <- function(catalogue, plan, garantie, referentiel) {
   tau <- plan$liens[[garantie]][[liee]][[LIEN_OUVERTURE_RENTE]]$taux_ouverture[[referentiel]]
   if (is.null(tau)) interne("taux d'ouverture absent (plan valid\u00e9)")
   list(garantie_liee = liee, taux_ouverture = tau, un_beneficiaire = !garantie_plusieurs_beneficiaires(catalogue, garantie))
+}
+
+# Garantie liée par le lien `passage` à la garantie `garantie` (liens.csv ; spécification de B5e,
+# § 5.3 et § 5.5 ; QB5e-4 (a), M1294) : garantie qui sert la rente de l'état d'arrivée d'une
+# transition portant une part de passage (provision d'invalidité en attente : garantie
+# `incapacite` -> garantie `invalidite`), lue au catalogue, jamais nommée dans le code (ADR 0014,
+# point 10). Rend son code ; un lien absent ou multiple est une erreur interne (le catalogue porte
+# le lien de toute garantie dont un poste admet une méthode qui le lit). Sans point : seule lecture
+# du lien, lue par `plan` (lois, revalorisation de la garantie liée), par l'orchestration (usages
+# exigés) et par `engagement` (adaptateur passage_pondere) ; non exportée.
+garantie_liee_passage <- function(catalogue, garantie) {
+  l <- catalogue$liens
+  liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_PASSAGE]
+  if (length(liee) != 1L) {
+    stop("erreur interne de provie : garantie_liee_passage() : un lien ", LIEN_PASSAGE, " attendu au catalogue (", garantie,
+         ")", call. = FALSE)
+  }
+  liee
 }
 
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;

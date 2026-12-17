@@ -1262,11 +1262,21 @@ dossiers_garantie_invisible <- function(vue, famille) {
 # masquée, lue brute par .gev_brut() ;
 # FALSE sinon (survenance NA, garantie souscrite hors de la vue comprises : l'appelant distingue
 # ces cas). Aucun repli par l'affiliation (.couverture3() n'est pas lue : #148 hors de cette
-# lecture). Précondition : garanties_souscrites et ses colonnes
-# lues (date_effet, date_fin, college, code_garantie, id_contrat) non refusées en portée table ou
-# colonne (l'appelant s'arrête avant). Sans point : lue par la restriction de la population du
-# triangle (`triangle`, composante deces_tardifs_taux_ouverture) ; non exportée.
-garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance) {
+# lecture). Lecture sur une vue dont garanties_souscrites ou une de ses colonnes lues (date_effet,
+# date_fin, college, code_garantie, id_contrat) est refusée en portée table ou colonne : le triangle
+# s'arrête avant l'appel ; l'adaptateur de la provision d'invalidité en attente (`engagement`)
+# l'appelle avant ses arrêts du bilan (B5b, § 2.5 ; M1300), son verdict n'y étant lu que pour les
+# lignes borne_loi_maintien d'un poste arrêté par ce refus (audit du rang 4a de B5e : quinze
+# perturbations mesurées, aucune erreur non classée). `versions` (FALSE par défaut, verdict seul) : TRUE, le
+# verdict porte l'attribut `versions`, liste alignée sur les dossiers des identifiants
+# (id_garantie_souscrite, ordre des lignes) des versions retenues qui le satisfont, une version dont
+# une date est tenue pour inconnue par D02a sous H exclue (elle ne rend jamais TRUE) ; lu par
+# l'adaptateur de la provision d'invalidité en attente (`engagement`, passage_pondere ;
+# spécification de B5e, § 5.5 : version de la garantie liée en vigueur à la survenance, règle de
+# D10d, plusieurs versions : paramètre non déterminé). Sans point : lue par la restriction de la
+# population du triangle (`triangle`, composante deces_tardifs_taux_ouverture) et par `engagement`
+# ; non exportée.
+garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance, versions = FALSE) {
   if (!inherits(vue, "vue_provie")) {
     stop("garantie_en_vigueur_dossiers() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
@@ -1275,7 +1285,13 @@ garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance) {
          "celle de `dossiers` (aucun recyclage)", call. = FALSE)
   }
   ctx <- vue$ctx
-  if (length(dossiers) == 0L || NROW(ctx$base$garanties_souscrites) == 0L) return(rep(FALSE, length(dossiers)))
+  # l'argument est lu ici : le nom `versions` désigne plus bas les lignes des versions masquées
+  avec_versions <- isTRUE(versions)
+  if (length(dossiers) == 0L || NROW(ctx$base$garanties_souscrites) == 0L) {
+    verdict <- rep(FALSE, length(dossiers))
+    if (avec_versions) attr(verdict, "versions") <- rep(list(character(0)), length(dossiers))
+    return(verdict)
+  }
   gs <- "garanties_souscrites"
   i_gs <- apparier_cles(.valeurs_vue(ctx, "dossiers", "id_garantie_souscrite")[dossiers],
                         .valeurs_vue(ctx, gs, "id_garantie_souscrite"))
@@ -1285,6 +1301,7 @@ garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance) {
   g <- .gev_brut(ctx, code, cle, s, rep(TRUE, length(dossiers)), TRUE)
   verdict <- g$valeurs
   inconnu <- g$inconnu
+  trouvees <- g$versions
   # D02a sous H (#326 ; .DATES_D02A, dates_inconnues_vue()) : .gev_brut() lit les dates brutes ;
   # une version retenue dont date_effet ou date_fin est inconnue dans la vue ne décide pas, elle
   # « satisfait peut-être » si ses dates connues (valeurs de la vue) ne l'excluent pas
@@ -1293,6 +1310,7 @@ garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance) {
   masque <- m_effet | m_fin
   if (any(masque)) {
     verdict <- vapply(g$versions, function(j) any(!masque[j]), NA)
+    trouvees <- lapply(g$versions, function(j) j[!masque[j]])
     inconnu <- lengths(g$versions_nd) > 0L
     code_v <- .valeurs_vue(ctx, gs, "code_garantie")
     versions <- which(masque & ctx$retenu[[gs]] & !is.na(code_v) & code_v == code)
@@ -1312,6 +1330,10 @@ garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance) {
     }
   }
   verdict[!verdict & inconnu] <- NA
+  if (avec_versions) {
+    id_v <- as.character(.valeurs_vue(ctx, gs, "id_garantie_souscrite"))
+    attr(verdict, "versions") <- lapply(trouvees, function(j) id_v[j])
+  }
   verdict
 }
 
