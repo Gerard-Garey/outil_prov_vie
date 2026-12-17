@@ -228,3 +228,78 @@ Les 6 fac-similés ci-dessus. Le JO du décret n° 2024-523. La version JO de 20
 2. Confirmation de M1210 sur la consolidation, ou après lecture de P6 p. 672 (avis : avant 0d).
 3. Sort de la masse l(x, 36) : hypothèse du plan (0b, 0d).
 4. Ligne Solvabilité II de la provision (B7), inchangée.
+
+# Complément du 17/12/2026 : lecture à l'image de P6 (texte d'origine de 143-12)
+
+> *Rédigé par l'agent regulatory (IA), le 17 décembre 2026 (B5e, branche `claude/invalidite-attente`, PR #389 ; réserve P6 du visa 0d, M1291).* Lecture **à l'image** (rendu raster à 200 et 300 dpi). L'extraction de texte n'a servi qu'à voir quelles pages ont une couche texte. Aucune valeur de loi n'est recopiée (M1181). Le registre de `docu_actu` n'a pas été employé. Texte versé par la session tel que rendu par l'agent, sans les chemins de son répertoire temporaire. Prise d'acte du mainteneur le 17/12/2026 (M1302) ; issue #395 créée sur son accord.
+
+## Pièces
+
+| Pièce | Texte | SHA-256 (recalculé le 17/12/2026) | Pages lues |
+|---|---|---|---|
+| **P6** | JO n° 302 du 30/12/2015, texte 139 sur 230 : arrêté du 28/12/2015 portant homologation des règlements ANC 2015-5 et 2015-8 à 2015-12, NOR EINT1531578A. Extrait du seul texte 139, 145 p. Métadonnées : DILA, créé le 30/12/2015. **Aucune signature électronique dans le fichier** (`pdfsig`). Fourni par le mainteneur le 17/12/2026. | `2704638e53dd7f57cc00d35e3e180c79aab7f156b76848500505d13b67119a27` | 1 ; 27 ; **46 et 47** (143-9 à 143-13) ; 143 et 144 (repères) |
+| P1 (relue) | JO n° 0301 du 28/12/2016, texte 31 (2016-12) | `bb7258dff940318adc3cc35e495c460110251dec71a563c182d896f14da7b308` | 32 et 33 (art. 19 à 32) |
+| P2 (relue) | JO n° 2 du 3/1/2016, texte 39 (rectificatif, NOR EINT1531578Z) | `352d0142dd2a5fb25bc7e5e2461b6d52137a77872e3ad373c93e0bd3370a1576` | 1 |
+| Recueil ANC 2025 (consolidation) | retéléchargé le 17/12/2026 | `0d7fb3c86e6293e57c4141bf859f926056ba6617bed4794830c83839e9319766` (inchangé) | 25 et 26 du PDF |
+
+**Correspondance des pages avec le JO complet** (fichier du 13/12/2026, `a43a9654…b6b8`, #378, commentaire 7675328069). Trois repères donnent un décalage constant de 625 pages : p. 1 de P6 = début de l'arrêté = p. 626 du JO complet ; p. 27 = en-tête « RÈGLEMENT n°2015-11 du 26 novembre 2015 » = p. 652 ; p. 143 = dernière page de 2015-11 (2015-12 commence à la p. 144) = p. 768. La **p. 47 de P6 correspond donc à la p. 672 du JO complet**. Statut : *déduit* de ces trois repères ; le fichier du 13/12 n'a pas été relu, il est absent du conteneur. P2, p. 1, indique « édition papier, page 25045, à l'annexe » : « p. 672 » est une page du fichier PDF, pas une page de l'édition papier. La page papier de 143-12 n'a pas été relevée.
+
+**143-12 tient entièrement sur la p. 47.** La p. 46 se termine par 143-11. La p. 47 commence par « Sous-section 2 Dispositions relatives aux prestations d'incapacité et d'invalidité issues de contrats d'assurance couvrant des risques visés au 2° de l'article L.310-1 du code des assurances » et se poursuit jusqu'à 143-13.
+
+**Le rectificatif ne touche pas 143-12.** P2, p. 1, lue à l'image : « Après l'article 423-43 […] compléter l'annexe avec les éléments suivants ». La couche texte de P2 (23 p.) ne contient ni « 143-1 » ni « incapacité de travail ».
+
+## Lettre d'origine de 143-12 (P6, p. 47)
+
+**Statut : vérifié** le 17/12/2026. L'article compte 8 alinéas.
+
+| Al. | Lettre au JO (extrait exact) |
+|---|---|
+| 1 | « Les provisions techniques de **ces autres** prestations d'incapacité et d'invalidité sont la somme : » |
+| 2 (provisions, 1.) | « des provisions correspondant aux prestations d'incapacité de travail à verser après le 31 décembre de l'exercice au titre des sinistres en cours à cette date majorées des provisions dites pour rentes en attente relatives aux rentes d'invalidité susceptibles d'intervenir ultérieurement au titre des sinistres d'incapacité en cours au 31 décembre de l'exercice ; » |
+| 3 (provisions, 2.) | « des provisions correspondant aux prestations d'invalidité à verser après le 31 décembre de l'exercice au titre des sinistres d'invalidité en cours à cette date. » |
+| 4 | « Le calcul des provisions techniques de prestations d'incapacité de travail et d'invalidité est effectué à partir des éléments suivants : » |
+| 5 (éléments, 1.) | « les lois de maintien **en incapacité de travail et en invalidité** indiquées aux articles 600-2, 600-3 et 600-4 du présent règlement. Toutefois, il est possible pour une entreprise d'assurances d'utiliser une loi de maintien établie par ses soins et certifiée par un actuaire indépendant de cette entreprise, agréé à cet effet par l'une des associations d'actuaires reconnues par l'Autorité de contrôle prudentiel et de résolution ; » |
+| 6 (éléments, 2.) | « un taux d'actualisation qui ne peut excéder 75% du taux moyen au cours des vingt-quatre derniers mois des emprunts de l'État français, sans pouvoir dépasser 4,5% ; » |
+| 7 (éléments, 3.) | « […] un taux d'inflation égal à 2,25 %. » |
+| 8 | « Ces dispositions ne s'appliquent pas aux prestations issues de contrats d'assurance de groupe souscrits par un établissement de crédit, ayant pour objet la garantie du remboursement d'un emprunt, ni à celles issues de contrats d'assurance couvrant des risques visés au 3° du premier alinéa de l'article L.310-1 du code des assurances. » |
+
+**Le décompte des alinéas concorde avec les textes modificatifs.** 2018-08, art. 2 (lu au JO, P3) vise le « septième alinéa » et la chaîne « 2,25% ». 2020-11, art. 2 (version de l'ANC) vise le « sixième alinéa », les mots « ne peut excéder » et « sans pouvoir dépasser 4,5% ». Ces mots figurent bien aux alinéas 7 et 6 du JO.
+
+## Comparaison avec la consolidation (recueil 2025, p. 25 et 26, relu à l'image le 17/12/2026)
+
+| Passage | JO 2015 et recueil | Texte modificatif | Verdict |
+|---|---|---|---|
+| Al. 1 | JO « ces **autres** prestations » ; recueil « ces prestations » | aucun connu | **écart de la consolidation** ; en vigueur : la lettre du JO |
+| Al. 2 (rentes en attente) | identiques | aucun | conforme |
+| Al. 3 (invalidité « à verser après le 31 décembre ») | identiques | aucun | conforme |
+| Al. 4 | identiques | aucun | conforme |
+| Al. 5, première phrase | JO « en incapacité de travail et en invalidité » ; recueil « en invalidité et en incapacité de travail » | aucun connu | **écart de la consolidation** (ordre des mots) |
+| Al. 5, renvoi aux art. 600-2, 600-3 et 600-4 | identiques | aucun | conforme |
+| Al. 5, dérogation (« une loi de maintien établie par ses soins et certifiée… ») | identiques, mot pour mot | aucun | conforme |
+| Al. 6 | rédaction du recueil | 2020-11 (version de l'ANC ; P4 non lu) | expliqué |
+| Al. 7 | 2,25 % devenu 2 % | 2018-08, art. 2 (JO, P3) | expliqué |
+| Al. 8 | identiques | aucun | conforme ; la citation de #385 est confirmée au JO |
+
+**Pourquoi « aucun texte connu » :** 2016-12 ne modifie pas 143-12 (reconfirmé sur P1, p. 32 et 33 : les art. 19 à 24 visent 143-2, 143-7, 143-8, 143-9, 143-10 et 143-15) ; 2018-08 ne touche que l'al. 7 ; 2019-07 ne touche pas 143-12 (XML JORF) ; 2020-11 (al. 6) et 2023-04 (aucune modification) ne sont connus que par leur version ANC : réserve faible tant que P4 et P5 ne sont pas lus à l'image. La version du règlement 2015-11 signée par l'ANC n'a pas pu être lue (copie CCLRF : hôte refusé par le proxy). L'origine des deux écarts du recueil reste *non établie*.
+
+**143-9 (P6, p. 46).** Au JO de 2015, cet article avait un 2e alinéa : « Elle inclut les provisions techniques des prestations d'incapacité et d'invalidité à verser mentionnées au 2° de l'article L.310-1 du code des assurances. » L'art. 22 de 2016-12 a réécrit l'article : « L'article 143-9 est ainsi rédigé : « La provision pour sinistres à payer est définie à l'article R.343-7 du code des assurances. » » (P1, p. 33, *vérifié*). Le 2e alinéa n'est plus en vigueur depuis 2016-12 ; le recueil, à un alinéa, est conforme. La citation de `docs/latex/doc_outil_prov_vie.tex:9683-9688` est conforme à la version en vigueur.
+
+## Statut des points en suspens
+
+- **R-4.1 — lettre d'origine des passages en cause** : **vérifié** sur P6, p. 47, le 17/12/2026 (éléments du calcul, 1. ; dérogation ; renvoi aux art. 600-2 à 600-4 ; provisions, 2.). **Texte en vigueur de ces passages : vérifié**, pour P6 combiné à 2016-12 et 2018-08 (lus au JO) et à 2019-07 (XML JORF). Seule réserve : 2020-11 et 2023-04 au JO (P4, P5), risque faible.
+- **R-4.2 — al. 6 dans sa rédaction issue de 2020-11** : inchangé, *incertain* faute de P4. Les mots de base du JO de 2015 sont vérifiés (75%, vingt-quatre derniers mois, 4,5%) : `.PART_ANC_143_12`, `.PLAFOND_ANC_143_12` et `.MOIS_ANC_143_12` (`R/tables.R:57-59`) sont conformes à cette base. Constat mineur de forme : la citation de `R/tables.R:979` écrit « l'Etat français » ; la lettre en vigueur de ce segment, que 2020-11 ne remplace pas, est « l'État français » (#395).
+- **R-5 — provision d'invalidité en attente (#391)** : la phrase des « provisions dites pour rentes en attente » est **vérifiée au JO**, identique à la consolidation. Le rattachement à la PSAP est inchangé ; il repose sur la place de 143-12 dans « Section 4- Provision pour sinistres à payer » (P6, p. 46 et 47 ; même place dans le recueil) et sur R343-7, 4° (LEGI, 16/12/2026), non sur le 2e alinéa de 143-9, abrogé depuis 2016-12. Le poste `incapacite` / `psap_arret_travail` (M1284) est compatible avec le texte.
+- **R-4.3 — autre modification par 2020-11 ou 2023-04 au JO** : inchangé, risque faible.
+
+## M1210 et QB5e-11
+
+- **Ce qui ne change pas.** M1210 (lecture (a)) s'appuie sur deux éléments : le 1. des éléments du calcul nomme « lois de maintien » les trois articles, 600-4 compris ; la dérogation reprend « une loi de maintien ». La lettre du JO porte les deux à l'identique. Le singulier « une loi de maintien », face au pluriel « les lois de maintien », est le même dans les deux versions.
+- **Ce qui diffère.** Seul l'ordre des deux compléments change. Aucune des deux lectures n'y prend appui : (a) repose sur la désignation globale ; (b) repose sur l'intitulé de 600-4, « Probabilités de passage » (P2, p. 14). L'ordre du JO (« incapacité » d'abord) ne correspond pas non plus à l'ordre des articles (600-2 = invalidité) : il ne fonde pas une lecture terme à terme qui laisserait 600-4 de côté.
+- **Élément de contexte (pour `actuary`, ce n'est pas un choix).** Dans 143-2, l'art. 19 de 2016-12 calque la dérogation sur la loi désignée : « une loi de survie en invalidité établie par l'entreprise d'assurance et certifiée… ». Dans 143-12, la dérogation reprend de même le terme générique de la désignation : « loi de maintien ».
+- **Avis.** M1210 est **confirmée sur la lettre du JO**, et QB5e-11 (a) est inchangée. La condition de réouverture du § 5.1 de la spécification est littéralement remplie (la lettre du 1. diffère, par l'ordre des mots), mais la différence ne touche ni la désignation ni la dérogation : prise d'acte recommandée, sans réouverture. ***Décision du mainteneur du 17/12/2026 : prise d'acte, sans réouverture (M1302).***
+
+## Conséquences pour le rang 4 (#391)
+
+Côté textes, rien ne bloque le rang 4 : la réserve P6 de M1291 est levée sur le fond, et la prise d'acte du mainteneur est consignée (M1302). Restent ouverts, sans bloquer : P4 et P5 ; l'al. 6 ; le sort de la masse au terme (π_T, déclaré) ; la ligne Solvabilité II (B7) ; la lecture de la loi Évin, art. 7, pour la garantie liée (§ 5.5). Le code du dépôt ne cite pas la phrase du 1. (`grep` sur `R/`, `*.R`, `*.csv`, `*.Rd`) : aucun effet sur le code.
+
+**Informations manquantes** : P4 (2020-11) et P5 (2023-04) au JO ; version signée par l'ANC du règlement 2015-11 (hôte `cclrf.banque-france.fr` refusé par le proxy) ; page de l'édition papier de 143-12 ; fichier du JO complet du 13/12, non relu.
