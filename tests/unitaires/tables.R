@@ -1340,15 +1340,174 @@ df_f20$m10[1L] <- df_maintien$m10[1L] - df_maintien$m11[1L] + 5
 c20 <- ns$controle_passage_maintien(maintien_b5, ns$construire_table(df_f20, "anc_600_4", "p20", "fictive", "x"), "m", "p", "g", "q")
 verifier_egal("violation en première ligne ouverte de 600-4 : une seule ligne (âge 20), les âges 0 à 19 ne sont pas comparés",
               sub("^.*;age=", "age=", c20$detail), "age=20;mois=10")
-# cellule hors domaine de la loi de maintien : non comparée (variante l(40, m) nul dès le mois 20,
-# flux porté à 5 000 au mois 25 de l'âge 40)
+# loi épuisée (spécification de B5e, § 3.2, M1292, #347) : l(40, m) nul dès le mois 20 rend
+# p(40, 19) = 0 puis p(40, m) NA (hors domaine) ; les points (40, 20) à (40, 35) sont comparés à
+# une sortie nulle. Jusqu'à B5e, ils n'étaient pas comparés (zéro ligne, mesuré à 1571a1c) ; flux
+# porté à 5 000 au mois 25 de l'âge 40
 df_f25 <- df_passage
 df_f25$m25[df_f25$age == 40L] <- 5000
-verifier("cellule hors domaine de la loi de maintien (40, 25) : non comparée, zéro ligne ; comparée sur la loi complète, une ligne",
-         nrow(ns$controle_passage_maintien(maintien_nul, ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x"),
-                                           "m", "p", "g", "q")) == 0L &&
-           nrow(ns$controle_passage_maintien(maintien_b5, ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x"),
-                                             "m", "p", "g", "q")) == 1L)
+c_nul <- ns$controle_passage_maintien(maintien_nul, ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x"),
+                                      "m", "p", "g", "q")
+verifier_egal("loi épuisée dès le mois 20 à 40 ans (maintien_nul), flux 5 000 en (40, 25) : seize violations (40, 20) à (40, 35), valeur_regle 0, valeur_retenue f / 10 000 (0,5 au mois 25), aucune ligne de points non comparés ; sur la loi complète, une ligne (40, 25)",
+              list(c_nul$regle, sub("^.*;age=", "age=", c_nul$detail), c_nul$valeur_regle, c_nul$valeur_retenue,
+                   nrow(ns$controle_passage_maintien(maintien_b5, ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x"),
+                                                     "m", "p", "g", "q"))),
+              list(rep("coherence_passage_maintien", 16L), paste0("age=40;mois=", 20:35), rep(0, 16L),
+                   unlist(df_f25[df_f25$age == 40L, paste0("m", 20:35)], use.names = FALSE) / 10000, 1L))
+# loi épuisée de la mesure M5 (spécification de B5e, § 3.1) : l(40, m) nul dès le mois 30, p(40, 29)
+# = 0 ; flux de passage_fictif_b5 aux mois 30 à 35 : 5,5 5,2 4,9 4,6 4,3 4,1 pour 10 000
+df_epuise <- df_maintien
+df_epuise[df_epuise$age == 40L, paste0("m", 30:36)] <- 0
+maintien_epuise <- ns$construire_table(df_epuise, "anc_600_3", "maintien_epuise_b5e", "fictive", PROVENANCE_LOIS_B5)
+c_ep <- ns$controle_passage_maintien(maintien_epuise, passage_b5, "m", "p", "g", "q")
+verifier_egal("loi épuisée de M5 (l(40, m) nul dès le mois 30) face à passage_fictif_b5 : six violations, mois 30 à 35, valeur_regle 0, valeur_retenue 5,5 à 4,1 / 10 000 (valeurs en dur)",
+              list(c_ep$regle, sub("^.*;age=", "age=", c_ep$detail), c_ep$valeur_regle, c_ep$valeur_retenue, c_ep$depassement),
+              list(rep("coherence_passage_maintien", 6L), paste0("age=40;mois=", 30:35), rep(0, 6L),
+                   c(5.5, 5.2, 4.9, 4.6, 4.3, 4.1) / 10000, rep(TRUE, 6L)))
+# effectif nul puis hausse (transition croissante 40:24, après le p nul de 40:19) : la loi reste
+# épuisée (L = 0 avant le NA, M1301), aucune ligne apres_hors_domaine
+verifier_egal("hausse après un effectif nul (maintien_nul_hausse) : mêmes lignes que la loi épuisée maintien_nul, aucune ligne de points non comparés",
+              ns$controle_passage_maintien(maintien_nul_hausse, passage_b5, "m", "p", "g", "q")[, -7L],
+              ns$controle_passage_maintien(maintien_nul, passage_b5, "m", "p", "g", "q")[, -7L])
+# points non comparés par cause (spécification de B5e, § 3.2 et § 3.3, critère 1 ; tables
+# construites à la main, formats futurs ou lois d'expérience : non atteignables par anc_600_3)
+maintien_anc19 <- maintien_b5
+maintien_anc19$axes$anciennete <- 0:19
+maintien_anc19$valeurs <- maintien_b5$valeurs[, 1:20]
+c_anc <- ns$controle_passage_maintien(maintien_anc19, passage_b5, "m", "p", "g", "q")
+verifier_egal("axe des anciennetés de la loi de maintien tronqué à 0:19 : une ligne coherence_passage_maintien_non_comparee, 42 x 16 = 672 points, anciennetes=20-35 (valeurs en dur)",
+              lapply(as.list(c_anc), unname),
+              list(regle = "coherence_passage_maintien_non_comparee", poste = "q", garantie = "g", valeur_regle = NA_real_,
+                   valeur_retenue = 672, depassement = NA,
+                   detail = "usage_maintien=m;identifiant=maintien_fictif_b5;usage_passage=p;identifiant=passage_fictif_b5;anciennetes=20-35"))
+maintien_30 <- maintien_b5
+maintien_30$axes$age <- 30:max(maintien_b5$axes$age)
+maintien_30$valeurs <- maintien_b5$valeurs[maintien_b5$axes$age >= 30L, , drop = FALSE]
+df_f25b <- df_passage
+df_f25b$m10[df_f25b$age == 25L] <- 5000
+c_30 <- ns$controle_passage_maintien(maintien_30, ns$construire_table(df_f25b, "anc_600_4", "p25b", "fictive", "x"),
+                                     "m", "p", "g", "q")
+verifier_egal("loi de maintien commençant à 30, flux 5 000 en (25, 10) : aucune violation, une ligne coherence_passage_maintien_non_comparee, 10 x 36 = 360 points, ages_avant=20-29 (valeurs en dur)",
+              list(c_30$regle, c_30$valeur_retenue, sub("^.*identifiant=p25b;", "", c_30$detail), c_30$depassement),
+              list("coherence_passage_maintien_non_comparee", 360, "ages_avant=20-29", NA))
+# deux causes à la fois, dans l'ordre (1), (2), (3) ; un point hors de deux axes compte dans les
+# deux lignes : âges 30 à 50, anciennetés 0:19 ; (1) âges 51-61 x 36 = 396, (2) âges 20-29 x 36 =
+# 360, (3) mois 20-35 x 42 âges = 672
+maintien_3050 <- maintien_30
+maintien_3050$axes <- list(age = 30:50, anciennete = 0:19)
+maintien_3050$valeurs <- maintien_30$valeurs[1:21, 1:20]
+c_3050 <- ns$controle_passage_maintien(maintien_3050, passage_b5, "m", "p", "g", "q")
+verifier_egal("loi de maintien âges 30 à 50, anciennetés 0:19 : trois lignes dans l'ordre ages, ages_avant, anciennetes ; 396, 360, 672 points (valeurs en dur)",
+              list(c_3050$valeur_retenue, sub("^.*identifiant=passage_fictif_b5;", "", c_3050$detail)),
+              list(c(396, 360, 672), c("ages=51-61", "ages_avant=20-29", "anciennetes=20-35")))
+# 4e cause (M1301) : points après une transition lue hors domaine (transitions croissantes de
+# anc_600_3, #355) ; la cellule de la transition elle-même reste non comparée et non signalée
+# (flux 5 000 en (40, 5), p(40, 5) NA) ; (40, 6) à (40, 35) : 30 points ; avec la hausse (30, 10)
+# en plus, (30, 11) à (30, 35) : 25 points de plus, âges 30-40
+df_h40 <- hausser_b5e(df_maintien, 40L, 5L)
+maintien_h40 <- ns$construire_table(df_h40, "anc_600_3", "maintien_h40", "fictive", "x")
+df_f5 <- df_passage
+df_f5$m5[df_f5$age == 40L] <- 5000
+c_h40 <- ns$controle_passage_maintien(maintien_h40, ns$construire_table(df_f5, "anc_600_4", "p5", "fictive", "x"),
+                                      "m", "p", "g", "q")
+c_h4030 <- ns$controle_passage_maintien(ns$construire_table(hausser_b5e(df_h40, 30L, 10L), "anc_600_3", "maintien_h4030",
+                                                            "fictive", "x"), passage_b5, "m", "p", "g", "q")
+verifier_egal("transition croissante (40, 5), flux 5 000 en (40, 5) : aucune violation, une ligne coherence_passage_maintien_non_comparee, 30 points, apres_hors_domaine=40-40 ; hausses (40, 5) et (30, 10) : 55 points, apres_hors_domaine=30-40 (valeurs en dur)",
+              list(lapply(as.list(c_h40), unname), c_h4030$valeur_retenue, sub("^.*identifiant=passage_fictif_b5;", "", c_h4030$detail)),
+              list(list(regle = "coherence_passage_maintien_non_comparee", poste = "q", garantie = "g", valeur_regle = NA_real_,
+                        valeur_retenue = 30, depassement = NA,
+                        detail = "usage_maintien=m;identifiant=maintien_h40;usage_passage=p;identifiant=p5;apres_hors_domaine=40-40"),
+                   55, "apres_hors_domaine=30-40"))
+# transition croissante au dernier âge (50, 5) d'une loi de maintien arrêtée à 50 : les points
+# (51 à 61, 5) se ramènent sur la cellule NA (50, 5) ; probabilite() les classe hors domaine (B4
+# § A.6), le contrôle les compte hors des axes (test géométrique, spécification de B5e, § 3.2) :
+# ligne ages de 11 x 36 = 396 points (385 au rang 2 sous l'attribut hors_axes) ; un NA d'un point
+# hors des axes n'ouvre pas la 4e cause : apres_hors_domaine 50-50, 30 points
+df_50h <- hausser_b5e(df_maintien[df_maintien$age <= 50L, ], 50L, 5L)
+c_50h <- ns$controle_passage_maintien(ns$construire_table(df_50h, "anc_600_3", "maintien_50h", "fictive", "x"), passage_b5,
+                                      "m", "p", "g", "q")
+verifier_egal("loi arrêtée à 50, transition croissante (50, 5) : ligne ages=51-61 de 396 points (test géométrique), puis apres_hors_domaine=50-50 de 30 points (valeurs en dur)",
+              list(c_50h$valeur_retenue, sub("^.*identifiant=passage_fictif_b5;", "", c_50h$detail)),
+              list(c(396, 30), c("ages=51-61", "apres_hors_domaine=50-50")))
+# loi arrêtée à 50, épuisée à 50 dès le mois 30 (p(50, 29) = 0, NA ensuite) : les points (51 à
+# 61, m >= 30) se ramènent sur des cellules NA, hors des axes (test géométrique) ; ils ne sont ni
+# comparés ni une 4e cause ; six violations (50, 30) à (50, 35), sortie nulle
+df_50e <- df_maintien[df_maintien$age <= 50L, ]
+df_50e[df_50e$age == 50L, paste0("m", 30:36)] <- 0
+c_50e <- ns$controle_passage_maintien(ns$construire_table(df_50e, "anc_600_3", "maintien_50e", "fictive", "x"), passage_b5,
+                                      "m", "p", "g", "q")
+verifier_egal("loi arrêtée à 50, épuisée à 50 dès le mois 30 : six violations (50, 30) à (50, 35), valeur_regle 0, puis ages=51-61 de 396 points, sans 4e cause (valeurs en dur)",
+              list(c_50e$regle, sub("^.*identifiant=passage_fictif_b5;", "", c_50e$detail), c_50e$valeur_regle, c_50e$valeur_retenue[7L]),
+              list(c(rep("coherence_passage_maintien", 6L), "coherence_passage_maintien_non_comparee"),
+                   c(paste0("age=50;mois=", 30:35), "ages=51-61"), c(rep(0, 6L), NA), 396))
+# scénario H de l'audit : loi commençant à 30, épuisée à 30 dès le mois 30 : six violations (30,
+# 30) à (30, 35), puis ages_avant=20-29 de 10 x 36 = 360 points, sans 4e cause
+df_30e <- df_maintien
+df_30e[df_30e$age == 30L, paste0("m", 30:36)] <- 0
+maintien_30e <- ns$construire_table(df_30e, "anc_600_3", "maintien_30e", "fictive", "x")
+maintien_30e$axes$age <- 30:max(maintien_b5$axes$age)
+maintien_30e$valeurs <- maintien_30e$valeurs[maintien_b5$axes$age >= 30L, , drop = FALSE]
+c_30e <- ns$controle_passage_maintien(maintien_30e, passage_b5, "m", "p", "g", "q")
+verifier_egal("loi commençant à 30, épuisée à 30 dès le mois 30 : six violations (30, 30) à (30, 35), valeur_regle 0, puis ages_avant=20-29 de 360 points, sans 4e cause (valeurs en dur)",
+              list(c_30e$regle, sub("^.*identifiant=passage_fictif_b5;", "", c_30e$detail), c_30e$valeur_regle, c_30e$valeur_retenue[7L]),
+              list(c(rep("coherence_passage_maintien", 6L), "coherence_passage_maintien_non_comparee"),
+                   c(paste0("age=30;mois=", 30:35), "ages_avant=20-29"), c(rep(0, 6L), NA), 360))
+# M1303 (Q-249 (a)) : transition croissante (40, 5) puis effectif nul dès le mois 20 (p(40, 19)
+# = 0) : la loi épuisée l'emporte dès le p nul ; (40, 20) à (40, 35) comparés à une sortie nulle
+# (16 violations, flux 5 000 en (40, 25)) ; 4e cause : (40, 6) à (40, 19), 14 points
+df_h40n <- hausser_b5e(df_maintien, 40L, 5L)
+df_h40n[df_h40n$age == 40L, paste0("m", 20:36)] <- 0
+c_h40n <- ns$controle_passage_maintien(ns$construire_table(df_h40n, "anc_600_3", "maintien_h40n", "fictive", "x"),
+                                       ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x"), "m", "p", "g", "q")
+verifier_egal("M1303 : hausse (40, 5) puis effectif nul dès le mois 20, flux 5 000 en (40, 25) : seize violations (40, 20) à (40, 35), valeur_regle 0, puis apres_hors_domaine=40-40 de 14 points (valeurs en dur)",
+              list(c_h40n$regle, sub("^.*identifiant=p25;", "", c_h40n$detail), c_h40n$valeur_regle, c_h40n$valeur_retenue[17L]),
+              list(c(rep("coherence_passage_maintien", 16L), "coherence_passage_maintien_non_comparee"),
+                   c(paste0("age=40;mois=", 20:35), "apres_hors_domaine=40-40"), c(rep(0, 16L), NA), 14))
+# M1304 (Q-250 (b), scénario G de l'audit) : axe des anciennetés 1:35 (loi construite à la main
+# depuis maintien_fictif_b5, format futur ou loi d'expérience) ; m = 0 hors de l'axe pour les 42
+# âges, puis L indéterminé aux mois 1 à 35 : 42 x 35 = 1 470 points, 5e cause ; flux 5 000 en
+# (40, 10), non comparé
+maintien_anc1 <- maintien_b5
+maintien_anc1$axes$anciennete <- 1:35
+maintien_anc1$valeurs <- maintien_b5$valeurs[, 2:36]
+df_f10 <- df_passage
+df_f10$m10[df_f10$age == 40L] <- 5000
+c_anc1 <- ns$controle_passage_maintien(maintien_anc1, ns$construire_table(df_f10, "anc_600_4", "p10", "fictive", "x"),
+                                       "m", "p", "g", "q")
+verifier_egal("M1304 : axe des anciennetés 1:35, flux 5 000 en (40, 10) : aucune violation, anciennetes=0-0 de 42 points puis apres_hors_axes=20-61 de 1 470 points, valeur_regle et depassement NA (valeurs en dur)",
+              list(c_anc1$regle, sub("^.*identifiant=p10;", "", c_anc1$detail), c_anc1$valeur_regle, c_anc1$valeur_retenue,
+                   c_anc1$depassement),
+              list(rep("coherence_passage_maintien_non_comparee", 2L), c("anciennetes=0-0", "apres_hors_axes=20-61"),
+                   rep(NA_real_, 2L), c(42, 1470), rep(NA, 2L)))
+# lettre de M1304 (avis d'actuary sur la reprise du rang 2) : (i) un point compte dans la 4e et
+# dans la 5e cause (lignes non additives) : axe 1:35 et hausse (40, 5), les 30 points (40, 6) à
+# (40, 35) sont aussi parmi les 1 470 ; (ii) un p nul après des mois hors de l'axe met les points
+# suivants en loi épuisée, hors 5e cause : l(40, m) nul dès le mois 20, axe 1:35, (40, 20) à
+# (40, 35) comparés à une sortie nulle, 5e cause 1 470 - 16 = 1 454 ; variante avec la hausse
+# (40, 5) en plus : 4e cause (40, 6) à (40, 19), 14 points
+anc_1_35 <- function(t) {
+  t$axes$anciennete <- 1:35
+  t$valeurs <- t$valeurs[, 2:36]
+  t
+}
+c_i <- ns$controle_passage_maintien(anc_1_35(ns$construire_table(hausser_b5e(df_maintien, 40L, 5L), "anc_600_3", "maintien_i",
+                                                                 "fictive", "x")), passage_b5, "m", "p", "g", "q")
+verifier_egal("M1304 (i) : axe des anciennetés 1:35 et hausse (40, 5) : aucune violation, anciennetes=0-0 42, apres_hors_domaine=40-40 30, apres_hors_axes=20-61 1 470 (un point dans les deux dernières lignes ; valeurs en dur)",
+              list(c_i$regle, sub("^.*identifiant=passage_fictif_b5;", "", c_i$detail), c_i$valeur_retenue),
+              list(rep("coherence_passage_maintien_non_comparee", 3L),
+                   c("anciennetes=0-0", "apres_hors_domaine=40-40", "apres_hors_axes=20-61"), c(42, 30, 1470)))
+flux_ii <- c(10.1, 9.5, 8.9, 8.4, 7.9, 5000, 7.0, 6.6, 6.2, 5.9, 5.5, 5.2, 4.9, 4.6, 4.3, 4.1) / 10000
+passage_f25 <- ns$construire_table(df_f25, "anc_600_4", "p25", "fictive", "x")
+c_ii <- ns$controle_passage_maintien(anc_1_35(maintien_nul), passage_f25, "m", "p", "g", "q")
+c_iih <- ns$controle_passage_maintien(anc_1_35(ns$construire_table(hausser_b5e(df_maintien_nul, 40L, 5L), "anc_600_3",
+                                                                   "maintien_iih", "fictive", "x")), passage_f25, "m", "p", "g", "q")
+verifier_egal("M1304 (ii) : axe des anciennetés 1:35, l(40, m) nul dès le mois 20, flux 5 000 en (40, 25) : seize violations (40, 20) à (40, 35), valeur_regle 0, valeur_retenue f / 10 000, puis anciennetes=0-0 42 et apres_hors_axes=20-61 1 454, sans 4e cause ; avec la hausse (40, 5) : mêmes violations, puis 42, apres_hors_domaine=40-40 14, 1 454 (valeurs en dur)",
+              list(sub("^.*identifiant=p25;", "", c_ii$detail), c_ii$valeur_regle, c_ii$valeur_retenue,
+                   sub("^.*identifiant=p25;", "", c_iih$detail), c_iih$valeur_regle, c_iih$valeur_retenue),
+              list(c(paste0("age=40;mois=", 20:35), "anciennetes=0-0", "apres_hors_axes=20-61"), c(rep(0, 16L), NA, NA),
+                   c(flux_ii, 42, 1454),
+                   c(paste0("age=40;mois=", 20:35), "anciennetes=0-0", "apres_hors_domaine=40-40", "apres_hors_axes=20-61"),
+                   c(rep(0, 16L), NA, NA, NA), c(flux_ii, 42, 14, 1454)))
 verifier("tables mal formées (nature, axes, ordre des arguments) ou libellé manquant : erreur de programmation",
          identical(erreur_de(ns$controle_passage_maintien(passage_b5, maintien_b5, "m", "p", "g", "q")), "erreur") &&
            identical(erreur_de(ns$controle_passage_maintien(maintien_b5, generation, "m", "p", "g", "q")), "erreur") &&

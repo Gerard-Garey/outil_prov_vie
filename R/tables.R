@@ -1242,21 +1242,39 @@ indicateur_hors_axes <- function(table, points, valeurs, usage, cle, id_unite, p
 # L(x, m) = produit des p(x, k), k < m (effectif relatif de la loi de maintien à l'âge x,
 # première ligne ouverte comprise) : violation si f(x, m) / 10 000 > L(x, m) (1 - p(x, m)) +
 # 1e-12 (tolérance absolue sur des probabilités, approximation numérique). Condition nécessaire
-# du lien des cohortes, non suffisante. Une cellule hors domaine (NA) de l'une ou l'autre table
-# n'est pas comparée, ni un point hors des axes de la loi de maintien (lu sous refus, NA) : les
-# âges de la loi de maintien au-delà du dernier âge de la loi de passage ne sont pas lus. Lecture
-# par probabilite(), seul accès. Rend une ligne par (x, m) fautif, triées par âge puis mois,
-# colonnes COLONNES_INDICATEURS : regle coherence_passage_maintien, valeur_regle =
-# L(x, m) (1 - p(x, m)) (sortie du mois rapportée à l'effectif originel, même expression que le
-# test, version 1.0.1 de la spécification), valeur_retenue = f(x, m) / 10 000, depassement TRUE,
+# du lien des cohortes, non suffisante. Point hors des axes de la loi de maintien : x hors de
+# [min, max] de son axe age ou m hors de [min, max] de son axe anciennete (test géométrique,
+# spécification de B5e, § 3.2, quelle que soit la cause ; lu par probabilite() sous refus, NA,
+# jamais comparé) ; les âges de la loi de maintien au-delà du dernier âge de la loi de passage ne
+# sont pas lus. Loi épuisée (spécification de B5e, § 3.2, M1292, M1303) : un point dans les axes
+# où L(x, m) = 0 (un p(x, k) nul, k < m, même après une transition lue hors domaine) est comparé
+# à une sortie nulle, même si p(x, m) est hors domaine (cohorte vide, conséquence exacte des
+# valeurs publiées). Une cellule hors domaine (NA) de la loi de passage n'est pas comparée, ni
+# une cellule hors domaine de la loi de maintien hors loi épuisée. Lecture par probabilite(),
+# seul accès. Rend une ligne par (x, m) fautif, triées par âge puis mois, colonnes
+# COLONNES_INDICATEURS : regle coherence_passage_maintien, valeur_regle = L(x, m) (1 - p(x, m))
+# (sortie du mois rapportée à l'effectif originel, même expression que le test, version 1.0.1 de
+# la spécification ; 0 sous loi épuisée), valeur_retenue = f(x, m) / 10 000, depassement TRUE,
 # detail « usage_maintien=...;identifiant=...;usage_passage=...;identifiant=...;age=x;mois=m » ;
-# puis, si des âges de la loi de passage dépassent le dernier âge de la loi de maintien (version
-# 1.0.2, Q-219), une seule ligne regle coherence_passage_maintien_non_comparee, valeur_regle NA,
-# valeur_retenue = nombre de points (x, m) non comparés, depassement NA, detail
-# « usage_maintien=...;identifiant=...;usage_passage=...;identifiant=...;ages=a1-a2 » ; les
-# cellules hors domaine à l'intérieur des axes restent non comparées et non signalées (§ 2.4).
-# Zéro ligne si aucune. Signalement, jamais un refus. Appelée par l'orchestration à partir de
-# B5b (QB5-6 (a)) ; aucun appel en B5.
+# puis une ligne regle coherence_passage_maintien_non_comparee par cause non vide de points non
+# comparés, dans cet ordre (version 1.0.2, Q-219 ; spécification de B5e, § 3.2 ; M1301, M1304) :
+# (1) âges au-delà du dernier âge de la loi de maintien (detail « ...;ages=a1-a2 ») ; (2) âges
+# avant son premier âge (« ...;ages_avant=a1-a2 ») ; (3) anciennetés hors de son axe, de part et
+# d'autre (« ...;anciennetes=m1-m2 ») ; (4) points (x, m') dans les axes, hors loi épuisée,
+# postérieurs à une transition lue hors domaine (un p(x, k) hors domaine, point dans les axes,
+# k < m'), soit les points entre la transition et un p nul éventuel
+# (« ...;apres_hors_domaine=a1-a2 ») ; (5) points (x, m') dans les axes, hors loi épuisée, dont
+# L est indéterminé parce qu'une ancienneté antérieure (k < m') est hors de l'axe anciennete
+# (« ...;apres_hors_axes=a1-a2 »). Les causes (1) à (3) portent sur les points hors des axes, un
+# point hors de deux axes comptant dans les deux lignes ; un point des causes (4) et (5) à la fois
+# compte dans les deux lignes ; un NA d'un point hors des axes n'ouvre jamais la cause (4).
+# valeur_regle NA, valeur_retenue = nombre exact de points (x, m) de la cause, depassement NA ;
+# les clés de detail donnent les extrêmes (âges, ou mois pour anciennetes) des points de la
+# cause : l'intervalle peut recouvrir des points qui n'en sont pas (anciennetes comptées des deux
+# côtés de l'axe, âges non contigus), seul valeur_retenue est exact. Une cellule hors domaine à
+# l'intérieur des axes reste, elle-même, non comparée et non signalée (§ 2.4). Zéro ligne si
+# aucune. Signalement, jamais un refus. Appelée par l'orchestration à partir de B5b (QB5-6 (a)) ;
+# aucun appel en B5.
 controle_passage_maintien <- function(maintien, passage, usage_maintien, usage_passage, garantie, poste) {
   axes <- c("age", "anciennete")
   if (!inherits(maintien, "table_provie") || !identical(maintien$nature, "maintien") ||
@@ -1288,12 +1306,36 @@ controle_passage_maintien <- function(maintien, passage, usage_maintien, usage_p
   f <- matrix(probabilite(passage, age = x, anciennete = m, hors_axes = "refus"), nrow = na)
   # p(x, k) pour k = 0 à dernier mois ; L(x, m) = produit des p(x, k), k < m ; L(x, 0) = 1
   p <- matrix(probabilite(maintien, age = x, anciennete = m, hors_axes = "refus"), nrow = na)
+  # points hors des axes de la loi de maintien, test géométrique (spécification de B5e, § 3.2 :
+  # quelle que soit la cause ; un point hors des axes dont la cellule ramenée est NA est classé
+  # hors domaine par probabilite(), il est ici hors des axes) ; valeurs lues sous refus, NA
+  axe_age <- maintien$axes$age
+  axe_anc <- maintien$axes$anciennete
+  hors_age <- matrix(x < min(axe_age) | x > max(axe_age), nrow = na)
+  hors_anc <- matrix(m < min(axe_anc) | m > max(axe_anc), nrow = na)
+  hors <- hors_age | hors_anc
   l_suiv <- t(apply(p, 1L, cumprod))
   if (nm == 1L) l_suiv <- t(l_suiv)
   l_m <- cbind(1, l_suiv[, -nm, drop = FALSE])
-  # sortie du mois rapportée à l'effectif originel : une seule expression, test et valeur_regle
+  # loi épuisée (B5e, #347, M1292, M1303) : un p(x, k) nul, k < m, même après une transition lue
+  # hors domaine (L(x, m) = 0 quelle que soit la valeur inconnue dans [0, 1]) ; points après une
+  # transition lue hors domaine (M1301) : un p(x, k) hors domaine (NA, point dans les axes), k < m ;
+  # points après un point hors des axes (M1304) : un (x, k) hors des axes, k < m ; un NA d'un
+  # point hors des axes n'est jamais une transition
+  epuise <- matrix(FALSE, nrow = na, ncol = nm)
+  apres_na <- matrix(FALSE, nrow = na, ncol = nm)
+  apres_hors <- matrix(FALSE, nrow = na, ncol = nm)
+  for (j in seq_len(nm)[-1L]) {
+    q <- p[, j - 1L]
+    epuise[, j] <- epuise[, j - 1L] | (!is.na(q) & q == 0)
+    apres_na[, j] <- apres_na[, j - 1L] | (is.na(q) & !hors[, j - 1L])
+    apres_hors[, j] <- apres_hors[, j - 1L] | hors[, j - 1L]
+  }
+  # sortie du mois rapportée à l'effectif originel : une seule expression, test et valeur_regle ;
+  # sortie nulle d'une cohorte vide (conséquence exacte des valeurs publiées)
   sortie <- l_m * (1 - p)
-  faute <- !is.na(f) & !is.na(p) & f > sortie + .TOLERANCE_INDICATEURS
+  sortie[epuise] <- 0
+  faute <- !is.na(f) & !hors & !is.na(sortie) & f > sortie + .TOLERANCE_INDICATEURS
   k <- which(faute)
   k <- k[order(x[k], m[k], method = "radix")]
   tete <- paste0("usage_maintien=", usage_maintien, ";identifiant=", maintien$identifiant, ";usage_passage=",
@@ -1302,12 +1344,25 @@ controle_passage_maintien <- function(maintien, passage, usage_maintien, usage_p
   detail <- if (length(k) == 0L) character(0) else paste0(tete, ";age=", x[k], ";mois=", m[k])
   lignes <- .lignes_indicateurs(rep_len("coherence_passage_maintien", length(k)), poste, garantie, sortie[k], f[k],
                                 rep_len(TRUE, length(k)), detail)
-  # âges de la loi de passage au-delà du dernier âge de la loi de maintien : points non comparés
-  dehors <- ages[ages > max(maintien$axes$age)]
-  if (length(dehors) == 0L) return(lignes)
-  rbind(lignes, .lignes_indicateurs("coherence_passage_maintien_non_comparee", poste, garantie, NA_real_,
-                                    length(dehors) * nm, NA,
-                                    paste0(tete, ";ages=", dehors[1L], "-", dehors[length(dehors)])))
+  # points non comparés, une ligne par cause non vide, dans cet ordre : âges au-delà du dernier
+  # âge de la loi de maintien (ligne de M1201), âges avant son premier âge, anciennetés hors de
+  # son axe, points après une transition lue hors domaine (entre la transition et un p nul),
+  # points après un point hors des axes ; un point hors de deux axes compte dans les deux lignes
+  dans <- !hors & !epuise
+  causes <- list(
+    list(hors_age & x > max(axe_age), x, "ages"),
+    list(hors_age & x < min(axe_age), x, "ages_avant"),
+    list(hors_anc, m, "anciennetes"),
+    list(apres_na & dans, x, "apres_hors_domaine"),
+    list(apres_hors & dans, x, "apres_hors_axes"))
+  for (cause in causes) {
+    n <- sum(cause[[1L]])
+    if (n == 0L) next
+    v <- cause[[2L]][cause[[1L]]]
+    lignes <- rbind(lignes, .lignes_indicateurs("coherence_passage_maintien_non_comparee", poste, garantie, NA_real_,
+                                                n, NA, paste0(tete, ";", cause[[3L]], "=", min(v), "-", max(v))))
+  }
+  lignes
 }
 
 # --- Méthodes de la classe table_provie (décomptes seuls) ------------------------------
