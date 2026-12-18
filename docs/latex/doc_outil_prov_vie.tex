@@ -5222,7 +5222,7 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \code{indicateur\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{date\_effet}, \code{date\_terme}, \code{decalage}, \code{taux\_tarif}, \code{id\_contrat}, \code{poste}, \code{garantie}, \code{type\_organisme}, \code{approximation\_\allowbreak arrete} & Rend une ligne d'indicateur \code{A132\_1} par contrat~: taux de référence de \code{plafond\_a132\_1()}, taux du tarif, dépassement à trois valeurs (certain, exclu, indéterminé) au regard des bornes de l'échelle. \\
 \code{indicateur\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{fin\_fenetre}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{ANC\_143\_12} par poste~: plafond de \code{plafond\_anc\_143\_12()} à la date d'arrêté, taux retenu, et \code{depassement} vrai si le taux retenu dépasse le plafond de plus de $10^{-12}$ (faux à l'égalité, manquant si un mois manque)\fsp; appelée par la famille \code{engagement} pour un poste dont la méthode est de \code{METHODES\_ANC\_143\_12} (issues~344 et~348) et pour le poste \code{vap\_rente} d'une garantie d'une famille de \code{FAMILLES\_ANC\_143\_12} (issue~377). \\
 \code{indicateur\_hors\_axes()} & \code{table}, \code{points}, \code{valeurs}, \code{usage}, \code{cle}, \code{id\_unite}, \code{poste}, \code{garantie} & Seule construction des lignes d'indicateur \code{hors\_axes\_derniere\_valeur} d'une unité dont un point est lu hors des axes sous \code{derniere\_valeur}~: une ligne par axe sorti, dans l'ordre des axes de la table\fsp; nombre de points de l'unité lus hors de cet axe, répétitions comprises, \code{depassement} vrai (signal), usage, table, clé (\code{id\_contrat} ou \code{id\_dossier}), axe et valeurs distinctes hors des bornes de l'axe dans \code{detail} (axe \code{date} en \code{AAAA-MM})\fsp; aucune ligne sans point hors des axes. \\
-\code{controle\_passage\_maintien()} & \code{maintien}, \code{passage}, \code{usage\_maintien}, \code{usage\_passage}, \code{garantie}, \code{poste} & Contrôle de cohérence de la loi de passage face à la loi de maintien en incapacité~: une ligne d'indicateur \code{coherence\_passage\_maintien} par âge et mois où $f(x,m)/10\,000$ dépasse de plus de $10^{-12}$ la sortie du mois de la loi de maintien, $L(x,m)\,(1-p(x,m))$ avec $L(x,m)=\prod_{k<m}p(x,k)$ (condition nécessaire, non suffisante), puis, si des âges de la loi de passage dépassent le dernier âge de la loi de maintien, une ligne \code{coherence\_passage\_\allowbreak maintien\_\allowbreak non\_\allowbreak comparee} qui compte les points non comparés et nomme leurs âges\fsp; signalement, jamais un refus\fsp; aucun appel dans l'état du code. \\
+\code{controle\_passage\_maintien()} & \code{maintien}, \code{passage}, \code{usage\_maintien}, \code{usage\_passage}, \code{garantie}, \code{poste} & Contrôle de cohérence de la loi de passage face à la loi de maintien en incapacité~: une ligne d'indicateur \code{coherence\_passage\_maintien} par âge et mois où $f(x,m)/10\,000$ dépasse de plus de $10^{-12}$ la sortie du mois de la loi de maintien, $L(x,m)\,(1-p(x,m))$ avec $L(x,m)=\prod_{k<m}p(x,k)$ (condition nécessaire, non suffisante), le flux étant comparé à une sortie nulle là où la loi de maintien est épuisée ($L(x,m)=0$), puis une ligne \code{coherence\_passage\_\allowbreak maintien\_\allowbreak non\_\allowbreak comparee} par cause non vide de points non comparés (cinq causes, dans un ordre fixé~: âges au-delà du dernier âge et avant le premier âge de la loi de maintien, mois hors de son axe, points qui suivent une transition lue hors domaine, points qui suivent une ancienneté hors de l'axe), qui compte ces points et nomme les extrêmes de leurs âges ou de leurs mois (issue~347)\fsp; signalement, jamais un refus\fsp; aucun appel dans l'état du code. \\
 \code{format.table\_provie()} & \code{x}, \code{...} & Décrit une table en lignes de texte~: identifiant, nature, statut, pas, nombre de points par axe, format natif, conversion, empreinte. \\
 \code{print.table\_provie()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend la table, invisible. \\
 \end{longtable}
@@ -5905,8 +5905,9 @@ que par appel direct. Pour une table à un axe et une unité contrat, la
 ligne est celle de la forme antérieure, octet pour octet.
 
 \textbf{Contrôle de cohérence de la loi de passage} (spécification de la
-branche B5, §~2.5\fsp; décisions M1194 et M1201\fsp; issue~343 du
-dépôt). \code{controle\_passage\_maintien()} reçoit une loi de maintien
+branche B5, §~2.5, amendée par la spécification de la branche B5e,
+§~3.2\fsp; décisions M1194, M1201, M1292, M1301, M1303 et M1304\fsp;
+issues~343 et~347 du dépôt). \code{controle\_passage\_maintien()} reçoit une loi de maintien
 en incapacité (nature \code{maintien}) et une loi de passage (nature
 \code{passage}, d'un format à borne ouverte), toutes deux aux axes
 \code{age} et \code{anciennete} et au pas mensuel. Pour chaque âge~$x$ de
@@ -5928,19 +5929,62 @@ forme
 les lignes triées par âge puis par mois. C'est une condition nécessaire
 du lien des deux lois, non suffisante~: l'article 600-4 ne dit pas que
 son effectif originel est la cohorte de l'article 600-3 (interprétation
-de la lecture de l'agent \code{regulatory} du 10~décembre 2026). Une
-cellule hors domaine de l'une ou l'autre loi n'est pas comparée, ni un
-point hors des axes de la loi de maintien. Quand des âges de la loi de
-passage dépassent le dernier âge de la loi de maintien, une seule ligne
-\code{coherence\_passage\_maintien\_non\_comparee} suit les lignes de
-violation~: \code{valeur\_regle} et \code{depassement} manquants,
-\code{valeur\_retenue} égale au nombre de points $(x,m)$ non comparés, et
-\code{detail} terminé par \code{ages=a1-a2}, première et dernière de ces
-valeurs d'âge (M1201)~: sans elle, un contrôle réduit en silence à une
-partie du domaine se lirait comme l'absence de violation sur tout le
-domaine. Les cellules hors domaine à l'intérieur des axes restent non
-comparées et non signalées~: c'est le domaine de validité publié de la
-loi, non une réduction du contrôle. Le contrôle signale, il ne refuse
+de la lecture de l'agent \code{regulatory} du 10~décembre 2026).
+
+Un point est \emph{hors des axes} de la loi de maintien si son âge sort
+de l'intervalle de l'axe \code{age} de cette loi, ou son mois de celui de
+son axe \code{anciennete}~: le test est géométrique, quelle que soit la
+cause, et non l'attribut \code{hors\_axes} de \code{probabilite()}, qui
+classe hors domaine un point hors des axes dont la cellule ramenée est
+\code{NA}. Un tel point n'est pas comparé. La \textbf{loi épuisée} l'est,
+au contraire~: en un point des axes où $L(x,m) = 0$, parce qu'une
+probabilité de rester est nulle à une ancienneté antérieure, même au-delà
+d'une transition lue hors domaine, le flux est comparé à une sortie
+nulle (\code{valeur\_regle} égale à~0), et ce même si $p(x,m)$ est hors
+domaine~: une cohorte vide ne produit aucune sortie, conséquence exacte
+des valeurs publiées et non valeur construite (M1292, M1303). Hors de ce
+cas, une cellule hors domaine de l'une ou l'autre loi n'est pas comparée.
+Les points non comparés sont restitués après les lignes de violation, par
+une ligne \code{coherence\_passage\_maintien\_non\_comparee} par cause non
+vide, dans cet ordre~:
+
+\begin{enumerate}[itemsep=2pt]
+\item âges au-delà du dernier âge de la loi de maintien, \code{detail}
+  terminé par \code{ages=a1-a2} (M1201)~;
+\item âges avant son premier âge, \code{ages\_avant=a1-a2}~;
+\item mois hors de son axe \code{anciennete}, de part et d'autre,
+  \code{anciennetes=m1-m2}~;
+\item points des axes, hors loi épuisée, qui suivent une transition lue
+  hors domaine de la loi de maintien (cellule \code{NA} d'un point des
+  axes à une ancienneté antérieure), c'est-à-dire les points situés entre
+  cette transition et une probabilité nulle éventuelle,
+  \code{apres\_hors\_domaine=a1-a2} (M1301, M1303)~;
+\item points des axes, hors loi épuisée, dont $L$ est indéterminé parce
+  qu'une ancienneté antérieure est hors de l'axe \code{anciennete},
+  \code{apres\_hors\_axes=a1-a2} (M1304).
+\end{enumerate}
+
+\noindent Chaque ligne a \code{valeur\_regle} et \code{depassement}
+manquants et \code{valeur\_retenue} égale au nombre exact de points
+$(x,m)$ de la cause~; les clés de \code{detail} ne donnent que les
+extrêmes des âges (des mois pour la cause~3), et l'intervalle peut
+recouvrir des points qui ne sont pas de la cause. Les lignes ne
+s'additionnent pas~: un point hors de deux axes compte dans les deux
+causes de ces axes, et un point peut compter dans les causes~4 et~5. Une
+valeur \code{NA} lue en un point hors des axes n'ouvre jamais la
+cause~4. Sans ces lignes, un contrôle réduit en silence à une partie du
+domaine se lirait comme l'absence de violation sur tout le domaine. Une
+cellule hors domaine à l'intérieur des axes reste, elle-même, non
+comparée et non signalée par ce contrôle~: c'est le domaine de validité
+publié de la loi (cellule non publiée, ou transition croissante lue hors
+domaine, que la ligne \code{hausse\_loi\_maintien} signale), non une
+réduction du contrôle. Avec le format \code{anc\_600\_3}, dont l'axe
+\code{age} part de~0 et l'axe \code{anciennete} couvre les mois 0 à~35,
+les causes~2, 3 et~5 ne sont atteintes que par une loi de maintien
+construite autrement (loi d'expérience, format futur), la cause~1 l'est
+par une loi certifiée qui s'arrête avant le dernier âge de la loi de
+passage, et la loi épuisée et la cause~4 le sont par une loi de ce format
+(spécification de la branche B5e, §~3.1). Le contrôle signale, il ne refuse
 jamais~; aucun appel ne le déclenche dans l'état du code.
 
 Les comparaisons des trois indicateurs réglementaires se font à $10^{-12}$ près~: c'est une
