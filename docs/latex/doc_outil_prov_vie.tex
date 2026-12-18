@@ -1039,7 +1039,7 @@ documentera avec eux.
 \code{empreinte\_discordante} & \code{lire\_jeu()}~: fichier d'un jeu dont le MD5 diffère de celui de \code{empreintes.md5}, avec l'empreinte attendue et l'empreinte reçue\fsp; \code{resoudre\_tables()}~: table reçue dont l'empreinte diffère de celle du plan\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu~: table de la base ou table importée dont l'empreinte diffère de celle de la fiche (section~\ref{sec:plan-fiche}). \\
 \code{version\_discordante} & \code{lire\_liste()}, et par elle \code{lire\_plan()} et \code{lire\_fiche()}~: en-tête d'une autre version du format de liste, avec la version attendue (\code{attendu}) et la version reçue (\code{recu})\fsp; \code{rejouer\_fiche()}, par les contrôles du rejeu (module \code{plan})~: fiche d'une autre version que \code{VERSION\_FICHE} (section~\ref{sec:plan-fiche}). \\
 \code{lien\_non\_declare} & \code{valider\_plan()}~: lien du catalogue exigé et absent de la section \code{liens} du plan~: lien \code{ouverture\_rente} d'une garantie de rente du périmètre, même sans la garantie liée, ou autre lien entre deux garanties du périmètre (issue~316). \\
-\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue, dont une colonne \code{axes} de \code{usages\_tables.csv} hors de sa grammaire\fsp; \code{methodes\_poste()}~: préfixe (champ ou composante) ou méthode inconnus, méthode en double\fsp; \code{composantes\_catalogue()}~: composantes d'un poste combiné mal formées\fsp; validation du catalogue (\code{.valider\_postes\_combines()})~: ordre ou nombre des composantes d'un poste combiné contraire à sa règle, deux postes combinés d'une même garantie\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
+\code{catalogue\_invalide} & \code{catalogue\_garanties()}, et par elle \code{valider\_plan()}~: catalogue des garanties dont la forme lue n'est pas celle attendue, dont une colonne \code{axes} de \code{usages\_tables.csv} hors de sa grammaire, dont une colonne \code{usage\_part} de \code{transitions.csv} contraire à l'un de ses cinq contrôles (issue~390)\fsp; \code{methodes\_poste()}~: préfixe (champ ou composante) ou méthode inconnus, méthode en double\fsp; \code{composantes\_catalogue()}~: composantes d'un poste combiné mal formées\fsp; validation du catalogue (\code{.valider\_postes\_combines()})~: ordre ou nombre des composantes d'un poste combiné contraire à sa règle, deux postes combinés d'une même garantie\fsp; \code{valider\_plan()}~: poste du catalogue sans schéma de paramètres dans le module \code{plan} (section~\ref{sec:garanties-catalogue}). \\
 \code{dictionnaire\_invalide} & \code{dictionnaire()}, et par elle toute fonction qui lit le dictionnaire~: dictionnaire embarqué incohérent (par exemple d'une autre version, d'une empreinte discordante ou d'une référence interne invalide). \\
 \code{format\_table\_inconnu} & \code{construire\_table()}, et par elle \code{lire\_table()}~: contenu qui ne respecte pas son format\fsp; \code{lire\_table()}~: format hors de \code{formats\_tables()}, colonnes autres que celles du format (section~\ref{sec:tables-indicateurs}). \\
 \code{jeu\_invalide} & \code{simuler\_base()}~: argument qui ne définit pas un jeu simulé (loi vraie, graines, date d'extraction, nom, description, date de visa, déclarations) ou contraire aux contrôles d'entrée (section~\ref{sec:simulation-tirage})\fsp; \code{ecrire\_jeu()}~: objet qui n'a pas la forme d'un jeu simulé ou que \code{lire\_jeu()} ne relirait pas identique. \\
@@ -5214,7 +5214,7 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \code{convertir\_passage()} & \code{age}, \code{flux} & Convertit une loi de passage au format \code{anc\_600\_4} en flux du mois rapportés à l'effectif originel, $f(x,m)/10\,000$, non en probabilités conditionnelles par pas\fsp; axes \code{age} (de 0 au dernier âge, la première ligne valant pour les âges inférieurs) puis \code{anciennete}, pas mensuel. \\
 \code{convertir\_pourcent()} & \code{mois}, \code{taux\_pourcent} & Convertit le format \code{serie\_tme\_mensuelle}~: valeur divisée par 100, au pas mensuel. \\
 \code{probabilite()} & \code{table}, \code{...}, \code{hors\_axes} & Seul accès aux valeurs d'une \code{table\_provie}, vectorisé sur les axes\fsp; hors des axes, applique la déclaration \code{hors\_axes} (\code{refus}~: \code{NA}\fsp; \code{derniere\_valeur}~: valeur de la cellule ramenée dans les bornes), sans défaut, et rend les indices des points hors des axes en attribut\fsp; à plusieurs axes, un point dont la cellule ramenée est \code{NA} est hors domaine~: \code{NA} sous toute déclaration, sans erreur, indices en attribut \code{hors\_domaine}. \\
-\code{resoudre\_tables()} & \code{plan\_tables}, \code{tables\_recues}, \code{usages\_exiges} & Résout la table de chaque usage exigé (\code{usages\_exiges}~: usage, garantie, nature, formes d'axes admises et pas, ce dernier manquant pour un usage sans transition) et rend ces tables avec les lignes des paramètres retenus des tables\fsp; refus \code{table\_absente}, \code{liste\_invalide}, \code{empreinte\_discordante} ou \code{plan\_invalide} (statut, nature, axes hors des formes admises, ou pas différent de celui de l'usage, M1266). \\
+\code{resoudre\_tables()} & \code{plan\_tables}, \code{tables\_recues}, \code{usages\_exiges} & Résout la table de chaque usage exigé (\code{usages\_exiges}~: usage, garantie, nature, formes d'axes admises et pas, ce dernier étant celui de la transition qui porte l'usage pour un usage de part, et manquant pour un usage sans transition) et rend ces tables avec les lignes des paramètres retenus des tables\fsp; refus \code{table\_absente}, \code{liste\_invalide}, \code{empreinte\_discordante} ou \code{plan\_invalide} (statut, nature, axes hors des formes admises, ou pas différent de celui de l'usage, M1266). \\
 \code{minimum\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage} & Minimum de l'article R132-3-1 pour des années civiles~: le moins élevé de la moyenne des douze derniers mois, lus comme les derniers disponibles, au 1er~novembre de l'année précédente et du dernier mois disponible\fsp; sans plancher\fsp; \code{NA} si un mois manque. \\
 \code{plafond\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{duree\_au\_plus\_\allowbreak 8\_ans}, \code{decalage} & Taux de référence de l'article A132-1 à des dates (75~\% du TME semestriel en prime unique sur huit ans au plus, sinon le minimum de 3,5~\% et de 60~\% de ce taux), bornes de l'échelle de l'article A132-1-1 (hors de la branche à 75~\%, sur 60~\% du TME non plafonné, puis plafonnées à 3,5~\%) et drapeau \code{reference\_plafonnee\_3\_5}. \\
 \code{plafond\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{fin\_fenetre} & Plafond du taux d'actualisation de l'article 143-12 (éléments du calcul,~2.) du règlement ANC 2015-11 à des dates~: 75~\% de la moyenne des vingt-quatre derniers mois de la fenêtre, dont la fin est déclarée par \code{fin\_fenetre} (\code{FINS\_FENETRE\_143\_12}, sans défaut\fsp; \code{decalage} contrôlé, lu sous \code{decalage\_publication} seulement), au plus 4,5~\%, 0 si la moyenne est négative\fsp; \code{NA} si un mois manque. \\
@@ -5222,7 +5222,7 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \code{indicateur\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{date\_effet}, \code{date\_terme}, \code{decalage}, \code{taux\_tarif}, \code{id\_contrat}, \code{poste}, \code{garantie}, \code{type\_organisme}, \code{approximation\_\allowbreak arrete} & Rend une ligne d'indicateur \code{A132\_1} par contrat~: taux de référence de \code{plafond\_a132\_1()}, taux du tarif, dépassement à trois valeurs (certain, exclu, indéterminé) au regard des bornes de l'échelle. \\
 \code{indicateur\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{fin\_fenetre}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{ANC\_143\_12} par poste~: plafond de \code{plafond\_anc\_143\_12()} à la date d'arrêté, taux retenu, et \code{depassement} vrai si le taux retenu dépasse le plafond de plus de $10^{-12}$ (faux à l'égalité, manquant si un mois manque)\fsp; appelée par la famille \code{engagement} pour un poste dont la méthode est de \code{METHODES\_ANC\_143\_12} (issues~344 et~348) et pour le poste \code{vap\_rente} d'une garantie d'une famille de \code{FAMILLES\_ANC\_143\_12} (issue~377). \\
 \code{indicateur\_hors\_axes()} & \code{table}, \code{points}, \code{valeurs}, \code{usage}, \code{cle}, \code{id\_unite}, \code{poste}, \code{garantie} & Seule construction des lignes d'indicateur \code{hors\_axes\_derniere\_valeur} d'une unité dont un point est lu hors des axes sous \code{derniere\_valeur}~: une ligne par axe sorti, dans l'ordre des axes de la table\fsp; nombre de points de l'unité lus hors de cet axe, répétitions comprises, \code{depassement} vrai (signal), usage, table, clé (\code{id\_contrat} ou \code{id\_dossier}), axe et valeurs distinctes hors des bornes de l'axe dans \code{detail} (axe \code{date} en \code{AAAA-MM})\fsp; aucune ligne sans point hors des axes. \\
-\code{controle\_passage\_maintien()} & \code{maintien}, \code{passage}, \code{usage\_maintien}, \code{usage\_passage}, \code{garantie}, \code{poste} & Contrôle de cohérence de la loi de passage face à la loi de maintien en incapacité~: une ligne d'indicateur \code{coherence\_passage\_maintien} par âge et mois où $f(x,m)/10\,000$ dépasse de plus de $10^{-12}$ la sortie du mois de la loi de maintien, $L(x,m)\,(1-p(x,m))$ avec $L(x,m)=\prod_{k<m}p(x,k)$ (condition nécessaire, non suffisante), le flux étant comparé à une sortie nulle là où la loi de maintien est épuisée ($L(x,m)=0$), puis une ligne \code{coherence\_passage\_\allowbreak maintien\_\allowbreak non\_\allowbreak comparee} par cause non vide de points non comparés (cinq causes, dans un ordre fixé~: âges au-delà du dernier âge et avant le premier âge de la loi de maintien, mois hors de son axe, points qui suivent une transition lue hors domaine, points qui suivent une ancienneté hors de l'axe), qui compte ces points et nomme les extrêmes de leurs âges ou de leurs mois (issue~347)\fsp; signalement, jamais un refus\fsp; aucun appel dans l'état du code. \\
+\code{controle\_passage\_maintien()} & \code{maintien}, \code{passage}, \code{usage\_maintien}, \code{usage\_passage}, \code{garantie}, \code{poste} & Contrôle de cohérence de la loi de passage face à la loi de maintien en incapacité~: une ligne d'indicateur \code{coherence\_passage\_maintien} par âge et mois où $f(x,m)/10\,000$ dépasse de plus de $10^{-12}$ la sortie du mois de la loi de maintien, $L(x,m)\,(1-p(x,m))$ avec $L(x,m)=\prod_{k<m}p(x,k)$ (condition nécessaire, non suffisante), le flux étant comparé à une sortie nulle là où la loi de maintien est épuisée ($L(x,m)=0$), puis une ligne \code{coherence\_passage\_\allowbreak maintien\_\allowbreak non\_\allowbreak comparee} par cause non vide de points non comparés (cinq causes, dans un ordre fixé~: âges au-delà du dernier âge et avant le premier âge de la loi de maintien, mois hors de son axe, points qui suivent une transition lue hors domaine, points qui suivent une ancienneté hors de l'axe), qui compte ces points et nomme les extrêmes de leurs âges ou de leurs mois (issue~347)\fsp; signalement, jamais un refus\fsp; appelée par l'orchestration juste après \code{resoudre\_tables()}, une fois par couple (garantie, usage de part) dont les deux usages sont résolus (section~\ref{sec:etapes}, issue~390). \\
 \code{format.table\_provie()} & \code{x}, \code{...} & Décrit une table en lignes de texte~: identifiant, nature, statut, pas, nombre de points par axe, format natif, conversion, empreinte. \\
 \code{print.table\_provie()} & \code{x}, \code{...} & Imprime \code{format(x)} et rend la table, invisible. \\
 \end{longtable}
@@ -5457,9 +5457,13 @@ catalogue sont de nature \code{maintien}~: \code{maintien\_incapacite},
 au pas mensuel, qui lit le format \code{anc\_600\_3}
 (section~\ref{sec:engagement-ij}), et \code{maintien\_invalidite}, au pas
 annuel, qui lit le format \code{anc\_600\_2}
-(section~\ref{sec:engagement-rentes}). Aucun usage n'est de nature
-\code{passage}~: une table au format \code{anc\_600\_4} se lit
-(\code{lire\_table()}) et se construit, mais aucun plan ne la déclare.
+(section~\ref{sec:engagement-rentes}). Un usage est de nature
+\code{passage}~: \code{passage\_invalidite}, de la garantie
+\code{incapacite}, au pas mensuel, qui lit le format \code{anc\_600\_4}~;
+c'est un usage de part, porté par la colonne \code{usage\_part} de
+\code{transitions.csv} et exigé par le seul poste dont la méthode lit la
+part (section~\ref{sec:garanties-catalogue}, paragraphe «~Usage de
+part~»\fsp; issue~390).
 
 \textbf{Format \code{anc\_600\_2}} (spécification de la branche B5b,
 §~2.1 à~2.7, en version 0.1.6 visée, avec son annotation 0.1.2 du
@@ -5644,7 +5648,8 @@ axe du seul format de nature \code{taux}), le module \code{tables} ne
 lisant pas le catalogue. Une table est admise si l'ensemble de ses axes
 égale celui de l'une des formes, sans égard à leur ordre, et, quand
 l'usage a un pas (colonne \code{pas} de \code{transitions.csv}, lue sur
-les transitions qui partent des états payeurs de la garantie), si le pas
+les transitions qui partent des états payeurs de la garantie, ou, pour un
+usage de part, sur la transition qui le porte, issue~390), si le pas
 de la table est celui de l'usage (spécification de la branche B5b,
 §~5.6, erratum~0.1.2\fsp; décision du mainteneur M1266\fsp; issue~377)~:
 une loi au format \code{anc\_600\_2} (pas annuel) déclarée sous
@@ -5985,7 +5990,9 @@ construite autrement (loi d'expérience, format futur), la cause~1 l'est
 par une loi certifiée qui s'arrête avant le dernier âge de la loi de
 passage, et la loi épuisée et la cause~4 le sont par une loi de ce format
 (spécification de la branche B5e, §~3.1). Le contrôle signale, il ne refuse
-jamais~; aucun appel ne le déclenche dans l'état du code.
+jamais et ne change le statut d'aucun poste~: l'orchestration l'appelle
+juste après \code{resoudre\_tables()} (section~\ref{sec:etapes},
+paragraphe «~Signalements de l'étape \code{tables}~»).
 
 Les comparaisons des trois indicateurs réglementaires se font à $10^{-12}$ près~: c'est une
 approximation numérique, le seuil étant très au-dessus de l'erreur
@@ -6181,7 +6188,9 @@ des rentes lisant une table par âge ou par âge et génération
 restant inaccessible tant que le remariage ne peut être que déclaré absent
 (M1024), la forme \code{age;anciennete} devant entrer avec son lecteur\fsp;
 \code{age;anciennete} pour les deux lois de maintien,
-\code{maintien\_incapacite} et \code{maintien\_invalidite}.
+\code{maintien\_incapacite} et \code{maintien\_invalidite}, et pour la loi
+de passage \code{passage\_invalidite} (paragraphe «~Usage de part~»
+ci-dessous).
 Un même usage admet ainsi une table par âge ou par âge et génération sans
 branche propre à l'usage, puisque le calcul lit les axes de la table et non
 ceux du catalogue. La colonne \code{axes} de \code{transitions.csv} reste
@@ -6191,6 +6200,38 @@ depuis l'issue~377~: \code{resoudre\_tables()} refuse une table dont le
 pas n'est pas celui de l'usage (section~\ref{sec:tables-indicateurs},
 M1266)\fsp; un usage ne peut avoir qu'un pas par garantie (erreur
 interne sinon).
+
+\textbf{Usage de part} (spécification de la branche B5e, §~4.1 à~4.5\fsp;
+ADR~0014, point~19, annotation du 10~décembre~2026\fsp; décisions
+QB5e-3~(a) du visa du mainteneur du 16~décembre~2026, M1293, et M1305\fsp;
+issue~390). La loi de maintien en incapacité ne décompose pas ses sorties
+par cause~: les trois transitions qui partent de \code{incapacite} ont le
+même usage \code{maintien\_incapacite}. Une loi de passage, comme celle de
+l'article 600-4, donne la part d'une cause, le passage en invalidité, dans
+ces sorties. \code{transitions.csv} porte pour cela une septième et
+dernière colonne, \code{usage\_part}, vide partout sauf sur la transition
+de \code{incapacite} vers \code{invalidite}, où elle vaut
+\code{passage\_invalidite}~; \code{usages\_tables.csv} déclare cet usage
+pour la garantie \code{incapacite}, de nature \code{passage}, de forme
+d'axes \code{age;anciennete}, absence non admise. Cinq contrôles portent
+sur la colonne à la lecture du catalogue, chacun refusé
+\code{catalogue\_invalide} (colonne \code{usage\_part})~: un usage de
+part non vide est (1)~un usage de \code{usages\_tables.csv}, (2)~dont
+chaque ligne est d'une nature de la liste fermée interne
+\code{.NATURES\_PART} (\code{passage})~; (3)~il est porté par une
+transition dont l'usage est porté par au moins deux transitions depuis le
+même état, car une part n'a de sens que pour une loi qui ne décompose pas
+ses sorties~; (4)~il n'est l'usage d'aucune transition, puisqu'il ne
+donne pas une loi de sortie mais la part d'une cause~; (5)~il n'est porté
+que par une transition du catalogue, une loi de passage ne se rapportant
+qu'à la cohorte de maintien de la transition qui la porte (M1305).
+\code{parts\_garantie()} est la seule lecture de la colonne~;
+\code{lois\_garantie()} ne rend pas les usages de part, de sorte qu'un
+plan réduit aux indemnités journalières ne déclare pas la loi de passage.
+L'usage de part n'est exigé que pour une garantie dont un poste déclare une
+méthode de \code{METHODES\_PART}, avec l'entrée \code{convention\_cohorte}
+de sa table (section~\ref{sec:plan-schema})~; son pas est celui de la
+transition qui le porte, contrôlé à l'admission comme celui d'une loi.
 
 \textbf{Unité de calcul.} La colonne \code{unite} de \code{postes.csv},
 placée après \code{famille}, déclare le type des unités de calcul que le
@@ -9851,7 +9892,10 @@ absorbants) et trois transitions, de \code{incapacite} vers \code{clos},
 \code{deces} (état existant) et \code{invalidite}, au pas mensuel, de
 même usage \code{maintien\_incapacite} (nature \code{maintien}, forme
 d'axes admise \code{age;anciennete}, absence non admise)~: une seule loi,
-non décomposée par cause (ADR~0014, point~19, deuxième cas)\fsp; elle a un
+non décomposée par cause (ADR~0014, point~19, deuxième cas), la
+transition vers \code{invalidite} portant en plus l'usage de part
+\code{passage\_invalidite} (section~\ref{sec:garanties-catalogue},
+paragraphe «~Usage de part~»), que ce poste ne lit pas\fsp; elle a un
 flux d'indemnité
 (\code{rente\_periodique}, paramètres \code{franchise\_jours},
 \code{taux\_indemnite}, \code{duree\_max\_jours},
@@ -11911,7 +11955,7 @@ canonisation\fsp; toute autre conversion est refusée (\code{plan\_invalide}).
 \code{version\_plan} & Entier égal à \code{VERSION\_PLAN}. \\
 \code{arrete} & Date d'arrêté, au plus la date d'extraction (contrôlée à l'exécution par \code{controler\_base()}). \\
 \code{perimetre} & Garanties (sous-ensemble non vide du catalogue~: \code{deces}, \code{rente\_conjoint}, \code{rente\_education}, \code{incapacite}, \code{invalidite}), référentiels (\code{comptes\_sociaux}~; \code{solvabilite\_2} est refusé, «~aucune méthode de meilleure estimation avant B6~»), segmentations (nom libre vers une règle de \code{REGLES\_SEGMENTATION}, avec la correspondance garantie vers ligne d'activité pour la règle \code{ligne\_activite}, et le libellé \code{segment\_non\_determine} pour les règles \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, et pour une segmentation de règle \code{contrat}, \code{nature\_contrat} ou \code{ligne\_activite} qui n'est pas la maille d'un poste d'unité \code{survenances}). \\
-\code{tables} & Une entrée par usage de table~: identifiant, empreinte (exigée, aucune table n'étant embarquée), statut, comportement hors des axes\fsp; pour l'usage commun \code{serie\_tme}, en plus, le décalage de publication en mois, la fin de fenêtre de l'indicateur \code{ANC\_143\_12} (section~\ref{sec:tables-indicateurs}) et le comportement hors des axes \code{refus} seul (\code{derniere\_valeur}~: \code{plan\_invalide})\fsp; pour un usage d'une loi de rente, l'entrée, ou une table par sexe (\code{F}, \code{M}), ou l'absence déclarée \code{"aucun"} si le catalogue l'admet, sauf pour la loi d'un état payeur dont le bénéficiaire est l'assuré (rente d'invalidité~: entrée simple, section~\ref{sec:engagement-rentes}). \\
+\code{tables} & Une entrée par usage de table~: identifiant, empreinte (exigée, aucune table n'étant embarquée), statut, comportement hors des axes\fsp; pour l'usage commun \code{serie\_tme}, en plus, le décalage de publication en mois, la fin de fenêtre de l'indicateur \code{ANC\_143\_12} (section~\ref{sec:tables-indicateurs}) et le comportement hors des axes \code{refus} seul (\code{derniere\_valeur}~: \code{plan\_invalide})\fsp; pour un usage d'une loi de rente, l'entrée, ou une table par sexe (\code{F}, \code{M}), ou l'absence déclarée \code{"aucun"} si le catalogue l'admet, sauf pour la loi d'un état payeur dont le bénéficiaire est l'assuré (rente d'invalidité~: entrée simple, section~\ref{sec:engagement-rentes})\fsp; pour un usage de part (colonne \code{usage\_part} de \code{transitions.csv}, section~\ref{sec:garanties-catalogue}), en plus, l'entrée \code{convention\_cohorte}, de valeur unique en~v1 \code{cohorte\_originelle\_maintien} (le flux de passage est rapporté à la cohorte originelle de la loi de maintien de la transition qui le porte), sans valeur par défaut, inconnue du schéma pour tout autre usage (issue~390). \\
 \code{taux} & Taux technique retenu par garantie, poste et référentiel, réel dans $[-0{,}05\,;\,0{,}20]$ ou chaîne \code{taux\_tarif} (taux du tarif de chaque contrat), refusée pour la méthode \code{vap\_indemnites\_journalieres} (section~\ref{sec:engagement-ij}) et pour les postes d'une garantie d'une famille de \code{FAMILLES\_ANC\_143\_12} (section~\ref{sec:engagement-rentes}), l'article~143-12 ne connaissant pas de taux du tarif. \\
 \code{frais} & Chargements par garantie, poste et référentiel (chargement de gestion des sinistres déclarés, des capitaux non réclamés et des tardifs, chargements de gestion, d'acquisition et de cotisation de la provision mathématique\fsp; chargement de gestion des arrérages futurs et chargement des arrérages échus d'une garantie de rente, l'un et l'autre exigés pour les rentes à constituer et les tardifs d'une garantie de rente, comme pour les indemnités journalières en cours). \\
 \code{revalorisation} & Revalorisation légale du capital décès~: taux retenu par année civile, prorata (\code{simple} ou \code{compose}), et, selon les méthodes déclarées, taux futur et durée sans dépôt\fsp; revalorisation des rentes et des indemnités journalières par garantie (\code{rentes}~: règle \code{palier\_1er\_janvier}, taux futurs des contrats en cours et des contrats résiliés). \\
@@ -11969,7 +12013,12 @@ le poste \code{vap\_rente} d'une garantie d'une famille de
 \code{FAMILLES\_ANC\_143\_12}
 (indicateur \code{ANC\_143\_12}, section~\ref{sec:tables-indicateurs}\fsp;
 exigence tirée de la méthode et du catalogue, sans nom de garantie\fsp; hors de ce cas,
-l'entrée est admise et canonisée sans être lue\fsp; issue~348). Les
+l'entrée est admise et canonisée sans être lue\fsp; issue~348). La table
+d'un usage de part et son entrée \code{convention\_cohorte} sont exigées
+pour une garantie du périmètre dont un poste déclare une méthode de
+\code{METHODES\_PART}, admises et canonisées sinon~: la convention est
+la déclaration du lien des cohortes, que le texte de l'article 600-4
+n'écrit pas (spécification de la branche B5e, §~4.5\fsp; issue~390). Les
 exigences de la garantie \code{incapacite} sont tirées de la méthode
 \code{vap\_indemnites\_journalieres}, sans nom de garantie
 (section~\ref{sec:engagement-ij}, paragraphe «~Plan~»)~; celles de la
@@ -13031,7 +13080,7 @@ l'orchestration en données~: la population et les unités de la composante
 
 \textbf{Signalements de l'étape \code{tables}} (spécification de la
 branche B5e, §~2.3 et §~4.4\fsp; décision du mainteneur du
-17~décembre~2026, M1307\fsp; issue~355). Juste après
+17~décembre~2026, M1307\fsp; issues~355 et~390). Juste après
 \code{resoudre\_tables()}, l'orchestration émet une ligne d'indicateur
 \code{hausse\_loi\_maintien} par usage résolu dont la table, de nature
 \code{maintien}, porte des transitions croissantes
@@ -13042,9 +13091,27 @@ de positions, \code{detail} de la forme
 \code{usage=...;identifiant=...;positions=<âge>:<mois>,...}, les
 positions triées par âge puis par mois. La ligne est restituée sous le
 premier poste lecteur de l'usage dans l'ordre de \code{postes.csv},
-avant les indicateurs de ce poste, même s'il est arrêté. Ces lignes
-relèvent de l'étape \code{tables}~: \code{ETAPES} n'a pas d'étape
-propre pour elles, et le tableau ci-dessus est inchangé.
+avant les indicateurs de ce poste, même s'il est arrêté. Vient ensuite le
+\textbf{contrôle passage~$\le$~maintien} (spécification de la branche
+B5e, §~4.4\fsp; décision QB5e-3~(a), M1293\fsp; issue~390)~: pour chaque
+garantie dont un poste du plan déclare une méthode de
+\code{METHODES\_PART}, et chaque ligne de \code{parts\_garantie()} dont
+l'usage et l'usage de part sont tous deux résolus, l'orchestration appelle
+une fois \code{controle\_passage\_maintien()}
+(section~\ref{sec:tables-indicateurs})~; un usage de part n'étant porté
+que par une transition (M1305), c'est un appel par couple (garantie,
+usage de part). Ses lignes sont restituées sous le premier poste de la
+garantie lecteur de la part, dans l'ordre de \code{postes.csv}, après la
+ligne \code{hausse\_loi\_maintien} du même poste et avant ses propres
+indicateurs. C'est un signalement, jamais un refus ni un arrêt~: le
+contrôle d'admission reste \code{resoudre\_tables()}, et une violation ne
+change pas le statut du poste lecteur. Sans poste lecteur de la part, ou
+sans les deux usages résolus, aucun appel. Les usages exigés d'un poste
+lecteur de la part comprennent les usages de part de sa garantie, au pas
+de la transition qui les porte (\code{plan\_invalide} pour une table d'un
+autre pas). Ces lignes relèvent de l'étape \code{tables}~: \code{ETAPES}
+n'a pas d'étape propre pour elles, et le tableau ci-dessus est inchangé
+(M1307).
 
 \textbf{Population de D03d} (spécification de la branche B4b, §~3\fsp;
 décision du mainteneur Q-196~(a), M1136\fsp; ADR~0010, annotation du
