@@ -1505,11 +1505,96 @@ verifier_egal("C2 : D03a regle sans age_entree_d03a et décès non déterminé s
 # le 2022-12-31 (A > t_T) et le 2023-02-15 ; né le 1964-01-02 (62 ans le 2026-01-02 = A + 2), entrée
 # le 2022-12-31 : fin au-delà de A + 1, bord A > t_T, arrêt hors_axes
 b_qa <- function(d, naissance) { b <- b_q2(d); b$assures$date_naissance[b$assures$id_assure == "AS11"] <- D(naissance); b }
-r_qa <- lapply(list(c("2022-12-31", "1958-03-01"), c("2023-02-15", "1958-03-01"), c("2022-12-31", "1964-01-02")),
+# N1 : borne exacte fin = A + 1 (SI11 né le 1964-01-01, 62 ans le 2026-01-01 = A + 1, entrée le 2022-12-31 :
+# A > t_T) : calculé, 0 ; fixe le test `fin <= A + 1` contre `fin <= A`
+r_qa <- lapply(list(c("2022-12-31", "1958-03-01"), c("2023-02-15", "1958-03-01"), c("2022-12-31", "1964-01-02"), c("2022-12-31", "1964-01-01")),
                function(x) poste_att(calc_att(b_qa(x[1L], x[2L]))))
-verifier_egal("Q-A (§ 5.9, point 1) : fin au plus A + 1 : poste calculé, 0, entrées 2022-12-31 (A > t_T) et 2023-02-15 ; fin = A + 2 avec A > t_T : arrêt hors_axes",
+verifier_egal("Q-A (§ 5.9, point 1) : fin au plus A + 1 : poste calculé, 0, entrées 2022-12-31 (A > t_T) et 2023-02-15 ; fin = A + 2 avec A > t_T : arrêt hors_axes ; fin = A + 1 exactement avec A > t_T : calculé, 0",
               lapply(r_qa, function(x) list(x$statut_calcul, x$montant, x$motif_arret)),
-              list(list("calcule", 0, NA_character_), list("calcule", 0, NA_character_), list("arrete", NA_real_, "hors_axes")))
+              list(list("calcule", 0, NA_character_), list("calcule", 0, NA_character_), list("arrete", NA_real_, "hors_axes"),
+                   list("calcule", 0, NA_character_)))
+# Q-B (§ 4.2 de B5b, erratum 0.1.4) : l'entrée contrat_individuel_termine n'est lue que d'une unité
+# dont la fin (par l'âge de la version liée) dépasse A + 1 ; sous fin_contrat, la fin ramenée peut
+# tomber à A + 1 ou avant : unité concernée, valorisée 0 (jugement_expert). Contrat individuel CT92
+# (comme k1_368(), AS11, date_fin 2025-03-31), GS1X et GS2X copies de GS1 et GS2 ; DI11 y est
+# rattaché. Aucune affiliation (une affiliation sous contrat individuel est refusée hors_domaine) :
+# l'assiette n'est alors pas déterminée et le poste s'arrête avant la lecture de l'entrée
+# (parametre_non_determine, R/engagement.R, branche non atteignable de bout en bout aujourd'hui,
+# limite remontée au mainteneur, issue #391). Le test remplace .assiette_affiliation() le temps d'un
+# appel : 36 500 pour CT92, l'original sinon.
+b_qb <- function(naissance) {
+  b <- b_qa("2024-01-15", naissance)
+  ct <- b$contrats[b$contrats$id_contrat == "CT1", ]
+  ct$id_contrat <- "CT92"
+  ct$nature_contrat <- "individuel"
+  ct$date_fin <- D("2025-03-31")
+  ct$motif_fin <- "resiliation_adherent"
+  ct$date_saisie_fin <- D("2025-04-01")
+  ct$id_adherent <- NA
+  ct$id_assure <- "AS11"
+  b$contrats <- rbind(b$contrats, ct)
+  gs <- b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite %in% c("GS1", "GS2"), ]
+  pa <- b$parametres[b$parametres$id_garantie_souscrite %in% c("GS1", "GS2"), ]
+  gs$id_garantie_souscrite <- paste0(gs$id_garantie_souscrite, "X")
+  gs$id_contrat <- "CT92"
+  gs$college <- "ensemble"
+  pa$id_garantie_souscrite <- paste0(pa$id_garantie_souscrite, "X")
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, gs)
+  b$parametres <- rbind(b$parametres, pa)
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == "DI11"] <- "GS1X"
+  b
+}
+avec_assiette_ct92 <- function(expr) {
+  sauvee <- ns$.assiette_affiliation
+  remplacer <- function(f) { unlockBinding(".assiette_affiliation", ns); assign(".assiette_affiliation", f, envir = ns)
+                             lockBinding(".assiette_affiliation", ns) }
+  remplacer(function(vue, assure, contrat, college, survenance, poste) {
+    r <- sauvee(vue, assure, contrat, college, survenance, poste)
+    k <- contrat %in% "CT92"
+    r$assiette[k] <- 36500
+    r$arret[k] <- NA_character_
+    r
+  })
+  on.exit(remplacer(sauvee))
+  expr
+}
+r_qb <- function(naissance, h = NULL) avec_assiette_ct92(calc_att(b_qb(naissance), if (is.null(h)) plan_att() else cit_ij(plan_att(), h)))
+cit_att <- function(r) poste_att(r, "indicateurs")[poste_att(r, "indicateurs")$regle == "contrat_individuel_termine", , drop = FALSE]
+r_qb1 <- r_qb("1963-06-01")
+r_qb2 <- r_qb("1963-06-01", "fin_contrat")
+# fin = A + 1 : sous hypothèse absente, c'est le poste des indemnités (fin > début de sa tranche) qui refuse
+# en premier, avant ce poste ; les hypothèses lues (maintien, fin_contrat) départagent donc le poste
+r_qb3 <- lapply(c("maintien", "fin_contrat"), function(h) r_qb("1964-01-01", h))
+r_qb4 <- r_qb("1964-01-02")
+r_qb5 <- r_qb("1964-01-02", "fin_contrat")
+verifier_egal("Q-B (cas 1 et 2) : né le 1963-06-01 (fin 2025-06-01 <= A + 1) sous contrat individuel terminé : unité non concernée, poste calculé à 0, sans refus R1 ni ligne contrat_individuel_termine du poste, hypothèse absente ou fin_contrat (résultat du poste identique)",
+              list(lapply(list(r_qb1, r_qb2), function(r) list(class(r)[1L], poste_att(r)$statut_calcul, poste_att(r)$montant, nrow(cit_att(r)))),
+                   identical(poste_att(r_qb2), poste_att(r_qb1))),
+              list(rep(list(list("resultat_provie", "calcule", 0, 0L)), 2L), TRUE))
+verifier_egal("Q-B (cas 3) : né le 1964-01-01 (fin = A + 1) : unité non concernée, poste calculé à 0, sans ligne contrat_individuel_termine du poste, sous maintien comme sous fin_contrat",
+              lapply(r_qb3, function(r) list(class(r)[1L], poste_att(r)$statut_calcul, poste_att(r)$montant, nrow(cit_att(r)))),
+              rep(list(list("resultat_provie", "calcule", 0, 0L)), 2L))
+# cas 4 : appel direct du poste d'attente (calculer_engagement()), sans passer par celui des indemnités
+# qui refuserait avant lui : le refus R1 vient bien de la lecture de l'entrée par ce poste
+direct_qb <- function(naissance, h = NULL) {
+  avec_attente(avec_assiette_ct92({
+    cp <- canoniser_plan(if (is.null(h)) plan_att() else cit_ij(plan_att(), h))
+    pp <- ns$.postes_plan(cp, cat_att)
+    rt <- ns$resoudre_tables(ns$.tables_plan_eclatees(cp$tables), tb_att, ns$.usages_exiges(pp, cp, cat_att))
+    v <- ns$vue_a_date(b_qb(naissance), cp$arrete, cp$donnees, cp$conventions, ns$.lecteurs_famille(pp, cat_att))
+    ns$calculer_engagement(v, cp, rt$tables, cat_att, "incapacite", "invalidite_en_attente")
+  }))
+}
+r_qb4d <- direct_qb("1964-01-02")
+verifier_egal("Q-B (cas 4) : né le 1964-01-02 (fin = A + 2), hypothèse absente : le poste d'attente, appelé seul (calculer_engagement()), refuse R1 plan_incomplet en nommant conventions$contrat_individuel_termine et CT92 ; refus de bout en bout identique",
+              list(class(r_qb4d)[1L], r_qb4d$motif, grepl("conventions$contrat_individuel_termine", conditionMessage(r_qb4d), fixed = TRUE),
+                   grepl("CT92", conditionMessage(r_qb4d), fixed = TRUE), identical(conditionMessage(r_qb4), conditionMessage(r_qb4d))),
+              list("refus_provie", "plan_incomplet", TRUE, TRUE, TRUE))
+verifier_egal("Q-B (cas 5) : né le 1964-01-02 sous fin_contrat : fin ramenée au 2025-04-01 (au plus A + 1), unité concernée valorisée 0, jugement_expert, une ligne contrat_individuel_termine du poste (hypothese=fin_contrat)",
+              list(class(r_qb5)[1L], poste_att(r_qb5)$statut_calcul, poste_att(r_qb5)$montant, poste_att(r_qb5, "dossiers")$statut_resultat,
+                   cit_att(r_qb5)$detail),
+              list("resultat_provie", "calcule", 0, "jugement_expert",
+                   "id_dossier=DI11;id_contrat=CT92;date_fin=2025-03-31;hypothese=fin_contrat"))
 b_q6c <- b_att
 b_q6c$garanties_souscrites$college <- seq_len(nrow(b_q6c$garanties_souscrites))
 r_q6c <- calc_att(b_q6c)

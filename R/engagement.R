@@ -5154,9 +5154,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     }
     if (attente_d03a[i]) next
     # fin par l'âge de la version liée, par le décès connu, ou par le contrat individuel terminé (#368,
-    # un appel)
+    # un appel) ; unité sans terme dû possible (fin au plus A + 1) : non concernée, comme une unité sans
+    # tranche (spécification de B5b, § 4.2, erratum 0.1.4) ; sous fin_contrat, la fin ramenée peut tomber
+    # à A + 1 ou avant (unité concernée, valorisée 0 par le test qui suit, jugement_expert)
     fin <- min(c(.date_fin_service(nai, afs, conv), fins))
-    ct_i <- .contrat_individuel_termine(conv, nature_u[i], as.numeric(fin_contrat[i]), fin)
+    ct_i <- .contrat_individuel_termine(conv, nature_u[i], as.numeric(fin_contrat[i]), if ((fin > an + 1) %in% TRUE) fin else NA_real_)
     if (ct_i$concernee) {
       cit_u[i] <- TRUE
       hyp_cit[i] <- ct_i$hypothese
