@@ -672,9 +672,11 @@ admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardi
 # rentes_a_constituer (#316) lit aussi affiliations (assiette du montant reconstitué) : admis pour
 # D03c après les postes du capital décès
 # indemnites_journalieres_en_cours (#345, rang 4b de B5a) lit affiliations (montant reconstitué
-# S2), evenements, sinistres et assures : admis à la suite, dernier dans l'ordre du catalogue
-RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours"
-admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours")
+# S2), evenements, sinistres et assures : admis à la suite ; invalidite_en_attente (#391, rang 4b de
+# B5e) lit les colonnes du poste des indemnités (et celles de la garantie liée) : admis à la suite,
+# dernier dans l'ordre du catalogue
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
