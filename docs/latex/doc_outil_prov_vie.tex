@@ -795,13 +795,18 @@ paramétrés.
   section~\ref{sec:engagement-cout-moyen})\fsp; $\rho$ désigne le taux
   de rente d'un palier d'âge (paramètre \code{taux\_rente},
   section~\ref{sec:engagement-rentes}), et $\rho_c$ celui de la
-  catégorie d'invalidité~$c$ de la provision d'invalidité en attente, où
-  $\varphi$ est un flux de passage, $\pi_T$ la part des présents au terme
-  qui passent en invalidité, $\eta_k$ la part des sorties du mois en
-  cours postérieures à l'arrêté et $r_c$ la part de la catégorie~$c$
-  (section~\ref{sec:engagement-attente}). Les
+  catégorie d'invalidité~$c$ de la provision d'invalidité en attente\fsp;
+  dans la section~\ref{sec:engagement-attente}, $\varphi$ désigne un flux
+  de passage, $\pi_T$ la part des présents au terme qui passent en
+  invalidité, $\eta_k$ la part des sorties du mois en cours postérieures
+  à l'arrêté, $r_c$ la part de la catégorie~$c$ et $\sigma$ la part de
+  la sécurité sociale déduite. Les
   spécifications versées avant cette convention notent $\tau_g$ le taux
-  d'ouverture (décision du mainteneur du 10~décembre 2026, M1175).
+  d'ouverture (décision du mainteneur du 10~décembre 2026, M1175)\fsp;
+  de même, la spécification de la branche B5e (§~5.6 et~5.7) note
+  $\rho_k$ ce qui s'écrit ici $\eta_k$, $\pi_c$ ce qui s'écrit $r_c$, et
+  \code{taux\_rente}[$c$] (noté $\tau_c$ dans son annotation~0.1.5) ce
+  qui s'écrit~$\rho_c$.
 \item \textbf{Droit cité.} Le droit cité est celui en vigueur au
   \datedroit\fsp; les articles du Code des assurances relus le
   13~décembre~2026 dans la base LEGI étaient, à cette date, dans la même
@@ -5415,10 +5420,16 @@ telle loi est signalé par une ligne d'indicateur
 «~Signalements de l'étape \code{tables}~»). Sous le texte en vigueur,
 seul le poste des indemnités journalières en cours est atteint, pour un
 assuré arrêté à 62~ans ou plus dont la projection traverse une
-transition croissante~: le contrôle passage~$\le$~maintien et la
-provision d'invalidité en attente ne lisent la loi de maintien qu'aux
-âges de la loi de passage, 61~ans au plus pour l'article 600-4
-(spécification, §~2.2). Options écartées (spécification, §~2.3)~: le
+transition croissante~: le contrôle passage~$\le$~maintien ne compare
+que les âges de la loi de passage, 61~ans au plus pour l'article 600-4,
+et la provision d'invalidité en attente, qui lit la loi de maintien à
+l'âge à l'arrêt de l'unité, ne la lit au-delà de 61~ans que sous
+\code{derniere\_valeur} de la loi de passage, pour une unité qui a un
+terme dû~; une telle unité suppose un \code{age\_fin\_service} de la
+garantie liée au-delà de la borne de l'article 600-2 et est donc
+arrêtée de toute façon (ligne \code{borne\_loi\_maintien}, M1299\fsp;
+spécification, §~2.2 et son annotation~0.1.5)~: aucun résultat n'en
+dépend. Options écartées (spécification, §~2.3)~: le
 refus maintenu, qui laissait l'outil sans calcul sous le texte qui fait
 foi~; une sortie nulle déclarée au plan aux positions croissantes, qui
 substitue une valeur à la valeur publiée, et pourra s'ajouter par une
@@ -10388,10 +10399,11 @@ d'invalidité susceptibles d'intervenir ultérieurement au titre des
 sinistres d'incapacité en cours au 31 décembre de l'exercice~» (lecture
 de l'agent \code{regulatory}, recueil ANC consolidé au
 1\textsuperscript{er}~janvier 2025, section~4, «~Provision pour sinistres
-à payer~», sous-section~2, statut vérifié sur la consolidation, non relu
-sur le Journal officiel\fsp;
+à payer~», sous-section~2\fsp; lettre relue à l'image du Journal
+officiel du 30~décembre~2015, extrait du texte~139, p.~47, le
+17~décembre~2026, identique à la consolidation, statut vérifié\fsp;
 \code{docs/\allowbreak recherche/\allowbreak 2026-12-16-\allowbreak lectures-\allowbreak regulatory-\allowbreak b5e-0r.md},
-R-5). Le Code des assurances, art.~R343-7, 4\textsuperscript{o}, compte
+complément du 17~décembre~2026, R-5). Le Code des assurances, art.~R343-7, 4\textsuperscript{o}, compte
 dans la provision pour sinistres à payer «~les capitaux constitutifs des
 rentes non encore mises à la charge de l'entreprise~» (même lecture,
 base LEGI, version en vigueur depuis le 10~juin~2024, statut vérifié).
@@ -10406,15 +10418,20 @@ même disposition certifiée par un actuaire indépendant agréé~: l'article
 certifiée, et l'outil lit cette dérogation comme couvrant la loi de
 passage (interprétation retenue par le mainteneur, M1210, confirmée par
 l'agent \code{actuary} et par la lecture à l'image du Journal officiel du
-30~décembre~2015, texte~139, page~672, le 17~décembre~2026, M1302)~: la
+30~décembre~2015, extrait du texte~139, p.~47, soit la p.~672 du
+fichier du Journal officiel complet, correspondance déduite, le
+17~décembre~2026, M1302)~: la
 loi de passage décompose, par la cause «~passage~», les sorties de la loi
 de maintien en incapacité, et une loi de maintien certifiée jointe à la
 loi de passage de l'article 600-4, rapportée à une autre cohorte, ne
 formerait plus une décomposition cohérente (spécification, §~5.1). Le
 taux d'actualisation est comparé au plafond de l'article 143-12
-(éléments du calcul,~2.) par une ligne \code{ANC\_143\_12} du poste~: ce
-texte vise le taux des provisions de son 1., rentes en attente comprises
-(lecture de la spécification, §~5.3).
+(éléments du calcul,~2.) par une ligne \code{ANC\_143\_12} du poste~:
+l'article 143-12 applique ses éléments du calcul à l'ensemble des
+«~provisions techniques de prestations d'incapacité de travail et
+d'invalidité~» (al.~4), dont les rentes en attente (provisions,~1.)
+(lecture à l'image du Journal officiel, 17~décembre~2026\fsp;
+spécification, §~5.3).
 
 \textbf{Catalogue} (spécification, §~5.3). Le poste est la ligne
 \code{incapacite,\allowbreak invalidite\_en\_attente,\allowbreak engagement,\allowbreak dossiers,,,\allowbreak psap\_arret\_travail,\allowbreak TRUE,\allowbreak passage\_pondere,}
@@ -10446,9 +10463,10 @@ d'atteinte de l'ancienneté~$m$ (fin de journée)~; le \textbf{terme} $T$
 de la loi de passage est sa dernière ancienneté plus un, lu sur la table
 (36 pour \code{anc\_600\_4}), jamais fixé par le code. À l'arrêté~$A$,
 $k$ est l'ancienneté entière ($t_k \le A < t_{k+1}$) et $s$ la fraction
-du pas écoulée, et $L(x,A)$ la survie à~$A$, toutes deux lues par la
-seule règle de la fraction de pas (\code{survie\_effet()},
-\code{conventions\$repartition\_annee}).
+du pas écoulée, calculées par \code{.pas\_fraction()}, seul calcul de
+$(k, s)$, et $L(x,A)$ la survie à~$A$, lue par \code{survie\_effet()},
+qui appelle la même fonction~: une seule règle de la fraction de pas
+(\code{conventions\$repartition\_annee}).
 
 \textbf{Rentes fictives} (spécification, §~5.6). Pour chaque unité,
 l'adaptateur construit une rente fictive par mois de passage
@@ -10483,8 +10501,9 @@ seules catégories de part positive, et $\sigma$ la part
 \code{part\_securite\_sociale\_invalidite} déclarée sous la règle de
 complément \code{deduction\_securite\_sociale} de la version liée,
 $\sigma = 0$ sous \code{forfaitaire}. Une catégorie dont le taux est sous
-la part déduite ne compense pas les autres (avis de l'agent
-\code{actuary} au rang~4a). Une rente unique au montant moyen donne
+la part déduite ne compense pas les autres~: plancher à~0 par
+catégorie, lecture de l'agent \code{actuary} (question~Q3 du rang~4a),
+non une décision du mainteneur (spécification, §~5.6, annotation~0.1.5). Une rente unique au montant moyen donne
 exactement l'espérance (résultat exact, par linéarité, aucune autre
 grandeur ne dépendant de la catégorie)~; le montant n'est pas revalorisé
 entre la survenance et le passage (limite déclarée). Cette écriture du
@@ -10509,9 +10528,10 @@ proportion constante des causes de sortie dans le mois,
   \eta_k = \frac{L(x,A) - L(x,k+1)}{L(x,k) - L(x,k+1)}
          = \frac{L(x,A)/L(x,k) - p(x,k)}{1 - p(x,k)},
 \]
-et $\eta_k = 1 - s$ si $s = 0$ ou si $p(x,k) = 1$ (prolongement continu,
-limite exacte sous les deux conventions de répartition), ce qui est aussi
-sa valeur exacte sous la convention \code{uniforme}. Statut~: résultat
+et $\eta_k = 1 - s$ si $s = 0$ (valeur exacte, $\eta_k = 1$, car alors
+$L(x,A) = L(x,k)$) ou si $p(x,k) = 1$ (prolongement continu, limite
+exacte sous les deux conventions de répartition), ce qui est aussi sa
+valeur exacte sous la convention \code{uniforme}. Statut~: résultat
 exact sous les hypothèses déclarées, à savoir le lien des cohortes (le
 flux de passage est rapporté à la cohorte originelle de la loi de
 maintien, entrée \code{convention\_cohorte} du plan,
@@ -10543,7 +10563,17 @@ survenance du sinistre initial~; sous D03a \code{regle}, la naissance est
 imputée par l'âge \code{age\_entree\_d03a} déclaré au poste des
 indemnités journalières, un seul âge à l'arrêt pour les deux postes. La
 version de la garantie liée est celle en vigueur à la survenance, de même
-contrat et de même collège que la garantie du dossier, par la règle de
+contrat et de même collège que la garantie du dossier. Cette règle est
+une interprétation, non la lettre d'un texte~: l'article~7 de la loi
+n\textsuperscript{o}~89-1009 maintient, pour les garanties collectives,
+les «~prestations immédiates ou différées, acquises ou nées durant son
+exécution~» (lecture de l'agent \code{regulatory}, base LEGI, version
+consolidée lue le 18~décembre~2026), sans dire laquelle de la version en
+vigueur à la survenance de l'arrêt ou de celle en vigueur au passage en
+invalidité sert la rente~; la première lecture est retenue par le
+mainteneur le 18~décembre~2026 (M1318), cohérente avec l'article 143-12,
+qui rattache les rentes en attente aux «~sinistres d'incapacité en
+cours~» (provisions,~1.). La version est lue par la règle de
 D10d (\code{garantie\_en\_vigueur\_dossiers()} du module \code{donnees},
 section~\ref{sec:donnees})~: sans version, l'unité est hors de la
 population, avec une ligne \code{garantie\_liee\_absente}, le contrat ne
@@ -10727,6 +10757,11 @@ inchangé.
 \item l'assiette n'est pas revalorisée entre la survenance et le passage,
   la catégorie ne change pas après le passage, et le montant moyen par
   catégorie n'est exact que pour l'espérance\fsp;
+\item la part de la sécurité sociale~$\sigma$ est unique pour toutes les
+  catégories et rapportée au salaire de référence
+  (\code{salaire\_reference}), alors que la
+  pension d'invalidité de la sécurité sociale dépend en pratique de la
+  catégorie (textes non établis, issue~400)\fsp;
 \item la survie certaine d'une rente d'entrée hors du domaine de
   l'article 600-2 est prudente, mais s'écarte de l'arrêt que gardent les
   rentes en service (issue~393)\fsp;
@@ -14671,9 +14706,10 @@ les lois fictives de \code{tests/b5\_lois.R} et
 \code{tests/b5b\_lois.R}. Les échéanciers de I3 et de I6 sont restitués
 pour une liste courte de dossiers (constantes \code{ECHEANCIERS\_I3} et
 \code{ECHEANCIERS\_I6} de \code{tests/references.R}) et non plus pour
-\code{tous}~: avec le poste nouveau, la référence de I3 aurait été
-multipliée par plus de dix, et les provisions ne dépendent pas de ce
-choix (M1308). Une base
+\code{tous}~: avec le poste nouveau, la restitution de tous les
+échéanciers aurait démesurément accru le volume de la référence de I3
+(spécification de la branche B5e, §~5.14), et les provisions ne
+dépendent pas de ce choix (M1308). Une base
 construite ne change jamais en place~: une base modifiée prend le numéro
 suivant. Les dix premiers couples portent sur le capital décès.
 Les plans de référence sont écrits en R dans \code{tests/references.R}
