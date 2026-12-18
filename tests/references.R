@@ -40,7 +40,7 @@ source(file.path(racine, "tests", "b5e_bases.R"))
 # de I3 restitués pour la liste courte DI5, DI7, DI9, DI10, DI11, DI17B (M1313) ; couple I6 sur
 # construite-attente-01 au 2025-12-31, plan `incapacite_attente_construite`, échéanciers restitués pour
 # la liste courte DIA1, DIA3, DIA4, DIA5, DIA6, DIA7 (M1313), déclaré `a_produire` au rang 4b de B5e,
-# produit par la CI au rang 4c après visa.
+# produit par la CI au rang 4c après visa (f5e2a68).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3", "I4",
              "I5", "I6"),
@@ -53,7 +53,7 @@ COUPLES_REFERENCE <- data.frame(
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
              "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31"),
-  etat = c(rep("produit", 20L), "a_produire"),
+  etat = rep("produit", 21L),
   issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L), "#377", "#377", "#391"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
