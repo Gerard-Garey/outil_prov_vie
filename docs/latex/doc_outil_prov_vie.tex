@@ -14794,8 +14794,7 @@ contrôle de l'arbre en échecs attendus (\code{[ATTENDU]}), jusqu'au premier
 commit de référence sous visa, que suit un commit qui lève les marques en
 passant le couple à l'état \code{produit} (ADR~0011, point~25)~; la pull
 request ne sort pas du brouillon dans cet état. Dans l'état du code,
-le couple I6 est à l'état \code{a\_produire} (issue~391), et les vingt
-autres à l'état \code{produit}\fsp; les couples R1 à R3
+les vingt et un couples sont à l'état \code{produit}\fsp; les couples R1 à R3
 le sont depuis leur premier commit de référence (\code{685f573}), suivi du
 commit qui a levé leurs marques (\code{3dcfeb3}), le couple R4 depuis le
 commit de référence \code{be2f592}, suivi de \code{cb50a43}, et le
@@ -14803,9 +14802,13 @@ couple R5 (issue~299) depuis le commit de référence \code{bf8295b}, sous
 le visa du mainteneur sur ses provisions totales (M1145), suivi de
 \code{1219556}, et les couples I1 à I3 depuis le commit de référence
 \code{ada0a4e}, sous le visa du mainteneur sur leurs provisions totales
-(M1227), suivi de \code{c75c392}, et les couples I4 et I5 depuis le
-commit de référence \code{51b6142}, sous le visa du mainteneur du
-15~décembre~2026 sur leurs provisions totales, suivi de \code{02d72b3}~:
+(M1227), suivi de \code{c75c392}, leurs références régénérées depuis
+par le commit de référence \code{f5e2a68} (issue~391), les couples I4
+et I5 depuis le commit de référence \code{51b6142}, sous le visa du
+mainteneur du 15~décembre~2026 sur leurs provisions totales, suivi de
+\code{02d72b3}, et le couple I6 depuis ce même commit de référence
+\code{f5e2a68}, sous le visa du mainteneur du 18~décembre~2026 sur les
+provisions totales de I1 à I3 et~I6 (M1314), suivi de \code{e0d2f3b}~:
 le premier commit de référence a
 écrit l'arbre \code{tests/\allowbreak reference/} (un répertoire par couple,
 la provenance et les empreintes à sa racine), et la batterie de
