@@ -60,6 +60,8 @@ Une hausse l(x, m + 1) > l(x, m) donne, après `convertir_maintien()` (`R/tables
 
 *Correction de lettre du plan 0a, P0.5* (sans changement de décision) : la hausse ne touche, sous le texte en vigueur, que le premier lecteur ; les deux autres ne seraient atteints que par une loi certifiée portant une hausse à un âge de 20 à 61 ans. Les dépendances #347 → #355 et #390 → #347 (M1282) restent justes au sens « contrôle complet, sur une loi admise ».
 
+> *Annotation `0.1.5` (18/12/2026, complément ; M1319)* : la portée « **aucune** : les poids ne sont lus que pour x ≤ 61 » du lecteur (3) est inexacte dans son motif (réserve R3 de la validation de fond d'`actuary-approfondi` en fin de branche, *lecture du code, non exécutée*) : l'adaptateur `passage_pondere` lit la loi de maintien à l'âge à l'arrêt x lui-même (`.engagement_passage()`, `R/engagement.R`), non aux seuls âges de la loi de passage. Sous `hors_axes` = `derniere_valeur` de la loi de passage, une unité de 62 ans ou plus qui a un terme dû lit donc la loi de maintien au-delà de 61 ans et peut traverser une transition croissante (arrêt `hors_domaine`). Sous le texte en vigueur, une telle unité suppose un `age_fin_service` de la garantie liée au-delà de la borne 62 de 600-2, donc un arrêt de toute façon (ligne `borne_loi_maintien`, M1299, M1300) : **aucun résultat ne change**, seul le motif est corrigé. Même correction dans la documentation de fond (passage de `docwriter` de fin de branche).
+
 ### 2.3 Options (~~à trancher par le mainteneur en 0d ; **aucune n'est tranchée ici**~~ ***tranché au visa 0d : (a)***, QB5e-1)
 
 | Option | Ce qu'elle fait | Effet sur la représentation commune (`table_provie`) | Lecteur (1) noyau | Lecteur (2) contrôle | Lecteur (3) poids | Statut, valeur construite |
