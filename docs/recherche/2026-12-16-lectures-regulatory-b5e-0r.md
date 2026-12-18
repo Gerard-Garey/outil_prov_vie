@@ -303,3 +303,69 @@ Les 6 fac-similés ci-dessus. Le JO du décret n° 2024-523. La version JO de 20
 Côté textes, rien ne bloque le rang 4 : la réserve P6 de M1291 est levée sur le fond, et la prise d'acte du mainteneur est consignée (M1302). Restent ouverts, sans bloquer : P4 et P5 ; l'al. 6 ; le sort de la masse au terme (π_T, déclaré) ; la ligne Solvabilité II (B7) ; la lecture de la loi Évin, art. 7, pour la garantie liée (§ 5.5). Le code du dépôt ne cite pas la phrase du 1. (`grep` sur `R/`, `*.R`, `*.csv`, `*.Rd`) : aucun effet sur le code.
 
 **Informations manquantes** : P4 (2020-11) et P5 (2023-04) au JO ; version signée par l'ANC du règlement 2015-11 (hôte `cclrf.banque-france.fr` refusé par le proxy) ; page de l'édition papier de 143-12 ; fichier du JO complet du 13/12, non relu.
+
+# Complément du 18/12/2026 : loi n° 89-1009, art. 7 (garantie liée de la provision d'invalidité en attente) ; R343-7 relu
+
+> *Rédigé par l'agent regulatory (IA), le 18 décembre 2026 (B5e, branche `claude/invalidite-attente`, PR #389 ; contrôle de conformité de fin de branche, point (c), décision du mainteneur M1318).* Consigne la lecture de l'art. 7 de la loi n° 89-1009 que cite la documentation de fond (`docs/latex/doc_outil_prov_vie.tex`, section de la provision d'invalidité en attente, « Population »). Lecture sur le XML de la DILA (bases LEGI et JORF), pas sur le fac-similé du JO. Texte versé par la session tel que rendu par l'agent, sans les chemins de son répertoire temporaire.
+
+## Sources
+
+Téléchargées depuis `https://echanges.dila.gouv.fr/OPENDATA/LEGI/` et `…/OPENDATA/JORF/`. Empreintes recalculées le 18/12/2026.
+
+| Source | Fichier | SHA-256 |
+|---|---|---|
+| LEGI, archive globale | `Freemium_legi_global_20261108-140000.tar.gz` | `90c9dc4a0a362943eef055881f00a727ac5d5f08fb9b4ec472e9da6da572bda2` (identique au 16/12/2026) |
+| LEGI, incréments déjà lus | `LEGI_20261108-210452` à `LEGI_20261215-215752` (41 archives, lues le 16/12/2026) | dernier : `6a2e344dbe3519d43914ed0e441aac678937a197ec6d2b43c32552e944962fb3` |
+| LEGI, incréments nouveaux | `LEGI_20261216-221227` | `bd7d6e6ad8098bd107535501097993af8aff727d16d42d4b0a6b3466f84518b4` |
+| | `LEGI_20261217-214803` | `42f75c65138717c0298202498c3fd5302aab731f32a33934fbc30e0fba0a5c52` |
+| | `LEGI_20261218-213518` | `1261cb8e966cba6f28ab108217222d503e151bcd0bcaeb930efb7385d20de766` |
+| JORF, archive globale | `Freemium_jorf_global_20261108-140000.tar.gz` | `6e09df4105f15b62ff363c74c39637e1c9007a801aa8cca2f4bbeddb27edeb1a` (identique au 16/12/2026) |
+
+Licence : sans objet pour cette lecture (citation d'un texte de loi ; aucune donnée embarquée dans le dépôt).
+
+## Loi n° 89-1009, art. 7 : texte en vigueur
+
+**Statut : vérifié sur la consolidation LEGI**, le 18/12/2026.
+
+- Texte : loi n° 89-1009 du 31 décembre 1989 renforçant les garanties offertes aux personnes assurées contre certains risques, NOR SPSX8900080L, `JORFTEXT000000709057`, JORF n° 1 du 2 janvier 1990, p. 1.
+- Article : `LEGIARTI000006756606`, état `VIGUEUR`, en vigueur depuis le 10/08/1994, sans date de fin. Version précédente : `LEGIARTI000006756605` (2/01/1990 au 10/08/1994). Lien de modification relevé : loi n° 94-678 du 8 août 1994, art. 14, JORF du 10 août 1994.
+- SHA-256 du XML de l'article : `d688bc38710f16e4808383fd377ed0f0a1115484c637c274a74c7fbc2ed35d0e`. Le fichier est le même dans l'archive globale et dans `LEGI_20261204-215915` (SHA-256 de l'archive `4fbf8b02a9f1e6a636d3550fd0d3b63a6c4fa7f4ff23f47ce4d106b375be9832`), dernier incrément à le porter. Aucun incrément postérieur ne le porte, ni ne le liste en suppression, jusqu'à `LEGI_20261218-213518`.
+- Même empreinte qu'à la lecture du 10/12/2026 (`docs/recherche/2026-12-10-lectures-regulatory-b5-0r.md`). La lecture du 7/11/2026 portait une autre empreinte (`e310f124…`, archive de 2025) pour un texte cité identique.
+- Extrait (al. 1, première phrase) : « Lorsque des assurés ou des adhérents sont garantis collectivement contre les risques portant atteinte à l'intégrité physique de la personne ou liés à la maternité, le risque décès ou les risques d'incapacité ou d'invalidité, la résiliation ou le non-renouvellement du contrat ou de la convention est sans effet sur le versement des prestations immédiates ou différées, acquises ou nées durant son exécution. »
+- Le reste de l'alinéa 1 (plancher de la dernière prestation, révisions prévues au contrat) et l'alinéa 2 (provisions représentées par des actifs équivalents) sont ceux de la lecture du 7/11/2026 (`docs/recherche/2026-11-07-lecture-regulatory-20.md`, R8, complément).
+- NOTA de LEGI : « Loi 89-1009 du 31 décembre 1989 art. 10 : les dispositions de l'article 7 sont d'ordre public et s'appliquent quelle que soit la loi qui régit le contrat. » ; « Loi 89-1009 du 31 décembre 1989 art. 29 VII : dérogation au second alinéa de l'article 7. »
+
+**Comparaison avec la publication au JO** (XML JORF, pas le fac-similé) :
+- Art. 7 d'origine, `JORFARTI000001739811`, SHA-256 `cd49a1bf3af6b328b1da6b6b1cd2cab209dae8a888b4b95a916246b7028f07f5`. Après normalisation des apostrophes, la seule différence avec la consolidation est « nonrenouvellement » au JO XML pour « non-renouvellement » (césure perdue, vraisemblablement). La phrase citée par la documentation est identique.
+- Loi n° 94-678, art. 14, `JORFARTI000001548006`, SHA-256 `a8534aa1fa557a515d5c9fb0b0219dc3afa4e51a3cc86ae4f2f9e78f3204b3bf`, JORF n° 184 du 10 août 1994, p. 11655. Son III modifie l'intitulé du titre Ier et les art. 1er et 15 de la loi n° 89-1009, **pas l'art. 7**. La version du 10/08/1994 de LEGI suit donc le changement d'intitulé du titre Ier, non une nouvelle lettre de l'article. *Déduit* de la lecture de l'art. 14 et de la comparaison ci-dessus.
+- Art. 29, `JORFARTI000001934222`, SHA-256 `d9bfeb9ac47d22519861284eb980247877f93ae02b1dec59cfc43fcf7fb49674` : dans le XML JORF, la dérogation au second alinéa de l'art. 7 figure au **V** (« Par dérogation au second alinéa de l'article 7 de la présente loi […] »), avec une période transitoire « se terminant le 31 décembre 1996 ». Le NOTA de LEGI dit « art. 29 VII ». Écart de numérotation **non établi** (fac-similé non lu). Sans effet ici : la dérogation porte sur le provisionnement des contrats existants en 1990, et sa période transitoire est close.
+
+## Ce que le texte prescrit, et ce qu'il ne dit pas
+
+- **Prescription.** Dans une garantie collective, la résiliation ou le non-renouvellement n'a pas d'effet sur le versement des prestations « acquises ou nées durant son exécution ».
+- **Ce qu'il ne dit pas.** Pour une rente d'invalidité qui suit un arrêt de travail, il ne fixe pas le moment où la prestation « naît » : à la survenance de l'arrêt, ou au passage en invalidité. Il ne fixe pas non plus quelle version de la garantie (montant, catégories, règle de complément) sert la rente quand la garantie change entre ces deux dates. Il vise aussi la seule résiliation ou le seul non-renouvellement, pas un avenant en cours de contrat.
+
+## Deux lectures (point (c) du contrôle de conformité de fin de branche)
+
+Question : quelle version de la garantie liée (garantie `invalidite`, même contrat, même collège) sert la rente fictive de la provision d'invalidité en attente ?
+
+- **(i) Version en vigueur à la survenance de l'arrêt.** La rente est une suite de l'arrêt en cours : elle est « née » à la survenance. C'est la lettre visée de la spécification de B5e (§ 5.5, visa 0d) et la règle du code (règle de D10d, `garantie_en_vigueur_dossiers()`). Elle concorde avec l'art. 143-12 du règlement ANC 2015-11 (provisions, 1.), qui rattache les rentes en attente aux « sinistres d'incapacité en cours au 31 décembre de l'exercice » (lettre lue au JO, complément du 17/12/2026, al. 2).
+- **(ii) Version en vigueur au passage en invalidité.** La rente d'invalidité est une prestation distincte, « née » à la reconnaissance de l'invalidité.
+- **Avis** (inchangé depuis le contrôle) : (i). C'est la plus cohérente avec 143-12, qui fait des rentes en attente une majoration des provisions de l'incapacité, au titre du sinistre en cours. Ni l'art. 7 ni 143-12 ne tranchent : c'est une **interprétation**, non la lettre d'un texte.
+- ***Décision du mainteneur du 18/12/2026 (M1318)*** : **lecture (i)**, **déclarée comme interprétation** dans la documentation de fond ; lecture (ii) écartée. Aucun code changé, aucun résultat ni verdict changé (le code suit déjà la lecture (i)).
+
+## Code des assurances, R343-7, 4° : relu le 18/12/2026
+
+**Statut : vérifié sur la consolidation LEGI**, inchangé depuis R-5 (16/12/2026).
+- `LEGIARTI000049684158`, état `VIGUEUR`, en vigueur depuis le 10/06/2024, sans date de fin. SHA-256 du XML `95302caf0339e169ea2bfcfbda59b558a8f7eb633eb583065931492a482d460f`, identique à celui du 16/12/2026.
+- Absent des 44 incréments `LEGI_20261108-210452` à `LEGI_20261218-213518`, listes de suppression comprises.
+- Extrait inchangé : « 4° Provision pour sinistres à payer : valeur estimative des dépenses en principal et en frais, tant internes qu'externes, nécessaires au règlement de tous les sinistres survenus et non payés, y compris les capitaux constitutifs des rentes non encore mises à la charge de l'entreprise. »
+- Le JO du décret n° 2024-523 n'a pas été lu.
+
+## Conformité de la documentation de fond (`28f9f37`)
+
+- Citation de l'art. 7 (« prestations immédiates ou différées, acquises ou nées durant son exécution ») : **conforme** à la consolidation et au XML JORF.
+- Lecture (i) présentée comme une interprétation retenue par le mainteneur (M1318) : **conforme** à la décision.
+- Citation de R343-7, 4° (« les capitaux constitutifs des rentes non encore mises à la charge de l'entreprise ») : **conforme**.
+
+**Informations manquantes** : fac-similé du JO du 2 janvier 1990 (art. 7 et numérotation de l'art. 29) ; fac-similé du JO du 10 août 1994 ; JO du décret n° 2024-523.
