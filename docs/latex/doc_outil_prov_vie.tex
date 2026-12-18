@@ -5422,14 +5422,16 @@ seul le poste des indemnités journalières en cours est atteint, pour un
 assuré arrêté à 62~ans ou plus dont la projection traverse une
 transition croissante~: le contrôle passage~$\le$~maintien ne compare
 que les âges de la loi de passage, 61~ans au plus pour l'article 600-4,
-et la provision d'invalidité en attente, qui lit la loi de maintien à
-l'âge à l'arrêt de l'unité, ne la lit au-delà de 61~ans que sous
-\code{derniere\_valeur} de la loi de passage, pour une unité qui a un
-terme dû~; une telle unité suppose un \code{age\_fin\_service} de la
-garantie liée au-delà de la borne de l'article 600-2 et est donc
-arrêtée de toute façon (ligne \code{borne\_loi\_maintien}, M1299\fsp;
-spécification, §~2.2 et son annotation~0.1.5)~: aucun résultat n'en
-dépend. Options écartées (spécification, §~2.3)~: le
+et la provision d'invalidité en attente lit la loi de maintien à l'âge
+à l'arrêt de l'unité, donc au-delà de 61~ans pour toute unité arrêtée à
+62~ans ou plus qui a au moins une rente fictive due, quel que soit le
+traitement hors des axes de la loi de passage~; une telle unité suppose
+un \code{age\_fin\_service} de la garantie liée au-delà de la borne de
+l'article 600-2 et est arrêtée de toute façon (\code{hors\_axes} de la
+loi de passage sous \code{refus}, \code{hors\_domaine} sinon~; ligne
+\code{borne\_loi\_maintien}, M1299\fsp; spécification, §~2.2 et son
+annotation~0.1.5)~: aucune provision n'en dépend, seul le motif d'arrêt
+peut en dépendre. Options écartées (spécification, §~2.3)~: le
 refus maintenu, qui laissait l'outil sans calcul sous le texte qui fait
 foi~; une sortie nulle déclarée au plan aux positions croissantes, qui
 substitue une valeur à la valeur publiée, et pourra s'ajouter par une
