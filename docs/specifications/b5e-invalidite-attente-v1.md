@@ -214,6 +214,8 @@ Entrée de la table de l'usage de part : `tables$passage_invalidite` = (`identif
 - Paramètres d'état lus sur le poste `vap_indemnites_journalieres` de la même garantie (par la méthode, `.poste_methode()`, `R/engagement.R:2557`), sans entrée nouvelle : `anciennete_rechute` (origine de l'ancienneté) et `age_entree_d03a` (D03a de l'assuré, #356) ; une seule déclaration, un seul âge à l'arrêt pour les deux postes.
 - **Sinistre sans garantie liée** : contrat sans version de la garantie liée en vigueur à la survenance (§ 5.5) : **hors population** du poste, une ligne d'indicateur `garantie_liee_absente` par unité (`detail` « id_dossier=…;lien=passage », information) ; ce n'est pas un défaut de données (le contrat ne garantit pas l'invalidité). D10d reste le signalement du dictionnaire pour un passage observé sans garantie.
 
+> *Annotation `0.1.5` (19/12/2026, complément ; constat M1 de la revue finale, `fea123c`)* : « mêmes exclusions » se lit aussi dans l'**ordre** : une unité dont l'assuré est exclu sous D03a (naissance manquante, ligne exclue) sort de la population **avant** la lecture de la garantie liée, après le contrôle du contrat de la garantie du dossier (même ordre qu'aux postes des indemnités et des rentes, `hors_r`) ; elle n'émet ni `garantie_liee_absente`, ni `borne_loi_maintien`, ni ligne de version candidate. Avant `fea123c`, elle émettait `garantie_liee_absente` et pouvait arrêter le poste par une version liée ou candidate qu'elle seule lisait (*mesuré* par `audit`, tests T1 à T3 de `tests/unitaires/base_construite_arret.R`). Aucune référence ne change (aucun plan de couple ne déclare D03a exclu).
+
 ### 5.5 Lecture de la garantie liée
 
 - Version de la garantie liée (lien `passage` de `liens.csv`) **en vigueur à la survenance, de même contrat et de même collège** que la garantie souscrite du dossier : **règle de D10d** (`.verdict_d10d()`, `R/donnees.R:6784`, « version invalidite en vigueur à la survenance de même (contrat, collège) que la garantie du dossier »), une seule implémentation partagée (forme à arrêter par `coder`, contrôlée par `audit`). Plusieurs versions ou version non déterminée : `parametre_non_determine`.
@@ -304,6 +306,8 @@ Pour l'unité d'âge à l'arrêt x, d'ancienneté (k, s) à l'arrêté :
 > - **Indicateurs** : la liste ci-dessus omet **`borne_loi_maintien`** (règle de B5b, § 2.5 : une ligne par version liée lue, `valeur_regle` = borne de la loi d'invalidité, `valeur_retenue` = `age_fin_service`) ; ordre rendu : `ANC_143_12`, `borne_loi_maintien`, `garantie_liee_absente`, `entree_hors_domaine_maintien`, `contrat_individuel_termine`, `hors_axes_derniere_valeur` (en-tête de `.engagement_passage()`, `R/engagement.R` à `94636fc`). *Lecture d'`actuary` (Q6 du rang 4a)* : les lignes `borne_loi_maintien` sont émises **même sous les arrêts** (bilan, garantie invisible, ligne refusée ; B5b, § 2.5 ; M1300). *Lecture d'`actuary` (Q7)* : la rente du terme porte **`mois=36`** (T) dans le `detail` d'`entree_hors_domaine_maintien` (*mesuré*, M13 : I1, DO0030, `mois=35` et `mois=36`).
 > - **`nombre_dossiers` : hypothèse constatée** (M13) : cellule `total` = population du poste des indemnités (I1 8, I2 5, I3 14, I6 8) ; poste nouveau : 8, 5, 11 et 7 unités.
 > - **Échéanciers** : I3 et I6 ne restituent que la liste courte de dossiers (M1308, M1313 ; § 5.14, § 5.19).
+
+> *Annotation `0.1.5` (19/12/2026, complément ; M1321, #401)* : les lignes `garantie_liee_absente` et `borne_loi_maintien` ne portent pas sur les unités retirées sous D03a (§ 5.4, `fea123c`). **Statut d'une unité sans terme dû possible** (fin ≤ A + 1) : la règle actuelle lui donne `jugement_expert`, alors que son 0 est un résultat exact (aucune rente ne peut avoir de terme dû, quels que soient les poids) ; limite déclarée (§ 7), correction renvoyée à #401 (option (a) de M1321). Le cas d'une fin > A + 1 sans rente due (`date_passage_mois`) reste `jugement_expert`.
 
 ### 5.12 Plan (exigences tirées de la méthode, sans valeur par défaut ; ADR 0014, point 28)
 
@@ -497,6 +501,8 @@ D02a (survenance postérieure, comme le poste des indemnités), D03a (assuré, `
 - Meilleure estimation en B7 ; lois de l'ANC jamais vérifiées en CI (licence, #9) ; aucun contrat emprunteur (M1259).
 
 > *Annotation `0.1.5` (18/12/2026)* : s'ajoutent : ancienneté à l'arrêté au-delà du terme (A > t_T) : arrêt `hors_axes` (M1309, § 5.9) ; toute unité de contrat individuel arrête le poste à `parametre_non_determine` (M1312, #397, § 5.6) ; échéanciers de I3 et I6 restitués pour une liste courte de dossiers (M1308, M1313).
+
+> *Annotation `0.1.5` (19/12/2026, complément ; M1321, #401)* : s'ajoutent : (1) une rente fictive de **poids nul** (π_T = 0, ou φ(x, m) = 0) est construite et lue (§ 5.6, § 5.9 point 1) : elle peut arrêter le poste (`hors_domaine`), exiger `entree_hors_domaine` (refus R1) ou émettre `entree_hors_domaine_maintien`, sans effet sur le montant, sa contribution étant exactement nulle (*mesuré* par `audit`, I3 réduit à SI11 sous π_T = 0) ; contournement : `survie_certaine` ; (2) une unité **sans terme dû possible** reçoit `jugement_expert` pour un 0 exact (§ 5.11). Décision du mainteneur du 18/12/2026 (M1321) : limites déclarées, correction dans une branche suivante (#401).
 
 ## 8. Questions au mainteneur (visa 0d)
 
