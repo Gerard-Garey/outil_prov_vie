@@ -451,7 +451,10 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   }
   textes <- c("cle", "id_rente", "etat", "periodicite", "terme", "sexe", "regle_presence")
   dates <- c("debut", "fin", "date_effet_montant", "date_naissance", "date_entree_etat", "origine_survie")
-  admis_na <- c("fin", "date_entree_etat", "sexe")
+  # date_naissance admise NA : contrôlée par .arrerages_rente(), qui ne l'admet que pour une rente
+  # dont aucune survie n'est lue (#381 ; spécification de B5f, § 2 ; ADR 0014, point 4, annotation
+  # du 19 décembre 2026)
+  admis_na <- c("fin", "date_naissance", "date_entree_etat", "sexe")
   for (x in textes) if (!is.character(tranches[[x]])) .interne_rente("`tranches$", x, "` : texte attendu")
   for (x in dates) if (!identical(class(tranches[[x]]), "Date")) .interne_rente("`tranches$", x, "` : Date attendue")
   if (!is.double(tranches$montant_annuel) || any(!is.finite(tranches$montant_annuel))) {
@@ -462,7 +465,7 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   # conjoint imputée par D03a postérieure à la survenance, et toute naissance postérieure à l'arrêté,
   # sauf la naissance substituée de l'enfant posthume des rentes à constituer, d'origine de survie
   # sa naissance, #299)
-  if (any(tranches$date_naissance > tranches$origine_survie)) {
+  if (any((tranches$date_naissance > tranches$origine_survie) %in% TRUE)) {
     .interne_rente("`tranches$date_naissance` post\u00e9rieure \u00e0 `tranches$origine_survie`")
   }
   if (!all(tranches$terme %in% .TERMES_RENTE) || !all(tranches$periodicite %in% names(MOIS_PERIODE_COTISATION)) ||
@@ -586,8 +589,12 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
 # veilles ; sous celle des anciennetés, l'ancienneté de la veille, comme les âges, QB5-3 (a) ;
 # spécification de B5, § 5.3 : la dernière journée due d'une durée maximale de 36 mois civils
 # tombe dans l'ancienneté 35), grille : function(k) veilles (jours), lire : function(table, k,
-# hors_axes) lecture par .lire_loi_rente() aux coordonnées k).
-.horloge_rente <- function(lois_etat, t, conventions) {
+# hors_axes) lecture par .lire_loi_rente() aux coordonnées k). `controles_seuls` (naissance
+# manquante d'une rente dont aucune survie n'est lue, #381 ; spécification de B5f, § 2.2, erratum
+# 0.1.3) : contrôles qui ne lisent pas la naissance seuls (lois d'horloges différentes, horloge
+# sans branche de calcul, date_entree_etat manquante, non constante ou postérieure à l'origine
+# de survie sous une loi de maintien), rend NULL.
+.horloge_rente <- function(lois_etat, t, conventions, controles_seuls = FALSE) {
   tables <- unlist(lapply(lois_etat, function(l) if (inherits(l$table, "table_provie")) list(l$table) else l$table),
                    recursive = FALSE)
   cles <- if (length(lois_etat) == 0L) "age an" else unique(vapply(tables, function(tb) {
@@ -597,8 +604,9 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     .interne_rente("rente ", t$id_rente[1L], " : lois d'horloges diff\u00e9rentes (", paste(cles, collapse = ", "), ")")
   }
   nai <- t$date_naissance[1L]
-  generation <- decomposer_date(as.numeric(nai))$annee
   if (cles == "age an") {
+    if (controles_seuls) return(NULL)
+    generation <- decomposer_date(as.numeric(nai))$annee
     index <- function(d) calculer_age(nai, structure(as.numeric(d), class = "Date"), conventions$age)
     return(list(
       axe = "age",
@@ -610,10 +618,12 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   M <- switch(cles, "anciennete mois" = 1L, "anciennete an" = 12L,
               .interne_rente("rente ", t$id_rente[1L], " : horloge ", cles, " sans branche de calcul"))
   e <- t$date_entree_etat
-  if (anyNA(e) || length(unique(e)) != 1L || e[1L] < nai || e[1L] > t$origine_survie[1L]) {
+  if (anyNA(e) || length(unique(e)) != 1L || isTRUE(e[1L] < nai) || e[1L] > t$origine_survie[1L]) {
     .interne_rente("rente ", t$id_rente[1L], " : date_entree_etat manquante, non constante, ant\u00e9rieure \u00e0 la ",
                    "naissance ou post\u00e9rieure \u00e0 l'origine de survie (loi de maintien)")
   }
+  if (controles_seuls) return(NULL)
+  generation <- decomposer_date(as.numeric(nai))$annee
   e <- as.numeric(e[1L])
   age_e <- calculer_age(nai, structure(e, class = "Date"), conventions$age)
   list(
@@ -662,8 +672,14 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
     presence_debut_mois = list(dues = .mois_dus, decalage = 1, diviseur = 12),
     prorata_presence = list(dues = .jours_dus, decalage = 0, diviseur = .JOURS_PAR_AN),
     .interne_rente("r\u00e8gle de pr\u00e9sence ", t$regle_presence[1L], " sans branche de calcul"))
-  h <- .horloge_rente(lois_etat, t, conventions)
-  k0 <- h$index(o)
+  # horloge des lois (.horloge_rente()) construite dès que la naissance est renseignée, comme
+  # avant #381 ; naissance manquante : omise, contrôles qui ne lisent pas la naissance seuls, ci-après
+  # (spécification de B5f, § 2.2, erratum 0.1.3, QB5f-13 (a))
+  nai_na <- is.na(t$date_naissance[1L])
+  if (!nai_na) {
+    h <- .horloge_rente(lois_etat, t, conventions)
+    k0 <- h$index(o)
+  }
   fin_der <- fin[n_t]
   # aucune loi lue (#281, constat 3) : fin déterministe et aucune unité due (début <= p < fin,
   # sans horizon de loi) dont l'instant de survie soit postérieur à l'origine ; S = 1, ni motif
@@ -672,6 +688,12 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   if (!is.na(fin_der)) {
     dus <- regle$dues(deb, fin, Inf)
     sans_loi <- is.null(dus) || !any(dus$p - regle$decalage > o)
+  }
+  # naissance manquante (#381 ; spécification de B5f, § 2) : contrôles de l'horloge qui ne la lisent
+  # pas ; admise seulement si aucune survie n'est lue (sans_loi), erreur interne sinon (garde r4)
+  if (nai_na) {
+    .horloge_rente(lois_etat, t, conventions, controles_seuls = TRUE)
+    if (!sans_loi) .interne_rente("`tranches$date_naissance` manquant (rente ", t$id_rente[1L], ", survie lue)")
   }
   if (sans_loi) {
     lois_lues <- list()
@@ -4337,7 +4359,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # parametre_non_determine (cause de .CAUSES_ND_ARRET_IJ, ligne de rechutes_delai_non_determine,
 # survenance inconnue sous un état déterminé ou postérieure à l'arrêté, montant en vigueur non
 # déterminé, classe de service non déterminée, paramètre absent, ambigu ou exclu, assiette
-# inconnue, naissance inconnue sans D03a `regle` ou sous D03a `regle` sans date d'entrée, période de
+# inconnue, naissance inconnue (S1, S1s, S2 ; en S3 et S4, naissance non lue, #381) sans D03a
+# `regle` ou sous D03a `regle` sans date d'entrée, période de
 # paiement manquante sans D03f `regle`), puis ceux du noyau ; le poste non arrêté, refus de lecture
 # différés, dans l'ordre : D03c (R2 puis R1), puis R1 de D03a (age_entree_d03a absent quand une
 # unité porte une naissance manquante sous D03a `regle` : unité en attente, contrôlée sans fin par
@@ -4455,11 +4478,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   i_as <- apparier_cles(as_u, vv("assures", "id_assure"))
   rechute_u <- if (nu0) rechute_etat_anterieur_vue(vue, "engagement", etats_u$id_sinistre) else logical(0)
   # naissance manquante de l'assuré sous D03a `regle` (#356 ; spécification de B5b, § 3.1, § 3.2) :
-  # unités de la population concernées ; âge déclaré à l'entrée lu par .age_entree_d03a() (NA si
-  # absent : unités en attente, refus de lecture R1 après les arrêts, .refuser_lecture_d03a())
+  # unités de la population concernées, en S1, S1s et S2 seules (en S3 et S4, ni survie ni fin par
+  # l'âge : naissance non lue, ni imputée ni exigée, #381 ; spécification de B5f, § 2) ; âge déclaré
+  # à l'entrée lu par .age_entree_d03a() (NA si absent : unités en attente, refus de lecture R1
+  # après les arrêts, .refuser_lecture_d03a())
   nai_as <- rep(NA_real_, nu0)
   nai_as[!is.na(i_as)] <- as.numeric(vv("assures", "date_naissance"))[i_as[!is.na(i_as)]]
-  d03a_u <- !is.na(i_as) & is.na(nai_as) & !(exclu$assures[i_as] %in% TRUE) &
+  d03a_u <- !is.na(i_as) & is.na(nai_as) & !(exclu$assures[i_as] %in% TRUE) & situation %in% c("S1", "S1s", "S2") &
     h("D03a", "assures", i_as, "date_naissance") %in% "regle"
   age_d03a <- .age_entree_d03a(par)
   attente_d03a <- rep(FALSE, nu0)
@@ -4486,12 +4511,14 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     contrat_u[i] <- vv("contrats", "id_contrat")[ic]
     nature_u[i] <- vv("contrats", "nature_contrat")[ic]
     # naissance de l'assuré (âge à l'entrée, fin par l'âge ; D03a : ligne exclue, unité hors de la
-    # population ; `regle`, naissance imputée après la date d'entrée, ci-dessous ; sinon arrêt)
+    # population ; `regle`, naissance imputée après la date d'entrée, ci-dessous ; sinon arrêt ;
+    # S3 et S4, ligne de l'assuré lue et non exclue : naissance non lue, unité poursuivie sans
+    # elle, #381 ; ligne de l'assuré introuvable : arrêt, borne retenue sur avis d'actuary, dont
+    # l'atteignabilité après le traitement de D04a n'est pas mesurée)
     nai <- nai_as[i]
     if (is.na(nai) && !d03a_u[i]) {
       if (!is.na(i_as[i]) && exclu$assures[i_as[i]]) { arret[i] <- "hors_population"; next }
-      arret[i] <- "parametre_non_determine"
-      next
+      if (futur || is.na(i_as[i])) { arret[i] <- "parametre_non_determine"; next }
     }
     # date d'entrée dans l'état (origine de l'ancienneté) : survenance d'origine (§ 5.3) ; S4 : survenance
     # du sinistre (état de sortie : aucune survie lue, tous les termes étant échus)
