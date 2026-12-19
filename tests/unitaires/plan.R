@@ -672,9 +672,11 @@ admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardi
 # rentes_a_constituer (#316) lit aussi affiliations (assiette du montant reconstitué) : admis pour
 # D03c après les postes du capital décès
 # indemnites_journalieres_en_cours (#345, rang 4b de B5a) lit affiliations (montant reconstitué
-# S2), evenements, sinistres et assures : admis à la suite, dernier dans l'ordre du catalogue
-RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours"
-admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours")
+# S2), evenements, sinistres et assures : admis à la suite ; invalidite_en_attente (#391, rang 4b de
+# B5e) lit les colonnes du poste des indemnités (et celles de la garantie liée) : admis à la suite,
+# dernier dans l'ordre du catalogue
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -797,8 +799,8 @@ r <- refus_de(valider_plan(avec(plan_min(), c("tables", "serie_tme", "decalage_p
 verifier_egal("critère 4 : decalage_publication_mois = 0 refusé (plan_invalide), message de M12",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", "plan : tables$serie_tme$decalage_publication_mois : entier hors du domaine [1 ; 2]"))
-verifier("liste unique METHODES_ANC_143_12 de garanties, lue par .v_tables() (rang 1 : vap_indemnites_journalieres seule)",
-         identical(ns$METHODES_ANC_143_12, "vap_indemnites_journalieres"))
+verifier("liste unique METHODES_ANC_143_12 de garanties, lue par .v_tables() (rang 1 de B5a : vap_indemnites_journalieres ; rang 4a de B5e, #391 : passage_pondere)",
+         identical(ns$METHODES_ANC_143_12, c("vap_indemnites_journalieres", "passage_pondere")))
 # Critère 5 : obligation, par appel direct au validateur de section ; `methodes` est lu tel quel.
 # Depuis le rang 4b (#345), la méthode est au catalogue et sa loi de maintien est exigée
 # (spécification de B5, § 5.6) : elle est jointe à l'entrée par le gabarit et retirée du rendu, les

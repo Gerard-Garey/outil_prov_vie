@@ -1,30 +1,30 @@
 provie-liste 1
-provisions/garantie	character	incapacite	incapacite
-provisions/referentiel	character	comptes_sociaux	comptes_sociaux
-provisions/poste	character	indemnites_journalieres_en_cours	total
-provisions/famille	character	engagement	\N
-provisions/provision	character	psap_arret_travail	\N
-provisions/segmentation	character	ensemble	ensemble
-provisions/segment	character	ensemble	ensemble
-provisions/niveau	character	calcul	agregat
-provisions/montant	double	78428.574464846912	78428.574464846912
-provisions/nombre_dossiers	integer	5	5
-provisions/methode	character	vap_indemnites_journalieres	\N
-provisions/statut_methode	character	recommandee	\N
-provisions/statut_resultat	character	exact	exact
-provisions/statut_calcul	character	calcule	calcule
-provisions/motif_arret	character	\N	\N
-dossiers/id_dossier	character	DO0014	DO0092	DO0129	DO0148	DO0179
-dossiers/id_sinistre	character	SI0166	SI0140	SI0119	SI0182	SI0141
-dossiers/garantie	character	incapacite	incapacite	incapacite	incapacite	incapacite
-dossiers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
-dossiers/poste	character	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours
-dossiers/etat	character	incapacite	incapacite	incapacite	incapacite	incapacite
-dossiers/date_entree_etat	date	2024-04-13	2023-03-16	2022-03-17	2024-11-24	2023-03-22
-dossiers/montant	double	25787.049686246759	14540.552217327267	6002.1792430370151	5471.9050753771135	26626.888242858757
-dossiers/methode	character	vap_indemnites_journalieres	vap_indemnites_journalieres	vap_indemnites_journalieres	vap_indemnites_journalieres	vap_indemnites_journalieres
-dossiers/statut_resultat	character	exact	exact	exact	exact	exact
-dossiers/hypotheses_defaut	character					
+provisions/garantie	character	incapacite	incapacite	incapacite
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	indemnites_journalieres_en_cours	invalidite_en_attente	total
+provisions/famille	character	engagement	engagement	\N
+provisions/provision	character	psap_arret_travail	psap_arret_travail	\N
+provisions/segmentation	character	ensemble	ensemble	ensemble
+provisions/segment	character	ensemble	ensemble	ensemble
+provisions/niveau	character	calcul	calcul	agregat
+provisions/montant	double	78428.574464846912	124782.90218042687	203211.4766452738
+provisions/nombre_dossiers	integer	5	5	5
+provisions/methode	character	vap_indemnites_journalieres	passage_pondere	\N
+provisions/statut_methode	character	recommandee	recommandee	\N
+provisions/statut_resultat	character	exact	jugement_expert	jugement_expert
+provisions/statut_calcul	character	calcule	calcule	calcule
+provisions/motif_arret	character	\N	\N	\N
+dossiers/id_dossier	character	DO0014	DO0092	DO0129	DO0148	DO0179	DO0014	DO0092	DO0129	DO0148	DO0179
+dossiers/id_sinistre	character	SI0166	SI0140	SI0119	SI0182	SI0141	SI0166	SI0140	SI0119	SI0182	SI0141
+dossiers/garantie	character	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite
+dossiers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+dossiers/poste	character	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	invalidite_en_attente	invalidite_en_attente	invalidite_en_attente	invalidite_en_attente	invalidite_en_attente
+dossiers/etat	character	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite
+dossiers/date_entree_etat	date	2024-04-13	2023-03-16	2022-03-17	2024-11-24	2023-03-22	2024-04-13	2023-03-16	2022-03-17	2024-11-24	2023-03-22
+dossiers/montant	double	25787.049686246759	14540.552217327267	6002.1792430370151	5471.9050753771135	26626.888242858757	30688.891858365278	9299.6034681229867	35205.580805215148	1293.4727963547359	48295.353252368724
+dossiers/methode	character	vap_indemnites_journalieres	vap_indemnites_journalieres	vap_indemnites_journalieres	vap_indemnites_journalieres	vap_indemnites_journalieres	passage_pondere	passage_pondere	passage_pondere	passage_pondere	passage_pondere
+dossiers/statut_resultat	character	exact	exact	exact	exact	exact	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert
+dossiers/hypotheses_defaut	character										
 survenances/garantie	character
 survenances/referentiel	character
 survenances/poste	character
@@ -78,13 +78,13 @@ survenances/cout_moyen_sinistres_sans_dossier_fenetre	integer
 echeanciers	null
 triangles	null
 passage	null
-indicateurs/regle	character	ANC_143_12	situation_indemnites
-indicateurs/poste	character	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours
-indicateurs/garantie	character	incapacite	incapacite
-indicateurs/valeur_regle	double	0.022499999999999999	NA
-indicateurs/valeur_retenue	double	0.014999999999999999	31.260273972602739
-indicateurs/depassement	logical	F	NA
-indicateurs/detail	character	date=2024-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance	id_dossier=DO0148;situation=service_non_ouvert;origine_montant=reconstitue;regle_complement=forfaitaire
+indicateurs/regle	character	ANC_143_12	situation_indemnites	ANC_143_12	borne_loi_maintien	borne_loi_maintien	borne_loi_maintien	borne_loi_maintien
+indicateurs/poste	character	indemnites_journalieres_en_cours	indemnites_journalieres_en_cours	invalidite_en_attente	invalidite_en_attente	invalidite_en_attente	invalidite_en_attente	invalidite_en_attente
+indicateurs/garantie	character	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite
+indicateurs/valeur_regle	double	0.022499999999999999	NA	0.022499999999999999	62	62	62	62
+indicateurs/valeur_retenue	double	0.014999999999999999	31.260273972602739	0.014999999999999999	62	62	62	62
+indicateurs/depassement	logical	F	NA	F	F	F	F	F
+indicateurs/detail	character	date=2024-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance	id_dossier=DO0148;situation=service_non_ouvert;origine_montant=reconstitue;regle_complement=forfaitaire	date=2024-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance	usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS003	usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS009	usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS015	usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS018
 donnees/controles/code	character	D03h	D03b	D03a	D03a	dossier_rente_non_ouvert	D07b	D07c	D12	D12	D06
 donnees/controles/table	character	garanties_souscrites	famille	famille	famille	sinistres	rentes	rentes	evenements	evenements	evenements
 donnees/controles/colonne	character	taux_technique_tarif	sexe	date_naissance	date_naissance	\N	\N	\N	type_evenement	type_evenement	justificatif
@@ -126,19 +126,19 @@ donnees/declarations_requises/motif	character
 donnees/declarations_requises/cle	character
 donnees/declarations_requises/traitements_admis	character
 donnees/declarations_requises/nombre_lignes	integer
-donnees/enjeu/table	character	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	\N	\N	\N	\N	\N	\N	\N	\N	\N
-donnees/enjeu/colonne	character	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	\N	\N	\N	\N	\N	\N	\N	\N	\N
-donnees/enjeu/motif	character	D12	D12	D12	D12	D12	D12	D12	D12	D12	D12	D12	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
-donnees/enjeu/famille	character	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement
-donnees/enjeu/action	character	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure
-donnees/enjeu/garantie	character	incapacite	incapacite	incapacite	incapacite	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	incapacite	incapacite	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
-donnees/enjeu/poste	character	ensemble	indemnites_journalieres_en_cours	ensemble	indemnites_journalieres_en_cours	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
-donnees/enjeu/composante	character	paiements_cumules	paiements_cumules	ij_en_vigueur	ij_en_vigueur	paiements_cumules	capital_fixe	rente_annuelle_en_vigueur	ij_en_vigueur	montant_evenement	montant_evenement	montant_evenement	paiements_cumules	ij_en_vigueur	paiements_cumules	capital_fixe	rente_annuelle_en_vigueur	ij_en_vigueur	montant_evenement	montant_evenement	montant_evenement
-donnees/enjeu/unite	character	euro	euro	euro_par_jour	euro_par_jour	euro	euro	euro_par_an	euro_par_jour	euro	euro_par_an	euro_par_jour	euro	euro_par_jour	euro	euro	euro_par_an	euro_par_jour	euro	euro_par_an	euro_par_jour
-donnees/enjeu/montant	double	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
-donnees/enjeu/nombre_dossiers	integer	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1
-donnees/enjeu/nombre_valeurs	integer	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
-donnees/enjeu/cause	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+donnees/enjeu/table	character	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	evenements	\N	\N	\N	\N	\N	\N	\N	\N	\N
+donnees/enjeu/colonne	character	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	type_evenement	\N	\N	\N	\N	\N	\N	\N	\N	\N
+donnees/enjeu/motif	character	D12	D12	D12	D12	D12	D12	D12	D12	D12	D12	D12	D12	D12	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+donnees/enjeu/famille	character	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement	engagement
+donnees/enjeu/action	character	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure	exclure
+donnees/enjeu/garantie	character	incapacite	incapacite	incapacite	incapacite	incapacite	incapacite	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	incapacite	incapacite	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+donnees/enjeu/poste	character	ensemble	indemnites_journalieres_en_cours	invalidite_en_attente	ensemble	indemnites_journalieres_en_cours	invalidite_en_attente	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble	ensemble
+donnees/enjeu/composante	character	paiements_cumules	paiements_cumules	paiements_cumules	ij_en_vigueur	ij_en_vigueur	ij_en_vigueur	paiements_cumules	capital_fixe	rente_annuelle_en_vigueur	ij_en_vigueur	montant_evenement	montant_evenement	montant_evenement	paiements_cumules	ij_en_vigueur	paiements_cumules	capital_fixe	rente_annuelle_en_vigueur	ij_en_vigueur	montant_evenement	montant_evenement	montant_evenement
+donnees/enjeu/unite	character	euro	euro	euro	euro_par_jour	euro_par_jour	euro_par_jour	euro	euro	euro_par_an	euro_par_jour	euro	euro_par_an	euro_par_jour	euro	euro_par_jour	euro	euro	euro_par_an	euro_par_jour	euro	euro_par_an	euro_par_jour
+donnees/enjeu/montant	double	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+donnees/enjeu/nombre_dossiers	integer	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1
+donnees/enjeu/nombre_valeurs	integer	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+donnees/enjeu/cause	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 donnees/vue/date_arrete	date	2024-12-31
 donnees/vue/date_extraction	date	2025-12-31
 donnees/vue/visibilite_non_determinee/table	character

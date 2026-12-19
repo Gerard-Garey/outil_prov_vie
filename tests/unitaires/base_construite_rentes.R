@@ -1713,7 +1713,7 @@ t_299 <- b2_ns$construire_table(data.frame(generation = rep(gen_299, each = 112L
 k_299 <- catalogue_garanties()
 k_299$transitions <- rbind(k_299$transitions,
                            data.frame(depuis = c("enfant_a_charge", "enfant_etudes"), vers = "enfant_decede", usage = "mortalite_handicape",
-                                      pas = "an", axes = "age", decomposition = "", stringsAsFactors = FALSE))
+                                      pas = "an", axes = "age", decomposition = "", usage_part = "", stringsAsFactors = FALSE))
 cp_299 <- canoniser_plan(e_r5$plan)
 cp_299$tables$mortalite_handicape <- list(identifiant = "rentes_fictive_299_u", empreinte = t_299$origine$empreinte, statut = "fictive",
                                           hors_axes = "refus")
@@ -1752,7 +1752,7 @@ rt_316 <- function(cp) b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp$tabl
 k316_sexe <- k316
 k316_sexe$transitions <- rbind(k316_sexe$transitions,
                                data.frame(depuis = c("enfant_a_charge", "enfant_etudes"), vers = "enfant_decede", usage = "mortalite_handicape",
-                                          pas = "an", axes = "age", decomposition = "", stringsAsFactors = FALSE))
+                                          pas = "an", axes = "age", decomposition = "", usage_part = "", stringsAsFactors = FALSE))
 cp_uni <- cp_316
 cp_uni$tables$mortalite_handicape <- cp_316$tables$mortalite_handicape$F
 p6_sexe <- function(cp, k) {
@@ -2291,13 +2291,13 @@ verifier_egal("#327 : paramètre absent (chacun des cinq), origine_survie ou deb
 appelants_327 <- function(f) {
   Filter(function(n) is.function(b2_ns[[n]]) && f %in% all.names(body(b2_ns[[n]])), sort(ls(b2_ns, all.names = TRUE), method = "radix"))
 }
-verifier_egal("#327, § 4.6, critère 1 : .fenetres_cout() et .date_deces_conventionnelle() appelées par .cout_moyen_capital() et .cout_moyen_rentes() seules ; .cout_moyen_rentes() appelée par composante_engagement() seule, lit .rentes_calcul(), .assiette_affiliation(), .gabarit_rente_constituer(), ni vap_rente(), ni valeur_actuelle_probable() ; vap_rente() appelée par .rentes_calcul() seule parmi les rentes (et par l'adaptateur des indemnités journalières, .engagement_indemnites(), #345)",
+verifier_egal("#327, § 4.6, critère 1 : .fenetres_cout() et .date_deces_conventionnelle() appelées par .cout_moyen_capital() et .cout_moyen_rentes() seules ; .cout_moyen_rentes() appelée par composante_engagement() seule, lit .rentes_calcul(), .assiette_affiliation(), .gabarit_rente_constituer(), ni vap_rente(), ni valeur_actuelle_probable() ; vap_rente() appelée par .rentes_calcul() seule parmi les rentes (et par l'adaptateur des indemnités journalières, .engagement_indemnites(), #345, et par celui de la provision d'invalidité en attente, .engagement_passage(), #391)",
               list(appelants_327(".fenetres_cout"), appelants_327(".date_deces_conventionnelle"), appelants_327(".cout_moyen_rentes"),
                    c(".rentes_calcul", ".assiette_affiliation", ".gabarit_rente_constituer", "vap_rente", "valeur_actuelle_probable") %in%
                      all.names(body(b2_ns$.cout_moyen_rentes)),
                    appelants_327("vap_rente")),
               list(c(".cout_moyen_capital", ".cout_moyen_rentes"), c(".cout_moyen_capital", ".cout_moyen_rentes"), "composante_engagement",
-                   c(TRUE, TRUE, TRUE, FALSE, FALSE), c(".engagement_indemnites", ".rentes_calcul")))
+                   c(TRUE, TRUE, TRUE, FALSE, FALSE), c(".engagement_indemnites", ".engagement_passage", ".rentes_calcul")))
 # enfant posthume transposé (#327, reprise, avis d'actuary) : (b) ME7B née le 2024-08-01, entre sa
 # survenance (2023-12-15) et A : naissance décalée de 564 jours (unité 2025) postérieure à A, tenue
 # au 2026-01-01 et substituée (statut jugement_expert de #299, sans code dans hypotheses_defaut,

@@ -3733,7 +3733,9 @@ donnees_temoin <- list(
                                                      lx = rep(100000 * 0.98^(0:20), 11L))),
   # loi de maintien (usage maintien_incapacite, #345, rang 4b de B5a) : maintien_fictif_b5, format
   # natif anc_600_3 (tests/b5_lois.R, sourcé par tests/references.R)
-  "age;anciennete" = list(anc_600_3 = b5_maintien_fictif()))
+  # loi de passage (usage de part passage_invalidite, #390, rang 3 de B5e) : passage_fictif_b5,
+  # format natif anc_600_4
+  "age;anciennete" = list(anc_600_3 = b5_maintien_fictif(), anc_600_4 = b5_passage_fictif()))
 table_temoin <- function(axes, nature) {
   candidats <- donnees_temoin[[axes]]
   if (is.null(candidats)) return(NULL)
@@ -3757,6 +3759,9 @@ lisible_par <- function(catalogue) {
   usages_ij <- c(usages_ij, unique(unlist(lapply(ns$.garanties_rente_assure(catalogue),
                                                  function(g) ns$lois_garantie(catalogue, g)$usage))))
   usages_p3 <- setdiff(ns$.USAGES_POSTES$usage, ns$USAGE_SERIE_TME)
+  # usages de part (passage_invalidite, #390, rang 3 de B5e) : lus par controle_passage_maintien(),
+  # seul lecteur avant #391, par probabilite() sous refus, aux âges et anciennetés de la loi de passage
+  usages_part <- unique(catalogue$transitions$usage_part[nzchar(catalogue$transitions$usage_part)])
   u <- catalogue$usages_tables
   unlist(lapply(seq_len(nrow(u)), function(i) {
     vapply(strsplit(u$axes[i], "|", fixed = TRUE)[[1L]], function(forme) {
@@ -3765,16 +3770,73 @@ lisible_par <- function(catalogue) {
       v <- tryCatch(
         if (u$usage[i] %in% usages_rente) ns$.lire_loi_rente(t, 70:72, 1950, "refus")$valeurs else
           if (u$usage[i] %in% usages_ij) ns$.lire_loi_rente(t, rep(40, 3L), 1985, "refus", 0:2)$valeurs else
-          if (u$usage[i] %in% usages_p3) ns$.lire_mortalite_tarif(t, 70:72, "refus") else "usage sans lecteur connu",
+          if (u$usage[i] %in% usages_p3) ns$.lire_mortalite_tarif(t, 70:72, "refus") else
+          if (u$usage[i] %in% usages_part) ns$probabilite(t, age = rep(40, 3L), anciennete = 0:2, hors_axes = "refus") else
+            "usage sans lecteur connu",
         error = function(e) paste("erreur :", conditionMessage(e)))
       if (is.character(v)) v else if (is.numeric(v) && length(v) == 3L && all(is.finite(v))) "lisible" else "valeurs non finies"
     }, "", USE.NAMES = FALSE)
   }))
 }
 k_294 <- catalogue_garanties()
-verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (8 formes, 6 usages ; maintien_incapacite, #345 ; maintien_invalidite, #377) est lue par la méthode qui consomme l'usage",
-              lisible_par(k_294), rep("lisible", 8L))
+verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (9 formes, 7 usages ; maintien_incapacite, #345 ; maintien_invalidite, #377 ; passage_invalidite, #390) est lue par la méthode qui consomme l'usage",
+              lisible_par(k_294), rep("lisible", 9L))
 k_mut <- k_294
 k_mut$usages_tables$axes[k_mut$usages_tables$usage == "mortalite_tarif"] <- "age|age;generation"
 verifier("témoin « forme admise lisible » : une forme age;generation admise pour mortalite_tarif (que P3 ne lit pas) le fait échouer",
          identical(lisible_par(k_mut)[1:2], c("lisible", "erreur : probabilite() : axes attendus, dans cet ordre : age, generation")))
+
+section("calculer_provisions : lignes hausse_loi_maintien par appel direct de .indicateurs_hausse_maintien() (#355 ; spécification de B5e, § 2.3 et § 4.4 ; constat C1 de l'audit du rang 1)")
+# Loi fictive (AUCUNE VALEUR DE L'ANC, M1181) : maintien_fictif_b5 dont les effectifs de l'âge 62
+# sont doublés à partir du mois 33 (une position, 62:32) ; même table sous deux usages
+# (maintien_incapacite, maintien_invalidite) ; maintien_invalidite a deux postes lecteurs
+# (rentes_en_service puis arrerages_echus dans postes.csv) ; deux garanties, deux référentiels ;
+# une table de nature maintien sans hausse (ignorée).
+df_h355 <- b5_maintien_fictif()
+df_h355[df_h355$age == 62L, paste0("m", 33:36)] <- 2 * df_h355[df_h355$age == 62L, paste0("m", 33:36)]
+t_h355 <- ns$construire_table(df_h355, "anc_600_3", "maintien_h355", "fictive", PROVENANCE_LOIS_B5)
+t_s355 <- ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_s355", "fictive", PROVENANCE_LOIS_B5)
+cat_355 <- catalogue_garanties()
+cp_355 <- list(perimetre = list(garanties = c("invalidite", "incapacite"), referentiels = c("comptes_sociaux", "solvabilite_2")),
+               postes = list(invalidite = list(rentes_en_service = list(methode = "vap_rente"),
+                                               arrerages_echus = list(methode = "termes_echus_non_payes")),
+                             incapacite = list(indemnites_journalieres_en_cours = list(methode = "vap_indemnites_journalieres"))),
+               tables = list(maintien_invalidite = list(identifiant = "maintien_h355"),
+                             maintien_incapacite = list(identifiant = "maintien_h355")))
+pp_355 <- ns$.postes_plan(cp_355, cat_355)
+lignes_355 <- function(pp, tables) {
+  r <- ns$.indicateurs_hausse_maintien(tables, pp, cp_355, cat_355)
+  list(rangs = which(!vapply(r, is.null, NA)),
+       lignes = do.call(rbind, r[!vapply(r, is.null, NA)]))
+}
+h355 <- lignes_355(pp_355, list(maintien_incapacite = t_h355, maintien_invalidite = t_h355))
+# (incapacite porte depuis le rang 4b de B5e, #391, un second poste lecteur de maintien_incapacite,
+# invalidite_en_attente, après indemnites_journalieres_en_cours dans postes.csv)
+verifier_egal("deux usages à hausse, deux garanties, deux référentiels : une ligne par usage ; maintien_invalidite sous rentes_en_service (premier lecteur dans postes.csv, comptes_sociaux), maintien_incapacite sous indemnites_journalieres_en_cours (premier lecteur dans postes.csv, avant invalidite_en_attente, comptes_sociaux) ; information, une position",
+              list(pp_355$garantie, pp_355$referentiel, pp_355$poste, h355$rangs, lapply(as.list(h355$lignes), unname)),
+              list(c(rep("invalidite", 4L), rep("incapacite", 4L)), rep(rep(c("comptes_sociaux", "solvabilite_2"), each = 2L), 2L),
+                   c("rentes_en_service", "arrerages_echus", "rentes_en_service", "arrerages_echus",
+                     "indemnites_journalieres_en_cours", "invalidite_en_attente", "indemnites_journalieres_en_cours", "invalidite_en_attente"),
+                   c(1L, 5L),
+                   list(regle = rep("hausse_loi_maintien", 2L), poste = c("rentes_en_service", "indemnites_journalieres_en_cours"),
+                        garantie = c("invalidite", "incapacite"), valeur_regle = c(NA_real_, NA_real_), valeur_retenue = c(1, 1),
+                        depassement = c(NA, NA),
+                        detail = c("usage=maintien_invalidite;identifiant=maintien_h355;positions=62:32",
+                                   "usage=maintien_incapacite;identifiant=maintien_h355;positions=62:32"))))
+# lignes du plan permutées (arrerages_echus avant rentes_en_service) : la ligne suit l'ordre de
+# postes.csv, non celui des lignes reçues
+pp_perm <- pp_355[c(2L, 1L, 4L, 3L, 5:8), ]
+rownames(pp_perm) <- NULL
+h_perm <- lignes_355(pp_perm, list(maintien_incapacite = t_h355, maintien_invalidite = t_h355))
+verifier_egal("lignes du plan permutées : maintien_invalidite toujours sous rentes_en_service (rang 2 de la liste permutée, comptes_sociaux)",
+              list(h_perm$rangs, h_perm$lignes$poste), list(c(2L, 5L), c("rentes_en_service", "indemnites_journalieres_en_cours")))
+h_sans <- lignes_355(pp_355, list(maintien_incapacite = t_s355, maintien_invalidite = t_h355))
+verifier_egal("table de nature maintien sans hausse (maintien_incapacite) ignorée : une seule ligne, maintien_invalidite",
+              list(h_sans$rangs, h_sans$lignes$detail), list(1L, "usage=maintien_invalidite;identifiant=maintien_h355;positions=62:32"))
+verifier("aucune table à hausse : aucune ligne (liste de NULL, longueur nrow(postes_plan))",
+         { r <- ns$.indicateurs_hausse_maintien(list(maintien_incapacite = t_s355), pp_355, cp_355, cat_355)
+           length(r) == nrow(pp_355) && all(vapply(r, is.null, NA)) })
+e_355 <- tryCatch({ ns$.indicateurs_hausse_maintien(list(maintien_autre = t_h355), pp_355, cp_355, cat_355); "aucune" },
+                  error = function(e) conditionMessage(e))
+verifier_egal("usage résolu sans poste lecteur : erreur interne nommant l'usage",
+              e_355, "erreur interne de provie : .indicateurs_hausse_maintien() : usage résolu maintien_autre sans poste lecteur")

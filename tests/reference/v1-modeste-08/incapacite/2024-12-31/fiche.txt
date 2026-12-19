@@ -8,6 +8,15 @@ plan/tables/maintien_incapacite/identifiant	character	maintien_vraie_v1_08
 plan/tables/maintien_incapacite/empreinte	character	9eea0c701022ffa9eb0e6fc851923b72
 plan/tables/maintien_incapacite/statut	character	fictive
 plan/tables/maintien_incapacite/hors_axes	character	refus
+plan/tables/maintien_invalidite/identifiant	character	maintien_invalidite_vraie_v1_08
+plan/tables/maintien_invalidite/empreinte	character	258ea9dd1f36c393720938f881d67a63
+plan/tables/maintien_invalidite/statut	character	fictive
+plan/tables/maintien_invalidite/hors_axes	character	refus
+plan/tables/passage_invalidite/identifiant	character	passage_vraie_v1_08
+plan/tables/passage_invalidite/empreinte	character	5f484420912913ad2095087810ad91f2
+plan/tables/passage_invalidite/statut	character	fictive
+plan/tables/passage_invalidite/hors_axes	character	refus
+plan/tables/passage_invalidite/convention_cohorte	character	cohorte_originelle_maintien
 plan/tables/serie_tme/identifiant	character	tme_fictive_v1_03
 plan/tables/serie_tme/empreinte	character	a5b4c1cf5cf86afc6ac166504fe808d7
 plan/tables/serie_tme/statut	character	fictive
@@ -15,11 +24,16 @@ plan/tables/serie_tme/hors_axes	character	refus
 plan/tables/serie_tme/decalage_publication_mois	integer	1
 plan/tables/serie_tme/fin_fenetre_143_12	character	decalage_publication
 plan/taux/incapacite/indemnites_journalieres_en_cours/comptes_sociaux	double	0.014999999999999999
+plan/taux/incapacite/invalidite_en_attente/comptes_sociaux	double	0.014999999999999999
 plan/frais/incapacite/indemnites_journalieres_en_cours/comptes_sociaux/taux_chargement_gestion	double	0.01
 plan/frais/incapacite/indemnites_journalieres_en_cours/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/incapacite/invalidite_en_attente/comptes_sociaux/taux_chargement_gestion	double	0.01
 plan/revalorisation/rentes/incapacite/regle	character	palier_1er_janvier
 plan/revalorisation/rentes/incapacite/contrat_en_cours/taux_futur	double	0
 plan/revalorisation/rentes/incapacite/contrat_resilie/taux_futur	double	0
+plan/revalorisation/rentes/invalidite/regle	character	palier_1er_janvier
+plan/revalorisation/rentes/invalidite/contrat_en_cours/taux_futur	double	0
+plan/revalorisation/rentes/invalidite/contrat_resilie/taux_futur	double	0
 plan/conventions/age	character	revolu
 plan/conventions/instant_date	character	fin_journee
 plan/conventions/repartition_annee	character	uniforme
@@ -35,6 +49,14 @@ plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/service_suspe
 plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/origine_survie	character	arrete
 plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/anciennete_rechute	character	survenance_origine
 plan/postes/incapacite/indemnites_journalieres_en_cours/parametres/franchise_discontinue	character	comme_continue
+plan/postes/incapacite/invalidite_en_attente/methode	character	passage_pondere
+plan/postes/incapacite/invalidite_en_attente/parametres/origine_survie	character	arrete
+plan/postes/incapacite/invalidite_en_attente/parametres/date_passage_mois	character	milieu_mois
+plan/postes/incapacite/invalidite_en_attente/parametres/part_passage_terme	double	0.69999999999999996
+plan/postes/incapacite/invalidite_en_attente/parametres/repartition_categories/cat1	double	0.29999999999999999
+plan/postes/incapacite/invalidite_en_attente/parametres/repartition_categories/cat2	double	0.65000000000000002
+plan/postes/incapacite/invalidite_en_attente/parametres/repartition_categories/cat3	double	0.050000000000000003
+plan/postes/incapacite/invalidite_en_attente/parametres/entree_hors_domaine	character	survie_certaine
 plan/donnees/exclusions/1/motif	character	D12
 plan/donnees/exclusions/1/famille	character	engagement
 plan/donnees/exclusions/1/action	character	exclure
@@ -105,22 +127,22 @@ plan/restitution/echeanciers	character	aucun
 plan/restitution/triangles	character	aucun
 plan/liens	liste
 plan/graine	integer	1
-parametres_retenus/postes/garantie	character	incapacite	incapacite
-parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux
-parametres_retenus/postes/poste	character	indemnites_journalieres_en_cours	total
-parametres_retenus/postes/famille	character	engagement	\N
-parametres_retenus/postes/methode	character	vap_indemnites_journalieres	\N
-parametres_retenus/postes/statut_methode	character	recommandee	\N
-parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_indemnites_journalieres\ndeclaration/parametres/origine_duree_max\tcharacter\tsurvenance\ndeclaration/parametres/jours_par_an\tinteger\t365\ndeclaration/parametres/part_securite_sociale\tdouble\t0\ndeclaration/parametres/service_suspendu\tcharacter\treprise_certaine\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/anciennete_rechute\tcharacter\tsurvenance_origine\ndeclaration/parametres/franchise_discontinue\tcharacter\tcomme_continue\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\tindemnites_journalieres_en_cours\n
-parametres_retenus/postes/usages_tables	character	maintien_vraie_v1_08;tme_fictive_v1_03	
-parametres_retenus/tables/usage	character	maintien_incapacite	serie_tme
-parametres_retenus/tables/garantie	character	incapacite	incapacite
-parametres_retenus/tables/identifiant	character	maintien_vraie_v1_08	tme_fictive_v1_03
-parametres_retenus/tables/statut	character	fictive	fictive
-parametres_retenus/tables/format_natif	character	anc_600_3	serie_tme_mensuelle
-parametres_retenus/tables/provenance	character	loi vraie du jeu simulé v1-modeste-08 au format anc_600_3, constante en âge (tests B5)	série fictive, sans source (jeux de la v1, plans de référence)
-parametres_retenus/tables/conversion	character	convertir_maintien	convertir_pourcent
-parametres_retenus/tables/empreinte	character	9eea0c701022ffa9eb0e6fc851923b72	a5b4c1cf5cf86afc6ac166504fe808d7
+parametres_retenus/postes/garantie	character	incapacite	incapacite	incapacite
+parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux
+parametres_retenus/postes/poste	character	indemnites_journalieres_en_cours	invalidite_en_attente	total
+parametres_retenus/postes/famille	character	engagement	engagement	\N
+parametres_retenus/postes/methode	character	vap_indemnites_journalieres	passage_pondere	\N
+parametres_retenus/postes/statut_methode	character	recommandee	recommandee	\N
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_indemnites_journalieres\ndeclaration/parametres/origine_duree_max\tcharacter\tsurvenance\ndeclaration/parametres/jours_par_an\tinteger\t365\ndeclaration/parametres/part_securite_sociale\tdouble\t0\ndeclaration/parametres/service_suspendu\tcharacter\treprise_certaine\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/anciennete_rechute\tcharacter\tsurvenance_origine\ndeclaration/parametres/franchise_discontinue\tcharacter\tcomme_continue\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tpassage_pondere\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/date_passage_mois\tcharacter\tmilieu_mois\ndeclaration/parametres/part_passage_terme\tdouble\t0.69999999999999996\ndeclaration/parametres/repartition_categories/cat1\tdouble\t0.29999999999999999\ndeclaration/parametres/repartition_categories/cat2\tdouble\t0.65000000000000002\ndeclaration/parametres/repartition_categories/cat3\tdouble\t0.050000000000000003\ndeclaration/parametres/entree_hors_domaine\tcharacter\tsurvie_certaine\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\tindemnites_journalieres_en_cours\tinvalidite_en_attente\n
+parametres_retenus/postes/usages_tables	character	maintien_vraie_v1_08;tme_fictive_v1_03	maintien_invalidite_vraie_v1_08;maintien_vraie_v1_08;passage_vraie_v1_08;tme_fictive_v1_03	
+parametres_retenus/tables/usage	character	maintien_incapacite	maintien_invalidite	passage_invalidite	serie_tme
+parametres_retenus/tables/garantie	character	incapacite	invalidite	incapacite	incapacite
+parametres_retenus/tables/identifiant	character	maintien_vraie_v1_08	maintien_invalidite_vraie_v1_08	passage_vraie_v1_08	tme_fictive_v1_03
+parametres_retenus/tables/statut	character	fictive	fictive	fictive	fictive
+parametres_retenus/tables/format_natif	character	anc_600_3	anc_600_2	anc_600_4	serie_tme_mensuelle
+parametres_retenus/tables/provenance	character	loi vraie du jeu simulé v1-modeste-08 au format anc_600_3, constante en âge (tests B5)	loi vraie du jeu simulé v1-modeste-08 au format anc_600_2, constante en âge (tests B5b)	loi vraie du jeu simulé v1-modeste-08 au format anc_600_4, constante en âge (tests B5e)	série fictive, sans source (jeux de la v1, plans de référence)
+parametres_retenus/tables/conversion	character	convertir_maintien	convertir_maintien	convertir_passage	convertir_pourcent
+parametres_retenus/tables/empreinte	character	9eea0c701022ffa9eb0e6fc851923b72	258ea9dd1f36c393720938f881d67a63	5f484420912913ad2095087810ad91f2	a5b4c1cf5cf86afc6ac166504fe808d7
 parametres_retenus/hypotheses_defaut/motif	character	D03a	D03a	D03b	D03b	D03h	D03h
 parametres_retenus/hypotheses_defaut/referentiel	character	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2
 parametres_retenus/hypotheses_defaut/poste	character	tous	tous	tous	tous	tous	tous
@@ -131,10 +153,10 @@ parametres_retenus/exclusions/famille	character	engagement
 parametres_retenus/exclusions/action	character	exclure
 parametres_retenus/exclusions/nombre_lignes	integer	1
 parametres_retenus/exclusions/nombre_dossiers	integer	1
-parametres_retenus/plafonds/regle	character	ANC_143_12
-parametres_retenus/plafonds/garantie	character	incapacite
-parametres_retenus/plafonds/poste	character	indemnites_journalieres_en_cours
-parametres_retenus/plafonds/valeur	double	0.022499999999999999
+parametres_retenus/plafonds/regle	character	ANC_143_12	ANC_143_12
+parametres_retenus/plafonds/garantie	character	incapacite	incapacite
+parametres_retenus/plafonds/poste	character	indemnites_journalieres_en_cours	invalidite_en_attente
+parametres_retenus/plafonds/valeur	double	0.022499999999999999	0.022499999999999999
 parametres_retenus/colonnes_ecrasees/table	character
 parametres_retenus/colonnes_ecrasees/colonne	character
 parametres_retenus/tables_absentes/table	character	catastrophes	victimes	evaluations_gestion	designations	ayants_droit_sante
@@ -154,13 +176,15 @@ empreintes/donnees/evenements	character	3c35af58f156a6426b93fc3eb9756ae9
 empreintes/donnees/prestations	character	1afac7056f470633f5de5cf38ae6e286
 empreintes/donnees/cotisations	character	8b6504db0a9ff78dd22d6e5801512bc3
 empreintes/fichiers	null
+empreintes/tables/maintien_invalidite_vraie_v1_08	character	258ea9dd1f36c393720938f881d67a63
 empreintes/tables/maintien_vraie_v1_08	character	9eea0c701022ffa9eb0e6fc851923b72
+empreintes/tables/passage_vraie_v1_08	character	5f484420912913ad2095087810ad91f2
 empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
-empreintes/resultat	character	3ee9d254ca94bc6afc44c0c1b9c21ae4
-empreintes/code	character	ac411281b4fdf38b282e86effe456dcf
+empreintes/resultat	character	06c33ee4e040708996b8b40dfec7f730
+empreintes/code	character	6064a56c4547a85e941012a3278c1ef4
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.30.0
+versions/provie	character	0.31.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)

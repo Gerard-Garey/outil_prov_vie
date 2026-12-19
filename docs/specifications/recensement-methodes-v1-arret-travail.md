@@ -6,6 +6,8 @@
 >
 > *Annotation du 11 décembre 2026 (forme de citation seule, décisions du mainteneur M1207 et M1211, `docs/feuille-de-route.md`, § 4.11 ; aucun changement de fond)* : l'article 143-12 du règlement ANC 2015-11 compte deux listes numérotées. Dans le présent document, « 143-12, 1. » (§ 1, synthèse, AT1, AT2 et AT4 ; § 5.1 à 5.3, rubriques « Rattachement ») vise la première liste et se lit « art. 143-12 (provisions, 1.) », « 143-12, 1., 2e point » se lisant « art. 143-12 (provisions, 1.), 2e point » ; « 143-12, 2. » (§ 1, AT1 ; § 5.1) vise la seconde et se lit « art. 143-12 (éléments du calcul, 2.) ».
 >
+> *Annotation du 16 décembre 2026 (errata de 600-2, #378 ; décisions du mainteneur M1255, M1256, M1257, M1276 ; corrections relevées au § 2.8 de `docs/specifications/b5b-invalidite-v1.md`, visé en 0d de B5b (M1258), erratum `0.1.2` compris ; versées par la session principale, aucun changement de méthode ni de résultat)* : le texte en vigueur de l'article 600-2 est l'**article 61 du règlement ANC n° 2016-12** (M1255) ; le format `anc_600_2` n'admet que sa disposition (M1256). (1) **§ 4.1, 600-2** : au lieu de « triangulaire (cellules vides au-delà d'un âge atteint voisin de 62 ans) », lire « borne lue dans le fichier (62 au texte en vigueur, art. 61 de 2016-12), ligne 61 réduite à l'année 0 ». (2) **§ 4.2, âge entier** : « les lignes … "30 ans ou moins" couvrent tous les âges inférieurs » n'est vrai qu'au premier bloc de 600-2 ; au second, la première ligne est la ligne fermée « 20 » (spécification de B5b, § 2.6, QR-2). (3) **§ 4.2, ancienneté hors de la table** : au-delà de la dernière cellule non vide de 600-2, lire « hors domaine » (QB5-4 (a), M1195, M1256) au lieu de « point hors axes, traité selon `hors_axes` » ; aucun point n'est hors des axes pour le format `anc_600_2` (spécification de B5b, § 2.4 amendé, M1264). (4) **§ 5.3, « Limite »** : au lieu de « points hors axes, traités selon `hors_axes` du plan », lire « hors domaine, arrêt, indicateur `borne_loi_maintien` », la borne étant celle de la loi déclarée, lue dans le fichier.*
+>
 > *Résultats modifiés : aucun (aucun code).*
 
 ## 0. Objet, périmètre, lecture
@@ -105,14 +107,14 @@ Toutes les commandes ont été lancées depuis la racine du dépôt à `84ac782`
 
 - **600-3**, nature `maintien` : l(x, m) pour un âge à l'arrêt x (« 23 ans ou moins », puis 24 à 66) et m = 0 à 36 mois écoulés depuis l'arrêt ; tableau rectangulaire.
 - **600-4**, nature `passage` : f(x, m), nombre d'incapables reconnus invalides au cours du mois m (0 à 35), pour un âge à l'arrêt x (« 20 ans ou moins », puis 21 à 61), rapporté à un effectif originel de 10 000 ; c'est un flux, non une probabilité cumulée.
-- **600-2**, nature `maintien` : l(y, n) pour un âge à l'entrée en invalidité y et n = 0 à 42 années écoulées ; tableau en deux blocs (années 0 à 20, lignes « 30 ans ou moins » et 31 à 61 ; années 21 à 42, lignes 20 à 41) et triangulaire (cellules vides au-delà d'un âge atteint voisin de 62 ans).
+- **600-2**, nature `maintien` : l(y, n) pour un âge à l'entrée en invalidité y et n = 0 à 42 années écoulées ; tableau en deux blocs (années 0 à 20, lignes « 30 ans ou moins » et 31 à 61 ; années 21 à 42, lignes 20 à 41) et triangulaire (cellules vides au-delà d'un âge atteint voisin de 62 ans). *(erratum du 16/12/2026, #378 : voir l'annotation d'en-tête)*
 
 ### 4.2 Conversions (exactes, sans valeur construite)
 
 - **Maintien** : la probabilité de rester dans l'état de l'ancienneté m₀ à l'ancienneté m vaut l(x, m) / l(x, m₀), avec x l'**âge à l'entrée**, constant le long de la trajectoire (ADR 0014, point 31 : axe `age` lu à l'entrée).
 - **Passage** : la probabilité de passer en invalidité au cours du mois m (m ≥ m₀), sachant l'assuré en incapacité à m₀, vaut f(x, m) / l(x, m₀). Cette conversion suppose le lien des cohortes (§ 4.3).
-- **Âge entier** selon `conventions$age` : aucune interpolation entre lignes, qui construirait des valeurs (ADR 0009, point 1). Les lignes « 23 ans ou moins », « 20 ans ou moins » et « 30 ans ou moins » couvrent tous les âges inférieurs.
-- **Ancienneté hors de la table** (m > 36 en incapacité ; au-delà de la dernière cellule non vide de 600-2) : point hors axes, traité selon `hors_axes` du plan (#107). L'ancienneté n'est jamais extrapolée.
+- **Âge entier** selon `conventions$age` : aucune interpolation entre lignes, qui construirait des valeurs (ADR 0009, point 1). Les lignes « 23 ans ou moins », « 20 ans ou moins » et « 30 ans ou moins » couvrent tous les âges inférieurs. *(erratum du 16/12/2026, #378 : voir l'annotation d'en-tête)*
+- **Ancienneté hors de la table** (m > 36 en incapacité ; au-delà de la dernière cellule non vide de 600-2) : point hors axes, traité selon `hors_axes` du plan (#107). L'ancienneté n'est jamais extrapolée. *(erratum du 16/12/2026, #378 : voir l'annotation d'en-tête)*
 - **Fraction de pas** : la règle unique `.survie_effet()` (ADR 0014, point 17) s'applique au pas de la table, `mois` pour 600-3 et 600-4, `an` pour 600-2, sous `conventions$repartition_annee` (`uniforme` ou `force_constante`). **600-2 se lit au pas annuel**, comme une table de mortalité : aucune valeur mensuelle n'est construite. Le risque r4 de la fiche est ainsi levé sans ADR (*avis* ; c'est l'architecte qui juge, § 16).
 - **Jonction des deux blocs de 600-2** (n = 20 → 21 ; la ligne « 30 ans ou moins » d'un côté, les lignes par âge de l'autre) : continuité à confirmer sur le rendu par `regulatory`, sans recopier de valeur (§ 16, R-AT2).
 
@@ -202,7 +204,7 @@ Le noyau doit offrir le prorata de présence comme règle de flux, à fixer à l
 | 600-2 composée avec une table de mortalité (TD 88-90 ou autre) | **écartée** | — | — | **Double compte** du décès, déjà dans 600-2 (Q-A4, précision 1). 600-5 ne relève que de 143-2 (0r). |
 | `vap_monte_carlo` | témoin facultatif | — | — | — |
 
-**Limite.** Un `age_fin_service` contractuel supérieur à la borne de la table (âge atteint voisin de 62 ans) produit des points hors axes, traités selon `hors_axes` du plan, jamais extrapolés.
+**Limite.** Un `age_fin_service` contractuel supérieur à la borne de la table (âge atteint voisin de 62 ans) produit des points hors axes, traités selon `hors_axes` du plan, jamais extrapolés. *(erratum du 16/12/2026, #378 : voir l'annotation d'en-tête)*
 
 ### 5.4 AT4 — Rentes d'invalidité à constituer
 

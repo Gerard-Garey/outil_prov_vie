@@ -228,53 +228,95 @@ b5_base_construite_arret_01 <- function() {
 # --- Plans et tables des couples de l'incapacité (spécification de B5, § 5.6 et § 7.3 ; #345) ---
 
 source(file.path(racine, "tests", "b5_lois.R"))
+source(file.path(racine, "tests", "b5b_lois.R"))
 source(file.path(racine, "tests", "b4_bases.R"))
 
-# Tables des couples I1 à I3, indexées par usage : loi de maintien (maintien_vraie_v1_08 pour
-# v1-modeste-08, maintien_fictif_b5 pour construite-arret-01 ; format anc_600_3, statut fictive)
-# et série TME (tme_fictive_v1_03, tme_fictive_b4).
+# Tables des couples I1 à I3 et I6, indexées par usage : loi de maintien (maintien_vraie_v1_08 pour
+# v1-modeste-08, maintien_fictif_b5 pour construite-arret-01 et construite-attente-01 ; format
+# anc_600_3, statut fictive), loi de passage (passage_vraie_v1_08, passage_fictif_b5,
+# passage_fictif_b5e ; format anc_600_4) et loi de maintien de la garantie liée
+# (maintien_invalidite_vraie_v1_08, maintien_invalidite_fictif_b5b ; format anc_600_2), lues par le
+# poste invalidite_en_attente (spécification de B5e, § 5.12, § 5.15 ; #391), et série TME
+# (tme_fictive_v1_03, tme_fictive_b4).
 b5_tables_incapacite <- function(donnees) {
+  ns <- b2_ns
   if (donnees == "v1-modeste-08") {
-    return(list(maintien_incapacite = b2_ns$construire_table(b5_maintien_vraie_v1_08(), "anc_600_3", "maintien_vraie_v1_08",
-                                                              "fictive", PROVENANCE_MAINTIEN_VRAIE_V1_08),
+    return(list(maintien_incapacite = ns$construire_table(b5_maintien_vraie_v1_08(), "anc_600_3", "maintien_vraie_v1_08",
+                                                          "fictive", PROVENANCE_MAINTIEN_VRAIE_V1_08),
+                passage_invalidite = ns$construire_table(b5_passage_vraie_v1_08(), "anc_600_4", "passage_vraie_v1_08", "fictive",
+                                                         PROVENANCE_PASSAGE_VRAIE_V1_08),
+                maintien_invalidite = ns$construire_table(b5b_maintien_invalidite_vraie_v1_08(), "anc_600_2",
+                                                          "maintien_invalidite_vraie_v1_08", "fictive",
+                                                          PROVENANCE_MAINTIEN_INVALIDITE_VRAIE_V1_08),
                 serie_tme = b2_tables_v1_03()$serie_tme))
   }
-  stopifnot(donnees == "construite-arret-01")
-  list(maintien_incapacite = b2_ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_fictif_b5", "fictive",
-                                                    PROVENANCE_LOIS_B5),
+  stopifnot(donnees %in% c("construite-arret-01", "construite-attente-01"))
+  passage <- if (donnees == "construite-arret-01") {
+    ns$construire_table(b5_passage_fictif(), "anc_600_4", "passage_fictif_b5", "fictive", PROVENANCE_LOIS_B5)
+  } else {
+    ns$construire_table(b5_passage_fictif_b5e(), "anc_600_4", "passage_fictif_b5e", "fictive", PROVENANCE_LOIS_B5)
+  }
+  list(maintien_incapacite = ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_fictif_b5", "fictive",
+                                                 PROVENANCE_LOIS_B5),
+       passage_invalidite = passage,
+       maintien_invalidite = ns$construire_table(b5b_maintien_invalidite_fictif(), "anc_600_2", "maintien_invalidite_fictif_b5b",
+                                                 "fictive", PROVENANCE_LOIS_B5B),
        serie_tme = b4_tables_rentes()$serie_tme)
 }
 
-# Plan `incapacite` (I1, I2 : v1-modeste-08, déclarations du jeu) ou `incapacite_construite` (I3 :
-# construite-arret-01) du § 5.6 : périmètre incapacite seul, comptes sociaux ; taux 0,015 (I1, I2)
-# ou 0,025 (I3, au-dessus du plafond de 143-12) ; frais 0,01 et 0,01 ; revalorisation 0 (I1, I2)
-# ou 0,01 (I3) ; part_securite_sociale 0 (I1, I2) ou 0,5 (I3) ; fin_fenetre_143_12
-# decalage_publication (I1, I2) ou mois_clos_arrete (I3, QB5a-4 (a)) ; conventions des références
-# (limite_age comprise : requise par le bilan de v1-modeste-08, D07c, comme pour R1 et R2).
+# Plan `incapacite` (I1, I2 : v1-modeste-08, déclarations du jeu), `incapacite_construite` (I3 :
+# construite-arret-01) ou `incapacite_attente_construite` (I6 : construite-attente-01) du § 5.6 de
+# la spécification de B5 : périmètre incapacite seul, comptes sociaux ; taux 0,015 (I1, I2, I6) ou
+# 0,025 (I3, au-dessus du plafond de 143-12) ; frais 0,01 et 0,01 ; revalorisation 0 (I1, I2) ou
+# 0,01 (I3, I6) ; part_securite_sociale 0 (I1, I2) ou 0,5 (I3, I6) ; fin_fenetre_143_12
+# decalage_publication (I1, I2) ou mois_clos_arrete (I3, I6, QB5a-4 (a)) ; conventions des
+# références (limite_age comprise : requise par le bilan de v1-modeste-08, D07c, comme pour R1 et
+# R2). Poste invalidite_en_attente (spécification de B5e, § 5.12, valeurs visées par QB5e-12 (a),
+# M1297 ; #391) : passage_pondere, origine_survie arrete, date_passage_mois milieu_mois,
+# part_passage_terme 0,7 (I1, I2 : loi vraie) ou 0,5 (I3, I6), repartition_categories
+# (0,3 ; 0,65 ; 0,05) (I1 à I3) ou (0,4 ; 0,6 ; 0) (I6), entree_hors_domaine survie_certaine ; taux
+# 0,015 (I1, I2, I6) ou 0,025 (I3) ; frais de gestion 0,01 ; lois passage_invalidite (`refus`,
+# convention cohorte_originelle_maintien) et maintien_invalidite (`refus`) ; revalorisation des
+# rentes de la garantie liée palier_1er_janvier 0 (I1, I2) ou 0,01 (I3, I6). Poste des indemnités
+# de I6 : celui de I3, taux 0,015 (choix de construction : le § 5.12 ne le fixe pas).
 b5_plan_incapacite <- function(nom, arrete, tables, donnees, echeanciers = "aucun") {
-  stopifnot(nom %in% c("incapacite", "incapacite_construite"))
-  construite <- nom == "incapacite_construite"
+  stopifnot(nom %in% c("incapacite", "incapacite_construite", "incapacite_attente_construite"))
+  construite <- nom != "incapacite"
+  attente <- nom == "incapacite_attente_construite"
   entree <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = "fictive", hors_axes = "refus")
   rv <- if (construite) 0.01 else 0
+  taux <- if (nom == "incapacite_construite") 0.025 else 0.015
+  revalorisation <- function(r) list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = r),
+                                     contrat_resilie = list(taux_futur = r))
+  repartition <- if (attente) list(cat1 = 0.4, cat2 = 0.6, cat3 = 0) else list(cat1 = 0.3, cat2 = 0.65, cat3 = 0.05)
   list(version_plan = 1L, arrete = arrete,
        perimetre = list(garanties = "incapacite", referentiels = "comptes_sociaux", segmentations = list()),
        tables = list(maintien_incapacite = entree(tables$maintien_incapacite),
+                     passage_invalidite = c(entree(tables$passage_invalidite), list(convention_cohorte = "cohorte_originelle_maintien")),
+                     maintien_invalidite = entree(tables$maintien_invalidite),
                      serie_tme = c(entree(tables$serie_tme),
                                    list(decalage_publication_mois = 1L,
                                         fin_fenetre_143_12 = if (construite) "mois_clos_arrete" else "decalage_publication"))),
-       taux = list(incapacite = list(indemnites_journalieres_en_cours = list(comptes_sociaux = if (construite) 0.025 else 0.015))),
+       taux = list(incapacite = list(indemnites_journalieres_en_cours = list(comptes_sociaux = taux),
+                                     invalidite_en_attente = list(comptes_sociaux = taux))),
        frais = list(incapacite = list(indemnites_journalieres_en_cours = list(
-         comptes_sociaux = list(taux_chargement_gestion = 0.01, taux_chargement_psap = 0.01)))),
-       revalorisation = list(rentes = list(incapacite = list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = rv),
-                                                             contrat_resilie = list(taux_futur = rv)))),
+         comptes_sociaux = list(taux_chargement_gestion = 0.01, taux_chargement_psap = 0.01)),
+         invalidite_en_attente = list(comptes_sociaux = list(taux_chargement_gestion = 0.01)))),
+       revalorisation = list(rentes = list(incapacite = revalorisation(rv), invalidite = revalorisation(rv))),
        conventions = list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme",
                           fractionnement = "echeances_exactes", decompte_jours = "exact_exact",
                           limite_age = list(regle = "atteinte", age = "revolu")),
-       postes = list(incapacite = list(indemnites_journalieres_en_cours = list(
-         methode = "vap_indemnites_journalieres",
-         parametres = list(origine_duree_max = "survenance", jours_par_an = 365L, part_securite_sociale = if (construite) 0.5 else 0,
-                           service_suspendu = "reprise_certaine", origine_survie = "arrete",
-                           anciennete_rechute = "survenance_origine", franchise_discontinue = "comme_continue")))),
+       postes = list(incapacite = list(
+         indemnites_journalieres_en_cours = list(
+           methode = "vap_indemnites_journalieres",
+           parametres = list(origine_duree_max = "survenance", jours_par_an = 365L, part_securite_sociale = if (construite) 0.5 else 0,
+                             service_suspendu = "reprise_certaine", origine_survie = "arrete",
+                             anciennete_rechute = "survenance_origine", franchise_discontinue = "comme_continue")),
+         invalidite_en_attente = list(
+           methode = "passage_pondere",
+           parametres = list(origine_survie = "arrete", date_passage_mois = "milieu_mois",
+                             part_passage_terme = if (construite) 0.5 else 0.7, repartition_categories = repartition,
+                             entree_hors_domaine = "survie_certaine")))),
        donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = "aucun"), liens = list(), graine = 1L)
 }
 

@@ -2,8 +2,8 @@
 # docs/specifications/b2-capital-deces-v1.md, § 2) : validation du plan de calcul sans
 # valeur par défaut, canonisation, sérialisation du plan et de la fiche de calcul en texte
 # aplati (outils::ecrire_liste()), construction de la fiche et contrôles d'entrée du rejeu.
-# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12 et FAMILLES_ANC_143_12), `donnees` (sous-schéma
-# `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
+# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12, FAMILLES_ANC_143_12 et METHODES_PART),
+# `donnees` (sous-schéma `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
 # `tables` (listes fermées des statuts de table, du comportement hors des axes et de la fin
 # de la fenêtre d'ANC, art. 143-12 (éléments du calcul, 2.)), `dictionnaire` et `outils`
 # (graphe du point 1). Ne parle pas (point 12), hors des méthodes
@@ -87,6 +87,19 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .SERVICES_SUSPENDUS <- "reprise_certaine"
 .ANCIENNETES_RECHUTE <- "survenance_origine"
 .FRANCHISES_DISCONTINUES <- "comme_continue"
+# Méthode du poste de la provision d'invalidité en attente (spécification de B5e, § 5.2 et § 5.12 ;
+# QB5e-4 (a), M1294 ; #391), adaptateur du noyau vap_rente(), et listes fermées de ses paramètres :
+# date de passage dans le mois (QB5e-7 (a), M1295), traitement d'une rente fictive d'entrée hors du
+# domaine de la loi de la garantie liée (QB5e-6 (b), M1296, portée M1299) ; tolérance de la somme
+# des parts de repartition_categories (QB5e-8 (a), M1295) ; colonne du dictionnaire qui porte les
+# catégories (parametres.categorie_invalidite : modalités lues dans le dictionnaire). Exigences de
+# taux, de frais, de revalorisation et de tables tirées de la méthode et du lien `passage` du
+# catalogue, sans nom de garantie (ADR 0014, point 28 ; spécification de B5e, § 5.10).
+.METHODE_PASSAGE <- "passage_pondere"
+.DATES_PASSAGE_MOIS <- c("debut_mois", "milieu_mois", "fin_mois")
+.ENTREES_HORS_DOMAINE <- c("arret", "survie_certaine")
+.TOLERANCE_REPARTITION <- 1e-12
+.COLONNE_CATEGORIES <- c(table = "parametres", colonne = "categorie_invalidite")
 # Domaine de l'âge déclaré à l'entrée dans l'état d'un assuré sans date de naissance sous D03a
 # `regle` (paramètre age_entree_d03a d'un poste ; spécification de B5b, § 3.1, QB5b-6 (a) ; #356) :
 # entier de 16 à 70, sans valeur par défaut.
@@ -104,6 +117,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .TOLERANCE_LOI_ENFANT <- 1e-12
 .REGLES_REVALORISATION_RENTES <- "palier_1er_janvier"
 .ABSENCE_LOI <- "aucun"
+# Convention du lien des cohortes d'un usage de part (entrée tables$<usage de part>$convention_cohorte ;
+# spécification de B5e, § 4.5 ; QB5e-3 (a), M1293 ; ADR 0014, point 19, annotation du 10 décembre
+# 2026) : liste fermée, une valeur en v1 (le flux de passage est rapporté à la cohorte originelle de
+# la loi de maintien de la transition qui le porte), sans valeur par défaut, exigée avec la table de
+# l'usage de part.
+.CONVENTIONS_COHORTE <- "cohorte_originelle_maintien"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
 .METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement")
 # Paramètres de la composante nombre du poste des tardifs (spécification de B3b, § D.3) : périodes
@@ -343,6 +362,29 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
 }
 
+# Répartition par catégorie d'invalidité de la rente fictive (paramètre repartition_categories du
+# poste passage_pondere ; spécification de B5e, § 5.6 et § 5.12 ; QB5e-8 (a), M1295) : liste nommée
+# par les catégories `categories` du dictionnaire, chacune exigée (plan_incomplet), aucune autre
+# (plan_invalide), réels dans [0 ; 1] de somme 1 à .TOLERANCE_REPARTITION près (plan_invalide) ;
+# canonisée, clés triées (radix).
+.v_repartition_categories <- function(categories) {
+  function(x, chemin) {
+    if (!.liste_nommee(x)) .refus_invalide(chemin, paste0("liste nomm\u00e9e attendue (une part par cat\u00e9gorie : ",
+                                                       paste(categories, collapse = ", "), ")"))
+    inconnues <- setdiff(names(x), categories)
+    if (length(inconnues)) .refus_invalide(.sous_chemin(chemin, inconnues[1L]), "cat\u00e9gorie inconnue du dictionnaire")
+    cles <- sort(categories, method = "radix")
+    manquantes <- setdiff(cles, names(x))
+    if (length(manquantes)) .refus_incomplet(.sous_chemin(chemin, manquantes[1L]))
+    res <- stats::setNames(lapply(cles, function(k) .v_reel(0, 1)(x[[k]], .sous_chemin(chemin, k))), cles)
+    if (abs(sum(unlist(res)) - 1) > .TOLERANCE_REPARTITION) {
+      .refus_invalide(chemin, paste0("somme des parts ", format(sum(unlist(res)), digits = 15), " ; 1 attendu \u00e0 ",
+                                     format(.TOLERANCE_REPARTITION), " pr\u00e8s"))
+    }
+    res
+  }
+}
+
 # --- Validation et canonisation du plan --------------------------------------------------
 
 # Rend le plan sous forme canonique (liste nommée, sans classe) après validation, ou
@@ -369,7 +411,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   res$perimetre <- .v_perimetre(catalogue)(x[["perimetre"]], "perimetre")
   garanties <- res$perimetre$garanties
   referentiels <- res$perimetre$referentiels
-  postes <- .v_postes(catalogue, garanties, res$perimetre$segmentations)(x[["postes"]], "postes")
+  postes <- .v_postes(catalogue, garanties, res$perimetre$segmentations, .categories_dictionnaire(dico))(x[["postes"]], "postes")
   .v_postes_combines(postes, catalogue, garanties, res$perimetre$segmentations)
   methodes <- .methodes_declarees(postes)
   res$tables <- .v_tables(catalogue, garanties, referentiels, methodes)(x[["tables"]], "tables")
@@ -445,18 +487,26 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # Section `postes` : garantie -> poste -> list(methode, parametres) ; pour un poste à champs
 # (préfixe `champ:` du catalogue), poste -> champ -> list(methode, parametres). Chaque poste
 # du catalogue d'une garantie du périmètre est exigé (spécification de B2, § 2.3).
-.v_postes <- function(catalogue, garanties, segmentations) {
+.v_postes <- function(catalogue, garanties, segmentations, categories) {
   .v_libre(catalogue$garanties$code_garantie, garanties, function(g) {
     lignes <- catalogue$postes[catalogue$postes$code_garantie == g, , drop = FALSE]
     exigees <- if (g %in% garanties) lignes$poste else character(0)
-    .v_libre(lignes$poste, exigees, function(p) .v_poste(catalogue, lignes[lignes$poste == p, , drop = FALSE], segmentations))
+    .v_libre(lignes$poste, exigees, function(p) .v_poste(catalogue, lignes[lignes$poste == p, , drop = FALSE], segmentations,
+                                                         categories))
   })
+}
+
+# Catégories d'invalidité du dictionnaire `dico` (modalités de la colonne .COLONNE_CATEGORIES), dans
+# leur ordre : clés du paramètre repartition_categories du poste passage_pondere.
+.categories_dictionnaire <- function(dico) {
+  k <- dico$colonnes$table == .COLONNE_CATEGORIES[["table"]] & dico$colonnes$colonne == .COLONNE_CATEGORIES[["colonne"]]
+  eclater_champ(dico$colonnes$modalites[k])
 }
 
 # Poste : list(methode, parametres), ou un noeud par champ (poste à champs) ou par composante
 # (poste combiné, ADR 0013, point 18 : préfixe de `methodes` du catalogue ; chaque composante
 # est exigée, sans valeur par défaut).
-.v_poste <- function(catalogue, ligne, segmentations) {
+.v_poste <- function(catalogue, ligne, segmentations, categories) {
   methodes <- methodes_poste(ligne$methodes, ligne$poste, "methodes", ligne$composantes)
   temoins <- methodes_poste(ligne$temoins, ligne$poste, "temoins", ligne$composantes)
   tous_temoins <- unlist(lapply(seq_len(nrow(catalogue$postes)), function(i) {
@@ -475,7 +525,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       }
       .v_noeud(list(methode = .v_chaine(options),
                     parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m, segmentations,
-                                               ligne$code_garantie %in% .garanties_rente_assure(catalogue))))(x, chemin)
+                                               ligne$code_garantie %in% .garanties_rente_assure(catalogue), categories)))(x, chemin)
     }
   }
   champs <- unique(methodes$champ)
@@ -491,7 +541,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # delai_reglement_jours exigé sous cout_moyen_capital_reglement, admis sinon). `assure` : la
 # garantie est une garantie de rente dont un état payeur du flux rente_periodique a l'individu
 # `assure` (.garanties_rente_assure() ; rentes d'invalidité en service, spécification de B5b, § 5.2).
-.v_parametres <- function(garantie, poste, champ, methode, segmentations, assure = FALSE) {
+.v_parametres <- function(garantie, poste, champ, methode, segmentations, assure = FALSE, categories = character(0)) {
   familiaux <- list(
     taux_sans_suite = .v_reel(0, 1),
     probabilite_reconnaissance_iad = .v_reel(0, 1),
@@ -542,6 +592,19 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                          age_entree_d03a = .v_entier(.AGES_ENTREE_D03A[1L], .AGES_ENTREE_D03A[2L])),
                     c("origine_duree_max", "jours_par_an", "part_securite_sociale", "service_suspendu", "origine_survie",
                       "anciennete_rechute", "franchise_discontinue")))
+  }
+  # poste de la provision d'invalidité en attente (spécification de B5e, § 5.12 ; #391) : schéma tiré
+  # de la méthode, sans nom de garantie, sans valeur par défaut ; origine_survie, date_passage_mois,
+  # part_passage_terme et repartition_categories exigés ; entree_hors_domaine (QB5e-6 (b)) et
+  # part_securite_sociale_invalidite (§ 5.6) admis ici, exigés à la lecture par `engagement`
+  # seulement si une rente fictive, ou une unité sous deduction_securite_sociale, en a besoin (refus
+  # de lecture R1, plan_incomplet, précédent d'age_entree_d03a)
+  if (identical(methode, .METHODE_PASSAGE)) {
+    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), date_passage_mois = .v_chaine(.DATES_PASSAGE_MOIS),
+                         part_passage_terme = .v_reel(0, 1), repartition_categories = .v_repartition_categories(categories),
+                         entree_hors_domaine = .v_chaine(.ENTREES_HORS_DOMAINE),
+                         part_securite_sociale_invalidite = .v_reel(0, 1)),
+                    c("origine_survie", "date_passage_mois", "part_passage_terme", "repartition_categories")))
   }
   # poste des rentes à constituer (spécification de B4b, § 4.3) : schéma tiré de la méthode, sans
   # nom de garantie ; ecart_age_conjoint et loi_age_enfant du champ famille_connue admis ici,
@@ -728,7 +791,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # liste unique METHODES_ANC_143_12 de `garanties` (exigence tirée de la méthode, sans nom de
 # garantie ni lecture des données), ou un poste vap_rente d'une garantie d'une famille de
 # FAMILLES_ANC_143_12 (spécification de B5b, § 5.2, point 5 ; #377) ; hors de ce cas, admise et
-# canonisée (règle d'exigence de l'en-tête). `methodes` est lu tel quel (valeurs : méthodes
+# canonisée (règle d'exigence de l'en-tête). Usage de part (colonne `usage_part` de
+# transitions.csv, parts_garantie() de `garanties` ; spécification de B5e, § 4.3 et § 4.5) : exigé,
+# avec son entrée convention_cohorte (.CONVENTIONS_COHORTE, sans défaut), pour une garantie dont un
+# poste déclare une méthode de METHODES_PART ; hors de ce cas, admis et canonisé ; convention_cohorte
+# n'est connue que de l'entrée d'un usage de part. `methodes` est lu tel quel (valeurs : méthodes
 # déclarées).
 .v_tables <- function(catalogue, garanties, referentiels, methodes) {
   exigees <- character(0)
@@ -753,6 +820,18 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # (même dérivation ; spécification de B5, § 5.6) : toujours exigés, une entrée sans table par
   # sexe ni absence déclarée (usages_tables.csv : absence non admise)
   for (g in intersect(.garanties_ij_plan(methodes), garanties)) exigees <- c(exigees, lois_garantie(catalogue, g)$usage)
+  # usages de part des garanties dont un poste déclare une méthode de METHODES_PART (parts_garantie(),
+  # seule lecture de la colonne ; spécification de B5e, § 4.3)
+  parts_exigees <- character(0)
+  for (g in intersect(.garanties_part_plan(methodes), garanties)) {
+    parts_exigees <- c(parts_exigees, parts_garantie(catalogue, g)$usage_part)
+  }
+  exigees <- c(exigees, parts_exigees)
+  # usages des lois de sortie de la garantie liée (lien `passage`, garantie_liee_passage()) des
+  # garanties dont un poste déclare passage_pondere (spécification de B5e, § 5.6 et § 5.12 : loi de
+  # la rente fictive), toujours exigés, même si la garantie liée n'est pas au périmètre
+  for (g in .garanties_liees_passage_plan(catalogue, garanties, methodes)) exigees <- c(exigees, lois_garantie(catalogue, g)$usage)
+  usages_part <- unique(catalogue$transitions$usage_part[nzchar(catalogue$transitions$usage_part)])
   usages_rente <- .usages_rente_catalogue(catalogue)
   entree <- function(usage) {
     enfants <- list(identifiant = .v_chaine(), empreinte = .v_empreinte(), statut = .v_chaine(STATUTS_TABLE),
@@ -765,7 +844,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       enfants$hors_axes <- .v_chaine("refus", paste0("seule la valeur refus est admise pour l'usage ", USAGE_SERIE_TME,
                                                      " (aucune valeur suppos\u00e9e hors de la s\u00e9rie)"))
     }
-    noeud <- .v_noeud(enfants, setdiff(names(enfants), if (!anc_143_12) "fin_fenetre_143_12"))
+    if (usage %in% usages_part) enfants$convention_cohorte <- .v_chaine(.CONVENTIONS_COHORTE)
+    facultatives <- c(if (!anc_143_12) "fin_fenetre_143_12", if (!(usage %in% parts_exigees)) "convention_cohorte")
+    noeud <- .v_noeud(enfants, setdiff(names(enfants), facultatives))
     if (!(usage %in% usages_rente)) return(noeud)
     # usage d'une loi de rente (spécification de B4, § B.2 ; QB6) : une entrée, une table par sexe
     # list(F = <entrée>, M = <entrée>), ou l'absence déclarée « aucun » si usages_tables.csv
@@ -803,6 +884,20 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .garanties_ij_plan <- function(methodes) {
   cles <- names(methodes)[methodes == .METHODE_IJ]
   sort(unique(sub("/.*$", "", cles)), method = "radix")
+}
+# Garanties dont un poste déclare une méthode de METHODES_PART de `garanties` (`methodes` :
+# .methodes_declarees() ; spécification de B5e, § 4.3).
+.garanties_part_plan <- function(methodes) {
+  cles <- names(methodes)[methodes %in% METHODES_PART]
+  sort(unique(sub("/.*$", "", cles)), method = "radix")
+}
+# Garanties liées (lien `passage`, garantie_liee_passage() de `garanties`) des garanties du
+# périmètre `garanties` dont un poste déclare la méthode passage_pondere (`methodes` :
+# .methodes_declarees() ; spécification de B5e, § 5.10 et § 5.12), triées (radix), uniques.
+.garanties_liees_passage_plan <- function(catalogue, garanties, methodes) {
+  cles <- names(methodes)[methodes == .METHODE_PASSAGE]
+  g <- intersect(sort(unique(sub("/.*$", "", cles)), method = "radix"), garanties)
+  sort(unique(vapply(g, function(x) garantie_liee_passage(catalogue, x), "", USE.NAMES = FALSE)), method = "radix")
 }
 .garanties_ij_catalogue <- function(catalogue) {
   cp <- catalogue$postes
@@ -908,10 +1003,14 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     if (g %in% ij_cat) {
       # taux du poste des indemnités journalières en cours (spécification de B5, § 5.4) : double
       # dans les bornes ; taux_tarif refusé (l'art. 143-12 ne connaît pas de taux du tarif)
-      taux_ij <- taux_anc(.METHODE_IJ)
-      postes <- .postes_methode(catalogue, g, .METHODE_IJ)
-      return(.v_noeud(stats::setNames(lapply(postes, function(p) .v_noeud(list(comptes_sociaux = taux_ij))), postes),
-                      if (g %in% ij) postes else character(0)))
+      # taux du poste de la provision d'invalidité en attente (spécification de B5e, § 5.10) : même
+      # forme, le message du refus nommant la méthode du poste
+      postes_m <- lapply(c(.METHODE_IJ, .METHODE_PASSAGE), function(m) .postes_methode(catalogue, g, m))
+      postes <- unlist(postes_m)
+      methode_p <- rep(c(.METHODE_IJ, .METHODE_PASSAGE), lengths(postes_m))
+      return(.v_noeud(stats::setNames(lapply(seq_along(postes), function(k) {
+        .v_noeud(list(comptes_sociaux = taux_anc(methode_p[k])))
+      }), postes), if (g %in% ij) postes else character(0)))
     }
     if (g %in% rentes_cat) {
       # taux du poste des rentes à constituer (spécification de B4b, § 4.3) et du poste des tardifs des
@@ -966,8 +1065,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     if (g %in% ij_cat) {
       # poste des indemnités journalières en cours (spécification de B5, § 5.4) : frais de gestion
       # des termes futurs et chargement des termes échus non payés, l'un et l'autre exigés
-      postes <- .postes_methode(catalogue, g, .METHODE_IJ)
-      return(.v_libre(postes, if (g %in% ij) postes else character(0), function(poste) gestion_psap()))
+      # poste de la provision d'invalidité en attente (spécification de B5e, § 5.10) : frais de
+      # gestion des termes futurs seuls (aucun terme échu), exigés
+      p_passage <- .postes_methode(catalogue, g, .METHODE_PASSAGE)
+      postes <- c(.postes_methode(catalogue, g, .METHODE_IJ), p_passage)
+      return(.v_libre(postes, if (g %in% ij) postes else character(0), function(poste) {
+        if (poste %in% p_passage) gestion() else gestion_psap()
+      }))
     }
     if (g %in% rentes_cat) {
       p_rente <- .postes_methode(catalogue, g, .METHODE_RENTE)
@@ -1005,7 +1109,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   reel <- .v_reel(.BORNES_TAUX[1L], .BORNES_TAUX[2L])
   # noeud `rentes` : flux périodiques du noyau vap_rente(), indemnités journalières comprises
   # (spécification de B5, § 5.4 ; QB5-15 (a))
-  rentes <- c(intersect(.garanties_rente_plan(methodes), garanties), intersect(.garanties_ij_plan(methodes), garanties))
+  # garantie liée (lien `passage`) d'une garantie dont un poste déclare passage_pondere : rente
+  # fictive revalorisée selon le noeud de la garantie liée, exigé même hors du périmètre
+  # (spécification de B5e, § 5.10 ; QB5e-10 (a), M1294)
+  rentes <- unique(c(intersect(.garanties_rente_plan(methodes), garanties), intersect(.garanties_ij_plan(methodes), garanties),
+                     .garanties_liees_passage_plan(catalogue, garanties, methodes)))
   rente <- .v_noeud(list(regle = .v_chaine(.REGLES_REVALORISATION_RENTES),
                          contrat_en_cours = .v_noeud(list(taux_futur = reel)),
                          contrat_resilie = .v_noeud(list(taux_futur = reel))))

@@ -14,7 +14,7 @@
 COLONNES_CATALOGUE <- list(
   garanties.csv = c("code_garantie", "famille_garanties", "jalon"),
   etats.csv = c("etat", "individu", "absorbant", "description"),
-  transitions.csv = c("depuis", "vers", "usage", "pas", "axes", "decomposition"),
+  transitions.csv = c("depuis", "vers", "usage", "pas", "axes", "decomposition", "usage_part"),
   flux.csv = c("code_garantie", "flux", "type_flux", "etat_payeur", "parametres"),
   usages_tables.csv = c("code_garantie", "usage", "nature", "axes", "absence_admise"),
   postes.csv = c("code_garantie", "poste", "famille", "unite", "composantes", "regle_combinaison",
@@ -40,19 +40,31 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) :
 # deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`). Méthode du
 # poste des indemnités journalières en cours (spécification de B5, § 5.5 ; #345) :
-# vap_indemnites_journalieres, adaptateur du noyau vap_rente().
+# vap_indemnites_journalieres, adaptateur du noyau vap_rente(). Méthode du poste de la provision
+# d'invalidité en attente (spécification de B5e, § 5.2 et § 5.3 ; QB5e-4 (a), M1294 ; #391) :
+# passage_pondere, adaptateur du noyau vap_rente() (rentes fictives pondérées par la loi de passage).
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
-                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres")
+                        "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres",
+                        "passage_pondere")
 # Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
 # § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
 # liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
 # tables$serie_tme et son entrée fin_fenetre_143_12 ; lue aussi par `engagement` (restitution de
-# la ligne, ADR 0007, complément du 11 décembre 2026). vap_indemnites_journalieres seule en B5a.
-METHODES_ANC_143_12 <- "vap_indemnites_journalieres"
+# la ligne, ADR 0007, complément du 11 décembre 2026). vap_indemnites_journalieres seule en B5a ;
+# passage_pondere (spécification de B5e, § 5.3 et § 5.10 : 143-12, éléments du calcul, 2., vise le
+# taux des provisions de 143-12, rentes en attente comprises ; #391).
+METHODES_ANC_143_12 <- c("vap_indemnites_journalieres", "passage_pondere")
+# Méthodes qui lisent la part d'une cause donnée par un usage (colonne `usage_part` de
+# transitions.csv ; spécification de B5e, § 4.3 ; QB5e-3 (a), M1293 ; ADR 0014, point 19, annotation
+# du 10 décembre 2026) : liste unique, lue par `plan` (exigence de la table de l'usage de part et de
+# son entrée convention_cohorte) et par l'orchestration (usages exigés, appel du contrôle passage <=
+# maintien et poste de restitution de ses lignes). passage_pondere : méthode de #391 (rang 4a), lue
+# aussi par `engagement`.
+METHODES_PART <- "passage_pondere"
 # Familles de garanties (garanties.csv, colonne famille_garanties) dont les rentes en service
 # relèvent de la règle de taux de l'art. 143-12 du règlement ANC 2015-11 (spécification de B5b,
 # § 5.2, point 5, QB5b-10 ; #377) : liste unique, lue par `plan` (exigence de tables$serie_tme et
@@ -72,6 +84,9 @@ USAGE_SERIE_TME <- "serie_tme"
 .PAS <- c("an", "mois")
 .AXES_TRANSITION <- c("age", "age_anciennete", "generation")
 .NATURES_TABLE <- c("mortalite", "maintien", "passage", "incidence", "taux")
+# Natures admises d'un usage de part (colonne `usage_part` de transitions.csv ; spécification de
+# B5e, § 4.2, contrôle 2) : liste fermée.
+.NATURES_PART <- "passage"
 .AXES_TABLE <- c("age", "anciennete", "generation", "date", "maturite")
 .FAMILLES_POSTE <- c("engagement", "triangle", "risque_en_cours", "projection", "regle_comptable",
                      "combinaison")
@@ -101,7 +116,12 @@ LIEN_OUVERTURE_RENTE <- "ouverture_rente"
 # la valeur du paramètre, par l'adaptateur des rentes en service de `engagement`. Sans point ; non
 # exportée.
 PARAMETRE_FIN_CHARGE <- "age_limite"
-.LIENS <- c("maintien_garantie_deces", "passage", "double_effet", LIEN_OUVERTURE_RENTE)
+# LIEN_PASSAGE : lien de la garantie dont un état payeur porte une part de passage vers la garantie
+# qui sert la rente de l'état d'arrivée (liens.csv ; spécification de B5e, § 5.3 et § 5.5 ; QB5e-4
+# (a), M1294) : seule constante du lien, lue par garantie_liee_passage() et par `engagement` (détail
+# de la ligne garantie_liee_absente). Sans point ; non exportée.
+LIEN_PASSAGE <- "passage"
+.LIENS <- c("maintien_garantie_deces", LIEN_PASSAGE, "double_effet", LIEN_OUVERTURE_RENTE)
 
 # --- Lecture du catalogue ----------------------------------------------------------
 
@@ -228,6 +248,25 @@ catalogue_garanties <- function() {
   exiger(tr$axes %in% .AXES_TRANSITION,
          paste0("transitions.csv : axes hors liste (", paste(.AXES_TRANSITION, collapse = ", "), ")"))
   exiger(!anyDuplicated(tr[, c("depuis", "vers")]), "transitions.csv : transition en double")
+  # colonne usage_part (spécification de B5e, § 4.2 ; ADR 0014, point 19, annotation du 10 décembre
+  # 2026) : vide, ou (1) un usage de usages_tables.csv, (2) dont toute ligne est d'une nature de
+  # .NATURES_PART, (3) porté par une transition dont l'usage est porté par au moins deux transitions
+  # depuis le même état (loi non décomposée), (4) qui n'est l'usage d'aucune transition, (5) porté par
+  # une seule transition du catalogue (une loi de passage ne se rapporte qu'à une cohorte de
+  # maintien ; Q-251 (a), décision du mainteneur du 17 décembre 2026)
+  avec_part <- nzchar(tr$usage_part)
+  part <- tr$usage_part[avec_part]
+  exiger(part %in% u$usage, "transitions.csv : usage_part absent de usages_tables.csv", colonne = "usage_part")
+  exiger(vapply(part, function(x) all(u$nature[u$usage == x] %in% .NATURES_PART), NA, USE.NAMES = FALSE),
+         paste0("transitions.csv : nature de l'usage_part hors liste (", paste(.NATURES_PART, collapse = ", "), ")"),
+         colonne = "usage_part")
+  exiger(vapply(which(avec_part), function(i) sum(tr$depuis == tr$depuis[i] & tr$usage == tr$usage[i]) >= 2L, NA),
+         paste0("transitions.csv : usage_part sur une transition dont l'usage n'est pas port\u00e9 par au moins deux ",
+                "transitions depuis le m\u00eame \u00e9tat (loi non d\u00e9compos\u00e9e)"), colonne = "usage_part")
+  exiger(!(part %in% tr$usage), "transitions.csv : usage_part aussi usage d'une transition", colonne = "usage_part")
+  exiger(!anyDuplicated(part),
+         paste0("transitions.csv : usage_part port\u00e9 par plusieurs transitions (",
+                paste(unique(part[duplicated(part)]), collapse = ", "), ")"), colonne = "usage_part")
 
   f <- catalogue$flux
   exiger(f$code_garantie %in% garanties, "flux.csv : garantie absente de garanties.csv")
@@ -436,6 +475,24 @@ lien_ouverture_rente <- function(catalogue, plan, garantie, referentiel) {
   list(garantie_liee = liee, taux_ouverture = tau, un_beneficiaire = !garantie_plusieurs_beneficiaires(catalogue, garantie))
 }
 
+# Garantie liée par le lien `passage` à la garantie `garantie` (liens.csv ; spécification de B5e,
+# § 5.3 et § 5.5 ; QB5e-4 (a), M1294) : garantie qui sert la rente de l'état d'arrivée d'une
+# transition portant une part de passage (provision d'invalidité en attente : garantie
+# `incapacite` -> garantie `invalidite`), lue au catalogue, jamais nommée dans le code (ADR 0014,
+# point 10). Rend son code ; un lien absent ou multiple est une erreur interne (le catalogue porte
+# le lien de toute garantie dont un poste admet une méthode qui le lit). Sans point : seule lecture
+# du lien, lue par `plan` (lois, revalorisation de la garantie liée), par l'orchestration (usages
+# exigés) et par `engagement` (adaptateur passage_pondere) ; non exportée.
+garantie_liee_passage <- function(catalogue, garantie) {
+  l <- catalogue$liens
+  liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_PASSAGE]
+  if (length(liee) != 1L) {
+    stop("erreur interne de provie : garantie_liee_passage() : un lien ", LIEN_PASSAGE, " attendu au catalogue (", garantie,
+         ")", call. = FALSE)
+  }
+  liee
+}
+
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;
 # spécification de B4c, § 3.5) : vrai si les paramètres de son flux rente_periodique (flux.csv,
 # colonne `parametres`, champs joints par « ; », valeur vide ou NA : aucun) comprennent
@@ -494,6 +551,32 @@ lois_garantie <- function(catalogue, garantie) {
   res <- do.call(rbind, c(list(data.frame(etat = character(0), usage = character(0), pas = character(0),
                                           nature = character(0), absence_admise = logical(0),
                                           causes_multiples = logical(0), stringsAsFactors = FALSE)), lignes))
+  rownames(res) <- NULL
+  res
+}
+
+# Parts données par un usage pour la garantie `garantie` (spécification de B5e, § 4.3 ; ADR 0014,
+# points 13 et 19, annotation du 10 décembre 2026 ; QB5e-3 (a), M1293) : seule lecture de la colonne
+# `usage_part` de transitions.csv. Une ligne par transition qui part d'un état payeur de la garantie
+# (etats_payeurs(), tous les flux) et porte une usage_part, dans l'ordre des états puis du fichier :
+# etat, vers, usage (loi non décomposée), usage_part, pas (celui de la transition, pas de l'usage de
+# part). Un usage de part sans ligne de usages_tables.csv pour la garantie est une erreur interne
+# (même garde que lois_garantie()). lois_garantie() n'en rend rien. Sans point : lue par `plan`, par
+# l'orchestration et, à partir de #391, par `engagement` ; non exportée.
+parts_garantie <- function(catalogue, garantie) {
+  tr <- catalogue$transitions
+  u <- catalogue$usages_tables[catalogue$usages_tables$code_garantie == garantie, , drop = FALSE]
+  lignes <- lapply(etats_payeurs(catalogue, garantie), function(e) {
+    t <- tr[tr$depuis == e & nzchar(tr$usage_part), , drop = FALSE]
+    if (nrow(t) == 0L) return(NULL)
+    if (!all(t$usage_part %in% u$usage)) {
+      stop("erreur interne de provie : parts_garantie() : usage_part ", setdiff(t$usage_part, u$usage)[1L],
+           " sans ligne de usages_tables.csv pour ", garantie, call. = FALSE)
+    }
+    data.frame(etat = e, vers = t$vers, usage = t$usage, usage_part = t$usage_part, pas = t$pas, stringsAsFactors = FALSE)
+  })
+  res <- do.call(rbind, c(list(data.frame(etat = character(0), vers = character(0), usage = character(0),
+                                          usage_part = character(0), pas = character(0), stringsAsFactors = FALSE)), lignes))
   rownames(res) <- NULL
   res
 }
