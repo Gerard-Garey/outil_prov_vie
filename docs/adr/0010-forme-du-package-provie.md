@@ -1100,3 +1100,11 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Point 17 (plan)** : entrées du poste `passage_pondere` et de l'usage de part (`convention_cohorte`, sans défaut) relevant de l'ADR 0007, à annoter à part ; `VERSION_PLAN` inchangée (`R/plan.R:23`, `1L`, comme sur `main`, *vérifié* par `git grep`).
 
 **Effet sur les résultats** : aucun (annotation). **Contrats partagés touchés par la branche** : catalogue des garanties (ADR 0005), format des tables (ADR 0009), format du plan (ADR 0007), objet retourné (point 6), références (ADR 0011 ; couple I6) ; aucun par l'annotation. Issues : #355, #347, #390, #391, #397 ; PR #389. Décisions : M1292, M1296, M1301, M1303, M1304, M1307, M1308, M1309, M1311, M1312, M1313, M1314.
+
+## Annotation du 19 décembre 2026 (point d'étape de la quatre-vingt-unième série, après la fusion de B5e) — point 24 : version 0.32.0
+
+*Rédigée par `architect` (fiche de base, Opus, effort de la fiche, sans Fable) le 19 décembre 2026, branche `claude/invalidite-a-constituer` (B5f, sur `c9602fd`), au point d'étape qui suit la fusion de B5e (`docs/feuille-de-route.md`, en-tête de la quatre-vingt-unième série). Elle complète l'annotation du 18 décembre 2026, qui ne mentionnait pas la version (handoff `f1ab924`, rubrique 2) ; elle **décrit** un fait, sans décision nouvelle. Les annotations antérieures ne sont pas réécrites.*
+
+- **Point 24 (version).** `DESCRIPTION` passe de `0.31.0` à **`0.32.0`** en fin de branche B5e (**`5504c26`**, `repo:`, *vérifié* par `git show 5504c26` et `DESCRIPTION` à `c9602fd`), selon la règle du second chiffre (annotation du 10 novembre 2026, M241) ; branche fusionnée dans `main` par la PR #389, commit de fusion **`c9602fd`** (19/12/2026).
+
+**Effet sur les résultats** : aucun (annotation ; le champ `version_provie` des fiches et des manifestes produits depuis `5504c26` vaut `0.32.0`, feuilles exclues de la comparaison des références, ADR 0011, point 6). **Contrats partagés touchés** : aucun par l'annotation. Issues : aucune ; PR #389.
