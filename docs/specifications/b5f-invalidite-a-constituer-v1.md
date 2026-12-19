@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 19 décembre 2026, à l'étape 0b de la branche B5f `claude/invalidite-a-constituer` (PR #402, tête `14b2543`). Périmètre M1278 et M1323 : #392, #332, #381, #385, #370. Plan 0a décidé : M1328 à M1332. Lectures 0r versées en `14b2543`. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 14b2543`, dans une bibliothèque hors dépôt ; appels directs aux fonctions du package ; scripts hors dépôt (§ 10).*
 >
-> *Statut : **`0.1.0`, non visée** (visa 0d attendu, questions QB5f-0 à QB5f-11, § 8). Les noms proposés (valeur de liste fermée, argument, colonne, code d'indicateur, base, couple, plan) deviennent la lettre au visa. Les valeurs en dur des termes futurs de la base nouvelle viennent en `0.1.1`, après le visa (précédent de B5b et de B5e). Les attendus des termes échus et du cas F1 sont donnés dès maintenant (§ 5.3).*
+> *Statut : **`0.1.1`, visée (0d)**. La lettre de la version `0.1.0` (`524e97b`) a été **visée par le mainteneur le 19/12/2026** (visa 0d, **M1333 à M1347**) : QB5f-0 (lettre) et **l'option (a) de QB5f-1 à QB5f-11**, y compris les deux écarts au plan 0a (**M1345** : #381 restreinte aux indemnités journalières ; **M1346** : sinistre en invalidité sans dossier de la garantie hors population) ; les noms (valeur de liste fermée, argument, colonne, code d'indicateur, base, couple, plan) sont **la lettre**. La version `0.1.1` (seconde passe de 0b, `actuary-approfondi`, 19/12/2026, tête `524e97b`) porte les marques du visa (§ 8), les numéros des issues créées (I-1 : **#404** ; I-2 : **#405** ; § 11 et renvois) et les **valeurs en dur des termes futurs des cas F2 à F8** (§ 5.3, § 5.6 ; mesures M8 à M10, § 10), sans réécrire le texte visé : ajouts marqués « *Annotation `0.1.1`* » ou « *Visa 0d* ». L'écart à la lettre visée relevé par la seconde passe est posé en question (§ 8 bis, QB5f-12), non appliqué. Historique en fin de document.*
 >
 > *Renvois : feuille de route, § 1.36 (fiche, plan 0a, P0 à P5) et § 4.12 (M1322 à M1332) ; lectures 0r (`docs/recherche/2026-12-19-lectures-regulatory-b5f-0r.md`, R-1 et R-2) ; ADR 0014 (points 4, 5, 18, 19, 23, 25, 27, 31, 32 ; annotation du 10 décembre 2026, second moment, M1179) ; spécification de B4b (§ 4) ; spécification de B5b (§ 3.2, § 5.2 à § 5.6, § 5.10 bis, § 8) ; spécification de B5e (§ 5.4 à § 5.13) ; issues #392, #332, #381 (lues par `gh api`, aucun commentaire). Ce document ne réécrit aucun de ces textes.*
 >
@@ -18,7 +18,7 @@
 - rangs 3a à 3c, **#392** (M1330, M1332) : poste `invalidite,rentes_a_constituer`, seule écriture du montant reconstitué, base `construite-invalidite-02` et couple I7 (§ 4 et § 5).
 - point (iii) du plan : la propre garantie du dossier au poste `invalidite_en_attente` (§ 4.15).
 
-**Hors périmètre** : la restitution du second moment hors de P7 (issue I-1, § 11) ; l'alignement de l'entrée à 61 ans (#393, lot B5br, M1330) ; la part de la sécurité sociale par catégorie (#400) et les contrats individuels (#397), au lot B5er, ces deux limites étant héritées et déclarées ici ; la meilleure estimation (B7) ; les points #385, #395 et #370 (rang 4 et passage de `docwriter`, aucune question de fond) ; tout jeu simulé nouveau (M1332).
+**Hors périmètre** : la restitution du second moment hors de P7 (issue I-1, **#404**, § 11) ; l'alignement de l'entrée à 61 ans (#393, lot B5br, M1330) ; la part de la sécurité sociale par catégorie (#400) et les contrats individuels (#397), au lot B5er, ces deux limites étant héritées et déclarées ici ; la meilleure estimation (B7) ; les points #385, #395 et #370 (rang 4 et passage de `docwriter`, aucune question de fond) ; tout jeu simulé nouveau (M1332).
 
 | N° | Script (hors dépôt) | Objet |
 |---|---|---|
@@ -29,6 +29,9 @@
 | M5 | `m5_n11_indep.R` | **chemin indépendant**, R base sans `provie` : DN11 sous la règle proposée, second moment jour par jour, contrôle par énumération des temps de sortie |
 | M6 | `m6_n11_noyau.R` | même rente par `vap_rente()` (recoupement) ; entrée à 61 ans ; naissance manquante |
 | M7 | `m7_i45.R` | I4 et I5 : provisions, statuts, indicateurs à la tête |
+| M8 | `m8_f_indep.R` | *Annotation `0.1.1`* : **chemin indépendant** (M5 étendu), R base sans `provie` : cas F1 à F8 de `construite-invalidite-02`, termes futurs et échus ; formule de la loi fictive contrôlée contre les littéraux de `tests/b5b_lois.R` |
+| M9 | `m9_f_noyau.R` | *Annotation `0.1.1`* : mêmes rentes par `vap_rente()` (recoupement), statut et `hors_axes_lu` du noyau |
+| M10 | `m10_n1_i5.R` | *Annotation `0.1.1`* : I5, dossier DN1 (copie F9) par `calculer_couple()` ; somme prévue de la provision totale de I7 |
 
 ## 1. Lecture et conventions
 
@@ -145,7 +148,7 @@ Pour une unité (segment, survenance) de la composante `cout_moyen` des tardifs 
 
 ### 3.6 Ce qui n'est pas restitué (M1331)
 
-L'aléa viager des rentes en service (P5), des rentes d'invalidité, des indemnités journalières, de la provision d'invalidité en attente et des rentes à constituer **n'est pas restitué**. C'est une limite déclarée, renvoyée à l'**issue proposée I-1** (§ 11). La restituer demanderait une colonne nouvelle, donc de rouvrir l'ADR 0014, point 27 (Q-A5, M1022), et l'ADR 0010, point 6. Ce serait un ADR d'architecture, sur Fable d'office (routage § 4.1.3).
+L'aléa viager des rentes en service (P5), des rentes d'invalidité, des indemnités journalières, de la provision d'invalidité en attente et des rentes à constituer **n'est pas restitué**. C'est une limite déclarée, renvoyée à l'**issue I-1, #404** (§ 11). La restituer demanderait une colonne nouvelle, donc de rouvrir l'ADR 0014, point 27 (Q-A5, M1022), et l'ADR 0010, point 6. Ce serait un ADR d'architecture, sur Fable d'office (routage § 4.1.3).
 
 ### 3.7 Critères (rangs 2a à 2c)
 
@@ -180,9 +183,9 @@ L'aléa viager des rentes en service (P5), des rentes d'invalidité, des indemni
 
 ### 4.3 Situations hors de la population (QB5f-6)
 
-1. **Sinistre sorti de l'invalidité au plus tard à l'arrêté sans rente ouverte** (dossier S1 ou S2a non clos, état absorbant ou `sortie_sans_motif` à l'arrêté). Des arrérages sont dus de l'entrée à la sortie, et non payés : c'est une PSAP par R343-7, 4°, et 143-10 (lecture (b) de R-2, § 5). Les valoriser demande la date d'entrée en invalidité, que l'automate ne rend pas pour un sinistre sorti (spécification de B5b, erratum `0.1.6` du § 3.1 bis, *lu* ; `etats_a_date()` rend l'état à la date et sa date d'entrée, `R/donnees.R:563-586`). *Recommandé* : non valorisé ; **une ligne d'indicateur d'information par dossier** ; limite déclarée ; valorisation renvoyée à l'issue I-2.
-2. **Rente éteinte alors que l'automate rend `invalidite`** (erratum `0.1.5` (b) de B5b). Ce n'est pas une rente à constituer : le service a été ouvert puis éteint, l'incohérence est entre `rentes` et l'automate. Aujourd'hui ni valorisée ni signalée (*vérifié* par lecture : ni `dans` ni `sans_u`, `R/engagement.R:2730`, `:2802-2805`). *Recommandé* : **même ligne d'indicateur** ; issue I-2.
-3. **Sinistre en invalidité sans dossier de la garantie `invalidite`.** Le poste ne le voit pas, puisque son unité est un dossier de la garantie. Le détecter demanderait de lire les dossiers de la garantie liée `incapacite` (lien `passage`). Hors de #392, dont la population est celle de l'indicateur. *Recommandé* : limite déclarée ; issue I-2. Atteignable si la base porte un passage saisi avant l'ouverture du dossier d'invalidité (`R/simulation.R:1436-1442`). Aucun cas dans `-08` (M1).
+1. **Sinistre sorti de l'invalidité au plus tard à l'arrêté sans rente ouverte** (dossier S1 ou S2a non clos, état absorbant ou `sortie_sans_motif` à l'arrêté). Des arrérages sont dus de l'entrée à la sortie, et non payés : c'est une PSAP par R343-7, 4°, et 143-10 (lecture (b) de R-2, § 5). Les valoriser demande la date d'entrée en invalidité, que l'automate ne rend pas pour un sinistre sorti (spécification de B5b, erratum `0.1.6` du § 3.1 bis, *lu* ; `etats_a_date()` rend l'état à la date et sa date d'entrée, `R/donnees.R:563-586`). *Recommandé* : non valorisé ; **une ligne d'indicateur d'information par dossier** ; limite déclarée ; valorisation renvoyée à l'issue I-2 (**#405**).
+2. **Rente éteinte alors que l'automate rend `invalidite`** (erratum `0.1.5` (b) de B5b). Ce n'est pas une rente à constituer : le service a été ouvert puis éteint, l'incohérence est entre `rentes` et l'automate. Aujourd'hui ni valorisée ni signalée (*vérifié* par lecture : ni `dans` ni `sans_u`, `R/engagement.R:2730`, `:2802-2805`). *Recommandé* : **même ligne d'indicateur** ; issue I-2 (**#405**).
+3. **Sinistre en invalidité sans dossier de la garantie `invalidite`.** Le poste ne le voit pas, puisque son unité est un dossier de la garantie. Le détecter demanderait de lire les dossiers de la garantie liée `incapacite` (lien `passage`). Hors de #392, dont la population est celle de l'indicateur. *Recommandé* : limite déclarée ; issue I-2 (**#405**). Atteignable si la base porte un passage saisi avant l'ouverture du dossier d'invalidité (`R/simulation.R:1436-1442`). Aucun cas dans `-08` (M1).
 
 Code proposé de la ligne d'information des points 1 et 2 : **`rente_invalidite_non_valorisee`**, poste `rentes_a_constituer`, `valeur_regle`, `valeur_retenue` et `depassement` à NA. `detail` : `id_dossier=…;id_sinistre=…;cause=sortie_sans_rente_ouverte|rente_eteinte_etat_payeur`.
 
@@ -371,6 +374,25 @@ Les paramètres `ecart_age_conjoint`, `loi_age_enfant`, `poursuite_etudes` et `s
 | F10 | CT1, cat2 | 1972-02-14 | 2024-03-01 → 2025-03-01, sortie `reprise_travail` le 2025-09-30 | dossier sans rente, non clos | — | sous QB5f-6 (a) : non valorisé, ligne `rente_invalidite_non_valorisee` (`cause=sortie_sans_rente_ouverte`) |
 
 - **Termes futurs** de F2 à F8 : **à établir en `0.1.1`**, après le visa. On emploie un chemin indépendant (le script M5 étendu) et le noyau (M6), avec une tolérance de 1e-10 relative.
+
+  > *Annotation `0.1.1` (19/12/2026)* : **termes futurs établis** par le chemin indépendant M8 (M5 étendu, R base sans `provie`), recoupés par le noyau `vap_rente()` (M9) ; plan du § 4.13 (taux 0,025, frais de gestion et de PSAP 0,01, revalorisation 0,01 au 1er janvier depuis A), lettre visée de QB5f-3 (a), QB5f-4 (a), QB5f-5 (a) et QB5f-9 (a). Termes futurs **frais de gestion compris** ; échus du tableau ci-dessus, inchangés et retrouvés par M8 et M9 ; fin exclusive au 62e anniversaire (`.date_fin_service()`) ; F8 : naissance imputée `naissance_imputee_d03a(2025-12-01, 45)` = 1980-12-01 (M9). Les valeurs en dur des tests sont celles de M8, à 1e-10 relatif.
+  >
+  > | Cas | x | Naissance lue | Fin (exclusive) | Ancienneté à A | Jours futurs | Termes futurs (M8) | Termes futurs (noyau, M9) | Écart relatif | Échus | **Valeur de l'unité (M8)** | Lignes du noyau (échues) |
+  > |---|---|---|---|---|---|---|---|---|---|---|---|
+  > | F1 | 45 | 1980-02-02 | 2042-02-02 | 0 | 5 876 | 123 970,2590902101 | 123 970,2590902102 | 2,2e-16 | 4 646,00 | **128 616,2590902101** | 394 (6) |
+  > | F2 | 48 | 1975-05-10 | 2037-05-10 | 2 | 4 147 | 63 655,6836234175 | 63 655,6836234174 | −2,4e-15 | 28 209,30 | **91 864,9836234175** | 336 (62) |
+  > | F3 | 53 | 1970-09-12 | 2032-09-12 | 1 | 2 446 | 94 066,0161879574 | 94 066,0161879568 | −6,8e-15 | 40 662,60 | **134 728,6161879574** | 206 (44) |
+  > | F4 | 40 | 1985-01-20 | 2047-01-20 | 0 | 7 689 | 141 918,8199091574 | 141 918,8199091578 | 2,4e-15 | 2 373,50 | **144 292,3199091574** | 510 (4) |
+  > | F5 | 47 | 1978-07-01 | 2040-07-01 | 0 | 5 295 | 46 901,9462725214 | 46 901,9462725215 | 6,7e-16 | 3 716,80 | **50 618,7462725214** | 360 (12) |
+  > | F6 | 60 | 1964-08-20 | 2026-08-20 | 1 | 231 | 11 134,4796204789 | 11 134,4796204789 | −1,1e-15 | 24 593,50 | **35 727,9796204789** | 48 (32) |
+  > | F7 | 25 | 1999-04-10 | 2061-04-10 | 0 | 12 883 | 183 572,3307548393 | 183 572,3307548387 | −3,7e-15 | 15 453,00 | **199 025,3307548393** | 868 (20) |
+  > | F8 | 45 | 1980-12-01 (imputée, D03a H, 45) | 2042-12-01 | 0 | 6 178 | 125 817,0689787850 | 125 817,0689787850 | −3,3e-16 | 1 565,50 | **127 382,5689787850** | 408 (2) |
+  > | **F1 à F8** | | | | | | 791 036,6044373672 | | | 121 220,20 | **912 256,8044373671** (noyau : 912 256,8044373660) | |
+  >
+  > - *Vérifié* (M8) : la formule de la loi fictive (en-tête de `tests/b5b_lois.R`) est identique aux littéraux pour les sept âges lus (45, 48, 53, 40, 47, 60, 25), jonction de F7 comprise (38 cellules : classe « 30 ans ou moins » aux années 0 à 20, ligne 25 aux années 21 à 37) ; F1 est égal à M5 au chiffre près.
+  > - Écart maximal M8 / noyau : **6,8 × 10⁻¹⁵** relatif (F3), sous la tolérance de 1e-10. Le noyau rend `exact` sans `hors_axes_lu` pour les huit rentes (M9) ; le statut `jugement_expert` de F4 (D03e), F5 (déduction) et F8 (D03a) est posé par l'adaptateur (§ 4.11), non par le noyau.
+  > - Les lignes du noyau sont celles de l'appel direct (M9) : F7 compte 868 lignes, ce que le § 5.5 estimait « de l'ordre de 870 ». Le nombre de lignes de l'échéancier du couple est à constater au rang 3b.
+  > - Statut : **résultat exact** (somme finie jour par jour, double précision), sous les conventions et hypothèses déclarées ; sans erreur d'estimation, de simulation ni aléa de processus.
 - **Statut des valeurs** : résultat exact au sens d'une somme finie, sous les conventions et hypothèses déclarées, en double précision. Aucune erreur d'estimation ni aléa de processus (loi du plan = loi de la base).
 - Ces valeurs supposent que la base ne porte que ces dossiers sous `invalidite`.
 
@@ -417,7 +439,7 @@ Les paramètres `ecart_age_conjoint`, `loi_age_enfant`, `poursuite_etudes` et `s
 | 3b | I4, cellule `rentes_a_constituer` | absente | 0, aucun dossier | — | poste exigé |
 | 3b | I4, indicateurs | 2 lignes | 3 (+ `ANC_143_12` du poste nouveau, 0,015) | +1 | § 4.10 |
 | 3b | I4, I5 : fiche et bilan | — | plan étendu dans `parametres_retenus` ; `donnees$enjeu` et `declarations_requises` possiblement étendus (*à constater*, précédent de B5e) | — | plan |
-| 3b | **I7** (couple nouveau) | absent | total nouveau : `rentes_en_service` et `arrerages_echus` de F9, plus `rentes_a_constituer` de F1 à F8 (F1 = 128 616,2590902102 ; le reste en `0.1.1`) | — | visa du mainteneur |
+| 3b | **I7** (couple nouveau) | absent | total nouveau : `rentes_en_service` et `arrerages_echus` de F9, plus `rentes_a_constituer` de F1 à F8 (F1 = 128 616,2590902102 ; le reste en `0.1.1`). *Annotation `0.1.1`* : `rentes_a_constituer` **912 256,8044373671** (M8 ; noyau, M9 : …3660), `jugement_expert` (F4, F5, F8), 8 dossiers ; `rentes_en_service` 109 222,0910269296 et `arrerages_echus` 1 565,50 (F9 = DN1 de I5, *mesuré*, M10), `exact` ; **provision totale `invalidite` ≈ 1 023 044,3954642955**, `jugement_expert` (`somme_montants()`, M10 ; dernières décimales selon l'ordre de sommation du package : écart d'arrondi attendu de l'ordre de 10⁻¹⁵ relatif) ; `nombre_dossiers` du total 9 (*hypothèse* : F10 n'est dans aucun poste ; à constater). F9 suppose que la copie de N1 sous le plan de I7 rend la valeur de DN1 sous le plan de I5 (*hypothèse*, à constater au rang 3b) | — | visa du mainteneur |
 | 3b | dix-huit autres couples | — | `identical()` | 0 | — |
 
 *Statut* : les montants de I5 et de F1 sont des **résultats exacts** du chemin indépendant, recoupés par le noyau à 8 × 10⁻¹⁶ relatif. Ils supposent le plan du § 4.13 et les options recommandées de QB5f-3, QB5f-4 et QB5f-5 : une autre option change F1 et I5. Le statut de la provision totale de I5 reste `jugement_expert` (N6, N7).
@@ -441,32 +463,40 @@ Les paramètres `ecart_age_conjoint`, `loi_age_enfant`, `poursuite_etudes` et `s
 
 - Catégorie à l'arrêté appliquée aux échus antérieurs à un changement de catégorie (QB5f-5 ; F3).
 - Revalorisations entre l'entrée et l'arrêté non reconstituées ; assiette non revalorisée entre la survenance et l'entrée.
-- Sinistre sorti de l'invalidité sans rente ouverte, et rente éteinte sous l'état payeur : signalés, non valorisés. Sinistre en invalidité sans dossier de la garantie : ni signalé ni valorisé (issue I-2).
+- Sinistre sorti de l'invalidité sans rente ouverte, et rente éteinte sous l'état payeur : signalés, non valorisés. Sinistre en invalidité sans dossier de la garantie : ni signalé ni valorisé (issue I-2, **#405**).
 - Rente `non_ouvert` voisine d'une rente en service dans un même dossier : non valorisée, non signalée.
 - Arrérage payé sur une rente non ouverte, ou sur un dossier sans rente : ni détecté ni déduit (#322).
 - Contrat individuel (#397) ; part unique de la sécurité sociale (#400).
 - 143-12, al. 7 hors du domaine de la v1 ; exclusion emprunteur non codée (B5b, § 8 ; #385).
 - Entrée à 61 ans : arrêt hérité (M1330 ; #393).
-- Aléa viager non restitué hors de P7 ; v̄ non restitué à part (M1331 ; issue I-1).
+- Aléa viager non restitué hors de P7 ; v̄ non restitué à part (M1331 ; issue I-1, **#404**).
 - #381 sous (a) : rentes d'invalidité dont le sinistre est sorti, à naissance manquante, inchangées (fin par l'âge lue).
 - Meilleure estimation en B7. Lois de l'ANC jamais éprouvées en CI (#9).
 
 ## 8. Questions au mainteneur (visa 0d)
 
+> *Visa 0d du mainteneur, 19/12/2026 (M1333 à M1347)* : **QB5f-0 visée** (lettre de la `0.1.0`) et **option (a) de QB5f-1 à QB5f-11** ; QB5f-*n* est consignée sous **M(1333 + *n*)** ; écarts au plan 0a acceptés (**M1345**, **M1346**) ; issues I-1 et I-2 créées (**M1347** : #404, #405). Les options retenues sont marquées « **retenue** », les options écartées sont barrées.
+
 | N° | Question | Options (recommandée en premier) | Motif |
 |---|---|---|---|
-| **QB5f-0** | Lettre de la présente version | (a) visée : `second_moment`, `moment2_futurs`, `entree_etat`, poste `rentes_a_constituer` de `invalidite`, `rente_invalidite_non_valorisee`, `construite-invalidite-02`, I7, `invalidite_constituer_construite`, cas F1 à F10 et E1 à E12, plans du § 4.13 | précédent de QB5e-0 |
-| **QB5f-1** (#381) | Naissance manquante d'une unité sans survie lue | **(a)** noyau admis sous `sans_loi`, erreur interne sinon, IJ en S3 et S4 `exact` sans code, rentes inchangées ; (b) état actuel, limite ; ~~(a2) rentes sorties sans fin par l'âge~~ | statut exact d'une valeur indépendante de la naissance ; aucun couple touché (§ 2.3) ; (a2) cacherait une hypothèse |
-| **QB5f-2** (#332) | Agrégation de P7 ; précision | **(a)** s2 + v̄, mélange D03a compris, τ = 1e-12 ; (b) mélange réduit à Σ π Var_a (dispersion des âges imputés exclue) | loi de la variance totale ; mélange de l'ADR 0014 ; R1 éducation +0,81 % sous (a), 0 sous (b) |
-| **QB5f-3** (#392) | Date de départ des arrérages | **(a)** `debut_service` = `entree_etat`, valeur nouvelle, exigée ; (b) mois qui suit l'entrée ; (c) dans le code | règle du simulateur et des rentes ouvertes ; hypothèse déclarée |
-| **QB5f-4** | Échus | **(a)** dans le poste ; (b) poste `arrerages_echus` | une méthode, une implémentation ; B4b ; point 23 |
-| **QB5f-5** | Catégorie | **(a)** catégorie à l'arrêté pour toute la rente ; (b) tranches par catégorie | (b) relirait la règle de l'automate (seconde implémentation) ; F3 : 40 662,60 sous (a), 26 815,50 sous (b) |
-| **QB5f-6** | Situations hors population | **(a)** sortie sans rente ouverte et rente éteinte : ligne `rente_invalidite_non_valorisee`, limite, issue I-2 ; sans dossier : limite, issue I-2 ; (b) valoriser la sortie en B5f (historique de l'automate) ; (c) ni ligne ni issue | aucun défaut sans traitement déclaré (`docs/exigences.md` § 2) ; (b) hors du plafond |
-| **QB5f-7** | Indicateur `invalidite_sans_rente_en_service` | **(a)** retiré ; (b) gardé | population désormais valorisée |
-| **QB5f-8** | `part_securite_sociale_invalidite` | **(a)** paramètre du poste, R1 si besoin, contrôle d'égalité avec celui d'`invalidite_en_attente` quand les deux sont déclarés (précédent de QB4b-5) ; (b) sans contrôle | une même grandeur ne doit pas recevoir deux valeurs dans un plan |
-| **QB5f-9** | `age_entree_d03a` | **(a)** lu sur le poste `rentes_en_service` (un âge à l'entrée en invalidité) ; (b) paramètre propre | précédent de B5e, § 5.4 |
-| **QB5f-10** | Données | **(a)** § 5.2 à § 5.5 : base, cas, couple, plans, termes futurs en `0.1.1` ; (b) I5 seule, sans base nouvelle (contraire à M1332) | M1332 |
-| **QB5f-11** | Sémantique de `dossiers` | **(a)** celle de B4b (code de situation ; saisie ou ouverture) ; (b) état et date de l'automate (M1270) | même méthode, même restitution ; l'entrée se lit à l'échéancier |
+| **QB5f-0** | Lettre de la présente version | **(a) retenue** (M1333), visée : `second_moment`, `moment2_futurs`, `entree_etat`, poste `rentes_a_constituer` de `invalidite`, `rente_invalidite_non_valorisee`, `construite-invalidite-02`, I7, `invalidite_constituer_construite`, cas F1 à F10 et E1 à E12, plans du § 4.13 | précédent de QB5e-0 |
+| **QB5f-1** (#381) | Naissance manquante d'une unité sans survie lue | **(a) retenue** (M1334, M1345) noyau admis sous `sans_loi`, erreur interne sinon, IJ en S3 et S4 `exact` sans code, rentes inchangées ; ~~(b) état actuel, limite~~ ; ~~(a2) rentes sorties sans fin par l'âge~~ | statut exact d'une valeur indépendante de la naissance ; aucun couple touché (§ 2.3) ; (a2) cacherait une hypothèse |
+| **QB5f-2** (#332) | Agrégation de P7 ; précision | **(a) retenue** (M1335) s2 + v̄, mélange D03a compris, τ = 1e-12 ; ~~(b) mélange réduit à Σ π Var_a (dispersion des âges imputés exclue)~~ | loi de la variance totale ; mélange de l'ADR 0014 ; R1 éducation +0,81 % sous (a), 0 sous (b) |
+| **QB5f-3** (#392) | Date de départ des arrérages | **(a) retenue** (M1336) `debut_service` = `entree_etat`, valeur nouvelle, exigée ; ~~(b) mois qui suit l'entrée~~ ; ~~(c) dans le code~~ | règle du simulateur et des rentes ouvertes ; hypothèse déclarée |
+| **QB5f-4** | Échus | **(a) retenue** (M1337) dans le poste ; ~~(b) poste `arrerages_echus`~~ | une méthode, une implémentation ; B4b ; point 23 |
+| **QB5f-5** | Catégorie | **(a) retenue** (M1338) catégorie à l'arrêté pour toute la rente ; ~~(b) tranches par catégorie~~ | (b) relirait la règle de l'automate (seconde implémentation) ; F3 : 40 662,60 sous (a), 26 815,50 sous (b) |
+| **QB5f-6** | Situations hors population | **(a) retenue** (M1339, M1346) sortie sans rente ouverte et rente éteinte : ligne `rente_invalidite_non_valorisee`, limite, issue I-2 (**#405**) ; sans dossier : limite, issue I-2 (**#405**) ; ~~(b) valoriser la sortie en B5f (historique de l'automate)~~ ; ~~(c) ni ligne ni issue~~ | aucun défaut sans traitement déclaré (`docs/exigences.md` § 2) ; (b) hors du plafond |
+| **QB5f-7** | Indicateur `invalidite_sans_rente_en_service` | **(a) retenue** (M1340) retiré ; ~~(b) gardé~~ | population désormais valorisée |
+| **QB5f-8** | `part_securite_sociale_invalidite` | **(a) retenue** (M1341) paramètre du poste, R1 si besoin, contrôle d'égalité avec celui d'`invalidite_en_attente` quand les deux sont déclarés (précédent de QB4b-5) ; ~~(b) sans contrôle~~ | une même grandeur ne doit pas recevoir deux valeurs dans un plan |
+| **QB5f-9** | `age_entree_d03a` | **(a) retenue** (M1342) lu sur le poste `rentes_en_service` (un âge à l'entrée en invalidité) ; ~~(b) paramètre propre~~ | précédent de B5e, § 5.4 |
+| **QB5f-10** | Données | **(a) retenue** (M1343) § 5.2 à § 5.5 : base, cas, couple, plans, termes futurs en `0.1.1` (versés : § 5.3, annotation `0.1.1`) ; ~~(b) I5 seule, sans base nouvelle (contraire à M1332)~~ | M1332 |
+| **QB5f-11** | Sémantique de `dossiers` | **(a) retenue** (M1344) celle de B4b (code de situation ; saisie ou ouverture) ; ~~(b) état et date de l'automate (M1270)~~ | même méthode, même restitution ; l'entrée se lit à l'échéancier |
+
+## 8 bis. Questions nées de la `0.1.1` (écart à la lettre visée ; **non tranchée**)
+
+| N° | Question | Options (recommandée en premier) | Motif |
+|---|---|---|---|
+| **QB5f-12** | Décompte des jours futurs de DN11 cité au § 3.1 (« 5 785 jours futurs ») | **(a)** erratum daté en `0.1.2` : **5 876 jours futurs** (2026-01-01 au 2042-02-01 inclus) ; (b) texte laissé en l'état | *mesuré* : `Rscript --vanilla -e 'as.numeric(as.Date("2042-02-01") - as.Date("2026-01-01")) + 1'` rend 5876, et M8 compte 5 876 jours futurs pour F1, copie de N11 ; chiffre descriptif de la mesure, sans effet sur E[V], E[V²], l'écart relatif cité ni aucune valeur en dur ; non appliqué en `0.1.1` (lettre visée) |
 
 ## 9. Points pour `architect` et `regulatory`
 
@@ -520,11 +550,15 @@ Environnement : R 4.3.3 ; `git archive 14b2543 | tar -x -C <src>` ; `R CMD INSTA
   - `R/calculer_provisions.R:75-100`, `:1090-1150` ; `R/plan.R:55-80`, `:486-495`, `:595-640` ; `R/triangle.R:1320-1493` ; `R/donnees.R:557-586` ; `R/simulation.R:1425-1465` ;
   - `inst/extdata/garanties/*.csv` ; `inst/extdata/dictionnaire/colonnes.csv`, `parametres.csv`, `defauts.csv` ;
   - `tests/references.R:1-260` ; `tests/b5b_bases.R` ; `tests/b5b_lois.R:1-60`.
-- **Non mesuré** : comportement du code amendé (rangs 1 à 3) ; termes futurs de F2 à F8 (`0.1.1`) ; valeurs exactes du rang 2b (prototype au terme) ; motif exact d'E2 ; bruit maximal du § 3.2 sur R1 à R5 ; `donnees$enjeu` de I4 et I5 ; règle D07a des rentes en service sous `prorata_presence`.
+- *Annotation `0.1.1`* — **M8 à M10** (19/12/2026 ; même bibliothèque, installée depuis `14b2543` ; `git diff --stat 14b2543 524e97b` ne touche que la présente spécification, le code mesuré est celui de `524e97b` ; scripts hors dépôt (répertoire temporaire de la session, non conservé) ; md5 : `m8` f094c385…, `m9` 8d91c972…, `m10` f71093e2…) :
+  - **M8** (`Rscript --vanilla`, aucun appel à `provie`) : « F1 nai=1980-02-02 x=45 fin=2042-02-02 anc(A)=0 jours echus=92 futurs=5876 | futurs=123970.2590902101 echus=4646.0000000000 total=128616.2590902101 » ; « F2 … x=48 … anc(A)=2 jours echus=931 futurs=4147 | futurs=63655.6836234175 echus=28209.3000000000 total=91864.9836234175 » ; « F3 … x=53 … anc(A)=1 … 671 … 2446 | futurs=94066.0161879574 echus=40662.6000000000 total=134728.6161879574 » ; « F4 … x=40 … 47 … 7689 | futurs=141918.8199091574 echus=2373.5000000000 total=144292.3199091574 » ; « F5 … x=47 … 184 … 5295 | futurs=46901.9462725214 echus=3716.8000000000 total=50618.7462725214 » ; « F6 … x=60 fin=2026-08-20 anc(A)=1 … 487 … 231 | futurs=11134.4796204789 echus=24593.5000000000 total=35727.9796204789 » ; « F7 … x=25 fin=2061-04-10 … 306 … 12883 | futurs=183572.3307548393 echus=15453.0000000000 total=199025.3307548393 » ; « F8 nai=1980-12-01 x=45 fin=2042-12-01 … 31 … 6178 | futurs=125817.0689787850 echus=1565.5000000000 total=127382.5689787850 » ; « somme F1..F8 : futurs=791036.6044373672 echus=121220.2000000000 total=912256.8044373671 » ; « loi x=… : formule = littéraux ? TRUE » pour x = 45, 48, 53, 40, 47, 60, 25. Première exécution : F5 et F8 rendaient NA, le dernier jour dû tombant sur un point de la grille où la formule lisait le pas suivant, hors table ; corrigée avant la sortie citée (point de grille lu sans la loi du pas, règle de M8 de B5b).
+  - **M9** (noyau `vap_rente()`) : « F1 … futurs=123970.2590902102 … lignes=394 (echues 6) | ecart rel. futurs=2.22e-16 » ; « F2 … 63655.6836234174 … 336 (echues 62) … -2.44e-15 » ; « F3 … 94066.0161879568 … 206 (echues 44) … -6.77e-15 » ; « F4 … 141918.8199091578 … 510 (echues 4) … 2.44e-15 » ; « F5 … 46901.9462725215 … 360 (echues 12) … 6.66e-16 » ; « F6 … 11134.4796204789 … 48 (echues 32) … -1.11e-15 » ; « F7 … 183572.3307548387 … 868 (echues 20) … -3.66e-15 » ; « F8 nai=1980-12-01 … 125817.0689787850 … 408 (echues 2) … -3.33e-16 » ; « max |ecart rel.| futurs = 6.77e-15 ; somme noyau F1..F8 total = 912256.8044373660 » ; statut `exact` et `hors_axes_lu` FALSE pour les huit ; `arret` NA.
+  - **M10** (`calculer_couple()`, I5) : « DN1 invalidite arrerages_echus montant=1565.5000000000 statut=exact » ; « DN1 invalidite rentes_en_service montant=109222.0910269296 statut=exact » ; « prévision I7 total invalidite (F9 noyau + F1..F8 noyau) = 1023044.3954642955 » (`somme_montants()`).
+- **Non mesuré** : comportement du code amendé (rangs 1 à 3) ; ~~termes futurs de F2 à F8 (`0.1.1`)~~ (*mesurés en `0.1.1`*, M8 à M10 ; leur valeur dans le couple I7 reste à constater au rang 3b) ; valeurs exactes du rang 2b (prototype au terme) ; motif exact d'E2 ; bruit maximal du § 3.2 sur R1 à R5 ; `donnees$enjeu` de I4 et I5 ; règle D07a des rentes en service sous `prorata_presence`.
 
-## 11. Issues proposées (non créées ; création sur accord du mainteneur)
+## 11. Issues proposées ~~(non créées ; création sur accord du mainteneur)~~ (*créées par la session sur accord du mainteneur, 19/12/2026, M1347* : I-1 = **#404**, I-2 = **#405**)
 
-1. **I-1**. **Titre** : « engagement : aléa viager (second moment) non restitué hors de la part de processus des tardifs des rentes ». **Libellés** : `enhancement`, `needs-triage`. **Corps** :
+1. **I-1** (**#404**). **Titre** : « engagement : aléa viager (second moment) non restitué hors de la part de processus des tardifs des rentes ». **Libellés** : `enhancement`, `needs-triage`. **Corps** :
    > *Rédigé par l'agent actuary (IA).*
    > B5f (#332, M1331) code le second moment E[V²] dans le noyau `vap_rente()` (forme de M1179) et le lit dans la seule part de processus du coût moyen des tardifs des rentes (P7, colonnes existantes de `survenances`). L'aléa viager n'est pas restitué pour les rentes en service de conjoint et d'éducation (P5), les rentes d'invalidité en service et à constituer, les indemnités journalières et la provision d'invalidité en attente. La restitution demande une colonne ou un champ nouveau : elle rouvre l'ADR 0014, point 27 (Q-A5, M1022), et l'ADR 0010, point 6 ; c'est un ADR d'architecture (routage § 4.1.3).
    > Règles d'agrégation à spécifier :
@@ -534,7 +568,7 @@ Environnement : R 4.3.3 ; `git archive 14b2543 | tar -x -C <src>` ; `R CMD INSTA
    > - corrélation négative entre les indemnités et l'invalidité en attente d'un même sinistre.
    >
    > Effet attendu : aucun montant ; parts de variance nouvelles. Rangement proposé : avec B7 ou avec le jalon de restitution.
-2. **I-2**. **Titre** : « engagement : rentes d'invalidité non valorisées hors du poste des rentes à constituer (sinistre sorti sans rente ouverte, rente éteinte sous l'état payeur, invalidité sans dossier de la garantie, catégorie des échus) ». **Libellés** : `enhancement`, `needs-triage`. **Corps** :
+2. **I-2** (**#405**). **Titre** : « engagement : rentes d'invalidité non valorisées hors du poste des rentes à constituer (sinistre sorti sans rente ouverte, rente éteinte sous l'état payeur, invalidité sans dossier de la garantie, catégorie des échus) ». **Libellés** : `enhancement`, `needs-triage`. **Corps** :
    > *Rédigé par l'agent actuary (IA).*
    > Le poste `invalidite,rentes_a_constituer` (B5f, #392) valorise les dossiers de la garantie `invalidite` dont le sinistre est en invalidité à l'arrêté sans rente en service. Restent hors de lui :
    > 1. le sinistre sorti de l'invalidité au plus tard à l'arrêté sans rente ouverte : échus jamais payés, PSAP par R343-7, 4°, et 143-10 ; l'automate ne rend pas la date d'entrée en invalidité d'un sinistre sorti ; signalé par la ligne `rente_invalidite_non_valorisee` (sous QB5f-6 (a)) ;
@@ -551,3 +585,4 @@ Pas d'issue pour un jeu simulé (§ 5.1), ni pour le point (iii) (§ 4.15).
 | Version | Date | Objet |
 |---|---|---|
 | `0.1.0` | 19/12/2026 | Projet de la consultation 0b (`actuary-approfondi`), non visé : #381 (options (a) restreinte et (b)), #332 (forme, règle de P7, couples touchés, tableau prévisionnel), #392 (poste, population, paramètres, date de départ, échus, frais, taux, al. 7, arrêt hérité, restitution, plan), point (iii), base `construite-invalidite-02` et couple I7 (échus et F1 en dur), QB5f-0 à QB5f-11, issues I-1 et I-2. Mesures M1 à M7. Aucun résultat du dépôt changé. |
+| `0.1.1` | 19/12/2026 | Visa 0d du mainteneur du 19/12/2026 (**M1333 à M1347**) : QB5f-0 et option (a) de QB5f-1 à QB5f-11, écarts au plan 0a acceptés (M1345, M1346) ; options marquées (§ 8) ; issues I-1 et I-2 créées, **#404** et **#405** (§ 11 ; renvois des § 0, 3.6, 4.3, 7 et 8). Seconde passe de 0b (`actuary-approfondi`), sans réécrire le texte visé : termes futurs des cas F2 à F8 en dur (annotation `0.1.1` du § 5.3 ; poste `rentes_a_constituer` de I7 912 256,8044373671 ; provision totale `invalidite` de I7 prévue ≈ 1 023 044,3954642955, annotation du § 5.6) ; § 8 bis (QB5f-12, décompte des jours futurs cité au § 3.1, **non tranchée**) ; mesures M8 à M10 (§ 0, § 10). Aucun résultat du dépôt changé. |
