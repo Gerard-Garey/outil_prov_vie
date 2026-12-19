@@ -1672,3 +1672,58 @@ verifier_egal("§ 5.4, P3 bis, point 5 (sous défaut) : poste des indemnités (p
               list(d07a = list(TRUE, c("arrete", "parametre_non_determine", "DI1"), "arrete", character(0)),
                    d08s = list(TRUE, c("calcule", NA), "calcule",
                                c("indemnites_journalieres_en_cours exact ", "invalidite_en_attente jugement_expert "))))
+# constat M1 de la revue finale de B5e (#391) : unité dont l'assuré est hors de la population sous
+# D03a (naissance manquante, ligne de l'assuré exclue, § 5.4 : mêmes exclusions que le poste des
+# indemnités), retirée avant la garantie liée : ni garantie_liee_absente, ni version liée lue (ni
+# borne_loi_maintien, ni ligne candidate). Couple I3 (plan du couple, r_pop ci-dessus) ; plan
+# étendu de l'exclusion D03a (familles admises), sans effet sur I3 sans naissance manquante
+e_m1 <- r_pop[[3L]]$e
+r_m1 <- r_pop[[3L]]$r1
+p_m1 <- e_m1$plan
+p_m1$donnees$exclusions <- c(p_m1$donnees$exclusions,
+                             lapply(setdiff(ns$FAMILLES_CALCUL, "triangle"), function(f) list(motif = "D03a", famille = f, action = "exclure")))
+sans_nai_m1 <- function(b, d) {
+  b$assures$date_naissance[b$assures$id_assure == b$sinistres$id_assure[b$sinistres$id_sinistre == b$dossiers$id_sinistre[b$dossiers$id_dossier == d]]] <- NA
+  b
+}
+ind_sans_m1 <- function(r, d) {
+  i <- poste_att(r, "indicateurs")
+  i <- i[!grepl(paste0("id_dossier=", d, "(;|$)"), i$detail), , drop = FALSE]
+  rownames(i) <- NULL
+  i
+}
+r_m1_5 <- calculer_provisions(sans_nai_m1(e_m1$base, "DI5"), p_m1, e_m1$tables)
+verifier_egal("constat M1 (§ 5.4) : I3, naissance de AS5 manquante, D03a exclure : DI5 (sans garantie liée) hors des deux postes, aucune ligne garantie_liee_absente ; poste invalidite_en_attente identique à I3 (montant, statut) ; indicateurs du poste = ceux de I3 sans la ligne de DI5",
+              list("DI5" %in% r_m1_5$dossiers$id_dossier, sum(poste_att(r_m1_5, "indicateurs")$regle == "garantie_liee_absente"),
+                   poste_att(r_m1_5)[, c("montant", "statut_calcul", "statut_resultat")], ind_sans_m1(r_m1_5, "DI5")),
+              list(FALSE, 0L, poste_att(r_m1)[, c("montant", "statut_calcul", "statut_resultat")], ind_sans_m1(r_m1, "DI5")))
+r_m1_12 <- calculer_provisions(sans_nai_m1(e_m1$base, "DI12"), p_m1, e_m1$tables)
+verifier_egal("constat M1 (§ 5.4) : I3, naissance de AS12 manquante, D03a exclure : DI12 (garantie liée GS2) hors des deux postes ; poste invalidite_en_attente calculé, montant = I3 - DI12 ; indicateurs du poste = ceux de I3 sans la ligne de DI12",
+              list("DI12" %in% r_m1_12$dossiers$id_dossier, poste_att(r_m1_12)$statut_calcul, poste_att(r_m1_12)$montant,
+                   ind_sans_m1(r_m1_12, "DI12")),
+              list(FALSE, "calcule", poste_att(r_m1)$montant - sum(poste_att(r_m1, "dossiers")$montant[poste_att(r_m1, "dossiers")$id_dossier == "DI12"]),
+                   ind_sans_m1(r_m1, "DI12")), tolerance = 1e-12)
+# version liée propre à l'unité exclue : GS6 (copie de GS2, garantie invalidite) ajoutée au contrat
+# CT2 de DI5, sans périodicité (champ obligatoire : ligne refusée manquant_obligatoire, lue par la
+# seule DI5 comme version candidate) ; témoin sans D03a : poste arrêté manquant_obligatoire, DI5
+gs6_m1 <- function(b) {
+  g <- b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GS2", , drop = FALSE]
+  g$id_garantie_souscrite <- "GS6"
+  g$id_contrat <- "CT2"
+  g$periodicite_prestation <- NA_character_
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, g)
+  q <- b$parametres[b$parametres$id_garantie_souscrite == "GS2", , drop = FALSE]
+  q$id_garantie_souscrite <- "GS6"
+  b$parametres <- rbind(b$parametres, q)
+  b
+}
+r_m1_6 <- list(calculer_provisions(gs6_m1(e_m1$base), e_m1$plan, e_m1$tables),
+               calculer_provisions(sans_nai_m1(gs6_m1(e_m1$base), "DI5"), p_m1, e_m1$tables))
+verifier_egal("constat M1 : version liée GS6 refusée (périodicité manquante) lue par DI5 seule : témoin (naissance lue) : poste invalidite_en_attente arrêté manquant_obligatoire, DI5 ; naissance de AS5 manquante sous D03a exclure : poste calculé, identique à I3 (montant), DI5 absente, aucune ligne de GS6 ni de DI5",
+              list(c(poste_att(r_m1_6[[1L]])$statut_calcul, poste_att(r_m1_6[[1L]])$motif_arret),
+                   ns$lire_liste(charToRaw(enc2utf8(r_m1_6[[1L]]$fiche$parametres_retenus$postes$parametres[
+                     r_m1_6[[1L]]$fiche$parametres_retenus$postes$poste == "invalidite_en_attente"])))$identifiant_arret,
+                   poste_att(r_m1_6[[2L]])$statut_calcul, identical(poste_att(r_m1_6[[2L]])$montant, poste_att(r_m1)$montant),
+                   "DI5" %in% r_m1_6[[2L]]$dossiers$id_dossier, sum(grepl("GS6|DI5", poste_att(r_m1_6[[2L]], "indicateurs")$detail))),
+              list(c("arrete", "manquant_obligatoire"), "DI5",
+                   "calcule", TRUE, FALSE, 0L))

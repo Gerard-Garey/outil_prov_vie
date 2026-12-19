@@ -4991,12 +4991,29 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   nu0 <- nrow(etats_u)
   sit_ij <- pa$sit_ij[garde_p, , drop = FALSE]
   arret <- ifelse(nd, "parametre_non_determine", NA_character_)
+  # assuré de chaque unité ; D03a sous X (naissance manquante, ligne de l'assuré exclue) : unité hors
+  # de la population, comme au poste des indemnités (§ 5.4 : mêmes exclusions) et comme hors_r du
+  # poste des rentes, retirée avant la garantie liée (ni garantie_liee_absente, ni version liée
+  # lue, ni borne_loi_maintien, ni ligne candidate ; constat M1 de la revue finale de B5e). Dans le
+  # même ordre que les deux autres postes, le contrat de la garantie du dossier se contrôle avant
+  # D03a : introuvable ou de partie non déterminée, parametre_non_determine (l'unité n'est pas
+  # retirée et lit ses versions candidates)
+  sin_id <- vv("sinistres", "id_sinistre")
+  as_u <- vv("sinistres", "id_assure")[apparier_cles(etats_u$id_sinistre, sin_id)]
+  i_as <- apparier_cles(as_u, vv("assures", "id_assure"))
+  nai_as <- rep(NA_real_, nu0)
+  nai_as[!is.na(i_as)] <- as.numeric(vv("assures", "date_naissance"))[i_as[!is.na(i_as)]]
+  hors_d03a <- !is.na(i_as) & is.na(nai_as) & exclu$assures[i_as] %in% TRUE
+  i_d <- apparier_cles(etats_u$id_dossier, dos_id)
+  ic_u <- apparier_cles(vv("garanties_souscrites", "id_contrat")[apparier_cles(dos_gs[i_d], gs_id)], vv("contrats", "id_contrat"))
+  contrat_nd <- is.na(ic_u) | is.na(vue$parties$contrats[ic_u])
+  arret[is.na(arret) & hors_d03a & contrat_nd] <- "parametre_non_determine"
+  arret[is.na(arret) & hors_d03a] <- "hors_population"
   # garantie liée en vigueur à la survenance (§ 5.5 ; règle de D10d) : absente, hors de la
   # population ; non déterminée ou plusieurs versions, parametre_non_determine. Établie avant les
   # arrêts du bilan, d'une garantie invisible et des lignes refusées (B5b, § 2.5 ; M1300), comme les
   # lignes borne_loi_maintien de ses versions (une version non déterminée ou de paramètre refusé
   # n'en émet pas, .indicateurs_borne_maintien())
-  i_d <- apparier_cles(etats_u$id_dossier, dos_id)
   absente <- rep(FALSE, nu0)
   gs_l <- rep(NA_character_, nu0)
   ok <- which(is.na(arret))
@@ -5024,11 +5041,16 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                  arret = list(population = !is.na(situation), parametres = params_flux))
   # lignes des versions candidates de la garantie liée (même contrat que la garantie du dossier, code
   # de la garantie liée : celles que lit la règle de D10d), garanties_souscrites et parametres, lues
-  # par l'arrêt par unité (règle #72, comme B5b ; Q-256 (a) : arrêt au motif du refus)
+  # par l'arrêt par unité (règle #72, comme B5b ; Q-256 (a) : arrêt au motif du refus) ; aucune pour
+  # une unité retirée hors de la population sous D03a, qui ne lit pas la garantie liée (une unité
+  # déjà arrêtée, parametre_non_determine, garde les siennes)
   ct_gs <- vv("garanties_souscrites", "id_contrat")
   code_gs <- vv("garanties_souscrites", "code_garantie")
   ct_u <- ct_gs[apparier_cles(dos_gs[i_d], gs_id)]
-  cand <- lapply(seq_len(nu0), function(i) gs_id[cle_renseignee(gs_id) & code_gs %in% liee & !is.na(apparier_cles(ct_gs, ct_u[i]))])
+  cand <- lapply(seq_len(nu0), function(i) {
+    if (hors_d03a[i] && arret[i] %in% "hors_population") return(character(0))
+    gs_id[cle_renseignee(gs_id) & code_gs %in% liee & !is.na(apparier_cles(ct_gs, ct_u[i]))]
+  })
   u_cand <- rep(seq_len(nu0), lengths(cand))
   cand <- as.character(unlist(cand))
   lectures <- c(lectures, list(lecture_unites("garanties_souscrites", "id_garantie_souscrite", cand, unite = u_cand, s2 = FALSE),
@@ -5048,12 +5070,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
          call. = FALSE)
   }
   s2 <- hypotheses_vue_unites(vue, .REFERENTIEL_RENTE, poste, "engagement", nu0, lectures)
-  # données de chaque unité
-  sin_id <- vv("sinistres", "id_sinistre")
-  as_u <- vv("sinistres", "id_assure")[apparier_cles(etats_u$id_sinistre, sin_id)]
-  i_as <- apparier_cles(as_u, vv("assures", "id_assure"))
-  nai_as <- rep(NA_real_, nu0)
-  nai_as[!is.na(i_as)] <- as.numeric(vv("assures", "date_naissance"))[i_as[!is.na(i_as)]]
+  # données de chaque unité (assuré et naissance : ci-dessus, avant la garantie liée)
   d03a_u <- !is.na(i_as) & is.na(nai_as) & !(exclu$assures[i_as] %in% TRUE) &
     h("D03a", "assures", i_as, "date_naissance") %in% "regle"
   entree_u <- as.numeric(etats_u$date_entree_etat)
@@ -5102,10 +5119,14 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     fin_contrat[i] <- vv("contrats", "date_fin")[ic]
     contrat_u[i] <- vv("contrats", "id_contrat")[ic]
     nature_u[i] <- vv("contrats", "nature_contrat")[ic]
-    # naissance de l'assuré (D03a : ligne exclue, hors de la population ; `regle`, imputée ci-dessous)
+    # naissance de l'assuré (D03a : ligne exclue, unité retirée avant la garantie liée, hors_d03a ;
+    # `regle`, imputée ci-dessous)
     nai <- nai_as[i]
     if (is.na(nai) && !d03a_u[i]) {
-      if (!is.na(i_as[i]) && exclu$assures[i_as[i]]) { arret[i] <- "hors_population"; next }
+      if (hors_d03a[i]) {
+        stop("erreur interne de provie : .engagement_passage() : unit\u00e9 hors de la population sous D03a non retir\u00e9e (",
+             etats_u$id_dossier[i], ")", call. = FALSE)
+      }
       arret[i] <- "parametre_non_determine"
       next
     }
