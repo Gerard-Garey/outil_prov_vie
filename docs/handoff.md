@@ -1,44 +1,44 @@
-# Handoff — claude/invalidite-attente (17 décembre 2026, cours de branche)
+# Handoff — claude/invalidite-attente (19 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `95bd997` (dernier commit avant ce handoff ; rang 4a, #391). Batteries sur l'état final du rang 4a, sous `LC_ALL=C.UTF-8` (*mesurées par `coder-approfondi`*, non relancées par la session) : unitaires 4886 OK, 0 ECHEC, 5 ATTENDU ; reproductibilité 226 OK, 1 ATTENDU, vingt couples identiques ; concordance `--strict` 45 OK. CI : non relevée sur `95bd997` ; dernière CI verte mesurée : `1bcfd63` (4844 OK, 0 ECHEC, 5 ATTENDU ; 226 OK ; 45 OK). **La CI qui fait foi est celle du commit de ce handoff** ; attendu : unitaires **4873** OK (4886 − 13, voir § 2).
+> *Rédigé par la session principale (IA).* État mesuré : tête `5504c26` (dernier commit avant ce handoff ; version 0.32.0). Batteries, conteneur, `LC_ALL=C.UTF-8` : reproductibilité **234 OK, 0 ECHEC, 1 ATTENDU** et concordance `--strict` **45 OK** sur `5504c26` (session) ; unitaires **4907 OK, 0 ECHEC, 5 ATTENDU** sur `4298af1` (revue finale d'`audit` ; le conteneur compte 13 de plus que la CI, écart constant antérieur à la branche), puis seul fichier touché depuis, `tests/unitaires/base_construite_arret.R`, **165 OK** sur `fea123c` (`coder-approfondi`, audit de la reprise). CI : dernière CI terminée sur la branche, `94636fc` (rouge attendu, ADR 0011 point 25 : 4894 OK, puis 6 ECHEC de reproductibilité sur I1 à I3 jusqu'au commit de référence) ; les runs suivants ont été annulés par les poussées successives ; **la CI qui fait foi est celle du commit de ce handoff** (attendu : unitaires 4894 + 3 tests de `fea123c`, reproductibilité 234 OK, concordance 45 OK).
 
 ## 1. Suite prévue
 
-Branche de travail `claude/invalidite-attente` (B5e), PR brouillon **#389**, fiche `docs/feuille-de-route.md` § 1.35. Rangs 1 (#355, `4ff7b17`), 2 (#347, `feab4a2`), 3 (#390, `b447111` + `480efd5`) et **4a** (#391, `a219302` + `95bd997`) faits. Prochain numéro **M1312**, prochaine question **Q-258**.
+Branche de travail `claude/invalidite-attente` (B5e), PR **#389**, fiche `docs/feuille-de-route.md` § 1.35. **Tous les rangs sont faits** (1 à 4c), passage de `docwriter`, validations d'`actuary` et de `regulatory`, revue finale complète (`audit`, effort `high`) et `/code-review`, corrections et contrôles de ces corrections.
 
-1. **Vérifier la CI** du commit de ce handoff (attendu ci-dessus) ; un écart est un point de décision.
-2. **Reliquat du rang 4a** (audit de la reprise, conforme avec réserves ; plafond de reprise atteint, d'où le report) :
-   - **N1 (mineur)** : le test Q-A de `tests/unitaires/base_construite_arret.R` ne fixe pas la borne exacte `fin = A + 1` (mutant `fin <= an` survivant). Cas à ajouter : SI11 entré le 2022-12-31, né le 1964-01-01 → `calcule`, 0.
-   - **Q-B (pour `actuary`)** : dans `.engagement_passage()` (`R/engagement.R`, vers l. 5159-5169), `.contrat_individuel_termine()` est appelée avant la sortie à 0 d'une unité sans terme dû (`fin <= an + 1`) ; une unité de contrat individuel terminé pourrait ainsi passer en refus R1 ou en `jugement_expert` alors qu'elle vaut 0 (effet établi sur la fonction seule, pas de bout en bout). Options : tester `fin <= an + 1` avant la lecture de l'hypothèse, ou passer `NA` comme le poste des indemnités (`:4631`).
-   - Traiter N1 et Q-B en correction technique (`coder` puis `audit` léger), puis commit.
-3. **Rang 4b** (#391) : ligne de `postes.csv` (`incapacite,invalidite_en_attente,…,passage_pondere,`) et `lectures.csv` (§ 5.3 de la spécification) ; base `construite-attente-01` et couple **I6** (§ 5.16, 5.16 bis : valeurs en dur) ; plans de I1 à I3 étendus (§ 5.12) ; **échéanciers en liste courte** (M1308) : listes proposées par `actuary`, à fixer — I3 : DI5, DI7, DI9, DI10, DI11, DI17B (≈ 1,14 Mo, ×8,1) ; I6 : DIA1, DIA3, DIA4, DIA5, DIA6, DIA7 (≈ 3,8 Mo). **Tableau avant / après et visa du mainteneur** : provisions totales `incapacite` de I1 à I3 changées, total nouveau de I6, verdicts `ANC_143_12` nouveaux, et échéanciers retirés de I3 pour le poste des indemnités existant (520 lignes sur 662 sous L1).
-4. **Rang 4c** : références de I1, I2, I3 et I6 produites par la CI seule, après visa.
-5. **Fin de branche** : annotations (spécification 0.1.5 : § 3.2, § 4.4, § 5.6, § 5.9 point 3, § 6 ; ADR 0014 pour M1305 ; ADR 0009 pour M1304 ; ADR 0010 pour les codes d'indicateur), passage de `docwriter` (#371, surfaces d'impact dans les messages de `feab4a2`, `b447111`, `a219302`), validation d'`actuary` (et `regulatory` pour 143-12 et #395), revue finale complète (règle 10) avec `/code-review`, handoff de fin de branche.
+1. Vérifier la **CI du commit de ce handoff** (quatre jobs verts) ; puis `bash .claude/outils/controle_handoff.sh origin/claude/invalidite-attente` au statut 0, cocher les cases de la PR, **sortir la PR du brouillon** et rendre la main au mainteneur pour la fusion (commit de fusion).
+2. Après la fusion : vérifier que #355, #347, #390, #391 et #371 sont fermées ; fermer **#378** par un commentaire qui cite `5e4d126` (corps de la PR) ; point d'étape d'`architect` en premier commit de la branche suivante (ligne B5f `claude/invalidite-a-constituer`, M1278).
+3. Prochain numéro **M1322**, prochaine question **Q-258**.
 
 ## 2. En cours, et pourquoi
 
-- **Écart de 13 tests unitaires entre le conteneur et la CI** : constant (1571a1c : 4830 local / 4817 CI ; 1bcfd63 : 4857 / 4844). Antérieur à la branche, non localisé ; les décomptes par fichier touché concordent. La CI fait foi.
-- **Mesures de volume du rang 4a** (*mesurées par `coder-approfondi`*, scripts hors dépôt, perdus avec le conteneur) : I3 avec le poste et `tous` : 21 933 038 octets contre 141 726 (×154,8), 129 592 lignes d'échéancier du poste ; durée de I3 1,9-2,3 s → 32,7 s ; I6 23,6 s, dont 57 % dans `facteur_revalorisation()` appelée jour par jour par le noyau sous `prorata_presence` (noyau inchangé, § 5.13). La base `construite-attente-01` n'existe pas encore dans `tests/` : `coder-approfondi` l'a construite hors dépôt d'après le § 5.16 bis, avec deux choix sans effet sur le poste (dates de saisie = date d'effet + 6, contre D02b ; exclusions D02c déclarées `conserver`, A8 ayant 9 ans au début de son affiliation) : à reprendre au rang 4b.
-- **Lectures d'`actuary`** (non des décisions ; consignées au § 1.35) : rang 2 — test géométrique des axes au § 3.2 ; rang 3 — ordre des lignes sous un poste (hausse, contrôle, indicateurs), Q2 et Q4 ; rang 4a — Q3 plancher par catégorie, Q5 D08 sur toutes les unités, Q6 borne avant les arrêts, Q7 `mois=36`, Q8, Q-A unité sans terme dû à 0 (§ 5.9 point 1, à annoter : « avec un terme dû ; sinon point 1 »).
-- **Pièce P6** (JO du 30/12/2015, texte 139, extrait de 145 p., SHA-256 `2704638e…9a27`) : fournie par le mainteneur via un lien Google Drive public ; `drive.google.com` et `drive.usercontent.google.com` ont été ajoutés à l'environnement « Assurances » sur son accord. Le mainteneur peut retirer le partage public.
+- **Écart de 13 tests unitaires entre le conteneur et la CI** : constant, antérieur à la branche, non localisé. La CI fait foi.
+- **Points relevés, non traités sur la branche** (aucun résultat en jeu) :
+  - `docs/adr/0009-tables-en-entree-formats-provenance.md:212` cite encore 143-12 au « texte 139, p. 672 » sans la correspondance avec la p. 47 de l'extrait (`regulatory`, hors du diff contrôlé) : à reprendre avec #395.
+  - La documentation pourrait renvoyer, pour sa citation de l'art. 7 de la loi 89-1009 (`sec:engagement-attente`), au complément du 18/12/2026 de `docs/recherche/2026-12-16-lectures-regulatory-b5e-0r.md` (`e67400e`) (suggestion facultative de `regulatory`).
+  - Nuance de rédaction facultative (`actuary`, contrôle de R3) : c'est le traitement hors des axes de la loi de passage, non la lecture de la loi de maintien au-delà de 61 ans, qui fait varier le motif d'arrêt (spécification de B5e § 2.2, annotation 0.1.5 ; documentation, paragraphe des transitions croissantes).
+  - Question ouverte de `coder-approfondi` pour `actuary` : le poste `invalidite_en_attente` ne contrôle pas, avant D03a, la périodicité et le terme de la **propre** garantie du dossier, comme le fait le poste des indemnités (`R/engagement.R` ~4479) ; il lit ceux de la version liée. Antérieur à M1, non tranché.
+  - L'annotation de fin de branche de l'ADR 0010 (`8508119`) ne mentionne pas le passage à **0.32.0** (`5504c26`) au point 24, comme l'avait fait celle de B5b : à reporter au point d'étape.
+- **Constat de `/code-review`** (unité sans date de survenance retirée en silence) : **non atteignable** de bout en bout, mesuré par la session (`sinistres.date_survenance` obligatoire : les deux postes `incapacite` arrêtés `manquant_obligatoire`, couple I6 altéré) ; à noter dans la PR.
+- Les rapports des agents de cette session (avis, matrices, scripts de mesure) sont hors dépôt et perdus avec le conteneur ; leurs conclusions sont dans les messages de commit, la feuille de route (M1312 à M1321) et les annotations 0.1.5.
 
 ## 3. En attente du mainteneur
 
-- **Visa du rang 4b** (tableau avant / après, § 5.18 ; listes d'échéanciers de M1308).
-- **Issue proposée, non créée** (constat de l'audit du rang 4a, antérieur à la branche, commun aux postes `vap_indemnites_journalieres` et `passage_pondere`) : `parametres.valeur` en caractères provoque une erreur non classée « values must be type 'double' » (reproduite sur la tête d'avant le rang 4a). À rapprocher de #396. Titre proposé : « donnees : `parametres.valeur` d'un type incompatible provoque une erreur non classée dans l'engagement ».
+- **Fusion de la PR #389** après CI verte (commit de fusion).
+- **Issues créées sur accord, hors périmètre**, à ranger au prochain point d'étape (§ 3 de la feuille de route) : **#397** (contrats individuels : `passage_pondere` arrêté faute d'assiette), **#398** (tolérances de tests multipliées par la valeur attendue), **#399** (chiffres d'exécution dans la section des indemnités journalières), **#400** (part de la sécurité sociale par catégorie), **#401** (rentes fictives de poids nul ; statut `exact` d'une unité sans terme dû possible, M1321).
+- Issue proposée au handoff précédent, **non créée** : `parametres.valeur` d'un type incompatible provoque une erreur non classée « values must be type 'double' » (reconfirmée par `coder-approfondi` à la reprise de M1) ; à rapprocher de #396.
+- Libellé de type (`bug`, `enhancement`) des issues #397 à #401 : seulement `needs-triage`.
 
 ## 4. Renvois
 
-- **PR #389** : journal, escalades et reprises.
-- **Commits de cette session** : `f6f9c30` (P6 versée, M1302 à M1304, spécification 0.1.4) ; `feab4a2` (rang 2) ; `b221fa8` (M1305 à M1307) ; `b447111`, `480efd5` (rang 3) ; `1bcfd63` (M1308 à M1311) ; `a219302`, `95bd997` (rang 4a).
-- **Décisions** : M1302 à M1311 au § 4.12 de `docs/feuille-de-route.md`.
-- **Issues créées** : #395 (citations de 143-12 selon le JO, hors périmètre) ; #396 (table falsifiée admise par `resoudre_tables()`, hors périmètre).
-- **Rapport de recherche** : `docs/recherche/2026-12-16-lectures-regulatory-b5e-0r.md`, complément du 17/12/2026 (P6).
-- **Handoff précédent** : `1571a1c`.
+- **PR #389** : journal, escalades et reprises (à compléter des lignes de cette session, voir le corps de la PR).
+- **Commits de cette session** (`50edaa0..5504c26`) : reliquat du rang 4a `9352b3b` ; rang 4b `94636fc` (visa M1314) ; rang 4c `f5e2a68` (référence, run 50370177340) et `e0d2f3b` ; `docwriter` `d85c658`, `12a3cba`, `02f1388`, `6545441`, `964ccff`, `e395876` ; spécifications `5945dfc`, `fb8dda7`, `42ecc68`, `6999383`, `b53bd6a`, `439f325`, `709b61d` ; ADR et `CONTEXT.md` `8508119`, `5fab463`, `3fbf4ec` ; feuille de route `8cc13eb`, `c50286d`, `4298af1`, `5df48e8` ; corrections de validation `28f9f37`, `e465cc9`, `e67400e` ; revue finale `fea123c` (M1), `49f2c97` ; version `5504c26`.
+- **Décisions** : M1312 à M1321 au § 4.12 de `docs/feuille-de-route.md`.
+- **Spécification** : `docs/specifications/b5e-invalidite-attente-v1.md`, version 0.1.5 et compléments ; spécification de B5 1.1.4 (§ 2.5).
+- **Recherche** : `docs/recherche/2026-12-16-lectures-regulatory-b5e-0r.md`, compléments du 17/12 (P6) et du 18/12 (art. 7 de la loi 89-1009, R343-7).
+- **Handoff précédent** : `50edaa0`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `coder` puis `audit` (fiches de base) : N1 ; `actuary` : Q-B, puis la correction.
-- `coder-approfondi` (d'office, circuit 1) : rang 4b ; `actuary` pour fixer les listes d'échéanciers et le tableau avant / après ; `audit` léger.
-- `architect` (fiche de base) : consignations et annotations d'ADR de fin de branche.
-- Workflow `circuit-technique` possible pour N1/Q-B, sur commande du mainteneur seulement.
+- Session de fusion : aucun agent ; `gh api` pour la CI, le corps de la PR et la sortie du brouillon (`pulls/389/ccr/ready_for_review`).
+- Branche suivante : `architect` (point d'étape, rangement de #397 à #401, report de la version 0.32.0 à l'ADR 0010) ; `actuary` pour la question sur la propre garantie du dossier (§ 2).
