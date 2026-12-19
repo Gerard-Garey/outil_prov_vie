@@ -10581,7 +10581,19 @@ section~\ref{sec:donnees})~: sans version, l'unité est hors de la
 population, avec une ligne \code{garantie\_liee\_absente}, le contrat ne
 garantissant pas l'invalidité, ce qui n'est pas un défaut de données~;
 une version non déterminée, ou plusieurs, arrêtent l'unité
-(\code{parametre\_non\_determine}). Les lignes de \code{garanties\_souscrites}
+(\code{parametre\_non\_determine}). Une unité dont l'assuré est exclu
+sous D03a (naissance manquante, ligne de l'assuré exclue) sort de la
+population avant la lecture de la garantie liée, l'exclusion primant
+(spécification, §~5.4)~: elle n'émet ni ligne
+\code{garantie\_liee\_absente}, ni ligne \code{borne\_loi\_maintien}, et
+les lignes des versions candidates de la garantie liée n'entrent pas dans
+ses lectures. Le contrat de la garantie du dossier se contrôle
+auparavant, dans le même ordre qu'au poste des indemnités journalières
+en cours~: introuvable ou de partie non déterminée, il arrête l'unité
+(\code{parametre\_non\_determine}), qui n'est pas retirée et garde ses
+lignes candidates (cas défensif, non atteint par
+\code{calculer\_provisions()} dans les essais, les deux postes
+s'arrêtant en amont). Les lignes de \code{garanties\_souscrites}
 et de \code{parametres} des versions candidates de la garantie liée
 entrent dans les lectures de l'unité~: un paramètre refusé sur l'une
 d'elles arrête l'unité au motif du refus (décision Q-256~(a), M1310). Une
@@ -10598,7 +10610,15 @@ de décès non déterminée sous D07a \code{regle} arrêtent l'unité
 fin tombe au plus tard au lendemain de l'arrêté n'a aucun terme dû
 possible~: elle vaut~0, sans lecture de loi ni arrêt, et n'est pas
 concernée par le contrat individuel terminé. Une unité dont aucune rente
-fictive n'a de terme dû vaut aussi~0, sans lecture de loi. Une ancienneté à l'arrêté au
+fictive n'a de terme dû vaut aussi~0, sans lecture de loi. Le~0 de la
+première est exact (aucune rente ne peut avoir de terme dû, quels que
+soient les poids), mais l'unité reçoit le statut \code{jugement\_expert}
+de la règle du poste (paragraphe «~Statut, arrêts, refus de lecture~»,
+limite déclarée, M1321, issue~401). Le~0 de la seconde, dont la fin est
+postérieure au lendemain de l'arrêté, dépend des dates de passage, donc
+de \code{date\_passage\_mois}~: un passage plus tôt dans le mois
+paierait quelques jours~; son statut \code{jugement\_expert} est
+fondé. Une ancienneté à l'arrêté au
 delà du terme ($A > t_T$) arrête l'unité au motif \code{hors\_axes}, sous
 toute déclaration (limite déclarée~: valoriser demanderait d'inventer une
 date et un poids de passage)~; $A = t_T$ ne garde que la rente du terme,
@@ -10697,14 +10717,19 @@ catalogue~:
 refusée, comme pour tout le périmètre.
 
 \textbf{Statut, arrêts, refus de lecture} (spécification, §~5.11). Chaque
-rente fictive prend le statut que lui donne le noyau~; l'unité est
-\code{jugement\_expert} par le poids (décision D-AT2~(a), M1185), quels
+rente fictive prend le statut que lui donne le noyau~; toute unité
+valorisée est \code{jugement\_expert}, au motif du poids (décision
+D-AT2~(a), M1185), quels
 que soient ses autres abaissements (D03a, D03c, D07a, D08, hypothèses de
 la vue sur les lignes lues, contrat individuel terminé, survie certaine,
 déduction de la sécurité sociale, point lu sous \code{derniere\_valeur}),
 restitués dans \code{hypotheses\_defaut} et les indicateurs. Le statut du
 poste, et celui du total de la garantie \code{incapacite}, sont donc
-\code{jugement\_expert} dès que le poste valorise une unité. Les arrêts suivent
+\code{jugement\_expert} dès que le poste valorise une unité. La règle
+s'applique aussi à une unité sans terme dû possible (fin au plus tard au
+lendemain de l'arrêté, paragraphe «~Bords~»), qui vaut~0 exactement
+quels que soient les poids~: son statut tient à la règle, non au poids
+(limite déclarée, M1321, issue~401). Les arrêts suivent
 cet ordre~: bilan, garantie invisible, lignes refusées de portée ligne
 lues par unité (lignes des versions candidates de la garantie liée
 comprises), puis, par unité, dans l'ordre du plus petit dossier et du
@@ -10712,7 +10737,9 @@ premier motif, \code{parametre\_non\_determine}, puis les motifs du noyau
 (\code{hors\_domaine}, \code{hors\_axes}, \code{horizon\_non\_borne}),
 puis \code{montant\_non\_fini}. La version liée et les lignes
 \code{borne\_loi\_maintien} de ses versions sont établies avant tout
-arrêt, et rendues même si le poste est arrêté. Les refus de lecture sont
+arrêt, et rendues même si le poste est arrêté, sauf pour une unité sortie
+de la population sous D03a, qui ne lit pas la garantie liée (paragraphe
+«~Population et garantie liée~»). Les refus de lecture sont
 levés après tous les arrêts, dans cet ordre~: D03c (R2, puis R1), puis R1
 de \code{age\_entree\_d03a} (chemin du poste des indemnités
 journalières), de \code{conventions\$contrat\_individuel\_termine}, de
@@ -10730,13 +10757,13 @@ lecteur de la part (section~\ref{sec:etapes}, paragraphe «~Signalements
 de l'étape \code{tables}~»)\fsp; la ligne \code{ANC\_143\_12}, une pour
 tout le poste, rendue même s'il est arrêté\fsp; les lignes
 \code{borne\_loi\_maintien} des versions liées\fsp; une ligne
-\code{garantie\_liee\_absente} par unité sans version liée
+\code{garantie\_liee\_absente} par unité de la population sans version liée
 (information, \code{detail} \code{id\_dossier=...;lien=passage})\fsp; une
 ligne \code{entree\_hors\_domaine\_maintien} par rente en survie certaine
 (information, \code{detail} portant le dossier, le mois de passage,
 l'âge d'entrée et l'hypothèse \code{survie\_certaine})\fsp;
 une ligne \code{contrat\_individuel\_termine} par unité concernée\fsp; les
-lignes \code{hors\_axes\_derniere\_valeur} des lectures de l'unité, puis
+lignes \code{hors\_\allowbreak axes\_\allowbreak derniere\_\allowbreak valeur} des lectures de l'unité, puis
 celles du noyau.
 
 \textbf{Une méthode, une implémentation} (spécification, §~5.13).
@@ -10771,6 +10798,17 @@ inchangé.
   arrête le poste\fsp;
 \item toute unité d'un contrat \code{individuel} qui demande l'assiette
   arrête le poste (issue~397)\fsp;
+\item une rente fictive de poids nul ($\pi_T = 0$ pour la rente du terme,
+  ou flux de passage nul pour une rente d'un mois de passage) est
+  construite et ses lois sont lues~: sa contribution est exactement
+  nulle, mais elle peut arrêter le poste (\code{hors\_domaine}), exiger
+  \code{entree\_hors\_domaine} ou émettre une ligne
+  \code{entree\_hors\_domaine\_maintien}, sans effet sur le montant~;
+  contournement, quand seule la cellule d'entrée est hors domaine~:
+  \code{survie\_certaine} (M1321, issue~401)\fsp;
+\item une unité sans terme dû possible (fin au plus tard au lendemain de
+  l'arrêté) vaut~0, résultat exact, mais reçoit le statut
+  \code{jugement\_expert} (M1321, issue~401)\fsp;
 \item les rentes fictives d'un dossier ne sont pas distinguées dans
   l'échéancier\fsp;
 \item l'aléa de processus et la corrélation entre les indemnités et
