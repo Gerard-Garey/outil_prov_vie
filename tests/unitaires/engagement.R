@@ -2394,6 +2394,33 @@ verifier_egal("entrées du noyau : bénéficiaire né après l'origine de survie
               list(interne_r(vr(tranche_r("NN", "2026-06-01", "2026-01-01", "2027-01-01", 1200), list(E = list()))),
                    vr(tranche_r("NN", "2025-12-31", "2026-01-01", "2027-01-01", 1200), list(E = list()))$rentes$valeur_futurs),
               list(TRUE, 1200))
+# #381 (spécification de B5f, § 2 ; ADR 0014, point 4, annotation du 19 décembre 2026) : naissance
+# admise manquante pour une rente dont aucune survie n'est lue (fin déterministe, aucune unité due
+# d'instant postérieur à l'origine A = 2025-12-31 : octobre à décembre 2025, instants au plus le
+# 2025-11-30), valeur et statut identical() à ceux de la même rente à naissance renseignée ; une
+# survie lue (unités dues en 2026) : erreur interne du noyau, qui nomme la naissance
+n381 <- vr(tranche_r("NA1", NA, "2025-10-01", "2026-01-01", 1200), list(E = list(loi_r("m1", t_age1))))
+n381_t <- vr(tranche_r("NA1", "1955-01-01", "2025-10-01", "2026-01-01", 1200), list(E = list(loi_r("m1", t_age1))))
+verifier_egal("#381 : rente sans survie lue, naissance manquante : valorisée (300 échus, aucun futur), exact, sans arrêt ; rentes et échéancier identical() à ceux de la naissance 1955-01-01",
+              list(n381$rentes$valeur_echus, n381$rentes$valeur_futurs, n381$rentes$statut_resultat, n381$rentes$arret,
+                   identical(n381$rentes, n381_t$rentes), identical(n381$echeancier, n381_t$echeancier)),
+              list(300, 0, "exact", NA_character_, TRUE, TRUE))
+garde_r4 <- function(expr) tryCatch({ expr; "aucune erreur" }, error = function(e)
+  c(startsWith(conditionMessage(e), "erreur interne de provie"), grepl("date_naissance", conditionMessage(e), fixed = TRUE),
+    grepl("survie lue", conditionMessage(e), fixed = TRUE)))
+verifier_egal("#381 : rente à survie lue (unités dues en 2026), naissance manquante : erreur interne de la garde r4 (date_naissance, survie lue), sous une loi des âges et en service certain",
+              lapply(list(list(E = list(loi_r("m1", t_age1))), list(E = list())), function(l)
+                garde_r4(vr(tranche_r("NA2", NA, "2025-10-01", "2026-06-01", 1200), l))),
+              list(c(TRUE, TRUE, TRUE), c(TRUE, TRUE, TRUE)))
+# frontière sous prorata_presence (instant de survie : le jour dû, origine A) : fin A + 1 (dernier
+# jour dû A, instant égal à l'origine) : aucune survie lue, 92 jours d'octobre à décembre 2025 x
+# 1 200 / 365, échus ; fin A + 2 (jour dû A + 1, instant postérieur) : garde r4
+n381_f <- vr(tranche_r("NA3", NA, "2025-10-01", "2026-01-01", 1200, presence = "prorata_presence"), list(E = list(loi_r("m1", t_age1))))
+verifier_egal("#381, frontière en prorata_presence : fin A + 1 : 1 200 x 92 / 365 échus, aucun futur, exact ; fin A + 2 : erreur interne de la garde r4",
+              list(n381_f$rentes$valeur_echus, n381_f$rentes$valeur_futurs, n381_f$rentes$statut_resultat,
+                   garde_r4(vr(tranche_r("NA3", NA, "2025-10-01", "2026-01-02", 1200, presence = "prorata_presence"),
+                               list(E = list(loi_r("m1", t_age1)))))),
+              list(1200 * 92 / 365, 0, "exact", c(TRUE, TRUE, TRUE)), tolerance = TOL)
 verifier("aucun nom de garantie, de poste ni de référentiel dans vap_rente() et ses auxiliaires (ADR 0014, points 2 et 7)",
          !any(grepl("deces|rente_conjoint|rente_education|comptes_sociaux|solvabilite|rentes_en_service|arrerages_echus",
                     unlist(lapply(c("vap_rente", ".arrerages_rente", ".lire_loi_rente", ".table_loi", ".statut_lois_rente",
@@ -2778,6 +2805,19 @@ verifier_egal("entrées : règle de présence hors liste ; loi de maintien sans 
                    interne_r(vr(ij("E4", "2001-02-01", "2026-01-01", "2026-02-01", "2025-10-01"),
                                 list(E = list(loi_r("m", t_mt), loi_r("n", t_age1)))))),
               list(TRUE, TRUE, TRUE, TRUE))
+# #381 (spécification de B5f, § 2.2, erratum 0.1.3, QB5f-13 (a)) : rente sans survie lue (du
+# 2025-10-01 au 2026-01-01, origine A), loi de maintien : à naissance renseignée (2001-06-01),
+# erreurs internes de l'horloge inchangées (entrée manquante, antérieure à la naissance,
+# postérieure à l'origine ; lois d'horloges différentes) ; à naissance manquante, contrôles qui ne
+# lisent pas la naissance gardés (entrée manquante, postérieure à l'origine ; lois d'horloges
+# différentes), l'entrée antérieure à la naissance n'étant pas contrôlable
+h381 <- function(nai, entree, lois = list(E = list(loi_r("m", t_mt)))) interne_r(vr(ij("H1", nai, "2025-10-01", "2026-01-01", entree), lois))
+deux_381 <- list(E = list(loi_r("m", t_mt), loi_r("n", t_age1)))
+verifier_egal("#381 : sans survie lue, loi de maintien, naissance 2001-06-01 : entrée NA, 1990-01-01, 2026-03-01, lois d'horloges différentes : erreurs internes ; naissance NA : entrée NA, 2026-03-01, lois d'horloges différentes : erreurs internes, entrée 1990-01-01 : valorisée",
+              list(h381("2001-06-01", NA), h381("2001-06-01", "1990-01-01"), h381("2001-06-01", "2026-03-01"),
+                   h381("2001-06-01", "2025-06-01", deux_381),
+                   h381(NA, NA), h381(NA, "2026-03-01"), h381(NA, "2025-06-01", deux_381), h381(NA, "1990-01-01")),
+              list(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, "aucune erreur"))
 
 # Critère 6 (grep) : une seule valeur_actuelle_probable(), une seule règle de fraction de pas
 # (.pas_fraction(), survie_effet(), survie_conditionnelle()) ; aucun nom de garantie ni de poste
