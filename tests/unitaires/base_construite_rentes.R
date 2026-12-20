@@ -706,6 +706,75 @@ x1 <- b2_ns$.rentes_calcul(b2_ns$vue_a_date(e1$base, cp1$arrete, cp1$donnees, cp
 # calculée (section #100 plus bas)
 verifier_egal("§ B.6, § B.15 (#100) : couple R1, rente_education calculée (DR0010, enfant sans date de naissance, D03a `regle`, mélange sous loi_age_enfant)",
               list(x1$arret, x1$identifiant), list(NA_character_, NA_character_))
+# #332, rang 2a de B5f (spécification de B5f, § 3.3) : passage de la demande du second moment par
+# .rentes_calcul() ; couple R1, rente_education : sans la demande, sortie identical() à celle de
+# l'appel sans l'argument (x1) ; avec la demande, colonne moment2_futurs après valeur_echus, reste
+# identical(). Mélange D03a de RR0012 (DR0010, enfant MR0008 sans date de naissance) : sous une loi
+# à deux âges (3 : 0,25 ; 7 : 0,75 ; sans censure, borne 10), E[V²] = 0,25 E[V_3²] + 0,75 E[V_7²],
+# chaque E[V_a²] lu sous la loi dégénérée en a ; chaque alternative est en service certain
+# (variance 0, règle du § 3.2), la variance du mélange est la dispersion des âges imputés,
+# 0,25 x 0,75 x (E[V_3] - E[V_7])²
+avec_loi_m2 <- function(x, loi) {
+  if (is.list(x)) for (nm in names(x)) x[[nm]] <- if (identical(nm, "loi_age_enfant")) loi else avec_loi_m2(x[[nm]], loi)
+  x
+}
+rc_m2 <- function(plan, sm = TRUE) {
+  cp <- canoniser_plan(plan)
+  rt <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp$tables), e1$tables, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp, cat4), cp, cat4))
+  b2_ns$.rentes_calcul(b2_ns$vue_a_date(e1$base, cp$arrete, cp$donnees, cp$conventions), cp, rt$tables, cat4, "rente_education",
+                       "rentes_en_service", "rentes_en_service", "arrerages_echus", second_moment = sm)
+}
+x1_m2 <- rc_m2(e1$plan)
+verifier_egal("#332 (§ 3.3) : .rentes_calcul(), couple R1, rente_education : second_moment = FALSE identical() à l'appel sans l'argument ; sous la demande, colonne moment2_futurs après valeur_echus, rentes (hors colonne) et autres éléments identical()",
+              list(identical(rc_m2(e1$plan, FALSE), x1),
+                   names(x1_m2$rentes)[1:5],
+                   identical(x1_m2$rentes[names(x1_m2$rentes) != "moment2_futurs"], x1$rentes),
+                   identical(x1_m2[names(x1_m2) != "rentes"], x1[names(x1) != "rentes"])),
+              list(TRUE, c("id_rente", "cle", "valeur_futurs", "valeur_echus", "moment2_futurs"), TRUE, TRUE))
+m2_loi <- lapply(list(list(age = c(3L, 7L), probabilite = c(0.25, 0.75)), list(age = 3L, probabilite = 1), list(age = 7L, probabilite = 1)),
+                 function(l) { x <- rc_m2(avec_loi_m2(e1$plan, l))$rentes; x[x$id_rente == "RR0012", c("valeur_futurs", "moment2_futurs")] })
+verifier_egal("#332 (§ 3.3) : mélange D03a de RR0012 sous la loi (3 : 0,25 ; 7 : 0,75) : E[V²] = 0,25 E[V_3²] + 0,75 E[V_7²] (lois dégénérées), à 1e-14 relatif",
+              m2_loi[[1L]]$moment2_futurs, 0.25 * m2_loi[[2L]]$moment2_futurs + 0.75 * m2_loi[[3L]]$moment2_futurs, tolerance = 1e-14)
+verifier_egal("#332 (§ 3.2, § 3.3) : variance de chaque alternative 0 (service certain) ; variance du mélange 0,25 x 0,75 x (E[V_3] - E[V_7])² (dispersion des âges imputés)",
+              list(b2_ns$.variance_rente(c(m2_loi[[2L]]$moment2_futurs, m2_loi[[3L]]$moment2_futurs),
+                                         c(m2_loi[[2L]]$valeur_futurs, m2_loi[[3L]]$valeur_futurs)),
+                   b2_ns$.variance_rente(m2_loi[[1L]]$moment2_futurs, m2_loi[[1L]]$valeur_futurs)),
+              list(c(0, 0),
+                   0.25 * 0.75 * (m2_loi[[2L]]$valeur_futurs - m2_loi[[3L]]$valeur_futurs)^2), tolerance = 1e-10)
+# Garde, P7 (tardifs des rentes, .cout_moyen_rentes() : poids = 1 écrit en dur dans les lignes
+# transmises) : appels de .rentes_calcul() du couple R1 relevés par trace() (lignes portant la
+# colonne `decalage`, propre à P7), rejoués avec la demande : admis, sortie hors colonne identical()
+appels_p7 <- new.env()
+appels_p7$l <- list()
+# (environnement de relevé inséré dans le traceur par bquote() : le traceur s'évalue dans le cadre
+# de .rentes_calcul() ; untrace() garanti par tryCatch(finally =))
+suppressMessages(trace(".rentes_calcul", where = b2_ns, print = FALSE, tracer = bquote(
+  if (!is.null(constituer) && "decalage" %in% names(constituer$rentes)) {
+    assign("l", c(get("l", envir = .(appels_p7)), list(mget(c("vue", "plan", "tables", "catalogue", "garantie", "poste", "p_rente",
+                                                              "p_echus", "constituer"), envir = environment()))), envir = .(appels_p7))
+  })))
+tryCatch(invisible(calculer_couple(e1)), finally = suppressMessages(untrace(".rentes_calcul", where = b2_ns)))
+p7_m2 <- vapply(appels_p7$l, function(x) {
+  y1 <- do.call(b2_ns$.rentes_calcul, c(x, list(second_moment = TRUE)))
+  y0 <- do.call(b2_ns$.rentes_calcul, x)
+  all(x$constituer$rentes$poids == 1) && identical(y1$rentes[names(y1$rentes) != "moment2_futurs"], y0$rentes) &&
+    !anyNA(y1$rentes$moment2_futurs)
+}, NA)
+verifier_egal("#332, garde : P7 du couple R1 (poids 1 écrits en dur) : appels relevés, demande admise, sortie hors colonne identical()",
+              list(length(p7_m2) > 0L, all(p7_m2)), list(TRUE, TRUE))
+# Q2 (réponse d'actuary) : loi D03a dégénérée à la limite admise du plan (somme 1 ± 0,99e-12, sous
+# .TOLERANCE_LOI_ENFANT = 1e-12), RR0012 (E[V] de l'ordre de 1e5) : variance p (1 - p) E[V_3]², au
+# plus 0,99e-12 E[V²] en valeur absolue, mise à 0 par .variance_rente(), sans erreur
+var_lim <- vapply(c(1 + 0.99e-12, 1 - 0.99e-12), function(p) {
+  x <- rc_m2(avec_loi_m2(e1$plan, list(age = 3L, probabilite = p)))$rentes
+  b2_ns$.variance_rente(x$moment2_futurs[x$id_rente == "RR0012"], x$valeur_futurs[x$id_rente == "RR0012"])
+}, 0)
+verifier_egal("#332 : loi D03a dégénérée de somme 1 + 0,99e-12 et 1 - 0,99e-12 (limite du plan) : variance de RR0012 mise à 0 par .variance_rente(), sans erreur",
+              var_lim, c(0, 0), tolerance = 0)
+verifier_egal("#332 : argument second_moment de .rentes_calcul() : NA : erreur interne qui nomme l'argument",
+              tryCatch({ rc_m2(e1$plan, NA); "aucune erreur" }, error = function(e)
+                startsWith(conditionMessage(e), "erreur interne de provie : .rentes_calcul() : `second_moment`")),
+              TRUE)
 
 # M2 (a) : situation manquante lue « autre » partout (dictionnaire, D07 (c)) ; ME2 (DE1) : mêmes
 # provisions, dossiers, échéanciers et indicateurs qu'en situation autre (DE1 : 85 486,3183284045
@@ -1237,6 +1306,49 @@ verifier_egal("#316, § 4.2 : situations_rentes_a_constituer() : rente_conjoint 
                               situation = c("instruction_pendante", "instruction_pendante", "instruction_absente"),
                               id_garantie_souscrite = "GS3", sans_famille = NA, membres = "", conjoint_couvert = c(FALSE, FALSE, FALSE),
                               enfants = c(2, 1, NA), stringsAsFactors = FALSE)))
+# #332, rang 2a de B5f (spécification de B5f, § 3.3) : garde des poids du second moment. Les
+# arguments de .rentes_calcul() passés par .rentes_constituer_calcul() (R4, rentes à constituer des
+# deux garanties) sont relus par une copie de .rentes_constituer_calcul() dont l'appel est
+# enregistré, puis rejoués avec la demande : un poids d'ouverture autre que 1 (rente_conjoint :
+# 0,6 ; rente_education : 2 et 1,2 ; nombre moyen τ d'ouverture_ponderee, poids D13) : erreur
+# interne ; mêmes rentes, poids ramenés à 1 : demande admise, sortie hors colonne identical() à
+# celle de l'appel sans la demande
+appels_r4 <- list()
+env_r4 <- new.env(parent = b2_ns)
+env_r4$.rentes_calcul <- function(...) { appels_r4[[length(appels_r4) + 1L]] <<- list(...); b2_ns$.rentes_calcul(...) }
+f_r4 <- b2_ns$.rentes_constituer_calcul
+environment(f_r4) <- env_r4
+cp_r4 <- canoniser_plan(e_r4$plan)
+rt_r4 <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp_r4$tables), e_r4$tables,
+                               b2_ns$.usages_exiges(b2_ns$.postes_plan(cp_r4, cat4), cp_r4, cat4))
+for (g in GAR_RENTES) invisible(f_r4(vue_r4, cp_r4, rt_r4$tables, cat4, g, "rentes_a_constituer"))
+garde_m2 <- lapply(appels_r4, function(x) {
+  err <- tryCatch({ do.call(b2_ns$.rentes_calcul, c(x, list(second_moment = TRUE))); "aucune erreur" }, error = function(e)
+    grepl("^erreur interne de provie : \\.rentes_calcul\\(\\) : second moment demand.{1,8} sous un poids d'ouverture", conditionMessage(e)))
+  x$constituer$rentes$poids <- rep(1, nrow(x$constituer$rentes))
+  y1 <- do.call(b2_ns$.rentes_calcul, c(x, list(second_moment = TRUE)))
+  y0 <- do.call(b2_ns$.rentes_calcul, x)
+  list(erreur = err,
+       admis = identical(y1$rentes[names(y1$rentes) != "moment2_futurs"], y0$rentes) && all(y1$rentes$moment2_futurs >= 0))
+})
+verifier_egal("#332 (§ 3.3), garde : R4, rentes à constituer (rente_conjoint, rente_education) : un poids d'ouverture autre que 1 sous la demande du second moment : erreur interne ; poids ramenés à 1 : demande admise, sortie hors colonne identical()",
+              list(length(appels_r4), lapply(appels_r4, function(x) any(x$constituer$rentes$poids != 1)),
+                   lapply(garde_m2, function(x) x$erreur), lapply(garde_m2, function(x) x$admis)),
+              list(2L, list(TRUE, TRUE), list(TRUE, TRUE), list(TRUE, TRUE)))
+# Garde, cas un par un (réponse d'actuary, Q1) sur l'appel de rente_conjoint, poids ramenés à 1
+# puis un seul poids altéré : τ = 1,2 (nombre moyen d'ouverture_ponderee) refusé ; poids nul
+# (conjoint non couvert, conjoint_couvert FALSE) refusé : refus VOULU, limite visée de B4b
+# (docs/specifications/b4b-rentes-a-constituer-v1.md, l. 259 : aléa de processus non défini sous
+# ouverture_ponderee), et non un mélange de Bernoulli admis ; poids NA refusé (lecture %in% 1)
+garde_un <- function(p) {
+  x <- appels_r4[[1L]]
+  x$constituer$rentes$poids <- rep(1, nrow(x$constituer$rentes))
+  x$constituer$rentes$poids[1L] <- p
+  tryCatch({ do.call(b2_ns$.rentes_calcul, c(x, list(second_moment = TRUE))); "aucune erreur" }, error = function(e)
+    grepl("^erreur interne de provie : \\.rentes_calcul\\(\\) : second moment demand.{1,8} sous un poids d'ouverture", conditionMessage(e)))
+}
+verifier_egal("#332, garde : un seul poids d'ouverture altéré : τ = 1,2 refusé ; 0 (conjoint non couvert, refus voulu, B4b l. 259) refusé ; NA refusé ; 1 admis",
+              list(garde_un(1.2), garde_un(0), garde_un(NA_real_), garde_un(1)), list(TRUE, TRUE, TRUE, "aucune erreur"))
 pop_316 <- which(b2_ns$.population_d03d(vue_r4$ctx))
 verifier_egal("#316, § 3 : .population_d03d() = sinistres de DC4 (S2a sans famille), SI5, SI6 (S3a) et SI7 (S3b, D13 sous H) : une seule implémentation des situations",
               as.character(b2_ns$valeurs_vue(vue_r4, "sinistres", "id_sinistre"))[pop_316], c("SI4", "SI5", "SI6", "SI7"))

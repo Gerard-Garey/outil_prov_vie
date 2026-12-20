@@ -2259,7 +2259,7 @@ loi_r <- function(usage, table, hors_axes = "refus", causes_multiples = FALSE) {
 }
 # appel du noyau : un taux d'actualisation, des taux de frais et de revalorisation communs aux rentes
 vr <- function(tranches, lois, taux = 0, gestion = 0, psap = 0, en_cours = 0, resilie = 0, fin_contrat = NA,
-               arrete = A, conventions = conv_r) {
+               arrete = A, conventions = conv_r, second_moment = FALSE) {
   ids <- unique(tranches$id_rente)
   ns$vap_rente(tranches, lois,
                data.frame(id_rente = ids, type = "taux", taux = taux, stringsAsFactors = FALSE),
@@ -2267,7 +2267,7 @@ vr <- function(tranches, lois, taux = 0, gestion = 0, psap = 0, en_cours = 0, re
                           stringsAsFactors = FALSE),
                data.frame(id_rente = ids, taux_contrat_en_cours = en_cours, taux_contrat_resilie = resilie,
                           date_fin_contrat = D(fin_contrat), chemin = "revalorisation$rentes", stringsAsFactors = FALSE),
-               conventions, arrete, list(garantie = "g", poste = "p", cle = "id_dossier"))
+               conventions, arrete, list(garantie = "g", poste = "p", cle = "id_dossier"), second_moment = second_moment)
 }
 arrerages <- function(x) x$echeancier[x$echeancier$type_flux == "rente_periodique", , drop = FALSE]
 interne_r <- function(expr) tryCatch({ expr; "aucune erreur" }, error = function(e) startsWith(conditionMessage(e), "erreur interne de provie"))
@@ -2848,6 +2848,122 @@ verifier_egal("ADR 0014, point 10 : méthode sans branche : erreur interne de pr
                        error = function(e) startsWith(conditionMessage(e), "erreur interne de provie : calculer_engagement() : m") &&
                          grepl("sans branche (garantie deces, poste sinistres_declares_non_regles)", conditionMessage(e), fixed = TRUE)),
               TRUE)
+
+section("engagement : second moment du noyau vap_rente() (#332, rang 2a de B5f ; M1179 ; spécification de B5f, § 3.1 à § 3.3 ; ADR 0014, point 5)")
+# E[V²] de la valeur actualisée des flux futurs, frais de gestion compris, au grain de l'unité de
+# présence, recoupé par l'énumération exacte des temps de sortie, écrite à la main en R de base sans
+# le package : la présence étant décroissante, V vaut C_k (cumul des k premières unités, rangées par
+# instant de survie) avec la probabilité S_k - S_{k+1} (S_{n+1} = 0), d'où
+# E[V²] = Σ_k (S_k - S_{k+1}) C_k² ; tolérance relative 1e-14 (critère 1 du § 3.7 : de l'ordre de
+# 1e-15). Survies de N1 (age_fictive_b4_1, née le 1955-01-01, origine A) : unités de 2026,
+# 1 - 0,2 s ; de 2027, 0,8 (1 - s), s = jours écoulés depuis A (puis depuis le 2026-12-31) / 365.
+enum_m2 <- function(b, S) {
+  C <- cumsum(b)
+  sum((S - c(S[-1L], 0)) * C^2)
+}
+mois_m2 <- seq(D("2026-01-01"), by = "month", length.out = 24L)
+s12_m2 <- as.numeric(mois_m2[1:12] - 1 - A) / 365
+S_m2 <- c(1 - 0.2 * s12_m2, 0.8 * (1 - s12_m2))
+# terme mensuel échu (dernier jour du mois) ou trimestriel échu (dernier jour du trimestre) ;
+# 2026 et 2027 non bissextiles : durée exact_exact = jours depuis A / 365 ; b = 100 x 1,03 x 1,02^-t
+fin_mois_m2 <- c(mois_m2[-1L], D("2028-01-01")) - 1
+fin_trim_m2 <- fin_mois_m2[rep(seq(3L, 24L, by = 3L), each = 3L)]
+b_m2 <- function(termes) 100 * 1.03 * 1.02^(-as.numeric(termes - A) / 365)
+n1_m2 <- lapply(c("mensuelle", "trimestrielle"), function(p) {
+  vr(tranche_r("N1", "1955-01-01", "2026-01-01", NA, 1200, p), list(E = list(loi_r("m1", t_age1))), taux = 0.02, gestion = 0.03,
+     second_moment = TRUE)
+})
+verifier_egal("second moment, presence_debut_mois, N1 sous age_fictive_b4_1, i = 0,02, frais de gestion 0,03 : terme mensuel (une unité par terme) et trimestriel (trois unités par terme, sommation sur les mois) : E[V] égale à Σ b S écrite à la main, E[V²] égal à l'énumération exacte des temps de sortie",
+              list(n1_m2[[1L]]$rentes$valeur_futurs, n1_m2[[1L]]$rentes$moment2_futurs,
+                   n1_m2[[2L]]$rentes$valeur_futurs, n1_m2[[2L]]$rentes$moment2_futurs),
+              list(sum(b_m2(fin_mois_m2) * S_m2), enum_m2(b_m2(fin_mois_m2), S_m2),
+                   sum(b_m2(fin_trim_m2) * S_m2), enum_m2(b_m2(fin_trim_m2), S_m2)), tolerance = 1e-14)
+# prorata_presence, sous la même loi : jours du 2026-01-01 au 2026-02-28 (fin exclue le
+# 2026-03-01), instant de survie le jour dû, S = 1 - 0,2 (j - A) / 365 ; montant d'un jour 1 200 /
+# 365, d'effet le 2025-01-01, revalorisé de 1 % au 1er janvier 2026 (ancre A) ; termes mensuels échus (31 janvier, 28 février)
+jours_m2 <- seq(D("2026-01-01"), D("2026-02-28"), by = "day")
+S_j2 <- 1 - 0.2 * as.numeric(jours_m2 - A) / 365
+b_j2 <- 1200 / 365 * 1.01 * 1.03 * 1.02^(-as.numeric(ifelse(jours_m2 <= D("2026-01-31"), 31, 59)) / 365)
+pp_m2 <- vr(tranche_r("PP", "1955-01-01", "2026-01-01", "2026-03-01", 1200, "mensuelle", effet = "2025-01-01", presence = "prorata_presence"),
+            list(E = list(loi_r("m1", t_age1))), taux = 0.02, gestion = 0.03, en_cours = 0.01, second_moment = TRUE)
+verifier_egal("second moment, prorata_presence (sommation jour par jour), revalorisation 0,01 au 1er janvier : E[V] et E[V²] égaux à Σ b S et à l'énumération exacte des 59 jours",
+              list(pp_m2$rentes$valeur_futurs, pp_m2$rentes$moment2_futurs), list(sum(b_j2 * S_j2), enum_m2(b_j2, S_j2)),
+              tolerance = 1e-14)
+# DN11 (spécification de B5f, § 3.1, mesures M5 et M6 ; F1 du § 5.3) : rente d'invalidité de 50 €
+# par jour (montant annuel 18 250), prorata_presence, mensuelle échue, entrée et début le
+# 2025-10-01, née le 1980-02-02 (45 ans à l'entrée), fin exclusive le 2042-02-02, loi
+# maintien_invalidite_fictif_b5b (tests/b5b_lois.R, fictive, AUCUNE VALEUR DE L'ANC, M1181),
+# i = 0,025, frais de gestion et de PSAP 0,01, revalorisation 0,01 au 1er janvier depuis A :
+# valeurs en dur de l'énumération exacte M5 (R base, sans le package) : E[V] = 123 970,2590902101,
+# E[V²] = 23 305 380 589,505096 ; échus 4 646 (M6)
+source(file.path(racine, "tests", "b5b_lois.R"))
+t_inv_m2 <- ns$construire_table(b5b_maintien_invalidite_fictif(), "anc_600_2", "maintien_invalidite_fictif_b5b", "fictive",
+                                PROVENANCE_LOIS_B5B)
+dn11 <- function(second_moment) {
+  vr(tranche_r("DN11", "1980-02-02", "2025-10-01", "2042-02-02", 50 * 365, "mensuelle", entree = "2025-10-01",
+               presence = "prorata_presence"), list(E = list(loi_r("maintien_invalidite", t_inv_m2))),
+     taux = 0.025, gestion = 0.01, psap = 0.01, en_cours = 0.01, resilie = 0.01, second_moment = second_moment)
+}
+dn11_m2 <- dn11(TRUE)
+verifier_egal("second moment, DN11 (M5, M6) : loi de maintien, horloge des anciennetés, prorata_presence sur 5 876 jours futurs : E[V] = 123 970,2590902101 et E[V²] = 23 305 380 589,505096 de l'énumération exacte ; échus 4 646 ; exact",
+              list(dn11_m2$rentes$valeur_futurs, dn11_m2$rentes$moment2_futurs, dn11_m2$rentes$valeur_echus,
+                   dn11_m2$rentes$statut_resultat),
+              list(123970.2590902101, 23305380589.505096, 4646, "exact"), tolerance = 1e-14)
+# invariant (critère 1 du § 3.7) : sans la demande, sortie identical() à celle d'avant #332 (aucune
+# colonne de plus) ; avec la demande, la colonne moment2_futurs vient après valeur_echus, et le reste
+# de la sortie est identical() à la sortie sans la demande ; cas : N1, N3 (service certain, deux
+# tranches), N4 (deux lois), C4 (loi de maintien), C36 (arrêt hors_axes et derniere_valeur, ligne
+# d'indicateur), DN11, rente sans terme futur (#381)
+cas_m2 <- list(
+  N1 = function(sm) vr(tranche_r("N1", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m1", t_age1))), second_moment = sm),
+  N3 = function(sm) vr(rbind(tranche_r("N3", "1955-01-01", "2026-01-01", "2026-05-15", 1200, "trimestrielle"),
+                             tranche_r("N3", "1955-01-01", "2026-05-15", "2027-01-01", 2400, "trimestrielle")),
+                       list(E = list()), taux = 0.02, second_moment = sm),
+  N4 = function(sm) vr(tranche_r("N4", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m1", t_age1), loi_r("m2", t_age2))),
+                       second_moment = sm),
+  C4 = function(sm) vr(ij("C4", "2001-02-01", "2025-03-10", "2025-06-20", "2025-01-15", origine = D("2025-04-20")),
+                       list(E = list(loi_r("m", t_mt))), arrete = D("2025-04-20"), second_moment = sm),
+  C36r = function(sm) vr(ij("C36", "2001-02-01", "2026-01-01", "2026-02-01", "2023-01-15"), list(E = list(loi_r("m", t_mt, "refus"))),
+                         second_moment = sm),
+  C36d = function(sm) vr(ij("C36", "2001-02-01", "2026-01-01", "2026-02-01", "2023-01-15"),
+                         list(E = list(loi_r("m", t_mt, "derniere_valeur"))), second_moment = sm),
+  DN11 = dn11,
+  E381 = function(sm) vr(tranche_r("NA1", NA, "2025-10-01", "2026-01-01", 1200), list(E = list(loi_r("m1", t_age1))), second_moment = sm))
+inv_m2 <- lapply(cas_m2, function(f) {
+  x0 <- f(FALSE)
+  x1 <- f(TRUE)
+  c(sans_colonne = !("moment2_futurs" %in% names(x0$rentes)),
+    place = identical(names(x1$rentes), append(names(x0$rentes), "moment2_futurs", after = match("valeur_echus", names(x0$rentes)))),
+    reste = identical(x1$rentes[names(x1$rentes) != "moment2_futurs"], x0$rentes) && identical(x1$echeancier, x0$echeancier) &&
+      identical(x1$indicateurs, x0$indicateurs) && identical(x0, f(FALSE)))
+})
+verifier_egal("invariant : sans la demande, aucune colonne moment2_futurs ; avec la demande, colonne après valeur_echus, rentes (hors colonne), échéancier et indicateurs identical() à la sortie sans la demande (N1, N3, N4, C4, C36 sous refus et derniere_valeur, DN11, rente sans terme futur)",
+              inv_m2, lapply(cas_m2, function(f) c(sans_colonne = TRUE, place = TRUE, reste = TRUE)))
+n3_m2 <- cas_m2$N3(TRUE)
+verifier_egal("rente arrêtée (C36, hors_axes sous refus) : moment2_futurs NA ; rente sans terme futur (échus seuls, naissance manquante, #381) : 0 ; deux rentes d'une même clé : une valeur par rente",
+              list(cas_m2$C36r(TRUE)$rentes$moment2_futurs, cas_m2$E381(TRUE)$rentes$moment2_futurs,
+                   vr(rbind(tranche_r("R1", "1955-01-01", "2026-01-01", NA, 1200), tranche_r("R2", "1955-01-01", "2026-01-01", "2027-01-01", 1200)),
+                      list(E = list(loi_r("m1", t_age1))), second_moment = TRUE)$rentes$moment2_futurs),
+              list(NA_real_, 0, c(cas_m2$N1(TRUE)$rentes$moment2_futurs,
+                                  vr(tranche_r("R2", "1955-01-01", "2026-01-01", "2027-01-01", 1200), list(E = list(loi_r("m1", t_age1))),
+                                     second_moment = TRUE)$rentes$moment2_futurs)))
+# service certain (S ≡ 1) : E[V²] = (Σ b)² = E[V]² ; variance lue par la règle du § 3.2
+# (.variance_rente(), τ = 1e-12, QB5f-2 (a)) : 0 exactement, malgré le bruit d'arrondi de la soustraction
+verifier_egal("service certain (N3, sans loi lue) : E[V²] = E[V]² (à 1e-15 relatif) ; variance 0 exactement par .variance_rente() (règle du § 3.2)",
+              list(n3_m2$rentes$moment2_futurs, ns$.variance_rente(n3_m2$rentes$moment2_futurs, n3_m2$rentes$valeur_futurs)),
+              list(n3_m2$rentes$valeur_futurs^2, 0), tolerance = 1e-15)
+verifier_egal(".variance_rente() (spécification de B5f, § 3.2) : τ = 1e-12 ; écart relatif au plus τ en valeur absolue : 0 ; au-delà : la différence (DN11 : 7 936 755 450,61, écart-type 89 088,469796 de M5) ; NA rendu NA ; en dessous de -τ E[V²] : erreur interne",
+              list(ns$.TOLERANCE_VARIANCE_RENTE,
+                   ns$.variance_rente(c(1e10 * (1 + 1e-13), 1e10 * (1 - 1e-13), NA, 104), c(1e5, 1e5, 1, 10)),
+                   ns$.variance_rente(dn11_m2$rentes$moment2_futurs, dn11_m2$rentes$valeur_futurs),
+                   interne_r(ns$.variance_rente(1e10 * (1 - 2e-12), 1e5))),
+              list(1e-12, c(0, 0, NA, 4), dn11_m2$rentes$moment2_futurs - dn11_m2$rentes$valeur_futurs^2, TRUE), tolerance = 1e-15)
+verifier_egal("DN11 : écart-type viager sqrt(.variance_rente()) = 89 088,469796 (M5, six décimales)",
+              sqrt(ns$.variance_rente(dn11_m2$rentes$moment2_futurs, dn11_m2$rentes$valeur_futurs)), 89088.469796, tolerance = 1e-11)
+verifier_egal("argument second_moment de vap_rente() : NA, \"oui\", c(TRUE, TRUE), 1 : erreurs internes qui nomment l'argument",
+              lapply(list(NA, "oui", c(TRUE, TRUE), 1), function(sm) tryCatch({ cas_m2$N1(sm); "aucune erreur" }, error = function(e)
+                startsWith(conditionMessage(e), "erreur interne de provie : vap_rente() : `second_moment`"))),
+              list(TRUE, TRUE, TRUE, TRUE))
 
 section("engagement : rentes d'invalidité en service, adaptateur des rentes paramétré (#377, rang 4a ; spécification de B5b, § 5.1 à 5.4 ; M1266)")
 # v1-modeste-08 (dossiers invalidite RE001, RE004, RE005 ; § 5.3, mesure M3), loi fictive

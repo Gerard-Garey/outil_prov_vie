@@ -647,7 +647,9 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
 # (cle, date, etat, type_flux, flux, probabilite, id_rente, rang, echu) des arrérages, NULL si la
 # rente est arrêtée ; arret : motif ou NA ; hors_axes_lu : un point lu hors des axes sous
 # derniere_valeur ; lois_lues : list(table, usage, points) des lois lues sous derniere_valeur,
-# list() si aucune loi n'est lue).
+# list() si aucune loi n'est lue ; unites : list(ligne : rang dans `lignes` du terme de l'unité,
+# montant revalorisé, survie, instant de survie) des unités dues, NULL si aucune n'est due ou si
+# la rente est arrêtée, lue par .moment2_rente() seule).
 .arrerages_rente <- function(t, lois, rv, conventions, arrete) {
   a <- as.numeric(arrete)
   deb <- as.numeric(t$debut)
@@ -804,7 +806,31 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
   lignes <- data.frame(cle = t$cle[1L], date = d(date), etat = t$etat[rang], type_flux = "rente_periodique",
                        flux = flux, probabilite = proba, id_rente = t$id_rente[1L], rang = as.integer(rang),
                        echu = echu, stringsAsFactors = FALSE)
-  list(lignes = lignes, arret = NA_character_, hors_axes_lu = hors_axes_lu, statut = statut, lois_lues = lois_lues)
+  list(lignes = lignes, arret = NA_character_, hors_axes_lu = hors_axes_lu, statut = statut, lois_lues = lois_lues,
+       unites = list(ligne = as.integer(groupe), montant = montant, survie = survie, instant = instant))
+}
+
+# Second moment de la valeur actualisée des flux futurs d'une rente (#332 ; M1179 ; spécification
+# de B5f, § 3.1 ; ADR 0014, point 5, annotations du 10 et du 19 décembre 2026), au grain de l'unité
+# de présence (mois sous presence_debut_mois, jour sous prorata_presence ; un terme trimestriel ou
+# plus long en compte plusieurs) : E[V²] = Σ_u b_u S_u (b_u + 2 Σ_{u' avant u} b_u'), unités des
+# termes futurs rangées par instant de survie (ordre indifférent entre ex aequo, de même survie),
+# b_u = montant revalorisé x (1 + frais de gestion) x facteur d'actualisation du terme, S_u la
+# survie de l'unité (la présence est décroissante : E[1_u 1_u'] = S de la plus tardive). `u` :
+# élément `unites` de .arrerages_rente() (NULL : aucune unité due) ; `echu`, `act` : colonnes echu
+# et actualisation des lignes d'arrérages ; `gestion` : taux de chargement de gestion. Lignes
+# échues exclues ; aucune unité future : 0. Statut : résultat exact (somme finie).
+.moment2_rente <- function(u, echu, act, gestion) {
+  if (is.null(u)) return(0)
+  f <- !echu[u$ligne]
+  if (!any(f)) return(0)
+  b <- u$montant[f] * (1 + gestion) * act[u$ligne[f]]
+  s <- u$survie[f]
+  o <- order(u$instant[f], method = "radix")
+  b <- b[o]
+  s <- s[o]
+  avant <- c(0, cumsum(b)[-length(b)])
+  somme_montants(b * s * (b + 2 * avant))$montant
 }
 
 # Valeur actuelle probable de rentes (ADR 0014 ; spécification de B4, § B.4) : construit
@@ -836,11 +862,19 @@ valeur_actuelle_probable <- function(echeancier, actualisation, conventions) {
 # NA si la rente est valorisée)) trié (cle, id_rente) ; indicateurs : lignes
 # hors_axes_derniere_valeur par indicateur_hors_axes() seule, une par clé, usage, table et axe
 # sorti, sur les rentes valorisées). Statut : exact sous les hypothèses déclarées
-# (somme finie d'espérances, § B.4, point 2). Aucun nom de garantie, de poste ni de
-# référentiel. Sans point, non exportée (ADR 0014, point 2) ; appelée par la branche des rentes
-# (.rentes_calcul(), rang 4b) et par les tests.
-vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conventions, arrete, etiquettes) {
+# (somme finie d'espérances, § B.4, point 2). `second_moment` (#332 ; spécification de B5f,
+# § 3.1 ; ADR 0014, point 5) : TRUE ou FALSE ; sous TRUE, `rentes` reçoit après valeur_echus la
+# colonne moment2_futurs, E[V²] de la valeur actualisée des flux futurs, frais de gestion compris
+# (.moment2_rente() ; NA si la rente est arrêtée, 0 sans terme futur) ; sous FALSE, sortie
+# inchangée. Aucune agrégation ni pondération ici (adaptateurs). Aucun nom de garantie, de poste
+# ni de référentiel. Sans point, non exportée (ADR 0014, point 2) ; appelée par la branche des
+# rentes (.rentes_calcul(), rang 4b) et par les tests.
+vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conventions, arrete, etiquettes,
+                      second_moment = FALSE) {
   .controler_entrees_rente(tranches, lois, actualisation, frais, revalorisation, conventions, arrete, etiquettes)
+  if (!(is.logical(second_moment) && length(second_moment) == 1L && !is.na(second_moment))) {
+    .interne_rente("`second_moment` : TRUE ou FALSE attendu")
+  }
   switch(conventions$fractionnement, echeances_exactes = NULL,
          .interne_rente("fractionnement ", conventions$fractionnement, " sans branche de calcul"))
   # la grille de survie des veilles D_k - 1, l'instant p_m - 1 du mois et l'origine en fin de
@@ -864,6 +898,7 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
     x <- .arrerages_rente(t, lois, revalorisation[revalorisation$id_rente == id, , drop = FALSE], conventions, arrete)
     valeur_futurs <- NA_real_
     valeur_echus <- NA_real_
+    moment2 <- NA_real_
     if (is.na(x$arret)) {
       ar <- x$lignes
       fr <- frais[frais$id_rente == id, , drop = FALSE]
@@ -887,6 +922,9 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
         ech$actualisation[k] <- v$actualisation
         ech$valeur_actuelle[k] <- v$valeur_actuelle
       }
+      # second moment sur demande : facteurs des lignes d'arrérages (les nrow(ar) premières, avant le tri)
+      if (second_moment) moment2 <- .moment2_rente(x$unites, ar$echu, ech$actualisation[seq_len(nrow(ar))],
+                                                   fr$taux_chargement_gestion)
       ech <- ech[order(ech$date, ech$rang, ech$type_flux, method = "radix"), .COLONNES_ECHEANCIER_RENTE, drop = FALSE]
       lignes[[j]] <- ech
       valeur_futurs <- somme_montants(ech$valeur_actuelle[!ech$echu])$montant
@@ -900,6 +938,7 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
     rentes[[j]] <- data.frame(cle = t$cle[1L], id_rente = id, valeur_futurs = valeur_futurs, valeur_echus = valeur_echus,
                               statut_resultat = x$statut, hors_axes_lu = x$hors_axes_lu, arret = x$arret,
                               stringsAsFactors = FALSE)
+    if (second_moment) rentes[[j]] <- .colonne_moment2(rentes[[j]], moment2)
   }
   vide <- data.frame(cle = character(0), date = structure(numeric(0), class = "Date"), etat = character(0),
                      type_flux = character(0), flux = numeric(0), probabilite = numeric(0), actualisation = numeric(0),
@@ -909,10 +948,11 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
   echeancier <- echeancier[order(echeancier$cle, echeancier$id_rente, as.numeric(echeancier$date), echeancier$rang,
                                  echeancier$type_flux, method = "radix"), , drop = FALSE]
   rownames(echeancier) <- NULL
-  rentes <- do.call(rbind, c(list(data.frame(cle = character(0), id_rente = character(0), valeur_futurs = numeric(0),
-                                             valeur_echus = numeric(0), statut_resultat = character(0),
-                                             hors_axes_lu = logical(0), arret = character(0), stringsAsFactors = FALSE)),
-                             rentes))
+  vide_r <- data.frame(cle = character(0), id_rente = character(0), valeur_futurs = numeric(0),
+                       valeur_echus = numeric(0), statut_resultat = character(0),
+                       hors_axes_lu = logical(0), arret = character(0), stringsAsFactors = FALSE)
+  if (second_moment) vide_r <- .colonne_moment2(vide_r, numeric(0))
+  rentes <- do.call(rbind, c(list(vide_r), rentes))
   rownames(rentes) <- NULL
   # indicateurs hors axes : une construction par clé, usage et table, points des rentes valorisées
   indicateurs <- .indicateurs_vides()
@@ -929,6 +969,34 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
     }
   }
   list(echeancier = echeancier, rentes = rentes, indicateurs = indicateurs)
+}
+
+# Colonne moment2_futurs insérée après valeur_echus d'un data.frame de rentes (vap_rente(),
+# .rentes_calcul() ; #332) ; `m2` : une valeur par ligne.
+.colonne_moment2 <- function(x, m2) {
+  k <- match("valeur_echus", names(x))
+  data.frame(x[seq_len(k)], moment2_futurs = as.double(m2), x[-seq_len(k)], stringsAsFactors = FALSE)
+}
+
+# Tolérance relative de la variance d'une rente lue comme E[V²] - E[V]² (#332 ; QB5f-2 (a), M1335 ;
+# spécification de B5f, § 3.2) : jugement d'expert, 10⁴ fois le bruit d'arrondi mesuré (2 x 10⁻¹⁷
+# relatif, rentes en service certain de R1 et R2).
+.TOLERANCE_VARIANCE_RENTE <- 1e-12
+
+# Variance de la valeur actualisée des flux futurs d'une rente (spécification de B5f, § 3.2) :
+# `moment2` (moment2_futurs de vap_rente()) moins le carré de `esperance` (valeur_futurs) ; un
+# écart au plus .TOLERANCE_VARIANCE_RENTE x moment2 en valeur absolue vaut 0 (bruit d'arrondi :
+# service certain) ; en dessous de -.TOLERANCE_VARIANCE_RENTE x moment2 : erreur interne. NA
+# (rente arrêtée) rendu NA. Seule règle de la soustraction, lue par le lecteur P7 (rang 2b).
+.variance_rente <- function(moment2, esperance) {
+  v <- moment2 - esperance^2
+  seuil <- .TOLERANCE_VARIANCE_RENTE * moment2
+  if (any((v < -seuil) %in% TRUE)) {
+    stop("erreur interne de provie : .variance_rente() : second moment inf\u00e9rieur au carr\u00e9 de l'esp\u00e9rance",
+         call. = FALSE)
+  }
+  v[(abs(v) <= seuil) %in% TRUE] <- 0
+  v
 }
 
 # --- Capital décès d'un dossier -----------------------------------------------------
@@ -2654,6 +2722,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # s2), rentes (data.frame par rente valorisée : id_rente, cle, valeur_futurs, valeur_echus,
 # statut, codes_futurs, codes_echus, hors_axes_lu), echeancier (noyau, trié), indicateurs
 # (dont palier_non_enregistre, § B.6)).
+# `second_moment` (#332 ; spécification de B5f, § 3.3) : TRUE ou FALSE, transmis au noyau ; sous
+# TRUE, `rentes` reçoit après valeur_echus la colonne moment2_futurs, par rente après repli des
+# sous-rentes (mélange D03a : Σ π(a) E[V_a²] ; rente vide : 0) ; un poids d'ouverture autre que 1
+# est alors une erreur interne. Aucun appelant ne le demande au rang 2a.
 # `constituer` (poste des rentes à constituer, spécification de B4b, § 4.4 à § 4.6 ; NULL pour les
 # rentes en service) : liste préparée par .rentes_constituer_calcul() (population, arrêts du poste
 # et unités déjà établis) : `unites` (cle, id_sinistre), `rentes` (une ligne par bénéficiaire, aux
@@ -2673,7 +2745,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # anciennetés, fin par age_fin_service (.date_fin_service()), taux_rente de la catégorie en
 # vigueur, prorata_presence ; règle de 143-12 pour une garantie d'une famille de
 # FAMILLES_ANC_143_12 (taux du tarif non lu, ni tarif_vie ni A132_1) ; même noyau, sans amendement.
-.rentes_calcul <- function(vue, plan, tables, catalogue, garantie, poste, p_rente, p_echus, constituer = NULL) {
+.rentes_calcul <- function(vue, plan, tables, catalogue, garantie, poste, p_rente, p_echus, constituer = NULL,
+                           second_moment = FALSE) {
+  if (!(is.logical(second_moment) && length(second_moment) == 1L && !is.na(second_moment))) {
+    stop("erreur interne de provie : .rentes_calcul() : `second_moment` : TRUE ou FALSE attendu", call. = FALSE)
+  }
   a <- vue$bilan$vue$date_arrete
   conv <- plan$conventions
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
@@ -2933,6 +3009,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   }
   # poids d'ouverture de l'unité (rentes à constituer, § 4.5 et § 4.6), multiplié par π(a)
   if (p6) poids <- poids * r$poids
+  # garde du second moment (#332 ; spécification de B5f, § 3.3) : le mélange Σ π E[V²] n'est valide
+  # que sous des poids de probabilité ; un poids d'ouverture autre que 1 (nombre moyen τ
+  # d'ouverture_ponderee, poids d'une unité des rentes à constituer) ne l'est pas
+  if (second_moment && p6 && !all(r$poids %in% 1)) {
+    stop("erreur interne de provie : .rentes_calcul() : second moment demand\u00e9 sous un poids d'ouverture autre que 1 ",
+         "(poids qui n'est pas une probabilit\u00e9)", call. = FALSE)
+  }
   id_calc <- ifelse(is.na(age_imp), r$id_rente, paste0(r$id_rente, "\r", sprintf("%02d", age_imp)))
   # données de chaque rente (§ B.3, § B.5, § B.6, § B.9)
   arret <- rep(NA_character_, n)
@@ -3488,14 +3571,17 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                               taux_contrat_resilie = plan$revalorisation$rentes[[garantie]]$contrat_resilie$taux_futur,
                               date_fin_contrat = fin_contrat[ii], chemin = paste0("revalorisation$rentes$", garantie),
                               stringsAsFactors = FALSE),
-                   conv, a, list(garantie = garantie, poste = p_hyp, cle = if (p6) "cle" else "id_dossier"))
+                   conv, a, list(garantie = garantie, poste = p_hyp, cle = if (p6) "cle" else "id_dossier"),
+                   second_moment = second_moment)
     ech[[length(ech) + 1L]] <- v$echeancier
     rn[[length(rn) + 1L]] <- v$rentes
     ind_h[[length(ind_h) + 1L]] <- v$indicateurs
   }
-  rn <- do.call(rbind, c(list(data.frame(cle = character(0), id_rente = character(0), valeur_futurs = numeric(0),
-                                         valeur_echus = numeric(0), statut_resultat = character(0), hors_axes_lu = logical(0),
-                                         arret = character(0), stringsAsFactors = FALSE)), rn))
+  vide_rn <- data.frame(cle = character(0), id_rente = character(0), valeur_futurs = numeric(0),
+                        valeur_echus = numeric(0), statut_resultat = character(0), hors_axes_lu = logical(0),
+                        arret = character(0), stringsAsFactors = FALSE)
+  if (second_moment) vide_rn <- .colonne_moment2(vide_rn, numeric(0))
+  rn <- do.call(rbind, c(list(vide_rn), rn))
   j_rn <- apparier_cles(id_calc, rn$id_rente)
   arret[is.na(arret) & !is.na(j_rn)] <- rn$arret[j_rn[is.na(arret) & !is.na(j_rn)]]
   # tranches d'un âge sans palier d'un état sous une loi, sans mois dû échu (§ B.6 ; les autres ont
@@ -3556,6 +3642,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   val_e[!is.na(j_rn)] <- rn$valeur_echus[j_rn[!is.na(j_rn)]]
   statut[!is.na(j_rn)] <- rn$statut_resultat[j_rn[!is.na(j_rn)]]
   hal[!is.na(j_rn)] <- rn$hors_axes_lu[j_rn[!is.na(j_rn)]]
+  # second moment sur demande (#332) : celui du noyau, rentes vides à 0
+  m2 <- rep(0, n)
+  if (second_moment) m2[!is.na(j_rn)] <- rn$moment2_futurs[j_rn[!is.na(j_rn)]]
   # S4 (#299 ; spécification de B4b, § 4.4, erratum 1.0.7) : naissance substituée, jugement
   # d'expert non déclaré dans le plan, sans code dans hypotheses_defaut ; montant inchangé
   statut[substituee] <- "jugement_expert"
@@ -3581,6 +3670,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     }
     val_f <- plier(function(k) if (melange[k[1L]]) somme_lignes(r$id_rente[k[1L]], FALSE) else val_f[k], 0)
     val_e <- plier(function(k) if (melange[k[1L]]) somme_lignes(r$id_rente[k[1L]], TRUE) else val_e[k], 0)
+    # second moment d'une rente à mélange (#332 ; spécification de B5f, § 3.3) : Σ_a π(a) E[V_a²],
+    # mélange fini d'alternatives exclusives à poids de probabilité (garde ci-dessus)
+    if (second_moment) m2 <- plier(function(k) if (melange[k[1L]]) somme_montants(poids[k] * m2[k])$montant else m2[k], 0)
     statut <- plier(function(k) statut_le_plus_faible(statut[k]), "")
     hal <- plier(function(k) any(hal[k]), NA)
     codes_f <- plier(function(k) joindre_codes(paste(codes_f[k], collapse = ";")), "")
@@ -3600,6 +3692,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   res$rentes <- data.frame(id_rente = r$id_rente, cle = r$id_dossier, valeur_futurs = val_f, valeur_echus = val_e,
                            statut = statut, codes_futurs = codes_f, codes_echus = codes_e, hors_axes_lu = hal,
                            stringsAsFactors = FALSE)[garde_r, , drop = FALSE]
+  if (second_moment) res$rentes <- .colonne_moment2(res$rentes, m2[garde_r])
   rownames(res$rentes) <- NULL
   res$echeancier <- ech
   # unités : dossiers qui ont au moins une rente dans la population (rentes à constituer : unités

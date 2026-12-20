@@ -79,6 +79,8 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | .controler_entrees_rente | c ( \"garantie\" , \"poste\" , \"cle\" ) %in% names ( etiquettes )" =
     "metadonnee",
+  "R/engagement.R | .colonne_moment2 | match ( \"valeur_echus\" , names ( x ) )" =
+    "metadonnee",
   "R/engagement.R | parametre_vue | valeurs_vue ( vue , \"parametres\" , \"parametre\" ) %in% nom" =
     "code",
   "R/engagement.R | parametre_vue | valeurs_vue ( vue , \"parametres\" , \"categorie_invalidite\" ) [ k ] %in% categorie" =
