@@ -2958,6 +2958,13 @@ verifier_egal(".variance_rente() (spécification de B5f, § 3.2) : τ = 1e-12 ; 
                    ns$.variance_rente(dn11_m2$rentes$moment2_futurs, dn11_m2$rentes$valeur_futurs),
                    interne_r(ns$.variance_rente(1e10 * (1 - 2e-12), 1e5))),
               list(1e-12, c(0, 0, NA, 4), dn11_m2$rentes$moment2_futurs - dn11_m2$rentes$valeur_futurs^2, TRUE), tolerance = 1e-15)
+# moment ou espérance non finis (constat d'audit du rang 2b de B5f) : différence rendue telle quelle,
+# jamais remise à 0 (avant : seuil τ x Inf = Inf, variance 0 en silence) ni erreur interne ; lue par
+# .cout_moyen_rentes() comme montant_non_fini
+verifier_egal(".variance_rente() : E[V²] = Inf (E[V] 1e150 ; 1e308 x 10, E[V] 1e153) : Inf ; E[V] = Inf : -Inf, sans erreur ; les deux Inf : NaN ; mêlé à une valeur finie, celle-ci suit la règle du § 3.2",
+              list(ns$.variance_rente(c(Inf, 1e308 * 10), c(1e150, 1e153)), ns$.variance_rente(1e10, Inf), ns$.variance_rente(Inf, Inf),
+                   ns$.variance_rente(c(Inf, 1e10 * (1 + 1e-13)), c(1e150, 1e5))),
+              list(c(Inf, Inf), -Inf, NaN, c(Inf, 0)))
 verifier_egal("DN11 : écart-type viager sqrt(.variance_rente()) = 89 088,469796 (M5, six décimales)",
               sqrt(ns$.variance_rente(dn11_m2$rentes$moment2_futurs, dn11_m2$rentes$valeur_futurs)), 89088.469796, tolerance = 1e-11)
 verifier_egal("argument second_moment de vap_rente() : NA, \"oui\", c(TRUE, TRUE), 1 : erreurs internes qui nomment l'argument",

@@ -753,7 +753,7 @@ suppressMessages(trace(".rentes_calcul", where = b2_ns, print = FALSE, tracer = 
     assign("l", c(get("l", envir = .(appels_p7)), list(mget(c("vue", "plan", "tables", "catalogue", "garantie", "poste", "p_rente",
                                                               "p_echus", "constituer"), envir = environment()))), envir = .(appels_p7))
   })))
-tryCatch(invisible(calculer_couple(e1)), finally = suppressMessages(untrace(".rentes_calcul", where = b2_ns)))
+r1_p7 <- tryCatch(calculer_couple(e1), finally = suppressMessages(untrace(".rentes_calcul", where = b2_ns)))
 p7_m2 <- vapply(appels_p7$l, function(x) {
   y1 <- do.call(b2_ns$.rentes_calcul, c(x, list(second_moment = TRUE)))
   y0 <- do.call(b2_ns$.rentes_calcul, x)
@@ -762,6 +762,24 @@ p7_m2 <- vapply(appels_p7$l, function(x) {
 }, NA)
 verifier_egal("#332, garde : P7 du couple R1 (poids 1 écrits en dur) : appels relevés, demande admise, sortie hors colonne identical()",
               list(length(p7_m2) > 0L, all(p7_m2)), list(TRUE, TRUE))
+# #332, rang 2b (spécification de B5f, § 3.4 ; recoupement M4 d'actuary, 19/12/2026 : E[V]
+# 93 420,657185, variance 108 865 890,331390) : RR0012 de R1 transposée à t_u de l'unité 2025 de
+# rente_education (P7), mélange D03a : E[V] et variance (.variance_rente()) ; les six autres rentes de
+# la fenêtre en service certain : variance 0 exactement ; unité 2025 : cout_moyen_variance_processus
+# - n_u x cout_moyen_variance_estimation (= v̄) = variance de RR0012 / 7
+rr12_p7 <- local({
+  x <- Filter(function(x) x$garantie == "rente_education" && "RR0012" %in% x$constituer$rentes$id_rente, appels_p7$l)
+  y <- do.call(b2_ns$.rentes_calcul, c(x[[1L]], list(second_moment = TRUE)))$rentes
+  list(n = length(x), id = y$id_rente, esperance = y$valeur_futurs[y$id_rente == "RR0012"],
+       variance = b2_ns$.variance_rente(y$moment2_futurs, y$valeur_futurs))
+})
+sv_p7 <- r1_p7$survenances[r1_p7$survenances$garantie == "rente_education" & r1_p7$survenances$poste == "tardifs" &
+                             r1_p7$survenances$survenance == "2025", ]
+verifier_egal("#332, § 3.4 (M4) : R1, P7, rente_education 2025 : un appel ; RR0012 E[V] 93 420,65718532036 et variance 108 865 890,33139 (mélange D03a ; M4 d'actuary : 93 420,657185 et 108 865 890,331390), six autres rentes de variance 0 ; v̄ de l'unité (n_u = 7) = variance de RR0012 / 7 (1e-10)",
+              list(rr12_p7$n, rr12_p7$esperance, rr12_p7$variance[rr12_p7$id == "RR0012"], all(rr12_p7$variance[rr12_p7$id != "RR0012"] == 0),
+                   sum(rr12_p7$id != "RR0012"), sv_p7$cout_moyen_rentes_fenetre,
+                   sv_p7$cout_moyen_variance_processus - sv_p7$cout_moyen_rentes_fenetre * sv_p7$cout_moyen_variance_estimation),
+              list(1L, 93420.65718532036, 108865890.33139, TRUE, 6L, 7L, 108865890.33139 / 7), tolerance = 1e-10)
 # Q2 (réponse d'actuary) : loi D03a dégénérée à la limite admise du plan (somme 1 ± 0,99e-12, sous
 # .TOLERANCE_LOI_ENFANT = 1e-12), RR0012 (E[V] de l'ordre de 1e5) : variance p (1 - p) E[V_3]², au
 # plus 0,99e-12 E[V²] en valeur absolue, mise à 0 par .variance_rente(), sans erreur
@@ -2194,13 +2212,21 @@ chemin2_327 <- local({
     S <- survie(nai, sexe, pmax(lignes$p - 1, as.numeric(A4)))
     per <- (an(as.Date(lignes$p)) * 12L + mo(as.Date(lignes$p)) - 1L) %/% 3L
     cle <- paste(lignes$rang, per)
-    tot <- c(futurs = 0, echus = 0)
+    tot <- c(futurs = 0, echus = 0, m2 = 0)
+    b <- numeric(0)
+    Sb <- numeric(0)
     for (k in unique(cle)) {
       j <- which(cle == k)
       date <- premier((per[j[1L]] * 3L) %/% 12L, (per[j[1L]] * 3L) %% 12L + 4L) - 1
-      if (date <= A4) tot["echus"] <- tot["echus"] + sum(m[j]) * 1.01 else
+      if (date <= A4) tot["echus"] <- tot["echus"] + sum(m[j]) * 1.01 else {
         tot["futurs"] <- tot["futurs"] + sum(m[j]) * 1.03 * mean(S[j]) * 1.0125^(-duree(A4, date))
+        b <- c(b, m[j] * 1.03 * 1.0125^(-duree(A4, date)))
+        Sb <- c(Sb, S[j])
+      }
     }
+    # second moment des futurs (#332) par la double somme Σ_u Σ_u' b_u b_u' S_max(u, u') au mois
+    # (présence décroissante : survie de la plus tardive = la plus petite), sans le cumul du package
+    tot["m2"] <- sum(outer(b, b) * outer(Sb, Sb, pmin))
     tot
   }
   conj <- function(nai, sexe, s, t, e) {
@@ -2233,19 +2259,25 @@ chemin2_327 <- local({
             RE9 = if (re9_a_naitre) enfant(NA, D("2025-08-08"), t, 18, e, TRUE) else enfant(D("2008-03-03"), D("2025-08-08"), t, 26, e))
     }
   }
-  # par unité : valeur, futurs, échus, parts de variance (s², s²/n), cv, max
+  # par unité : valeur, futurs, échus, parts de variance (s² + v̄, s²/n ; #332 : v̄ moyenne des
+  # E[V²] - E[V]² des futurs par rente, service certain : 0 à l'arrondi près), cv (de s²), max
   function(g, e = 0, garder = NULL, ...) {
     t(vapply(D(c("2024-07-01", "2025-07-01")), function(t) {
       x <- rentes(g, t, e, ...)
       if (!is.null(garder)) x <- x[garder, , drop = FALSE]
-      X <- rowSums(x); n <- length(X); v <- mean(X); s2 <- sum((X - v)^2) / (n - 1)
-      c(valeur = v, futurs = mean(x[, "futurs"]), echus = mean(x[, "echus"]), vp = s2, ve = s2 / n, cv = sqrt(s2) / v, max = max(X))
-    }, numeric(7L)))
+      X <- x[, "futurs"] + x[, "echus"]; n <- length(X); v <- mean(X); s2 <- sum((X - v)^2) / (n - 1)
+      v_bar <- mean(x[, "m2"] - x[, "futurs"]^2)
+      c(valeur = v, futurs = mean(x[, "futurs"]), echus = mean(x[, "echus"]), vp = s2 + v_bar, ve = s2 / n, cv = sqrt(s2) / v,
+        max = max(X), s2 = s2)
+    }, numeric(8L)))
   }
 })
-# valeurs en dur (package, R 4.3.3), par unité 2024 puis 2025
+# valeurs en dur (package, R 4.3.3), par unité 2024 puis 2025 ; vp = s² + v̄ depuis #332 (rang 2b de
+# B5f, spécification de B5f, § 3.4 ; avant : s² seul, 128 049 676,90392093 et 129 654 846,98426464
+# pour rente_conjoint), v̄ par le second chemin (double somme au mois, sans le cumul du package) ;
+# rente_education en service certain : v̄ = 0, vp inchangée
 v_rc_327 <- list(valeur = c(261525.55684084096, 261071.21964262528), futurs = c(250078.8901741743, 257704.55297595862),
-                 echus = c(11446.666666666666, 3366.6666666666665), vp = c(128049676.90392093, 129654846.98426464),
+                 echus = c(11446.666666666666, 3366.6666666666665), vp = c(7897923522.5825901, 8043749723.8034172),
                  ve = c(64024838.451960467, 64827423.492132321), cv = c(0.043268825626199214, 0.043614950148929833),
                  max = c(269527.10909349547, 269122.76753679645))
 v_re_327 <- list(valeur = c(70123.929071615989, 70103.393688424534), futurs = c(61875.59573828266, 67858.949243980096),
@@ -2259,14 +2291,21 @@ sortie_327 <- function(r) {
   list(valeur = u$valeur, futurs = u$valeur_futurs, echus = u$valeur_echus, vp = u$variance_processus, ve = u$variance_estimation,
        cv = u$cv_valeurs_fenetre, max = u$valeur_max_fenetre)
 }
-verifier_egal("#327, § 4.6, critère 2 : rente_conjoint (RC5 en service, RC8 non ouverte, transposées) et rente_education (RE7A, RE7B, RE9 ; paliers, études) : valeur, valeur_futurs (actualisées à A), valeur_echus (arrérages courus de août 2024 ou août 2025 à décembre 2025), parts de variance s² et s²/n, cv, valeur_max_fenetre, en dur (1e-10)",
+verifier_egal("#327, § 4.6, critère 2 : rente_conjoint (RC5 en service, RC8 non ouverte, transposées) et rente_education (RE7A, RE7B, RE9 ; paliers, études) : valeur, valeur_futurs (actualisées à A), valeur_echus (arrérages courus de août 2024 ou août 2025 à décembre 2025), parts de variance s² + v̄ (#332) et s²/n, cv, valeur_max_fenetre, en dur (1e-10)",
               list(sortie_327(c_rc_327), sortie_327(c_re_327)), list(v_rc_327, v_re_327), tolerance = 1e-10)
-verifier_egal("#327, § 4.6, critère 2 : second chemin en R de base, sans provie (transposition, arrérages courus, actualisation à A, paliers) = valeurs en dur, à 1e-10 relatif",
+verifier_egal("#327, § 4.6, critère 2 : second chemin en R de base, sans provie (transposition, arrérages courus, actualisation à A, paliers ; #332 : vp = s² + v̄, v̄ par la double somme au mois) = valeurs en dur, à 1e-10 relatif",
               lapply(c("rente_conjoint", "rente_education"), function(g) {
                 x <- chemin2_327(g)
                 list(valeur = unname(x[, "valeur"]), futurs = unname(x[, "futurs"]), echus = unname(x[, "echus"]), vp = unname(x[, "vp"]),
                      ve = unname(x[, "ve"]), cv = unname(x[, "cv"]), max = unname(x[, "max"]))
               }), list(v_rc_327, v_re_327), tolerance = 1e-10)
+# #332 (spécification de B5f, § 3.2 et § 3.4) : rente_education en service certain : variance de
+# chaque rente mise à 0 par .variance_rente(), v̄ = 0 exactement : variance_processus identical() à
+# s² seul (valeurs d'avant #332) ; rente_conjoint (mortalité) : v̄ = vp - n_u x ve > 0 ; ve inchangée
+verifier_egal("#332, § 3.4 : service certain (rente_education) : variance_processus identical() à s² (370 805 260,13578731 et 369 853 530,20380044, valeurs d'avant #332) ; rente_conjoint : v̄ = vp - 2 ve > 0 aux deux unités",
+              list(c_re_327$unites$variance_processus,
+                   c_rc_327$unites$variance_processus - c_rc_327$unites$rentes_fenetre * c_rc_327$unites$variance_estimation > 0),
+              list(c(370805260.13578731, 369853530.20380044), c(TRUE, TRUE)))
 verifier_egal("#327, § 4.5 : colonnes de la sortie ; clés, t_u (milieu de période), dossiers_fenetre (2 et 2), rentes_fenetre (2 et 3), motif NA, statut approximation_numerique (jamais exact), aucun code ; diagnostics (exclus 0 ; dossiers sans rente : DC6 pour rente_conjoint ; sinistres de la fenêtre sans dossier de la garantie : SI7 et SI9 pour rente_conjoint, SI5, SI6 et SI8 pour rente_education) ; aucun arrêt, aucune exposition, aucun indicateur",
               lapply(list(c_rc_327, c_re_327), function(r) {
                 u <- r$unites
@@ -2385,6 +2424,31 @@ nan_327 <- local({
 verifier_egal("#327, § 4.5 : valeur NaN d'une rente (unités de deux rentes, RC5 et RC8) : arrêt montant_non_fini, sans identifiant, sortie vide, sans erreur R ; .rentes_calcul() rétablie",
               list(nan_327, identical(comp_327("rente_conjoint"), c_rc_327)),
               list(list(list(motif = "montant_non_fini", identifiant = NA_character_), 0L, integer(0)), TRUE))
+# second moment non fini d'une rente, valeur finie (constat d'audit du rang 2b de B5f, #332) :
+# moment2_futurs de la première rente valorisée mis à Inf le temps de l'appel ; variance non finie,
+# jamais remise à 0 : parts de variance NA, motif montant_non_fini, sans arrêt ; valeur inchangée
+inf_332 <- local({
+  f0 <- get(".rentes_calcul", envir = b2_ns)
+  f1 <- function(...) {
+    r <- f0(...)
+    if (!is.null(r$rentes) && nrow(r$rentes) && "moment2_futurs" %in% names(r$rentes)) r$rentes$moment2_futurs[1L] <- Inf
+    r
+  }
+  remplacer <- function(f) { unlockBinding(".rentes_calcul", b2_ns); assign(".rentes_calcul", f, envir = b2_ns); lockBinding(".rentes_calcul", b2_ns) }
+  remplacer(f1)
+  on.exit(remplacer(f0))
+  tryCatch(comp_327("rente_conjoint"), error = function(e) conditionMessage(e))
+})
+verifier_egal("#332 : E[V²] = Inf d'une rente (valeur finie) : aucun arrêt ; variance_processus et variance_estimation NA, motif montant_non_fini, aux deux unités ; valeur identical() ; .rentes_calcul() rétablie",
+              list(inf_332$arret, inf_332$unites$variance_processus, inf_332$unites$variance_estimation, inf_332$unites$motif_variance,
+                   identical(inf_332$unites$valeur, c_rc_327$unites$valeur), identical(comp_327("rente_conjoint"), c_rc_327)),
+              list(NA, rep(NA_real_, 2L), rep(NA_real_, 2L), rep("montant_non_fini", 2L), TRUE, TRUE))
+# invariant des deux tolérances (#332 ; avis d'actuary, rang 2b de B5f) : la variance relative
+# d'une loi D03a dégénérée admise à 1 ± .TOLERANCE_LOI_ENFANT près (au plus 9,9985e-13 mesuré, RR0012)
+# doit tomber sous .TOLERANCE_VARIANCE_RENTE. Forme large (<=) : les deux valent 1e-12 ; la marge de
+# 1e-14 recommandée ne tient pas sans changer l'une des deux (décision du mainteneur)
+verifier("#332 : .TOLERANCE_LOI_ENFANT <= .TOLERANCE_VARIANCE_RENTE (R/plan.R, R/engagement.R)",
+         b2_ns$.TOLERANCE_LOI_ENFANT <= b2_ns$.TOLERANCE_VARIANCE_RENTE)
 interne_327 <- function(expr) tryCatch({ expr; FALSE }, error = function(e) startsWith(conditionMessage(e), "erreur interne de provie"))
 verifier_egal("#327 : paramètre absent (chacun des cinq), origine_survie ou debut_service hors liste, frais du poste absents : erreurs internes ; ordre des lignes de `unites` et de `population` sans effet (identical())",
               list(vapply(c("survenances_cout", "date_deces", "taux_evolution_rentes", "origine_survie", "debut_service"), function(nm) {

@@ -114,6 +114,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # lit l'âge d'un enfant si sa garantie a plusieurs bénéficiaires (garantie_plusieurs_beneficiaires()
 # de `garanties`, fin de charge, flux.csv).
 .AGES_LOI_ENFANT <- c(0L, 30L)
+# .TOLERANCE_LOI_ENFANT au plus égale à .TOLERANCE_VARIANCE_RENTE (R/engagement.R, #332) : la variance
+# relative d'une loi admise à 1 ± .TOLERANCE_LOI_ENFANT près y est mise à 0 (invariant testé).
 .TOLERANCE_LOI_ENFANT <- 1e-12
 .REGLES_REVALORISATION_RENTES <- "palier_1er_janvier"
 .ABSENCE_LOI <- "aucun"

@@ -980,22 +980,28 @@ vap_rente <- function(tranches, lois, actualisation, frais, revalorisation, conv
 
 # Tolérance relative de la variance d'une rente lue comme E[V²] - E[V]² (#332 ; QB5f-2 (a), M1335 ;
 # spécification de B5f, § 3.2) : jugement d'expert, 10⁴ fois le bruit d'arrondi mesuré (2 x 10⁻¹⁷
-# relatif, rentes en service certain de R1 et R2).
+# relatif, rentes en service certain de R1 et R2). Au moins égale à .TOLERANCE_LOI_ENFANT
+# (R/plan.R) : une loi D03a admise à 1 ± .TOLERANCE_LOI_ENFANT près laisse une variance relative de
+# cet ordre, mise à 0 ici (invariant testé, tests/unitaires/base_construite_rentes.R ; les deux
+# valent 1e-12, marge de l'ordre de 1e-16 mesurée).
 .TOLERANCE_VARIANCE_RENTE <- 1e-12
 
 # Variance de la valeur actualisée des flux futurs d'une rente (spécification de B5f, § 3.2) :
 # `moment2` (moment2_futurs de vap_rente()) moins le carré de `esperance` (valeur_futurs) ; un
 # écart au plus .TOLERANCE_VARIANCE_RENTE x moment2 en valeur absolue vaut 0 (bruit d'arrondi :
-# service certain) ; en dessous de -.TOLERANCE_VARIANCE_RENTE x moment2 : erreur interne. NA
-# (rente arrêtée) rendu NA. Seule règle de la soustraction, lue par le lecteur P7 (rang 2b).
+# service certain) ; en dessous de -.TOLERANCE_VARIANCE_RENTE x moment2 : erreur interne. Ces deux
+# règles ne valent que si `moment2` et `esperance` sont finis : sinon la différence est rendue telle
+# quelle (non finie, lue par l'appelant : montant_non_fini de .cout_moyen_rentes()), jamais remise à
+# 0. NA (rente arrêtée) rendu NA. Seule règle de la soustraction, lue par .cout_moyen_rentes() (P7).
 .variance_rente <- function(moment2, esperance) {
   v <- moment2 - esperance^2
   seuil <- .TOLERANCE_VARIANCE_RENTE * moment2
-  if (any((v < -seuil) %in% TRUE)) {
+  fini <- is.finite(moment2) & is.finite(esperance)
+  if (any((fini & v < -seuil) %in% TRUE)) {
     stop("erreur interne de provie : .variance_rente() : second moment inf\u00e9rieur au carr\u00e9 de l'esp\u00e9rance",
          call. = FALSE)
   }
-  v[(abs(v) <= seuil) %in% TRUE] <- 0
+  v[(fini & abs(v) <= seuil) %in% TRUE] <- 0
   v
 }
 
@@ -2725,7 +2731,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # `second_moment` (#332 ; spécification de B5f, § 3.3) : TRUE ou FALSE, transmis au noyau ; sous
 # TRUE, `rentes` reçoit après valeur_echus la colonne moment2_futurs, par rente après repli des
 # sous-rentes (mélange D03a : Σ π(a) E[V_a²] ; rente vide : 0) ; un poids d'ouverture autre que 1
-# est alors une erreur interne. Aucun appelant ne le demande au rang 2a.
+# est alors une erreur interne. Seul appelant qui le demande : .cout_moyen_rentes() (P7).
 # `constituer` (poste des rentes à constituer, spécification de B4b, § 4.4 à § 4.6 ; NULL pour les
 # rentes en service) : liste préparée par .rentes_constituer_calcul() (population, arrêts du poste
 # et unités déjà établis) : `unites` (cle, id_sinistre), `rentes` (une ligne par bénéficiaire, aux
@@ -6022,9 +6028,13 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
 # taux_evolution_rentes)^duree_annees(s_r, t_u), aucun événement ni décès connu du bénéficiaire
 # lu ; origine de survie l'arrêté ; taux et frais du poste `poste` (comptes_sociaux). X_r =
 # somme_montants(futurs, échus) ; valeur = somme_montants(X) / n_u, valeur_futurs et valeur_echus
-# de même ; s2 = somme triée des (X - valeur)^2 / (n_u - 1) ; variance_processus = s2,
-# variance_estimation = s2 / n_u (NA, motif variance_rentes_non_definie, si n_u < 2 ; NA, motif
-# montant_non_fini, sans arrêt, si une part n'est pas finie ; cv non fini posé à NA) ; statut
+# de même ; s2 = somme triée des (X - valeur)^2 / (n_u - 1) ; variance_processus = s2 + v̄, v̄ la
+# moyenne sur les n_u rentes de la variance de la valeur des flux futurs de chaque rente
+# (.variance_rente() du second moment de .rentes_calcul() ; rente vide 0, mélange D03a compris ;
+# #332, spécification de B5f, § 3.4 : loi de la variance totale, temps de sortie de la rente
+# tardive indépendant du tirage), variance_estimation = s2 / n_u (NA, motif
+# variance_rentes_non_definie, si n_u < 2 ; NA, motif montant_non_fini, sans arrêt, si une part
+# n'est pas finie ; cv, de s2 seule, non fini posé à NA) ; statut
 # jugement_expert (hypothèse de la vue ou par défaut d'une rente, D03c de l'assiette, point lu
 # hors des axes, naissance substituée S4, taux d'évolution non nul) ou approximation_numerique,
 # jamais exact. Arrêts dans l'ordre du § 4.5 (aucun motif nouveau) : fenêtre
@@ -6186,7 +6196,8 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
     calc <- .rentes_calcul(vue, plan, tables, catalogue, garantie, poste, p_rente, p_echus,
                            constituer = list(unites = data.frame(cle = d_u, id_sinistre = dos_sin[apparier_cles(d_u, dos_id)],
                                                                  stringsAsFactors = FALSE),
-                                             rentes = lignes, decl = parametres, loi_fictif = NULL))
+                                             rentes = lignes, decl = parametres, loi_fictif = NULL),
+                           second_moment = TRUE)
     if (!is.na(calc$arret)) return(arreter(calc$arret, calc$identifiant))
     if (!is.null(calc$refus)) {
       refus_calc[[length(refus_calc) + 1L]] <- calc$refus
@@ -6194,7 +6205,10 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
     }
     j <- apparier_cles(rf$id_rente[k], calc$rentes$id_rente)
     x <- calc$rentes[j, , drop = FALSE]
-    res[[i]] <- list(futurs = x$valeur_futurs, echus = x$valeur_echus, statut = x$statut,
+    # variance de la valeur des flux futurs de chaque rente (#332 ; spécification de B5f, § 3.2 et
+    # § 3.4) : rente vide 0, mélange D03a compris (.rentes_calcul()) ; arrêtée : NA
+    res[[i]] <- list(futurs = x$valeur_futurs, echus = x$valeur_echus,
+                     variance = .variance_rente(x$moment2_futurs, x$valeur_futurs), statut = x$statut,
                      codes = joindre_codes(paste(c(x$codes_futurs, x$codes_echus, codes_r[k]), collapse = ";")),
                      hors_axes = any(x$hors_axes_lu), dossiers = length(d_u))
   }
@@ -6215,8 +6229,11 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
     n <- length(x)
     v <- moyenne(x)
     s2 <- if (n >= 2L) sum(sort((x - v)^2)) / (n - 1) else NA_real_
+    # part de processus (§ 3.4, loi de la variance totale) : s2 entre rentes plus v̄, moyenne des
+    # variances par rente ; part d'estimation : s2 / n_u seule
+    v_bar <- moyenne(res[[i]]$variance)
     list(valeur = v, futurs = moyenne(res[[i]]$futurs), echus = moyenne(res[[i]]$echus), n = n,
-         variance_processus = s2, variance_estimation = if (n >= 2L) s2 / n else NA_real_,
+         variance_processus = if (n >= 2L) s2 + v_bar else NA_real_, variance_estimation = if (n >= 2L) s2 / n else NA_real_,
          cv = if (n >= 2L && is.finite(v) && v != 0) sqrt(s2) / v else NA_real_, max = max(x))
   })
   champ <- function(nom, type) vapply(par_unite, function(x) x[[nom]], type)
