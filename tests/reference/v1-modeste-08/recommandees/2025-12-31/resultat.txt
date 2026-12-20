@@ -36,8 +36,8 @@ survenances/fin	date	2016-12-31	2017-12-31	2018-12-31	2019-12-31	2020-12-31	2021
 survenances/methode	character	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture	nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture
 survenances/montant	double	0	0	0	0	0	0	0	0	0	86391.914707298754	0	0	0	0	0	0	0	0	0	29698.086061920931
 survenances/statut_resultat	character	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert	exact	exact	exact	exact	exact	exact	exact	exact	exact	jugement_expert
-survenances/ecart_type	double	0	0	0	0	0	0	0	0	0	211836.49374214938	0	0	0	0	0	0	0	0	0	NA
-survenances/ecart_type_processus	double	0	0	0	0	0	0	0	0	0	201704.26618488607	0	0	0	0	0	0	0	0	0	NA
+survenances/ecart_type	double	0	0	0	0	0	0	0	0	0	217519.5680023286	0	0	0	0	0	0	0	0	0	NA
+survenances/ecart_type_processus	double	0	0	0	0	0	0	0	0	0	207664.81016324201	0	0	0	0	0	0	0	0	0	NA
 survenances/ecart_type_estimation	double	0	0	0	0	0	0	0	0	0	64730.897443062728	0	0	0	0	0	0	0	0	0	NA
 survenances/motif_ecart_type	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	variance_ouverture_non_definie
 survenances/nombre_valeur	double	0	0	0	0	0	0	0	0	0	0.22857142857142881	0	0	0	0	0	0	0	0	0	0.45714285714285763
@@ -57,7 +57,7 @@ survenances/cout_moyen_facteur_issue	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	
 survenances/cout_moyen_facteur_frais	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
 survenances/cout_moyen_date_deces_conventionnelle	date	NA	NA	NA	NA	NA	NA	NA	NA	NA	2025-07-01	NA	NA	NA	NA	NA	NA	NA	NA	NA	2025-07-01
 survenances/cout_moyen_dossiers_fenetre	integer	NA	NA	NA	NA	NA	NA	NA	NA	NA	5	NA	NA	NA	NA	NA	NA	NA	NA	NA	4
-survenances/cout_moyen_variance_processus	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	38199140948.719254	NA	NA	NA	NA	NA	NA	NA	NA	NA	1925987465.498059
+survenances/cout_moyen_variance_processus	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	48874413874.134109	NA	NA	NA	NA	NA	NA	NA	NA	NA	1941539735.5454006
 survenances/cout_moyen_variance_estimation	double	NA	NA	NA	NA	NA	NA	NA	NA	NA	7639828189.7438507	NA	NA	NA	NA	NA	NA	NA	NA	NA	275141066.49972272
 survenances/cout_moyen_motif_variance	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 survenances/cout_moyen_statut_resultat	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	approximation_numerique	\N	\N	\N	\N	\N	\N	\N	\N	\N	jugement_expert

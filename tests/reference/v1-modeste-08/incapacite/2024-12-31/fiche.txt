@@ -181,10 +181,10 @@ empreintes/tables/maintien_vraie_v1_08	character	9eea0c701022ffa9eb0e6fc851923b7
 empreintes/tables/passage_vraie_v1_08	character	5f484420912913ad2095087810ad91f2
 empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
 empreintes/resultat	character	06c33ee4e040708996b8b40dfec7f730
-empreintes/code	character	6064a56c4547a85e941012a3278c1ef4
+empreintes/code	character	bd3b043eab276d04bd7eb0d38484343b
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.31.0
+versions/provie	character	0.32.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)
