@@ -3622,6 +3622,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     tr$sexe <- rep(NA_character_, nrow(tr))
     rownames(tr) <- NULL
     ids <- id_calc[ii]
+    # clé des lignes hors_axes_derniere_valeur (indicateur_hors_axes() : id_contrat ou id_dossier) :
+    # id_dossier, la clé de l'unité étant celle de la colonne id_dossier de la table dossiers du
+    # poste (rentes en service, rentes à constituer, unités S3 de clé composite id_sinistre|garantie
+    # comprises ; avant : "cle" pour les rentes à constituer, refusée dès la première loi lue sous
+    # derniere_valeur, défaut né de #316) ; restitution de ces lignes par le poste pour rente_conjoint
+    # et rente_education : #410
     v <- vap_rente(tr, stats::setNames(lois_g, etats_g),
                    data.frame(id_rente = ids, type = "taux", taux = as.double(taux_r[ii]), stringsAsFactors = FALSE),
                    data.frame(id_rente = ids,
@@ -3633,7 +3639,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                               taux_contrat_resilie = plan$revalorisation$rentes[[garantie]]$contrat_resilie$taux_futur,
                               date_fin_contrat = fin_contrat[ii], chemin = paste0("revalorisation$rentes$", garantie),
                               stringsAsFactors = FALSE),
-                   conv, a, list(garantie = garantie, poste = p_hyp, cle = if (p6) "cle" else "id_dossier"),
+                   conv, a, list(garantie = garantie, poste = p_hyp, cle = "id_dossier"),
                    second_moment = second_moment)
     ech[[length(ech) + 1L]] <- v$echeancier
     rn[[length(rn) + 1L]] <- v$rentes

@@ -2639,3 +2639,25 @@ verifier_egal("#266 de bout en bout (P6.4) : deces, rente_conjoint et rente_educ
                    all(rt_328$provisions$statut_calcul == "calcule")),
               list(c("deces/ensemble/ensemble/nombres", "rente_conjoint/ensemble/ensemble/nombres", "rente_education/ensemble/ensemble/nombres"),
                    rep("deces", 3L), c(15L, 12L, 12L), TRUE, 0L, c(tot_328(r_328, "rente_conjoint"), tot_328(r_328, "rente_education")), TRUE))
+
+section("rentes à constituer et tardifs de rente_conjoint et rente_education sous hors_axes = derniere_valeur (#392, constat C1 de l'audit, M1366 ; défaut né de #316)")
+# Clé des lignes hors_axes_derniere_valeur du noyau (.rentes_calcul() > vap_rente()) : id_dossier
+# pour toutes les unités (avant : "cle" pour les rentes à constituer, refusée par
+# indicateur_hors_axes() dès la première loi lue sous derniere_valeur, erreur interne, même sans
+# point hors des axes). Couples R1 (tardifs : .cout_moyen_rentes() > .rentes_calcul(), unité
+# DR0002), R2 et R4 (rentes à constituer, unités S3 de clé composite) : les quatre lois de
+# mortalité du plan (mortalite_conjoint_cs, mortalite_handicape, par sexe) sous derniere_valeur ;
+# serie_tme n'admet que refus. Restitution des lignes par le poste : #410.
+dv_r <- function(p) {
+  for (u in c("mortalite_conjoint_cs", "mortalite_handicape")) for (s in names(p$tables[[u]])) p$tables[[u]][[s]]$hors_axes <- "derniere_valeur"
+  p
+}
+dv_couple <- function(cp, r_refus) {
+  e <- entrees_couple(match(cp, COUPLES_REFERENCE$couple))
+  r <- calculer_provisions(e$base, dv_r(e$plan), e$tables)
+  list(identical(r$provisions, r_refus$provisions), identical(r$dossiers, r_refus$dossiers), identical(r$indicateurs, r_refus$indicateurs),
+       sum(r$indicateurs$regle == "hors_axes_derniere_valeur"))
+}
+verifier_egal("C1 : R1, R2 et R4 sous derniere_valeur (lois de mortalité), aucun point hors des axes : calcul sans erreur ; provisions, dossiers et indicateurs identical() à ceux sous refus ; aucune ligne hors_axes_derniere_valeur",
+              list(R1 = dv_couple("R1", r1_100), R2 = dv_couple("R2", r2v), R4 = dv_couple("R4", r_r4)),
+              list(R1 = list(TRUE, TRUE, TRUE, 0L), R2 = list(TRUE, TRUE, TRUE, 0L), R4 = list(TRUE, TRUE, TRUE, 0L)))

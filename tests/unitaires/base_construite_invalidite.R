@@ -895,6 +895,46 @@ verifier_egal("§ 5.4, E9 : un jour échu (31 décembre 2025 : 50 + frais 0,50 =
                    identical(calc_i7(b_e10)$dossiers, r_i7$dossiers)),
               list(50.50, D("2026-01-31"), 1565.50, TRUE, TRUE), tolerance = 1e-12)
 
+section("rentes d'invalidité à constituer sous hors_axes = derniere_valeur (#392, constat C1 de l'audit ; défaut né de #316)")
+# Clé des lignes hors_axes_derniere_valeur du noyau : id_dossier pour toutes les unités (avant :
+# "cle", refusée par indicateur_hors_axes() dès la première loi lue, erreur interne ; autres
+# garanties : base_construite_rentes.R, M1366). Le format
+# anc_600_2, seul admis au pas annuel de maintien_invalidite, ne rend aucun point hors des axes
+# (.controler_anc_600_2() : âge et ancienneté hors des axes ramenés sur une cellule NA, hors
+# domaine) : le cas qui lit hors des axes passe par l'adaptateur sur une table tronquée aux âges 0
+# à 44, construite pour le test (hors de tout format).
+dv_n <- function(p) { p$tables$maintien_invalidite$hors_axes <- "derniere_valeur"; p }
+verifier_egal("C1, I5 et I7 sous derniere_valeur, aucun point hors des axes : postes calculés, provisions, dossiers et indicateurs identical() à ceux sous refus ; aucune ligne hors_axes_derniere_valeur",
+              { r5d <- calc_n(p = dv_n(plan_n()))
+                r7d <- calc_i7(p = dv_n(p_i7))
+                list(identical(r5d$provisions, r_n$provisions), identical(r5d$dossiers, r_n$dossiers), identical(r5d$indicateurs, r_n$indicateurs),
+                     identical(r7d$provisions, r_i7$provisions), identical(r7d$dossiers, r_i7$dossiers),
+                     identical(r7d$indicateurs, r_i7$indicateurs),
+                     sum(c(r5d$indicateurs$regle, r7d$indicateurs$regle) == "hors_axes_derniere_valeur")) },
+              list(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, 0L))
+ha_i7 <- function(ha) {
+  cp <- canoniser_plan(if (ha == "refus") p_i7 else dv_n(p_i7))
+  v <- ns$vue_a_date(b0_i7, A_inv, cp$donnees, cp$conventions)
+  rt <- ns$resoudre_tables(ns$.tables_plan_eclatees(cp$tables), e_i7$tables, ns$.usages_exiges(ns$.postes_plan(cp, cat_n), cp, cat_n))
+  tb <- rt$tables$maintien_invalidite
+  k <- tb$axes$age <= 44L
+  tb$valeurs <- tb$valeurs[k, , drop = FALSE]
+  tb$axes$age <- tb$axes$age[k]
+  rt$tables$maintien_invalidite <- tb
+  ns$.engagement_rentes_a_constituer(v, cp, rt$tables, cat_n, "invalidite", "rentes_a_constituer")
+}
+x_had <- ha_i7("derniere_valeur")
+verifier_egal("C1, table tronquée aux âges 0 à 44 : sous refus, poste arrêté hors_axes ; sous derniere_valeur, poste calculé, jugement_expert (DF1, exact au couple I7, l'est devenu) ; une ligne hors_axes_derniere_valeur par dossier entré au-delà de 44 ans, au poste rentes_a_constituer, clé id_dossier, axe age, valeur = âge à l'entrée (DF1 45, DF2 48, DF3 53, DF5 47, DF6 60, DF8 45 sous D03a) ; DF4 (40 ans) et DF7 (25 ans) sans ligne",
+              list(ha_i7("refus")$cellules[c("statut_calcul", "motif_arret")], x_had$cellules[c("statut_calcul", "statut_resultat")],
+                   x_had$dossiers$statut_resultat[x_had$dossiers$id_dossier == "DF1"],
+                   sans_noms(x_had$indicateurs[x_had$indicateurs$regle == "hors_axes_derniere_valeur", c("poste", "depassement", "detail")])),
+              list(data.frame(statut_calcul = "arrete", motif_arret = "hors_axes", stringsAsFactors = FALSE),
+                   data.frame(statut_calcul = "calcule", statut_resultat = "jugement_expert", stringsAsFactors = FALSE), "jugement_expert",
+                   data.frame(poste = "rentes_a_constituer", depassement = TRUE,
+                              detail = paste0("usage=maintien_invalidite;identifiant=maintien_invalidite_fictif_b5b;id_dossier=",
+                                              c("DF1", "DF2", "DF3", "DF5", "DF6", "DF8"), ";axe=age;valeurs=", c(45, 48, 53, 47, 60, 45)),
+                              stringsAsFactors = FALSE)))
+
 section("rentes d'invalidité à constituer : une implémentation (#392, rang 3b ; spécification de B5f, § 4.14 et § 4.17 ; ADR 0014, points 10 et 30)")
 # Recherches citées (all.names() des corps du namespace) et test de suppression : chaque élément n'a
 # qu'un lieu ; l'indicateur invalidite_sans_rente_en_service n'est plus émis par .rentes_calcul()
