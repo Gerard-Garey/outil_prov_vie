@@ -7881,9 +7881,12 @@ etat_fin_charge <- function(situation, ph) {
 # d'effet au plus l'arrêté ou inconnu, qui peuvent le suivre (.peut_suivre()) ; `nd` : nombre
 # d'événements non déterminés de ces types. Lit les colonnes de clé et evenements.id_evenement,
 # type_evenement, date_effet, date_saisie : appelée dans les fonctions passées à .regle_vue(),
-# après le contrôle des colonnes lues. Calculé une fois par appel et par table.
-.statut_service <- function(ctx, table) {
-  nom <- paste0("service_", table)
+# après le contrôle des colonnes lues. Calculé une fois par appel, par table et par valeur de
+# `sortie`. `sortie` (dossiers seuls ; spécification de B5f, § 4.2 bis, QB5f-18 (a)) : FALSE, la
+# sortie du sinistre n'est pas un porteur (classe du dossier sur ses seuls événements, lue par
+# rentes_a_date()$dossiers$classe_dossier) ; TRUE par défaut, règle inchangée.
+.statut_service <- function(ctx, table, sortie = TRUE) {
+  nom <- paste0("service_", table, if (!sortie) "_sans_sortie")
   if (!is.null(ctx[[nom]])) return(ctx[[nom]])
   a <- as.numeric(ctx$arrete)
   n <- NROW(ctx$base[[table]])
@@ -7897,7 +7900,7 @@ etat_fin_charge <- function(situation, ph) {
       return(data.frame(i = k[p$i], j = p$j))
     }
     ks <- k[type[k] %in% c(types_unite, "cloture_dossier")]
-    kx <- k[type[k] %in% "sortie"]
+    kx <- if (sortie) k[type[k] %in% "sortie"] else integer(0)
     q1 <- .paires(ev("id_dossier")[ks], .valeurs(ctx, "dossiers", "id_dossier"))
     q2 <- .paires(ev("id_sinistre")[kx], .valeurs(ctx, "dossiers", "id_sinistre"))
     rbind(data.frame(i = ks[q1$i], j = q1$j), data.frame(i = kx[q2$i], j = q2$j))
@@ -7973,7 +7976,10 @@ age_limite_effectif <- function(limite, regle) limite + (regle == "depassement")
 #   paiements_sans_periode : prestations arrerage de nature paiement d'une rente sans fin_periode
 #     (D03f), id_rente, ligne, date_reglement ;
 #   dossiers : une ligne par dossier retenu : id_dossier, classe et date_classe du statut de
-#     service du dossier (.statut_service(), table dossiers).
+#     service du dossier (.statut_service(), table dossiers), classe_dossier (classe sur les seuls
+#     événements du dossier, sortie du sinistre non lue, .statut_service(sortie = FALSE) ; NA si un
+#     événement non déterminé qui peut suivre le dernier retenu est d'une autre classe ;
+#     spécification de B5f, § 4.2 bis, lue par les rentes à constituer d'un bénéficiaire assuré).
 # Sans point : appelée par `engagement` ; non exportée.
 rentes_a_date <- function(vue, famille) {
   if (!inherits(vue, "vue_provie")) stop("rentes_a_date() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
@@ -8084,9 +8090,18 @@ rentes_a_date <- function(vue, famille) {
                        ligne_second_deces = ligne_sd, date_second_deces = structure(effet[ligne_sd], class = "Date"),
                        conjoints_non_eteints = tabulate(p5$i, n), stringsAsFactors = FALSE)
   sd_d <- .statut_service(ctx, "dossiers")
+  # classe du dossier sur ses seuls événements (spécification de B5f, § 4.2 bis, QB5f-18 (a) et
+  # QB5f-19 (a)) : sortie du sinistre non lue ; NA si un événement non déterminé du dossier qui peut
+  # suivre le dernier retenu est d'une autre classe (règle des rentes ci-dessus)
+  sd_p <- .statut_service(ctx, "dossiers", sortie = FALSE)
+  classe_p <- sd_p$classe
+  for (j in which(lengths(sd_p$suivants) > 0L)) {
+    if (!all(.classe_service(type_b[sd_p$suivants[[j]]]) %in% classe_p[j])) classe_p[j] <- NA_character_
+  }
   kd <- which(ctx$retenu$dossiers)
   dossiers <- data.frame(id_dossier = vv("dossiers", "id_dossier")[kd], classe = sd_d$classe[kd],
-                         date_classe = structure(effet[sd_d$dernier[kd]], class = "Date"), stringsAsFactors = FALSE)
+                         date_classe = structure(effet[sd_d$dernier[kd]], class = "Date"), classe_dossier = classe_p[kd],
+                         stringsAsFactors = FALSE)
   list(rentes = rentes, montants = montants, paiements_sans_periode = paiements_sans_periode, dossiers = dossiers)
 }
 
@@ -8137,7 +8152,9 @@ rentes_a_date <- function(vue, famille) {
 #     du dossier, sortie ou passage_invalidite du sinistre, d'effet au plus l'arrêté ; NA sans
 #     ouverture ou sans tel événement), date_deces_connu (plus ancienne
 #     survenance, au plus l'arrêté, d'un sinistre deces de l'assuré du sinistre du dossier : cas
-#     (i) de D07 (a) ; NA si l'une de ces survenances est refusée de portée ligne, #345) ;
+#     (i) de D07 (a) ; NA si l'une de ces survenances est refusée de portée ligne, #345),
+#     deces_non_determine (vrai dans ce dernier cas ; spécification de B5f, § 4.7, lue par les
+#     rentes à constituer d'un bénéficiaire assuré) ;
 #   montants : événements ouverture_service et modification_montant des dossiers (programmés
 #     compris), id_dossier, date_effet, montant, ligne, dans l'ordre de .dernier_evenement() ;
 #   paiements_sans_periode : prestations indemnite_journaliere de nature paiement sans fin_periode
@@ -8212,15 +8229,20 @@ indemnites_a_date <- function(vue, famille) {
   s_ok <- vv("sinistres", "nature_sinistre") %in% "deces" & ((sv <= a) %in% TRUE | sv_inc)
   pd <- .paires(assure, ifelse(s_ok, vv("sinistres", "id_assure"), NA))
   deces <- rep(NA_real_, n)
+  deces_nd <- rep(FALSE, n)
   if (nrow(pd)) {
     deces <- unname(vapply(split(sv[pd$j], factor(pd$i, levels = seq_len(n))), function(x) if (length(x)) min(x) else NA_real_, 0))
+    # date non déterminée (spécification de B5f, § 4.7, QB5f-14 (a)) : un sinistre deces de
+    # l'assuré a une survenance refusée de portée ligne (deces vaut alors NA, comme sans décès)
+    deces_nd <- seq_len(n) %in% pd$i[sv_inc[pd$j]]
   }
   d <- function(x) structure(x, class = "Date")
   list(
     dossiers = data.frame(id_dossier = id_dossier, ligne = k, classe = classe[k], ligne_classe = st$dernier[k],
                           date_classe = d(effet[st$dernier[k]]), evenement_exclu = exclu_d, ouverture = d(ouverture),
                           fin_payee = d(pa$fin_payee), fin_programmee = d(programmee), rechute = d(rechute),
-                          sortie_incapacite = d(sortie_incap), date_deces_connu = d(deces), stringsAsFactors = FALSE),
+                          sortie_incapacite = d(sortie_incap), date_deces_connu = d(deces), deces_non_determine = deces_nd,
+                          stringsAsFactors = FALSE),
     montants = montants,
     paiements_sans_periode = data.frame(id_dossier = id_dossier[pa$sans$j], ligne = pa$sans$ligne,
                                         date_reglement = pa$sans$date_reglement, stringsAsFactors = FALSE),

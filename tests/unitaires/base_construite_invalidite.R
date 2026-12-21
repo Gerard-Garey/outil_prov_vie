@@ -364,3 +364,320 @@ verifier_egal("§ 2.5 (reprise du rang 4b, Q2 d'actuary) : couple I4 : une seule
               data.frame(valeur_regle = 62, valeur_retenue = 62, depassement = FALSE,
                          detail = "usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS012",
                          stringsAsFactors = FALSE))
+
+section("rentes d'invalidité à constituer : seule écriture du montant reconstitué et population de l'assuré (#392, rang 3a ; spécification de B5f, § 4)")
+# Appels directs de .rentes_constituer_calcul() sur une copie altérée du catalogue (ligne
+# invalidite,rentes_a_constituer de la § 4.1 ; lignes de lectures.csv du poste rentes_en_service
+# reprises pour le poste), sans ligne de postes.csv (rang 3b) ; plan I5 canonique étendu du poste
+# (§ 4.13 : origine_survie arrete, debut_service entree_etat, taux 2,5 %, frais 1 % et 1 %).
+# Valeurs en dur du § 5.3 (M5 et M8, chemin indépendant, R base sans provie), tolérance 1e-10.
+cat_c3 <- cat_n
+l_c3 <- cat_c3$postes[cat_c3$postes$code_garantie == "invalidite" & cat_c3$postes$poste == "arrerages_echus", ]
+l_c3$poste <- "rentes_a_constituer"
+l_c3$methodes <- "vap_rente_reconstituee"
+cat_c3$postes <- rbind(cat_c3$postes, l_c3)
+lec_c3 <- cat_c3$lectures[cat_c3$lectures$code_garantie == "invalidite" & cat_c3$lectures$poste == "rentes_en_service", ]
+lec_c3$poste <- "rentes_a_constituer"
+cat_c3$lectures <- rbind(cat_c3$lectures, lec_c3)
+cp_c3 <- function(part = NULL, debut = "entree_etat") {
+  cp <- canoniser_plan(plan_n())
+  par <- list(origine_survie = "arrete", debut_service = debut)
+  if (!is.null(part)) par$part_securite_sociale_invalidite <- part
+  cp$postes$invalidite$rentes_a_constituer <- list(methode = "vap_rente_reconstituee", parametres = par)
+  cp$taux$invalidite$rentes_a_constituer <- list(comptes_sociaux = 0.025)
+  cp$frais$invalidite$rentes_a_constituer <- list(comptes_sociaux = list(taux_chargement_gestion = 0.01, taux_chargement_psap = 0.01))
+  cp
+}
+constituer_c3 <- function(b, cp = cp_c3(), modif = identity) {
+  v <- modif(ns$vue_a_date(b, A_inv, cp$donnees, cp$conventions))
+  ns$.rentes_constituer_calcul(v, cp, rt_n$tables, cat_c3, "invalidite", "rentes_a_constituer")
+}
+valeurs_c3 <- function(x) {
+  rr <- x$calc$rentes
+  list(x$arret, x$unites$cle, x$unites$etat, format(x$unites$date_entree_etat), rr$id_rente, rr$valeur_futurs, rr$valeur_echus,
+       rr$valeur_futurs + rr$valeur_echus, rr$statut)
+}
+x_c3 <- constituer_c3(b5b_base_construite_invalidite_01())
+verifier_egal("§ 4.2, § 5.3 (F1 = N11) : I5, population de l'assuré : DN11 seule (S2a, dossier_sans_rente, ouvert le 2025-10-02), N1 à N9 ayant une rente en service ; futurs 123 970,2590902101, échus 4 646,00 (92 j x 50 x 1,01), valeur de l'unité 128 616,2590902101 (M5), exact",
+              valeurs_c3(x_c3),
+              list(NA_character_, "DN11", "dossier_sans_rente", "2025-10-02", "DN11\rassure", 123970.2590902101, 4646,
+                   128616.2590902101, "exact"), tolerance = TOL_inv)
+verifier_egal("§ 4.6 : DN11 : lignes du noyau 394, dont 6 échues (octobre à décembre 2025, rente et frais) ; première échéance le 2025-10-31 (31 j x 50 = 1 550 ; frais 15,50), départ au jour de l'entrée dans l'état payeur (entree_etat)",
+              list(nrow(x_c3$calc$echeancier), sum(x_c3$calc$echeancier$echu), format(x_c3$calc$echeancier$date[1:2]),
+                   x_c3$calc$echeancier$flux[1:2]),
+              list(394L, 6L, c("2025-10-31", "2025-10-31"), c(15.5, 1550)))
+# S1 : rente de DN11 saisie, jamais ouverte (aucun ouverture_service) : même rente, même valeur
+b_s1c3 <- b5b_base_construite_invalidite_01()
+b_s1c3$rentes <- rbind(b_s1c3$rentes, b2_tab("rentes", id_rente = "RN11", id_dossier = "DN11", date_saisie = D("2025-10-05")))
+verifier_egal("§ 4.2, S1 : rente RN11 de DN11 saisie le 2025-10-05, non ouverte : unité rente_non_ouverte, date de saisie, valeur de F1 (128 616,2590902101)",
+              valeurs_c3(constituer_c3(b_s1c3)),
+              list(NA_character_, "DN11", "rente_non_ouverte", "2025-10-05", "RN11", 123970.2590902101, 4646, 128616.2590902101, "exact"),
+              tolerance = TOL_inv)
+# hors de la population : sinistre sorti de l'invalidité (reprise du travail au 2025-12-15) ; dossier
+# qui a une rente en service et une rente non ouverte (limite du § 4.2 : non valorisée)
+b_soc3 <- b5b_base_construite_invalidite_01()
+b_soc3$evenements <- rbind(b_soc3$evenements, b5b_ev("EVS11", "SN11", NA, NA, "sortie", "2025-12-15", "2025-12-16", motif = "reprise_travail"))
+b_voc3 <- b5b_base_construite_invalidite_01()
+b_voc3$rentes <- rbind(b_voc3$rentes, b2_tab("rentes", id_rente = "RN1B", id_dossier = "DN1", date_saisie = D("2025-06-01")))
+verifier_egal("§ 4.2, § 4.3, § 4.12 (E14 (v)) : SN11 sortie de l'invalidité au 2025-12-15 sans rente ouverte : aucune unité, ligne invalidite_sans_rente_en_service du poste (cause=sortie_sans_rente_ouverte) ; DN1 (rente en service) et RN1B non ouverte : DN1 hors de la population, sans ligne, DN11 seule",
+              list(nrow(constituer_c3(b_soc3)$unites), constituer_c3(b_soc3)$indicateurs[c("regle", "poste", "depassement", "detail")],
+                   constituer_c3(b_voc3)$unites$cle, nrow(constituer_c3(b_voc3)$indicateurs)),
+              list(0L, data.frame(regle = "invalidite_sans_rente_en_service", poste = "rentes_a_constituer", depassement = TRUE,
+                                  detail = "id_dossier=DN11;id_sinistre=SN11;cause=sortie_sans_rente_ouverte", stringsAsFactors = FALSE),
+                   "DN11", 0L))
+# partition avec la provision d'invalidité en attente (§ 4.2, hypothèse à constater) : un dossier de
+# chaque garantie (incapacite GS6, invalidite GS1) sur SN11 (invalidité) et sur SN12 (incapacité dès
+# le 2025-06-01) ; l'automate rend le même état d'un sinistre aux deux appels, et la population ne
+# retient que l'état invalidite
+b_pa <- b5b_base_construite_invalidite_01()
+b_pa$garanties_souscrites <- rbind(b_pa$garanties_souscrites,
+                                   transform(b_pa$garanties_souscrites[b_pa$garanties_souscrites$id_garantie_souscrite == "GS1", ],
+                                             id_garantie_souscrite = "GS6", code_garantie = "incapacite"))
+b_pa <- b5b_ajouter_cas(b_pa, "12", D("1980-02-02"), D("2026-06-01"), NA, NA, "GS1")
+b_pa$evenements <- b_pa$evenements[b_pa$evenements$id_evenement != "EV12B", ]
+b_pa$dossiers$date_ouverture[b_pa$dossiers$id_dossier == "DN12"] <- D("2025-06-06")
+b_pa$dossiers <- rbind(b_pa$dossiers, b2_tab("dossiers", id_dossier = c("DI11", "DI12"), id_sinistre = c("SN11", "SN12"),
+                                             id_garantie_souscrite = "GS6", date_ouverture = D(c("2024-10-06", "2025-06-06"))))
+v_pa <- ns$vue_a_date(b_pa, A_inv, cp_c3()$donnees, cp_c3()$conventions)
+etat_pa <- function(g) {
+  e <- ns$etats_a_date(v_pa, g, "engagement")
+  e <- e[e$id_sinistre %in% c("SN11", "SN12"), , drop = FALSE]
+  e <- e[order(e$id_sinistre, method = "radix"), , drop = FALSE]
+  list(e$id_sinistre, e$etat, format(e$date_entree_etat))
+}
+verifier_egal("§ 4.2, partition : etats_a_date() rend le même état et la même date d'entrée pour SN11 (invalidite, 2025-10-01) et SN12 (incapacite, 2025-06-01) sous incapacite et sous invalidite ; rentes à constituer : DN11 seule (DN12, sinistre en incapacité, hors de la population)",
+              list(etat_pa("incapacite"), etat_pa("invalidite"), constituer_c3(b_pa)$unites$cle),
+              list(list(c("SN11", "SN12"), c("invalidite", "incapacite"), c("2025-10-01", "2025-06-01")),
+                   list(c("SN11", "SN12"), c("invalidite", "incapacite"), c("2025-10-01", "2025-06-01")), "DN11"))
+# déduction de la sécurité sociale (§ 4.5 ; F5) : version GS5 (copie de GS1 sous
+# deduction_securite_sociale, contrat CT5) ; né le 1978-07-01, passage cat2 le 2025-07-01 ; part 0,3
+b_f5 <- b5b_base_construite_invalidite_01()
+b_f5$contrats <- rbind(b_f5$contrats, transform(b_f5$contrats[b_f5$contrats$id_contrat == "CT1", ], id_contrat = "CT5"))
+b_f5$garanties_souscrites <- rbind(b_f5$garanties_souscrites,
+                                   transform(b_f5$garanties_souscrites[b_f5$garanties_souscrites$id_garantie_souscrite == "GS1", ],
+                                             id_garantie_souscrite = "GS5", id_contrat = "CT5", regle_complement = "deduction_securite_sociale"))
+p_f5 <- b_f5$parametres[b_f5$parametres$id_garantie_souscrite == "GS1", ]
+p_f5$id_garantie_souscrite <- "GS5"
+b_f5$parametres <- rbind(b_f5$parametres, p_f5)
+b_f5 <- b5b_ajouter_cas(b_f5, "F5", D("1978-07-01"), D("2025-07-01"), NA, NA, "GS5")
+x_f5 <- constituer_c3(b_f5, cp_c3(0.3))
+verifier_egal("§ 4.5, § 5.3 (F5) : déduction de la part de la sécurité sociale (0,5 - 0,3 = 0,2, soit 20 € par jour) : futurs 46 901,9462725214, échus 3 716,80 (184 j x 20 x 1,01), valeur 50 618,7462725214 (M8), jugement_expert ; DN11 inchangée",
+              lapply(valeurs_c3(x_f5)[-c(1, 3, 4)], function(z) z[2:1]),
+              list(c("DNF5", "DN11"), c("DNF5\rassure", "DN11\rassure"), c(46901.9462725214, 123970.2590902101), c(3716.80, 4646),
+                   c(50618.7462725214, 128616.2590902101), c("jugement_expert", "exact")), tolerance = TOL_inv)
+x_f5r <- constituer_c3(b_f5)
+verifier("§ 4.11 (E5) : F5 sans part_securite_sociale_invalidite : aucun arrêt, refus de lecture R1 plan_incomplet qui nomme postes$invalidite$rentes_a_constituer$parametres$part_securite_sociale_invalidite et le dossier DNF5",
+         is.na(x_f5r$arret) && identical(refus_n(x_f5r$refus())[c(1L, 5L)],
+                                          list("plan_incomplet", "postes$invalidite$rentes_a_constituer$parametres$part_securite_sociale_invalidite")) &&
+           identical(refus_n(x_f5r$refus())[[4L]], "DNF5"))
+# seule écriture du montant (§ 4.5) : .montant_rente_reconstitue(assiette, tx, 1) identique au bit près
+# à assiette x tx pour tx dans [0, 1] et pour tx manquant (résultat exact : 1 x max(0, tx - 0) = tx) ;
+# tx < 0 en diffère (0 contre un montant négatif), mais n'atteint pas le calcul : le domaine de
+# parametres.valeur (≥ 0) est refusé par D09 (traitement R), qui arrête tout poste qui lit la ligne
+tirage_c3 <- ns$avec_graine(1L, list(assiette = runif(1e5, 0, 2e5), tx = c(0, 1, runif(1e5 - 2))))
+verifier_egal("§ 4.5 : .montant_rente_reconstitue(assiette, tx, 1) identique à assiette x tx sur 10^5 tirages (tx dans [0, 1], 0 et 1 compris) et pour tx manquant",
+              list(mapply(function(s, t) ns$.montant_rente_reconstitue(s, t, 1), tirage_c3$assiette, tirage_c3$tx),
+                   ns$.montant_rente_reconstitue(36500, NA_real_, 1)),
+              list(tirage_c3$assiette * tirage_c3$tx, 36500 * NA_real_))
+b_neg <- b5b_base_construite_invalidite_01()
+b_neg$parametres$valeur[b_neg$parametres$id_garantie_souscrite == "GS1" & b_neg$parametres$categorie_invalidite %in% "cat2"] <- -0.1
+x_neg <- constituer_c3(b_neg)
+verifier_egal("§ 4.5 : taux_rente négatif (cat2 de GS1 à -0,1) : .montant_rente_reconstitue() rendrait 0 au lieu de -3 650, mais le poste est arrêté D09 sur DN11 avant tout calcul",
+              list(ns$.montant_rente_reconstitue(36500, -0.1, 1), 36500 * -0.1, x_neg$arret, x_neg$identifiant), list(0, -3650, "D09", "DN11"))
+verifier("§ 4.6 : debut_service autre que entree_etat pour un bénéficiaire assuré (plan qui aurait échappé à la validation) : erreur interne",
+         grepl("^erreur interne de provie : \\.rentes_constituer_calcul\\(\\) : debut_service mois_suivant_survenance sans branche de calcul pour un b.{1,8}n.{1,8}ficiaire assur.{1,8} \\(plan valid.{1,8}\\)$",
+               tryCatch({ constituer_c3(b5b_base_construite_invalidite_01(), cp_c3(debut = "mois_suivant_survenance")); "" },
+                        error = function(e) conditionMessage(e))))
+
+section("rentes d'invalidité à constituer : erratum 0.1.4 de la spécification de B5f (QB5f-14 à QB5f-21 (a) ; essais E11 à E17, § 5.4)")
+# Mêmes appels directs que la section précédente. Valeurs en dur du § 5.4 (prototype M11 à M13
+# d'actuary ; calcul à la main : jours dus x 50 x 1,01).
+ev_c3 <- function(b, ...) { b$evenements <- rbind(b$evenements, ...); b }
+deces_c3 <- function(b, date, survenance = date) {
+  b$sinistres <- rbind(b$sinistres, b2_tab("sinistres", id_sinistre = "SD11", id_assure = "AN11", nature_sinistre = "deces",
+                                           date_survenance = D(survenance), date_declaration = D(date), date_instruction = D(date),
+                                           canal_declaration = "assure", cause = "maladie", gestionnaire = "interne", date_saisie = D(date)))
+  b
+}
+s1_c3 <- function(b, id = "RN11", saisie = "2025-10-05") {
+  b$rentes <- rbind(b$rentes, b2_tab("rentes", id_rente = id, id_dossier = "DN11", date_saisie = D(saisie)))
+  b
+}
+b0_c3 <- b5b_base_construite_invalidite_01()
+ind_c3 <- function(x) x$indicateurs$detail
+# QB5f-14 (a), E12 : décès connu de l'assuré lu comme un fait, fin exclusive au jour du décès
+# (prorata_presence), exact, sans code ; D07a sans effet
+h_c3 <- function(m, r, v) list(motif = m, referentiel = r, poste = "tous", valeur = v)
+dcl_d07a <- b5b_declarations_construite()
+dcl_d07a$hypotheses <- c(dcl_d07a$hypotheses, list(h_c3("D07a", "comptes_sociaux", "regle"), h_c3("D07a", "solvabilite_2", "signalement")))
+cp_d07a <- cp_c3()
+cp_d07a$donnees <- canoniser_plan(b5b_plan_invalidite("invalidite_construite", A_inv, tb_n, dcl_d07a, "tous"))$donnees
+verifier_egal("§ 4.7, E12 : décès de AN11 le 2025-11-20 : échus du 2025-10-01 au 2025-11-19, 50 j x 50 x 1,01 = 2 525,00, aucun terme futur, exact, sans code (avant : 128 616,2590902102) ; même valeur sous D07a regle déclarée, et en S1 (RN11 saisie le 2025-10-05)",
+              lapply(list(constituer_c3(deces_c3(b0_c3, "2025-11-20")), constituer_c3(deces_c3(b0_c3, "2025-11-20"), cp_d07a),
+                          constituer_c3(deces_c3(s1_c3(b0_c3), "2025-11-20"))),
+                     function(x) list(x$calc$rentes$valeur_futurs, x$calc$rentes$valeur_echus, x$calc$rentes$statut,
+                                      x$calc$rentes$codes_futurs, x$calc$rentes$codes_echus, x$unites$codes)),
+              rep(list(list(0, 2525, "exact", "", "", "")), 3L), tolerance = TOL_inv)
+verifier_egal("§ 4.7, E12, variantes : décès le 2025-10-01 (= entrée) ou le 2025-09-15 : 0, unité gardée ; le 2025-12-31 (= A) : 91 j, 4 595,50 ; le 2026-01-15 (après A) : non lu, 128 616,2590902102",
+              lapply(c("2025-10-01", "2025-09-15", "2025-12-31", "2026-01-15"), function(d) {
+                x <- constituer_c3(deces_c3(b0_c3, d))
+                list(x$unites$cle, x$calc$rentes$valeur_futurs + x$calc$rentes$valeur_echus)
+              }),
+              list(list("DN11", 0), list("DN11", 0), list("DN11", 4595.50), list("DN11", 128616.2590902101)), tolerance = TOL_inv)
+b_dnd <- deces_c3(b0_c3, "2025-11-20", "1800-01-01")
+v_dnd <- ns$vue_a_date(b_dnd, A_inv, cp_c3()$donnees, cp_c3()$conventions)
+dd_dnd <- ns$indemnites_a_date(v_dnd, "engagement")$dossiers
+verifier_egal("§ 4.7, E12 : survenance du sinistre décès refusée de portée ligne (1800-01-01) : indemnites_a_date() rend date_deces_connu NA et deces_non_determine TRUE pour DN11 (FALSE ailleurs) ; poste arrêté parametre_non_determine, DN11 (avant : 128 616,2590902102)",
+              list(dd_dnd$date_deces_connu[dd_dnd$id_dossier == "DN11"], dd_dnd$deces_non_determine[dd_dnd$id_dossier == "DN11"],
+                   any(dd_dnd$deces_non_determine[dd_dnd$id_dossier != "DN11"]), constituer_c3(b_dnd)[c("arret", "identifiant")]),
+              list(as.Date(NA), TRUE, FALSE, list(arret = "parametre_non_determine", identifiant = "DN11")))
+# QB5f-15 (a), E13 : état non déterminé de SN11
+dcl_d02a <- b5b_declarations_construite()
+dcl_d02a$hypotheses <- c(dcl_d02a$hypotheses, list(h_c3("D02a", "comptes_sociaux", "regle"), h_c3("D02a", "solvabilite_2", "regle")))
+cp_d02a <- cp_c3()
+cp_d02a$donnees <- canoniser_plan(b5b_plan_invalidite("invalidite_construite", A_inv, tb_n, dcl_d02a, "tous"))$donnees
+b_e13i <- b0_c3
+b_e13i$evenements$date_effet[b_e13i$evenements$id_evenement == "EV11A"] <- D("2024-10-05")
+b_e13ii <- b0_c3
+b_e13ii$evenements <- b_e13ii$evenements[!(b_e13ii$evenements$id_evenement %in% c("EV11A", "EV11B")), ]
+b_e13iii <- ev_c3(b0_c3, b5b_ev("EVS11", "SN11", NA, NA, "sortie", "2025-11-15", "2025-11-16"),
+                  b5b_ev("EVR11", "SN11", NA, NA, "rechute", "2025-12-01", "2025-12-02"))
+b_e13iv <- ev_c3(b0_c3, b5b_ev("EVS11", "SN11", NA, NA, "sortie", "2025-12-15", "2025-12-16"))
+cause_c3 <- function(b, cp = cp_c3()) {
+  v <- ns$vue_a_date(b, A_inv, cp$donnees, cp$conventions)
+  nd <- attr(ns$etats_a_date(v, "invalidite", "engagement"), "etats_non_determines")
+  nd$cause[nd$id_dossier == "DN11"]
+}
+verifier_egal("§ 4.2, § 4.11, E13 : état de SN11 non déterminé, causes date_inconnue (D02a sous H), sans_entree, rechute_apres_sortie_sans_motif : arrêt parametre_non_determine, DN11 (avant : hors population, aucun signal) ; sortie sans motif : hors population, ligne cause=sortie_sans_motif",
+              list(cause_c3(b_e13i, cp_d02a), constituer_c3(b_e13i, cp_d02a)[c("arret", "identifiant")],
+                   cause_c3(b_e13ii), constituer_c3(b_e13ii)[c("arret", "identifiant")],
+                   cause_c3(b_e13iii), constituer_c3(b_e13iii)[c("arret", "identifiant")],
+                   cause_c3(b_e13iv), nrow(constituer_c3(b_e13iv)$unites), ind_c3(constituer_c3(b_e13iv))),
+              list("date_inconnue", list(arret = "parametre_non_determine", identifiant = "DN11"),
+                   "sans_entree", list(arret = "parametre_non_determine", identifiant = "DN11"),
+                   "rechute_apres_sortie_sans_motif", list(arret = "parametre_non_determine", identifiant = "DN11"),
+                   "sortie_sans_motif", 0L, "id_dossier=DN11;id_sinistre=SN11;cause=sortie_sans_motif"))
+# QB5f-16, E11 et E14 : causes de l'indicateur du poste, une ligne par dossier
+b_e11 <- ev_c3(s1_c3(b0_c3), b5b_ev("EVF11", "SN11", "DN11", "RN11", "fin_service", "2025-11-30", "2025-12-01", motif = "autre"))
+b_e14i <- ev_c3(b0_c3, b5b_ev("EVC11", "SN11", "DN11", NA, "cloture_dossier", "2025-11-30", "2025-12-01", motif = "refus"))
+b_e14ii <- s1_c3(b0_c3)
+exclure_rn11 <- function(v) { v$exclu$engagement$rentes[b_e14ii$rentes$id_rente == "RN11"] <- TRUE; v }
+dcl_x <- b5b_declarations_construite()
+dcl_x$hypotheses <- Filter(function(x) x$motif != "D03a", dcl_x$hypotheses)
+dcl_x$exclusions <- c(dcl_x$exclusions, lapply(setdiff(ns$FAMILLES_CALCUL, "triangle"), function(f) list(motif = "D03a", famille = f, action = "exclure")))
+cp_x <- cp_c3()
+cp_x$donnees <- canoniser_plan(b5b_plan_invalidite("invalidite_construite", A_inv, tb_n, dcl_x, "tous"))$donnees
+b_e14iii <- b0_c3
+b_e14iii$assures$date_naissance[b_e14iii$assures$id_assure == "AN11"] <- NA
+verifier_egal("§ 4.12, E11 et E14 : RN11 éteinte (fin_service) sous l'état invalidite : cause=rente_eteinte_etat_payeur ; DN11 clos (cloture_dossier) : cause=dossier_clos ; RN11 non ouverte de ligne exclue : cause=rente_non_ouverte_exclue ; AN11 sans naissance sous D03a X : cause=assure_exclu ; F1 (DN11 valorisée) : aucune ligne ; aucune unité dans les quatre premiers cas",
+              list(ind_c3(constituer_c3(b_e11)), ind_c3(constituer_c3(b_e14i)), ind_c3(constituer_c3(b_e14ii, modif = exclure_rn11)),
+                   ind_c3(constituer_c3(b_e14iii, cp_x)), ind_c3(x_c3),
+                   vapply(list(constituer_c3(b_e11), constituer_c3(b_e14i), constituer_c3(b_e14ii, modif = exclure_rn11),
+                               constituer_c3(b_e14iii, cp_x)), function(x) nrow(x$unites), 0L)),
+              list("id_dossier=DN11;id_sinistre=SN11;cause=rente_eteinte_etat_payeur", "id_dossier=DN11;id_sinistre=SN11;cause=dossier_clos",
+                   "id_dossier=DN11;id_sinistre=SN11;cause=rente_non_ouverte_exclue", "id_dossier=DN11;id_sinistre=SN11;cause=assure_exclu",
+                   character(0), c(0L, 0L, 0L, 0L)))
+# QB5f-17 (a), E15 : une rente par dossier
+x_e15 <- constituer_c3(s1_c3(s1_c3(b0_c3, "RN11", "2025-10-20"), "RN11B", "2025-10-05"))
+verifier_egal("§ 4.2, E15 : DN11 portant RN11 (saisie le 2025-10-20) et RN11B (2025-10-05), non ouvertes : une unité, RN11 seule (plus petite id_rente, radix), date_entree_etat 2025-10-20, 128 616,2590902101 (avant : 257 232,5181804203) ; aucune ligne d'indicateur",
+              list(x_e15$unites$cle, format(x_e15$unites$date_entree_etat), x_e15$calc$rentes$id_rente,
+                   sum(x_e15$calc$rentes$valeur_futurs + x_e15$calc$rentes$valeur_echus), nrow(x_e15$indicateurs)),
+              list("DN11", "2025-10-20", "RN11", 128616.2590902101, 0L), tolerance = TOL_inv)
+# QB5f-18 (a), E16 : sortie puis rechute ; la clôture du dossier prime, quel que soit l'ordre. Le
+# délai de rechute est déterminé par un dossier incapacite DI11 (GS6, delai_rechute_jours 90) ;
+# sans dossier incapacite, le délai n'est pas déterminé (limite déclarée QB5f-22 (a), #408, testée
+# plus bas)
+avec_delai_c3 <- function(b, jours = 90) {
+  b$garanties_souscrites <- rbind(b$garanties_souscrites,
+                                  transform(b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GS1", ],
+                                            id_garantie_souscrite = "GS6", code_garantie = "incapacite"))
+  b$parametres <- rbind(b$parametres, b2_tab("parametres", id_garantie_souscrite = "GS6", parametre = "delai_rechute_jours", valeur = jours))
+  b$dossiers <- rbind(b$dossiers, b2_tab("dossiers", id_dossier = "DI11", id_sinistre = "SN11", id_garantie_souscrite = "GS6",
+                                         date_ouverture = D("2024-10-06")))
+  b
+}
+sortie_c3 <- b5b_ev("EVS11", "SN11", NA, NA, "sortie", "2025-11-15", "2025-11-16", motif = "reprise_travail")
+rechute_c3 <- b5b_ev("EVR11", "SN11", NA, NA, "rechute", "2025-12-01", "2025-12-02")
+cloture_c3 <- function(d) b5b_ev("EVC11", "SN11", "DN11", NA, "cloture_dossier", d, d, motif = "refus")
+b_e16 <- avec_delai_c3(ev_c3(b0_c3, sortie_c3, rechute_c3))
+v_e16 <- ns$vue_a_date(b_e16, A_inv, cp_c3()$donnees, cp_c3()$conventions)
+ra_e16 <- ns$rentes_a_date(v_e16, "engagement")$dossiers
+x_e16 <- constituer_c3(b_e16)
+verifier_egal("§ 4.2 bis, E16 : SN11 sortie (reprise_travail, 2025-11-15) puis rechute dans le délai (2025-12-01) : rentes_a_date()$dossiers : classe extinction (sortie lue), classe_dossier non_ouvert (dossier seul) ; DN11 valorisée, 128 616,2590902101, échus de la reprise compris (QB5f-20 (a)) ; aucune ligne (avant : aucune unité)",
+              list(ra_e16$classe[ra_e16$id_dossier == "DN11"], ra_e16$classe_dossier[ra_e16$id_dossier == "DN11"], x_e16$unites$cle,
+                   sum(x_e16$calc$rentes$valeur_futurs + x_e16$calc$rentes$valeur_echus), nrow(x_e16$indicateurs)),
+              list("extinction", "non_ouvert", "DN11", 128616.2590902101, 0L), tolerance = TOL_inv)
+verifier_egal("§ 4.2 bis, E16, variantes : clôture de DN11 entre la sortie et la rechute : aucune unité, ligne cause=dossier_clos ; clôture et sortie sans rechute, dans les deux ordres : aucune unité, aucune ligne ; réouverture (reouverture_dossier) après la clôture, sans événement de service (QB5f-21 (a)) : dossier clos, ligne cause=dossier_clos",
+              lapply(list(ev_c3(b0_c3, sortie_c3, cloture_c3("2025-11-20"), rechute_c3),
+                          ev_c3(b0_c3, cloture_c3("2025-11-10"), sortie_c3), ev_c3(b0_c3, sortie_c3, cloture_c3("2025-11-20")),
+                          ev_c3(b0_c3, cloture_c3("2025-11-20"), b5b_ev("EVO11", "SN11", "DN11", NA, "reouverture_dossier", "2025-12-01", "2025-12-02"))),
+                     function(b) { x <- constituer_c3(avec_delai_c3(b)); list(nrow(x$unites), ind_c3(x)) }),
+              list(list(0L, "id_dossier=DN11;id_sinistre=SN11;cause=dossier_clos"), list(0L, character(0)), list(0L, character(0)),
+                   list(0L, "id_dossier=DN11;id_sinistre=SN11;cause=dossier_clos")))
+# QB5f-19 (a), E17 : classe du dossier non déterminée (cloture_dossier de DN11 à date de saisie
+# manquante : événement non déterminé qui peut suivre le dernier retenu)
+b_e17 <- ev_c3(b0_c3, cloture_c3("2025-11-30"))
+b_e17$evenements$date_saisie[b_e17$evenements$id_evenement == "EVC11"] <- NA
+ra_e17 <- ns$rentes_a_date(ns$vue_a_date(b_e17, A_inv, cp_c3()$donnees, cp_c3()$conventions), "engagement")$dossiers
+verifier_egal("§ 4.2 bis, E17 : classe_dossier de DN11 non déterminée (NA ; classe des rentes en service inchangée) : arrêt parametre_non_determine, DN11 (avant : DN11 valorisée, 128 616,2590902102)",
+              list(ra_e17$classe_dossier[ra_e17$id_dossier == "DN11"], ra_e17$classe[ra_e17$id_dossier == "DN11"],
+                   constituer_c3(b_e17)[c("arret", "identifiant")]),
+              list(NA_character_, "non_ouvert", list(arret = "parametre_non_determine", identifiant = "DN11")))
+verifier_egal("§ 4.12, sans ligne : sinistre SN12 en incapacité (dossier DN12 de la garantie invalidite) ; I5 : aucune ligne",
+              list(ind_c3(constituer_c3(b_pa)), ind_c3(x_c3)), list(character(0), character(0)))
+# QB5f-22 (a), limite déclarée (#408) : la rechute est valorisée depuis l'entrée initiale, que le
+# délai de rechute soit non déterminé (aucun dossier incapacite : .delai_rechute() ne le lit que
+# là) ou dépassé (délai de 10 jours, écart de 16 jours) ; ni arrêt ni ligne (les indemnités
+# journalières, elles, arrêtent l'unité et signalent le hors délai)
+e16_limite <- lapply(list(ev_c3(b0_c3, sortie_c3, rechute_c3), avec_delai_c3(ev_c3(b0_c3, sortie_c3, rechute_c3), 10)), function(b) {
+  v <- ns$vue_a_date(b, A_inv, cp_c3()$donnees, cp_c3()$conventions)
+  ea <- ns$etats_a_date(v, "invalidite", "engagement")
+  x <- constituer_c3(b)
+  list(ea$etat[ea$id_dossier == "DN11"], nrow(attr(ea, "rechutes_delai_non_determine")), nrow(attr(ea, "rechutes_hors_delai")), x$arret,
+       x$unites$cle, sum(x$calc$rentes$valeur_futurs + x$calc$rentes$valeur_echus), ind_c3(x))
+})
+verifier_egal("QB5f-22 (a), limite déclarée (#408) : E16 sans dossier incapacite (délai non déterminé : rechutes_delai_non_determine, une ligne) et sous un délai de 10 jours (rechute hors délai : rechutes_hors_delai, une ligne) : état invalidite, DN11 valorisée 128 616,2590902102, sans arrêt ni ligne d'indicateur",
+              e16_limite,
+              list(list("invalidite", 1L, 0L, NA_character_, "DN11", 128616.2590902102, character(0)),
+                   list("invalidite", 0L, 1L, NA_character_, "DN11", 128616.2590902102, character(0))), tolerance = TOL_inv)
+# QB5f-19 (a), lecture de « quand la classe décide » (Q-B, conforme selon actuary) : classe de DN11
+# non déterminée (cloture_dossier à saisie manquante) sous un état de sortie (reprise_travail) :
+# arrêt ; sous l'état incapacite (passage_invalidite retiré) : ni arrêt, ni unité, ni ligne
+cl_nd_c3 <- function(b) {
+  b <- ev_c3(b, cloture_c3("2025-11-30"))
+  b$evenements$date_saisie[b$evenements$id_evenement == "EVC11"] <- NA
+  b
+}
+b_clnd_sortie <- cl_nd_c3(ev_c3(b0_c3, b5b_ev("EVS11", "SN11", NA, NA, "sortie", "2025-12-15", "2025-12-16", motif = "reprise_travail")))
+b_clnd_incap <- cl_nd_c3(b0_c3)
+b_clnd_incap$evenements <- b_clnd_incap$evenements[b_clnd_incap$evenements$id_evenement != "EV11B", ]
+b_clnd_nd <- cl_nd_c3(b0_c3)
+b_clnd_nd$evenements <- b_clnd_nd$evenements[!(b_clnd_nd$evenements$id_evenement %in% c("EV11A", "EV11B")), ]
+etat_dn11_c3 <- function(b) {
+  ea <- ns$etats_a_date(ns$vue_a_date(b, A_inv, cp_c3()$donnees, cp_c3()$conventions), "invalidite", "engagement")
+  ea$etat[ea$id_dossier == "DN11"]
+}
+verifier_egal("§ 4.2 bis, § 4.11 (QB5f-19 (a)) : classe de DN11 non déterminée sous un état de sortie (sortie reprise_travail, état absorbant) : arrêt parametre_non_determine, DN11 ; sous un état non déterminé (EV11A et EV11B retirés, cause sans_entree) : même arrêt ; sous l'état incapacite : ni arrêt, ni unité, ni ligne",
+              list(etat_dn11_c3(b_clnd_sortie), constituer_c3(b_clnd_sortie)[c("arret", "identifiant")],
+                   cause_c3(b_clnd_nd), constituer_c3(b_clnd_nd)[c("arret", "identifiant")], etat_dn11_c3(b_clnd_incap),
+                   { x <- constituer_c3(b_clnd_incap); list(x$arret, nrow(x$unites), ind_c3(x)) }),
+              list("clos", list(arret = "parametre_non_determine", identifiant = "DN11"),
+                   "sans_entree", list(arret = "parametre_non_determine", identifiant = "DN11"), "incapacite",
+                   list(NA_character_, 0L, character(0))))
+# § 4.12, cas « sans ligne » : dossier clos d'état non déterminé (clôture et aucun événement
+# d'entrée, cause sans_entree) ; état de sortie d'un dossier dont une rente est éteinte ; dossier
+# hors des dossiers possibles (dossier exclu pour engagement) ; sinistre en invalidité sans
+# dossier de la garantie (DN11 retiré)
+b_sl1 <- ev_c3(b0_c3, cloture_c3("2025-11-30"))
+b_sl1$evenements <- b_sl1$evenements[!(b_sl1$evenements$id_evenement %in% c("EV11A", "EV11B")), ]
+b_sl2 <- ev_c3(s1_c3(b0_c3), b5b_ev("EVF11", "SN11", "DN11", "RN11", "fin_service", "2025-11-30", "2025-12-01", motif = "autre"),
+               b5b_ev("EVS11", "SN11", NA, NA, "sortie", "2025-12-15", "2025-12-16", motif = "reprise_travail"))
+b_sl4 <- b0_c3
+b_sl4$dossiers <- b_sl4$dossiers[b_sl4$dossiers$id_dossier != "DN11", ]
+sans_ligne_c3 <- function(x) list(x$arret, nrow(x$unites), ind_c3(x))
+verifier_egal("§ 4.12, sans ligne : DN11 clos d'état non déterminé (sans_entree) ; état de sortie (clos, sortie reprise_travail) de DN11 dont RN11 est éteinte ; DN11 exclu pour engagement ; SN11 sans dossier de la garantie : ni arrêt, ni unité, ni ligne",
+              list(cause_c3(b_sl1), sans_ligne_c3(constituer_c3(b_sl1)), etat_dn11_c3(b_sl2), sans_ligne_c3(constituer_c3(b_sl2)),
+                   sans_ligne_c3(constituer_c3(b0_c3, modif = function(v) { v$exclu$engagement$dossiers[b0_c3$dossiers$id_dossier == "DN11"] <- TRUE; v })),
+                   sans_ligne_c3(constituer_c3(b_sl4))),
+              c(list("sans_entree"), list(list(NA_character_, 0L, character(0))), list("clos"),
+                rep(list(list(NA_character_, 0L, character(0))), 3L)))

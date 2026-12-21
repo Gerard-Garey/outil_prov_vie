@@ -216,6 +216,16 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | .rentes_calcul | match ( etat_a [ i ] , catalogue $ etats $ etat )" =
     "metadonnee",
+  "R/engagement.R | .rentes_constituer_calcul | match ( etats_rp , catalogue $ etats $ etat )" =
+    "metadonnee",
+  "R/engagement.R | .rentes_constituer_calcul | etat_g %in% etats_rp" =
+    "code",
+  "R/engagement.R | .rentes_constituer_calcul | etat_g %in% catalogue $ etats $ etat [ catalogue $ etats $ absorbant %in% TRUE ]" =
+    "code",
+  "R/donnees.R | rentes_a_date | .classe_service ( type_b [ sd_p $ suivants [[ j ] ] ] ) %in% classe_p [ j ]" =
+    "code",
+  "R/donnees.R | indemnites_a_date | seq_len ( n ) %in% pd $ i [ sv_inc [ pd $ j ] ]" =
+    "indice",
   "R/donnees.R | segments_vue | vv ( \"garanties_souscrites\" , \"code_garantie\" ) %in% unites $ garantie" =
     "code",
   "R/donnees.R | segments_vue | LECTURES_SEGMENTATION $ regle %in% regles" =
