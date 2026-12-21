@@ -1,0 +1,142 @@
+provie-liste 1
+plan/version_plan	integer	1
+plan/arrete	date	2025-12-31
+plan/perimetre/garanties	character	invalidite
+plan/perimetre/referentiels	character	comptes_sociaux
+plan/perimetre/segmentations	liste
+plan/tables/maintien_invalidite/identifiant	character	maintien_invalidite_fictif_b5b
+plan/tables/maintien_invalidite/empreinte	character	2f3d9dc60a86a6c9c01c2c172ff4c2d0
+plan/tables/maintien_invalidite/statut	character	fictive
+plan/tables/maintien_invalidite/hors_axes	character	refus
+plan/tables/serie_tme/identifiant	character	tme_fictive_b4
+plan/tables/serie_tme/empreinte	character	09918db9ef59ad2dbf86df4d32e73298
+plan/tables/serie_tme/statut	character	fictive
+plan/tables/serie_tme/hors_axes	character	refus
+plan/tables/serie_tme/decalage_publication_mois	integer	1
+plan/tables/serie_tme/fin_fenetre_143_12	character	mois_clos_arrete
+plan/taux/invalidite/rentes_en_service/comptes_sociaux	double	0.025000000000000001
+plan/taux/invalidite/rentes_a_constituer/comptes_sociaux	double	0.025000000000000001
+plan/frais/invalidite/arrerages_echus/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/invalidite/rentes_a_constituer/comptes_sociaux/taux_chargement_gestion	double	0.01
+plan/frais/invalidite/rentes_a_constituer/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/invalidite/rentes_en_service/comptes_sociaux/taux_chargement_gestion	double	0.01
+plan/revalorisation/rentes/invalidite/regle	character	palier_1er_janvier
+plan/revalorisation/rentes/invalidite/contrat_en_cours/taux_futur	double	0.01
+plan/revalorisation/rentes/invalidite/contrat_resilie/taux_futur	double	0.01
+plan/conventions/age	character	revolu
+plan/conventions/instant_date	character	fin_journee
+plan/conventions/repartition_annee	character	uniforme
+plan/conventions/fractionnement	character	echeances_exactes
+plan/conventions/decompte_jours	character	exact_exact
+plan/conventions/limite_age/regle	character	atteinte
+plan/conventions/limite_age/age	character	revolu
+plan/conventions/contrat_individuel_termine	character	maintien
+plan/postes/invalidite/arrerages_echus/methode	character	termes_echus_non_payes
+plan/postes/invalidite/arrerages_echus/parametres	liste
+plan/postes/invalidite/rentes_a_constituer/methode	character	vap_rente_reconstituee
+plan/postes/invalidite/rentes_a_constituer/parametres/origine_survie	character	arrete
+plan/postes/invalidite/rentes_a_constituer/parametres/debut_service	character	entree_etat
+plan/postes/invalidite/rentes_a_constituer/parametres/part_securite_sociale_invalidite	double	0.29999999999999999
+plan/postes/invalidite/rentes_en_service/methode	character	vap_rente
+plan/postes/invalidite/rentes_en_service/parametres/origine_survie	character	arrete
+plan/postes/invalidite/rentes_en_service/parametres/rente_suspendue	character	reprise_certaine
+plan/postes/invalidite/rentes_en_service/parametres/age_entree_d03a	integer	45
+plan/donnees/exclusions	liste
+plan/donnees/hypotheses/1/motif	character	D03a
+plan/donnees/hypotheses/1/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/1/poste	character	tous
+plan/donnees/hypotheses/1/valeur	character	regle
+plan/donnees/hypotheses/2/motif	character	D03a
+plan/donnees/hypotheses/2/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/2/poste	character	tous
+plan/donnees/hypotheses/2/valeur	character	regle
+plan/donnees/hypotheses/3/motif	character	D03e
+plan/donnees/hypotheses/3/referentiel	character	comptes_sociaux
+plan/donnees/hypotheses/3/poste	character	tous
+plan/donnees/hypotheses/3/valeur	character	cat2
+plan/donnees/hypotheses/4/motif	character	D03e
+plan/donnees/hypotheses/4/referentiel	character	solvabilite_2
+plan/donnees/hypotheses/4/poste	character	tous
+plan/donnees/hypotheses/4/valeur	character	cat2
+plan/donnees/seuils/d02c_age_max/assures_affiliation	integer	70
+plan/donnees/seuils/d02c_age_max/assures_sinistre	integer	75
+plan/donnees/seuils/d02c_age_max/famille	integer	110
+plan/donnees/seuils/d02c_age_min/assures_affiliation	integer	16
+plan/donnees/seuils/d02c_age_min/assures_sinistre	integer	16
+plan/donnees/seuils/d02c_age_min/famille	integer	0
+plan/donnees/seuils/d07b_mois	integer	6
+plan/restitution/echeanciers	character	tous
+plan/restitution/triangles	character	aucun
+plan/liens	liste
+plan/graine	integer	1
+parametres_retenus/postes/garantie	character	invalidite	invalidite	invalidite	invalidite
+parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+parametres_retenus/postes/poste	character	rentes_en_service	arrerages_echus	rentes_a_constituer	total
+parametres_retenus/postes/famille	character	engagement	engagement	engagement	\N
+parametres_retenus/postes/methode	character	vap_rente	termes_echus_non_payes	vap_rente_reconstituee	\N
+parametres_retenus/postes/statut_methode	character	recommandee	recommandee	recommandee	\N
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\ndeclaration/parametres/age_entree_d03a\tinteger\t45\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente_reconstituee\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/debut_service\tcharacter\tentree_etat\ndeclaration/parametres/part_securite_sociale_invalidite\tdouble\t0.29999999999999999\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\trentes_a_constituer\n
+parametres_retenus/postes/usages_tables	character	maintien_invalidite_fictif_b5b;tme_fictive_b4	maintien_invalidite_fictif_b5b	maintien_invalidite_fictif_b5b	
+parametres_retenus/tables/usage	character	maintien_invalidite	serie_tme
+parametres_retenus/tables/garantie	character	invalidite	invalidite
+parametres_retenus/tables/identifiant	character	maintien_invalidite_fictif_b5b	tme_fictive_b4
+parametres_retenus/tables/statut	character	fictive	fictive
+parametres_retenus/tables/format_natif	character	anc_600_2	serie_tme_mensuelle
+parametres_retenus/tables/provenance	character	loi fictive, sans source (tests B5b)	série fictive, sans source (tests B4)
+parametres_retenus/tables/conversion	character	convertir_maintien	convertir_pourcent
+parametres_retenus/tables/empreinte	character	2f3d9dc60a86a6c9c01c2c172ff4c2d0	09918db9ef59ad2dbf86df4d32e73298
+parametres_retenus/hypotheses_defaut/motif	character	D03a	D03a	D03e	D03e
+parametres_retenus/hypotheses_defaut/referentiel	character	comptes_sociaux	solvabilite_2	comptes_sociaux	solvabilite_2
+parametres_retenus/hypotheses_defaut/poste	character	tous	tous	tous	tous
+parametres_retenus/hypotheses_defaut/valeur	character	regle	regle	cat2	cat2
+parametres_retenus/hypotheses_defaut/nombre	integer	1	1	1	1
+parametres_retenus/exclusions/motif	character
+parametres_retenus/exclusions/famille	character
+parametres_retenus/exclusions/action	character
+parametres_retenus/exclusions/nombre_lignes	integer
+parametres_retenus/exclusions/nombre_dossiers	integer
+parametres_retenus/plafonds/regle	character	ANC_143_12	ANC_143_12
+parametres_retenus/plafonds/garantie	character	invalidite	invalidite
+parametres_retenus/plafonds/poste	character	rentes_en_service	rentes_a_constituer
+parametres_retenus/plafonds/valeur	double	0.014999999999999999	0.014999999999999999
+parametres_retenus/colonnes_ecrasees/table	character
+parametres_retenus/colonnes_ecrasees/colonne	character
+parametres_retenus/tables_absentes/table	character	catastrophes	victimes	evaluations_gestion	designations	ayants_droit_sante
+empreintes/donnees/extraction	character	21edfe38e3e5ba8b5bfb63cc3658da68
+empreintes/donnees/adherents	character	91ddbb0004a21543648a4ea2bd9cd5ea
+empreintes/donnees/contrats	character	22f928a96dd363b43cb7397b0cd59089
+empreintes/donnees/garanties_souscrites	character	6656d5d7afdb5e7acb460a2675ed29a2
+empreintes/donnees/parametres	character	e644ecc1d53c0d542f99406cddcb3ae7
+empreintes/donnees/assures	character	63d30e979dc367c987985a1ad70e440b
+empreintes/donnees/affiliations	character	c2730a85e0aca2d00524a6f4d3b37040
+empreintes/donnees/famille	character	de3da98551a9468c4dc7a66a1a00c5a8
+empreintes/donnees/sinistres	character	ab756e3d515bf46f018ccc950e880e94
+empreintes/donnees/dossiers	character	6df964e9b6c39f3441bf140fc3b8b183
+empreintes/donnees/beneficiaires	character	23a14889bd654884cc93177f7903fbde
+empreintes/donnees/rentes	character	bf42dead54f4613760f416391cf26af4
+empreintes/donnees/evenements	character	d4f5de0d51d02435e617745f49be72b0
+empreintes/donnees/prestations	character	613e6600b137d6b154966edf9dee4a87
+empreintes/donnees/cotisations	character	e426d18ae4d157546bc12d54a62e2f2d
+empreintes/fichiers	null
+empreintes/tables/maintien_invalidite_fictif_b5b	character	2f3d9dc60a86a6c9c01c2c172ff4c2d0
+empreintes/tables/tme_fictive_b4	character	09918db9ef59ad2dbf86df4d32e73298
+empreintes/resultat	character	299b0057de8d9349e34339b67c0261a1
+empreintes/code	character	c2916b28c6b2a98bebd3e39c84037821
+empreintes/representation	character	provie-resultat-2
+versions/r	character	4.3.3
+versions/provie	character	0.32.0
+versions/fiche	integer	1
+versions/dictionnaire	character	1.6
+plateforme/r	character	R version 4.3.3 (2024-02-29)
+plateforme/plateforme	character	x86_64-pc-linux-gnu
+plateforme/systeme	character	Linux
+plateforme/version_systeme	character	7.0.0-1020-azure
+plateforme/machine	character	x86_64
+plateforme/boutisme	character	little
+plateforme/blas	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3
+plateforme/lapack	character	/usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.20.so
+plateforme/lapack_version	character	3.10.0
+plateforme/pcre	character	10.39 2021-10-29
+plateforme/icu	character	70.1
+graine/valeur	integer	1
+graine/generateur	character	Mersenne-Twister	Inversion	Rejection
