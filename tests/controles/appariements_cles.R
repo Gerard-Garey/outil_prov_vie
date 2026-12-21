@@ -208,8 +208,6 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | .rentes_calcul | match ( etats_rp , catalogue $ etats $ etat )" =
     "metadonnee",
-  "R/engagement.R | .rentes_calcul | ea $ etat [ apparier_cles ( u_id , ea $ id_dossier ) ] %in% etats_rp" =
-    "code",
   "R/engagement.R | .rentes_calcul | .DIMENSION_CATEGORIE %in% dimensions_parametre ( vue , garantie , .PARAMETRE_TAUX_RENTE )" =
     "metadonnee",
   "R/engagement.R | .rentes_calcul | etat_a [ i ] %in% etats_rp" =

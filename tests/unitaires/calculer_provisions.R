@@ -3789,8 +3789,9 @@ verifier("témoin « forme admise lisible » : une forme age;generation admise p
 section("calculer_provisions : lignes hausse_loi_maintien par appel direct de .indicateurs_hausse_maintien() (#355 ; spécification de B5e, § 2.3 et § 4.4 ; constat C1 de l'audit du rang 1)")
 # Loi fictive (AUCUNE VALEUR DE L'ANC, M1181) : maintien_fictif_b5 dont les effectifs de l'âge 62
 # sont doublés à partir du mois 33 (une position, 62:32) ; même table sous deux usages
-# (maintien_incapacite, maintien_invalidite) ; maintien_invalidite a deux postes lecteurs
-# (rentes_en_service puis arrerages_echus dans postes.csv) ; deux garanties, deux référentiels ;
+# (maintien_incapacite, maintien_invalidite) ; maintien_invalidite a trois postes lecteurs
+# (rentes_en_service, arrerages_echus puis rentes_a_constituer dans postes.csv, ce dernier depuis le
+# rang 3b de B5f, #392) ; deux garanties, deux référentiels ;
 # une table de nature maintien sans hausse (ignorée).
 df_h355 <- b5_maintien_fictif()
 df_h355[df_h355$age == 62L, paste0("m", 33:36)] <- 2 * df_h355[df_h355$age == 62L, paste0("m", 33:36)]
@@ -3799,7 +3800,8 @@ t_s355 <- ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_s355"
 cat_355 <- catalogue_garanties()
 cp_355 <- list(perimetre = list(garanties = c("invalidite", "incapacite"), referentiels = c("comptes_sociaux", "solvabilite_2")),
                postes = list(invalidite = list(rentes_en_service = list(methode = "vap_rente"),
-                                               arrerages_echus = list(methode = "termes_echus_non_payes")),
+                                               arrerages_echus = list(methode = "termes_echus_non_payes"),
+                                               rentes_a_constituer = list(methode = "vap_rente_reconstituee")),
                              incapacite = list(indemnites_journalieres_en_cours = list(methode = "vap_indemnites_journalieres"))),
                tables = list(maintien_invalidite = list(identifiant = "maintien_h355"),
                              maintien_incapacite = list(identifiant = "maintien_h355")))
@@ -3814,10 +3816,11 @@ h355 <- lignes_355(pp_355, list(maintien_incapacite = t_h355, maintien_invalidit
 # invalidite_en_attente, après indemnites_journalieres_en_cours dans postes.csv)
 verifier_egal("deux usages à hausse, deux garanties, deux référentiels : une ligne par usage ; maintien_invalidite sous rentes_en_service (premier lecteur dans postes.csv, comptes_sociaux), maintien_incapacite sous indemnites_journalieres_en_cours (premier lecteur dans postes.csv, avant invalidite_en_attente, comptes_sociaux) ; information, une position",
               list(pp_355$garantie, pp_355$referentiel, pp_355$poste, h355$rangs, lapply(as.list(h355$lignes), unname)),
-              list(c(rep("invalidite", 4L), rep("incapacite", 4L)), rep(rep(c("comptes_sociaux", "solvabilite_2"), each = 2L), 2L),
-                   c("rentes_en_service", "arrerages_echus", "rentes_en_service", "arrerages_echus",
+              list(c(rep("invalidite", 6L), rep("incapacite", 4L)),
+                   c(rep(c("comptes_sociaux", "solvabilite_2"), each = 3L), rep(c("comptes_sociaux", "solvabilite_2"), each = 2L)),
+                   c(rep(c("rentes_en_service", "arrerages_echus", "rentes_a_constituer"), 2L),
                      "indemnites_journalieres_en_cours", "invalidite_en_attente", "indemnites_journalieres_en_cours", "invalidite_en_attente"),
-                   c(1L, 5L),
+                   c(1L, 7L),
                    list(regle = rep("hausse_loi_maintien", 2L), poste = c("rentes_en_service", "indemnites_journalieres_en_cours"),
                         garantie = c("invalidite", "incapacite"), valeur_regle = c(NA_real_, NA_real_), valeur_retenue = c(1, 1),
                         depassement = c(NA, NA),
@@ -3825,11 +3828,11 @@ verifier_egal("deux usages à hausse, deux garanties, deux référentiels : une 
                                    "usage=maintien_incapacite;identifiant=maintien_h355;positions=62:32"))))
 # lignes du plan permutées (arrerages_echus avant rentes_en_service) : la ligne suit l'ordre de
 # postes.csv, non celui des lignes reçues
-pp_perm <- pp_355[c(2L, 1L, 4L, 3L, 5:8), ]
+pp_perm <- pp_355[c(2L, 1L, 3L, 5L, 4L, 6L, 7:10), ]
 rownames(pp_perm) <- NULL
 h_perm <- lignes_355(pp_perm, list(maintien_incapacite = t_h355, maintien_invalidite = t_h355))
 verifier_egal("lignes du plan permutées : maintien_invalidite toujours sous rentes_en_service (rang 2 de la liste permutée, comptes_sociaux)",
-              list(h_perm$rangs, h_perm$lignes$poste), list(c(2L, 5L), c("rentes_en_service", "indemnites_journalieres_en_cours")))
+              list(h_perm$rangs, h_perm$lignes$poste), list(c(2L, 7L), c("rentes_en_service", "indemnites_journalieres_en_cours")))
 h_sans <- lignes_355(pp_355, list(maintien_incapacite = t_s355, maintien_invalidite = t_h355))
 verifier_egal("table de nature maintien sans hausse (maintien_incapacite) ignorée : une seule ligne, maintien_invalidite",
               list(h_sans$rangs, h_sans$lignes$detail), list(1L, "usage=maintien_invalidite;identifiant=maintien_h355;positions=62:32"))

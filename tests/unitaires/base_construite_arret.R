@@ -1281,19 +1281,20 @@ verifier_egal("§ 4.5 et § 4.6, critère 3 : plan lecteur de la part : conventi
 # sous le premier poste lecteur (comptes_sociaux) ; garantie sans lecteur de la part : aucun appel
 cp_390 <- list(perimetre = list(garanties = c("invalidite", "incapacite"), referentiels = c("comptes_sociaux", "solvabilite_2")),
                postes = list(invalidite = list(rentes_en_service = list(methode = "vap_rente"),
-                                               arrerages_echus = list(methode = "termes_echus_non_payes")),
+                                               arrerages_echus = list(methode = "termes_echus_non_payes"),
+                                               rentes_a_constituer = list(methode = "vap_rente_reconstituee")),
                              incapacite = list(indemnites_journalieres_en_cours = list(methode = "vap_indemnites_journalieres"))))
 pp_390 <- ns$.postes_plan(cp_390, cat_sans)
 tables_390 <- list(maintien_incapacite = tb_ij$maintien_incapacite, maintien_invalidite = tb_ij$maintien_incapacite,
                    passage_invalidite = t_pas_f)
 d_390 <- appels_controle(avec_part(ns$.indicateurs_passage_maintien(tables_390, pp_390, cp_390, cat_sans)))
-verifier_egal("§ 4.4 : deux référentiels, deux garanties : un appel (incapacite), lignes sous la ligne comptes_sociaux du poste lecteur (rang 5 de postes_plan) seule ; sans METHODES_PART lue : aucun appel, liste de NULL ; usage de part non résolu : aucun appel",
-              list(d_390$appels, which(!vapply(d_390$valeur, is.null, NA)), d_390$valeur[[5L]]$poste,
+verifier_egal("§ 4.4 : deux référentiels, deux garanties : un appel (incapacite), lignes sous la ligne comptes_sociaux du poste lecteur (rang 7 de postes_plan, après les trois postes de invalidite sous deux référentiels, rentes_a_constituer compris depuis le rang 3b de B5f) seule ; sans METHODES_PART lue : aucun appel, liste de NULL ; usage de part non résolu : aucun appel",
+              list(d_390$appels, which(!vapply(d_390$valeur, is.null, NA)), d_390$valeur[[7L]]$poste,
                    { a <- appels_controle(ns$.indicateurs_passage_maintien(tables_390, pp_390, cp_390, cat_sans))
                      list(a$appels, length(a$valeur), all(vapply(a$valeur, is.null, NA))) },
                    appels_controle(avec_part(ns$.indicateurs_passage_maintien(tables_390[1:2], pp_390, cp_390, cat_sans)))$appels),
-              list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", 5L,
-                   "indemnites_journalieres_en_cours", list(character(0), 6L, TRUE), character(0)))
+              list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", 7L,
+                   "indemnites_journalieres_en_cours", list(character(0), 8L, TRUE), character(0)))
 verifier_egal("METHODES_PART rétablie après le plan de test", ns$METHODES_PART, "passage_pondere")
 
 section("provision d'invalidité en attente : méthode passage_pondere, rang 4a (#391 ; spécification de B5e, § 5.3 à § 5.13, § 5.19, critère 2)")

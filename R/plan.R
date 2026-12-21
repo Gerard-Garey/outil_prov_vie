@@ -66,11 +66,14 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .METHODE_ECHUS <- "termes_echus_non_payes"
 # Méthodes du poste des rentes à constituer (spécification de B4b, § 4.1 et § 4.3 ; ADR 0014,
 # point 31) : champ famille_connue (rente reconstituée) et champ famille_inconnue (ouverture
-# pondérée) ; début du service (liste fermée en B4b) ; sexe du conjoint fictif et situation de
-# l'enfant fictif de la structure familiale par défaut (Q-190 (a), QB4b-8 (a)).
+# pondérée) ; début du service (liste fermée en B4b ; entree_etat, date d'entrée dans l'état payeur
+# rendue par l'automate, ajoutée par la spécification de B5f, § 4.6 et § 4.13, QB5f-3 (a) : valeur
+# nommée par l'individu de l'état payeur, beneficiaire ou assure, seule admise pour lui,
+# .v_debut_service()) ; sexe du conjoint fictif et situation de l'enfant fictif de la structure
+# familiale par défaut (Q-190 (a), QB4b-8 (a)).
 .METHODE_RECONSTITUEE <- "vap_rente_reconstituee"
 .METHODE_PONDEREE <- "ouverture_ponderee"
-.DEBUTS_SERVICE <- "mois_suivant_survenance"
+.DEBUTS_SERVICE <- c(beneficiaire = "mois_suivant_survenance", assure = "entree_etat")
 .SEXES_CONJOINT_FICTIF <- c("oppose_assure", "identique_assure", "F", "M")
 .SITUATIONS_ENFANT_FICTIF <- c("autre", "scolarise")
 .ORIGINES_SURVIE <- "arrete"
@@ -535,6 +538,22 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   .v_noeud(stats::setNames(lapply(champs, champ), champs))
 }
 
+# Début du service d'une rente à constituer (liste fermée .DEBUTS_SERVICE ; spécification de B5f,
+# § 4.6 et § 4.13) : la valeur de l'individu de l'état payeur seule, entree_etat pour une garantie
+# dont l'état payeur a l'individu `assure` (`assure` TRUE), mois_suivant_survenance ailleurs ;
+# l'autre valeur de la liste est refusée (plan_invalide), sans valeur par défaut.
+.v_debut_service <- function(assure) {
+  admise <- .DEBUTS_SERVICE[[if (assure) "assure" else "beneficiaire"]]
+  function(x, chemin) {
+    x <- .v_chaine(.DEBUTS_SERVICE)(x, chemin)
+    if (!identical(x, admise)) {
+      .refus_invalide(chemin, paste0("valeur \u00ab ", x, " \u00bb non admise pour une garantie dont l'\u00e9tat payeur a l'individu ",
+                                     if (assure) "assure" else "beneficiaire", " (seule valeur admise : ", admise, ")"))
+    }
+    x
+  }
+}
+
 # Paramètres d'un poste (spécification de B2, § 2.7) ; le schéma est celui de B2. Composantes du
 # poste des tardifs (spécification de B3b, § C.2 et § D.3, sans valeur par défaut) : `nombre`
 # (periode, maille : "ensemble" ou le nom d'une segmentation de `segmentations` de règle autre
@@ -612,9 +631,20 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # nom de garantie ; ecart_age_conjoint et loi_age_enfant du champ famille_connue admis ici,
   # exigés sous une hypothèse D03a `regle` (.v_rentes_hypotheses(), .v_loi_age_enfant_postes()) ;
   # poursuite_etudes admis ici, exigé selon le catalogue (.v_rentes_hypotheses()) ; structure
-  # familiale par défaut du champ famille_inconnue toujours exigée
+  # familiale par défaut du champ famille_inconnue toujours exigée. Garantie dont l'état payeur a
+  # l'individu `assure` (rentes d'invalidité à constituer, méthode sans champ ; spécification de
+  # B5f, § 4.5, § 4.6 et § 4.13) : origine_survie et debut_service (entree_etat seul) exigés ;
+  # part_securite_sociale_invalidite admis ici, exigé à la lecture par `engagement` seulement si une
+  # unité relève de la déduction (refus de lecture R1, plan_incomplet) ; ecart_age_conjoint,
+  # poursuite_etudes et loi_age_enfant sans objet (aucun membre lu) : entrées inconnues du schéma,
+  # plan_invalide ; age_entree_d03a lu sur le poste vap_rente de la garantie (QB5f-9), non ici
+  if (identical(methode, .METHODE_RECONSTITUEE) && assure) {
+    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), debut_service = .v_debut_service(assure),
+                         part_securite_sociale_invalidite = .v_reel(0, 1)),
+                    c("origine_survie", "debut_service")))
+  }
   if (identical(methode, .METHODE_RECONSTITUEE)) {
-    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), debut_service = .v_chaine(.DEBUTS_SERVICE),
+    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), debut_service = .v_debut_service(assure),
                          ecart_age_conjoint = .v_entier(-30L, 30L), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
                          loi_age_enfant = .v_loi_age_enfant()),
                     c("origine_survie", "debut_service")))
@@ -626,14 +656,14 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   if (identical(methode, .METHODE_TARDIFS_RENTE)) {
     return(.v_noeud(list(survenances_cout = .v_entier(1L), date_deces = .v_chaine(.DATES_DECES_COUT_MOYEN),
                          taux_evolution_rentes = evolution, origine_survie = .v_chaine(.ORIGINES_SURVIE),
-                         debut_service = .v_chaine(.DEBUTS_SERVICE), ecart_age_conjoint = .v_entier(-30L, 30L),
+                         debut_service = .v_debut_service(assure), ecart_age_conjoint = .v_entier(-30L, 30L),
                          poursuite_etudes = .v_chaine(.POURSUITES_ETUDES), loi_age_enfant = .v_loi_age_enfant()),
                     c("survenances_cout", "date_deces", "taux_evolution_rentes", "origine_survie", "debut_service")))
   }
   if (identical(methode, .METHODE_PONDEREE)) {
     structure <- .v_noeud(list(ecart_age_conjoint = .v_entier(-30L, 30L), sexe_conjoint = .v_chaine(.SEXES_CONJOINT_FICTIF),
                                loi_age_enfant = .v_loi_age_enfant(), situation_enfant = .v_chaine(.SITUATIONS_ENFANT_FICTIF)))
-    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), debut_service = .v_chaine(.DEBUTS_SERVICE),
+    return(.v_noeud(list(origine_survie = .v_chaine(.ORIGINES_SURVIE), debut_service = .v_debut_service(assure),
                          poursuite_etudes = .v_chaine(.POURSUITES_ETUDES), structure_familiale = structure),
                     c("origine_survie", "debut_service", "structure_familiale")))
   }
@@ -1184,7 +1214,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     for (p in .postes_methode(catalogue, g, .METHODE_RECONSTITUEE)) {
       d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
                            identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
-      if (d03a && is.null(res$postes[[g]][[p]]$famille_connue$parametres$ecart_age_conjoint)) {
+      # bénéficiaire assuré (méthode sans champ, spécification de B5f, § 4.13) : aucun conjoint lu
+      if (d03a && !(g %in% assure) && is.null(res$postes[[g]][[p]]$famille_connue$parametres$ecart_age_conjoint)) {
         .refus_incomplet(paste0("postes$", g, "$", p, "$famille_connue$parametres$ecart_age_conjoint"))
       }
       if (.flux_rente_lit(catalogue, g, PARAMETRE_ETUDES)) {
