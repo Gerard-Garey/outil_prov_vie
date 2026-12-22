@@ -2,7 +2,8 @@
 # docs/specifications/b2-capital-deces-v1.md, § 2) : validation du plan de calcul sans
 # valeur par défaut, canonisation, sérialisation du plan et de la fiche de calcul en texte
 # aplati (outils::ecrire_liste()), construction de la fiche et contrôles d'entrée du rejeu.
-# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12, FAMILLES_ANC_143_12 et METHODES_PART),
+# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12, FAMILLES_ANC_143_12, METHODES_PART et
+# METHODES_MAINTIEN_DECES),
 # `donnees` (sous-schéma `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
 # `tables` (listes fermées des statuts de table, du comportement hors des axes et de la fin
 # de la fenêtre d'ANC, art. 143-12 (éléments du calcul, 2.)), `dictionnaire` et `outils`
@@ -128,6 +129,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # la loi de maintien de la transition qui le porte), sans valeur par défaut, exigée avec la table de
 # l'usage de part.
 .CONVENTIONS_COHORTE <- "cohorte_originelle_maintien"
+# États d'arrêt dont le plan déclare le coefficient de surmortalité (nœud surmortalite de
+# tables$mortalite_arret_travail ; spécification de B5c, § 10.2 ; QB5c-6 (a), M1384 ; ADR 0014,
+# point 19, annotation du 22 décembre 2026) : chaque état n'a qu'une loi non décomposée, l'état la
+# désigne (concordance avec le catalogue testée) ; ordre canonique.
+.ETATS_SURMORTALITE <- c("incapacite", "invalidite")
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
 .METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement")
 # Paramètres de la composante nombre du poste des tardifs (spécification de B3b, § D.3) : périodes
@@ -828,8 +834,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # transitions.csv, parts_garantie() de `garanties` ; spécification de B5e, § 4.3 et § 4.5) : exigé,
 # avec son entrée convention_cohorte (.CONVENTIONS_COHORTE, sans défaut), pour une garantie dont un
 # poste déclare une méthode de METHODES_PART ; hors de ce cas, admis et canonisé ; convention_cohorte
-# n'est connue que de l'entrée d'un usage de part. `methodes` est lu tel quel (valeurs : méthodes
-# déclarées).
+# n'est connue que de l'entrée d'un usage de part. Mortalité des assurés en arrêt de travail
+# (USAGE_MORTALITE_ARRET ; spécification de B5c, § 10.2 ; QB5c-6 (a), M1384 ; #413) : entrée simple
+# (ni table par sexe ni absence déclarée) complétée du nœud surmortalite, un coefficient réel >= 0
+# par état de .ETATS_SURMORTALITE, sans valeur par défaut ; l'entrée et le nœud sont exigés quand une
+# garantie du périmètre déclare une méthode de METHODES_MAINTIEN_DECES ; hors de ce cas, admis et
+# canonisés (un nœud présent porte toujours ses deux coefficients) ; surmortalite n'est connu que de
+# cet usage. `methodes` est lu tel quel (valeurs : méthodes déclarées).
 .v_tables <- function(catalogue, garanties, referentiels, methodes) {
   exigees <- character(0)
   rentes <- intersect(.garanties_rente_plan(methodes), garanties)
@@ -864,6 +875,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # garanties dont un poste déclare passage_pondere (spécification de B5e, § 5.6 et § 5.12 : loi de
   # la rente fictive), toujours exigés, même si la garantie liée n'est pas au périmètre
   for (g in .garanties_liees_passage_plan(catalogue, garanties, methodes)) exigees <- c(exigees, lois_garantie(catalogue, g)$usage)
+  # mortalité des assurés en arrêt de travail (spécification de B5c, § 10.2)
+  maintien_deces <- length(intersect(.garanties_maintien_deces_plan(methodes), garanties)) > 0L
+  if (maintien_deces) exigees <- c(exigees, USAGE_MORTALITE_ARRET)
   usages_part <- unique(catalogue$transitions$usage_part[nzchar(catalogue$transitions$usage_part)])
   usages_rente <- .usages_rente_catalogue(catalogue)
   entree <- function(usage) {
@@ -878,7 +892,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                                                      " (aucune valeur suppos\u00e9e hors de la s\u00e9rie)"))
     }
     if (usage %in% usages_part) enfants$convention_cohorte <- .v_chaine(.CONVENTIONS_COHORTE)
-    facultatives <- c(if (!anc_143_12) "fin_fenetre_143_12", if (!(usage %in% parts_exigees)) "convention_cohorte")
+    if (usage == USAGE_MORTALITE_ARRET) {
+      enfants$surmortalite <- .v_noeud(stats::setNames(lapply(.ETATS_SURMORTALITE, function(e) .v_reel(0)), .ETATS_SURMORTALITE))
+    }
+    facultatives <- c(if (!anc_143_12) "fin_fenetre_143_12", if (!(usage %in% parts_exigees)) "convention_cohorte",
+                      if (!maintien_deces) "surmortalite")
     noeud <- .v_noeud(enfants, setdiff(names(enfants), facultatives))
     if (!(usage %in% usages_rente)) return(noeud)
     # usage d'une loi de rente (spécification de B4, § B.2 ; QB6) : une entrée, une table par sexe
@@ -922,6 +940,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # .methodes_declarees() ; spécification de B5e, § 4.3).
 .garanties_part_plan <- function(methodes) {
   cles <- names(methodes)[methodes %in% METHODES_PART]
+  sort(unique(sub("/.*$", "", cles)), method = "radix")
+}
+# Garanties dont un poste déclare une méthode de METHODES_MAINTIEN_DECES de `garanties` (`methodes` :
+# .methodes_declarees() ; spécification de B5c, § 10.2).
+.garanties_maintien_deces_plan <- function(methodes) {
+  cles <- names(methodes)[methodes %in% METHODES_MAINTIEN_DECES]
   sort(unique(sub("/.*$", "", cles)), method = "radix")
 }
 # Garanties liées (lien `passage`, garantie_liee_passage() de `garanties`) des garanties du
@@ -1426,8 +1450,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # une garantie qui n'a pas plusieurs bénéficiaires (garantie_plusieurs_beneficiaires() ; un seul
 # bénéficiaire), réel >= 0 sinon (plusieurs enfants ; exigence tirée du catalogue, sans nom de
 # garantie). Exigée dès que la garantie de la ligne est au périmètre, même sans la garantie liée ;
-# une autre ligne de liens.csv (aucune au catalogue) l'est quand les deux garanties sont au
-# périmètre, sans forme fixée. Entrée exigée absente : refus lien_non_declare (premier lien
+# une autre ligne de liens.csv (passage, maintien_garantie_deces) l'est quand les deux garanties sont
+# au périmètre, sans forme fixée (list()). Entrée exigée absente : refus lien_non_declare (premier lien
 # manquant dans l'ordre du catalogue) ; entrée inconnue ou mal formée : plan_invalide. Entrées
 # canonisées triées (clés libres). Lien des taux d'ouverture : LIEN_OUVERTURE_RENTE (`garanties`,
 # seule constante du lien ; spécification de B4c, § 3.4 ; Q-201 (a), M1156).

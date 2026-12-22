@@ -2,3 +2,5 @@ garantie,garantie_liee,lien
 rente_conjoint,deces,ouverture_rente
 rente_education,deces,ouverture_rente
 incapacite,invalidite,passage
+deces,incapacite,maintien_garantie_deces
+deces,invalidite,maintien_garantie_deces

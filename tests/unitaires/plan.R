@@ -1264,3 +1264,87 @@ verifier("§ 4.5 : sans D03a `regle` de tardifs ni de tous en comptes_sociaux, e
            p$postes$rente_education$tardifs$cout_moyen$parametres$ecart_age_conjoint <- NULL
            p$postes$rente_education$tardifs$cout_moyen$parametres$loi_age_enfant <- NULL
            p })), "plan_calcul"))
+
+section("plan : part déclarée du décès, tables$mortalite_arret_travail$surmortalite, et lien maintien_garantie_deces (#413 ; spécification de B5c, § 10.1 et § 10.2, critères 1 à 5 ; M1384)")
+k413 <- catalogue_garanties()
+MAT413 <- c("tables", "mortalite_arret_travail")
+CHEMIN_MAT413 <- "tables$mortalite_arret_travail"
+simple413 <- list(identifiant = "mortalite_fictive_v1_03", empreinte = strrep("d", 32), statut = "fictive", hors_axes = "refus")
+entree413 <- c(simple413, list(surmortalite = list(incapacite = 1.5, invalidite = 0)))
+avec413 <- function(e) avec(plan_min(), MAT413, e)
+sans_coef413 <- function(etat) { x <- entree413; x$surmortalite[[etat]] <- NULL; x }
+# états de .ETATS_SURMORTALITE : états payeurs des garanties liées par le lien, une loi non décomposée
+# chacun (l'état désigne la loi ; ADR 0014, point 19, annotation du 22 décembre 2026)
+lois413 <- unique(do.call(rbind, lapply(ns$garanties_liees_maintien(k413, "deces"), function(g) {
+  l <- ns$lois_garantie(k413, g); l[c("etat", "usage", "causes_multiples")] })))
+verifier_egal("états du noeud surmortalite : états payeurs des garanties liées, chacun d'une seule loi, non décomposée",
+              list(ns$.ETATS_SURMORTALITE, lois413$etat, lois413$usage, lois413$causes_multiples),
+              list(c("incapacite", "invalidite"), c("incapacite", "invalidite"), c("maintien_incapacite", "maintien_invalidite"),
+                   c(TRUE, TRUE)))
+# Critère 1 : plan sans l'entrée admis, aucune entrée ajoutée.
+verifier_egal("critère 1 : plan sans l'entrée admis, tables canoniques sans mortalite_arret_travail",
+              names(canoniser_plan(plan_min())$tables), c("mortalite_tarif", "serie_tme"))
+# Critère 2 : entrée admise et canonisée (deces, sans méthode du maintien), refus.
+melange413 <- entree413[rev(names(entree413))]
+melange413$surmortalite <- melange413$surmortalite[c("invalidite", "incapacite")]
+verifier_egal("critère 2 : entrée complète, clés en désordre, coefficient 0 : admise et canonisée (identifiant, empreinte, statut, hors_axes, surmortalite ; incapacite, invalidite)",
+              canoniser_plan(avec413(melange413))$tables$mortalite_arret_travail, entree413)
+verifier("critère 2 : aller-retour lire_plan(ecrire_plan()) du plan avec l'entrée",
+         identical(lire_plan(ecrire_plan(avec413(entree413))), canoniser_plan(avec413(entree413))))
+verifier_egal("critère 2 : entrée sans surmortalite, non lue : admise, aucun coefficient ajouté",
+              canoniser_plan(avec413(simple413))$tables$mortalite_arret_travail, simple413)
+for (e in c("incapacite", "invalidite")) {
+  verifier_chemin(paste0("critère 2 : coefficient ", e, " absent : plan_incomplet"),
+                  valider_plan(avec413(sans_coef413(e))), "plan_incomplet",
+                  paste0(CHEMIN_MAT413, "$surmortalite$", e))
+  for (mauvais in list(-0.1, Inf, NaN, NA_real_, 1L, c(1, 2), "1")) {
+    invalide(paste0("critère 2 : coefficient ", e, " = ", deparse(mauvais), " : plan_invalide"),
+             avec413(avec(entree413, c("surmortalite", e), mauvais)), paste0(CHEMIN_MAT413, "$surmortalite$", e))
+  }
+}
+invalide("critère 2 : état inconnu dans surmortalite : plan_invalide",
+         avec413(avec(entree413, c("surmortalite", "clos"), 1)), paste0(CHEMIN_MAT413, "$surmortalite$clos"))
+invalide("critère 2 : surmortalite scalaire : plan_invalide", avec413(avec(entree413, "surmortalite", 1.5)),
+         paste0(CHEMIN_MAT413, "$surmortalite"))
+for (u in c("mortalite_tarif", "serie_tme")) {
+  invalide(paste0("critère 2 : surmortalite sur ", u, " : plan_invalide"),
+           avec(plan_min(), c("tables", u, "surmortalite"), entree413$surmortalite), paste0("tables$", u, "$surmortalite"))
+}
+invalide("§ 10.2 : table par sexe list(F, M) : plan_invalide", avec413(list(F = entree413, M = entree413)), paste0(CHEMIN_MAT413, "$F"))
+invalide("absence déclarée (aucun) : plan_invalide (entrée simple)", avec413("aucun"), CHEMIN_MAT413)
+# Critère 3 : exigence, par appel direct au validateur de section (méthodes pas encore au catalogue).
+tables413 <- plan_min()$tables
+v_tables413 <- function(x, m, garanties = "deces") {
+  ns$.v_tables(k413, garanties, "comptes_sociaux", c(`deces/maintien_garantie_deces` = m))(x, "tables")
+}
+for (m in ns$METHODES_MAINTIEN_DECES) {
+  verifier_chemin(paste0("critère 3 : ", m, ", entrée absente : plan_incomplet"), v_tables413(tables413, m), "plan_incomplet",
+                  CHEMIN_MAT413)
+  verifier_chemin(paste0("critère 3 : ", m, ", surmortalite absent : plan_incomplet"),
+                  v_tables413(c(tables413, list(mortalite_arret_travail = simple413)), m), "plan_incomplet",
+                  paste0(CHEMIN_MAT413, "$surmortalite"))
+  verifier_chemin(paste0("critère 3 : ", m, ", un coefficient absent : plan_incomplet"),
+                  v_tables413(c(tables413, list(mortalite_arret_travail = sans_coef413("invalidite"))), m),
+                  "plan_incomplet", paste0(CHEMIN_MAT413, "$surmortalite$invalidite"))
+  verifier_egal(paste0("critère 3 : ", m, ", entrée complète : admise et canonisée"),
+                v_tables413(c(tables413, list(mortalite_arret_travail = melange413)), m)$mortalite_arret_travail, entree413)
+}
+verifier_egal("critère 3 : exigence tirée des garanties du périmètre : méthode déclarée par deces hors du périmètre, entrée non exigée",
+              v_tables413(list(), "temporaire_deces_arret", "incapacite"), list())
+# Lien (§ 10.1) : exigé, list(), dès que deces et une garantie liée sont au périmètre.
+v_liens413 <- function(x, garanties) ns$.v_liens(k413, garanties)(x, "liens")
+lien413 <- function(...) list(deces = lapply(list(...), function(x) list(maintien_garantie_deces = x)))
+for (g in c("incapacite", "invalidite")) {
+  r <- refus_de(v_liens413(list(), c("deces", g)))
+  verifier_egal(paste0("lien : deces et ", g, " au périmètre, lien absent : lien_non_declare"),
+                list(r$motif, conditionMessage(r)),
+                list("lien_non_declare", paste0("plan : liens : lien du catalogue non déclaré (deces -> ", g, ", maintien_garantie_deces)")))
+  declare <- stats::setNames(list(list()), g)
+  verifier_egal(paste0("lien : deces et ", g, " au périmètre, lien déclaré list() : admis"),
+                v_liens413(do.call(lien413, declare), c("deces", g)), do.call(lien413, declare))
+}
+verifier_egal("lien : deces seul, puis incapacite seule au périmètre : non exigé ; déclaré : admis",
+              list(v_liens413(list(), "deces"), v_liens413(list(), "incapacite"), v_liens413(lien413(incapacite = list()), "deces")),
+              list(list(), list(), lien413(incapacite = list())))
+verifier_chemin("lien : forme non vide : plan_invalide", v_liens413(lien413(incapacite = list(taux = 1)), c("deces", "incapacite")),
+                "plan_invalide", "liens$deces$incapacite$maintien_garantie_deces$taux")

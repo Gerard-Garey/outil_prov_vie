@@ -65,6 +65,20 @@ METHODES_ANC_143_12 <- c("vap_indemnites_journalieres", "passage_pondere")
 # maintien et poste de restitution de ses lignes). passage_pondere : méthode de #391 (rang 4a), lue
 # aussi par `engagement`.
 METHODES_PART <- "passage_pondere"
+# Méthodes du maintien de la garantie décès pendant l'arrêt de travail (spécification de B5c, § 10.1
+# et § 10.2 ; QB5c-6 (a), M1384 ; ADR 0014, points 13 et 19, annotation du 22 décembre 2026 ; #413) :
+# liste unique, lue par `plan` (exigence de tables$mortalite_arret_travail et de son nœud
+# surmortalite) et par l'orchestration (usage lu, garanties liées par le lien
+# maintien_garantie_deces). Condition d'exigence du plan, non ligne du catalogue : les deux méthodes
+# n'entrent dans METHODES_CATALOGUE et dans postes.csv qu'avec leur code (#414).
+METHODES_MAINTIEN_DECES <- c("maintien_deces_decompose", "temporaire_deces_arret")
+# Usage de la mortalité déclarée des assurés en arrêt de travail, et son pas (spécification de B5c,
+# § 5.2 et § 10.2 : pas annuel exigé). Aucune transition de transitions.csv ne porte cet usage : son
+# pas, que les autres usages lisent sur leurs transitions, est déclaré ici et transmis par
+# l'orchestration à resoudre_tables(), seul contrôle d'admission par le pas (ADR 0014, point 13,
+# annotation du 22 décembre 2026). Sans point ; non exportées.
+USAGE_MORTALITE_ARRET <- "mortalite_arret_travail"
+PAS_MORTALITE_ARRET <- "an"
 # Familles de garanties (garanties.csv, colonne famille_garanties) dont les rentes en service
 # relèvent de la règle de taux de l'art. 143-12 du règlement ANC 2015-11 (spécification de B5b,
 # § 5.2, point 5, QB5b-10 ; #377) : liste unique, lue par `plan` (exigence de tables$serie_tme et
@@ -127,7 +141,12 @@ PARAMETRE_FIN_CHARGE <- "age_limite"
 # (a), M1294) : seule constante du lien, lue par garantie_liee_passage() et par `engagement` (détail
 # de la ligne garantie_liee_absente). Sans point ; non exportée.
 LIEN_PASSAGE <- "passage"
-.LIENS <- c("maintien_garantie_deces", LIEN_PASSAGE, "double_effet", LIEN_OUVERTURE_RENTE)
+# LIEN_MAINTIEN_DECES : lien de la garantie décès vers les garanties de l'arrêt de travail dont les
+# états ouvrent son maintien (liens.csv ; spécification de B5c, § 10.1 ; ADR 0010, point 16,
+# annotation du 22 décembre 2026) : seule constante du lien, lue par garanties_liees_maintien().
+# Sans point ; non exportée.
+LIEN_MAINTIEN_DECES <- "maintien_garantie_deces"
+.LIENS <- c(LIEN_MAINTIEN_DECES, LIEN_PASSAGE, "double_effet", LIEN_OUVERTURE_RENTE)
 
 # --- Lecture du catalogue ----------------------------------------------------------
 
@@ -497,6 +516,22 @@ garantie_liee_passage <- function(catalogue, garantie) {
          ")", call. = FALSE)
   }
   liee
+}
+
+# Garanties liées par le lien `maintien_garantie_deces` à la garantie `garantie` (liens.csv ;
+# spécification de B5c, § 10.1 ; #413) : garanties de l'arrêt de travail dont le poste du maintien
+# de la garantie décès lit les états et les lois, lues au catalogue, jamais nommées dans le code.
+# Rend leurs codes, dans l'ordre du catalogue ; aucun lien est une erreur interne (même garde que
+# garantie_liee_passage()). Sans point : seule lecture du lien, lue par l'orchestration (garantie qui
+# porte l'usage d'une loi liée) ; non exportée.
+garanties_liees_maintien <- function(catalogue, garantie) {
+  l <- catalogue$liens
+  liees <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_MAINTIEN_DECES]
+  if (length(liees) == 0L) {
+    stop("erreur interne de provie : garanties_liees_maintien() : un lien ", LIEN_MAINTIEN_DECES, " attendu au catalogue (",
+         garantie, ")", call. = FALSE)
+  }
+  liees
 }
 
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;

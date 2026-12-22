@@ -357,7 +357,9 @@ print.resultat_provie <- function(x, ...) {
 # dont une méthode déclarée est de METHODES_PART de `garanties` (.lit_part()) : usages de part de
 # la garantie en plus (parts_garantie(), spécification de B5e, § 4.3). Poste passage_pondere
 # (.METHODE_PASSAGE_CP) : usages des lois de sortie de la garantie et de sa garantie liée par le lien
-# `passage`, plus serie_tme (spécification de B5e, § 5.12).
+# `passage`, plus serie_tme (spécification de B5e, § 5.12). Poste dont la méthode est de
+# METHODES_MAINTIEN_DECES (.lit_maintien_deces()) : mortalité des assurés en arrêt de travail
+# (spécification de B5c, § 10.2 ; les autres usages de ces méthodes viennent avec le poste, #414).
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
@@ -387,7 +389,8 @@ print.resultat_provie <- function(x, ...) {
     m <- if (nzchar(u$champ[i])) cp$postes[[garantie]][[poste]][[u$champ[i]]]$methode else cp$postes[[garantie]][[poste]]$methode
     !is.null(m) && m %in% strsplit(u$methodes[i], ";", fixed = TRUE)[[1L]]
   }, NA)
-  .avec_parts(u$usage[garde], cp, garantie, poste, catalogue)
+  .avec_parts(c(u$usage[garde], if (.lit_maintien_deces(cp, garantie, poste)) USAGE_MORTALITE_ARRET), cp, garantie, poste,
+              catalogue)
 }
 
 # Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
@@ -405,6 +408,35 @@ print.resultat_provie <- function(x, ...) {
   sort(unique(res), method = "radix")
 }
 
+# Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
+# METHODES_MAINTIEN_DECES de `garanties` (poste sans champ ; spécification de B5c, § 10.2 ; #413) :
+# lecteur de la mortalité des assurés en arrêt de travail et des garanties liées par le lien
+# maintien_garantie_deces.
+.lit_maintien_deces <- function(cp, garantie, poste) {
+  m <- cp$postes[[garantie]][[poste]][["methode"]]
+  !is.null(m) && m %in% METHODES_MAINTIEN_DECES
+}
+
+# Garantie dont la ligne de usages_tables.csv porte l'usage `usage` (sans suffixe de sexe) lu par le
+# poste `poste` de la garantie `garantie` : la garantie du poste si elle a la ligne (série TME
+# comprise, sans ligne) ; sinon la garantie liée par le lien `passage` (poste passage_pondere ;
+# spécification de B5e, § 5.12), ou celle des garanties liées par le lien maintien_garantie_deces
+# (garanties_liees_maintien() ; poste du maintien de la garantie décès ; spécification de B5c,
+# § 10.1) qui a la ligne ; aucune ou plusieurs : erreur interne.
+.garantie_usage <- function(cp, garantie, poste, usage, catalogue) {
+  ut <- catalogue$usages_tables
+  if (usage == USAGE_SERIE_TME || any(ut$code_garantie == garantie & ut$usage == usage)) return(garantie)
+  if (identical(cp$postes[[garantie]][[poste]]$methode, .METHODE_PASSAGE_CP)) return(garantie_liee_passage(catalogue, garantie))
+  if (!.lit_maintien_deces(cp, garantie, poste)) return(garantie)
+  liees <- garanties_liees_maintien(catalogue, garantie)
+  liees <- liees[vapply(liees, function(l) any(ut$code_garantie == l & ut$usage == usage), NA)]
+  if (length(liees) != 1L) {
+    stop("erreur interne de provie : .garantie_usage() : usage ", usage, " port\u00e9 par ", length(liees),
+         " garantie(s) li\u00e9e(s) \u00e0 ", garantie, " (une attendue)", call. = FALSE)
+  }
+  liees
+}
+
 # Usages exigés par les postes du plan, pour resoudre_tables() : data.frame (usage, garantie,
 # nature, axes, pas) ; série TME : nature `taux`, axes AXES_SERIE_TME de `tables` (seul format de
 # nature taux, que lisent les indicateurs) ; autres usages : nature et formes d'axes admises de usages_tables.csv
@@ -415,7 +447,10 @@ print.resultat_provie <- function(x, ...) {
 # B5e, § 4.3), contrôlé par resoudre_tables() comme celui d'une loi. Usage d'une loi de la garantie
 # liée par le lien `passage` d'un poste passage_pondere (spécification de B5e, § 5.12), sans ligne de
 # usages_tables.csv pour la garantie du poste : ligne de la garantie liée (garantie, nature, axes,
-# pas de ses transitions).
+# pas de ses transitions) ; de même pour le lien maintien_garantie_deces (.garantie_usage() ;
+# spécification de B5c, § 10.1). Mortalité des assurés en arrêt de travail, qu'aucune transition ne
+# porte : pas annuel PAS_MORTALITE_ARRET de `garanties`, contrôlé par resoudre_tables() comme celui
+# d'une loi (spécification de B5c, § 10.2 ; ADR 0014, annotation du 22 décembre 2026 ; #413).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
   ut <- catalogue$usages_tables
@@ -424,21 +459,18 @@ print.resultat_provie <- function(x, ...) {
     for (u in .usages_poste(cp, g0, postes_plan$poste[i], catalogue)) {
       # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature et axes de l'usage
       base <- sub("/[FM]$", "", u)
-      g <- g0
-      if (u != USAGE_SERIE_TME && !any(ut$code_garantie == g0 & ut$usage == base) &&
-          identical(cp$postes[[g0]][[postes_plan$poste[i]]]$methode, .METHODE_PASSAGE_CP)) {
-        g <- garantie_liee_passage(catalogue, g0)
-      }
+      g <- .garantie_usage(cp, g0, postes_plan$poste[i], base, catalogue)
       lg <- lois_garantie(catalogue, g)
       pg <- parts_garantie(catalogue, g)
       j <- ut$code_garantie == g & ut$usage == base
       nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
       axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
       # pas de l'usage (transitions.csv ; M1266) : un seul par usage et par garantie, NA sans
-      # transition de la garantie
-      pas <- unique(c(lg$pas[lg$usage == base], pg$pas[pg$usage_part == base]))
+      # transition de la garantie, sauf la mortalité en arrêt de travail (pas déclaré)
+      pas <- unique(c(lg$pas[lg$usage == base], pg$pas[pg$usage_part == base],
+                      if (base == USAGE_MORTALITE_ARRET) PAS_MORTALITE_ARRET))
       if (length(pas) > 1L) {
-        stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas dans transitions.csv (",
+        stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas (",
              g, ")", call. = FALSE)
       }
       if (length(pas) == 0L) pas <- NA_character_

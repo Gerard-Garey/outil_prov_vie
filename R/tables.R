@@ -748,8 +748,9 @@ probabilite <- function(table, ..., hors_axes) {
 # `usages_exiges` : data.frame (usage, garantie, nature, axes, pas) des usages lus par le
 # périmètre, construit par l'appelant depuis le catalogue (usage commun serie_tme compris, nature
 # taux, axes date ; `axes` : formes admises de l'usage, colonne `axes` de usages_tables.csv ;
-# `pas` : pas de l'usage, colonne `pas` de transitions.csv, NA pour un usage sans transition,
-# serie_tme compris), `tables` ne lisant pas le catalogue (graphe du point 1). Pour chaque usage, dans l'ordre trié (radix),
+# `pas` : pas de l'usage, colonne `pas` de transitions.csv, ou pas déclaré par `garanties` pour la
+# mortalité des assurés en arrêt de travail (PAS_MORTALITE_ARRET) ; NA pour tout autre usage sans
+# transition, serie_tme compris), `tables` ne lisant pas le catalogue (graphe du point 1). Pour chaque usage, dans l'ordre trié (radix),
 # refus : table_absente (usage sans entrée du plan, ou identifiant sans table reçue) ;
 # liste_invalide (objet reçu qui n'est pas une table_provie) ; empreinte_discordante (empreinte
 # du plan différente de origine$empreinte) ; plan_invalide (statut déclaré différent de celui de
@@ -824,7 +825,7 @@ resoudre_tables <- function(plan_tables, tables_recues, usages_exiges) {
       }
     }
     # admission par le pas (spécification de B5b, § 5.6, erratum 0.1.2 ; M1266) : le pas de la table
-    # égale celui de l'usage (transitions.csv), quand l'usage en porte un
+    # égale celui de l'usage (transitions.csv, ou PAS_MORTALITE_ARRET), quand l'usage en porte un
     pas_u <- unique(usages_exiges$pas[usages_exiges$usage == u & !is.na(usages_exiges$pas)])
     if (length(pas_u) && !identical(t$pas, pas_u)) {
       refuser(paste0("plan : tables$", u, " : la table ", id, " est au pas ", paste(t$pas, collapse = ", "),
