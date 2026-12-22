@@ -60,7 +60,7 @@
 % Dans un guide, \datedoc est une date figée (jamais \today) et \statutdoc
 % vaut Projet ou Final ; \datedroit est la date de référence du droit.
 \newcommand{\annee}{2026}
-\newcommand{\datedoc}{15 décembre 2026}
+\newcommand{\datedoc}{22 décembre 2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 \newcommand{\titredoc}{Documentation du package provie}
@@ -15212,8 +15212,11 @@ non ouverte, le changement et l'absence de catégorie, la déduction de la
 sécurité sociale, la naissance manquante, la fin par l'âge proche, une
 rente en service à côté et un sinistre sorti sans rente ouverte, non
 valorisé et signalé. Une base
-construite ne change jamais en place~: une base modifiée prend le numéro
-suivant. Les dix premiers couples portent sur le capital décès.
+construite \textbf{référencée}, c'est-à-dire lue par un couple dont la
+référence est commitée, ne change pas en place~: une base modifiée prend
+un nouveau numéro (ADR~0011, point~13). Avant sa première référence, elle
+peut être complétée en place, comme \code{construite-arret-01} l'a été
+avant celle de~I3 (issue~370). Les dix premiers couples portent sur le capital décès.
 Les plans de référence sont écrits en R dans \code{tests/references.R}
 et, pour les rentes, dans \code{tests/b4\_bases.R} (plan
 \code{recommandees} limité aux garanties de rente, comptes sociaux, tables
