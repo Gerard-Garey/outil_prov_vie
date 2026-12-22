@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** et **`0.1.2`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.3`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -150,6 +150,8 @@ Pour l'état e, de coefficient κ_e, et l'âge a : q'(a) = min(1, κ_e × q(a)).
 
 **e) Conservation** : à chaque pas, occupations + décès + autres sorties = 1, à 1e-12 près (contrôlé dans la voie 1).
 
+**f) Loi épuisée.** Un effectif nul publié (probabilité de rester nulle) épuise la loi : la survie est nulle au-delà (*résultat exact*), les anciennetés suivantes ne sont pas lues et ne donnent aucun motif d'arrêt (règle du noyau). Les pas s'arrêtent à la première de F − 1 et de la date d'épuisement, soit la fin de l'ancienneté dont la probabilité de rester est nulle. En incapacité, aucun passage postérieur n'est lu et aucune chaîne du terme n'est construite, même si l'épuisement tombe au terme T. Épuisement au plus tard à l'origine (A, ou naissance de la chaîne) : `hors_domaine`. `entree_hors_domaine` n'est pas concerné : il vise une cellule d'entrée non publiée.
+
 **Approximations** (statut : approximation numérique)
 - Le taux de décès s'applique à l'occupation de **début** de pas. *Mesuré* : l'exposition moyenne du pas donnerait 0,5 à 0,6 % de moins sur K2, K5A et K9. Sens prudent.
 - Recouvrement d'exposition du mois de passage, entre δ_m et la fin du mois : I(u) × q_inc couvre déjà ce mois. Sens prudent.
@@ -276,7 +278,7 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 2. Par unité, plus petit identifiant puis premier motif : `parametre_non_determine` (état de cause `date_inconnue`, `sans_entree` ou `rechute_apres_sortie_sans_motif` ; état `incapacite` ou `invalidite` de survenance inconnue (absente, refusée de portée ligne, tenue pour inconnue par D02a sous H) ou postérieure à A, ou de `date_entree_etat` `NA`, `cause` valant alors `NA` ; clause, version, `age_fin_garantie` ou voie du capital non déterminés ; naissance), `affiliation_non_determinee`, `assiette_non_determinee`, `hors_domaine`, `hors_axes`.
 3. Poste non arrêté, refus de lecture différés : D03c (R2, R1), D03h (R2), puis R1 `plan_incomplet` d'`age_entree_d03a`, `age_fin_arret`, `entree_hors_domaine`.
 
-- Les lois d'une unité se lisent dans l'ordre : mortalité ; ancienneté au-delà du terme T (`hors_axes`) ; maintien d'incapacité et passage ; maintien d'invalidité. L'unité s'arrête à la première lecture qui échoue ; `hors_domaine` précède `hors_axes` au sein d'une même lecture.
+- Les lois d'une unité se lisent dans l'ordre : mortalité ; ancienneté au-delà du terme T (`hors_axes`) ; maintien d'incapacité et passage ; maintien d'invalidité. L'unité s'arrête à la première lecture qui échoue ; `hors_domaine` précède `hors_axes` au sein d'une même lecture. Une ancienneté postérieure à l'épuisement d'une loi n'est pas lue (§ 5.4, f)).
 - L'appel du calcul suppose naissance et date d'entrée retenues (après D03a et D08) et connues, cette dernière au plus A ; à défaut, erreur interne : l'adaptateur a arrêté le poste avant, y compris pour une unité au terme atteint.
 - Une survenance absente ou refusée arrête le poste au point 1, sous le motif de la ligne (`manquant_obligatoire`, `D02c`), comme en B5. Les autres cas donnent `parametre_non_determine`.
 - Quand l'état ou la survenance n'est pas déterminé, l'appartenance se lit à trois valeurs : le poste s'arrête si une version `deces` collective, retenue et de couverture non exclue, d'un (contrat, collège) auquel l'assuré est ou a été affilié porte `maintien_deces` `TRUE` ou non déterminé, sans condition de date ; si toutes portent `FALSE`, l'unité est hors population et n'arrête rien.
@@ -598,3 +600,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | `0.1.0` | 22/12/2026 | visée (0d), M1379 à M1388 : statut, § 14 et historique seuls modifiés (`architect`) ; aucun changement de fond |
 | `0.1.1` | 22/12/2026 | texte seul, validation du rang 1 par `actuary-approfondi` : § 3 (réserve du critère 3), § 8, § 14 et § 16 (725,66 au lieu de 714,75), § 9.1 (survenance ou date d'entrée inconnue, appartenance à trois valeurs), § 13 (arrêt exclu par déclaration) ; aucun changement de fond, M1380 non affectée |
 | `0.1.2` | 22/12/2026 | texte seul, validation du rang 3a par `actuary-approfondi` : § 5.2 (plafond négatif), § 5.4 (chaîne de poids nul, recouvrement du mois de passage), § 5.5 (conditions du majorant ; « résultat exact » retiré pour une unité en incapacité), § 5.6 (« à défaut »), § 9.1 (ordre de lecture, préconditions), § 13 ; aucune valeur du § 11 changée |
+| `0.1.3` | 22/12/2026 | texte seul, question de l'audit du rang 3a : § 5.4, f) et § 9.1 (loi de maintien épuisée avant F : calcul jusqu'à l'épuisement, règle du noyau) ; aucune valeur du § 11 changée |
