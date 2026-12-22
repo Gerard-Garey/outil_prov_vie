@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, proposée, à viser** (visa 0d du mainteneur, questions QB5c-1 à QB5c-10, § 14). Rien n'est codé.*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). Aucun changement de fond : version inchangée. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -513,6 +513,8 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 
 ## 14. Questions au mainteneur (visa 0d)
 
+*Réponses du 22/12/2026 (visa 0d, en session) : **option (a) de chaque question**, QB5c-1 à QB5c-10, dans l'ordre **M1379 à M1388** (feuille de route, § 4.12). M1379 amende le recensement (§ 6.1, borne de la temporaire) ; M1384 amende le plan 0a (P2, (iii)). QB5c-2 (c) n'étant pas retenue, l'issue proposée au § 16 n'est pas créée (M1380). Le texte des questions est inchangé.*
+
 Tranché ici, comme technique : § 3, § 4.1 à § 4.3, § 4.5, § 5.2 à § 5.5, § 6, § 9, § 10.1, § 10.3, § 10.4.
 
 | N° | Question | Options (recommandée en premier) | Motif et effet |
@@ -579,3 +581,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | Version | Date | Objet |
 |---|---|---|
 | `0.1.0` | 22/12/2026 | première version, proposée au visa 0d |
+| `0.1.0` | 22/12/2026 | visée (0d), M1379 à M1388 : statut, § 14 et historique seuls modifiés (`architect`) ; aucun changement de fond |
