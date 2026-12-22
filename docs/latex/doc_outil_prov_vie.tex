@@ -6789,7 +6789,7 @@ aucune de ses fonctions n'est exportée.
 \code{facteur\_revalorisation()} & \code{debut}, \code{fin}, \code{taux\_par\_annee}, \code{prorata}, \code{conventions}, \code{arrete}, \code{taux\_futur}, \code{chemin} & Facteur de revalorisation légale entre deux dates, produit sur les années civiles, au prorata simple ou composé, ou par paliers au 1er~janvier sans prorata (\code{palier\_1er\_janvier}, revalorisation d'une rente)\fsp; \code{taux\_par\_annee} vide admis\fsp; refus \code{plan\_incomplet} pour une année sans taux, qui nomme le chemin du plan \code{chemin} (ADR~0014, point~8). Seule implémentation du package. \\
 \code{survie\_effet()} & \code{grille}, \code{dates}, \code{q}, \code{conventions} & Survie aux dates données sur une grille au pas de la loi lue (anniversaires d'effet, veilles des dates d'atteinte des âges ou des anciennetés)~: produit des $(1-q)$ des pas complets, puis la fraction du pas en cours sous \code{conventions\$repartition\_annee}. Seule implémentation de la survie sur une fraction de pas (ADR~0014, point~17)\fsp; lue par \code{risque\_en\_cours} (anniversaires d'effet~: directement par le témoin rétrospectif, par \code{survie\_conditionnelle()} pour l'échéancier des contrats individuels) et, par \code{survie\_conditionnelle()}, pour \code{vap\_rente()} (veilles des dates d'atteinte des âges, issue~291, ou des anciennetés, issue~345)\fsp; lue directement par la provision d'invalidité en attente pour la survie à l'arrêté $L(x,A)$ (issue~391). \\
 \code{survie\_conditionnelle()} & \code{grille}, \code{origine}, \code{dates}, \code{q}, \code{conventions} & Survie aux dates données conditionnelle à la présence à l'origine (issue~281)~: quotient $L(t)/L(o)$ des survies de \code{survie\_effet()} si $L(o) > 0$\fsp; si $L(o) = 0$, forme directe depuis le pas de l'origine, prolongement continu du quotient (résultat exact), sous \code{uniforme} ou \code{force\_constante}\fsp; survie~1 à l'origine. Lue par \code{vap\_rente()} et par l'échéancier des contrats individuels de la provision mathématique de la temporaire décès (issue~288). \\
-\code{vap\_rente()} & \code{tranches}, \code{lois}, \code{actualisation}, \code{frais}, \code{revalorisation}, \code{conventions}, \code{arrete}, \code{etiquettes} & Noyau de la méthode \code{vap\_rente} (ADR~0014)~: construit l'échéancier probabilisé des rentes décrites par leurs tranches de service (mois ou jours dus selon la règle de présence de la rente, termes, coupure des termes échus, survie sous les lois de sortie, de mortalité, d'incidence ou de maintien, et leur produit, horizon, revalorisation, frais) et l'actualise par \code{valeur\_actuelle\_probable()}\fsp; admet une naissance manquante pour la seule rente dont aucune survie n'est lue (issue~381)\fsp; rend l'échéancier, une ligne par rente (valeurs, statut, motif d'arrêt) et les indicateurs hors axes. Appelée par les branches des rentes, des indemnités journalières et de la provision d'invalidité en attente de \code{calculer\_engagement()} et par les tests (sections~\ref{sec:engagement-rentes}, \ref{sec:engagement-ij} et~\ref{sec:engagement-attente}). \\
+\code{vap\_rente()} & \code{tranches}, \code{lois}, \code{actualisation}, \code{frais}, \code{revalorisation}, \code{conventions}, \code{arrete}, \code{etiquettes}, \code{second\_moment = FALSE} & Noyau de la méthode \code{vap\_rente} (ADR~0014)~: construit l'échéancier probabilisé des rentes décrites par leurs tranches de service (mois ou jours dus selon la règle de présence de la rente, termes, coupure des termes échus, survie sous les lois de sortie, de mortalité, d'incidence ou de maintien, et leur produit, horizon, revalorisation, frais) et l'actualise par \code{valeur\_actuelle\_probable()}\fsp; admet une naissance manquante pour la seule rente dont aucune survie n'est lue (issue~381)\fsp; rend l'échéancier, une ligne par rente (valeurs, statut, motif d'arrêt) et les indicateurs hors axes\fsp; sous \code{second\_moment} vrai, chaque ligne de rente porte aussi le second moment de la valeur des flux futurs (\code{moment2\_futurs}, issue~332, section~\ref{sec:engagement-rentes}). Appelée par les branches des rentes, des indemnités journalières et de la provision d'invalidité en attente de \code{calculer\_engagement()} et par les tests (sections~\ref{sec:engagement-rentes}, \ref{sec:engagement-ij} et~\ref{sec:engagement-attente}). \\
 \code{valeur\_actuelle\_probable()} & \code{echeancier}, \code{actualisation}, \code{conventions} & Seule fonction de valeur actuelle probable du package~: flux $\times$ probabilité $\times$ facteur d'actualisation, sommés par clé\fsp; un type d'actualisation admis sans branche de calcul est une erreur interne, jamais un facteur~1. Lue aussi par \code{risque\_en\_cours}. \\
 \code{duree\_annees()} & \code{debut}, \code{fin}, \code{conventions} & Durée en années entre deux dates selon la convention de décompte des jours (\code{exact\_exact} ou \code{exact\_365}). \\
 \code{naissance\_imputee\_d03a()} & \code{date}, \code{age} & Naissance imputée sous le défaut D03a, hypothèse \code{regle}, d'une personne d'âge révolu entier \code{age} à la date \code{date}~: date la plus tardive dont l'âge révolu à \code{date} vaut \code{age}, soit \code{date} moins \code{age} années, sauf \code{date} un 29~février et année d'arrivée commune, où elle est le 28~février de cette année (issue~100\fsp; issue~356)\fsp; rend des nombres de jours. Seule imputation d'une naissance sous D03a du package~: enfant (âge de \code{loi\_age\_enfant} à la survenance\fsp; postes du capital, composante \code{cout\_moyen} et rente d'éducation) et assuré d'un arrêt de travail (âge déclaré \code{age\_entree\_d03a} à la date d'entrée dans l'état\fsp; indemnités journalières en cours, en S1, S1s et S2 seulement, provision d'invalidité en attente, qui lit l'âge déclaré au poste des indemnités, et rentes d'invalidité en service, sections~\ref{sec:engagement-ij}, \ref{sec:engagement-attente} et~\ref{sec:engagement-rentes}). \\
@@ -8654,6 +8654,51 @@ la convention \code{instant\_date = fin\_journee}, seule valeur de
   lignes futures, type \code{aucune} pour les lignes échues.
 \end{enumerate}
 
+\textbf{Second moment sur demande} (spécification de la branche B5f,
+§~3.1 à~3.3\fsp; décisions M1179 et QB5f-2~(a), M1335\fsp;
+ADR~0014, point~5, annotations du 10 et du 19~décembre~2026\fsp;
+issue~332). L'argument \code{second\_moment} du noyau, faux par défaut,
+demande $E[V^2]$, $V$ étant la valeur actualisée des flux \textbf{futurs}
+d'une rente, frais de gestion compris, sous les mêmes lois, conventions et
+règle de présence que l'espérance $E[V]$ (\code{valeur\_futurs})~; la
+ligne de la rente porte alors la colonne \code{moment2\_futurs}, juste
+après \code{valeur\_echus}. Sans la demande, la sortie du noyau est
+inchangée. Soit $u$ une unité de présence des termes futurs (mois ou jour
+selon la règle de présence, et non terme), $S_u$ sa survie et $b_u$ son
+montant revalorisé, chargé des frais de gestion et actualisé à la date de
+son terme. La présence étant décroissante dans le temps, deux unités sont
+dues ensemble avec la probabilité de la plus tardive, et
+\[
+  E[V^2] = \sum_u b_u\, S_u \Bigl(b_u + 2 \sum_{u' \text{ avant } u} b_{u'}\Bigr),
+\]
+les unités étant rangées par instant de survie (l'ordre entre deux unités
+de même instant est indifférent). C'est un résultat exact, somme finie
+évaluée en double précision (\code{.moment2\_rente()})~; les lignes échues
+n'y entrent pas, une rente sans terme futur donne~0 et une rente arrêtée
+une valeur manquante. Le noyau n'agrège ni ne pondère rien~: c'est
+l'adaptateur des rentes (\code{.rentes\_calcul()}, même argument) qui
+rend, pour une rente dont l'âge du bénéficiaire est imputé sous D03a
+(mélange exact), $\sum_a \pi(a)\, E[V_a^2]$, second moment d'un mélange
+fini d'alternatives exclusives, valide parce que les $\pi(a)$ forment une
+loi de probabilité. Un poids d'ouverture autre que~1 n'en est pas une (le
+taux $\omega_g$ est un nombre moyen de rentes)~: la demande est alors une
+erreur interne, comme pour les rentes à constituer d'un bénéficiaire
+assuré, qu'aucun calcul ne demande. La \textbf{variance} d'une rente se
+lit par la seule \code{.variance\_rente()}, $E[V^2] - E[V]^2$. Pour un
+service certain, la vraie valeur est~0 et la soustraction laisse un bruit
+d'arrondi~: une différence d'au plus $10^{-12} \times E[V^2]$ en valeur
+absolue vaut~0, et une différence inférieure à $-10^{-12} \times E[V^2]$
+est une erreur interne (constante interne
+\code{.TOLERANCE\_\allowbreak VARIANCE\_\allowbreak RENTE}, approximation numérique dont le seuil est un
+jugement d'expert, au moins égal à la tolérance admise sur la somme de
+\code{loi\_age\_enfant}, pour qu'une loi admise à la limite ne donne pas
+une variance fictive). Ces deux règles ne portent que sur des valeurs
+finies~: un moment ou une espérance non fini donne une variance non finie,
+jamais~0. Un seul calcul demande le second moment~: le coût d'une rente
+tardive (section~\ref{sec:engagement-cout-rentes}). L'aléa de processus
+des autres postes de rente et de l'arrêt de travail n'est pas restitué
+(issue~404).
+
 \noindent Le statut d'une rente suit la règle de l'ADR~0014, point~19
 (M1042)~: une loi, ou des lois portant chacune une seule cause composées
 par le produit, donnent \code{exact}, comme une loi à plusieurs causes
@@ -9122,8 +9167,11 @@ concernée du poste.
   §~B.17)~: le premier mois non payé est le mois qui suit cette fin, et
   un terme impayé antérieur à cette fin, suivi d'un paiement plus tardif,
   n'est pas détecté.
-\item L'aléa de processus d'une rente a une formule fixée par la
-  spécification (§~B.10), sans restitution dans l'état du code~; aucun
+\item L'aléa de processus des rentes en service n'est pas restitué~: le
+  noyau sait rendre le second moment d'une rente (paragraphe «~Second
+  moment sur demande~»), mais ces postes ne le demandent pas, sa
+  restitution demandant une colonne nouvelle et des règles d'agrégation
+  entre dossiers à spécifier (issue~404)~; aucun
   témoin n'est implémenté (§~B.11).
 \item Sous \code{force\_constante}, une loi de $q = 1$ à l'âge de
   l'origine donne une survie nulle dès l'origine, là où \code{uniforme}
@@ -9176,7 +9224,7 @@ concernée du poste.
   sortie enregistrée, une hypothèse et non un fait, M1345)\fsp; aucun changement de catégorie futur n'est
   modélisé\fsp; un sinistre en invalidité sans rente en service n'est pas valorisé (rentes
   d'invalidité à constituer, branche ultérieure)\fsp; l'aléa de processus
-  n'est pas restitué\fsp; l'événement \code{cloture\_dossier} n'est pas
+  n'est pas restitué (issue~404)\fsp; l'événement \code{cloture\_dossier} n'est pas
   lu\fsp; une loi d'expérience par sexe ne peut être déclarée\fsp; les
   lois de l'ANC ne sont vérifiées par aucun test de la CI (licence,
   issue~9).
@@ -9716,7 +9764,8 @@ aucun décès connu du bénéficiaire n'est lu~; l'origine de survie est
 l'arrêté, et l'ancre de la revalorisation le plus tard de l'arrêté et du
 début transposé. La rente transposée est valorisée par le chemin du champ
 \code{famille\_connue} des rentes à constituer, puis par le noyau
-\code{vap\_rente()}, inchangé (ADR~0014, point~31, ligne B4c)~: sa valeur
+\code{vap\_rente()} (ADR~0014, point~31, ligne B4c), dont la composante
+demande aussi le second moment (issue~332)~: sa valeur
 $X_{r,u}$ est la somme commune de la valeur actuelle probable des termes
 futurs, frais de gestion compris, et des arrérages courus de début de
 service à l'arrêté, échus avec probabilité~1, frais
@@ -9749,9 +9798,32 @@ séparément~: l'écart est nul sur les unités de la base construite des
 tests et sur trois des quatre unités des couples de référence R1 et R2,
 et d'une unité du dernier chiffre en double précision sur la quatrième
 (constat, sans borne générale démontrée). La part de
-processus est $s^2_u$, variance du coût d'une rente tardive tirée dans la
-population de la fenêtre (hétérogénéité des bénéficiaires et des
-montants)~; la part d'estimation est $s^2_u / n_u$, variance de la
+processus (\code{variance\_processus}) est
+\[
+V^{\text{proc}}_u = s^2_u + \bar w_u,\qquad
+\bar w_u = \frac{1}{n_u} \sum_r
+  \bigl(E[V_{r,u}^2] - E[V_{r,u}]^2\bigr),
+\]
+$V_{r,u}$ étant la valeur actualisée des termes futurs de la rente
+transposée, frais de gestion compris (section~\ref{sec:engagement-rentes},
+paragraphe «~Second moment sur demande~»). $s^2_u$ est la dispersion entre
+les rentes de la fenêtre (hétérogénéité des bénéficiaires et des
+montants) et $\bar w_u$ l'aléa viager moyen d'une rente à
+caractéristiques données (temps de sortie de l'état payeur). C'est la loi
+de la variance totale appliquée au coût~$C$ d'une rente tardive tirée
+uniformément dans la fenêtre, de rente tirée~$R$,
+$\mathrm{Var}(C) = \mathrm{Var}(E[C \mid R]) + E[\mathrm{Var}(C \mid R)]$~:
+la décomposition est un résultat exact, et $s^2_u$ et $\bar w_u$ en
+estiment les deux termes sur les $n_u$ rentes (erreur d'estimation non
+restituée pour ces deux parts). Hypothèses~: le temps de sortie de la rente tardive est
+indépendant du tirage, et les rentes tardives sont indépendantes entre
+elles. Une rente sans terme futur, ou en service certain, compte pour~0
+dans $\bar w_u$~; une rente dont l'âge du bénéficiaire est imputé sous
+D03a compte la variance de son mélange, dispersion des âges imputés
+comprise (spécification de la branche B5f, §~3.4\fsp; décision
+QB5f-2~(a), M1335\fsp; option écartée~: $\sum_a \pi(a)\,
+\mathrm{Var}(V_a)$, qui exclurait cette dispersion). La part d'estimation
+ne dépend que de la dispersion des $X_{r,u}$~; elle est $s^2_u / n_u$, variance de la
 moyenne, sous l'hypothèse de rentes de la fenêtre indépendantes et de
 même loi. Pour une garantie à plusieurs bénéficiaires, les rentes d'un
 même dossier (même décès, même salaire de référence, même survenance) ne
@@ -9767,11 +9839,12 @@ capitaux), sans arrêt du poste (M905)~; pour $n_u \ge 2$, une part non
 finie pose les deux à \code{NA}, sous le motif \code{montant\_non\_fini},
 sans arrêt. Le coefficient de variation \code{cv\_\allowbreak valeurs\_\allowbreak fenetre} vaut
 $\sqrt{s^2_u}/v_u$, \code{NA} pour $n_u < 2$, $v_u = 0$ ou une valeur non
-finie. Le statut des parts est celui d'une approximation numérique. La
-part de processus ne comprend pas l'aléa viager de chaque rente,
-variance de sa valeur actualisée autour de son espérance à
-caractéristiques données, que le noyau ne rend pas~: elle est
-sous-estimée (limite, ci-dessous).
+finie~: il ne lit que $s^2_u$, non l'aléa viager. Le statut des parts est celui d'une approximation numérique.
+Jusqu'à l'issue~332, la part de processus se réduisait à $s^2_u$, et
+l'écart-type restitué était sous-estimé~; l'ajout de $\bar w_u$ change les
+seules colonnes \code{cout\_\allowbreak moyen\_\allowbreak variance\_\allowbreak processus},
+\code{ecart\_\allowbreak type\_\allowbreak processus} et \code{ecart\_type} du champ
+\code{survenances}, aucun montant.
 
 \textbf{Statut} (spécification, §~4.4). Le coût est
 \code{jugement\_expert} si une rente de la fenêtre est valorisée sous une
@@ -9833,9 +9906,12 @@ la composante du capital décès gardent leur sens et leur nom dans le champ
 
 \textbf{Limites déclarées} (spécification, §~4.7 et §~8).
 \begin{itemize}[itemsep=2pt]
-\item L'aléa viager des rentes n'est pas compris dans la part de
-  processus, qui est donc sous-estimée~: il demanderait un second moment
-  au noyau (issue~332).
+\item L'aléa viager compris dans la part de processus, $\bar w_u$, n'est
+  pas restitué à part (issue~404).
+\item Les termes échus de la rente transposée étant tenus pour certains
+  (\code{origine\_survie} vaut \code{arrete}), l'aléa de survie du
+  bénéficiaire entre $t_u$ et l'arrêté est absent de l'espérance comme de
+  la part de processus (erreur de modèle déclarée).
 \item Pour une garantie à plusieurs bénéficiaires, les rentes d'un même
   dossier ne sont pas indépendantes, et la part d'estimation
   $s^2_u/n_u$ sous-estime probablement la variance de la moyenne
@@ -10318,8 +10394,12 @@ l'état du dossier de l'automate du décès, manquant ici au sens «~sans
 objet~».
 
 \textbf{Incertitude} (spécification, §~5.8). L'aléa de processus n'est pas
-restitué~: il demande le second moment du noyau, renvoyé à une branche
-suivante (ligne B5f de la feuille de route, M1278\fsp; issue~332). L'incertitude restituée du poste se réduit aux sensibilités que
+restitué~: le noyau sait rendre le second moment d'une rente
+(section~\ref{sec:engagement-rentes}, paragraphe «~Second moment sur
+demande~»), mais ce poste ne le demande pas~; la restitution demanderait
+une colonne nouvelle et des règles d'agrégation, dont la corrélation
+négative entre les indemnités et l'invalidité en attente d'un même
+sinistre (issue~404). L'incertitude restituée du poste se réduit aux sensibilités que
 l'utilisateur obtient par des variantes du plan (loi, taux,
 \code{jours\_par\_an}, \code{origine\_duree\_max}). L'erreur d'estimation
 de la loi est amont~: la table est une entrée, portée par sa provenance.
@@ -10848,7 +10928,7 @@ inchangé.
 \item les rentes fictives d'un dossier ne sont pas distinguées dans
   l'échéancier\fsp;
 \item l'aléa de processus et la corrélation entre les indemnités et
-  l'invalidité en attente ne sont pas restitués (issue~332)~;
+  l'invalidité en attente ne sont pas restitués (issue~404)~;
   l'incertitude restituée se réduit aux sensibilités que l'utilisateur
   obtient par des variantes du plan (loi de passage, $\pi_T$, répartition
   des catégories, date de passage dans le mois, taux)\fsp;
@@ -14226,8 +14306,10 @@ la branche B4c, §~8, et ses errata).
   fenêtre est proposée par l'issue~333.
 \item La variance du nombre de rentes d'éducation n'est pas déterminée
   là où le nombre de décès tardifs n'est pas nul (seule l'espérance du
-  nombre de rentes par décès est déclarée), et l'aléa
-  viager est absent de la part de processus du coût (issue~332)~; la
+  nombre de rentes par décès est déclarée)~; la part de processus du coût
+  comprend l'aléa viager des rentes depuis l'issue~332
+  (section~\ref{sec:engagement-cout-rentes}), sans le restituer à part
+  (issue~404)~; la
   covariance entre les postes \code{tardifs} des deux rentes, qui
   partagent leur nombre de décès quand les deux garanties sont souscrites
   sur les mêmes contrats, n'est pas restituée.
