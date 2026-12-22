@@ -1,41 +1,54 @@
-# Handoff — claude/invalidite-a-constituer (22 décembre 2026, fin de branche)
+# Handoff — claude/maintien-garantie-deces (22 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `1c3901c` (dernier commit avant ce handoff ; dernier commit de `R/` : `3dfb370` ; version 0.33.0 en `b5d20cf`). Batteries (conteneur, `LC_ALL=C.UTF-8`, tête `1c3901c`) : reproductibilité **242 OK, 0 ECHEC, 1 ATTENDU** (#262) ; concordance `--strict` **45 OK**. Batterie unitaire complète : non lancée sur place (durée), seulement `plan.R` et les fichiers d'invalidité, d'attente et d'arrêt, sans échec (rapporté par `coder-approfondi` et `audit`) ; la CI du commit de ce handoff fait foi. Dernière CI entièrement verte avant lui : `f44b597` (run 50942850050).
+> *Rédigé par la session principale (IA).* État mesuré : tête `90e2368` (dernier commit avant ce handoff ; dernier commit de `R/` : `0715ba8`). Batteries : non relancées sur `90e2368`, qui n'ajoute que des scripts hors CI et la fiche ; CI de **`29eadb4`** (job 157795834274) entièrement verte : unitaires **4 983 OK**, 0 ECHEC, 5 ATTENDU ; reproductibilité **242 OK**, 1 ATTENDU (#262) ; concordance `--strict` **45 OK**. La CI du commit de ce handoff fait foi.
 
-**Attention, conteneur** : la locale par défaut est `C` ; lancer les batteries sous `LC_ALL=C.UTF-8` (#407). Le job « Tests » de la CI dure environ 1 h 30, et tout push sur la branche annule le run en cours (`cancel-in-progress`).
+**Conteneur** : locale `C` par défaut, qui fait échouer des tests (#407). Avant toute batterie ou tout workflow : `echo 'LC_ALL=${LC_ALL-C.UTF-8}' > ~/.Renviron` (hors dépôt ; un `LC_ALL=C` explicite reste possible, testé). La batterie unitaire complète y a pris près de deux heures, deux calculs tournant en parallèle : la lancer seule, car la tâche de fond du workflow est coupée à 2 h. Un push annule le run de CI en cours.
 
 ## 1. Suite prévue
 
-La branche B5f est terminée ; la PR **#402** attend la fusion par le mainteneur (commit de fusion).
+Branche B5c, PR brouillon **#412**, périmètre fermé #166, #413, #106, #414. Rang 1 (#166) fait ; spécification `0.1.0` visée.
 
-À la fusion, la session :
+1. Si la PR **#416** (correctif de #398) est fusionnée : fusionner `main` dans la branche, puis relancer les batteries.
+2. Faire valider le rang 1 par `actuary` (circuit 1, **non fait**), avec les questions de la rubrique 2.
+3. **Rang 2, #413**, par `coder-approfondi` : spécification, § 10.1 et § 10.2.
 
-1. vérifie que #392, #332, #381, #385 et #370 sont fermées ;
-2. ferme **#395** par un commentaire qui cite `2bbbb9a`, `37936ad`, `710c586` et `b9e04b2` (M1325) ;
-3. demande au mainteneur la branche suivante, puis l'ouvre avec le **point d'étape en premier commit** (`architect`) : rangement de #406 à #411, archivage de la fiche § 1.36, archivage du § 3 non fait au point d'étape précédent. L'ordre des branches est dans la feuille de route, § 2 ; aucune n'est choisie.
+Le correctif de **#407** est commandé (M1373) mais **non lancé** : branche temporaire partie de `main`, workflow `circuit-technique`, puis PR vers `main`. Le corps de l'issue et son commentaire citent quatre tests, dans deux fichiers, et « une trentaine » d'échecs sous `C` : les recenser d'abord.
 
 ## 2. En cours, et pourquoi
 
-- **Aucun travail non commité.**
-- **Contrôle de M1341 ajouté en toute fin de branche** (`3dfb370`) : décision du 19/12/2026 jamais codée, relevée par `architect-approfondi` en annotant l'ADR 0007. La session l'a exécutée sans reposer la question (Q-269, soldée) ; le mainteneur en est informé. Le contrôle ne lit que les garanties du périmètre du plan et compare sans tolérance (0,1 + 0,2 diffère de 0,3), comme QB4b-5.
-- **Test facultatif non ajouté** (audit de `3dfb370`, mineur) : ordre inversé des postes, et deux valeurs différentes avec `incapacite` hors du périmètre ; comportements mesurés, conformes.
-- **Remarques non reprises** (`regulatory-approfondi` et `docwriter`, sans correction demandée) : le commentaire de `FAMILLES_ANC_143_12` (`R/garanties.R`) dit la lettre « non modifiée depuis », ce qui repose sur la version de l'ANC pour 2020-11, dont le JO n'est pas lu ; `docs/specifications/b2-capital-deces-v1.md:981` garde « ne change jamais en place » (#370, texte historique).
-- **Signalement inchangé** : `.TOLERANCE_LOI_ENFANT` et `.TOLERANCE_VARIANCE_RENTE` valent toutes deux 1e-12 ; aucune décision demandée.
+Aucun travail non commité.
+
+**Écart au plan** : le rang 1 a été commité avant la fusion de #398 et #407 dans `main`, contrairement au plan 0a (P1), pour ne pas perdre le travail avec le conteneur. Fichiers disjoints de ceux de #416 (vérifié).
+
+**Questions à `actuary`**, avant le rang 3c, issues de l'audit du rang 1 :
+- Critère 3 de la spécification (§ 3), « même ligne avec ou sans dossier » : faux quand un motif de sortie manque et que D12 est exclu. Avec dossier, le poste s'arrêterait ; sans dossier, le sinistre est exclu. Réserve à écrire, ou règle à changer ?
+- § 9.1, point 2 : la liste des arrêts ne nomme pas l'état déterminé dont la date d'entrée est inconnue (survenance absente ou refusée ; date et cause `NA`). Un lecteur qui ne teste que `cause` le laisserait passer.
+- § 8 : part des assurés en arrêt dans P3 sur `v1-modeste-08`, 783 € et dix arrêts en 0r contre 714,75 € et neuf arrêts en 0b, cause inconnue. Le mainteneur a tranché QB5c-2 sur 714,75 ; l'écart lui a été signalé ensuite. À expliquer avant le visa des totaux.
+
+**Points à tenir par `coder-approfondi`** (annotations de rang 0, 22/12/2026) :
+- rang 2 : le « pas annuel exigé » de la table de mortalité n'est contrôlé par rien ; contrôle explicite, refus et test à écrire (ADR 0014) ;
+- rang 3a : mesurer tôt le volume d'échéancier, jusqu'à 10 569 pas pour une unité (spécification, § 15) ;
+- rang 3c : l'exigence de 143-12 et la colonne `provision` se lisent chacune par une seule fonction (ADR 0007 et 0010).
+
+Prototypes et valeurs attendues : `tests/contre_verification/b5c/` (`LISEZMOI.md`). G1 et G2 y ont été rejoués par la session ; les variantes du § 11.5 ne l'ont pas toutes été.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de #402.**
-- **Correctif rapide de #398** (M1326), et **#407** candidate : toujours en attente de la commande du workflow `circuit-technique`. La PR du correctif part de `main`.
+- **Fusion de #416** (#398) une fois sa CI verte : jobs « Tests » et « Invariance du bilan » en cours à la rédaction.
+- **Commentaire sur #297** (arrêté du 27 juillet 1988, mutuelles) : texte prêt à la fin de `docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md` ; accord demandé, sans réponse.
+- **Commentaire sur #413** : dire que la part du décès se déclare par état, dans `surmortalite` sous `tables$mortalite_arret_travail` (M1384), et non « par loi et par état » ; accord demandé, sans réponse.
+- **Issue proposée, non créée** : dans `tests/unitaires/base_construite_arret.R`, les vérifications « critère 1 (§ 8.3) » et « I3 : montants des unités » comparent des zéros attendus sous une tolérance non nulle ; les comparer à part (relevé par `coder`, #398).
+- **Visa à venir, rang 3c** : totaux `deces` mesurés de G1 et G2 (attendus 216 500,19 et 389 847,78). Le visa 0d ne les couvre pas (M1387).
 
 ## 4. Renvois
 
-- **PR #402** : corps réécrit le 22/12/2026 (résultats modifiés, commits, contrôles).
-- **Fiche et journal** : `docs/feuille-de-route.md` § 1.36 ; décisions M1322 à **M1371** au § 4.12 ; prochain numéro **M1372**, prochaine question **Q-271**.
-- **Commits de cette session** : `3dfb370` (M1341) ; `eae2827`, `3ae2d82`, `3801845`, `2de5bee`, `37936ad`, `04bd693` (`docwriter`, un par issue) ; `4e06d3c` (corrections de la validation) ; `b9e04b2` (spécification 0.1.6) ; `6b3f502` (commentaires, #370) ; `710c586` (annotations) ; `b5d20cf` (version) ; `1c3901c` (M1371).
-- **Issue créée** : **#411** (D06 sous H `regle` sans effet hors des fins de service, sens non prudent en comptes sociaux), sur accord du mainteneur (Q-270 (a), M1371) ; limite déclarée dans la documentation.
-- **Handoff précédent** : `5377008`.
+- **Fiche et plan 0a** : `docs/feuille-de-route.md`, § 1.37 ; décisions **M1372 à M1388** (§ 4.12) ; prochain numéro **M1389**, prochaine question **Q-276**.
+- **Spécification** : `docs/specifications/b5c-maintien-garantie-deces-v1.md` ; lectures 0r : `docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`.
+- **Commits** : `28abfbf` (point d'étape), `91b5b8e` et `b26ab93` (plan 0a), `2d4b54b` (0r), `6393eee` (0b) ; la suite par `git log e789de9..90e2368`.
+- **Issues** : créées #413, #414, #415 ; fermées #395 et #406 (doublon de #386).
+- **Handoff précédent** : `a2120d8`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` (point d'étape ; fiche `-approfondi` si un signal de `docs/agents/routage.md` § 3 est présent), puis `architect-approfondi` pour le plan 0a de la branche choisie.
-- `circuit-technique` pour #398, seulement sur commande du mainteneur.
+- `actuary` (validation du rang 1, questions ci-dessus), puis `coder-approfondi` et `audit` léger à chaque rang.
+- `circuit-technique` pour #407, déjà commandé (M1373), dans un clone distinct de l'arbre de B5c : le workflow travaille dans le répertoire courant de la session.
