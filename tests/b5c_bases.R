@@ -112,3 +112,29 @@ b5c_base_construite_maintien_01 <- function() {
     cotisations = b2_tab("cotisations", id_cotisation = "CO1", id_garantie_souscrite = "GD1", nature_mouvement = "emission",
                          debut_periode = D("2025-07-01"), fin_periode = D("2026-06-30"), date_mouvement = D("2025-07-01"), montant = 12000))
 }
+
+# Lois lues par les deux méthodes du maintien (spécification de B5c, § 10.5 et § 11.3) sur cette base,
+# au format reçu par .deces_arret_unite() : mortalite_fictive_v1_03 pour les assurés en arrêt,
+# maintien_fictif_b5, passage_fictif_b5e, maintien_invalidite_fictif_b5b, `hors_axes` refus.
+source(file.path(racine, "tests", "b5_lois.R"))
+source(file.path(racine, "tests", "b5b_lois.R"))
+b5c_lois_maintien <- function() {
+  loi <- function(usage, table) list(usage = usage, table = table, hors_axes = "refus")
+  f <- b2_ns$construire_table
+  list(mortalite = loi("mortalite_arret_travail", b2_tables_v1_03()$mortalite_tarif),
+       incapacite = loi("maintien_incapacite", f(b5_maintien_fictif(), "anc_600_3", "maintien_fictif_b5", "fictive", PROVENANCE_LOIS_B5)),
+       passage = loi("passage_invalidite", f(b5_passage_fictif_b5e(), "anc_600_4", "passage_fictif_b5e", "fictive", PROVENANCE_LOIS_B5)),
+       invalidite = loi("maintien_invalidite", f(b5b_maintien_invalidite_fictif(), "anc_600_2", "maintien_invalidite_fictif_b5b",
+                                                 "fictive", PROVENANCE_LOIS_B5B)))
+}
+
+# Paramètres de G1 (spécification de B5c, § 11.3) lus par le calcul d'une unité : taux du tarif,
+# chargement 0,005, revalorisation 0,01 (contrat en cours) et 0 (résilié), surmortalité 2 et 4,
+# milieu_pas, milieu_mois, terme 0,5, mortalite_seule, age_fin_arret 62, structure 0,6 et 1,2.
+b5c_parametres_g1 <- function() {
+  list(methode = "maintien_deces_decompose", taux = "taux_tarif", chargement = 0.005, reval = c(en_cours = 0.01, resilie = 0),
+       surmortalite = list(incapacite = 2, invalidite = 4), age_fin_arret = 62L,
+       structure_familiale = list(taux_conjoint = 0.6, nombre_enfants = 1.2),
+       parametres = list(paiement_capital = "milieu_pas", date_passage_mois = "milieu_mois", part_passage_terme = 0.5,
+                         entree_hors_domaine = "mortalite_seule"))
+}

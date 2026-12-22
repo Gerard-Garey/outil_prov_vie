@@ -164,10 +164,15 @@ verifier_egal("D03h : sans hypothèse déclarée, declaration_manquante ; valeur
 # atteindrait le lecteur (vue modifiée à la main) est une erreur interne, non un refus
 v_h <- b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete, d03h)
 v_h$hypotheses <- lapply(v_h$hypotheses, function(h) { h$valeur <- "zero"; h })
-verifier_egal("D03h : valeur hors forme atteignant .hypothese_d03h() (vue modifiée à la main) : erreur interne ; valeur de la vue : 0",
-              list(startsWith(motif_de(ns$.hypothese_d03h(v_h, 1L)), "autre : erreur interne de provie : hypoth"),
-                   ns$.hypothese_d03h(b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete, d03h), 1L)),
-              list(TRUE, 0))
+verifier_egal("D03h : valeur hors forme atteignant taux_tarif_version() (vue modifiée à la main) : erreur interne ; valeur de la vue : 0, tirée de l'hypothèse",
+              list(startsWith(motif_de(ns$taux_tarif_version(v_h, "comptes_sociaux", P3, 1L)), "autre : erreur interne de provie : hypoth"),
+                   ns$taux_tarif_version(b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete, d03h), "comptes_sociaux", P3, 1L)),
+              list(TRUE, data.frame(taux = 0, d03h = TRUE, manquant = FALSE)))
+verifier_egal("taux_tarif_version() : taux renseigné lu, hypothèse non lue ; taux manquant sans hypothèse appliquée au poste : manquant, taux NA, aucun refus levé",
+              list(ns$taux_tarif_version(b2_vue(b2_base_p3(), plan_p3()$arrete, d03h), "comptes_sociaux", P3, c(1L, 1L)),
+                   ns$taux_tarif_version(b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete), "comptes_sociaux", P3, 1L)),
+              list(data.frame(taux = c(0.02, 0.02), d03h = c(FALSE, FALSE), manquant = c(FALSE, FALSE)),
+                   data.frame(taux = NA_real_, d03h = FALSE, manquant = TRUE)))
 verifier_egal("arrêt hors_axes (hors_axes = refus) : assuré de 45 ans à l'effet (table 40 à 42) : poste arrêté, contrat en cause ; derniere_valeur : calculé",
               { b <- b2_base_p3(); b$assures$date_naissance <- D("1979-01-01")
                 r <- risque(b, plan_p3())

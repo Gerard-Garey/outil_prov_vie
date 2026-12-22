@@ -1009,12 +1009,12 @@ verifier_egal("(4.9) unité à montant nul : D03c ensemble=0 : DO1 0, jugement_e
 # vue$hypotheses : deux lecteurs exactement (erratum v1.0.17, décision E17-1) : hypothese_vue(),
 # seule sélection d'une hypothèse par ligne, et cles_lignes_hypothese() (`donnees`), qui borne
 # ses lectures aux lignes placées
-verifier("hypothese_vue() : seule sélection d'une hypothèse par ligne, définie une fois, dans R/engagement.R, appelée par .reconstituer_capital() (D03c), .hypothese_d03h() (D03h), provisions_collectives() (D03f) et hypotheses_vue_unites() (S2) ; vue$hypotheses lue dans le code de R/ par hypothese_vue() et cles_lignes_hypothese() seules",
+verifier("hypothese_vue() : seule sélection d'une hypothèse par ligne, définie une fois, dans R/engagement.R, appelée par .reconstituer_capital() (D03c), taux_tarif_version() (D03h), provisions_collectives() (D03f) et hypotheses_vue_unites() (S2) ; vue$hypotheses lue dans le code de R/ par hypothese_vue() et cles_lignes_hypothese() seules",
          { src <- unlist(lapply(list.files(file.path(racine, "R"), "\\.R$", full.names = TRUE), readLines, encoding = "UTF-8"))
            sum(grepl("^hypothese_vue <- function", src)) == 1L &&
              any(grepl("^hypothese_vue <- function", readLines(file.path(racine, "R", "engagement.R"), encoding = "UTF-8"))) &&
              "hypothese_vue" %in% all.names(body(ns$.reconstituer_capital)) &&
-             "hypothese_vue" %in% all.names(body(ns$.hypothese_d03h)) &&
+             "hypothese_vue" %in% all.names(body(ns$taux_tarif_version)) &&
              "hypothese_vue" %in% all.names(body(ns$provisions_collectives)) &&
              "hypothese_vue" %in% all.names(body(ns$hypotheses_vue_unites)) &&
              !any(grepl("x\\$motif == \"D03[fh]\"", src)) &&
@@ -1524,7 +1524,7 @@ avant_retour_174 <- function(f, g) {
   length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316), la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) et la provision d'invalidité en attente .engagement_passage() (#391, versions candidates de la garantie liée) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()), .cout_moyen_capital() (#258), la branche des indemnités journalières (.engagement_indemnites(), #345) et celle de la provision d'invalidité en attente (.engagement_passage(), #391) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital() et .cout_moyen_capital() (#258)",
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316), la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) et la provision d'invalidité en attente .engagement_passage() (#391, versions candidates de la garantie liée) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()), .cout_moyen_capital() (#258), la branche des indemnités journalières (.engagement_indemnites(), #345) et celle de la provision d'invalidité en attente (.engagement_passage(), #391) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital(), .cout_moyen_capital() (#258) et .capital_maintien_deces() (#414)",
               list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".engagement_capital"),
                    avant_retour_174(".lectures_dossiers", ".engagement_capital"),
                    appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
@@ -1540,7 +1540,7 @@ verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_
                    1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174), TRUE,
-                   c(".cout_moyen_capital", ".engagement_capital", ".reconstituer_capital")))
+                   c(".capital_maintien_deces", ".cout_moyen_capital", ".engagement_capital", ".reconstituer_capital")))
 # (2) une ligne rattache la même unité pour S2 et pour l'arrêt par unité (une seule liste, lue par
 # hypotheses_vue_unites() et par refus_ligne_unites()) : base R1 de (4.7) (EV1 de SI1 et DO1, date
 # de saisie manquante, D03g sous H, délai 0 : ligne placée, visible), plus un dossier DO0 (sinistre

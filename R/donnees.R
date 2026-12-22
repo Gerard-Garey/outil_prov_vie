@@ -938,7 +938,7 @@ rechute_etat_anterieur_vue <- function(vue, famille, id_sinistre) {
 #     `id_sinistre`.
 # Dossiers : l'automate ne les lit pas pour les quatre colonnes, mais les refus et les exclusions de
 # la vue (D05, D12) peuvent en dépendre, donc l'état et sa cause aussi (sortie sans motif suivie d'une
-# rechute, D12 exclu : sinistre écarté sans dossier, retenu avec). Les attributs en dépendent :
+# rechute, D12 exclu : sinistre écarté sans prestation, retenu avec). Les attributs en dépendent :
 # .delai_rechute() lit le délai sur les garanties incapacite des dossiers du sinistre ; une rechute
 # d'un sinistre sans dossier est donc dans rechutes_delai_non_determine (cause
 # delai_absent_ou_multiple). Sans point ; non exportée.
@@ -1277,59 +1277,58 @@ dossiers_garantie_invisible <- function(vue, famille) {
   sort(unique(id_d[k]), method = "radix")
 }
 
-# Garantie `code` en vigueur, à la survenance, pour des dossiers de la vue `vue` (objet
-# vue_a_date()) (spécification de B4c, § 3.2 ; QB4c-1 (a), M1159) : `dossiers`, lignes de la table
-# dossiers ; `survenance`, date de survenance de chacun (numérique ou Date, de même longueur, NA
-# pour une date inconnue). Prédicat de .gev_brut() (première recherche de S3 de
-# .situations_rente(), D14), seule écriture de la couverture d'une date : version de `code` de
-# même (id_contrat, college) que la garantie souscrite du dossier (valeurs de la vue ; une
-# composante manquante ou vide ne s'apparie à rien), d'effet au plus la survenance et de fin
-# manquante ou au moins la survenance. Verdict à trois valeurs par dossier : TRUE si une version
+# Garantie `code` en vigueur, à la survenance, pour des clés (contrat, collège) de la vue `vue`
+# (objet vue_a_date()) (spécification de B4c, § 3.2 ; QB4c-1 (a), M1159 ; spécification de B5c,
+# § 4.1, #414) : `contrat`, `college`, `survenance` (numérique ou Date, NA pour une date inconnue),
+# un élément par unité, de même longueur ; aucun dossier n'est lu. Prédicat de .gev_brut() (première
+# recherche de S3 de .situations_rente(), D14), seule écriture de la couverture d'une date :
+# version de `code` de même (id_contrat, college) (valeurs de la vue ; une composante manquante ou
+# vide ne s'apparie à rien), d'effet au plus la survenance et de fin
+# manquante ou au moins la survenance. Verdict à trois valeurs par unité : TRUE si une version
 # retenue le satisfait ; NA (inconnu) si aucune version retenue ne le satisfait et qu'une version de
 # visibilité non déterminée le satisfait, ou qu'une version retenue dont une date est inconnue dans
 # la vue (D02a sous H, dates_inconnues_vue() ; #326) le satisfait peut-être (lecture de Kleene :
 # ses dates connues, lues dans la vue, ne l'excluent pas) ; une telle version ne rend jamais TRUE ;
 # une version de visibilité non déterminée est hors de la population de D02a (P2, M222) : jamais
 # masquée, lue brute par .gev_brut() ;
-# FALSE sinon (survenance NA, garantie souscrite hors de la vue comprises : l'appelant distingue
-# ces cas). Aucun repli par l'affiliation (.couverture3() n'est pas lue : #148 hors de cette
+# FALSE sinon. Une survenance NA et une composante de clé manquante rendent FALSE, non NA :
+# l'appelant distingue ces cas avant de lire le verdict. Aucun repli par l'affiliation
+# (.couverture3() n'est pas lue : #148 hors de cette
 # lecture). Lecture sur une vue dont garanties_souscrites ou une de ses colonnes lues (date_effet,
 # date_fin, college, code_garantie, id_contrat) est refusée en portée table ou colonne : le triangle
 # s'arrête avant l'appel ; l'adaptateur de la provision d'invalidité en attente (`engagement`)
 # l'appelle avant ses arrêts du bilan (B5b, § 2.5 ; M1300), son verdict n'y étant lu que pour les
 # lignes borne_loi_maintien d'un poste arrêté par ce refus (audit du rang 4a de B5e : quinze
 # perturbations mesurées, aucune erreur non classée). `versions` (FALSE par défaut, verdict seul) : TRUE, le
-# verdict porte l'attribut `versions`, liste alignée sur les dossiers des identifiants
+# verdict porte l'attribut `versions`, liste alignée sur les unités des identifiants
 # (id_garantie_souscrite, ordre des lignes) des versions retenues qui le satisfont, une version dont
 # une date est tenue pour inconnue par D02a sous H exclue (elle ne rend jamais TRUE) ; lu par
 # l'adaptateur de la provision d'invalidité en attente (`engagement`, passage_pondere ;
 # spécification de B5e, § 5.5 : version de la garantie liée en vigueur à la survenance, règle de
-# D10d, plusieurs versions : paramètre non déterminé). Sans point : lue par la restriction de la
-# population du triangle (`triangle`, composante deces_tardifs_taux_ouverture) et par `engagement`
-# ; non exportée.
-garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance, versions = FALSE) {
+# D10d, plusieurs versions : paramètre non déterminé) et par le terme de l'arrêt du maintien de la
+# garantie décès (.terme_arret_deces()). Seule règle, lue par garantie_en_vigueur_dossiers() et par
+# `engagement`. Sans point ; non exportée.
+garantie_en_vigueur_cles <- function(vue, code, contrat, college, survenance, versions = FALSE) {
   if (!inherits(vue, "vue_provie")) {
-    stop("garantie_en_vigueur_dossiers() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+    stop("garantie_en_vigueur_cles() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
-  if (length(survenance) != length(dossiers)) {
-    stop("erreur interne de provie : garantie_en_vigueur_dossiers() : `survenance` de longueur diff\u00e9rente de ",
-         "celle de `dossiers` (aucun recyclage)", call. = FALSE)
+  n <- length(survenance)
+  if (length(contrat) != n || length(college) != n) {
+    stop("erreur interne de provie : garantie_en_vigueur_cles() : `contrat`, `college` et `survenance` de longueurs ",
+         "diff\u00e9rentes (aucun recyclage)", call. = FALSE)
   }
   ctx <- vue$ctx
   # l'argument est lu ici : le nom `versions` désigne plus bas les lignes des versions masquées
   avec_versions <- isTRUE(versions)
-  if (length(dossiers) == 0L || NROW(ctx$base$garanties_souscrites) == 0L) {
-    verdict <- rep(FALSE, length(dossiers))
-    if (avec_versions) attr(verdict, "versions") <- rep(list(character(0)), length(dossiers))
+  if (n == 0L || NROW(ctx$base$garanties_souscrites) == 0L) {
+    verdict <- rep(FALSE, n)
+    if (avec_versions) attr(verdict, "versions") <- rep(list(character(0)), n)
     return(verdict)
   }
   gs <- "garanties_souscrites"
-  i_gs <- apparier_cles(.valeurs_vue(ctx, "dossiers", "id_garantie_souscrite")[dossiers],
-                        .valeurs_vue(ctx, gs, "id_garantie_souscrite"))
-  cle <- list(contrat = as.character(.valeurs_vue(ctx, gs, "id_contrat"))[i_gs],
-              college = as.character(.valeurs_vue(ctx, gs, "college"))[i_gs])
+  cle <- list(contrat = as.character(contrat), college = as.character(college))
   s <- as.numeric(survenance)
-  g <- .gev_brut(ctx, code, cle, s, rep(TRUE, length(dossiers)), TRUE)
+  g <- .gev_brut(ctx, code, cle, s, rep(TRUE, n), TRUE)
   verdict <- g$valeurs
   inconnu <- g$inconnu
   trouvees <- g$versions
@@ -1366,6 +1365,33 @@ garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance, versio
     attr(verdict, "versions") <- lapply(trouvees, function(j) id_v[j])
   }
   verdict
+}
+
+# Garantie `code` en vigueur, à la survenance, pour des dossiers de la vue `vue` (objet
+# vue_a_date()) : verdict (et attribut `versions`) de garantie_en_vigueur_cles(), seule règle, sur la
+# clé (id_contrat, college) de la garantie souscrite du dossier. `dossiers`, lignes de la table
+# dossiers ; `survenance`, date de survenance de chacun (numérique ou Date, de même longueur, NA pour
+# une date inconnue). Une garantie souscrite hors de la vue, comme une survenance NA, rend FALSE :
+# l'appelant distingue ces cas. Sans point : lue par la restriction de la population du triangle
+# (`triangle`, composante deces_tardifs_taux_ouverture) et par `engagement` ; non exportée.
+garantie_en_vigueur_dossiers <- function(vue, code, dossiers, survenance, versions = FALSE) {
+  if (!inherits(vue, "vue_provie")) {
+    stop("garantie_en_vigueur_dossiers() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  }
+  if (length(survenance) != length(dossiers)) {
+    stop("erreur interne de provie : garantie_en_vigueur_dossiers() : `survenance` de longueur diff\u00e9rente de ",
+         "celle de `dossiers` (aucun recyclage)", call. = FALSE)
+  }
+  ctx <- vue$ctx
+  cle <- list(contrat = rep(NA_character_, length(dossiers)), college = rep(NA_character_, length(dossiers)))
+  if (length(dossiers) && NROW(ctx$base$garanties_souscrites)) {
+    gs <- "garanties_souscrites"
+    i_gs <- apparier_cles(.valeurs_vue(ctx, "dossiers", "id_garantie_souscrite")[dossiers],
+                          .valeurs_vue(ctx, gs, "id_garantie_souscrite"))
+    cle <- list(contrat = as.character(.valeurs_vue(ctx, gs, "id_contrat"))[i_gs],
+                college = as.character(.valeurs_vue(ctx, gs, "college"))[i_gs])
+  }
+  garantie_en_vigueur_cles(vue, code, cle$contrat, cle$college, survenance, versions)
 }
 
 # Mois de la période d'une cotisation par périodicité (dictionnaire, § 9, D03f ; spécification de
