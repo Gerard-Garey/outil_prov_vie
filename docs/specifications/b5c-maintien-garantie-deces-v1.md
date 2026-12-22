@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). Aucun changement de fond : version inchangée. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** : précisions de texte après la validation du rang 1 (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -67,7 +67,7 @@
 **Critères (rang 1)**
 1. Quatre cas de P0.3 testés : avec dossier, D11a non détecté ; sans dossier et avec événements, non détecté ; sans dossier ni événement, non détecté ; sans sinistre `arret_travail`, détecté.
 2. Sur `construite-maintien-01` (§ 11), états et dates d'entrée égaux au tableau du § 11.2 (*mesurés* sur `.automate_arret()`, M4).
-3. Un sinistre sans dossier rend la même ligne qu'avec dossier.
+3. Un sinistre sans dossier rend la même ligne (`etat`, `date_entree_etat`, `cause`) qu'avec dossier, à exclusions égales. Réserve : une `sortie` sans motif suivie d'une `rechute`, D12 étant déclaré `exclure` pour `engagement`. Si une prestation existe sur un dossier du sinistre, le motif est refusé (`manquant_obligatoire`), D12 n'est pas déterminé, le sinistre est retenu avec la cause `rechute_apres_sortie_sans_motif` et le poste s'arrête (§ 9.1). Sans prestation, avec ou sans dossier, D05 et D12 sont détectés et le sinistre est exclu. Les attributs de rechute dépendent toujours des dossiers (délai lu sur leurs garanties `incapacite`, #408).
 4. Vingt-deux couples `identical()` hors empreinte du code.
 
 ## 4. Population et unité
@@ -255,9 +255,9 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 | Base, arrêté 2025-12-31 | P3 collectif | Part des assurés en arrêt, au prorata des salaires : borne du double compte sous (A) | Retrait sous (B) |
 |---|---|---|---|
 | `construite-maintien-01`, CT1 | 5 653,15 | 4 889,50 (base chargée en arrêts à dessein) | 7 505,84 |
-| `v1-modeste-08`, clause forcée à `TRUE` en mémoire, paramètres de G1 | 72 361,65 (brut de chargement) | **714,75**, soit 1,0 % de P3 et 1,2 % du maintien (58 528,02) | environ 6 528 (capital × décès, avant actualisation) |
+| `v1-modeste-08`, clause forcée à `TRUE` en mémoire, paramètres de G1 | 72 361,65 (brut de chargement) | **725,66**, soit 1,0 % de P3 et 1,2 % du maintien (58 528,02) | environ 6 528 (capital × décès, avant actualisation) |
 
-- Le partage au prorata des salaires est une approximation. 0r donne 783 € et dix arrêts ; la mesure de ce jour donne neuf arrêts (huit incapacités, une invalidité), comme le recensement (M8). L'écart n'est pas expliqué ; il ne change pas l'ordre de grandeur.
+- Part des neuf arrêts en cours (huit incapacités, une invalidité), aux salaires des affiliés à l'effet de chaque période de cotisation, assiette de la cotisation émise par le simulateur : 725,66, exact pour ce jeu, brut de chargement. À l'arrêté, le prorata donne 714,75 (chiffre de la version `0.1.0`). Les 783 € et dix arrêts de 0r comptent à tort SI0160, entré et sorti le 12/12/2023.
 - Sous (B), le montant retiré est environ neuf fois la part de P3 censée le couvrir sur `-08`.
 
 **Restitution sous (A)** : ligne `recouvrement_prorata`, une par poste non vide ; `valeur_retenue` = valeur du poste due aux décès des douze mois qui suivent A, majorant du double compte pour des cotisations annuelles ou plus courtes. La table `cotisations` n'est **pas** lue : une cotisation refusée ne doit pas arrêter ce poste. G1 : 25 038,64.
@@ -267,9 +267,12 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 ### 9.1 Ordre
 
 1. Arrêts du bilan (`postes_a_arreter()`), garantie invisible, lignes refusées lues par une unité.
-2. Par unité, plus petit identifiant puis premier motif : `parametre_non_determine` (état de cause `date_inconnue`, `sans_entree` ou `rechute_apres_sortie_sans_motif` ; clause, version, `age_fin_garantie` ou voie du capital non déterminés ; naissance), `affiliation_non_determinee`, `assiette_non_determinee`, `hors_domaine`, `hors_axes`.
+2. Par unité, plus petit identifiant puis premier motif : `parametre_non_determine` (état de cause `date_inconnue`, `sans_entree` ou `rechute_apres_sortie_sans_motif` ; état `incapacite` ou `invalidite` de survenance inconnue (absente, refusée de portée ligne, tenue pour inconnue par D02a sous H) ou postérieure à A, ou de `date_entree_etat` `NA`, `cause` valant alors `NA` ; clause, version, `age_fin_garantie` ou voie du capital non déterminés ; naissance), `affiliation_non_determinee`, `assiette_non_determinee`, `hors_domaine`, `hors_axes`.
 3. Poste non arrêté, refus de lecture différés : D03c (R2, R1), D03h (R2), puis R1 `plan_incomplet` d'`age_entree_d03a`, `age_fin_arret`, `entree_hors_domaine`.
 
+- Une survenance absente ou refusée arrête le poste au point 1, sous le motif de la ligne (`manquant_obligatoire`, `D02c`), comme en B5. Les autres cas donnent `parametre_non_determine`.
+- Quand l'état ou la survenance n'est pas déterminé, l'appartenance se lit à trois valeurs : le poste s'arrête si une version `deces` collective, retenue et de couverture non exclue, d'un (contrat, collège) auquel l'assuré est ou a été affilié porte `maintien_deces` `TRUE` ou non déterminé, sans condition de date ; si toutes portent `FALSE`, l'unité est hors population et n'arrête rien.
+- Les sinistres exclus pour `engagement` sont écartés avant toute lecture de `cause`.
 - `sortie_sans_motif` : hors population (D05), comme B5.
 - Incapacité dont l'ancienneté dépasse le terme T : `hors_axes`, comme B5e ; A = t_T : chaîne du terme seule.
 - Une unité hors population (clause `FALSE`) n'arrête jamais le poste.
@@ -499,6 +502,7 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 | Arrêts survenus et **non déclarés** à l'arrêté | non prudent | `maintien_limites` ; tardifs de l'arrêt de travail en B5d |
 | Rentes de conjoint et d'éducation, double effet ouverts en maintien (M1190) | non prudent | `maintien_capital_seul` ; B6 |
 | **#411** : D06 `regle` sans effet ; un arrêt clos sans justificatif quitte la population, sous S comme sous H | non prudent | documentation ; hérité, corrigé en B5lr dans l'automate |
+| Arrêt exclu par déclaration (D12, D02a) : hors population ; l'enjeu restitué ne porte pas son capital décès | non prudent | documentation ; `exclusions` du bilan |
 | **#408** : délai de rechute jamais lisible sans dossier `incapacite` | neutre (valeur indépendante du délai) | signal, jamais un arrêt |
 | Rechute après résiliation (événement `rechute`) : arrêt **inclus** ; nouveau sinistre après la fin de l'affiliation : exclu | non tranché par les arrêts lus | `maintien_limites` |
 | Reprise par un nouvel organisme, exonération | prudent ; neutre | entrées du plan, § 7.3 |
@@ -513,14 +517,14 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 
 ## 14. Questions au mainteneur (visa 0d)
 
-*Réponses du 22/12/2026 (visa 0d, en session) : **option (a) de chaque question**, QB5c-1 à QB5c-10, dans l'ordre **M1379 à M1388** (feuille de route, § 4.12). M1379 amende le recensement (§ 6.1, borne de la temporaire) ; M1384 amende le plan 0a (P2, (iii)). QB5c-2 (c) n'étant pas retenue, l'issue proposée au § 16 n'est pas créée (M1380). Le texte des questions est inchangé.*
+*Réponses du 22/12/2026 (visa 0d, en session) : **option (a) de chaque question**, QB5c-1 à QB5c-10, dans l'ordre **M1379 à M1388** (feuille de route, § 4.12). M1379 amende le recensement (§ 6.1, borne de la temporaire) ; M1384 amende le plan 0a (P2, (iii)). QB5c-2 (c) n'étant pas retenue, l'issue proposée au § 16 n'est pas créée (M1380). Le texte des questions est inchangé, sauf le chiffre de QB5c-2 (`0.1.1`).*
 
 Tranché ici, comme technique : § 3, § 4.1 à § 4.3, § 4.5, § 5.2 à § 5.5, § 6, § 9, § 10.1, § 10.3, § 10.4.
 
 | N° | Question | Options (recommandée en premier) | Motif et effet |
 |---|---|---|---|
 | **QB5c-1** (0r, question 1 ; R-1) | Jusqu'à quelle date provisionner ? | **(a)** premier de `age_fin_garantie` et du terme de l'arrêt, pour les deux méthodes, avec signalement si `age_fin_garantie` est le plus précoce ; (b) terme de l'arrêt seul, un `age_fin_garantie` plus précoce étant ignoré ; (c) comme (a), mais temporaire menée à `age_fin_garantie`, lettre du recensement | (a) lecture (a) de `regulatory`, et la temporaire reste un majorant du même engagement. K9 : 16 070,73 sous (a), 27 681,14 sous (b). Temporaire aux paramètres de G1 : 300 091,53 sous (a), 468 512,08 sous (c). Sans effet sur les jeux. **(a) s'écarte du recensement visé** pour la temporaire |
-| **QB5c-2** (0r, question 2 ; R-2) | Recouvrement avec le prorata de P3 | **(a)** option (A) : maintien dès l'arrêté, P3 inchangé, majorant restitué ; (b) option (B) : maintien à la fin de la période cotisée ; (c) option (A) en B5c, **et** issue pour réduire P3 (option (C)) | § 8. Double compte d'au plus 714,75 sur `-08` à clause forcée, soit 1,2 % du maintien ; (B) y retirerait environ 6 528. (C) change P3, donc une provision totale existante (arrêt P8, (3)) : elle n'est pas supposée ici |
+| **QB5c-2** (0r, question 2 ; R-2) | Recouvrement avec le prorata de P3 | **(a)** option (A) : maintien dès l'arrêté, P3 inchangé, majorant restitué ; (b) option (B) : maintien à la fin de la période cotisée ; (c) option (A) en B5c, **et** issue pour réduire P3 (option (C)) | § 8. Double compte d'au plus 725,66 (714,75 dans la version `0.1.0`, lue au visa) sur `-08` à clause forcée, soit 1,2 % du maintien ; (B) y retirerait environ 6 528. (C) change P3, donc une provision totale existante (arrêt P8, (3)) : elle n'est pas supposée ici |
 | **QB5c-3** | Terme de l'arrêt : où le lire ? | **(a)** `age_fin_service` des garanties d'arrêt du contrat décès, sinon `age_fin_arret` du plan, exigé si concerné ; (b) `age_fin_arret` toujours, une valeur pour toute la base | 7-1 renvoie au contrat décès, dont la base ne porte pas le terme : (a) emploie la donnée quand elle existe. K4 : 6 884,85 à 62 ans, 6 178,39 à 60 ans |
 | **QB5c-4** (0r, question 3 ; R-3) | Mutuelles : l'exclusion de la « prévoyance collective » vise-t-elle le décès collectif ? | **(a)** non, la retraite seule (lecture (b) de `regulatory`) : indicateur `A132_1` restitué avec la mention « par interprétation » ; (b) oui : aucun plafond du tarif, pas de ligne | avis de `regulatory` ; cohérence avec A132-1 et A932-3-1. Aucun effet sur une provision ni sur les vingt-deux couples |
 | **QB5c-5** (0r, question 4 ; R-3) | Mention « par analogie » sur la ligne `ANC_143_12` de l'option PSAP | **(a)** oui, pour ce poste seulement ; (b) non | 143-12 vise les prestations d'incapacité et d'invalidité, non un capital décès. Aucun montant changé |
@@ -572,7 +576,7 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 **Issue proposée, non créée** (si QB5c-2 (c)) : « risque en cours : prorata collectif du décès, retrait de la part des assurés en maintien » ; `enhancement`, `needs-triage`.
 > *Rédigé par l'agent actuary (IA).*
 >
-> P3 collectif (`prorata_cotisation`) porte la part non échue des cotisations de tout le contrat, assurés en arrêt compris ; le poste `maintien_garantie_deces` provisionne ces mêmes assurés dès l'arrêté. Double compte partiel, prudent, borné par la part de P3 de ces assurés (714,75 sur 72 361,65 pour `v1-modeste-08` à clause forcée, au prorata des salaires). Le retirer change une provision totale existante et demande une assiette par assuré.
+> P3 collectif (`prorata_cotisation`) porte la part non échue des cotisations de tout le contrat, assurés en arrêt compris ; le poste `maintien_garantie_deces` provisionne ces mêmes assurés dès l'arrêté. Double compte partiel, prudent, borné par la part de P3 de ces assurés (725,66 sur 72 361,65 pour `v1-modeste-08` à clause forcée, au prorata des salaires). Le retirer change une provision totale existante et demande une assiette par assuré.
 >
 > Critères : règle de partage déclarée au plan ; tableau avant / après ; visa du mainteneur.
 
@@ -582,3 +586,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 |---|---|---|
 | `0.1.0` | 22/12/2026 | première version, proposée au visa 0d |
 | `0.1.0` | 22/12/2026 | visée (0d), M1379 à M1388 : statut, § 14 et historique seuls modifiés (`architect`) ; aucun changement de fond |
+| `0.1.1` | 22/12/2026 | texte seul, validation du rang 1 par `actuary-approfondi` : § 3 (réserve du critère 3), § 8, § 14 et § 16 (725,66 au lieu de 714,75), § 9.1 (survenance ou date d'entrée inconnue, appartenance à trois valeurs), § 13 (arrêt exclu par déclaration) ; aucun changement de fond, M1380 non affectée |
