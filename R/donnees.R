@@ -925,23 +925,54 @@ rechute_etat_anterieur_vue <- function(vue, famille, id_sinistre) {
   .automate_arret(vue, famille, id_sinistre, i_sin)$rechute_rendue
 }
 
-# État à l'arrêté du sinistre d'arrêt de travail de chacune des clés `id_sinistre`, dans la vue
-# `vue` pour la famille `famille` : élément etat de .automate_arret() (seul automate), NA pour un
-# état non déterminé ou un sinistre non apparié. Lue par la famille engagement pour les sinistres
-# sans dossier incapacite (ligne d'indicateur incapacite_sans_dossier ; spécification de B5,
-# § 5.2, QB5-9 (a) ; #345). Sans point ; non exportée.
-etat_sinistre_arret_vue <- function(vue, famille, id_sinistre) {
+# État à l'arrêté des sinistres d'arrêt de travail de clés `id_sinistre`, dans la vue `vue` pour la
+# famille `famille`, au grain du sinistre (dossier ou non ; spécification de B5c, § 3 ; #166) :
+# sorties de .automate_arret() (seul automate ; aucune seconde implémentation). data.frame, une
+# ligne par clé dans l'ordre reçu (0 ligne typé sans clé) :
+#   id_sinistre ; etat (NA : non déterminé) ;
+#   date_entree_etat (Date) : NA sous un état non déterminé, sauf sortie_sans_motif (date de la
+#     sortie) ; NA aussi, sans cause, sous un état déterminé de survenance inconnue ;
+#   cause : cause de l'état non déterminé (etats_non_determines de .automate_arret()), NA sinon ;
+#     sans_entree aussi pour un sinistre non apparié ou dont les événements sont exclus pour `famille` ;
+#   attributs rechutes_hors_delai et rechutes_delai_non_determine, colonne `ligne` : indice dans
+#     `id_sinistre`.
+# Dossiers : l'automate ne les lit pas pour les quatre colonnes, mais les refus et les exclusions de
+# la vue (D05, D12) peuvent en dépendre, donc l'état et sa cause aussi (sortie sans motif suivie d'une
+# rechute, D12 exclu : sinistre écarté sans dossier, retenu avec). Les attributs en dépendent :
+# .delai_rechute() lit le délai sur les garanties incapacite des dossiers du sinistre ; une rechute
+# d'un sinistre sans dossier est donc dans rechutes_delai_non_determine (cause
+# delai_absent_ou_multiple). Sans point ; non exportée.
+etats_sinistres_arret_vue <- function(vue, famille, id_sinistre) {
   if (!inherits(vue, "vue_provie")) {
-    stop("etat_sinistre_arret_vue() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+    stop("etats_sinistres_arret_vue() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
   if (missing(famille) || !is.character(famille) || length(famille) != 1L || is.na(famille) ||
       !(famille %in% FAMILLES_CALCUL)) {
-    stop(paste0("erreur interne de provie : etat_sinistre_arret_vue() : `famille` doit \u00eatre un code de FAMILLES_CALCUL (",
+    stop(paste0("erreur interne de provie : etats_sinistres_arret_vue() : `famille` doit \u00eatre un code de FAMILLES_CALCUL (",
                 paste(FAMILLES_CALCUL, collapse = ", "), ")"), call. = FALSE)
   }
-  if (length(id_sinistre) == 0L) return(character(0))
+  id_sinistre <- as.character(id_sinistre)
   i_sin <- apparier_cles(id_sinistre, .valeurs_vue(vue$ctx, "sinistres", "id_sinistre"))
-  .automate_arret(vue, famille, id_sinistre, i_sin)$etat
+  au <- .automate_arret(vue, famille, id_sinistre, i_sin)
+  cause <- rep(NA_character_, length(id_sinistre))
+  cause[au$etats_non_determines$ligne] <- au$etats_non_determines$cause
+  res <- data.frame(id_sinistre = id_sinistre, etat = au$etat, date_entree_etat = structure(au$date_entree_etat, class = "Date"),
+                    cause = cause, stringsAsFactors = FALSE)
+  for (a in c("rechutes_hors_delai", "rechutes_delai_non_determine")) {
+    x <- au[[a]]
+    rownames(x) <- NULL
+    attr(res, a) <- x
+  }
+  res
+}
+
+# État à l'arrêté du sinistre d'arrêt de travail de chacune des clés `id_sinistre`, dans la vue
+# `vue` pour la famille `famille` : élément etat de etats_sinistres_arret_vue(), NA pour un état
+# non déterminé ou un sinistre non apparié. Lue par la famille engagement pour les sinistres
+# sans dossier incapacite (ligne d'indicateur incapacite_sans_dossier ; spécification de B5,
+# § 5.2, QB5-9 (a) ; #345). Sans point ; non exportée.
+etat_sinistre_arret_vue <- function(vue, famille, id_sinistre) {
+  etats_sinistres_arret_vue(vue, famille, id_sinistre)$etat
 }
 
 # Paires (i : événement, j : porteur) de la règle de la composante ij_en_vigueur (COMPOSANTES_ENJEU ;
