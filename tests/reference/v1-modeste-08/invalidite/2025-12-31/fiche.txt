@@ -15,7 +15,10 @@ plan/tables/serie_tme/hors_axes	character	refus
 plan/tables/serie_tme/decalage_publication_mois	integer	1
 plan/tables/serie_tme/fin_fenetre_143_12	character	decalage_publication
 plan/taux/invalidite/rentes_en_service/comptes_sociaux	double	0.014999999999999999
+plan/taux/invalidite/rentes_a_constituer/comptes_sociaux	double	0.014999999999999999
 plan/frais/invalidite/arrerages_echus/comptes_sociaux/taux_chargement_psap	double	0.01
+plan/frais/invalidite/rentes_a_constituer/comptes_sociaux/taux_chargement_gestion	double	0.01
+plan/frais/invalidite/rentes_a_constituer/comptes_sociaux/taux_chargement_psap	double	0.01
 plan/frais/invalidite/rentes_en_service/comptes_sociaux/taux_chargement_gestion	double	0.01
 plan/revalorisation/rentes/invalidite/regle	character	palier_1er_janvier
 plan/revalorisation/rentes/invalidite/contrat_en_cours/taux_futur	double	0
@@ -29,6 +32,9 @@ plan/conventions/limite_age/regle	character	atteinte
 plan/conventions/limite_age/age	character	revolu
 plan/postes/invalidite/arrerages_echus/methode	character	termes_echus_non_payes
 plan/postes/invalidite/arrerages_echus/parametres	liste
+plan/postes/invalidite/rentes_a_constituer/methode	character	vap_rente_reconstituee
+plan/postes/invalidite/rentes_a_constituer/parametres/origine_survie	character	arrete
+plan/postes/invalidite/rentes_a_constituer/parametres/debut_service	character	entree_etat
 plan/postes/invalidite/rentes_en_service/methode	character	vap_rente
 plan/postes/invalidite/rentes_en_service/parametres/origine_survie	character	arrete
 plan/postes/invalidite/rentes_en_service/parametres/rente_suspendue	character	reprise_certaine
@@ -99,14 +105,14 @@ plan/restitution/echeanciers	character	aucun
 plan/restitution/triangles	character	aucun
 plan/liens	liste
 plan/graine	integer	1
-parametres_retenus/postes/garantie	character	invalidite	invalidite	invalidite
-parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux
-parametres_retenus/postes/poste	character	rentes_en_service	arrerages_echus	total
-parametres_retenus/postes/famille	character	engagement	engagement	\N
-parametres_retenus/postes/methode	character	vap_rente	termes_echus_non_payes	\N
-parametres_retenus/postes/statut_methode	character	recommandee	recommandee	\N
-parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\n
-parametres_retenus/postes/usages_tables	character	maintien_invalidite_vraie_v1_08;tme_fictive_v1_03	maintien_invalidite_vraie_v1_08	
+parametres_retenus/postes/garantie	character	invalidite	invalidite	invalidite	invalidite
+parametres_retenus/postes/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+parametres_retenus/postes/poste	character	rentes_en_service	arrerages_echus	rentes_a_constituer	total
+parametres_retenus/postes/famille	character	engagement	engagement	engagement	\N
+parametres_retenus/postes/methode	character	vap_rente	termes_echus_non_payes	vap_rente_reconstituee	\N
+parametres_retenus/postes/statut_methode	character	recommandee	recommandee	recommandee	\N
+parametres_retenus/postes/parametres	character	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/rente_suspendue\tcharacter\treprise_certaine\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\ttermes_echus_non_payes\ndeclaration/parametres\tliste\nidentifiant_arret\tnull\n	provie-liste 1\ndeclaration/methode\tcharacter\tvap_rente_reconstituee\ndeclaration/parametres/origine_survie\tcharacter\tarrete\ndeclaration/parametres/debut_service\tcharacter\tentree_etat\nidentifiant_arret\tnull\n	provie-liste 1\npostes\tcharacter\trentes_en_service\tarrerages_echus\trentes_a_constituer\n
+parametres_retenus/postes/usages_tables	character	maintien_invalidite_vraie_v1_08;tme_fictive_v1_03	maintien_invalidite_vraie_v1_08	maintien_invalidite_vraie_v1_08	
 parametres_retenus/tables/usage	character	maintien_invalidite	serie_tme
 parametres_retenus/tables/garantie	character	invalidite	invalidite
 parametres_retenus/tables/identifiant	character	maintien_invalidite_vraie_v1_08	tme_fictive_v1_03
@@ -125,10 +131,10 @@ parametres_retenus/exclusions/famille	character
 parametres_retenus/exclusions/action	character
 parametres_retenus/exclusions/nombre_lignes	integer
 parametres_retenus/exclusions/nombre_dossiers	integer
-parametres_retenus/plafonds/regle	character	ANC_143_12
-parametres_retenus/plafonds/garantie	character	invalidite
-parametres_retenus/plafonds/poste	character	rentes_en_service
-parametres_retenus/plafonds/valeur	double	0.022499999999999999
+parametres_retenus/plafonds/regle	character	ANC_143_12	ANC_143_12
+parametres_retenus/plafonds/garantie	character	invalidite	invalidite
+parametres_retenus/plafonds/poste	character	rentes_en_service	rentes_a_constituer
+parametres_retenus/plafonds/valeur	double	0.022499999999999999	0.022499999999999999
 parametres_retenus/colonnes_ecrasees/table	character
 parametres_retenus/colonnes_ecrasees/colonne	character
 parametres_retenus/tables_absentes/table	character	catastrophes	victimes	evaluations_gestion	designations	ayants_droit_sante
@@ -150,11 +156,11 @@ empreintes/donnees/cotisations	character	8b6504db0a9ff78dd22d6e5801512bc3
 empreintes/fichiers	null
 empreintes/tables/maintien_invalidite_vraie_v1_08	character	258ea9dd1f36c393720938f881d67a63
 empreintes/tables/tme_fictive_v1_03	character	a5b4c1cf5cf86afc6ac166504fe808d7
-empreintes/resultat	character	0ac899f278bf5cc8909484840d447ce0
-empreintes/code	character	6064a56c4547a85e941012a3278c1ef4
+empreintes/resultat	character	af675b44626a1b540ce623fa22b74ec2
+empreintes/code	character	c2916b28c6b2a98bebd3e39c84037821
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.31.0
+versions/provie	character	0.32.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)

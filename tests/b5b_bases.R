@@ -214,7 +214,10 @@ b5b_tables_invalidite <- function(donnees) {
 # palier_1er_janvier 0 (I4) ou 0,01 (I5) ; fin_fenetre_143_12 decalage_publication (I4) ou
 # mois_clos_arrete (I5) ; conventions$contrat_individuel_termine absente (I4) ou `maintien` (I5) ;
 # conventions des références (limite_age comprise, comme I1 et I2). `cit` : valeur de
-# contrat_individuel_termine du plan I5 (variante fin_contrat des bases d'essai).
+# contrat_individuel_termine du plan I5 (variante fin_contrat des bases d'essai). Poste
+# rentes_a_constituer (spécification de B5f, § 4.13 et § 5.5 ; #392, rang 3b) :
+# vap_rente_reconstituee (origine_survie arrete, debut_service entree_etat), taux du poste
+# rentes_en_service, frais de gestion 0,01 et PSAP 0,01.
 b5b_plan_invalidite <- function(nom, arrete, tables, donnees, echeanciers = "aucun", cit = "maintien") {
   stopifnot(nom %in% c("invalidite", "invalidite_construite"))
   construite <- nom == "invalidite_construite"
@@ -232,14 +235,20 @@ b5b_plan_invalidite <- function(nom, arrete, tables, donnees, echeanciers = "auc
                      serie_tme = c(entree(tables$serie_tme),
                                    list(decalage_publication_mois = 1L,
                                         fin_fenetre_143_12 = if (construite) "mois_clos_arrete" else "decalage_publication"))),
-       taux = list(invalidite = list(rentes_en_service = list(comptes_sociaux = if (construite) 0.025 else 0.015))),
+       taux = list(invalidite = list(rentes_en_service = list(comptes_sociaux = if (construite) 0.025 else 0.015),
+                                     rentes_a_constituer = list(comptes_sociaux = if (construite) 0.025 else 0.015))),
        frais = list(invalidite = list(rentes_en_service = list(comptes_sociaux = list(taux_chargement_gestion = 0.01)),
-                                      arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
+                                      arrerages_echus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
+                                      rentes_a_constituer = list(comptes_sociaux = list(taux_chargement_gestion = 0.01,
+                                                                                         taux_chargement_psap = 0.01)))),
        revalorisation = list(rentes = list(invalidite = list(regle = "palier_1er_janvier", contrat_en_cours = list(taux_futur = rv),
                                                              contrat_resilie = list(taux_futur = rv)))),
        conventions = conventions,
        postes = list(invalidite = list(rentes_en_service = list(methode = "vap_rente", parametres = parametres),
-                                       arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list()))),
+                                       arrerages_echus = list(methode = "termes_echus_non_payes", parametres = list()),
+                                       rentes_a_constituer = list(methode = "vap_rente_reconstituee",
+                                                                  parametres = list(origine_survie = "arrete",
+                                                                                    debut_service = "entree_etat")))),
        donnees = donnees, restitution = list(echeanciers = echeanciers, triangles = "aucun"), liens = list(), graine = 1L)
 }
 

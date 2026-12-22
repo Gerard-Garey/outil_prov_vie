@@ -24,7 +24,7 @@ source(file.path(racine, "tests", "b2_bases.R"))
 # décédée le 2024-03-31, fin de service sans justificatif, D06), RC7 (conjointe elle-même assurée,
 # décédée le 2025-06-01 sous le sinistre SI7, service continué, D07a), RE1 et RE2 (dossier DE1 à
 # deux rentes, RE2 en poursuite d'études), RE3 (situation autre au-delà de l'âge limite, sans
-# fin de service, D07c), RE4 (enfant handicapée, viagère). Elle ne change jamais en place : une
+# fin de service, D07c), RE4 (enfant handicapée, viagère). Référencée, elle ne change pas en place : une
 # base modifiée prend le numéro suivant.
 b4_base_construite_rentes_01 <- function() {
   as_ <- paste0("AS", 1:8)
@@ -369,7 +369,7 @@ b4_declarations_rentes <- function() {
 # garantie décès souscrite rend D10c (dossier décès absent) ; SI5 à SI7 et SI9 n'en ont pas (repli
 # de recherche de la version, situations S3 et S2b), sauf DD7 (D13).
 # K8 (#299, enfant à naître) n'est pas dans la base : il arrêterait la rente d'éducation au rang 4
-# (traitement du rang 5). Elle ne change jamais en place : une base modifiée prend le numéro
+# (traitement du rang 5). Référencée, elle ne change pas en place : une base modifiée prend le numéro
 # suivant.
 b4_base_construite_rentes_02 <- function() {
   k <- c(1:7, 9:11)
@@ -513,7 +513,7 @@ b4_declarations_rentes_02 <- function() {
 #      46 000 x 0,10), aucun paiement ; bénéficiaire ME14 né le 2025-11-20 (ligne saisie le
 #      2025-11-25) : premier mois dû décembre 2025, arrérage échu du 2025-12-31.
 # Dossiers deces DD8, DD12, DD13 et DD14 (sans prestation), comme DD1 à DD4 et DD11 (erratum 1.0.6
-# du § 6.2 : sans eux, D10c). Elle ne change jamais en place : une base modifiée prend le numéro
+# du § 6.2 : sans eux, D10c). Référencée, elle ne change pas en place : une base modifiée prend le numéro
 # suivant.
 b4_base_construite_rentes_03 <- function() {
   b <- b4_base_construite_rentes_02()

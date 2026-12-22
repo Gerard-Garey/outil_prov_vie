@@ -836,15 +836,17 @@ verifier_egal("#356, rang R1 : R1 de D03c (collège ensemble absent de cadres=40
                 refus_ij(calc_ij(b, hyp_ij(hyp_ij(p_ij, "D03a", "regle"), "D03c", "cadres=40000")))[1:5] },
               list("plan_incomplet", "engagement", "affiliations", "salaire_reference", "AF3"))
 # M-D de la revue finale, S3 sous D03a : fin_service de DI1 le 2025-12-15 sous l'état incapacite
-# (S3 : 14 jours échus à 50, aucun terme futur), naissance de AS1 manquante : H avec
-# age_entree_d03a 40 : jugement_expert, code D03a, montant échu inchangé (aucune survie lue, limite
-# déclarée, comme DI7 en S4) ; sans age_entree_d03a : refus plan_incomplet (AS1)
+# (S3 : 14 jours échus à 50, aucun terme futur), naissance de AS1 manquante. #381 (spécification de
+# B5f, § 2.3 ; avant : H avec age_entree_d03a 40, jugement_expert, code D03a ; sans
+# age_entree_d03a, refus plan_incomplet, AS1) : en S3, naissance non lue (aucune survie, aucune
+# fin par l'âge), ni imputée ni exigée : exact, sans code, montant échu inchangé, sous H avec et
+# sans age_entree_d03a
 b03a_s3 <- b03a_k1
 b03a_s3$evenements <- rbind(b03a_s3$evenements, ev_ij("EV70", "SI1", "DI1", "fin_service", "2025-12-15", "2025-12-16", mo = "autre"))
-verifier_egal("#356, S3 sous D03a : DI1 (fin_service au 2025-12-15), naissance de AS1 manquante, H, âge 40 : jugement_expert, code D03a, 14 jours échus à 50, aucun terme futur ; sans age_entree_d03a : refus plan_incomplet, AS1",
+verifier_egal("#356, #381, S3 : DI1 (fin_service au 2025-12-15), naissance de AS1 manquante : H âge 40 et H sans age_entree_d03a (aucun refus) : exact, sans code, 14 jours échus à 50, aucun terme futur",
               list(res_ij(calc_ij(b03a_s3, age_ij(hyp_ij(p_ij, "D03a", "regle"), 40L)), "DI1"),
-                   refus_ij(calc_ij(b03a_s3, hyp_ij(p_ij, "D03a", "regle")))[c(1L, 5L, 6L)]),
-              list(list("jugement_expert", "D03a", "2025-07-01", 700, 0L), list("plan_incomplet", "AS1", chemin_d03a)))
+                   refus_ij(r <- calc_ij(b03a_s3, hyp_ij(p_ij, "D03a", "regle"))), res_ij(r, "DI1")),
+              list(list("exact", "", "2025-07-01", 700, 0L), "aucun refus", list("exact", "", "2025-07-01", 700, 0L)))
 # âge 40 : naissance imputée 1985-07-01, même âge révolu à l'entrée (2025-07-01) que la naissance
 # lue (1985-06-15), fin par l'âge (2047) au-delà de la durée maximale : valeur de K1 du couple I3
 # (critère 1 ci-dessus) ; âge 60 : fin par l'âge 62 le 2027-07-01, avant la durée maximale
@@ -906,11 +908,34 @@ b03a_7 <- b5
 b03a_7$assures$date_naissance[b03a_7$assures$id_assure == "AS7"] <- NA
 r16_7 <- calc_ij(b03a_7, age_ij(hyp_ij(p_ij, "D03a", "regle"), 16L))
 r70_7 <- calc_ij(b03a_7, age_ij(hyp_ij(p_ij, "D03a", "regle"), 70L))
-verifier_egal("#356 : DI7 (S4), naissance de AS7 manquante, H : âges 16 et 70 : jugement_expert, code D03a, montant 636,3 (aucune survie lue, limite déclarée) ; sans age_entree_d03a : refus plan_incomplet (poste non arrêté par ailleurs), AS7",
-              list(u_ij(r16_7, "DI7")[1:2], u_ij(r70_7, "DI7")[1:2], refus_ij(calc_ij(b03a_7, hyp_ij(p_ij, "D03a", "regle")))[c(1L, 5L, 6L)]),
-              list(list("jugement_expert", "D03a"), list("jugement_expert", "D03a"), list("plan_incomplet", "AS7", chemin_d03a)))
-verifier_egal("#356 : DI7 (S4), montant aux âges 16 et 70 : 636,3",
-              c(m_ij(r16_7, "DI7"), m_ij(r70_7, "DI7")), c(636.3, 636.3), tolerance = 1e-10)
+# #381 (spécification de B5f, § 2 ; avant : H, jugement_expert, code D03a ; sans age_entree_d03a,
+# refus plan_incomplet, AS7) : en S4, naissance non lue, ni imputée ni exigée
+verifier_egal("#356, #381 : DI7 (S4), naissance de AS7 manquante, H : âges 16 et 70 : exact, sans code, montant 636,3 (aucune survie lue) ; sans age_entree_d03a : aucun refus, exact, sans code",
+              list(u_ij(r16_7, "DI7")[1:2], u_ij(r70_7, "DI7")[1:2], refus_ij(r <- calc_ij(b03a_7, hyp_ij(p_ij, "D03a", "regle"))),
+                   u_ij(r, "DI7")[1:2]),
+              list(list("exact", ""), list("exact", ""), "aucun refus", list("exact", "")))
+verifier_egal("#356, #381 : DI7 (S4), montant aux âges 16 et 70, et sous H sans age_entree_d03a : 636,3",
+              c(m_ij(r16_7, "DI7"), m_ij(r70_7, "DI7"), m_ij(calc_ij(b03a_7, hyp_ij(p_ij, "D03a", "regle")), "DI7")),
+              c(636.3, 636.3, 636.3), tolerance = 1e-10)
+# #381, critère 1 du § 2.4 (spécification de B5f) : DI7 (S4) à naissance de AS7 manquante, H sans
+# age_entree_d03a : provisions, dossiers et échéanciers identical() à ceux de I3 (naissance lue ;
+# la valeur ne lit pas la naissance) ; DI1 (S1) à naissance de AS1 manquante sous H sans
+# age_entree_d03a : refus R1 inchangé (AS1, test « QB5b-7 (a) » ci-dessus)
+verifier_egal("#381 : DI7 (S4) à naissance manquante, H sans age_entree_d03a : provisions, dossiers et échéanciers identical() à ceux de I3",
+              { r <- calc_ij(b03a_7, hyp_ij(p_ij, "D03a", "regle"))
+                list(identical(r$provisions, r_ij$provisions), identical(r$dossiers, r_ij$dossiers),
+                     identical(r$echeanciers, r_ij$echeanciers)) },
+              list(TRUE, TRUE, TRUE))
+# #381, avis d'actuary (Q3) : « hors D03a » s'entend au sens de l'adaptateur (aucune hypothèse
+# `regle` lue pour l'unité) ; sous X (D03a `exclure`), DI7 (S4) à naissance de AS7 manquante reste
+# hors de la population : le motif hors_population, interne à l'adaptateur, est le seul arrêt
+# d'unité qui n'arrête pas le poste ; il se lit au poste calculé, à DI7 absente des dossiers et
+# aux autres dossiers de I3 inchangés
+verifier_egal("#381 : X (D03a exclure), DI7 (S4) à naissance manquante : poste calculé, DI7 hors des dossiers (hors_population), autres dossiers de I3 identical()",
+              { r <- calc_ij(b03a_7, excl_ij(p_ij, "D03a", "exclure", setdiff(ns$FAMILLES_CALCUL, "triangle")))
+                list(r$provisions$statut_calcul[1L], "DI7" %in% r$dossiers$id_dossier,
+                     identical(r$dossiers, { d <- r_ij$dossiers[r_ij$dossiers$id_dossier != "DI7", ]; rownames(d) <- NULL; d })) },
+              list("calcule", FALSE, TRUE))
 verifier_refus("#356 : age_entree_d03a = 15 (hors de [16 ; 70]) : plan_invalide", canon_ij(age_ij(p_ij, 15L)), "plan_invalide")
 verifier_refus("#356 : age_entree_d03a = 71 : plan_invalide", canon_ij(age_ij(p_ij, 71L)), "plan_invalide")
 verifier_refus("#356 : age_entree_d03a = 40,5 (non entier) : plan_invalide", canon_ij(age_ij(p_ij, 40.5)), "plan_invalide")
@@ -1256,19 +1281,20 @@ verifier_egal("§ 4.5 et § 4.6, critère 3 : plan lecteur de la part : conventi
 # sous le premier poste lecteur (comptes_sociaux) ; garantie sans lecteur de la part : aucun appel
 cp_390 <- list(perimetre = list(garanties = c("invalidite", "incapacite"), referentiels = c("comptes_sociaux", "solvabilite_2")),
                postes = list(invalidite = list(rentes_en_service = list(methode = "vap_rente"),
-                                               arrerages_echus = list(methode = "termes_echus_non_payes")),
+                                               arrerages_echus = list(methode = "termes_echus_non_payes"),
+                                               rentes_a_constituer = list(methode = "vap_rente_reconstituee")),
                              incapacite = list(indemnites_journalieres_en_cours = list(methode = "vap_indemnites_journalieres"))))
 pp_390 <- ns$.postes_plan(cp_390, cat_sans)
 tables_390 <- list(maintien_incapacite = tb_ij$maintien_incapacite, maintien_invalidite = tb_ij$maintien_incapacite,
                    passage_invalidite = t_pas_f)
 d_390 <- appels_controle(avec_part(ns$.indicateurs_passage_maintien(tables_390, pp_390, cp_390, cat_sans)))
-verifier_egal("§ 4.4 : deux référentiels, deux garanties : un appel (incapacite), lignes sous la ligne comptes_sociaux du poste lecteur (rang 5 de postes_plan) seule ; sans METHODES_PART lue : aucun appel, liste de NULL ; usage de part non résolu : aucun appel",
-              list(d_390$appels, which(!vapply(d_390$valeur, is.null, NA)), d_390$valeur[[5L]]$poste,
+verifier_egal("§ 4.4 : deux référentiels, deux garanties : un appel (incapacite), lignes sous la ligne comptes_sociaux du poste lecteur (rang 7 de postes_plan, après les trois postes de invalidite sous deux référentiels, rentes_a_constituer compris depuis le rang 3b de B5f) seule ; sans METHODES_PART lue : aucun appel, liste de NULL ; usage de part non résolu : aucun appel",
+              list(d_390$appels, which(!vapply(d_390$valeur, is.null, NA)), d_390$valeur[[7L]]$poste,
                    { a <- appels_controle(ns$.indicateurs_passage_maintien(tables_390, pp_390, cp_390, cat_sans))
                      list(a$appels, length(a$valeur), all(vapply(a$valeur, is.null, NA))) },
                    appels_controle(avec_part(ns$.indicateurs_passage_maintien(tables_390[1:2], pp_390, cp_390, cat_sans)))$appels),
-              list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", 5L,
-                   "indemnites_journalieres_en_cours", list(character(0), 6L, TRUE), character(0)))
+              list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", 7L,
+                   "indemnites_journalieres_en_cours", list(character(0), 8L, TRUE), character(0)))
 verifier_egal("METHODES_PART rétablie après le plan de test", ns$METHODES_PART, "passage_pondere")
 
 section("provision d'invalidité en attente : méthode passage_pondere, rang 4a (#391 ; spécification de B5e, § 5.3 à § 5.13, § 5.19, critère 2)")

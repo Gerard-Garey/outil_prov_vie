@@ -281,7 +281,7 @@ b2_vue <- function(base, arrete, declarations = NULL, conventions = list(age = "
 # R5 (b) (contrat collectif CTC1, garantie GSC1), les contrats individuels de T1 (CTI1, prime
 # unique) et de T3 / T5 (CTI3, primes annuelles, prime_periodique 2 300), les cotisations de T7
 # (COC1) et T7 bis (COC2) ; valeurs de b2_base_capital() et de b2_base_p3(). Quinze tables du
-# dictionnaire 1.6. Elle ne change jamais en place : une base modifiée prend le numéro suivant.
+# dictionnaire 1.6. Référencée, elle ne change pas en place : une base modifiée prend le numéro suivant.
 # Remplace `construite-deces-01` (dictionnaire 1.5, lisible à a5e8970 ; #60, commit 60a, M678) :
 # mêmes valeurs, sauf extraction.version_dictionnaire (1.6) et la colonne
 # garanties_souscrites.maintien_deces (FALSE pour GSC1, garantie deces du contrat collectif ;

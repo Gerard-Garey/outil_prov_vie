@@ -15,3 +15,4 @@ incapacite,indemnites_journalieres_en_cours,engagement,dossiers,,,psap_arret_tra
 incapacite,invalidite_en_attente,engagement,dossiers,,,psap_arret_travail,TRUE,passage_pondere,
 invalidite,rentes_en_service,engagement,dossiers,,,psap_arret_travail,TRUE,vap_rente,
 invalidite,arrerages_echus,engagement,dossiers,,,psap_arret_travail,TRUE,termes_echus_non_payes,
+invalidite,rentes_a_constituer,engagement,dossiers,,,psap_arret_travail,TRUE,vap_rente_reconstituee,

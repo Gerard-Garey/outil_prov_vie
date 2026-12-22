@@ -974,9 +974,11 @@ plafond_a132_1 <- function(serie, date, nature_primes, duree_au_plus_8_ans, deca
 }
 
 # Plafond d'ANC, art. 143-12 (éléments du calcul, 2.) aux dates `date` (spécification de B5, § 3 ; #344 ; texte lu en 0r,
-# ADR 0009, annotation du 10 décembre 2026 : « un taux d'actualisation qui ne peut excéder un
+# ADR 0009, annotation du 10 décembre 2026, rédaction issue du règlement 2020-11, art. 2, connue
+# par la version de l'ANC ; graphie « l'État français » du JO n° 302 du 30/12/2015, texte 139, lu à
+# l'image le 17/12/2026, #395 : « un taux d'actualisation qui ne peut excéder un
 # plafond égal à 75% du taux moyen au cours des vingt-quatre derniers mois des emprunts de
-# l'Etat français, sans que ce plafond ne puisse être supérieur à 4,5%. Dans le cas où le taux
+# l'État français, sans que ce plafond ne puisse être supérieur à 4,5%. Dans le cas où le taux
 # moyen [...] est négatif, l'entreprise d'assurance retient [...] un taux d'actualisation
 # inférieur ou égal à zéro. ») : M = moyenne arithmétique des vingt-quatre derniers mois
 # de la fenêtre, dont la fin est donnée par `fin_fenetre`, par .fenetre_serie(), seule fenêtre. Fin de la fenêtre : hypothèse
@@ -991,7 +993,7 @@ plafond_a132_1 <- function(serie, date, nature_primes, duree_au_plus_8_ans, deca
 # littérale de « inférieur ou égal à zéro » : borne 0 confirmée par regulatory, spécification
 # de B5, § 3, annotation 1.0.4, M1203) ; plafond,
 # branche et plafond_4_5 NA si un mois manque (aucune valeur supposée). Approximation (A4) : la
-# série unique déclarée est assimilée au « taux moyen [...] des emprunts de l'Etat français »
+# série unique déclarée est assimilée au « taux moyen [...] des emprunts de l'État français »
 # (question ouverte à l'ADR 0009). plafond_4_5 vaut TRUE quand
 # 75 % x M dépasse 4,5 % de plus de 1e-12 (FALSE dans la branche négative), même convention que
 # reference_plafonnee_3_5 de plafond_a132_1() : pmin() plafonne sans tolérance, la mention

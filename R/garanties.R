@@ -70,8 +70,14 @@ METHODES_PART <- "passage_pondere"
 # § 5.2, point 5, QB5b-10 ; #377) : liste unique, lue par `plan` (exigence de tables$serie_tme et
 # de son entrée fin_fenetre_143_12, taux_tarif refusé pour le poste vap_rente) et par
 # `engagement` (ligne ANC_143_12 à la place des lignes tarif_vie et A132_1 du poste vap_rente,
-# taux du tarif non lu). Limite déclarée : l'exclusion des contrats d'assurance emprunteur du
-# dernier alinéa de 143-12 n'est pas une règle du code (erratum 0.1.1, M1259).
+# taux du tarif non lu). Limite déclarée : les deux exclusions du dernier alinéa de 143-12 (« Ces
+# dispositions ne s'appliquent pas aux prestations issues de contrats d'assurance de groupe
+# souscrits par un établissement de crédit, ayant pour objet la garantie du remboursement d'un
+# emprunt, ni à celles issues de contrats d'assurance couvrant des risques visés au 3° du premier
+# alinéa de l'article L.310-1 du code des assurances. » ; JO n° 302 du 30/12/2015, texte 139, lu à
+# l'image le 17/12/2026, lettre non modifiée depuis et identique au recueil ANC « Secteur de
+# l'assurance » 2025, consolidation, lu le 15/12/2026 ; #385, #395) ne sont pas des règles du code
+# (erratum 0.1.1, M1259).
 FAMILLES_ANC_143_12 <- "arret_travail"
 # Champs d'un poste à champs : individuel et collectif (P3), famille_connue et famille_inconnue
 # (rentes à constituer, spécification de B4b, § 4.1 : les deux méthodes se partagent la population).

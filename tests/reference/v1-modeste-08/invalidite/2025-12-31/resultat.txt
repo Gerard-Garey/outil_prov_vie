@@ -1,19 +1,19 @@
 provie-liste 1
-provisions/garantie	character	invalidite	invalidite	invalidite
-provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux
-provisions/poste	character	arrerages_echus	rentes_en_service	total
-provisions/famille	character	engagement	engagement	\N
-provisions/provision	character	psap_arret_travail	psap_arret_travail	\N
-provisions/segmentation	character	ensemble	ensemble	ensemble
-provisions/segment	character	ensemble	ensemble	ensemble
-provisions/niveau	character	calcul	calcul	agregat
-provisions/montant	double	4989.6767123287673	188188.94346905456	193178.62018138333
-provisions/nombre_dossiers	integer	1	1	1
-provisions/methode	character	termes_echus_non_payes	vap_rente	\N
-provisions/statut_methode	character	recommandee	recommandee	\N
-provisions/statut_resultat	character	exact	exact	exact
-provisions/statut_calcul	character	calcule	calcule	calcule
-provisions/motif_arret	character	\N	\N	\N
+provisions/garantie	character	invalidite	invalidite	invalidite	invalidite
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	arrerages_echus	rentes_a_constituer	rentes_en_service	total
+provisions/famille	character	engagement	engagement	engagement	\N
+provisions/provision	character	psap_arret_travail	psap_arret_travail	psap_arret_travail	\N
+provisions/segmentation	character	ensemble	ensemble	ensemble	ensemble
+provisions/segment	character	ensemble	ensemble	ensemble	ensemble
+provisions/niveau	character	calcul	calcul	calcul	agregat
+provisions/montant	double	4989.6767123287673	0	188188.94346905456	193178.62018138333
+provisions/nombre_dossiers	integer	1	0	1	1
+provisions/methode	character	termes_echus_non_payes	vap_rente_reconstituee	vap_rente	\N
+provisions/statut_methode	character	recommandee	recommandee	recommandee	\N
+provisions/statut_resultat	character	exact	exact	exact	exact
+provisions/statut_calcul	character	calcule	calcule	calcule	calcule
+provisions/motif_arret	character	\N	\N	\N	\N
 dossiers/id_dossier	character	DO0113	DO0113
 dossiers/id_sinistre	character	SI0054	SI0054
 dossiers/garantie	character	invalidite	invalidite
@@ -78,13 +78,13 @@ survenances/cout_moyen_sinistres_sans_dossier_fenetre	integer
 echeanciers	null
 triangles	null
 passage	null
-indicateurs/regle	character	ANC_143_12	borne_loi_maintien
-indicateurs/poste	character	rentes_en_service	rentes_en_service
-indicateurs/garantie	character	invalidite	invalidite
-indicateurs/valeur_regle	double	0.022499999999999999	62
-indicateurs/valeur_retenue	double	0.014999999999999999	62
-indicateurs/depassement	logical	F	F
-indicateurs/detail	character	date=2025-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance	usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS012
+indicateurs/regle	character	ANC_143_12	borne_loi_maintien	ANC_143_12
+indicateurs/poste	character	rentes_en_service	rentes_en_service	rentes_a_constituer
+indicateurs/garantie	character	invalidite	invalidite	invalidite
+indicateurs/valeur_regle	double	0.022499999999999999	62	0.022499999999999999
+indicateurs/valeur_retenue	double	0.014999999999999999	62	0.014999999999999999
+indicateurs/depassement	logical	F	F	F
+indicateurs/detail	character	date=2025-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance	usage=maintien_invalidite;identifiant=maintien_invalidite_vraie_v1_08;id_garantie_souscrite=GS012	date=2025-12-31;moyenne_24_mois=0.03;branche=positive;plafond_4_5=FALSE;type_organisme=societe_assurance
 donnees/controles/code	character	D03h	D03b	D03a	D03a	dossier_rente_non_ouvert	D07b	D07c	D06
 donnees/controles/table	character	garanties_souscrites	famille	famille	famille	sinistres	rentes	rentes	evenements
 donnees/controles/colonne	character	taux_technique_tarif	sexe	date_naissance	date_naissance	\N	\N	\N	justificatif

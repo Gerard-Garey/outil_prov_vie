@@ -1,44 +1,41 @@
-# Handoff — claude/invalidite-attente (19 décembre 2026, fin de branche)
+# Handoff — claude/invalidite-a-constituer (22 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `5504c26` (dernier commit avant ce handoff ; version 0.32.0). Batteries, conteneur, `LC_ALL=C.UTF-8` : reproductibilité **234 OK, 0 ECHEC, 1 ATTENDU** et concordance `--strict` **45 OK** sur `5504c26` (session) ; unitaires **4907 OK, 0 ECHEC, 5 ATTENDU** sur `4298af1` (revue finale d'`audit` ; le conteneur compte 13 de plus que la CI, écart constant antérieur à la branche), puis seul fichier touché depuis, `tests/unitaires/base_construite_arret.R`, **165 OK** sur `fea123c` (`coder-approfondi`, audit de la reprise). CI : dernière CI terminée sur la branche, `94636fc` (rouge attendu, ADR 0011 point 25 : 4894 OK, puis 6 ECHEC de reproductibilité sur I1 à I3 jusqu'au commit de référence) ; les runs suivants ont été annulés par les poussées successives ; **la CI qui fait foi est celle du commit de ce handoff** (attendu : unitaires 4894 + 3 tests de `fea123c`, reproductibilité 234 OK, concordance 45 OK).
+> *Rédigé par la session principale (IA).* État mesuré : tête `1c3901c` (dernier commit avant ce handoff ; dernier commit de `R/` : `3dfb370` ; version 0.33.0 en `b5d20cf`). Batteries (conteneur, `LC_ALL=C.UTF-8`, tête `1c3901c`) : reproductibilité **242 OK, 0 ECHEC, 1 ATTENDU** (#262) ; concordance `--strict` **45 OK**. Batterie unitaire complète : non lancée sur place (durée), seulement `plan.R` et les fichiers d'invalidité, d'attente et d'arrêt, sans échec (rapporté par `coder-approfondi` et `audit`) ; la CI du commit de ce handoff fait foi. Dernière CI entièrement verte avant lui : `f44b597` (run 50942850050).
+
+**Attention, conteneur** : la locale par défaut est `C` ; lancer les batteries sous `LC_ALL=C.UTF-8` (#407). Le job « Tests » de la CI dure environ 1 h 30, et tout push sur la branche annule le run en cours (`cancel-in-progress`).
 
 ## 1. Suite prévue
 
-Branche de travail `claude/invalidite-attente` (B5e), PR **#389**, fiche `docs/feuille-de-route.md` § 1.35. **Tous les rangs sont faits** (1 à 4c), passage de `docwriter`, validations d'`actuary` et de `regulatory`, revue finale complète (`audit`, effort `high`) et `/code-review`, corrections et contrôles de ces corrections.
+La branche B5f est terminée ; la PR **#402** attend la fusion par le mainteneur (commit de fusion).
 
-1. Vérifier la **CI du commit de ce handoff** (quatre jobs verts) ; puis `bash .claude/outils/controle_handoff.sh origin/claude/invalidite-attente` au statut 0, cocher les cases de la PR, **sortir la PR du brouillon** et rendre la main au mainteneur pour la fusion (commit de fusion).
-2. Après la fusion : vérifier que #355, #347, #390, #391 et #371 sont fermées ; fermer **#378** par un commentaire qui cite `5e4d126` (corps de la PR) ; point d'étape d'`architect` en premier commit de la branche suivante (ligne B5f `claude/invalidite-a-constituer`, M1278).
-3. Prochain numéro **M1322**, prochaine question **Q-258**.
+À la fusion, la session :
+
+1. vérifie que #392, #332, #381, #385 et #370 sont fermées ;
+2. ferme **#395** par un commentaire qui cite `2bbbb9a`, `37936ad`, `710c586` et `b9e04b2` (M1325) ;
+3. demande au mainteneur la branche suivante, puis l'ouvre avec le **point d'étape en premier commit** (`architect`) : rangement de #406 à #411, archivage de la fiche § 1.36, archivage du § 3 non fait au point d'étape précédent. L'ordre des branches est dans la feuille de route, § 2 ; aucune n'est choisie.
 
 ## 2. En cours, et pourquoi
 
-- **Écart de 13 tests unitaires entre le conteneur et la CI** : constant, antérieur à la branche, non localisé. La CI fait foi.
-- **Points relevés, non traités sur la branche** (aucun résultat en jeu) :
-  - `docs/adr/0009-tables-en-entree-formats-provenance.md:212` cite encore 143-12 au « texte 139, p. 672 » sans la correspondance avec la p. 47 de l'extrait (`regulatory`, hors du diff contrôlé) : à reprendre avec #395.
-  - La documentation pourrait renvoyer, pour sa citation de l'art. 7 de la loi 89-1009 (`sec:engagement-attente`), au complément du 18/12/2026 de `docs/recherche/2026-12-16-lectures-regulatory-b5e-0r.md` (`e67400e`) (suggestion facultative de `regulatory`).
-  - Nuance de rédaction facultative (`actuary`, contrôle de R3) : c'est le traitement hors des axes de la loi de passage, non la lecture de la loi de maintien au-delà de 61 ans, qui fait varier le motif d'arrêt (spécification de B5e § 2.2, annotation 0.1.5 ; documentation, paragraphe des transitions croissantes).
-  - Question ouverte de `coder-approfondi` pour `actuary` : le poste `invalidite_en_attente` ne contrôle pas, avant D03a, la périodicité et le terme de la **propre** garantie du dossier, comme le fait le poste des indemnités (`R/engagement.R` ~4479) ; il lit ceux de la version liée. Antérieur à M1, non tranché.
-  - L'annotation de fin de branche de l'ADR 0010 (`8508119`) ne mentionne pas le passage à **0.32.0** (`5504c26`) au point 24, comme l'avait fait celle de B5b : à reporter au point d'étape.
-- **Constat de `/code-review`** (unité sans date de survenance retirée en silence) : **non atteignable** de bout en bout, mesuré par la session (`sinistres.date_survenance` obligatoire : les deux postes `incapacite` arrêtés `manquant_obligatoire`, couple I6 altéré) ; à noter dans la PR.
-- Les rapports des agents de cette session (avis, matrices, scripts de mesure) sont hors dépôt et perdus avec le conteneur ; leurs conclusions sont dans les messages de commit, la feuille de route (M1312 à M1321) et les annotations 0.1.5.
+- **Aucun travail non commité.**
+- **Contrôle de M1341 ajouté en toute fin de branche** (`3dfb370`) : décision du 19/12/2026 jamais codée, relevée par `architect-approfondi` en annotant l'ADR 0007. La session l'a exécutée sans reposer la question (Q-269, soldée) ; le mainteneur en est informé. Le contrôle ne lit que les garanties du périmètre du plan et compare sans tolérance (0,1 + 0,2 diffère de 0,3), comme QB4b-5.
+- **Test facultatif non ajouté** (audit de `3dfb370`, mineur) : ordre inversé des postes, et deux valeurs différentes avec `incapacite` hors du périmètre ; comportements mesurés, conformes.
+- **Remarques non reprises** (`regulatory-approfondi` et `docwriter`, sans correction demandée) : le commentaire de `FAMILLES_ANC_143_12` (`R/garanties.R`) dit la lettre « non modifiée depuis », ce qui repose sur la version de l'ANC pour 2020-11, dont le JO n'est pas lu ; `docs/specifications/b2-capital-deces-v1.md:981` garde « ne change jamais en place » (#370, texte historique).
+- **Signalement inchangé** : `.TOLERANCE_LOI_ENFANT` et `.TOLERANCE_VARIANCE_RENTE` valent toutes deux 1e-12 ; aucune décision demandée.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #389** après CI verte (commit de fusion).
-- **Issues créées sur accord, hors périmètre**, à ranger au prochain point d'étape (§ 3 de la feuille de route) : **#397** (contrats individuels : `passage_pondere` arrêté faute d'assiette), **#398** (tolérances de tests multipliées par la valeur attendue), **#399** (chiffres d'exécution dans la section des indemnités journalières), **#400** (part de la sécurité sociale par catégorie), **#401** (rentes fictives de poids nul ; statut `exact` d'une unité sans terme dû possible, M1321).
-- Issue proposée au handoff précédent, **non créée** : `parametres.valeur` d'un type incompatible provoque une erreur non classée « values must be type 'double' » (reconfirmée par `coder-approfondi` à la reprise de M1) ; à rapprocher de #396.
-- Libellé de type (`bug`, `enhancement`) des issues #397 à #401 : seulement `needs-triage`.
+- **Fusion de #402.**
+- **Correctif rapide de #398** (M1326), et **#407** candidate : toujours en attente de la commande du workflow `circuit-technique`. La PR du correctif part de `main`.
 
 ## 4. Renvois
 
-- **PR #389** : journal, escalades et reprises (à compléter des lignes de cette session, voir le corps de la PR).
-- **Commits de cette session** (`50edaa0..5504c26`) : reliquat du rang 4a `9352b3b` ; rang 4b `94636fc` (visa M1314) ; rang 4c `f5e2a68` (référence, run 50370177340) et `e0d2f3b` ; `docwriter` `d85c658`, `12a3cba`, `02f1388`, `6545441`, `964ccff`, `e395876` ; spécifications `5945dfc`, `fb8dda7`, `42ecc68`, `6999383`, `b53bd6a`, `439f325`, `709b61d` ; ADR et `CONTEXT.md` `8508119`, `5fab463`, `3fbf4ec` ; feuille de route `8cc13eb`, `c50286d`, `4298af1`, `5df48e8` ; corrections de validation `28f9f37`, `e465cc9`, `e67400e` ; revue finale `fea123c` (M1), `49f2c97` ; version `5504c26`.
-- **Décisions** : M1312 à M1321 au § 4.12 de `docs/feuille-de-route.md`.
-- **Spécification** : `docs/specifications/b5e-invalidite-attente-v1.md`, version 0.1.5 et compléments ; spécification de B5 1.1.4 (§ 2.5).
-- **Recherche** : `docs/recherche/2026-12-16-lectures-regulatory-b5e-0r.md`, compléments du 17/12 (P6) et du 18/12 (art. 7 de la loi 89-1009, R343-7).
-- **Handoff précédent** : `50edaa0`.
+- **PR #402** : corps réécrit le 22/12/2026 (résultats modifiés, commits, contrôles).
+- **Fiche et journal** : `docs/feuille-de-route.md` § 1.36 ; décisions M1322 à **M1371** au § 4.12 ; prochain numéro **M1372**, prochaine question **Q-271**.
+- **Commits de cette session** : `3dfb370` (M1341) ; `eae2827`, `3ae2d82`, `3801845`, `2de5bee`, `37936ad`, `04bd693` (`docwriter`, un par issue) ; `4e06d3c` (corrections de la validation) ; `b9e04b2` (spécification 0.1.6) ; `6b3f502` (commentaires, #370) ; `710c586` (annotations) ; `b5d20cf` (version) ; `1c3901c` (M1371).
+- **Issue créée** : **#411** (D06 sous H `regle` sans effet hors des fins de service, sens non prudent en comptes sociaux), sur accord du mainteneur (Q-270 (a), M1371) ; limite déclarée dans la documentation.
+- **Handoff précédent** : `5377008`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Session de fusion : aucun agent ; `gh api` pour la CI, le corps de la PR et la sortie du brouillon (`pulls/389/ccr/ready_for_review`).
-- Branche suivante : `architect` (point d'étape, rangement de #397 à #401, report de la version 0.32.0 à l'ADR 0010) ; `actuary` pour la question sur la propre garantie du dossier (§ 2).
+- `architect` (point d'étape ; fiche `-approfondi` si un signal de `docs/agents/routage.md` § 3 est présent), puis `architect-approfondi` pour le plan 0a de la branche choisie.
+- `circuit-technique` pour #398, seulement sur commande du mainteneur.
