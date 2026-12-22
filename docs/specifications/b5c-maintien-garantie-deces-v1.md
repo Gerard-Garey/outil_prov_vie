@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** : précisions de texte après la validation du rang 1 (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** et **`0.1.2`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -124,7 +124,7 @@ Les unités de même (assuré, contrat) forment un groupe : un décès n'ouvre *
 Pour l'état e, de coefficient κ_e, et l'âge a : q'(a) = min(1, κ_e × q(a)). Sur un pas (u, v] : **q_e(u, v) = 1 − S_e(v) / S_e(u)**, où S_e est la survie de `survie_effet()` sur la grille des veilles des dates d'atteinte des âges (celle de `vap_rente()`). La conversion annuel → mensuel est donc celle du moteur : ni division par 12, ni seconde règle. Si S_e(u) = 0, forme directe de `survie_conditionnelle()`.
 
 - **Toutes causes** : la table et le coefficient décrivent la mortalité des assurés en arrêt, quelle que soit la cause.
-- **Plafond** : les décès d'un pas ne dépassent pas les sorties que donne la loi de maintien, déduction faite des passages. S'il joue, la ligne `part_deces_plafonnee` donne le nombre de pas ; rien n'est corrigé en silence.
+- **Plafond** : les décès d'un pas ne dépassent pas les sorties que donne la loi de maintien, déduction faite des passages. S'il joue, la ligne `part_deces_plafonnee` donne le nombre de pas ; rien n'est corrigé en silence. Si les passages du mois dépassent les sorties, le plafond est négatif : le décès du pas est nul, le pas est compté, le passage reste lu tel que publié et les autres sorties sont négatives. L'identité du § 5.4, e) tient alors algébriquement, sans être une loi de probabilité.
 - **Statut** : jugement d'expert (ADR 0014, point 19, troisième cas). La table et les deux coefficients sont déclarés, sans valeur par défaut.
 
 ### 5.3 Pas et date du décès
@@ -140,25 +140,29 @@ Pour l'état e, de coefficient κ_e, et l'âge a : q'(a) = min(1, κ_e × q(a)).
 - part du passage dans les sorties du mois : π_m = φ(x, m) / (L(x, t_m) − L(x, t_{m+1})), 0 si le mois n'a aucune sortie ;
 - **p = min( I(u) × q_inc(u, v) ; (1 − π_m) × s )**.
 
-**b) Passage.** Poids w_m et dates δ_m : `.poids_passage()`, `.part_apres_arrete()` et `.dates_passage()` (`R/engagement.R:5205-5236`), réemployées telles quelles, sous `date_passage_mois`. Au terme T : poids `part_passage_terme` × L(x, T) / L(x, A), date t_T. Une chaîne d'invalidité naît en δ_m si δ_m < f, avec E = δ_m et y = âge en δ_m ; ses probabilités sont multipliées par w_m. Aucun décès n'est compté à l'instant du terme.
+**b) Passage.** Poids w_m et dates δ_m : `.poids_passage()`, `.part_apres_arrete()` et `.dates_passage()` (`R/engagement.R:5205-5236`), réemployées telles quelles, sous `date_passage_mois`. Au terme T : poids `part_passage_terme` × L(x, T) / L(x, A), date t_T. Une chaîne d'invalidité naît en δ_m si δ_m < f, avec E = δ_m et y = âge en δ_m ; ses probabilités sont multipliées par w_m. Aucun décès n'est compté à l'instant du terme. Une chaîne de poids nul (`part_passage_terme` = 0, ou φ(x, m) = 0) est construite et lue comme les autres : elle peut arrêter l'unité, exiger `entree_hors_domaine` et compter dans `entree_hors_domaine_maintien`, sans effet sur le montant (règle de `passage_pondere`, M1321, #401).
 
 **c) Invalidité** (en cours : E de l'automate, origine o = A ; après passage : E = o = δ_m). Pour chaque pas (u, v] :
 - J(u) = V(y, u) / V(y, o), par `survie_conditionnelle()` ;
 - **p = min( J(u) × q_inv(u, v) ; J(u) − J(v) )**.
 
-**d) Entrée hors du domaine de 600-2** (61 ans, précédent M1296). Si la cellule d'entrée p(y, 0) est seule hors domaine, paramètre `entree_hors_domaine`, exigé seulement si une chaîne est concernée : `arret` (poste arrêté, `hors_domaine`) ou **`mortalite_seule`** (l'assuré ne sort que par décès : J(v) = J(u)(1 − q_inv), sans plafond). Le nom `survie_certaine` de B5e est écarté : la survie n'est pas certaine quand on paie un décès. La règle vaut pour les unités en invalidité comme pour les passages.
+**d) Entrée hors du domaine de 600-2** (61 ans, précédent M1296). Si la cellule d'entrée p(y, 0) est seule hors domaine, paramètre `entree_hors_domaine`, exigé seulement si une chaîne est concernée : `arret` (poste arrêté, `hors_domaine`) ou **`mortalite_seule`** (jusqu'à F, pour toute la chaîne, l'assuré ne sort que par décès : J(v) = J(u)(1 − q_inv), sans plafond). Le nom `survie_certaine` de B5e est écarté : la survie n'est pas certaine quand on paie un décès. La règle vaut pour les unités en invalidité comme pour les passages.
 
 **e) Conservation** : à chaque pas, occupations + décès + autres sorties = 1, à 1e-12 près (contrôlé dans la voie 1).
 
 **Approximations** (statut : approximation numérique)
 - Le taux de décès s'applique à l'occupation de **début** de pas. *Mesuré* : l'exposition moyenne du pas donnerait 0,5 à 0,6 % de moins sur K2, K5A et K9. Sens prudent.
+- Recouvrement d'exposition du mois de passage, entre δ_m et la fin du mois : I(u) × q_inc couvre déjà ce mois. Sens prudent.
 - `milieu_pas` contre `fin_pas` : −0,03 % sur le poste (116 098,65 contre 116 059,81).
 
 ### 5.5 `temporaire_deces_arret` (alternative, point prudent)
 
 Aucune sortie autre que le décès. Coefficient κ* : κ_inv pour une unité en invalidité, **max(κ_inc, κ_inv)** pour une unité en incapacité. Avec D(A) = 1 : p = D(u) × q*(u, v) et D(v) = D(u) × (1 − q*(u, v)), sur les bornes du § 5.3, **jusqu'à la même date F**. Aucune loi de maintien ni de passage n'est lue, ni exigée au plan.
 
-**Majorant.** Sur une même grille, le nombre cumulé de décès de la méthode décomposée ne dépasse jamais celui de la temporaire. En effet, si a_j est la probabilité de ne pas être mort en arrêt, a_{j+1} ≥ a_j (1 − q*_j). Si le facteur R × (1 + i)^(−t) décroît, la valeur est donc majorée (*résultat exact*, sommation d'Abel). Ces conditions sont strictes : le maximum des coefficients est nécessaire, et un palier du 1er janvier peut faire croître le facteur localement. *Mesuré* : l'inégalité tient sur chaque unité, avec revalorisation nulle comme aux paramètres de G1 (M2).
+**Majorant.** Conditions : (i) facteur R × (1 + i)^(−t) non croissant (un palier du 1er janvier peut le faire croître localement) ; (ii) κ* au moins égal à chaque coefficient appliqué ; (iii) aucune probabilité de rester supérieure à 1 ; (iv) passages de chaque mois au plus égaux aux sorties ; (v) mêmes bornes de pas et aucune exposition comptée deux fois.
+- Unité en **invalidité** : (v) est satisfaite. Sous (i) à (iii), si a_j est la probabilité de ne pas être mort en arrêt, a_{j+1} ≥ a_j (1 − q*_j) et la valeur est majorée (*résultat exact*, sommation d'Abel).
+- Unité en **incapacité** : (v) ne l'est pas, une chaîne née en δ_m étant exposée dans un mois déjà couvert par I(u) × q_inc. La majoration est une *approximation*, *constatée* sur chaque unité du § 11, avec revalorisation nulle comme aux paramètres de G1 (M2). Contre-exemple mesuré sur des lois cohérentes presque sans autre sortie que décès et passage : +0,77 % sous `milieu_mois`, +2,35 % sous `debut_mois`.
+- (iii) est assurée en amont : 600-2 refuse une hausse à l'import ; 600-3 la lit hors domaine et l'unité est arrêtée `hors_domaine`. (iv) n'est pas assurée à l'import (§ 13).
 
 ### 5.6 Date de fin (QB5c-1)
 
@@ -168,6 +172,8 @@ Aucune sortie autre que le décès. Coefficient κ* : κ_inv pour une unité en 
 1. `age_fin_service` de la version `invalidite` du **contrat qui couvre le décès**, même collège, en vigueur à la survenance ;
 2. à défaut, celui de sa version `incapacite` ;
 3. à défaut (arrêt assuré ailleurs), paramètre **`age_fin_arret`** du plan (entier, 50 à 70), exigé seulement si une unité est concernée ; ligne `terme_arret_declare`.
+
+« À défaut » s'entend de l'absence de toute version retenue de la garantie en vigueur à la survenance. Une version trouvée dont `age_fin_service` n'est pas déterminé (absent, refusé, ambigu, exclu), un verdict inconnu ou plusieurs versions arrêtent l'unité (`parametre_non_determine`), sans lecture du rang suivant.
 
 Un `age_fin_garantie` inférieur au terme de l'arrêt limite la provision (lecture (a) de R-1) et lève la ligne `fin_garantie_avant_terme`. Si F ≤ A + 1, l'unité vaut 0 et reste restituée.
 
@@ -270,6 +276,8 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 2. Par unité, plus petit identifiant puis premier motif : `parametre_non_determine` (état de cause `date_inconnue`, `sans_entree` ou `rechute_apres_sortie_sans_motif` ; état `incapacite` ou `invalidite` de survenance inconnue (absente, refusée de portée ligne, tenue pour inconnue par D02a sous H) ou postérieure à A, ou de `date_entree_etat` `NA`, `cause` valant alors `NA` ; clause, version, `age_fin_garantie` ou voie du capital non déterminés ; naissance), `affiliation_non_determinee`, `assiette_non_determinee`, `hors_domaine`, `hors_axes`.
 3. Poste non arrêté, refus de lecture différés : D03c (R2, R1), D03h (R2), puis R1 `plan_incomplet` d'`age_entree_d03a`, `age_fin_arret`, `entree_hors_domaine`.
 
+- Les lois d'une unité se lisent dans l'ordre : mortalité ; ancienneté au-delà du terme T (`hors_axes`) ; maintien d'incapacité et passage ; maintien d'invalidité. L'unité s'arrête à la première lecture qui échoue ; `hors_domaine` précède `hors_axes` au sein d'une même lecture.
+- L'appel du calcul suppose naissance et date d'entrée retenues (après D03a et D08) et connues, cette dernière au plus A ; à défaut, erreur interne : l'adaptateur a arrêté le poste avant, y compris pour une unité au terme atteint.
 - Une survenance absente ou refusée arrête le poste au point 1, sous le motif de la ligne (`manquant_obligatoire`, `D02c`), comme en B5. Les autres cas donnent `parametre_non_determine`.
 - Quand l'état ou la survenance n'est pas déterminé, l'appartenance se lit à trois valeurs : le poste s'arrête si une version `deces` collective, retenue et de couverture non exclue, d'un (contrat, collège) auquel l'assuré est ou a été affilié porte `maintien_deces` `TRUE` ou non déterminé, sans condition de date ; si toutes portent `FALSE`, l'unité est hors population et n'arrête rien.
 - Les sinistres exclus pour `engagement` sont écartés avant toute lecture de `cause`.
@@ -507,6 +515,8 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 | Rechute après résiliation (événement `rechute`) : arrêt **inclus** ; nouveau sinistre après la fin de l'affiliation : exclu | non tranché par les arrêts lus | `maintien_limites` |
 | Reprise par un nouvel organisme, exonération | prudent ; neutre | entrées du plan, § 7.3 |
 | Deux arrêts d'un assuré : maximum | légèrement non prudent | `arrets_multiples` |
+| Temporaire : majorant non garanti pour une unité en incapacité, ni si le passage dépasse les sorties (§ 5.5) | indéterminé | documentation |
+| Chaîne de poids nul construite et lue (§ 5.4, b) ; #401) : peut arrêter l'unité | neutre | documentation |
 | Recouvrement avec P3 | prudent | `recouvrement_prorata` |
 | Pension servie après 62 ans (L341-16, L341-17) | non prudent | documentation, `borne_loi_maintien` |
 | Terme lu au contrat décès par `age_fin_service`, faute de donnée propre | indéterminé | documentation |
@@ -587,3 +597,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | `0.1.0` | 22/12/2026 | première version, proposée au visa 0d |
 | `0.1.0` | 22/12/2026 | visée (0d), M1379 à M1388 : statut, § 14 et historique seuls modifiés (`architect`) ; aucun changement de fond |
 | `0.1.1` | 22/12/2026 | texte seul, validation du rang 1 par `actuary-approfondi` : § 3 (réserve du critère 3), § 8, § 14 et § 16 (725,66 au lieu de 714,75), § 9.1 (survenance ou date d'entrée inconnue, appartenance à trois valeurs), § 13 (arrêt exclu par déclaration) ; aucun changement de fond, M1380 non affectée |
+| `0.1.2` | 22/12/2026 | texte seul, validation du rang 3a par `actuary-approfondi` : § 5.2 (plafond négatif), § 5.4 (chaîne de poids nul, recouvrement du mois de passage), § 5.5 (conditions du majorant ; « résultat exact » retiré pour une unité en incapacité), § 5.6 (« à défaut »), § 9.1 (ordre de lecture, préconditions), § 13 ; aucune valeur du § 11 changée |
