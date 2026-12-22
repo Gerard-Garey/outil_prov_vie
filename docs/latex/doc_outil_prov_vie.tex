@@ -6447,12 +6447,15 @@ chacune des garanties \code{deces}, \code{rente\_conjoint} et
 Les constantes du module sont citées d'après le code
 (\code{R/garanties.R})~:
 
-\begin{center}
-\small
+{\small
 \rowcolors{2}{tablerow}{white}
-\begin{tabular}{@{}p{5.6cm}p{9.5cm}@{}}
+\begin{longtable}{@{}p{5.6cm}p{9.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Constante}} & \textcolor{financeblue}{\textbf{Valeur et objet}} \\
+\endhead
 \code{COLONNES\_CATALOGUE} & Colonnes de chacun des huit CSV du catalogue, dans leur ordre. \\
 \code{TYPES\_FLUX} & \code{capital\_unique}, \code{prime\_periodique}, \code{frais}, \code{rente\_periodique}~: types de flux admis. \\
 \code{METHODES\_CATALOGUE} & \code{capital\_dossier}, \code{capital\_dossier\_reglement}, \code{capital\_revalorise}, \code{capital\_revalorise\_reglement}, \code{prospective\_prime\_pure}, \code{prospective\_prime\_declaree}, \code{prorata\_cotisation}, \code{retrospective}, \code{chain\_ladder\_nombres}, \code{cout\_moyen\_capital}, \code{cout\_moyen\_capital\_reglement}, \code{vap\_rente}, \code{termes\_echus\_non\_payes}, \code{vap\_rente\_reconstituee}, \code{ouverture\_ponderee}, \code{deces\_tardifs\_taux\_ouverture}, \code{vap\_moyenne\_ouverture}, \code{vap\_indemnites\_journalieres}, \code{passage\_pondere}~: méthodes et témoins implémentés (\code{chain\_ladder\_nombres} et les deux méthodes \code{cout\_moyen}, méthodes des composantes du poste combiné \code{tardifs}, issue~259\fsp; \code{vap\_rente} et \code{termes\_echus\_non\_payes}, postes des rentes en service, issue~281\fsp; \code{vap\_rente\_reconstituee} et \code{ouverture\_ponderee}, champs du poste des rentes à constituer, issue~316, la première aussi, sans champ, pour \code{invalidite}, issue~392\fsp; \code{deces\_tardifs\_taux\_ouverture} et \code{vap\_moyenne\_ouverture}, composantes des tardifs des rentes, issue~328\fsp; \code{vap\_indemnites\_journalieres}, poste des indemnités journalières en cours, issue~345\fsp; \code{passage\_pondere}, poste de l'invalidité en attente, issue~391). \\
@@ -6468,8 +6471,8 @@ Les constantes du module sont citées d'après le code
 \code{LIEN\_OUVERTURE\_RENTE} & \code{"ouverture\_rente"}~: seule constante du lien d'ouverture d'une garantie de rente, lue par \code{lien\_ouverture\_rente()} et par le contrôle des liens du plan (issue~326). \\
 \code{PARAMETRE\_FIN\_CHARGE} & \code{"age\_limite"}~: seul nom du paramètre de fin de charge, lu par \code{garantie\_plusieurs\_beneficiaires()} et par l'engagement (issue~326). \\
 \code{FAMILLES\_ANC\_143\_12} & \code{"arret\_travail"}~: seule liste des familles de garanties dont les provisions suivent l'article~143-12 du règlement ANC~2015-11 (taux, ligne \code{ANC\_143\_12})\fsp; lue par \code{plan} et \code{engagement} (issue~377). \\
-\end{tabular}
-\end{center}
+\end{longtable}
+}
 
 % =============================================================================
 \section{Arrêt de poste}
