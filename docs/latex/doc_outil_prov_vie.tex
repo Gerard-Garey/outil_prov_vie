@@ -1035,7 +1035,7 @@ documentera avec eux.
 \textcolor{financeblue}{\textbf{Motif}} & \textcolor{financeblue}{\textbf{Levé, dans l'état du code, par}} \\
 \endhead
 \code{plan\_incomplet} & \code{controler\_base()}~: date d'arrêté absente\fsp; \code{facteur\_revalorisation()} et \code{calculer\_engagement()}~: année sans taux de revalorisation (section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()}~: collège d'une affiliation absent de la valeur de l'hypothèse D03c lue, levé après tous les arrêts du poste, le message nommant le plus petit collège absent puis, pour ce collège, la plus petite affiliation en cause, seul identifiant publié (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; section~\ref{sec:engagement-capital})\fsp; \code{calculer\_engagement()} pour le calcul par rente des rentes en service et des rentes à constituer, et \code{composante\_engagement()} pour celui du coût d'une rente tardive, après tous les arrêts du poste ou de la composante et après leurs refus \code{declaration\_manquante}~: clé du membre absente de la valeur de l'hypothèse D03b lue pour un sexe manquant, le plus petit membre en cause étant nommé (table \code{famille}, colonne \code{sexe}\fsp; section~\ref{sec:engagement-rentes})\fsp; \code{calculer\_engagement()}, pour les indemnités journalières en cours et les rentes d'invalidité en service ou à constituer, après tous les arrêts du poste et après ses autres refus de lecture~: paramètre \code{age\_entree\_d03a} absent quand une unité (en S1, S1s ou S2 pour les indemnités journalières, issue~381) porte une naissance d'assuré manquante sous l'hypothèse D03a \code{regle}, l'assuré du plus petit dossier en attente étant nommé (table \code{assures}, colonne \code{date\_naissance}\fsp; section~\ref{sec:engagement-ij})\fsp; puis, pour les rentes d'invalidité à constituer, paramètre \code{part\_securite\_sociale\_invalidite} absent quand une unité relève de la règle de complément \code{deduction\_securite\_sociale}, le plus petit dossier en attente étant nommé (section~\ref{sec:engagement-constituer})\fsp; puis \code{conventions\$contrat\_individuel\_termine} absente quand une unité est concernée par la fin d'un contrat individuel, le contrat du plus petit dossier en attente étant nommé (table \code{contrats}, colonne \code{date\_fin})\fsp; \code{composante\_engagement()}, pour le coût d'un tardif du capital décès et le coût d'une rente tardive, après tous les arrêts de la composante et après ses refus \code{declaration\_manquante}~: collège de l'affiliation absent de la valeur de l'hypothèse D03c lue (table \code{affiliations}, colonne \code{salaire\_reference}\fsp; sections~\ref{sec:engagement-cout-moyen} et~\ref{sec:engagement-cout-rentes})\fsp; \code{valider\_plan()}, et par elle \code{canoniser\_plan()}, \code{ecrire\_plan()} et \code{construire\_fiche()}~: entrée du plan exigée et absente, le message nommant son chemin (section~\ref{sec:plan-schema}). \\
-\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée, argument \code{lecteurs\_famille} mal formé (issue~116)\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage, ou pas d'une table différent de celui de l'usage (M1266\fsp; section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, valeurs différentes de \code{part\_securite\_sociale\_invalidite} aux postes de l'invalidité en attente et des rentes d'invalidité à constituer (issue~392), libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
+\code{plan\_invalide} & \code{controler\_base()}~: date d'arrêté mal formée, déclaration ou convention mal formée ou hors de sa liste fermée, argument \code{lecteurs\_famille} mal formé (issue~116)\fsp; \code{calculer\_age()} et \code{date\_atteinte\_age()}~: convention hors de \code{CONVENTIONS\_AGE}\fsp; \code{valider\_plan()}, et par elle les mêmes fonctions que pour \code{plan\_incomplet}~: entrée du plan mal formée, hors de son domaine ou inconnue du schéma (section~\ref{sec:plan-schema})\fsp; \code{resoudre\_tables()}~: statut ou nature d'une table autres que ceux que déclarent le plan et l'usage, ou axes d'une table dont l'ensemble n'égale aucune forme admise de l'usage, ou pas d'une table différent de celui de l'usage (M1266\fsp; section~\ref{sec:tables-indicateurs})\fsp; \code{lire\_declarations()}, et par elle \code{controler\_base()}, \code{vue\_a\_date()} et \code{valider\_plan()}~: valeur d'une hypothèse par défaut, lue ou non, de tout référentiel et de tout poste, hors de la forme de son motif (section~\ref{sec:donnees-bilan}, paragraphe «~Forme de la valeur des hypothèses par défaut~»)\fsp; \code{valider\_plan()}~: paramètres de reconstitution du coût d'un tardif différents de ceux des sinistres déclarés non réglés, libellé \code{segment\_non\_determine} non exigé, hypothèse D05 \code{decompte=non\_compte} pour \code{tardifs} ou \code{tous}, seuls les postes d'unité \code{survenances} des garanties du périmètre étant visés (section~\ref{sec:plan-schema}, paragraphe «~Poste combiné \code{tardifs}~»)\fsp; \code{valider\_plan()}~: valeurs différentes de \code{part\_securite\_sociale\_invalidite} aux postes de l'invalidité en attente et des rentes d'invalidité à constituer, quand les garanties \code{incapacite} et \code{invalidite} sont toutes deux au périmètre du plan (issue~392\fsp; section~\ref{sec:plan-schema})\fsp; \code{valider\_plan()} seule (non \code{controler\_base()} ni \code{vue\_a\_date()})~: poste d'une hypothèse par défaut qui n'est ni \code{tous} ni un poste du catalogue lisant une table de son motif, levé après les refus de \code{lire\_declarations()} et des seuils (section~\ref{sec:plan-schema}, paragraphe «~Poste d'une hypothèse~»)\fsp; \code{calculer\_engagement()}~: capital reconstitué, solde revalorisé ou montant, avant ou après frais, infini ou indéterminé (\code{NaN}) d'un dossier dont l'assiette est lue sous l'hypothèse D03c, levé après tous les arrêts du poste (section~\ref{sec:engagement-capital}). \\
 \code{liste\_invalide} & \code{ecrire\_valeurs()}, \code{ecrire\_liste()} et \code{lire\_liste()}~: valeur, liste ou texte que l'écriture canonique ou le format de liste n'admet pas (sections~\ref{sec:ecriture} et~\ref{sec:format-liste})\fsp; \code{controler\_types()}, \code{constater\_forme()} et \code{controler\_base()}~: base qui n'est pas une liste nommée de \code{data.frame} aux tables connues\fsp; \code{ecrire\_base()}~: valeur que le CSV ne relirait pas à l'identique\fsp; \code{construire\_fiche()}, \code{ecrire\_fiche()}, \code{lire\_fiche()} et les contrôles du rejeu~: objet ou liste qui n'a pas la forme d'une fiche de calcul. \\
 \code{fichier\_invalide} & \code{lire\_base()}, \code{ecrire\_base()}, \code{ecrire\_jeu()} et \code{lire\_jeu()}~: chemin qui n'est pas une chaîne unique, dossier introuvable, non vide ou impossible à créer, fichier inconnu du dictionnaire, fichier dont la lecture ne rendrait pas le texte exact (section~\ref{sec:lecture-base})\fsp; pour \code{lire\_jeu()}, disposition d'un jeu, liste d'empreintes, volumétrie ou tables de vérité non conformes (section~\ref{sec:lecture-jeu}). \\
 \code{table\_base\_absente} & \code{controler\_base()}~: table obligatoire absente. \\
@@ -5917,7 +5917,9 @@ pas tranchées). En
   (section~\ref{sec:engagement-rentes},
   limites, issue~385). La seconde, celle des contrats couvrant des risques
   du 3\textsuperscript{o}, n'atteint pas
-  ces postes (interprétation I-1, section~\ref{sec:engagement-ij}).
+  ces postes (interprétation I-1, section~\ref{sec:engagement-ij}, pour
+  l'incapacité\fsp; lecture de même sens pour l'invalidité,
+  section~\ref{sec:engagement-rentes}, limites).
 \end{itemize}
 
 \textbf{Extrapolation hors des axes.} La ligne
@@ -7506,8 +7508,9 @@ seules~:
   la seule rente d'invalidité
   (section~\ref{sec:engagement-rentes})\fsp; D03a, D03c et D03e pour les
   rentes d'invalidité à constituer
-  (section~\ref{sec:engagement-constituer}) pour les rentes de conjoint et d'éducation à constituer
-  (même section), D03a, D03b et D03h, lus par
+  (section~\ref{sec:engagement-constituer})\fsp; pour les rentes de
+  conjoint et d'éducation à constituer (même section), D03a, D03b et D03h,
+  lus par
   leur calcul par rente, et D03c, D03d et D13 (D03f, D06, D07a et D07c
   n'atteignent pas une rente non ouverte\fsp; D10f non plus, mesuré~: le
   défaut n'est détecté qu'en présence d'une rente de conjoint en service
@@ -8963,8 +8966,9 @@ section~\ref{sec:engagement-constituer}, paragraphe «~Rentes d'invalidité
   \code{invalidite\_\allowbreak sans\_\allowbreak rente\_\allowbreak en\_\allowbreak service},
   avec sa cause~; les deux postes de la présente section n'émettent plus
   cette ligne depuis l'issue~392. Une rente éteinte alors que l'automate
-  rend l'état payeur (sortie non saisie) n'est pas valorisée~; elle est
-  signalée par la même ligne (cause \code{rente\_eteinte\_etat\_payeur},
+  rend l'état payeur (sortie non saisie) n'est pas valorisée, sauf par les
+  deux postes de la présente section sous D06 \code{regle}~; dans les deux
+  cas, elle est signalée par la même ligne (cause \code{rente\_eteinte\_etat\_payeur},
   issue~405).
 \item \textbf{Borne de la loi}~: pour une loi lue dont la table porte une
   borne (\code{origine\$borne}, format \code{anc\_600\_2}), le poste
@@ -9280,7 +9284,9 @@ concernée du poste.
   la rente étant valorisée depuis l'entrée initiale sans arrêt ni signal
   (issue~408)\fsp; l'aléa de processus
   n'est pas restitué (issue~404)\fsp; l'événement \code{cloture\_dossier} n'est pas
-  lu par ces deux postes\fsp; une loi d'expérience par sexe ne peut être déclarée\fsp; les
+  lu par ces deux postes\fsp; D06 \code{regle} n'y est lue que pour une
+  fin de service, et une sortie du sinistre sans justificatif est retenue
+  comme un fait, sans code\fsp; une loi d'expérience par sexe ne peut être déclarée\fsp; les
   lois de l'ANC ne sont vérifiées par aucun test de la CI (licence,
   issue~9).
 \item Le moteur n'arrondit pas au centime l'arrérage d'une période~:
@@ -9315,10 +9321,14 @@ concernée du poste.
   restituée pour tout le poste, en service comme à constituer. Elle ne
   vise pas un contrat emprunteur individuel, que le texte n'exclut pas
   (issue~385). Celle des contrats couvrant des risques du
-  3\textsuperscript{o} n'atteint pas ces postes, l'invalidité des contrats
-  de prévoyance étant rangée aux risques du 2\textsuperscript{o}
-  (interprétation I-1, section~\ref{sec:engagement-ij}, étendue de
-  l'incapacité à l'invalidité). Le champ
+  3\textsuperscript{o} n'atteint pas ces postes~: la sous-section~2, où
+  figure l'article, vise les «~prestations d'incapacité et d'invalidité
+  issues de contrats d'assurance couvrant des risques visés au
+  2\textsuperscript{o} de l'article L.310-1~», et l'invalidité des contrats
+  de prévoyance est lue comme relevant de ces risques (interprétation, sur
+  laquelle repose déjà le rattachement de ces postes, QB5b-9~(a) et M1260\fsp;
+  l'interprétation I-1, section~\ref{sec:engagement-ij}, dit de même pour
+  l'incapacité). Le champ
   des mutuelles et des institutions de prévoyance au regard du règlement
   de l'ANC reste une interprétation (M1205).
 \end{itemize}
@@ -9706,7 +9716,7 @@ pas restituée (limite déclarée, issue~410).
 
 \textbf{Rentes d'invalidité à constituer} (spécification de la branche B5f,
 \code{docs/\allowbreak specifications/\allowbreak b5f-\allowbreak invalidite-\allowbreak a-\allowbreak constituer-\allowbreak v1.md}, §~4,
-version~0.1.5\fsp; décisions QB5f-3 à QB5f-11~(a), M1336 à M1344, puis
+version~0.1.6\fsp; décisions QB5f-3 à QB5f-11~(a), M1336 à M1344, puis
 QB5f-14 à QB5f-22, M1351 à M1358 et M1361, et M1369\fsp; ADR~0014,
 points~10 et~31\fsp; issue~392). Pour la garantie \code{invalidite}, le
 poste valorise la rente d'une invalidité reconnue dont le service n'a pas
@@ -9726,16 +9736,23 @@ l'assuré, lu sur le catalogue et jamais sur un nom de garantie.
   institutions de prévoyance par le renvoi des articles R212-11 du Code de
   la mutualité et R931-11-1 du Code de la sécurité sociale. L'article
   143-12 du règlement ANC 2015-11 (provisions,~2.) vise les «~sinistres
-  d'invalidité en cours~» à la date d'inventaire. Une invalidité reconnue
+  d'invalidité en cours~» au 31~décembre de l'exercice, lu ici comme la
+  date d'arrêté (interprétation I-3, section~\ref{sec:engagement-ij})~; son
+  application aux mutuelles et aux institutions de prévoyance ne résulte
+  pas de ces renvois et reste une interprétation (M1205). Une invalidité reconnue
   dont la rente n'est pas encore servie relève de ce point, et non du
   point~1, qui vise les rentes d'invalidité «~susceptibles d'intervenir
   ultérieurement~» de sinistres encore en incapacité (interprétation à
   appui fort). D'où le rattachement \code{psap\_arret\_travail}. Le
-  chargement de gestion est celui de l'article~143-11 (même
-  interprétation), dont le texte ne fixe pas la forme. La règle
+  chargement de gestion est celui de l'article~143-11, lu dans le recueil
+  de l'ANC (consolidation) et non au Journal officiel\fsp; son application
+  tient à la place de l'article~143-12 dans la section de la provision pour
+  sinistres à payer (interprétation à appui fort), et le texte n'en fixe ni
+  le taux ni la forme. La règle
   d'inflation de l'article~143-12 (éléments du calcul,~3.) ne vise que des
-  rentes d'accidents revalorisées en application des lois
-  n\textsuperscript{o}~51-695 et n\textsuperscript{o}~74-1118~: elle ne
+  rentes allouées au titre d'accidents survenus à compter du
+  1\textsuperscript{er}~janvier~2013 et revalorisées en application de la loi
+  n\textsuperscript{o}~51-695 ou de la loi n\textsuperscript{o}~74-1118~: elle ne
   s'applique pas à une rente que son contrat revalorise (interprétation\fsp;
   le corps de ces deux lois n'a pas été lu), et un contrat qui en
   relèverait est hors du domaine de la première version.
@@ -9762,7 +9779,8 @@ l'assuré, lu sur le catalogue et jamais sur un nom de garantie.
   unique. En S1, la rente valorisée est celle de plus petit
   \code{id\_rente} (tri radix) parmi les rentes non ouvertes et non
   exclues du dossier~; les autres ne sont ni valorisées ni signalées, une
-  rente non ouverte ne portant aucun montant.
+  rente non ouverte ne portant aucun montant, non plus que la rente non
+  ouverte d'un dossier dont une autre rente est en service.
 \item \textbf{Plan}. La méthode se déclare au poste, sans champ. Ses
   paramètres sont \code{origine\_survie} (\code{arrete}) et
   \code{debut\_service}, de seule valeur admise \code{entree\_etat}, date
@@ -9775,10 +9793,14 @@ l'assuré, lu sur le catalogue et jamais sur un nom de garantie.
   unité relève de la règle de complément
   \code{deduction\_\allowbreak securite\_\allowbreak sociale}. Déclarée aussi au
   poste \code{invalidite\_en\_attente} de la garantie
-  \code{incapacite}, elle doit y avoir la même valeur
-  (\code{plan\_invalide} sinon, QB5f-8~(a), M1341)~: une même grandeur ne
-  reçoit pas deux valeurs dans un plan. Une seule déclaration, ou aucune,
-  n'est pas un refus de \code{valider\_plan()}.
+  \code{incapacite}, elle doit y avoir la même valeur quand les deux
+  garanties sont au périmètre du plan (\code{plan\_invalide} sinon,
+  QB5f-8~(a), M1341)~: une même grandeur ne reçoit pas deux valeurs dans
+  un calcul. Le contrôle ne porte que sur les garanties du périmètre,
+  comme celui de \code{loi\_age\_enfant}~: une valeur différente déclarée
+  au poste d'une garantie hors du périmètre est admise, aucun calcul du
+  plan ne la lisant. Une seule déclaration, ou aucune, n'est pas un refus
+  de \code{valider\_plan()}.
   \code{age\_\allowbreak entree\_\allowbreak d03a} se lit au poste
   \code{rentes\_en\_service} de la garantie, un seul âge à l'entrée en
   invalidité pour les deux postes. Les paramètres de conjoint et d'enfant
@@ -9801,7 +9823,7 @@ l'assuré, lu sur le catalogue et jamais sur un nom de garantie.
   rente, arrérages échus compris, et ne change plus après l'arrêté
   (QB5f-5~(a)).
 \item \textbf{Départ, ancienneté et présence}. Les arrérages partent du
-  jour d'entrée en invalidité que rend l'automate. Aucun texte ne fixe
+  jour d'entrée en invalidité que rend l'automate. Aucun texte lu ne fixe
   cette date, qui relève du contrat~: c'est une hypothèse déclarée au
   plan, celle du simulateur, préférée au premier jour du mois suivant et à
   une date écrite dans le code (QB5f-3~(a)). L'ancienneté se compte depuis
@@ -9929,6 +9951,21 @@ branche B5f, §~7).
 \item Un décès connu de l'assuré que son sinistre d'arrêt de travail
   n'enregistre pas par une \code{sortie} de motif \code{deces} est lu,
   mais l'incohérence n'est pas signalée.
+\item L'hypothèse D06 (clôture sans justificatif) n'est pas lue par ce
+  poste~: une sortie du sinistre, une fin de service ou une clôture du
+  dossier sans justificatif est lue comme un fait, sous \code{regle} comme
+  en signalement. Un dossier clos dont le plan déclare la clôture non
+  retenue n'est donc pas valorisé, alors que le dictionnaire de la base
+  (§~9, D06) le dit, sous cette hypothèse, valorisé comme ouvert~: limite
+  non prudente en comptes sociaux. Aucun code \code{D06} n'est porté\fsp;
+  le dossier est signalé par la cause \code{dossier\_clos} ou
+  \code{sortie\_sans\_rente\_ouverte}, sauf s'il est à la fois clos et de
+  sinistre sorti.
+\item Une rente que les postes des rentes en service gardent en service
+  sous D06 \code{regle} (fin de service pour décès sans justificatif) est
+  éteinte pour ce poste-ci~: le même dossier est valorisé par ces postes
+  et signalé ici par la cause \code{rente\_eteinte\_etat\_payeur}. La ligne
+  ne dit donc pas que la rente n'est valorisée par aucun poste.
 \item L'aléa de processus n'est pas restitué (issue~404), et la meilleure
   estimation n'est pas calculée (branche B7).
 \end{itemize}
@@ -10105,14 +10142,22 @@ paragraphe «~Second moment sur demande~»). $s^2_u$ est la dispersion entre
 les rentes de la fenêtre (hétérogénéité des bénéficiaires et des
 montants) et $\bar w_u$ l'aléa viager moyen d'une rente à
 caractéristiques données (temps de sortie de l'état payeur). C'est la loi
-de la variance totale appliquée au coût~$C$ d'une rente tardive tirée
-uniformément dans la fenêtre, de rente tirée~$R$,
+de la variance totale appliquée au coût~$C$ d'une rente tardive, de
+caractéristiques~$R$ (bénéficiaire et montant, transposés),
 $\mathrm{Var}(C) = \mathrm{Var}(E[C \mid R]) + E[\mathrm{Var}(C \mid R)]$~:
 la décomposition est un résultat exact, et $s^2_u$ et $\bar w_u$ en
 estiment les deux termes sur les $n_u$ rentes (erreur d'estimation non
-restituée pour ces deux parts). Hypothèses~: le temps de sortie de la rente tardive est
-indépendant du tirage, et les rentes tardives sont indépendantes entre
-elles. Une rente sans terme futur, ou en service certain, compte pour~0
+restituée pour ces deux parts). Hypothèses déclarées~: les
+caractéristiques d'une rente tardive suivent la loi dont celles des
+rentes de la fenêtre, une fois transposées, sont un échantillon\fsp; à
+caractéristiques données, le bénéficiaire, tenu pour présent à l'arrêté,
+sort de l'état payeur selon les lois du plan lues à ces caractéristiques
+(la loi du temps de sortie dépend donc de la rente, et aucune
+indépendance entre ce temps et les caractéristiques n'est supposée)\fsp;
+les termes échus sont certains, si bien que $\mathrm{Var}(C \mid R)$ est
+la variance des seuls termes futurs\fsp; pour l'écart-type de l'unité
+(section~\ref{sec:poste-combine}), les coûts des rentes tardives sont
+indépendants entre eux et de leur nombre. Une rente sans terme futur, ou en service certain, compte pour~0
 dans $\bar w_u$~; une rente dont l'âge du bénéficiaire est imputé sous
 D03a compte la variance de son mélange, dispersion des âges imputés
 comprise (spécification de la branche B5f, §~3.4\fsp; décision
@@ -10203,10 +10248,15 @@ la composante du capital décès gardent leur sens et leur nom dans le champ
 \begin{itemize}[itemsep=2pt]
 \item L'aléa viager compris dans la part de processus, $\bar w_u$, n'est
   pas restitué à part (issue~404).
-\item Les termes échus de la rente transposée étant tenus pour certains
-  (\code{origine\_survie} vaut \code{arrete}), l'aléa de survie du
-  bénéficiaire entre $t_u$ et l'arrêté est absent de l'espérance comme de
-  la part de processus (erreur de modèle déclarée).
+\item L'aléa de survie du bénéficiaire entre $t_u$ et l'arrêté est absent
+  de l'espérance comme de la part de processus~: \code{origine\_survie}
+  vaut \code{arrete}, le bénéficiaire est tenu pour présent à l'arrêté, et
+  les termes échus de la rente transposée sont certains. L'espérance en
+  est majorée, la probabilité de chaque terme étant au moins celle que
+  donnerait une survie lue depuis $t_u$ (résultat exact, sens prudent en
+  comptes sociaux)\fsp; le sens de l'effet sur la part de processus n'est
+  pas établi, et l'ampleur des deux effets n'est pas mesurée (erreur de
+  modèle déclarée).
 \item Pour une garantie à plusieurs bénéficiaires, les rentes d'un même
   dossier ne sont pas indépendantes, et la part d'estimation
   $s^2_u/n_u$ sous-estime probablement la variance de la moyenne
@@ -10713,10 +10763,18 @@ de la loi est amont~: la table est une entrée, portée par sa provenance.
 \item un terme à échoir daté au plus tard à l'arrêté est échu, de
   probabilité~1, même s'il couvre des jours postérieurs (coupure du
   noyau)\fsp;
-\item l'événement \code{cloture\_dossier} n'est lu ni par l'automate de
-  l'arrêt de travail ni par ce poste (parmi les postes de l'arrêt de travail, seul celui des rentes
-  d'invalidité à constituer le lit, section~\ref{sec:engagement-constituer})~: un dossier clos alors que son sinistre est en
-  incapacité serait valorisé\fsp;
+\item l'événement \code{cloture\_dossier} n'est pas lu par l'automate de
+  l'arrêt de travail, mais il l'est par la classe de service du dossier
+  (\code{.statut\_service()})~: un dossier clos alors que son sinistre est
+  en incapacité est en S3, sans terme futur, ses échus étant dus jusqu'à
+  la veille de la clôture\fsp; clos sans qu'un service ait été ouvert, il
+  n'a aucun montant en vigueur et arrête le poste
+  (\code{parametre\_non\_determine}). La provision d'invalidité en
+  attente, qui retient S3, valorise encore le même dossier, sans signal\fsp;
+\item l'hypothèse D06 (clôture sans justificatif) n'est pas lue par ce
+  poste~: une sortie ou une clôture sans justificatif est lue comme un
+  fait, sous \code{regle} comme en signalement, sans code (limite non
+  prudente en comptes sociaux)\fsp;
 \item les exclusions du dernier alinéa de l'article 143-12 ne sont pas
   lisibles dans la base (section~\ref{sec:tables-indicateurs})\fsp;
 \item le prédicat du montant en vigueur non déterminé procède par excès
@@ -11116,7 +11174,8 @@ catalogue~:
   la lecture, si une rente fictive ou une unité sous
   \code{deduction\_\allowbreak securite\_\allowbreak sociale} en a besoin (refus de lecture de
   rang~R1, \code{plan\_incomplet}, section~\ref{sec:plan-schema})\fsp; la seconde, si les rentes
-  d'invalidité à constituer la déclarent aussi, doit y avoir la même
+  d'invalidité à constituer la déclarent aussi et que la garantie
+  \code{invalidite} est au périmètre du plan, doit y avoir la même
   valeur (\code{plan\_invalide} sinon, M1341)\fsp;
 \item la table de la loi de maintien \code{maintien\_incapacite}, celle
   de la loi de passage \code{passage\_invalidite} avec son entrée
@@ -12984,7 +13043,9 @@ composante \code{cout\_moyen} du capital décès. Il en va de même de
 quand la provision d'invalidité en attente et les rentes d'invalidité à
 constituer la déclarent toutes deux (décision QB5f-8~(a), M1341\fsp;
 issue~392)~; déclarée à un seul de ces postes, ou à aucun, elle n'est
-comparée à rien. Seule la couverture des années par
+comparée à rien. Ces contrôles d'égalité ne portent que sur les postes
+des garanties du périmètre du plan~: une valeur déclarée au poste d'une
+garantie hors du périmètre est admise sans être comparée. Seule la couverture des années par
 le taux de revalorisation, qui dépend des données, est contrôlée à
 l'exécution. Un témoin n'est jamais une option~: un plan qui déclare une
 méthode témoin est refusé (\code{plan\_invalide}, «~méthode témoin, non
