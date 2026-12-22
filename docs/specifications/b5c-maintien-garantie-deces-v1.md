@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.3`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -146,11 +146,11 @@ Pour l'état e, de coefficient κ_e, et l'âge a : q'(a) = min(1, κ_e × q(a)).
 - J(u) = V(y, u) / V(y, o), par `survie_conditionnelle()` ;
 - **p = min( J(u) × q_inv(u, v) ; J(u) − J(v) )**.
 
-**d) Entrée hors du domaine de 600-2** (61 ans, précédent M1296). Si la cellule d'entrée p(y, 0) est seule hors domaine, paramètre `entree_hors_domaine`, exigé seulement si une chaîne est concernée : `arret` (poste arrêté, `hors_domaine`) ou **`mortalite_seule`** (jusqu'à F, pour toute la chaîne, l'assuré ne sort que par décès : J(v) = J(u)(1 − q_inv), sans plafond). Le nom `survie_certaine` de B5e est écarté : la survie n'est pas certaine quand on paie un décès. La règle vaut pour les unités en invalidité comme pour les passages.
+**d) Entrée hors du domaine de 600-2** (61 ans, précédent M1296). Si la cellule d'entrée p(y, 0) est seule hors domaine, paramètre `entree_hors_domaine`, exigé seulement si une chaîne est concernée : `arret` (poste arrêté, `hors_domaine`) ou **`mortalite_seule`** (jusqu'à F, pour toute la chaîne, l'assuré ne sort que par décès : J(v) = J(u)(1 − q_inv), sans plafond). Le nom `survie_certaine` de B5e est écarté : la survie n'est pas certaine quand on paie un décès. La règle vaut pour les unités en invalidité comme pour les passages. Un épuisement postérieur à une cellule d'entrée non publiée n'est pas lu sous `mortalite_seule` (cas exclu par les contraintes du format `anc_600_2`).
 
 **e) Conservation** : à chaque pas, occupations + décès + autres sorties = 1, à 1e-12 près (contrôlé dans la voie 1).
 
-**f) Loi épuisée.** Un effectif nul publié (probabilité de rester nulle) épuise la loi : la survie est nulle au-delà (*résultat exact*), les anciennetés suivantes ne sont pas lues et ne donnent aucun motif d'arrêt (règle du noyau). Les pas s'arrêtent à la première de F − 1 et de la date d'épuisement, soit la fin de l'ancienneté dont la probabilité de rester est nulle. En incapacité, aucun passage postérieur n'est lu et aucune chaîne du terme n'est construite, même si l'épuisement tombe au terme T. Épuisement au plus tard à l'origine (A, ou naissance de la chaîne) : `hors_domaine`. `entree_hors_domaine` n'est pas concerné : il vise une cellule d'entrée non publiée.
+**f) Loi épuisée.** Un effectif nul publié (probabilité de rester nulle) épuise la loi : la survie est nulle au-delà (*résultat exact*), les anciennetés suivantes ne sont pas lues et ne donnent aucun motif d'arrêt (règle du noyau). Les pas s'arrêtent à la première de F − 1 et de la date d'épuisement, soit la fin de l'ancienneté dont la probabilité de rester est nulle. En incapacité, aucun passage postérieur n'est lu et aucune chaîne du terme n'est construite, même si l'épuisement tombe au terme T. Épuisement au plus tard à l'origine (A, ou naissance de la chaîne) : `hors_domaine`. `entree_hors_domaine` n'est pas concerné : il vise une cellule d'entrée non publiée. Sous `force_constante`, une loi d'incapacité épuisée dans le mois en cours à A donne L(x, A) = 0 dès l'intérieur du mois : l'unité est arrêtée `hors_domaine` (règle de `passage_pondere`), alors que `uniforme` la calcule. En invalidité, la forme directe de `survie_conditionnelle()` calcule sous les deux conventions : la survie est nulle dès l'instant qui suit l'origine.
 
 **Approximations** (statut : approximation numérique)
 - Le taux de décès s'applique à l'occupation de **début** de pas. *Mesuré* : l'exposition moyenne du pas donnerait 0,5 à 0,6 % de moins sur K2, K5A et K9. Sens prudent.
@@ -519,6 +519,7 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 | Deux arrêts d'un assuré : maximum | légèrement non prudent | `arrets_multiples` |
 | Temporaire : majorant non garanti pour une unité en incapacité, ni si le passage dépasse les sorties (§ 5.5) | indéterminé | documentation |
 | Chaîne de poids nul construite et lue (§ 5.4, b) ; #401) : peut arrêter l'unité | neutre | documentation |
+| Loi d'incapacité épuisée dans le mois en cours à A, sous `force_constante` : poste arrêté | sans montant | `hors_domaine` |
 | Recouvrement avec P3 | prudent | `recouvrement_prorata` |
 | Pension servie après 62 ans (L341-16, L341-17) | non prudent | documentation, `borne_loi_maintien` |
 | Terme lu au contrat décès par `age_fin_service`, faute de donnée propre | indéterminé | documentation |
@@ -601,3 +602,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | `0.1.1` | 22/12/2026 | texte seul, validation du rang 1 par `actuary-approfondi` : § 3 (réserve du critère 3), § 8, § 14 et § 16 (725,66 au lieu de 714,75), § 9.1 (survenance ou date d'entrée inconnue, appartenance à trois valeurs), § 13 (arrêt exclu par déclaration) ; aucun changement de fond, M1380 non affectée |
 | `0.1.2` | 22/12/2026 | texte seul, validation du rang 3a par `actuary-approfondi` : § 5.2 (plafond négatif), § 5.4 (chaîne de poids nul, recouvrement du mois de passage), § 5.5 (conditions du majorant ; « résultat exact » retiré pour une unité en incapacité), § 5.6 (« à défaut »), § 9.1 (ordre de lecture, préconditions), § 13 ; aucune valeur du § 11 changée |
 | `0.1.3` | 22/12/2026 | texte seul, question de l'audit du rang 3a : § 5.4, f) et § 9.1 (loi de maintien épuisée avant F : calcul jusqu'à l'épuisement, règle du noyau) ; aucune valeur du § 11 changée |
+| `0.1.4` | 22/12/2026 | texte seul : § 5.4, d) et f), § 13 (deux cas limites de la loi épuisée) ; code et valeurs inchangés |
