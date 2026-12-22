@@ -808,6 +808,27 @@ verifier_egal("§ 4.6, réciproquement : entree_etat refusé (plan_invalide) pou
                                                 "valeur \u00ab entree_etat \u00bb non admise pour une garantie dont l'\u00e9tat payeur a ",
                                                 "l'individu beneficiaire (seule valeur admise : mois_suivant_survenance)")),
                    "plan_invalide", TRUE))
+# Égalité de part_securite_sociale_invalidite entre invalidite_en_attente et rentes_a_constituer
+# (QB5f-8 (a), M1341) : plan de I7 étendu à la garantie incapacite de I6 (sections réunies, lien
+# passage déclaré) ; `attente`, `constituer` : valeurs des deux postes (NULL : non déclarée)
+p_i6 <- entrees_couple(match("I6", COUPLES_REFERENCE$couple))$plan
+refus_parts <- function(attente, constituer) {
+  refus_plan_i7(function(p) {
+    p$perimetre$garanties <- c("incapacite", "invalidite")
+    p$tables <- c(p$tables, p_i6$tables[setdiff(names(p_i6$tables), names(p$tables))])
+    for (s in c("taux", "frais", "postes")) p[[s]]$incapacite <- p_i6[[s]]$incapacite
+    p$revalorisation$rentes$incapacite <- p_i6$revalorisation$rentes$incapacite
+    p$liens <- list(incapacite = list(invalidite = list(passage = list())))
+    p$postes$incapacite$invalidite_en_attente$parametres$part_securite_sociale_invalidite <- attente
+    p$postes$invalidite$rentes_a_constituer$parametres$part_securite_sociale_invalidite <- constituer
+    p
+  })
+}
+verifier_egal("QB5f-8 (a) : part_securite_sociale_invalidite 0,2 (invalidite_en_attente) et 0,3 (rentes_a_constituer) : plan_invalide qui nomme les deux chemins ; 0,3 et 0,3, une seule déclaration (l'un ou l'autre poste), aucune : admis",
+              list(refus_parts(0.2, 0.3), refus_parts(0.3, 0.3), refus_parts(0.2, NULL), refus_parts(NULL, 0.3), refus_parts(NULL, NULL)),
+              list(list("plan_invalide", paste0(chemin_i7, "$parametres$part_securite_sociale_invalidite : valeur diff\u00e9rente de celle de ",
+                                                "postes$incapacite$invalidite_en_attente$parametres$part_securite_sociale_invalidite (QB5f-8)")),
+                   "aucun refus", "aucun refus", "aucun refus", "aucun refus"))
 
 section("rentes d'invalidité à constituer : essais du § 5.4 par calculer_provisions() sur construite-invalidite-02 (#392, rang 3b)")
 b0_i7 <- e_i7$base

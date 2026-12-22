@@ -635,7 +635,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # l'individu `assure` (rentes d'invalidité à constituer, méthode sans champ ; spécification de
   # B5f, § 4.5, § 4.6 et § 4.13) : origine_survie et debut_service (entree_etat seul) exigés ;
   # part_securite_sociale_invalidite admis ici, exigé à la lecture par `engagement` seulement si une
-  # unité relève de la déduction (refus de lecture R1, plan_incomplet) ; ecart_age_conjoint,
+  # unité relève de la déduction (refus de lecture R1, plan_incomplet), égal à celui du poste
+  # passage_pondere s'il y est déclaré (.v_loi_age_enfant_postes()) ; ecart_age_conjoint,
   # poursuite_etudes et loi_age_enfant sans objet (aucun membre lu) : entrées inconnues du schéma,
   # plan_invalide ; age_entree_d03a lu sur le poste vap_rente de la garantie (QB5f-9), non ici
   if (identical(methode, .METHODE_RECONSTITUEE) && assure) {
@@ -1256,7 +1257,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # loi_age_enfant est exigée dans les paramètres de chacun (plan_incomplet). Les valeurs déclarées
 # de loi_age_enfant, puis celles d'ecart_age_conjoint, sont égales d'un poste à l'autre (premier
 # poste dans l'ordre du plan canonique ; sinon plan_invalide, précédent de
-# .PARAMETRES_RECONSTITUTION).
+# .PARAMETRES_RECONSTITUTION). Même contrôle d'égalité pour part_securite_sociale_invalidite
+# (postes invalidite_en_attente et rentes_a_constituer ; spécification de B5f, QB5f-8 (a), M1341) :
+# son exigence reste à la lecture (`engagement`).
 .v_loi_age_enfant_postes <- function(res, catalogue) {
   hy <- res$donnees$hypotheses
   d03a <- function(p) {
@@ -1287,8 +1290,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
   # valeurs déclarées : paramètre du noeud, ou de la structure familiale par défaut du champ
   # famille_inconnue des rentes à constituer (une hypothèse du plan, Q-190 (a) ; spécification de
-  # B4b, § 4.3 et § 4.5)
-  for (n in c("loi_age_enfant", "ecart_age_conjoint")) {
+  # B4b, § 4.3 et § 4.5) ; décision citée par le refus, par paramètre
+  egaux <- c(loi_age_enfant = "QB4b-5", ecart_age_conjoint = "QB4b-5", part_securite_sociale_invalidite = "QB5f-8")
+  for (n in names(egaux)) {
     premier <- NULL
     valeur <- function(nd) {
       if (!is.null(nd$x$parametres[[n]])) return(list(v = nd$x$parametres[[n]], chemin = paste0(nd$chemin, "$parametres$", n)))
@@ -1300,7 +1304,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       if (is.null(v)) next
       if (is.null(premier)) { premier <- v; next }
       if (!identical(v$v, premier$v)) {
-        .refus_invalide(v$chemin, paste0("valeur diff\u00e9rente de celle de ", premier$chemin, " (QB4b-5)"))
+        .refus_invalide(v$chemin, paste0("valeur diff\u00e9rente de celle de ", premier$chemin, " (", egaux[[n]], ")"))
       }
     }
   }
