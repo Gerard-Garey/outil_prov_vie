@@ -5889,15 +5889,25 @@ pas tranchées). En
   restitution (ADR~0007).
   Aucun taux retenu n'est modifié~: un dépassement est signalé, jamais
   refusé. \textbf{Limite} (décisions QB5a-9~(a) et M1259)~: le dernier
-  alinéa de l'article 143-12 écarte les prestations issues de contrats
-  d'assurance de groupe souscrits par un établissement de crédit, ayant
-  pour objet la garantie du remboursement d'un emprunt\fsp; aucune
+  alinéa de l'article 143-12 porte deux exclusions~: «~Ces dispositions ne
+  s'appliquent pas aux prestations issues de contrats d'assurance de
+  groupe souscrits par un établissement de crédit, ayant pour objet la
+  garantie du remboursement d'un emprunt, ni à celles issues de contrats
+  d'assurance couvrant des risques visés au 3° du premier alinéa de
+  l'article L.310-1 du code des assurances.~» (Journal officiel
+  n\textsuperscript{o}~302 du 30~décembre~2015, texte~139, lu à l'image
+  par l'agent \code{regulatory} le 17~décembre~2026\fsp; lettre identique
+  dans la consolidation de l'ANC, aucun texte modificatif lu n'y touchant).
+  Aucune des deux n'est une règle du code. La première ne vise que des
+  contrats de groupe souscrits par un établissement de crédit, non un
+  contrat emprunteur individuel\fsp; aucune
   colonne du dictionnaire de la base n'identifie ces contrats, si bien
-  que l'exclusion n'est pas lue et que la ligne est restituée pour tout
-  le poste, pour les indemnités journalières en cours comme pour les
-  rentes d'invalidité en service (section~\ref{sec:engagement-rentes},
-  limites, issue~385). L'exclusion des contrats couvrant des risques du
-  3\textsuperscript{o} du premier alinéa de l'article L310-1 n'atteint pas
+  qu'elle n'est pas lue et que la ligne est restituée pour tout
+  le poste, pour les postes de l'incapacité comme pour ceux des
+  rentes d'invalidité, en service et à constituer
+  (section~\ref{sec:engagement-rentes},
+  limites, issue~385). La seconde, celle des contrats couvrant des risques
+  du 3\textsuperscript{o}, n'atteint pas
   ces postes (interprétation I-1, section~\ref{sec:engagement-ij}).
 \end{itemize}
 
@@ -9285,19 +9295,21 @@ concernée du poste.
   \code{age\_fin\_service} ou avec les paiements observés (fin par l'âge
   de la naissance imputée antérieure au dernier jour payé) donne une
   rente de valeur nulle, sans arrêt ni indicateur (issue~384).
-\item L'exclusion du dernier alinéa de l'article~143-12, dont les
-  dispositions «~ne s'appliquent pas aux prestations issues de contrats
-  d'assurance de groupe souscrits par un établissement de crédit, ayant
-  pour objet la garantie du remboursement d'un emprunt~» (recueil de
-  l'ANC consolidé au 1\textsuperscript{er}~janvier 2025, lu par l'agent
-  \code{regulatory} le 15~décembre~2026), n'est pas lue~: aucune colonne du
+\item Les deux exclusions du dernier alinéa de l'article~143-12, citées
+  à la section~\ref{sec:tables-indicateurs}
+  (\code{ANC\_143\_12}, «~Limite~»), ne sont pas des règles du code. Celle
+  des contrats de groupe souscrits par un établissement de crédit pour
+  garantir le remboursement d'un emprunt n'est pas lue~: aucune colonne du
   dictionnaire de la base n'identifie ces contrats, et la base de la
   première version n'en porte pas (décision du mainteneur du
   13~décembre~2026, M1259)\fsp; la ligne \code{ANC\_143\_12} est
-  restituée pour tout le poste. Le commentaire du code qui accompagne
-  \code{FAMILLES\_ANC\_143\_12} et la spécification (§~5.2, point~5,
-  erratum~0.1.1) la désignent par une paraphrase plus large que le texte,
-  qui n'exclut pas un contrat emprunteur individuel (issue~385). Le champ
+  restituée pour tout le poste, en service comme à constituer. Elle ne
+  vise pas un contrat emprunteur individuel, que le texte n'exclut pas
+  (issue~385). Celle des contrats couvrant des risques du
+  3\textsuperscript{o} n'atteint pas ces postes, l'invalidité des contrats
+  de prévoyance étant rangée aux risques du 2\textsuperscript{o}
+  (interprétation I-1, section~\ref{sec:engagement-ij}, étendue de
+  l'incapacité à l'invalidité). Le champ
   des mutuelles et des institutions de prévoyance au regard du règlement
   de l'ANC reste une interprétation (M1205).
 \end{itemize}
