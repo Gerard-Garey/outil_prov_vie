@@ -448,7 +448,7 @@ verifier_egal("critère 1 (§ 8.3) : K1 et K3 à taux nul sans frais (termes fut
               list(valeur_ij(r0_ij, "DI1"), valeur_ij(r0_ij, "DI3"), valeur_ij(rrv0_ij, "DI1"), valeur_ij(rrv0_ij, "DI3"),
                    valeur_ij(r_ij, "DI1"), valeur_ij(r_ij, "DI3")),
               list(c(21033.9550469249, 1550), c(21266.5601869279, 0), c(20763.0009527323, 1565.5), c(20939.9189590471, 0),
-                   c(21067.1066029627, 1565.5), c(21054.4952359825, 0)), tolerance = 1e-10 * 1565.5)
+                   c(21067.1066029627, 1565.5), c(21054.4952359825, 0)), tolerance = 1e-10)
 # valeurs des autres cas (mesurées au rang 4b, à valider par actuary) et contrôles par construction
 d_ij <- r_ij$dossiers
 lignes_ij <- function(d, k = NULL) {
@@ -468,21 +468,21 @@ verifier_egal("I3 : montants des unités (mesurés au rang 4b, tolérance 1e-10 
               d_ij$montant,
               c(22632.6066029627, 9136.9845391575, 0, 35755.4721217665, 39748.4399632513, 20094.7841747359, 23174.3370923314,
                 21054.4952359825, 27068.3035552688, 5998.9781367445, 17656.0085411811, 636.3, 21094.5329087366, 1151.4),
-              tolerance = 1e-10 * 40000)
+              tolerance = 1e-10)
 verifier_egal("I3 : S4 de K7 (sortie le 2025-12-15, payé jusqu'au 2025-11-30 : 14 jours échus à 45) et de K9 (passage le 2025-12-20 : 19 jours à 60) ; S2 de K4 (fin de franchise le 2025-12-01 : 31 jours échus à 70) et de K5 (deduction, part 0,5 : (0,7 - 0,5) x 36 500 / 365 = 20 par jour, un jour échu) ; S1s de K8 (suspendu le 2025-11-15, payé jusqu'au 2025-11-14 : 16 et 31 jours échus à 45) ; K2 : tranche de mars 2026 à 52 (date d'effet postérieure à l'arrêté, non revalorisée en 2026) ; K10 : fin par l'âge le 2026-06-10, dernier terme de 9 jours (revalorisé de 1 %)",
               list(lignes_ij("DI7"), lignes_ij("DI9"), lignes_ij("DI4", 1L), lignes_ij("DI5", 1L), lignes_ij("DI8", 1:2),
                    lignes_ij("DI2")$flux[lignes_ij("DI2")$date == D("2026-03-31")], lignes_ij("DI10", "dernier")),
               list(data.frame(date = A5, flux = 630), data.frame(date = A5, flux = 1140), data.frame(date = A5, flux = 2170),
                    data.frame(date = A5, flux = 20), data.frame(date = D(c("2025-11-30", "2025-12-31")), flux = c(720, 1395)),
-                   31 * 52, data.frame(date = D("2026-06-30"), flux = 9 * 55 * 1.01)), tolerance = 1e-12 * 2170)
+                   31 * 52, data.frame(date = D("2026-06-30"), flux = 9 * 55 * 1.01)), tolerance = 1e-12)
 verifier_egal("I3 : cellule du poste et total (statut jugement_expert : unités sous rechute, D08 H, S2 sous déduction et franchise discontinue) ; total à taux nul sans frais",
               list(r_ij$provisions$montant, r_ij$provisions$statut_resultat, r0_ij$provisions$montant[1L]),
-              list(rep(245202.642872118799, 2L), rep("jugement_expert", 2L), 244881.3964878271), tolerance = 1e-10 * 245202)
+              list(rep(245202.642872118799, 2L), rep("jugement_expert", 2L), 244881.3964878271), tolerance = 1e-10)
 verifier_egal("K17 sous D08 S (signalement) : sinistres distincts, DI17B exact sans code (ancienneté depuis sa survenance) ; total",
               { r <- calc_ij(p = b5_plan_ij("signalement"))
                 list(r$dossiers$statut_resultat[r$dossiers$id_dossier == "DI17B"], r$dossiers$hypotheses_defaut[r$dossiers$id_dossier == "DI17B"],
                      r$dossiers$montant[r$dossiers$id_dossier == "DI17B"], r$provisions$montant[1L]) },
-              list("exact", "", 21195.18143177, 246303.0401291529), tolerance = 1e-10 * 246303)
+              list("exact", "", 21195.18143177, 246303.0401291529), tolerance = 1e-10)
 # indicateurs (§ 5.7 ; § 5.10, points 3 et 4 ; QB5-5 (a), QB5-9 (a))
 ind_ij <- r_ij$indicateurs
 verifier_egal("indicateurs de I3, dans l'ordre : ANC_143_12 (plafond 0,015 sous tme_fictive_b4 et mois_clos_arrete, taux 0,025, dépassement signalé ; institution de prévoyance par interprétation) ; situation_indemnites par unité hors S1 (information, montant journalier retenu) ; rechute_hors_delai de K15 (60, 80, signal) ; incapacite_sans_dossier de K16 (signal)",
