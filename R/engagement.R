@@ -2621,10 +2621,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # assuré et par son indicateur .REGLE_SANS_RENTE_EN_SERVICE (.rentes_constituer_calcul()).
 .sans_rente_en_service <- function(rentes, dossiers) {
   j <- apparier_cles(rentes$id_dossier, dossiers)
-  vapply(seq_along(dossiers), function(k) {
-    x <- rentes$classe[which(j == k)]
-    length(x) == 0L || all(x %in% "non_ouvert")
-  }, NA)
+  # classes par dossier : split() sur les indices des dossiers (linéaire ; rentes sans dossier
+  # écartées, ordre des rentes gardé dans chaque dossier)
+  par_dossier <- split(rentes$classe, factor(j, levels = seq_along(dossiers)))
+  vapply(par_dossier, function(x) length(x) == 0L || all(x %in% "non_ouvert"), NA, USE.NAMES = FALSE)
 }
 
 # Lignes d'indicateur .REGLE_BORNE_MAINTIEN (spécification de B5b, § 2.5, QB5b-3 (a)) du poste
@@ -2804,7 +2804,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # `decalage`) ni second moment, qu'aucun poste ne demande pour ce bénéficiaire
   if (assure_payeur && p6 && (is.null(constituer$etats) || !is.null(constituer$rentes[["decalage"]]) || second_moment)) {
     stop("erreur interne de provie : .rentes_calcul() : rentes \u00e0 constituer d'un b\u00e9n\u00e9ficiaire assur\u00e9 sans ",
-         "automate transmis, ou transpos\u00e9es (", garantie, ")", call. = FALSE)
+         "automate transmis, transpos\u00e9es, ou avec second moment (", garantie, ")", call. = FALSE)
   }
   # règle de taux de 143-12 (spécification de B5b, § 5.2, point 5, QB5b-10) : garantie d'une famille
   # de FAMILLES_ANC_143_12 de `garanties` ; taux du tarif non lu, ni tarif_vie ni A132_1
@@ -2979,6 +2979,14 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   if (a_paliers && a_categorie) {
     stop("erreur interne de provie : .rentes_calcul() : taux_rente \u00e0 paliers d'\u00e2ge et par cat\u00e9gorie (", garantie,
          ") : paliers lus sans la cat\u00e9gorie", call. = FALSE)
+  }
+  # bénéficiaire assuré et paliers d'âge (constat CR2 de la revue finale de #392) : la déduction de
+  # la sécurité sociale ne se compose pas avec le rapport des paliers (aucune garantie de bénéficiaire
+  # assuré du dictionnaire ne porte la dimension age_min) ; erreur interne
+  if (assure_payeur && a_paliers) {
+    stop("erreur interne de provie : .rentes_calcul() : taux_rente \u00e0 paliers d'\u00e2ge pour un b\u00e9n\u00e9ficiaire assur\u00e9 : ",
+         "la d\u00e9duction de la s\u00e9curit\u00e9 sociale ne se compose pas avec le rapport des paliers (", garantie, ")",
+         call. = FALSE)
   }
   fin_etudes <- fin_charge && any(params_flux == PARAMETRE_ETUDES)
   if (fin_etudes && !identical(decl$poursuite_etudes, "certaine")) {
@@ -4103,13 +4111,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     ssm_g <- is.na(etat_g) & cause_g %in% "sortie_sans_motif"
     sans_g <- .sans_rente_en_service(ra$rentes, dos_id[k_g])
     j_rg <- apparier_cles(ra$rentes$id_dossier, dos_id[k_g])
-    classes_g <- lapply(seq_along(k_g), function(k) ra$rentes$classe[which(j_rg == k)])
+    # classes et lignes des rentes par dossier possible : split() sur les indices de k_g (linéaire)
+    f_rg <- factor(j_rg, levels = seq_along(k_g))
+    classes_g <- unname(split(ra$rentes$classe, f_rg))
     aucune_g <- lengths(classes_g) == 0L
     eteinte_g <- vapply(classes_g, function(x) length(x) > 0L && all(x %in% c("non_ouvert", "extinction")) && any(x %in% "extinction"), NA)
-    exclues_g <- vapply(seq_along(k_g), function(k) {
-      l <- ra$rentes$ligne[which(j_rg == k)]
-      length(l) > 0L && all(exclu$rentes[l])
-    }, NA)
+    exclues_g <- vapply(split(ra$rentes$ligne, f_rg), function(l) length(l) > 0L && all(exclu$rentes[l]), NA, USE.NAMES = FALSE)
     i_as_d <- apparier_cles(vv("sinistres", "id_assure")[apparier_cles(dos_sin, id_s)], vv("assures", "id_assure"))
     hors_d <- !is.na(i_as_d) & is.na(vv("assures", "date_naissance")[i_as_d]) & exclu$assures[i_as_d] %in% TRUE
     hors_g <- hors_d[k_g]
@@ -4237,8 +4244,41 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # bénéficiaire assuré : ni bénéficiaires ni famille lus (comme les rentes en service)
   if (assure_payeur) lectures <- lectures[!vapply(lectures, `[[`, "", "table") %in% c("beneficiaires", "famille")]
   listees <- unique(vapply(lectures, `[[`, "", "table"))
+  # arrêt par unité (§ 4.11 de la spécification de B5f ; constat M1 de la revue finale de #392,
+  # décision du mainteneur du 2026-12-21) : bénéficiaire assuré, la population et l'indicateur se
+  # décident sur les dossiers possibles k_g ; une ligne refusée qui ferait sortir un dossier de la
+  # population est lue par ce dossier (comme .rentes_calcul(), qui lit tous les dossiers
+  # possibles) : dossiers, sinistres, evenements, rentes et assures par dossier possible
+  # (identifiants triés radix) ; tables du calcul (prestations, affiliations, contrats,
+  # garanties_souscrites, parametres) par les seules unités. La détection S2 garde `lectures`
+  # (unités seules) ; famille : inchangée
+  ids_ar <- unites$cle
+  lect_ar <- lectures
+  n_ar <- nu
+  if (assure_payeur) {
+    ids_ar <- dos_id[k_g][order(dos_id[k_g], method = "radix")]
+    s_ar <- dos_sin[apparier_cles(ids_ar, dos_id)]
+    as_ar <- vv("sinistres", "id_assure")[apparier_cles(s_ar, id_s)]
+    u_ar <- apparier_cles(u_dos, ids_ar)
+    if (anyNA(u_ar)) {
+      stop("erreur interne de provie : .rentes_constituer_calcul() : unit\u00e9 hors des dossiers possibles", call. = FALSE)
+    }
+    lect_ar <- list(lecture_unites("dossiers", "id_dossier", ids_ar, lues = lues("dossiers")),
+                    lecture_unites("sinistres", "id_sinistre", s_ar, lues = lues("sinistres")),
+                    lecture_unites("evenements", "id_sinistre", s_ar, lues = lues("evenements")),
+                    lecture_unites("evenements", "id_dossier", ids_ar, lues = lues("evenements")),
+                    lecture_unites("prestations", "id_dossier", u_dos, unite = u_ar, lues = lues("prestations")),
+                    lecture_unites("rentes", "id_dossier", ids_ar, lues = lues("rentes")),
+                    lecture_unites("assures", "id_assure", as_ar, lues = lues("assures")),
+                    lecture_unites("affiliations", c("id_assure", "id_contrat"), cle_af, unite = u_ar, lues = lues("affiliations")),
+                    lecture_unites("contrats", "id_contrat", u_ct, unite = u_ar, lues = lues("contrats")),
+                    lecture_unites("garanties_souscrites", "id_garantie_souscrite", unites$id_garantie_souscrite, unite = u_ar,
+                                   s2 = FALSE),
+                    lecture_unites("parametres", "id_garantie_souscrite", unites$id_garantie_souscrite, unite = u_ar, s2 = FALSE))
+    n_ar <- length(ids_ar)
+  }
   pa_tout <- postes_a_arreter(catalogue, vue$bilan, plan$postes, parties_ligne())
-  ar <- arret_refus_ligne(vue, pa_tout, paste(garantie, poste, sep = "/"), "engagement", nu, lectures, unites$cle, listees)
+  ar <- arret_refus_ligne(vue, pa_tout, paste(garantie, poste, sep = "/"), "engagement", n_ar, lect_ar, ids_ar, listees)
   res$expose <- ar$lignes
   motif_bilan <- pa_tout$postes$motif_arret[pa_tout$postes$garantie == garantie & pa_tout$postes$poste == poste]
   if (length(motif_bilan) == 1L && !is.na(motif_bilan)) return(arreter(motif_bilan, NA_character_))

@@ -935,6 +935,45 @@ verifier_egal("C1, table tronquée aux âges 0 à 44 : sous refus, poste arrêt�
                                               c("DF1", "DF2", "DF3", "DF5", "DF6", "DF8"), ";axe=age;valeurs=", c(45, 48, 53, 47, 60, 45)),
                               stringsAsFactors = FALSE)))
 
+section("rentes d'invalidité à constituer : arrêt par les dossiers possibles et paliers d'âge (#392, constats M1 et CR2 de la revue finale)")
+# E18 (M1, décision du mainteneur du 2026-12-21) : type_evenement manquant sur EVF1B (passage en
+# invalidité de SF1) : DF1 sort de la population ; la ligne refusée est lue par les dossiers
+# possibles (dossiers, sinistres, evenements, rentes, assures), le poste est arrêté, identifiant
+# DF1 (avant : calculé, 783 640,5453471559, 7 dossiers, sans signal). Contre-épreuve EVF3C (DF3,
+# unité : arrêt, inchangé) ; EVF9B (DF9, rente en service, hors des unités) : arrêt attendu et
+# accepté, symétrique des rentes en service (avant : calculé, 8 dossiers)
+ev_na_i7 <- function(ev) { b <- b0_i7; b$evenements$type_evenement[b$evenements$id_evenement == ev] <- NA; b }
+arret_m1 <- function(d) list("arrete", "manquant_obligatoire", "poste_arrete:arrerages_echus;rentes_a_constituer;rentes_en_service", d,
+                             c("ANC_143_12", rep("borne_loi_maintien", 2L)))
+verifier_egal("M1, essai E18 : type_evenement NA sur EVF1B (DF1 hors de la population) : poste rentes_a_constituer arrêté manquant_obligatoire, identifiant DF1 (avant : calculé, 783 640,5453471559, 7 dossiers) ; contre-épreuves EVF3C (DF3) et EVF9B (DF9, rente en service) : arrêtés",
+              lapply(c("EVF1B", "EVF3C", "EVF9B"), function(ev) arret_i7(calc_i7(ev_na_i7(ev)))),
+              list(arret_m1("DF1"), arret_m1("DF3"), arret_m1("DF9")))
+# CR2 : taux_rente à paliers d'âge pour un bénéficiaire assuré, inatteignable par le dictionnaire
+# (invalidite : dimension categorie_invalidite) : dimensions_parametre() forcée à age_min, age_max
+# pour invalidite/taux_rente, adaptateurs appelés directement sur la vue de I7 (le contrôle de la
+# base refuse avant toute base à paliers) ; erreur interne (avant : aucune erreur, paliers lus sans
+# la catégorie)
+cp_cr2 <- canoniser_plan(p_i7)
+v_cr2 <- ns$vue_a_date(b0_i7, A_inv, cp_cr2$donnees, cp_cr2$conventions)
+rt_cr2 <- ns$resoudre_tables(ns$.tables_plan_eclatees(cp_cr2$tables), e_i7$tables, ns$.usages_exiges(ns$.postes_plan(cp_cr2, cat_n), cp_cr2, cat_n))
+paliers_cr2 <- function(expr) {
+  sauvee <- ns$dimensions_parametre
+  remplacer <- function(f) { unlockBinding("dimensions_parametre", ns); assign("dimensions_parametre", f, envir = ns)
+                             lockBinding("dimensions_parametre", ns) }
+  f <- function(vue, garantie, parametre) {
+    if (garantie == "invalidite" && parametre == "taux_rente") c("age_min", "age_max") else sauvee(vue, garantie, parametre)
+  }
+  remplacer(f)
+  on.exit(remplacer(sauvee))
+  tryCatch({ expr; "aucune erreur" }, error = function(e) conditionMessage(e))
+}
+verifier_egal("CR2 : taux_rente à paliers d'âge forcés pour invalidite (bénéficiaire assuré) : erreur interne de .rentes_calcul(), par le poste rentes_a_constituer et par le poste rentes_en_service",
+              list(paliers_cr2(ns$.engagement_rentes_a_constituer(v_cr2, cp_cr2, rt_cr2$tables, cat_n, "invalidite", "rentes_a_constituer")),
+                   paliers_cr2(ns$.engagement_rentes(v_cr2, cp_cr2, rt_cr2$tables, cat_n, "invalidite", "rentes_en_service"))),
+              rep(list(paste0("erreur interne de provie : .rentes_calcul() : taux_rente \u00e0 paliers d'\u00e2ge pour un b\u00e9n\u00e9ficiaire ",
+                              "assur\u00e9 : la d\u00e9duction de la s\u00e9curit\u00e9 sociale ne se compose pas avec le rapport des ",
+                              "paliers (invalidite)")), 2L))
+
 section("rentes d'invalidité à constituer : une implémentation (#392, rang 3b ; spécification de B5f, § 4.14 et § 4.17 ; ADR 0014, points 10 et 30)")
 # Recherches citées (all.names() des corps du namespace) et test de suppression : chaque élément n'a
 # qu'un lieu ; l'indicateur invalidite_sans_rente_en_service n'est plus émis par .rentes_calcul()
