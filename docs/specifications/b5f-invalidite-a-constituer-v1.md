@@ -538,7 +538,7 @@ Les paramètres `ecart_age_conjoint`, `loi_age_enfant`, `poursuite_etudes` et `s
 - Contrat individuel (#397) ; part unique de la sécurité sociale (#400).
 - 143-12, al. 7 hors du domaine de la v1 ; ~~exclusion emprunteur non codée~~ (B5b, § 8 ; #385) *erratum `0.1.6`* : les **deux exclusions du dernier alinéa** de 143-12 ne sont pas codées : « Ces dispositions ne s'appliquent pas aux prestations issues de contrats d'assurance de groupe souscrits par un établissement de crédit, ayant pour objet la garantie du remboursement d'un emprunt, ni à celles issues de contrats d'assurance couvrant des risques visés au 3° du premier alinéa de l'article L.310-1 du code des assurances. » (JO n° 302 du 30/12/2015, texte 139, lu à l'image le 17/12/2026 : `docs/recherche/2026-12-16-lectures-regulatory-b5e-0r.md`, al. 8). L'ancienne paraphrase était plus large que le texte, qui n'écarte pas un contrat emprunteur individuel.
 - Entrée à 61 ans : arrêt hérité (M1330 ; #393).
-- *Erratum `0.1.6`* : D06 non lu par le poste (§ 6) : sous H `regle`, un dossier clos ou sorti sans justificatif n'est pas valorisé, à l'encontre de la lettre du dictionnaire (§ 9) ; sens non prudent.
+- *Erratum `0.1.6`* : D06 non lu par le poste (§ 6) : sous H `regle`, un dossier clos ou sorti sans justificatif n'est pas valorisé, à l'encontre de la lettre du dictionnaire (§ 9) ; sens non prudent (**#411**).
 - Aléa viager non restitué hors de P7 ; v̄ non restitué à part (M1331 ; issue I-1, **#404**).
 - #381 sous (a) : rentes d'invalidité dont le sinistre est sorti, à naissance manquante, inchangées (fin par l'âge lue).
 - Meilleure estimation en B7. Lois de l'ANC jamais éprouvées en CI (#9).

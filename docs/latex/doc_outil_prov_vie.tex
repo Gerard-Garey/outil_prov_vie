@@ -9957,7 +9957,7 @@ branche B5f, §~7).
   en signalement. Un dossier clos dont le plan déclare la clôture non
   retenue n'est donc pas valorisé, alors que le dictionnaire de la base
   (§~9, D06) le dit, sous cette hypothèse, valorisé comme ouvert~: limite
-  non prudente en comptes sociaux. Aucun code \code{D06} n'est porté\fsp;
+  non prudente en comptes sociaux (issue~411). Aucun code \code{D06} n'est porté\fsp;
   le dossier est signalé par la cause \code{dossier\_clos} ou
   \code{sortie\_sans\_rente\_ouverte}, sauf s'il est à la fois clos et de
   sinistre sorti.
@@ -9965,7 +9965,8 @@ branche B5f, §~7).
   sous D06 \code{regle} (fin de service pour décès sans justificatif) est
   éteinte pour ce poste-ci~: le même dossier est valorisé par ces postes
   et signalé ici par la cause \code{rente\_eteinte\_etat\_payeur}. La ligne
-  ne dit donc pas que la rente n'est valorisée par aucun poste.
+  ne dit donc pas que la rente n'est valorisée par aucun poste
+  (issue~411).
 \item L'aléa de processus n'est pas restitué (issue~404), et la meilleure
   estimation n'est pas calculée (branche B7).
 \end{itemize}
@@ -10774,7 +10775,7 @@ de la loi est amont~: la table est une entrée, portée par sa provenance.
 \item l'hypothèse D06 (clôture sans justificatif) n'est pas lue par ce
   poste~: une sortie ou une clôture sans justificatif est lue comme un
   fait, sous \code{regle} comme en signalement, sans code (limite non
-  prudente en comptes sociaux)\fsp;
+  prudente en comptes sociaux, issue~411)\fsp;
 \item les exclusions du dernier alinéa de l'article 143-12 ne sont pas
   lisibles dans la base (section~\ref{sec:tables-indicateurs})\fsp;
 \item le prédicat du montant en vigueur non déterminé procède par excès
