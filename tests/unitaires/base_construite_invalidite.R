@@ -941,13 +941,14 @@ section("rentes d'invalidité à constituer : arrêt par les dossiers possibles 
 # possibles (dossiers, sinistres, evenements, rentes, assures), le poste est arrêté, identifiant
 # DF1 (avant : calculé, 783 640,5453471559, 7 dossiers, sans signal). Contre-épreuve EVF3C (DF3,
 # unité : arrêt, inchangé) ; EVF9B (DF9, rente en service, hors des unités) : arrêt attendu et
-# accepté, symétrique des rentes en service (avant : calculé, 8 dossiers)
+# accepté, symétrique des rentes en service (avant : calculé, 8 dossiers). EVF2B (DF2, dossier S1,
+# rente saisie non ouverte) : arrêt (avant : calculé, 820 391,8208139486, 7 dossiers)
 ev_na_i7 <- function(ev) { b <- b0_i7; b$evenements$type_evenement[b$evenements$id_evenement == ev] <- NA; b }
 arret_m1 <- function(d) list("arrete", "manquant_obligatoire", "poste_arrete:arrerages_echus;rentes_a_constituer;rentes_en_service", d,
                              c("ANC_143_12", rep("borne_loi_maintien", 2L)))
-verifier_egal("M1, essai E18 : type_evenement NA sur EVF1B (DF1 hors de la population) : poste rentes_a_constituer arrêté manquant_obligatoire, identifiant DF1 (avant : calculé, 783 640,5453471559, 7 dossiers) ; contre-épreuves EVF3C (DF3) et EVF9B (DF9, rente en service) : arrêtés",
-              lapply(c("EVF1B", "EVF3C", "EVF9B"), function(ev) arret_i7(calc_i7(ev_na_i7(ev)))),
-              list(arret_m1("DF1"), arret_m1("DF3"), arret_m1("DF9")))
+verifier_egal("M1, essai E18 : type_evenement NA sur EVF1B (DF1 hors de la population) : poste rentes_a_constituer arrêté manquant_obligatoire, identifiant DF1 (avant : calculé, 783 640,5453471559, 7 dossiers) ; contre-épreuves EVF3C (DF3), EVF9B (DF9, rente en service) et EVF2B (DF2, dossier S1) : arrêtés",
+              lapply(c("EVF1B", "EVF3C", "EVF9B", "EVF2B"), function(ev) arret_i7(calc_i7(ev_na_i7(ev)))),
+              list(arret_m1("DF1"), arret_m1("DF3"), arret_m1("DF9"), arret_m1("DF2")))
 # CR2 : taux_rente à paliers d'âge pour un bénéficiaire assuré, inatteignable par le dictionnaire
 # (invalidite : dimension categorie_invalidite) : dimensions_parametre() forcée à age_min, age_max
 # pour invalidite/taux_rente, adaptateurs appelés directement sur la vue de I7 (le contrôle de la
