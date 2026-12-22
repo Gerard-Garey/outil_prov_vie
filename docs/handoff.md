@@ -1,44 +1,52 @@
-# Handoff — claude/invalidite-a-constituer (21 décembre 2026, cours de branche)
+# Handoff — claude/invalidite-a-constituer (22 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `26a3b85` (dernier commit avant ce handoff ; rang 3a fait en `203812d`). Batteries sur le code `R/` de `203812d` (avant les seuls ajouts de tests), `LC_ALL=C.UTF-8`, conteneur : unitaires **4958 OK, 0 ECHEC, 5 ATTENDU** ; reproductibilité **234 OK, 0 ECHEC, 1 ATTENDU** (#262) ; concordance `--strict` **45 OK** (rapportées par `coder-approfondi`, recoupées par `audit` sur la reprise). Fichier touché `tests/unitaires/base_construite_invalidite.R` seul, arbre final, **mesuré par la session** : 56 OK sous `C.UTF-8` ; 54 OK, 2 ECHEC sous `C` (antérieurs, #407). CI : `3a912e2` et `063e34f` **vertes** ; `203812d` en cours à l'écriture ; aucun run sur `26a3b85` à l'écriture (`gh api …/commits/26a3b85/check-runs` vide) : la CI qui fait foi est celle du commit de ce handoff.
+> *Rédigé par la session principale (IA).* État mesuré : tête `6871c90` (dernier commit avant ce handoff ; dernier commit de code `f9c037f`). Batteries sur `f9c037f`, conteneur, `LC_ALL=C.UTF-8` (rapportées par `coder-approfondi`, recoupées par `audit`) : reproductibilité **242 OK, 0 ECHEC, 1 ATTENDU** (#262) ; concordance `--strict` **45 OK** ; `engagement.R` 296 OK, 1 ATTENDU (#189) ; `base_construite_invalidite.R` 76 OK ; **batterie unitaire complète interrompue sans ECHEC** (limite d'exécution du conteneur ; aucun bilan). CI : `2bbbb9a` **entièrement verte** (4 jobs, dont « Tests (R 4.3.3) ») ; `f9c037f` : « Contrôles du dépôt » et « Documents LaTeX » verts, « Tests » et « Invariance du bilan » **en cours** à l'écriture ; la CI qui fait foi est celle du commit de ce handoff.
 
-**Attention, conteneur** : la locale par défaut est `C` depuis un redémarrage ; lancer les batteries sous `LC_ALL=C.UTF-8` (sinon une trentaine d'ECHEC d'encodage, #407).
+**Attention, conteneur** : la locale par défaut est `C` ; lancer les batteries sous `LC_ALL=C.UTF-8` (#407). Les batteries complètes durent plus que la limite d'environ 2 h d'une tâche de fond : se fier à la CI pour la batterie unitaire d'un seul tenant.
 
 ## 1. Suite prévue
 
-Branche de travail `claude/invalidite-a-constituer` (B5f), PR brouillon **#402**, fiche `docs/feuille-de-route.md` § 1.36 ; lettre : `docs/specifications/b5f-invalidite-a-constituer-v1.md` **0.1.5**.
+Branche `claude/invalidite-a-constituer` (B5f), PR brouillon **#402**, fiche `docs/feuille-de-route.md` § 1.36 (prochaine étape à jour en `6871c90`) ; spécification `docs/specifications/b5f-invalidite-a-constituer-v1.md` **0.1.5**. Tous les rangs de code sont faits (0 à 4) et la revue finale complète aussi ; le mainteneur a demandé l'arrêt **avant** le passage de `docwriter`.
 
-1. Vérifier la CI du commit de ce handoff (et de `203812d`).
-2. Poser au mainteneur la question en attente (rubrique 3 : issue d'`audit` sur deux dossiers d'un même sinistre).
-3. **Rang 3b** (#392, poste) : `coder-approfondi` (circuit 1, d'office). Lettre § 4.12 à § 4.17, § 5.2 à § 5.6, plan 0a ligne `| 3b |` (fiche § 1.36) **annoté** : l'indicateur `invalidite_sans_rente_en_service` n'est plus retiré mais émis par le poste `rentes_a_constituer`, au grain du dossier (M1353, revient sur M1340). Reste à faire, relevé par `coder-approfondi` au rang 3a : ligne `invalidite,rentes_a_constituer` de `postes.csv` et `lectures.csv` (dont `parametres.valeur`, sinon D09 arrête DN11) ; `.engagement_rentes_a_constituer()` : méthode sans champ (`dc[[""]]`) et lecture de `$indicateurs` de `.rentes_constituer_calcul()` (rendu au rang 3a, non lu) ; retrait de l'émission de l'indicateur par `.rentes_calcul()` ; `entree_etat` dans `.DEBUTS_SERVICE` (`R/plan.R`) ; base `construite-invalidite-02`, couple I7 déclaré `a_produire`, plans de I4 et I5 étendus ; `tests/references.R`, script de bases. Tableau avant / après remesuré dans le package ; `regulatory` en aval (rattachement, 143-12) ; `actuary` valide ; **visa du mainteneur** (I5 : 608 904,40 → 737 520,66 *prévu* ; I4 cellule nouvelle ; I7 nouveau ; lignes d'indicateur de I4, I5, I7 selon § 5.6 de la 0.1.4).
-4. Puis rang 3c (références sur la CI seule, workflow `regenerer-references.yml` par `gh api -X POST …/actions/workflows/regenerer-references.yml/dispatches -f ref=<branche>`, candidat comparé au tableau visé, arbre placé octet pour octet, commit `tests:` enfant direct du commit calculé : modèle `3a912e2`), rang 4 (#385, #395, commentaires de code, circuit 3), `docwriter`, revue finale, handoff de fin de branche.
+1. Vérifier la CI de `f9c037f` et du commit de ce handoff.
+2. Trancher la **réserve m-a** de l'audit de `f9c037f` (rubrique 3) ; si elle est faite avant `docwriter` : `coder` (test seul), `audit` léger sur le diff, commit `tests:`.
+3. **Passage unique de `docwriter`** (règle 9), sur commande du mainteneur : un commit `docs:` par issue (#381, #332, #392, #385, #395, #370). Point de départ : les surfaces d'impact documentaire des messages de commit de la branche (`git log origin/main..HEAD`), et la liste de l'audit de la revue finale (rubrique 2).
+4. Puis : erratum **0.1.6** de la spécification par `actuary-approfondi` (liste dans la fiche § 1.36, case « erratum `0.1.6` ») ; validation du diff documentaire par `actuary-approfondi` et `regulatory` (143-12) ; annotations de fin de branche par `architect` (ADR 0014, 0010, 0011, 0009, 0007 ; `CONTEXT.md:120`) ; relèvement de version **0.33.0** (`repo:`) ; corps de #402 (un `Closes` par ligne, journal) ; handoff de fin de branche, `bash .claude/outils/controle_handoff.sh origin/claude/invalidite-a-constituer` au statut 0, CI verte, sortie du brouillon.
 
 ## 2. En cours, et pourquoi
 
 - **Aucun travail non commité.**
-- **Rang 3a** : quatre questions de fond (Q1 à Q4) et trois constats majeurs d'`audit` (C1 à C3) ont fait naître QB5f-14 à QB5f-22, toutes tranchées par le mainteneur le 20/12/2026 (spécification 0.1.4 `f7d96c7`, 0.1.5 `063e34f` ; M1351 à M1361). Le désaccord `actuary` / `audit` sur « dossier non clos » est soldé par QB5f-18 (a). Le détail du circuit est dans le message de `203812d`.
-- **Signalement au mainteneur, sans changement** (rang 2b, `ed69b5b`) : `.TOLERANCE_LOI_ENFANT` et τ = `.TOLERANCE_VARIANCE_RENTE` valent toutes deux 1e-12 ; l'invariant testé est `<=` (marge mesurée ~1,5e-16) ; la marge de 1e-14 recommandée par `actuary` demanderait de changer une constante, décision du mainteneur non demandée à ce jour.
-- **Points pour `docwriter`** (fin de branche) : surfaces d'impact documentaire dans les messages de `ed69b5b` et `203812d`, dont `doc_outil_prov_vie.tex:9816-9819` (limite « aléa viager … issue 332 » devenue fausse pour P7) et la limite de P7 sous `origine_survie = "arrete"` (échus tenus pour certains).
-- Scripts de mesure des agents sous le répertoire temporaire de session : perdus avec le conteneur ; conclusions dans les messages de commit.
+- **Liste pour `docwriter`** issue de la revue finale (audit sur `2bbbb9a`, scripts perdus avec le conteneur ; non recopiée ailleurs) :
+  1. `doc_outil_prov_vie.tex:9816-9819` : limite « aléa viager … issue 332 » levée (`variance_processus = s2 + v̄` ; part d'estimation `s2/n_u` ; v̄ non restitué à part, #404) ;
+  2. `:9066-9071` : `invalidite_sans_rente_en_service` émis par `rentes_a_constituer` (grain dossier, six causes, `depassement` TRUE), plus par `rentes_en_service` ;
+  3. `:10286-10288` : « renvoyé à une branche suivante (ligne B5f) » pour l'incertitude d'`invalidite_en_attente` à réécrire (#404) ;
+  4. `:5787`, `:5789` : « l'État français », attribution au JO (#395) ; citations de 143-12 selon le JO (ordre « en incapacité de travail et en invalidité », chapeau « ces autres prestations ») aussi dans `CONTEXT.md:120`, ADR 0009 (l. 132, 200), `b5e-invalidite-attente-v1.md:167`, `feuille-de-route.md:1361` (#395) ;
+  5. `:9185-9192`, `:5885-5898` : les deux exclusions du dernier alinéa de 143-12 et leur source (#385) ; paraphrase « emprunteur » dans `b5b-invalidite-v1.md` (l. 286, 465, 524) et `b5f-…-v1.md:521` ;
+  6. poste `invalidite/rentes_a_constituer` (catalogue, plan : `debut_service = entree_etat`, `.DEBUTS_SERVICE` nommé, `.v_debut_service()`, `part_securite_sociale_invalidite`, `ecart_age_conjoint` non exigé ; population, arrêts dont la lecture par dossier possible de `f9c037f` ; ordre des indicateurs ; poste exigé) ;
+  7. fonctions absentes : `.moment2_rente`, `.colonne_moment2`, `.variance_rente`, `.TOLERANCE_VARIANCE_RENTE`, `.sans_rente_en_service`, `.v_debut_service` ;
+  8. arguments et colonnes nouveaux : `vap_rente(second_moment)`, `.rentes_calcul(second_moment)`, `.horloge_rente(controles_seuls)`, `.statut_service(sortie)`, `rentes_a_date()$dossiers$classe_dossier`, `indemnites_a_date()$dossiers$deces_non_determine` ; naissance admise NA sans survie lue (#381) ;
+  9. clé `id_dossier` des lignes `hors_axes_derniere_valeur` de toutes les rentes (M1368) ; non-restitution pour `rente_conjoint` / `rente_education` (#410) ; gardes d'erreur interne de `.rentes_calcul()` (paliers d'âge du bénéficiaire assuré, second moment).
+- **Signalement inchangé** : `.TOLERANCE_LOI_ENFANT` et `.TOLERANCE_VARIANCE_RENTE` valent toutes deux 1e-12 (handoff précédent, `e5d1a96`) ; aucune décision demandée.
+- **Pistes écartées** (avis d'`actuary-approfondi`, consignés dans M1369 et dans le message de `f9c037f`) : CR1 et CR3 de `/code-review` sont des faux positifs (conformes aux § 4.2 et § 4.12) ; la garde CR2 n'est pas limitée à `p6` (le montant d'une rente en service sous `deduction_securite_sociale` est net : le défaut vaudrait aussi en service — *hypothèse* à confirmer par `actuary`, non bloquante).
 
 ## 3. En attente du mainteneur
 
-- **Issue proposée par `audit`, non créée** : deux dossiers de la garantie `invalidite` sur un même sinistre sont valorisés deux fois en S2a (mesuré : 257 232,52 = 2 × F1, sans signal) ; défaut de données hors du diff ; les rentes en service se comportent de même. Libellés proposés `bug`, `needs-triage`.
-- **Complément posté sans accord préalable** sur #407 (issuecomment-7896371962 : deux tests de `base_construite_invalidite.R` en échec sous locale C) ; signalé, consigné M1363 ; à retirer si le mainteneur le souhaite.
-- **Correctif rapide de #398** (M1326) : toujours en attente de la commande du workflow `circuit-technique`. **#407** est candidate au même traitement.
-- Pièces 0r et commentaires de `regulatory-approfondi` sur #298 et #13 : inchangés depuis le handoff précédent (`54b0964`).
+- **Commande du passage de `docwriter`** (arrêt demandé avant ce passage).
+- **Réserve m-a** (audit de `f9c037f`, mineur) : le test E18 ne couvre pas un dossier S1 ; ajouter EVF2B → arrêt `manquant_obligatoire`, DF2 (comportement déjà juste, *mesuré* par l'audit : avant, calculé 820 391,8208139486, 7 dossiers). À faire avant `docwriter`, ou à noter dans la PR.
+- **Correctif rapide de #398** (M1326) et **#407** candidate : toujours en attente de la commande du workflow `circuit-technique`.
+- Complément posté sur #407 (M1363) : inchangé.
 
 ## 4. Renvois
 
-- **PR #402** : journal à compléter des étapes de cette session (rangs 2b à 3a ; le journal à jour est dans la fiche § 1.36, `26a3b85`).
-- **Commits de la session** : `68ed606` (M1350) ; `ed69b5b` rang 2b ; `3a912e2` rang 2c (run 50630239495) ; `f7d96c7` spécification 0.1.4 ; `2a2629d` (M1351 à M1360) ; `063e34f` spécification 0.1.5 ; `203812d` rang 3a ; `26a3b85` (M1361 à M1363).
-- **Décisions** : M1350 à M1363 au § 4.12 de `docs/feuille-de-route.md` ; prochain numéro **M1364**, prochaine question **Q-269**.
-- **Issues créées sur accord** : #406 (D07a des rentes en service, mois au lieu du jour), #407 (tests sous locale C), #408 (lecture du délai de rechute par les postes de rentes) ; commentaire sur #405 (issuecomment-7893059376).
-- **Handoff précédent** : `54b0964`.
+- **PR #402** : corps à compléter (journal des étapes de cette session ; le journal à jour est dans la fiche § 1.36, `6871c90`) ; sortie du périmètre de l'invalidité décidée par le mainteneur (M1368 : `rente_conjoint`, `rente_education`) à y noter.
+- **Commits de la session** : `74597c1` rang 3b (visa M1364) ; `3d5399f` rang 3c (run 50796512444) ; `b6ba6ff` (M1364 à M1367) ; `6e445a8` C1 (M1366, M1368) ; `d02ed70` #385 ; `2bbbb9a` #395 ; `f9c037f` M1 de la revue finale (M1369) ; `6871c90` (M1368, M1369).
+- **Décisions** : M1364 à M1369 au § 4 de `docs/feuille-de-route.md` ; prochain numéro **M1370**, prochaine question **Q-269**.
+- **Issues créées sur accord** : #409 (deux dossiers d'un même sinistre valorisés deux fois), #410 (lignes hors axes non restituées pour `rente_conjoint` / `rente_education`) ; commentaires sur #397 (issuecomment-7911347458) et #410 (issuecomment-7922271411).
+- **Handoff précédent** : `e5d1a96`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `coder-approfondi` (circuit 1, d'office) pour le rang 3b, puis `audit` léger, `regulatory` (rattachement, 143-12) et `actuary` (tableau) en aval ; visa du mainteneur avant tout commit qui change une provision totale.
-- `actuary-approfondi` pour toute question de fond qui naîtrait du rang 3b (pattern de cette session : questions → avis → décision → erratum de la spécification rédigé par `actuary-approfondi`, versé par la session → consignation par `architect` → reprise unique de `coder`).
-- `architect` (fiche de base) pour les consignations.
-- Batteries longues (> 30 min) en tâche de fond ; surveiller la fin d'un run CI par une boucle `gh api` en arrière-plan (un redémarrage du conteneur l'interrompt : la relancer).
+- `docwriter` (passage unique, un commit `docs:` par issue), puis `actuary-approfondi` (validation du fond et erratum 0.1.6) et `regulatory` (143-12, #385, #395).
+- `coder` puis `audit` léger pour m-a, si le mainteneur le veut avant `docwriter`.
+- `architect` (fiche de base) pour les annotations de fin de branche et les consignations.
+- Batteries longues : en tâche de fond ; se fier à la CI pour la batterie unitaire complète ; surveiller un run par une boucle `gh api` en arrière-plan.
