@@ -943,7 +943,7 @@ Aucun point visé en 0d-2 de B5 (M1195 à M1199) n'est changé au-delà de sa le
 
 ## 11. Limites déclarées
 
-- *Ajout du 10/12/2026 (version 1.0.5)* : `cloture_dossier` (garanties « toutes ») n'est lu par aucune règle de l'arrêt de travail en v1 : un dossier clos alors que son sinistre est en incapacité serait valorisé. Limite déclarée, à rouvrir en B5b ou B5d.
+- *Ajout du 10/12/2026 (version 1.0.5)* : `cloture_dossier` (garanties « toutes ») n'est lu par aucune règle de l'arrêt de travail en v1 : un dossier clos alors que son sinistre est en incapacité serait valorisé. Limite déclarée, à rouvrir en B5b ou B5d. *Annotation du 22 décembre 2026* : inexact. `cloture_dossier` est lu par la classe de service du dossier (`.statut_service()`) : le dossier passe en S3, sans terme futur, ou arrête le poste si aucun service n'a été ouvert (mesuré sur la base de I3). Seul l'automate ne le lit pas.
 - Aléa de processus non restitué en B5 (§ 5.8) : B5b.
 - Rechute après l'arrêté non provisionnée (M1191), mesurable au réalisé / attendu.
 - Franchise discontinue comptée comme continue (`jugement_expert`).
