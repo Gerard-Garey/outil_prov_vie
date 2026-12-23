@@ -138,11 +138,11 @@ Les raisons sont celles affichées ou données pendant l'entretien ; « sans rai
   - `CLAUDE.md` : paragraphe « Revue de version », « Revues périodiques », règle 10, paragraphe sur le routage (exception au désaccord entre agents), paragraphe sur le modèle et l'effort des agents de réalisation et de vérification, puce de la feuille de route ;
   - `docs/agents/handoff.md`, « Sortir du brouillon », étape 5 : l'événement `ready_for_review` ajouté à la CI la relance à la sortie du brouillon ; la session attend ce second passage vert avant de rendre la main. Vaut pour toute branche de travail, pas seulement pour une revue de version ;
   - `docs/agents/routage.md` : § 1, § 2, § 3, § 4.1, § 5.2, § 5.3, § 9, § 10 ;
-  - fiches `expert`, `architect`, `audit`, `coder`, `app-review`, et fiches `-approfondi` régénérées ;
+  - fiches `actuary`, `regulatory`, `architect`, `audit`, `coder`, `app-review`, et fiches `-approfondi` régénérées ;
   - `README.md`, `.github/pull_request_template.md`, `.github/workflows/ci.yml` ;
   - `docs/feuille-de-route.md` : section « Versions » ;
   - `CONTEXT.md` : termes de la revue de version ;
-  - ADR 0001, 0002 et 0004 : annotation datée.
+  - ADR 0001, 0002 et 0015 : annotation datée.
 - Effet sur les résultats : aucun par l'ADR lui-même. Une revue de version peut en changer : tableau avant / après et visa restent dus, la décision prise en séance choisissant la correction sans viser le tableau.
 - Une branche de revue de version fait exception au périmètre fermé d'avance (`CLAUDE.md`, « Git et GitHub ») : son périmètre se constitue en séance.
 - Ce que l'ADR ne règle pas :

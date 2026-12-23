@@ -254,3 +254,14 @@ Issues : #4 (ADR de cadrage).
 - **Point 7, options** : la méthode, `rattachement`, `paiement_capital` et `entree_hors_domaine`. Les coefficients de surmortalité sont une hypothèse déclarée ; celui de l'invalidité est la sensibilité dominante (spécification, § 11.5).
 
 **Effet sur les résultats** : aucun (annotation). **Contrat partagé touché par la branche, non par l'annotation** : format du plan. Issues : #413, #414 ; #215, #348 ; PR #412. Décisions : M1381, M1384, M1385, M1388.
+
+## Annotation du 23 décembre 2026 (branche `claude/maintien-garantie-deces`, B5c, fin de branche) — points 1, 3 et 6 : forme annoncée au rang 0 matérialisée, trois attentes constatées
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 23 décembre 2026, branche `claude/maintien-garantie-deces` (B5c, PR brouillon #412, tête **`852d75a`**, dont `R/` et `inst/` sont ceux de `b5bcedc`), en fin de branche (`docs/feuille-de-route.md`, § 1.37 ; spécification de B5c `0.1.7`). Vérifie l'annotation de rang 0 du 22 décembre 2026 sur le code final : **aucune de ses entrées n'est à corriger**. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 1, 143-12 tirée d'une valeur : une seule écriture, tenue.** `maintien_sous_anc_143_12()` (`garanties`) est lue par le validateur, à travers `.maintien_anc_plan()`, et par `.engagement_maintien()`. Le validateur l'emploie en **trois** sections, et non dans `.v_tables()` seule : `tables` (`fin_fenetre_143_12`), `taux` (`taux_tarif` refusé), `frais` (chargement admis). **Limite** : `.maintien_anc_plan()` rend un seul booléen pour tout le plan. Il suffit tant que `deces` est la seule garantie à porter ce poste ; une seconde demanderait une réponse par garantie.
+- **Point 1, tables exigées hors du périmètre.** Sous `maintien_deces_decompose`, un plan de périmètre `deces` déclare aussi `maintien_incapacite`, `passage_invalidite` (avec `convention_cohorte`) et `maintien_invalidite`, même si aucune unité ne les lit : c'est le cas de huit des dix couples du décès. Liste unique : `usages_maintien_deces()` (`garanties`).
+- **Point 3, fiche : hypothèse confirmée.** *Mesuré* en comparant la fiche de C1 calculée à la tête et celle de sa référence d'avant le rang 3c : mêmes champs, mêmes `parametres_retenus`. Hors du plan, seules s'ajoutent les empreintes des quatre tables nouvelles (`empreintes/tables`).
+- **Point 6, rejeu : constaté.** `VERSION_PLAN` vaut toujours `1L`. *Mesuré* : `rejouer_fiche()` sur cette même fiche de C1 est refusé `plan_incomplet`, « entrée exigée absente : postes$deces$maintien_garantie_deces ». Une fiche de `deces` antérieure à la version `0.34.0` se rejoue avec la version du package qui l'a produite.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #413, #414 ; PR #412. Décisions : M1381, M1384, M1385.
