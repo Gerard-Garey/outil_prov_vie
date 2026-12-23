@@ -3137,11 +3137,11 @@ p_ps$tables$maintien_invalidite <- entree_inv(tb_inv$maintien_incapacite)
 refus_inv <- function(p) tryCatch({ calc_inv(b_inv, p = p); NULL }, refus_provie = function(e) list(e$motif, conditionMessage(e)))
 verifier_egal("plan : taux_tarif refusé (plan_invalide) ; table par sexe : entrée inconnue (plan_invalide) ; fin_fenetre_143_12 absente : plan_incomplet ; loi anc_600_3 (pas mois) sous maintien_invalidite (pas an) : plan_invalide (M1266)",
               lapply(list(p_tt, p_sx, p_ff, p_ps), refus_inv),
-              list(list("plan_invalide", paste0("plan : taux$invalidite$rentes_en_service$comptes_sociaux : taux_tarif refusé pour la ",
-                                                "méthode vap_rente (l'art. 143-12 ne connaît pas de taux du tarif)")),
-                   list("plan_invalide", "plan : tables$maintien_invalidite$F : entrée inconnue du schéma"),
-                   list("plan_incomplet", paste0("plan : entrée exigée absente : tables$serie_tme$fin_fenetre_143_12 (aucune ",
-                                                 "valeur par défaut)")),
+              list(list("plan_invalide", paste0("plan : taux$invalidite$rentes_en_service$comptes_sociaux : taux_tarif refus\u00e9 pour la ",
+                                                "m\u00e9thode vap_rente (l'art. 143-12 ne conna\u00eet pas de taux du tarif)")),
+                   list("plan_invalide", "plan : tables$maintien_invalidite$F : entr\u00e9e inconnue du sch\u00e9ma"),
+                   list("plan_incomplet", paste0("plan : entr\u00e9e exig\u00e9e absente : tables$serie_tme$fin_fenetre_143_12 (aucune ",
+                                                 "valeur par d\u00e9faut)")),
                    list("plan_invalide", "plan : tables$maintien_invalidite : la table maintien_vraie_v1_08 est au pas mois ; pas de l'usage : an")))
 # une méthode, une implémentation (§ 5.2, point 3 ; G1) : la fin par l'âge de fin de service des
 # deux adaptateurs passe par .date_fin_service(), seule ; .engagement_indemnites() n'appelle plus
@@ -3177,8 +3177,8 @@ verifier_egal("plan : taux_tarif refusé sous la règle de 143-12 : le message n
                 vapply(c("rentes_en_service", "rentes_a_constituer", "tardifs"), taux_tx, "", USE.NAMES = FALSE)
               },
               paste0("plan : taux$invalidite$", c("rentes_en_service", "rentes_a_constituer", "tardifs"),
-                     "$comptes_sociaux : taux_tarif refusé pour la méthode ", c("vap_rente", "vap_rente_reconstituee", "vap_moyenne_ouverture"),
-                     " (l'art. 143-12 ne connaît pas de taux du tarif)"))
+                     "$comptes_sociaux : taux_tarif refus\u00e9 pour la m\u00e9thode ", c("vap_rente", "vap_rente_reconstituee", "vap_moyenne_ouverture"),
+                     " (l'art. 143-12 ne conna\u00eet pas de taux du tarif)"))
 # pas lu sur les transitions de la garantie (revue finale, /code-review) : catalogue modifié d'une
 # transition au pas mois de maintien_invalidite depuis un état qui n'est l'état payeur d'aucune
 # garantie : pas de maintien_invalidite toujours an pour invalidite (aucune erreur interne)

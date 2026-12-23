@@ -1571,9 +1571,9 @@ verifier_egal("formats_tables() : anc_600_2 (age_min;age_max;anciennete;effectif
               list(format = "anc_600_2", nature = "maintien", colonnes = "age_min;age_max;anciennete;effectif",
                    types = "integer;integer;integer;numeric", conversion = "convertir_maintien"))
 verifier("description de anc_600_2 : texte en vigueur (article 61 du règlement ANC 2016-12), fichier long, classe ouverte portée par le fichier, borne lue dans le fichier",
-         grepl("article 61 du règlement ANC 2016-12", ft$description[6L], fixed = TRUE) &&
-           grepl("une ligne par cellule publiée", ft$description[6L], fixed = TRUE) &&
-           grepl("portée par le fichier", ft$description[6L], fixed = TRUE) &&
+         grepl("article 61 du r\u00e8glement ANC 2016-12", ft$description[6L], fixed = TRUE) &&
+           grepl("une ligne par cellule publi\u00e9e", ft$description[6L], fixed = TRUE) &&
+           grepl("port\u00e9e par le fichier", ft$description[6L], fixed = TRUE) &&
            grepl("lue dans le fichier", ft$description[6L], fixed = TRUE))
 verifier_egal("table_provie de maintien_invalidite_fictif_b5b : nature maintien, axes age 0:62 (dernier âge + 1) puis anciennete 0:42 (K = max d(x) = 42), pas an, statut fictive, origine avec borne 62 (entier lu dans le fichier), empreinte en dur inchangée",
               list(names(inv), inv$nature, inv$axes, inv$pas, inv$statut, inv$origine, dim(inv$valeurs)),
@@ -1678,6 +1678,9 @@ refus_inv <- function(nom, df, contrainte, ligne, colonne = NA_character_) {
   attendu <- paste0("table a2 (format anc_600_2) : ", contrainte,
                     if (!is.na(colonne)) paste0(" (colonne ", colonne, ")") else "",
                     if (!is.na(ligne)) paste0(", ligne ", ligne) else "")
+  # le refus garde son message en UTF-8 : sous une locale C, les littéraux accentués du fichier,
+  # lus sans marque, sont marqués UTF-8 pour la comparaison exacte
+  Encoding(attendu) <- "UTF-8"
   verifier_egal(paste0("anc_600_2, refus ", nom), list(r$motif, conditionMessage(r), r$colonne, r$identifiants),
                 list("format_table_inconnu", attendu, colonne, if (is.na(ligne)) character(0) else as.character(ligne)))
 }
@@ -1725,7 +1728,7 @@ r <- refus_de(ns$construire_table(data.frame(age_min = c(NA, 5L), age_max = 4:5,
 verifier_egal("anc_600_2, refus 7 : aucun âge à deux anciennetés (classe « 4 ans ou moins » et ligne 5, une cellule chacune) : aucune probabilité définie ; colonne anciennete, sans ligne (identifiants vide)",
               list(r$motif, conditionMessage(r), r$colonne, r$identifiants),
               list("format_table_inconnu",
-                   "table a2 (format anc_600_2) : au moins un âge à l'entrée à deux anciennetés attendu (colonne anciennete)",
+                   "table a2 (format anc_600_2) : au moins un \u00e2ge \u00e0 l'entr\u00e9e \u00e0 deux anciennet\u00e9s attendu (colonne anciennete)",
                    "anciennete", character(0)))
 # 7, volet 2 : la classe, prise seule, sans trou, contrôlée sans condition (reprise du rang 1, R4) :
 # classe « 0 an ou moins » aux anciennetés 0 à 2 puis 5 et 6, trou comblé par la ligne fermée 0
