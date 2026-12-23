@@ -98,10 +98,12 @@ verifier("ADR 0014, point 27 : montant de chaque dossier identical() à la somme
 v_pc <- ns$vue_a_date(b5b_base_construite_invalidite_01(), A_inv, cp_n$donnees, cp_n$conventions)
 k_pc <- v_pc$ctx$dico$parametres$code_garantie == "invalidite" & v_pc$ctx$dico$parametres$parametre == "taux_rente"
 v_pc$ctx$dico$parametres$dimension[k_pc] <- "categorie_invalidite;age_min;age_max"
+# erreurs internes levées par stop() : les lettres accentuées se lisent par « .{1,8} » (sous une
+# locale C, stop() les rend en <U+00E9>)
 verifier_egal("taux_rente à paliers d'âge et par catégorie : erreur interne de .rentes_calcul()",
               tryCatch({ ns$.rentes_calcul(v_pc, cp_n, rt_n$tables, cat_n, "invalidite", "rentes_en_service", "rentes_en_service",
                                            "arrerages_echus"); "aucune erreur" },
-                       error = function(e) grepl("^erreur interne de provie : \\.rentes_calcul\\(\\) : taux_rente \u00e0 paliers", conditionMessage(e))),
+                       error = function(e) grepl("^erreur interne de provie : \\.rentes_calcul\\(\\) : taux_rente .{1,8} paliers", conditionMessage(e))),
               TRUE)
 
 section("rentes d'invalidité en service : bases d'essai (N3, N5, N10, variante de N4 ; § 5.10 bis, QB5b-3 (a) à QB5b-5 (a))")
@@ -282,7 +284,7 @@ p_rc$postes$rente_conjoint$rentes_en_service$parametres$age_entree_d03a <- 45L
 verifier_egal("plan : age_entree_d03a pour rente_conjoint : entrée inconnue du schéma (plan_invalide) ; plan I4 (D03a regle, sans ecart_age_conjoint ni age_entree_d03a) : valide",
               list(tryCatch({ canoniser_plan(p_rc); NULL }, refus_provie = function(e) list(e$motif, conditionMessage(e))),
                    is.list(canoniser_plan(entrees_couple(match("I4", COUPLES_REFERENCE$couple))$plan))),
-              list(list("plan_invalide", "plan : postes$rente_conjoint$rentes_en_service$parametres$age_entree_d03a : entrée inconnue du schéma"),
+              list(list("plan_invalide", "plan : postes$rente_conjoint$rentes_en_service$parametres$age_entree_d03a : entr\u00e9e inconnue du sch\u00e9ma"),
                    TRUE))
 
 section("rentes d'invalidité en service : sortie sans motif (M1269) et sinistres sans rente en service (§ 5.3, erratum 0.1.5 (b))")
@@ -989,12 +991,13 @@ paliers_cr2 <- function(expr) {
   on.exit(remplacer(sauvee))
   tryCatch({ expr; "aucune erreur" }, error = function(e) conditionMessage(e))
 }
+motif_cr2 <- paste0("^erreur interne de provie : \\.rentes_calcul\\(\\) : taux_rente .{1,8} paliers d'.{1,8}ge pour un b.{1,8}n.{1,8}ficiaire ",
+                    "assur.{1,8} : la d.{1,8}duction de la s.{1,8}curit.{1,8} sociale ne se compose pas avec le rapport des ",
+                    "paliers \\(invalidite\\)$")
 verifier_egal("CR2 : taux_rente à paliers d'âge forcés pour invalidite (bénéficiaire assuré) : erreur interne de .rentes_calcul(), par le poste rentes_a_constituer et par le poste rentes_en_service",
-              list(paliers_cr2(ns$.engagement_rentes_a_constituer(v_cr2, cp_cr2, rt_cr2$tables, cat_n, "invalidite", "rentes_a_constituer")),
-                   paliers_cr2(ns$.engagement_rentes(v_cr2, cp_cr2, rt_cr2$tables, cat_n, "invalidite", "rentes_en_service"))),
-              rep(list(paste0("erreur interne de provie : .rentes_calcul() : taux_rente \u00e0 paliers d'\u00e2ge pour un b\u00e9n\u00e9ficiaire ",
-                              "assur\u00e9 : la d\u00e9duction de la s\u00e9curit\u00e9 sociale ne se compose pas avec le rapport des ",
-                              "paliers (invalidite)")), 2L))
+              grepl(motif_cr2, c(paliers_cr2(ns$.engagement_rentes_a_constituer(v_cr2, cp_cr2, rt_cr2$tables, cat_n, "invalidite", "rentes_a_constituer")),
+                                 paliers_cr2(ns$.engagement_rentes(v_cr2, cp_cr2, rt_cr2$tables, cat_n, "invalidite", "rentes_en_service")))),
+              c(TRUE, TRUE))
 
 section("rentes d'invalidité à constituer : une implémentation (#392, rang 3b ; spécification de B5f, § 4.14 et § 4.17 ; ADR 0014, points 10 et 30)")
 # Recherches citées (all.names() des corps du namespace) et test de suppression : chaque élément n'a
