@@ -3841,5 +3841,6 @@ verifier("aucune table à hausse : aucune ligne (liste de NULL, longueur nrow(po
            length(r) == nrow(pp_355) && all(vapply(r, is.null, NA)) })
 e_355 <- tryCatch({ ns$.indicateurs_hausse_maintien(list(maintien_autre = t_h355), pp_355, cp_355, cat_355); "aucune" },
                   error = function(e) conditionMessage(e))
-verifier_egal("usage résolu sans poste lecteur : erreur interne nommant l'usage",
-              e_355, "erreur interne de provie : .indicateurs_hausse_maintien() : usage résolu maintien_autre sans poste lecteur")
+verifier("usage résolu sans poste lecteur : erreur interne nommant l'usage",
+         grepl("^erreur interne de provie : \\.indicateurs_hausse_maintien\\(\\) : usage r.{1,8}solu maintien_autre sans poste lecteur$",
+               e_355))
