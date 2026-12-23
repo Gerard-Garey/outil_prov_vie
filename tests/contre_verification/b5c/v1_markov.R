@@ -41,6 +41,7 @@ qd <- function(n, u, v, kap) {
 flux <- function(u, v, regle) if (regle == "fin_pas") v else { m <- u + floor((v - u) / 2); if (m > u) m else v }
 bornes <- function(E, o, fin) { g <- pm(E, 0) - 1; r <- o; j <- 0; repeat { j <- j + 1; t <- pm(E, j) - 1; if (t >= fin) break; if (t > o) r <- c(r, t) }; c(r, fin) }
 # chaine d'invalidite entree en E (age y), origine o, jusqu'a fin : lignes (date, proba de deces), etats (V, D, C)
+# deces d'un pas : plafonnes par les sorties hors passages, au moins 0 (specification, § 5.2)
 chaine_v <- function(n, E, o, fin, p) {
   if (fin <= o) return(NULL)
   y <- age(n, E); b <- bornes(E, o, fin); K <- ceiling((fin - E) / 365) + 2; g <- sapply(12 * (0:K), function(m) pm(E, m)) - 1
@@ -48,7 +49,7 @@ chaine_v <- function(n, E, o, fin, p) {
   st <- c(V = 1, D = 0, C = 0); res <- NULL; n_plaf <- 0
   for (j in seq_len(length(b) - 1)) {
     u <- b[j]; v <- b[j + 1]; q <- qd(n, u, v, p$kv)
-    if (hd) { pd <- q; stay <- 1 - q } else { stay <- S(g, l, v) / S(g, l, u); pd <- min(q, 1 - stay); n_plaf <- n_plaf + (q > 1 - stay) }
+    if (hd) { pd <- q; stay <- 1 - q } else { stay <- S(g, l, v) / S(g, l, u); pd <- max(0, min(q, 1 - stay)); n_plaf <- n_plaf + (q > 1 - stay) }
     M <- rbind(V = c(stay, pd, 1 - stay - pd), D = c(0, 1, 0), C = c(0, 0, 1)); s2 <- as.vector(st %*% M)
     stopifnot(abs(sum(s2) - 1) < 1e-12)
     res <- rbind(res, data.frame(date = flux(u, v, p$paiement), proba = s2[2] - st[2])); st <- s2
@@ -63,7 +64,7 @@ chaine_i <- function(n, E, A, fin, p) {
     u <- b[j]; v <- b[j + 1]; m <- max(which(g <= u)) - 1
     stay <- S(g, l / l[1], v) / S(g, l / l[1], u); ex <- 1 - stay
     partv <- f[m + 1] / ((l[m + 1] - l[m + 2]) / l[1]); q <- qd(n, u, v, p$ki)
-    pv <- partv * ex; pd <- min(q, ex - pv); plaf <- plaf + (q > ex - pv)
+    pv <- partv * ex; pd <- max(0, min(q, ex - pv)); plaf <- plaf + (q > ex - pv)
     M <- c(stay, pv, pd, ex - pv - pd)      # I -> I, V, D, C
     d <- flux(u, v, p$paiement); lig[[length(lig) + 1]] <- data.frame(date = d, proba = occ * M[3])
     # passage du mois entier (au-dela de fin compris, poids du mois) : date du milieu du mois a compter de max(A, t_m)
