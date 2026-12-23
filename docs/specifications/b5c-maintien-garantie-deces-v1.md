@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. **`0.1.5`** : exécution de **M1389** (contrôle passage ≤ maintien, § 5.2 et § 9.3), aucun montant changé. **`0.1.6`** : précisions du § 9.4 (#106), sans changement de fond. **`0.1.7`** : précisions de texte au rang 3c (#414), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. **`0.1.5`** : exécution de **M1389** (contrôle passage ≤ maintien, § 5.2 et § 9.3), aucun montant changé. **`0.1.6`** : précisions du § 9.4 (#106), sans changement de fond. **`0.1.7`** : précisions de texte au rang 3c (#414), sans changement de fond. **`0.1.8`** : limite déclarée sur les tables de 142-3 (§ 13), sans changement de fond. **`0.1.9`** : § 4.3 corrigé en revue finale (dossier IAD clos sans versement), avec effet sur le calcul hors des couples de référence. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -93,7 +93,12 @@ Deux contrats collectifs qui portent chacun la clause ouvrent deux capitaux dist
 
 - Sinistre `deces` de l'assuré, retenu, survenu au plus tard à A : hors population, pour tous ses contrats, **quelle que soit la déclaration de D07a**, et même si ce sinistre est exclu pour `engagement` : l'exclusion retire une ligne du calcul, elle n'établit pas que l'assuré est vivant. Le capital relève de P1 ou de P2, qui ne lisent que les dossiers `deces` (limite, § 13).
 - État `deces` par une `sortie` sans sinistre `deces` : hors population par l'état ; le capital relève des tardifs (P4).
-- Sinistre `iad` avec un dossier `deces` du même contrat : capital fixé (`montant_en_vigueur` renseigné), hors population, puisque la couverture décès est éteinte (`etats.csv`, état `iad`) ; dossier ouvert sans capital fixé, probabilités de l'unité multipliées par (1 − `probabilite_reconnaissance_iad`) de P1 ; dossier clos sans capital fixé, sans effet. Ligne `iad_en_cours`.
+- Sinistre `iad` avec un dossier `deces` du même contrat. Un même capital se compte une fois et une seule : la couverture décès n'est éteinte (`etats.csv`, état `iad`) que si le capital est encore dû, P1 ou P2 le portant, ou s'il a été versé.
+  - (i) Dossier non clos à capital fixé (`montant_en_vigueur` renseigné), ou dossier clos de motif `regle` ou `depot_cdc`, capital fixé ou non : hors population.
+  - (ii) Dossier ouvert sans capital fixé : probabilités de l'unité multipliées par (1 − `probabilite_reconnaissance_iad`) de P1 ; ligne `iad_en_cours`.
+  - (iii) Dossier clos d'un autre motif (`refus`, `sans_suite`, `prescription`, `autre`, `extinction`) ou de motif manquant sous D05 (S ou H), capital fixé ou non : sans effet, rien n'étant versé (jugement d'expert prudent pour `prescription`, `autre` et `extinction`).
+  - Plusieurs dossiers `iad` du même contrat : un dossier non déterminé arrête l'unité ; à défaut, un seul dossier du cas (i) la retire ; à défaut, un seul facteur (ii), quel que soit le nombre de dossiers ouverts.
+  - Le poste ne lit pas les prestations : un capital payé puis un dossier clos par `refus` laisse l'unité dans la population (prudent) ; une clôture `regle` sans prestation la retire, D06 la signalant au bilan.
 - Un décès postérieur à A relève du maintien.
 
 ### 4.4 Deux arrêts en cours d'un même assuré
@@ -263,7 +268,7 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 | Base, arrêté 2025-12-31 | P3 collectif | Part des assurés en arrêt, au prorata des salaires : borne du double compte sous (A) | Retrait sous (B) |
 |---|---|---|---|
 | `construite-maintien-01`, CT1 | 5 653,15 | 4 889,50 (base chargée en arrêts à dessein) | 7 505,84 |
-| `v1-modeste-08`, clause forcée à `TRUE` en mémoire, paramètres de G1 | 72 361,65 (brut de chargement) | **725,66**, soit 1,0 % de P3 et 1,2 % du maintien (58 528,02) | environ 6 528 (capital × décès, avant actualisation) |
+| `v1-modeste-08`, clause forcée à `TRUE` en mémoire, paramètres de G1 sauf la structure familiale du jeu (0,55 et 0) et un taux de 0,01 | 72 361,65 (brut de chargement) | **725,66**, soit 1,0 % de P3 et 1,2 % du maintien (58 528,02) | environ 6 528 (capital × décès, avant actualisation) |
 
 - Part des neuf arrêts en cours (huit incapacités, une invalidité), aux salaires des affiliés à l'effet de chaque période de cotisation, assiette de la cotisation émise par le simulateur : 725,66, exact pour ce jeu, brut de chargement. À l'arrêté, le prorata donne 714,75 (chiffre de la version `0.1.0`). Les 783 € et dix arrêts de 0r comptent à tort SI0160, entré et sorti le 12/12/2023.
 - Sous (B), le montant retiré est environ neuf fois la part de P3 censée le couvrir sur `-08`.
@@ -544,6 +549,9 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 | Terme lu au contrat décès par `age_fin_service`, faute de donnée propre | indéterminé | documentation |
 | Salaire non revalorisé entre l'arrêt et A ; revalorisation après le décès | non prudent | documentation |
 | Mortalité sans distinction de sexe ; hypothèses non calibrées | erreur de modèle | documentation |
+| Règle des **tables** de l'ANC 142-3 non instruite pour les assurés en arrêt de travail, sous les deux rattachements : table et coefficients `surmortalite` sont un jugement d'expert déclaré ; ni contrôle ni indicateur (`tarif_vie` ne porte que sur le taux). Coefficients de test 2 et 4 ramenés à 1 et 1 : 31 478,22 au lieu de 116 098,65 aux paramètres de G1, 90 208,59 au lieu de 289 446,25 à ceux de G2 (*mesuré*, voie 1 ; sensibilité à l'hypothèse, non écart au texte) | indéterminé | documentation |
+| Plancher de revalorisation des bases de calcul du risque décès en cas de changement d'organisme (CSS, L912-3, al. 2 : au moins celle du contrat résilié) : les deux taux de `revalorisation$maintien_garantie_deces` sont des hypothèses déclarées, sans contrôle de ce plancher | non prudent si le taux déclaré lui est inférieur et que l'organisme supporte la revalorisation ; nul sinon | documentation |
+| Arrêt survenu avant l'affiliation au contrat, dont le maintien a été repris d'un autre organisme (mécanisme de reprise : loi n° 89-1009, art. 30, III, et 31, II) : hors population, aucune affiliation ne couvrant la survenance. SK4, affiliation au 01/06/2025 : 109 213,80 au lieu de 116 098,65 (*mesuré*) | non prudent | D11a au bilan (`exclure` ou `conserver`, même montant) ; documentation |
 | #106 : garanties closes à l'arrêté (contrat résilié dont les garanties portent une `date_fin`) ou condition non établie : aucune ligne `maintien_deces_presume` | sans effet sur un montant ; présomption non émise | documentation ; bilan de la base |
 
 **#409** : sans objet. L'unité n'est pas le dossier.
@@ -635,3 +643,5 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | `0.1.5` | 23/12/2026 | exécution de **M1389** (Q-276 (a)) : § 5.2 (exception après l'épuisement, dépassement nommé), § 9.3 (deux lignes d'indicateur existantes, règle d'émission), § 11.3 et § 12 (aucune ligne attendue), § 13, § 16 (rang 3c, critère 7) ; aucun montant ni aucune valeur du § 11 changés |
 | `0.1.6` | 23/12/2026 | texte seul, validation du rang 3b par `actuary` (#106) : § 9.4 (condition non établie, exclusions, contrat résilié, émission), § 9.3 (poste arrêté), § 13, § 16 (rang 3b ; rang 3c, critère 8) ; aucun montant, aucun décompte ni aucune valeur du § 11 changés |
 | `0.1.7` | 23/12/2026 | texte seul, validation du rang 3c par `actuary` (#414) : § 4.3 (sinistre `deces` exclu), § 5.6 (borne de la loi), § 6.2 (D08 en invalidité), § 9.1 (garantie invisible, ordre des clés), § 9.3 (poste arrêté, `depassement`), § 11.3 (`fin_fenetre_143_12` de G2), § 13 (deux limites), § 16 (critère 7 d) ; aucun montant ni aucune valeur du § 11 changés |
+| `0.1.8` | 23/12/2026 | texte seul : § 13 (règle des tables de 142-3 non instruite, limite déclarée) ; aucun montant ni aucune valeur du § 11 changés |
+| `0.1.9` | 23/12/2026 | revue finale (#414) : § 4.3 (IAD, dossier clos sans versement ; clos après règlement sans fixation ; plusieurs dossiers), § 8 (paramètres de la mesure de `v1-modeste-08`), § 13 (deux limites) ; code et tests ; aucune valeur du § 11 ni aucun total de couple changés |
