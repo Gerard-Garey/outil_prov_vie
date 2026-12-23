@@ -12,6 +12,9 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 - **Modifié** : en-tête ; § 1 (B5c fusionnée, fiche **§ 1.38** ouverte) ; § 2 (ligne **B6** ; renvoi ; annotation) ; § 3 (renvoi ; bloc de la série) ; § 4 (renvoi) ; § 4.4 (**Q-277 à Q-281**) ; § 4.12 (**M1396 à M1399**, bloc épuisé) ; **§ 4.13** ouvert (prochain numéro **M1400**, prochaine question **Q-282**) ; § 5 ; § 6 ; archive ; **ADR 0010** (annotation : point 24, version `0.34.0`, que l'annotation de fin de B5c ne portait pas).
 - **Archivage** (une seule branche ouverte : ADR 0012) : en-tête de la quatre-vingt-unième série et ses suites ; texte de la branche en cours au 22 décembre 2026 et fiche du § 1.37 avec son plan (intitulé et dernière case mis à jour avant le déplacement) ; ligne B5c et annotations des quatre-vingt-unième et quatre-vingt-deuxième séries au § 2 ; Q-271 à Q-276 ; ligne du 16 décembre 2026 au § 5. Aucun bloc du § 3 (contrôle par script refait) ni de décisions M : le § 4.11 part au prochain point d'étape.
 - **Inchangé** : aucun ADR créé ; `CONTEXT.md` ; aucune ligne du § 2 ajoutée, redécoupée ni réordonnée ; aucune issue, aucun commentaire, aucun commit ni push par `architect`. *Rapportées, non vérifiées ici* : les décisions du mainteneur (texte du brief).
+- **Première suite du 23 décembre 2026** (`architect-approfondi`, Opus, effort de la fiche, **sans Fable** ; plan 0a de B6 et consignation de cinq décisions données en session ; branche à `39d1a9e`, PR brouillon #427) :
+  - **Modifié** : § 1.38 (intitulé, cases, point (v), bloc « Plan de branche (0a) de B6 », *proposé*) ; § 2 (annotation : découpe *proposée*) ; § 3 (rangement de #417 et de #419 à #426 décidé) ; § 4.4 (Q-277 à Q-281 soldées ; **Q-282 à Q-284** posées) ; § 4.13 (**M1400 à M1404** ; prochain numéro **M1405**, prochaine question **Q-285**).
+  - **Inchangé** : aucun archivage ; aucun ADR créé ni annoté ; `CONTEXT.md` ; tableau du § 2.
 
 **Mise à jour du 22 décembre 2026 (quatre-vingt-deuxième série : fusion de B5f, point d'étape, fiche du § 1.36 close et archivée avec son plan, branche `claude/maintien-garantie-deces` (ligne B5c) ouverte (M1372), correctifs rapides de #398 et #407 commandés (M1373), rangement *proposé* de #406 et de #408 à #411, contrôle des blocs du § 3 refait, questions Q-271 et Q-272)** (`architect-approfondi`, Opus, effort de la fiche, **sans Fable** ; jugement, matrice § 3 : issues touchant la famille `engagement` ; constat au § 5).
 - **Base** : `main` à **`e789de9`** (commit de fusion de la PR #402, parents `c9602fd` et `a2120d8`, fusionnée par le mainteneur le 22/12/2026 à 12:51:24 UTC, version `0.33.0`) ; aucune PR ouverte à la mesure ; seule branche distante : `main` ; branche locale `claude/maintien-garantie-deces` créée par la session sur `e789de9`, non poussée. *Vérifié* (22/12/2026) : `git log -1 --format='%H %P %ci' e789de9` ; `gh api …/pulls/402` ; `gh api …/pulls?state=open` ; `git ls-remote --heads origin` ; `git diff --stat a2120d8 e789de9` (vide) ; `DESCRIPTION` ; CI de `a2120d8`, run **51031684276** : quatre jobs `success`, bilans au § 1.37 (0c) ; CI `push` de `e789de9` : deux jobs `success`, « Tests » et « Invariance du bilan » *en cours* à la mesure.
@@ -79,27 +82,29 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 **Branche de travail en cours au 23 décembre 2026 (quatre-vingt-troisième série)** : B5c fusionnée (PR #412, `3813671`, version `0.34.0`) ; #166, #413, #106 et #414 fermées `completed` par la fusion entre 20:05:47 et 20:05:48 UTC (*vérifié*). Branche suivante **ouverte** (**M1396**) : **`claude/double-effet`** (ligne **B6**), créée par la session sur `3813671` ; le présent point d'étape en est le premier commit ; PR brouillon ouverte ensuite par la session. Périmètre et issues à créer ***non décidés*** : plan 0a.
 
-### 1.38 Branche du double effet : `claude/double-effet` (ligne B6 ; **ouverte le 23 décembre 2026** sur `3813671`, **M1396** ; périmètre, découpe, issues à créer, rangs, agents et circuits ***à fixer au plan 0a***)
+### 1.38 Branche du double effet : `claude/double-effet` (ligne B6 ; **ouverte le 23 décembre 2026** sur `3813671`, **M1396** ; périmètre, découpe, issues à créer, rangs, agents et circuits : plan 0a ***proposé, non décidé***, Q-282 à Q-284)
 
 *Fiche ouverte par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 23 décembre 2026 (quatre-vingt-troisième série). Sources : § 2 (ligne B6) ; M84, M86, M120, M1188, M1190, M1396 ; recensement du décès et des rentes, § 0.2, § 3.6, § 8.5. Le plan 0a la complète.*
 
 - [x] **Branche créée** par la session sur `3813671` (M1396).
-- [ ] **Premier commit** : point d'étape de la quatre-vingt-troisième série (`docs:`), par la session ; push ; PR brouillon (lignes `Closes` après le plan 0a). Retrait des mentions « À ADAPTER » de `docs/agents/revue-de-version.md` (**M1399**) : commit à part, par la session.
-- [ ] **Réponses du mainteneur à Q-277 à Q-281** (§ 4.4), consignées à partir de **M1400** ; **Q-278 et Q-281 avant le plan 0a**.
-- [ ] **0a — plan de branche** (jugement, `architect-approfondi` ; modèle : Q-281) : découpe de la ligne, périmètre fermé (trois à cinq `Closes`), issues à créer sur accord, rangs, circuits, données, effets attendus ; points (i) à (viii) ci-dessous.
-- [ ] **0r** (`regulatory-approfondi`, lectures fixées par le plan), **0b — recensement des méthodes** puis spécification (`actuary-approfondi`), **0d — visas du mainteneur**.
+- [x] **Premier commit** : point d'étape de la quatre-vingt-troisième série (`docs:`), par la session (`013ca92`) ; push ; PR brouillon **#427** (lignes `Closes` après le plan 0a). Retrait des mentions « À ADAPTER » de `docs/agents/revue-de-version.md` (**M1399**) : commit à part, par la session (`39d1a9e`).
+- [x] **Réponses du mainteneur à Q-277 à Q-281** (§ 4.4) : option (a) pour chacune, le 23/12/2026, consignées (**M1400 à M1404**).
+- [ ] **Correctif rapide de #417** (**M1403**) : workflow `circuit-technique` sur `claude/correctif-417-zeros`, partie de `main` ; PR vers `main` à venir ; puis fusion de `main` dans B6 et relance des batteries.
+- [ ] **0a — plan de branche** (jugement, `architect-approfondi`, Opus : M1404) : ***rendu, non décidé*** le 23/12/2026 (bloc « Plan de branche (0a) de B6 » ci-dessous ; **Q-282 à Q-284**, § 4.4).
+- [ ] **Issues à créer** par la session, sur accord (Q-283) : D-1, D-2, D-3 (plan, P5) ; puis lignes `Closes` de la PR #427.
+- [ ] **0r** (`regulatory-approfondi`, lectures R-1 à R-4 : plan, P4), **0b — recensement des méthodes** puis spécification (`actuary-approfondi`), **0d — visas du mainteneur**.
 - [ ] **0c — décomptes de départ**, sur le premier run terminé de la branche. Attendus (*vérifiés*, CI de `324ff1a`, arbre identique à `3813671`, job « Tests (R 4.3.3) » 158834754041, 94 min 40 s pour une limite de 180 min) : unitaires **5 244 OK**, 0 ECHEC, **5 ATTENDU**, 0 SUCCES INATTENDU ; reproductibilité **258 OK**, 0 ECHEC, **1 ATTENDU** ; concordance `--strict` **45 OK**. Un écart est un point de décision.
-- [ ] **Rangs** : au plan 0a.
+- [ ] **Rangs** : *proposés* au plan 0a, P1.
 - [ ] **Fin de branche** : `docwriter` (un passage), validations, revue finale complète, annotations d'ADR, version, handoff en dernier commit.
-- [ ] **Prochaine étape** : réponses à Q-278 et Q-281, puis **plan 0a**.
+- [ ] **Prochaine étape** : réponses à **Q-282 à Q-284**, création des issues, puis **0r** et **0b**.
 
 - **Objet** : ligne B6 du § 2, contenus (1) à (4) et ajouts de M1188 et M1190.
-- **À lire ou à trancher au plan 0a** (*vérifié* sauf mention) :
+- **À lire ou à trancher au plan 0a** (*vérifié* sauf mention ; réponses *proposées* : plan, P2) :
   - (i) **Découpe.** La ligne porte quatre contenus et deux ajouts ; s'y ajoute l'**approche par tête**, renvoyée à B6 par M120 (recensement, Q9 et § 3.6) et absente de la ligne. Plus de cinq éléments : découpe à proposer, comme pour B3, B4 et B5.
   - (ii) **Référentiel du contenu (4).** Les limites du contrat, et le risque futur de la portabilité, n'existent qu'en meilleure estimation, or `solvabilite_2` est refusé jusqu'à B7 (`R/plan.R:465` ; #296, M1092) : ce contenu n'aurait aucun référentiel où se calculer. Le garder en B6 ou le joindre à B7 : découpe à proposer au mainteneur.
   - (iii) **Événement catastrophe.** Cité par B6 (4) et par **B3c (3)** (composante des tardifs du décès), non ouverte (B3c → #148) ; le simulateur ne tire ni `catastrophes` ni `victimes` : dire qui porte quoi.
   - (iv) **Données.** `double_effet` n'est ni au catalogue (`garanties.csv`, `postes.csv`, `liens.csv` ; le nom du lien est réservé, `R/garanties.R:158`), ni dans aucun des quatre jeux, ni dans `R/simulation.R` ; le dictionnaire `1.6` en porte déjà les colonnes et les défauts (D10c, D10f, D13, D14). Base construite nouvelle ou version nouvelle du simulateur (M189 ; précédent M1378).
-  - (v) **Source du recensement.** Les méthodes **M1 à M9 du guide de `docu_actu`** ne sont pas dans le dépôt, et ce dépôt n'est pas accessible à la session (`gh api repos/Gerard-Garey/docu_actu` : 403) : accès à obtenir avant 0b.
+  - (v) **Source du recensement.** Les méthodes **M1 à M9 du guide de `docu_actu`** ne sont pas dans le dépôt, et ce dépôt n'est pas accessible à la session (`gh api repos/Gerard-Garey/docu_actu` : 403) : accès à obtenir avant 0b. *Soldé le 23/12/2026* : clone en lecture à `a88e5a3` ; dépôt **privé**, à citer par nom de méthode et par section seulement (plan, P3).
   - (vi) **Unité et ordre de calcul.** Un dossier potentiel n'a pas d'`id_dossier` : clé composite, donc exposition à **#424** (ADR 0010, annotation du 23 décembre 2026) ; ordre des familles quand les liens se croisent (ADR 0006, « Ce que l'ADR ne règle pas »).
   - (vii) **Lois et textes.** Lecture vie et taux du tarif (M84, M86) ; art. 7-1 (R-AT3, avis (a)) pour le double effet en maintien, qui lirait la table et les coefficients de **#425** ; décès simultanés et règle des comourants (**#319**, lot Bcr, lecture non faite) ; clause `non_remariage` et table de remariage absente (**#283**) ; indépendance des lois composées (ADR 0014, point 18) (*hypothèse* : à confirmer en 0b).
   - (viii) **Services et défauts voisins** : structure familiale par défaut, une seule implémentation (**#325**, naissance imputée du conjoint écrite deux fois) ; **#420** (décès sans dossier `deces`, face aux dossiers potentiels et à D14) ; **#423** (population de `risque_en_cours`) ; #128, point 2 (D10f), et #311 (D07a).
@@ -109,13 +114,120 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 - **Seuil « macro »** (routage § 4.3) : **atteint** (*attendu*, à confirmer au plan) : (i) première méthode des limites du contrat dans `risque_en_cours` et postes nouveaux d'`engagement` ; (ii) provisions totales nouvelles de `double_effet` ; (iii) une ligne à redécouper, sous le seuil de deux ; (iv) jalon inchangé. Fable est donc *proposé* au mainteneur (Q-281) ; d'office pour un ADR d'architecture seulement (§ 4.1.3).
 - **Agents et circuit** : ceux de la ligne du § 2 ; circuit 1, `coder-approfondi` d'office.
 - **Dépendances** : **B6 → B5c** *satisfaite* (`3813671`) ; B6 → B4c *satisfaite* ; **B7 → B6** (en aval).
-- **Décisions M** : M84, M86, M120, M1188, M1190, **M1396**, **M1397**.
+- **Décisions M** : M84, M86, M120, M902, M1188, M1190, **M1396**, **M1397**, **M1400 à M1404**.
 - **Consultations Fable** : **0/3**.
 - **Escalades et reprises** : au corps de la PR, par la session ; ligne *proposée* :
 
   ```
   - 23/12/2026 — point d'étape de la quatre-vingt-troisième série (M1396 à M1399 ; Q-277 à Q-281), fiche § 1.38 : architect-approfondi, Opus, effort de la fiche, sans Fable ; revue requise (questions au mainteneur) ; compteur Fable 0/3.
+  - 23/12/2026 — plan 0a de B6 (Q-282 à Q-284) et consignation de M1400 à M1404 : architect-approfondi, Opus, effort de la fiche, sans Fable (M1404) ; revue requise (questions au mainteneur) ; compteur Fable 0/3.
   ```
+
+#### Plan de branche (0a) de B6 (***proposé, non décidé*** : Q-282 à Q-284, § 4.4)
+
+*Rendu par `architect-approfondi` (Opus, effort de la fiche, sans Fable : M1404) le 23 décembre 2026, sur `39d1a9e`. Lu : § 1.38, § 2 (B3c, B6, B7) ; M84, M86, M120, M902, M1177, M1188, M1190, M1378 ; plan de B5c (archive, § 1.37) ; recensement du décès et des rentes, § 3.4 bis (iii), § 3.6 et § 8 ; R-AT3 ; dictionnaire, § 8 et § 9 ; annotations de B5c des ADR 0010, 0011 et 0014 ; #283, #296, #319, #325, #420, #423 à #425 ; guide du double effet de `docu_actu` (`a88e5a3`), chapitres « Typologie des provisions », « Méthodes recommandées », « Risque en cours et limites du contrat ». Mesures hors du dépôt, package installé depuis `39d1a9e` (R 4.3.3, `LC_ALL=C.UTF-8`).*
+
+**P0 — Constats** (*vérifiés*, sauf mention) :
+1. **Une garantie nouvelle ne touche pas les couples existants.** `.v_postes()` n'exige que les postes des garanties du périmètre (`R/plan.R:495-503`). *Mesure* : catalogue d'une copie du package complété d'une ligne `double_effet` dans `garanties.csv`, `postes.csv`, `liens.csv` et `lectures.csv` ; totaux de C1, R4, I6 et G1 `identical()`. Contraste avec B5c, dont le poste ajouté à `deces` touchait dix couples.
+2. **L'état d'un dossier double effet n'est pas calculé.** `etats_a_date(vue, "double_effet", …)` s'arrête (*mesuré* : « ne reconstitue que les garanties deces, incapacite, invalidite » ; `.GARANTIES_ETATS`, `R/donnees.R:509`). Les événements existent au dictionnaire : `second_deces`, `fixation_capital`, `cloture_dossier`, `mise_a_jour`.
+3. **La table du conjoint ne peut pas être celle de la rente de conjoint.** Le plan déclare une table par **usage** (`R/plan.R:887-905`), et `mortalite_conjoint_cs` désigne des tables de rente viagère (recensement du décès et des rentes, usage `mortalite_conjoint_cs`). Le double effet paie au décès : la prudence y joue en sens inverse. Il lui faut un usage propre.
+4. **La naissance imputée du conjoint est écrite deux fois** (`R/engagement.R:3381` et `:4451` ; #325). Le double effet en serait le troisième lecteur.
+5. **La branche du capital est fermée à `deces`** (`R/engagement.R:2288`), alors qu'un capital double effet dû suit la même méthode.
+6. **`solvabilite_2` est refusé** (`R/plan.R:465`, *mesuré*) : les limites du contrat, propres à ce référentiel, n'auraient rien où se calculer en B6. La ligne B7 porte déjà « limites du contrat » et la portabilité (M1188).
+7. **Aucune donnée.** Aucun des quatre jeux ne porte la garantie `double_effet`, ni les tables `catastrophes`, `victimes`, `designations` ou `ayants_droit_sante`.
+8. **#423** *remesurée* sur C1, un sinistre `iad` refusé ajouté sur l'assuré de CTI1 : poste de 4 275,99 à 1 229,55 €. Aucun des 24 couples ne porte de sinistre `iad` : aucun ne changera.
+
+**P1 — Rangs et ordre des commits** (*proposés*, Q-283) :
+
+| Rang | Élément | Commit et fichiers attendus | Agents, circuit | Critères d'acceptation | Références |
+|---|---|---|---|---|---|
+| 0 | lectures, recensement, spécification, visas, annotations | `docs:` lectures 0r ; `docs:` recensement du double effet (tous les postes, B6b et B6c compris) ; `docs:` spécification de B6 ; `docs:` visas ; `docs:` annotations d'ADR (P7) | `regulatory-approfondi` (0r) → `actuary-approfondi` (0b) → mainteneur (0d-1 recensement, 0d-2 spécification) → `architect-approfondi` | P3 et P4 couverts ; chaque question ouverte posée au visa | aucune |
+| 1 | **#325** | `moteur:` `R/engagement.R` : une fonction de la naissance imputée du conjoint, lue aux deux endroits | circuit 3 : `coder` → `audit` léger | critères de l'issue ; 24 couples `identical()` | aucune |
+| 2 | **#423** | `moteur:` `R/risque_en_cours.R` : issue du dossier `iad` lue avant de retirer le contrat ; une seule règle avec le maintien (`.MOTIFS_CAPITAL_VERSE`, `R/engagement.R:6337`) | circuit 1 : `coder-approfondi` → `audit` léger → `actuary` | cas de P0.8 et cas du § 4.3 de la spécification de B5c en dur ; 24 couples `identical()` | aucune |
+| 3 | **D-1** (à créer) | `moteur:` `R/donnees.R` : état du dossier double effet à l'arrêté, date de dernière information | circuit 1 | un seul automate de dossier ; états et dates en dur ; 24 couples `identical()` | aucune |
+| 4a | **D-2** (à créer), adaptateur | `moteur:` `R/engagement.R` : second décès du conjoint, sans ligne de catalogue ; contre-vérification hors CI, valeurs en dur | circuit 1 | recoupement à la tolérance fixée en 0b ; `vap_rente()` inchangé | aucune |
+| 4b | **D-2**, postes | `moteur:` catalogue, `R/garanties.R`, `R/plan.R` ; base construite et couple déclarés `a_produire` ; tableau avant / après | circuit 1 ; `regulatory` en aval | 24 couples `identical()` ; montants recoupés à la main | couple nouveau |
+| 5 | **D-3** (à créer) | `moteur:` poste des capitaux dus, branche du capital ouverte à la garantie ; plan du couple nouveau étendu | circuit 1 ; `regulatory` en aval ; `actuary` ; **visa du mainteneur** sur le total | postes `deces` `identical()` ; un dossier est dans un poste et un seul | couple nouveau |
+| 6 | — | `tests:` références produites sur la CI seule, une régénération | session principale | ADR 0011, points 18 et 20 | — |
+| fin | documentation, version | un passage de `docwriter` ; version **`0.35.0`** ; annotations d'ADR ; handoff | `docwriter` ; `actuary-approfondi`, `regulatory-approfondi` | règles 9 et 10 | aucune |
+
+*Ordre motivé* : #325 avant son troisième lecteur ; #423 est indépendante et courte ; l'état (3) précède les postes qui se le partagent (4, 5) ; une seule régénération, après le dernier poste.
+
+**P2 — Points (i) à (viii)** :
+- **(i) Découpe** : trois lignes, P5 (Q-282).
+- **(ii) Limites du contrat et portabilité** : à **B7**, qui les porte déjà ; retirées de B6.
+- **(iii) Catastrophe** : à **B3c (3)**. M902 y place déjà la composante du capital décès et l'extension du simulateur ; une seule lecture de `victimes` sert aux deux garanties. Un sinistre de catastrophe **déjà déclaré**, dossier ouvert, est valorisé dès B6 comme les autres.
+- **(iv) Données** : base construite nouvelle (Q-284), P6.
+- **(v) Source** : guide lisible ; règles d'emploi en P3.
+- **(vi) Unité et ordre** : en B6, l'unité est le dossier, sans clé composite : #424 n'est pas atteinte. Aucun poste n'y lit le résultat d'un autre : aucun ordre de familles à fixer. En B6b, le dossier potentiel prend la clé composite (sinistre, version de garantie), d'où #424 en premier rang.
+- **(vii) Lois** : *forme proposée* : flux datés `capital_unique` remis à `valeur_actuelle_probable()` (`R/engagement.R:317`), comme en B5c ; noyau non appelé ; usage de table propre, hors de la dérivation des transitions (précédent : `mortalite_arret_travail`). Remariage : absence déclarée tant que #283 est ouverte, donc aucune composition de lois. Lettre en 0b.
+- **(viii) Défauts voisins** :
+  - **#423 retenue** (rang 2). Son motif d'origine tombe, les limites du contrat allant en B7 ; restent un défaut non prudent, une règle déjà visée (spécification de B5c, § 4.3), un seul fichier de calcul, et pas de place ailleurs : le lot Bp, qui touche ce module, est au plafond ;
+  - **#424 écartée de B6**, premier rang de B6b ;
+  - **#420, héritage** : sans effet en B6, les postes lisant leurs propres dossiers. En B6b, les tardifs comptent les dossiers `deces` (`.population_triangle()`, `R/triangle.R:445`) : un décès sans dossier y manquerait ; limite à déclarer tant que B5lr n'est pas faite ;
+  - **#319** reste au lot Bcr ; sa lecture est faite ici (R-2). #128, point 2, et #311 : inchangées.
+
+**P3 — Étape 0b** (`actuary-approfondi`), en deux documents :
+- **Recensement** (visa 0d-1), complément du recensement du décès et des rentes : une ligne par méthode M1 à M9 du guide, avec nom `provie`, statut, conditions, données, incertitude, référence et ligne qui la code. *Correspondance proposée* : B6 : M1, M5, M8 et la part de M2 sur les données manquantes d'un dossier ouvert ; B6b : le reste de M2 (dossiers potentiels), M3 ; B6c : M6 et l'approche par tête de M7 ; B7 : M7 ; B3c : M4 (Bornhuetter-Ferguson, déjà en (1)) et M9.
+- **Spécification de B6** (visa 0d-2) :
+  1. état du dossier, dernière information, second décès connu, D07c et D10c ;
+  2. capital : lien `double_effet` vers la garantie `deces`, `taux_capital`, `versement_double_effet`, revalorisation ;
+  3. terme : fin de charge, `duree_garantie_mois`, `age_limite_conjoint`, handicap, dossier échu ;
+  4. seconds décès survenus et non connus : *proposé* : **un poste à part**, un poste ne portant qu'une provision (ADR 0014, options écartées) ;
+  5. table, taux du tarif (M84, M86, D03h), frais, données manquantes (D03a) ;
+  6. lettre du plan et du catalogue, arrêts, statuts, indicateurs ;
+  7. **limite restituée** tant que B6b manque : dossiers potentiels et tardifs hors du total `double_effet` (non prudent) ;
+  8. règle de #423 ; base construite, valeurs en dur, contre-vérification.
+- **Emploi de `docu_actu`** : dépôt **privé**, ce dépôt est **public**. Renvoi par nom de méthode et par section ; formules réécrites depuis les références publiées ; aucun passage, aucune valeur, aucun script repris. Un besoin contraire est une question au mainteneur avant tout commit.
+
+**P4 — Lectures demandées à `regulatory`** (0r, avant 0b). R-AT3 et les lectures de B5c ne sont pas à refaire.
+- **R-1 (#425)** : ANC 142-3, tables prescrites ou admises pour des assurés en arrêt, sous chacun des deux rattachements du maintien. Sans `Closes` ; suite rangée au vu de la réponse.
+- **R-2** : décès simultanés et règle des comourants (Code civil, art. 725-1) : ce qu'elle régit, et si elle atteint un capital d'assurance ; sert à D-3 et à #319.
+- **R-3** : rattachement et revalorisation : engagement en cours (M84), second décès survenu non connu, capital dû ou non réclamé ; champ de la revalorisation légale (L132-5, R132-3-1) et point de départ pour un capital dû au second décès ; loi n° 89-1009, art. 7, après résiliation.
+- **R-4** : table et taux d'un capital payable au décès d'un tiers, le conjoint : A132-18 et équivalents ; tarif à retenir pour un contrat reconduit (année du premier décès ou souscription).
+
+**P5 — Périmètre et découpe** (*proposés*, Q-282 et Q-283) :
+
+| Ligne | Contenu | Dépend de |
+|---|---|---|
+| **B6** (ouverte) | `Closes`, dans l'ordre des rangs : **#325, #423, D-1, D-2, D-3** ; recensement en 0b, sans issue propre | B5c *satisfaite* |
+| **B6b** `claude/double-effet-ouverture` | **#424** ; dossiers potentiels (instruction pendante ou absente, D13, D14) ; premiers décès tardifs (nombre × taux d'ouverture × provision moyenne à l'ouverture, règle `produit` existante) | B6 |
+| **B6c** `claude/double-effet-maintien` | prestations ouvertes par un décès en maintien : rentes de conjoint et d'éducation, double effet (M1190), une seule méthode ; approche par tête (M120) pour les rentes à constituer et les dossiers potentiels | B6b |
+| **B7** | inchangée : limites du contrat, portabilité, `solvabilite_2` | B6c |
+| **B3c** (3) | catastrophe : capital décès et double effet | #148 ; B6b pour la part double effet |
+
+*Signalé* : les **rentes** ouvertes en maintien, que la spécification de B5c (§ 13) renvoie à B6, ne figuraient pas à la ligne du § 2 ; elles sont nommées en B6c.
+
+*Issues à créer, sur accord* (libellés `enhancement`, `needs-triage`) :
+- **D-1** — « donnees : état du dossier double effet à l'arrêté et date de dernière information ».
+  > *Rédigé par l'agent architect (IA).*
+  >
+  > E2.14 ; dictionnaire, § 4 et § 8. `etats_a_date()` refuse la garantie `double_effet`. Rendre, par dossier : en cours, capital dû ou clos ; date du second décès connu ; date de dernière information (mise à jour, instruction ou premier décès).
+  >
+  > Critères : un seul automate de dossier ; `second_deces`, `fixation_capital`, clôture et réouverture testés à valeurs en dur ; ligne exclue, refusée ou postérieure à l'arrêté traitée comme pour `deces` ; 24 couples `identical()`.
+- **D-2** — « engagement : double effet, provision des engagements en cours et des seconds décès survenus non connus ».
+  > *Rédigé par l'agent architect (IA).*
+  >
+  > E2.14 ; M84, M86. Garantie `double_effet` ajoutée par lignes de catalogue. Valeur actuelle probable du capital payable au décès du conjoint survivant, jusqu'à la première des dates de fin de charge, de fin de garantie et d'âge limite. La part des décès possibles entre la dernière information et l'arrêté est restituée à part. Table du conjoint sous un usage propre.
+  >
+  > Critères : contre-vérification hors CI, valeurs en dur ; `valeur_actuelle_probable()` seule fonction de valeur, `vap_rente()` inchangé ; aucun nom de garantie dans la méthode ; les deux parts font la valeur du dossier depuis la dernière information ; dossiers potentiels et tardifs signalés hors du total ; 24 couples `identical()` ; tableau avant / après et visa du mainteneur.
+- **D-3** — « engagement : double effet, provision des capitaux dus après le second décès ».
+  > *Rédigé par l'agent architect (IA).*
+  >
+  > E2.14 ; R343-3 (lecture demandée à `regulatory`). Second décès connu et capital non réglé : le capital est provisionné en entier, revalorisé. La branche du capital décès est réservée à la garantie `deces` (`R/engagement.R:2288`) : l'ouvrir par configuration, sans seconde implémentation.
+  >
+  > Critères : décès simultané avec dossier, versement par enfant, règlement partiel, clôture et dépôt à la Caisse des dépôts testés ; un dossier est dans un poste et un seul ; postes `deces` `identical()` ; visa du mainteneur sur le total `double_effet`.
+
+**P6 — Données et effets attendus** :
+- **Données** : base construite nouvelle (*nom proposé* `construite-double-effet-01`), périmètre `double_effet` seul, échéanciers restitués ; **un couple**, ou deux si 0b retient une méthode alternative. `VERSION_SIMULATEUR` et dictionnaire `1.6` inchangés. Aucun constat de biais sur jeu simulé avant la version suivante du simulateur, à grouper avec Bdr-h et B3c (catastrophes) (Q-284).
+- **Provisions totales** : aucune changée sur les 24 couples ; total `double_effet` **nouveau**, visé au rang 5. #423 change le total `deces` d'une base qui porte un `iad` refusé sur un contrat individuel : tableau avant / après sur le cas de P0.8 (total 442 391,51 → 445 437,95 €, *attendu*).
+- **Références** : une régénération, couples nouveaux seuls.
+- **Durée de la batterie** : 94 min 40 s pour 180 min (0c) ; à surveiller.
+
+**P7 — Contrats partagés, ADR, seuil « macro »** : contrats touchés : catalogue, format du plan (sections de la garantie, usage de table), `etats_a_date()`. **Aucun ADR d'architecture nécessaire** : annotations au rang 0 des ADR 0005 (point 2), 0007, 0010 (points 14 et 16) et 0014 (points 13 et 31), puis de l'ADR 0011 en fin de branche. Seuil « macro » **atteint** : provision totale nouvelle, et plus d'une ligne du § 2 touchée par la découpe. Le mainteneur a déjà répondu : sans Fable (M1404).
+
+**P8 — Arrêts et questions** : arrêt et retour au mainteneur si (1) une composition de lois ou un changement d'interface de `vap_rente()` devient nécessaire (ADR d'architecture, Fable d'office) ; (2) l'objet retourné demande un champ ou une colonne nouveaux ; (3) l'un des 24 couples n'est plus `identical()` ; (4) une lecture de 0r contredit M84, M86 ou M1190, ou #425 appelle un changement du maintien ; (5) le dictionnaire `1.6` ne suffit pas ; (6) du contenu de `docu_actu` serait à reprendre.
+
 
 ## 2. Branches suivantes
 
@@ -198,6 +310,13 @@ Dépendances *proposées* : B5b → B5 ; B5c → B5b ; B5d → B5b ; **B6 → B5
 *Annotation du 13 décembre 2026 (troisième suite de la soixante-dix-neuvième série, consignation, `architect`)* : option (a) de Q-234 à Q-238 **décidée** (**M1245 à M1249**) ; #377 créée (**M1250**). **Aucune ligne ajoutée, redécoupée ni réordonnée.** Contenus amendés : **B5b** au périmètre fermé décidé (#376, #349 point 1, #356, #368, #377 ; M1246) ; **B5e** augmentée de #347 et de l'appel du contrôle passage ≤ maintien (M1245 ; M1195 et M1202 amendées), à porter par une **issue sœur de #349 à proposer au plan de B5e** (#349 est fermée par `Closes` en B5b), de #370 et #371 au passage de `docwriter` (M1246), de la correction éventuelle de #355 (M1248) et du jeu simulé nouveau (M1247). Dépendances : **B5d → B5e** à la place de B5d → B5b (M1249) ; **#347 → B5e** (M1245) ; B5e → B5b, B5c → B5b inchangées.
 
 *Annotation du 23 décembre 2026 (quatre-vingt-troisième série, `architect-approfondi`)* : **B5c fusionnée** (PR #412, `3813671`, version `0.34.0`) : sa ligne est archivée. **B6 ouverte** (**M1396** ; fiche § 1.38), périmètre au plan 0a. **B6 → B5c** *satisfaite*. Inchangées : B5d → format `incidence` ; B7 → B6 ; B3c → #148. Satisfaites plus tôt, reprises des annotations archivées : B5er après B5f ; #393 → B5f ; #405 → B5f ; #404 → #332. **Aucune ligne ajoutée, redécoupée ni réordonnée** ; découpe de B6 attendue au plan 0a (§ 1.38, (i) à (iii)).
+
+*Annotation du 23 décembre 2026 (première suite de la quatre-vingt-troisième série, plan 0a de B6, `architect-approfondi`)* : découpe de la ligne B6 ***proposée*, non décidée** (Q-282 ; § 1.38, plan, P5). **Tableau inchangé** jusqu'à la réponse. Lignes proposées :
+- **B6** `claude/double-effet` (ouverte) : recensement de tous les postes du double effet ; engagements en cours, seconds décès tardifs, capitaux dus ; #325 et #423 ;
+- **B6b** `claude/double-effet-ouverture` (nouvelle) : #424, dossiers potentiels, premiers décès tardifs ;
+- **B6c** `claude/double-effet-maintien` (nouvelle) : prestations ouvertes par un décès en maintien (rentes de conjoint et d'éducation, double effet : M1190), approche par tête (M120).
+
+Contenus déplacés : limites du contrat et risque futur de la portabilité, de B6 (4) à **B7** (2) ; événement catastrophe du double effet, de B6 (4) à **B3c** (3), avec la composante du capital décès (M902). Dépendances *proposées* : B6b → B6 ; B6c → B6b ; **B7 → B6c** (au lieu de B6 : la ligne entière, comme aujourd'hui) ; **B3c (3), part double effet → B6b**. Inchangées : B3c → #148 ; B5d → format `incidence`.
 
 Après la PRC : v2 épargne (actif facultatif, postes comptables de l'épargne, famille « projection » déterministe puis stochastique, générateur de scénarios minimal, réassurance, marge de risque en option), v3 retraite, puis les garanties moins fréquentes (E1.5, E2.18, E2.19) ; chaque jalon est précédé d'un ADR de la famille ou du dictionnaire étendu.
 
@@ -990,6 +1109,8 @@ Dépendances *proposées* (non comprises dans M1374) : **#411 avant #405, point 
 
 Dépendances *proposées* : ajoutées : **#426 après #411** (même lecture de `sortie`) ; **#425 → lecture de `regulatory`** ; **#424 avant toute unité nouvelle à clé composite** (ordre, si B6 en crée). Retirées : aucune. Satisfaites et inchangées : § 2, annotation du même jour.
 
+*Annotation du 23 décembre 2026 (première suite, `architect-approfondi`)* : rangement **décidé** (**M1400 à M1403**) ; la colonne « Branche prévue » se lit *décidée* pour #417, #419 à #422 et #426. Lots : **B5er** (#401, #397, #400, #405, #419) ; **B5lr** (#411, #408, #409, #420, #426) ; **Bec** (#396, #403, #422). **#421 fermée** comme doublon de #403 (*vérifié*, `gh api` : `closed`, `duplicate`) ; **168 issues ouvertes** (*vérifié*). **#423**, **#424** et **#425** : candidates examinées au plan 0a de B6 ; *proposé* (Q-282, Q-283) : #423 en B6, rang 2 ; #424 en B6b, premier rang ; #425 lue en 0r (R-1). ***Proposé* aussi** : **#325** du lot B4br à B6, rang 1 (B4br reviendrait à cinq éléments).
+
 ## 4. Décisions du mainteneur
 
 *Renvoi (M747)* : décisions **M1 à M599** (entretiens de cadrage et suite jusqu'à M294, puis § 4.1 à § 4.3) et questions soldées du § 4.4 : archive, § 4, sous les mêmes numéros de sous-section. Restent ici les questions ouvertes du § 4.4, le bloc M600 à M699 (§ 4.5) et ~~le bloc en cours (§ 4.6)~~ le bloc M700 à M799 (§ 4.6), *et, depuis le 25 novembre 2026, le bloc en cours M800 à M899 (§ 4.7)* ; ~~au prochain point d'étape, le § 4.5 part à l'archive (règle d'archivage : bloc en cours et précédent)~~ *annotation du 28 novembre 2026 (soixante-neuvième série)* : le § 4.5 (M600 à M699) est archivé ; restent ici le bloc précédent (§ 4.6) et le bloc en cours (§ 4.7) ; le § 4.6 partira au premier point d'étape qui suivra l'ouverture d'un § 4.8. *Annotation du 30 novembre 2026 (soixante et onzième série)* : le § 4.6 (M700 à M799) est archivé ; restent ici le bloc précédent (§ 4.7) et le bloc en cours (§ 4.8) ; le § 4.7 partira au premier point d'étape qui suivra l'ouverture d'un § 4.9. *Annotation du 1er décembre 2026 (troisième suite)* : § 4.9 (M1000 à M1099) **ouvert** à l'épuisement du § 4.8 (M999) ; le § 4.7 part à l'archive au prochain point d'étape ; jusque-là restent ici les § 4.7, § 4.8 et § 4.9. *Annotation du 1er décembre 2026 (soixante-treizième série)* : le § 4.7 (M800 à M899) est archivé ; restent ici le bloc précédent (§ 4.8) et le bloc en cours (§ 4.9) ; le § 4.8 partira au premier point d'étape qui suivra l'ouverture d'un § 4.10. *Annotation du 4 décembre 2026 (soixante-quatorzième série)* : aucun bloc archivé : le § 4.10 n'est pas ouvert (M1097 consignée, M1098 et M1099 libres) ; restent ici le bloc précédent (§ 4.8) et le bloc en cours (§ 4.9). *Annotation du 4 décembre 2026 (suite de la soixante-quatorzième série)* : § 4.9 épuisé à M1099 ; **§ 4.10 (M1100 à M1199) ouvert** ; restent ici les § 4.8, § 4.9 et § 4.10 jusqu'au prochain point d'étape, où le § 4.8 part à l'archive. *Annotation du 6 décembre 2026 (soixante-quinzième série)* : **§ 4.8 (M900 à M999) archivé** ; restent ici le § 4.9 (bloc précédent) et le § 4.10 (bloc en cours). *Annotation du 11 décembre 2026 (soixante-dix-huitième série)* : **§ 4.9 (M1000 à M1099) archivé** ; restent ici le § 4.10 (bloc précédent) et le § 4.11 (bloc en cours). *Annotation du 16 décembre 2026 (sixième suite de la quatre-vingtième série)* : § 4.12 (M1300 à M1399) **ouvert** à l'épuisement du § 4.11 (M1299) ; le § 4.10 part à l'archive au prochain point d'étape ; jusque-là restent ici les § 4.10, § 4.11 et § 4.12 ; réserve d'une branche parallèle : M1400 et suivants. *Annotation du 19 décembre 2026 (quatre-vingt-unième série)* : **§ 4.10 (M1100 à M1199) archivé** ; restent ici le § 4.11 (bloc précédent) et le § 4.12 (bloc en cours). *Annotation du 23 décembre 2026 (quatre-vingt-troisième série)* : § 4.12 épuisé à M1399 ; **§ 4.13 (M1400 à M1499) ouvert** ; aucun bloc archivé ; restent ici les § 4.11, § 4.12 et § 4.13 jusqu'au prochain point d'étape, où le § 4.11 part à l'archive ; réserve d'une branche parallèle : M1500 et suivants.
@@ -1041,6 +1162,28 @@ Posées par `architect-approfondi` ; chaque réponse prend son numéro M à sa d
      - (b) **`architect-approfondi` sur Fable** (consultation 1/3 de la branche).
 
      *Recommandé* : **(a)**. Les questions connues sont de découpe et de données, non de raisonnement ; les plans de B4 et de B5c ont été faits ainsi. (b) emploierait une des trois consultations avant de savoir si un ADR en demande une.
+
+*Suite du 23 décembre 2026 (première suite, `architect-approfondi`, sans Fable)* : **Q-277 à Q-281 soldées**, option (a) de chacune (**M1400 à M1404**), à archiver au prochain point d'étape. Questions nouvelles du plan 0a de B6 (§ 1.38), mêmes règles, réponses à partir de **M1405** ; les trois se tranchent **avant 0r et 0b**.
+
+282. **Q-282 — Partage du double effet en trois branches.** Le double effet verse un second capital aux enfants si le conjoint survivant meurt à son tour. Le prévoir en entier dépasse cinq issues :
+     - (a) **trois branches** : **B6**, les dossiers déjà ouverts ; **B6b**, les dossiers probables mais non ouverts et les décès non encore déclarés ; **B6c**, les décès d'assurés en arrêt de travail et le calcul personne par personne. Les limites du contrat et la portabilité vont en **B7**, avec Solvabilité II ; les catastrophes en **B3c**, avec celles du capital décès ;
+     - (b) **deux branches** : B6b et B6c réunies, à cinq issues au moins ;
+     - (c) comme (a), mais **les catastrophes en B6b**, avec l'extension du simulateur.
+
+     *Recommandé* : **(a)**. Chaque branche rend un résultat contrôlable, et rien n'est codé pour Solvabilité II tant que l'outil refuse ce référentiel. Coût de (a) : jusqu'à B6b, le total du double effet est incomplet, donc trop faible ; l'outil le signalera. (b) atteint le plafond sans marge. (c) lirait la liste des victimes dans deux branches.
+
+283. **Q-283 — Contenu de B6 et création de trois issues** :
+     - (a) **cinq issues** : #325 (une règle écrite deux fois, à réunir avant un troisième usage ; retirée du lot B4br) ; #423 (un contrat individuel n'est plus provisionné après une demande d'invalidité absolue et définitive refusée) ; et trois issues **à créer** : état des dossiers, engagements en cours, capitaux dus ;
+     - (b) comme (a), **sans #423**, à ranger plus tard ;
+     - (c) autre contenu, à préciser.
+
+     *Recommandé* : **(a)**. #423 sous-évalue une provision et sa correction est courte, la règle étant déjà fixée pour le maintien de la garantie décès. Coût de (a) : B6 est au plafond de cinq ; toute issue nouvelle attendra. Sous (b), le défaut reste jusqu'à une branche qui n'est pas fixée. #424 (confusion possible entre deux identifiants) passe en tête de B6b, où elle devient utile.
+
+284. **Q-284 — Données d'essai de B6** (aucun jeu du dépôt ne contient de double effet) :
+     - (a) une **petite base écrite à la main**, aux résultats vérifiables à la main ; le simulateur sera étendu plus tard, en une fois, avec le dictionnaire `1.7` et les catastrophes ;
+     - (b) **étendre le simulateur dès B6** et remplacer les jeux versionnés.
+
+     *Recommandé* : **(a)**, comme pour B5c (M1378). Aucune référence existante ne bouge. Coût de (a) : pas de contrôle statistique sur un grand portefeuille avant cette extension. (b) le permettrait tout de suite, au prix du renouvellement des jeux et des onze références qui en dépendent.
 
 ### 4.11 Bloc de la branche principale, suite : M1200 à M1299 (`claude/arret-de-travail`, puis la suite principale)
 
@@ -1270,8 +1413,13 @@ Sous-section ouverte le 23 décembre 2026 (quatre-vingt-troisième série), à l
 
 | N° | Date | Décision | Où elle est consignée |
 |---|---|---|---|
+| M1400 | 23/12/2026 | **Q-277 (a)** : **#419** au lot **B5er**, cinquième ; **#420** et **#426** au lot **B5lr**, quatrième et cinquième ; **#422** au lot **Bec**, troisième ; le plan 0a de B6 dit ce que le double effet hérite de #420 (décision du mainteneur, en session ; *rapportée*) | § 3 ; § 4.4, Q-277 ; § 1.38, plan, P2 (viii) |
+| M1401 | 23/12/2026 | **Q-278 (a)** : **#423** et **#424** candidates de B6, retenues ou écartées par le plan 0a ; **#425** lue par `regulatory` au début de B6 (0r), sans `Closes`, suite rangée au vu de la réponse (décision du mainteneur, en session ; *rapportée*) | § 1.38, plan, P2 (vi), (viii), P4 et P5 ; § 4.4, Q-278 |
+| M1402 | 23/12/2026 | **Q-279 (a)** : **#421 fermée** comme doublon de **#403** par la session (*vérifié*, `gh api` : `duplicate`) ; report sur #403 (issuecomment-8008084783) et commentaire sur #421 (issuecomment-8008085110) (décision du mainteneur, en session ; *rapportée*) | § 3 ; § 4.4, Q-279 ; #403, #421 |
+| M1403 | 23/12/2026 | **Q-280 (a)** : **#417** en **correctif rapide**, workflow `circuit-technique` lancé par la session sur `claude/correctif-417-zeros`, partie de `main` ; PR vers `main`, puis fusion de `main` dans B6 (décision du mainteneur, en session ; *rapportée*) | § 1.38 ; § 4.4, Q-280 ; #417 |
+| M1404 | 23/12/2026 | **Q-281 (a)** : plan 0a de B6 par `architect-approfondi` sur **Opus, sans Fable** ; Fable d'office seulement si un ADR d'architecture est à rédiger (décision du mainteneur, en session ; *rapportée*) | § 1.38 ; § 4.4, Q-281 ; routage, § 4.1.3 et § 4.3 |
 
-Prochain numéro : **M1400** ; prochaine question : **Q-282**.
+Prochain numéro : ~~**M1400**~~ **M1405** ; prochaine question : ~~**Q-282**~~ **Q-285**.
 
 ## 5. Escalades, relances et arrêts hors branche
 
