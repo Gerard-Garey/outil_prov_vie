@@ -945,6 +945,51 @@ verifier_egal("IAD : capital fixé, unité hors population ; dossier clos sans c
               list(issuem(postem(iadm(capital = 94900), p_iad)), issuem(postem(iadm(cloture = TRUE), p_iad)), issuem(postem(iadm("GD3", 80000, b = b2cm), p_iad)),
                    issuem(postem(iadm(capital = -5), p_iad))),
               list(c("calcule", sansm("SK1"), "8"), totalm, totalm, c("arret", "D09", "SK1|GD1")))
+# dossier d'IAD clos (§ 4.3, 0.1.9) : retrait si le capital est versé (regle, depot_cdc) ou encore dû
+# (fixé, dossier non clos), sans effet sinon ; fixation de 94 900 le 01/12/2025, clôture le 05/12/2025
+evtm <- function(b, id, type, date, motif = NA_character_, montant = NA_real_, dossier = "DIAD", sinistre = "SIAD") {
+  ajoutm(b, "evenements", id_evenement = id, id_dossier = dossier, id_sinistre = sinistre, type_evenement = type, date_effet = D(date),
+         date_saisie = D(date) + 1, motif = motif, montant = montant)
+}
+closm <- function(motif, capital = 94900, paye = FALSE) {
+  b <- evtm(iadm(capital = capital), "EVIADC", "cloture_dossier", "2025-12-05", motif)
+  if (paye) b <- ajoutm(b, "prestations", id_prestation = "PRIAD", id_dossier = "DIAD", type_prestation = "capital", nature_mouvement = "paiement",
+                        montant = 94900, date_reglement = D("2025-12-04"), date_saisie = D("2025-12-04"))
+  b
+}
+# montant, nombre d'unités et nombre de lignes iad_en_cours du poste
+iadcm <- function(b, p = p_iad) {
+  r <- postem(b, p)
+  list(r$cellules$montant, r$cellules$nombre_dossiers, sum(r$indicateurs$regle == "iad_en_cours"))
+}
+gardeem <- list(116098.6541997188, 9L, 0L)
+retireem <- list(108702.303566062, 8L, 0L)
+for (motif in c("refus", "sans_suite", "prescription", "autre")) {
+  verifier_egal(paste0("IAD : capital fixé puis dossier clos de motif ", motif, " : sans effet, SK1 garde son maintien"),
+                iadcm(closm(motif)), gardeem, tolerance = TOLK)
+}
+verifier_egal("IAD : capital fixé puis dossier clos de motif manquant, D05 S puis H : sans effet",
+              lapply(c("signalement", "motif=sans_suite;decompte=compte"), function(h) iadcm(closm(NA_character_), hypm(p_iad, "D05", h))),
+              list(gardeem, gardeem), tolerance = TOLK)
+for (motif in c("regle", "depot_cdc")) {
+  verifier_egal(paste0("IAD : capital fixé et payé, dossier clos de motif ", motif, " : unité hors population"),
+                iadcm(closm(motif, paye = TRUE)), retireem, tolerance = TOLK)
+}
+verifier_egal("IAD : capital payé sans fixation, dossier clos de motif regle : unité hors population",
+              iadcm(closm("regle", capital = NULL, paye = TRUE)), retireem, tolerance = TOLK)
+verifier_egal("IAD : dossier clos par refus puis rouvert, capital fixé de nouveau dû : unité hors population",
+              iadcm(evtm(closm("refus"), "EVIADR", "reouverture_dossier", "2025-12-10")), retireem, tolerance = TOLK)
+b_2iad <- ajoutm(sinm(closm("refus"), "SIAE", "iad", "2025-11-20"), "dossiers", id_dossier = "DIAE", id_sinistre = "SIAE",
+                 id_garantie_souscrite = "GD1", date_ouverture = D("2025-11-28"))
+verifier_egal("IAD : dossier fixé clos par refus et second dossier ouvert : un seul facteur (1 - 0,7), une ligne iad_en_cours",
+              iadcm(b_2iad), list(116098.6541997188 - 0.7 * 7396.35063365699, 9L, 1L), tolerance = TOLK)
+verifier_egal("IAD : dossier fixé clos par refus et second dossier fixé non clos : unité hors population",
+              iadcm(evtm(b_2iad, "EVIAEF", "fixation_capital", "2025-12-10", montant = 94900, dossier = "DIAE", sinistre = "SIAE")),
+              retireem, tolerance = TOLK)
+verifier_egal("IAD : capital fixé puis dossier clos par refus, calculer_provisions() : total de la garantie deces",
+              { x <- totaux_resultat(calculer_provisions(closm("refus"), p_iad, par_identifiant(tm0)))
+                x$montant[x$garantie == "deces" & x$referentiel == "comptes_sociaux"] },
+              216500.187131226, tolerance = TOLK)
 # affiliation, clause, versions, contrats
 verifier_egal("clause manquante : GD1 et GD4 arrêtent (manquant_obligatoire) ; affiliation de date refusée : AF1 arrête, AF7 (clause FALSE) non",
               list(issuem(postem(modm(bk, "garanties_souscrites", "id_garantie_souscrite", "GD1", "maintien_deces", NA))),
@@ -1023,6 +1068,11 @@ verifier_egal("garantie d'un dossier invisible à l'arrêté (GI4, D10b `conserv
               list(issuem(postem(modm(bk, "garanties_souscrites", "id_garantie_souscrite", "GI4", "date_effet", D("2026-01-15")), exclm(planm$G1, "D10b", "conserver"))),
                    issuem(postem(modm(bk, "affiliations", "id_affiliation", "AF1", "salaire_reference", 1e308), p_f0))),
               list(c("arret", "parametre_non_determine", "DISK7"), c("arret", "montant_non_fini", NA)))
+invisiblem <- function(g, b = bk) modm(b, "garanties_souscrites", "id_garantie_souscrite", g, "date_effet", D("2026-01-15"))
+verifier_egal("garanties de deux dossiers invisibles (GI4 et GI5) : arrêt au plus petit dossier, DISK7 ; GI4 invisible et salaire de AF1 refusé (D09) : arrêt de la garantie invisible, avant celui de l'unité SK1|GD1",
+              lapply(list(invisiblem(c("GI4", "GI5")), invisiblem("GI4", modm(bk, "affiliations", "id_affiliation", "AF1", "salaire_reference", -1))),
+                     function(b) issuem(postem(b, exclm(planm$G1, "D10b", "conserver")))),
+              rep(list(c("arret", "parametre_non_determine", "DISK7")), 2L))
 # population seule, vue altérée : CT1 individuel ; AK6 à deux affiliations couvrantes, l'une de collège inconnu
 v_ind <- vuek(bk)
 v_ind$ctx$base$contrats$nature_contrat[bk$contrats$id_contrat == "CT1"] <- "individuel"
@@ -1130,6 +1180,16 @@ verifier_egal("rechute (#408) : signal, jamais un arrêt : délai inconnu sans d
               lapply(i_re, function(x) list(x[[1L]], unname(as.list(x[[2L]])))),
               list(list(totauxk[["g1"]], list("rechute_delai_non_determine", NA_real_, 19, NA, "id_dossier=SK4|GD3;id_sinistre=SK4;id_evenement=EVRSK42;cause=delai_absent_ou_multiple")),
                    list(totauxk[["g1"]], list("rechute_hors_delai", 60, 111, TRUE, "id_dossier=SK1|GD1;id_sinistre=SK1;id_evenement=EVRSK12"))), tolerance = TOLK)
+# SK1 à deux unités (CT1 et CT3) : une ligne par (unité, rechute) (§ 9.3) ; délai lu, puis inconnu sans dossier
+i_re2 <- lapply(list(b2cm, sans_dossierk(b2cm, "SK1")), function(b) {
+  x <- postem(sortiem(b, "SK1", "2025-06-01", "2025-11-20"), hypm(planm$G1, "D06", "signalement"))$indicateurs
+  unname(as.list(x[startsWith(x$regle, "rechute"), c("regle", "valeur_regle", "valeur_retenue", "depassement", "detail")])) })
+verifier_egal("rechute d'un sinistre à deux unités (SK1|GD1, SK1|GD3) : une ligne par unité, hors délai (172 jours pour 60) et délai non déterminé",
+              i_re2,
+              list(list(rep("rechute_hors_delai", 2L), c(60, 60), c(172, 172), c(TRUE, TRUE),
+                        paste0("id_dossier=SK1|", c("GD1", "GD3"), ";id_sinistre=SK1;id_evenement=EVRSK12")),
+                   list(rep("rechute_delai_non_determine", 2L), rep(NA_real_, 2L), c(172, 172), c(NA, NA),
+                        paste0("id_dossier=SK1|", c("GD1", "GD3"), ";id_sinistre=SK1;id_evenement=EVRSK12;cause=delai_absent_ou_multiple"))))
 # lignes lues par l'arrêt par unité : versions candidates des garanties d'arrêt (une date refusée est
 # acceptée par .terme_arret_deces())
 um1 <- ns$.population_maintien(vk, "deces")

@@ -6332,6 +6332,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 .PARAMETRES_MAINTIEN <- c(.PARAMETRES_CAPITAL, .PARAMETRE_FIN_GARANTIE)
 .POSTE_P1 <- .POSTES_ENGAGEMENT[1L]
 .COLONNES_EVENEMENTS_MAINTIEN <- setdiff(.COLONNES_AUTOMATE_EVENEMENTS_ARRET, "categorie_invalidite")
+# Motifs de clôture d'un dossier d'IAD dont le capital a été versé (§ 4.3, cas (i)) : la couverture décès
+# est éteinte. Sous un autre motif, ou un motif manquant, rien n'est versé.
+.MOTIFS_CAPITAL_VERSE <- c("regle", "depot_cdc")
 # Codes de `regle` des indicateurs du poste (§ 9.3) ; garanties dont les prestations ouvertes en
 # maintien ne sont pas provisionnées (M1190, B6) ; limites déclarées (détail fixe).
 .REGLE_CAPITAL_SEUL <- "maintien_capital_seul"
@@ -6368,10 +6371,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 #      versions, version de date, de collège ou de code refusés ou inconnus : parametre_non_determine ;
 #      couverture de la survenance par l'affiliation, ou son collège, non déterminés :
 #      affiliation_non_determinee.
-# Contrat individuel et garantie de couverture exclue : hors population. IAD (§ 4.3) : dossier de la
-# garantie du même contrat, non exclu, d'un sinistre iad de l'assuré : capital fixé, unité retirée ;
-# dossier ouvert, `dossier_iad` (le plus petit) ; événement du dossier non déterminé,
-# parametre_non_determine. Rend data.frame(cle, id_sinistre, version, contrat, college, assure,
+# Contrat individuel et garantie de couverture exclue : hors population. IAD (§ 4.3) : dossiers de la
+# garantie du même contrat, non exclus, des sinistres iad de l'assuré, dans l'ordre : événement ou état
+# d'un dossier non déterminé, parametre_non_determine ; un dossier clos de motif .MOTIFS_CAPITAL_VERSE
+# (capital fixé ou non), ou non clos à capital fixé, unité retirée ; un dossier ouvert, `dossier_iad` (le
+# plus petit : un seul facteur) ; dossiers clos d'un autre motif ou de motif manquant, capital fixé ou
+# non, sans effet. Rend data.frame(cle, id_sinistre, version, contrat, college, assure,
 # survenance (jours), etat, entree (jours, automate), arret, dossier_iad), une ligne par unité, triée par
 # clé ; `version` NA : version de visibilité non déterminée (clé : le sinistre) ; attributs
 # rechutes_hors_delai et rechutes_delai_non_determine de l'automate.
@@ -6522,13 +6527,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     ct_ia <- ct_g[apparier_cles(vv("dossiers", "id_garantie_souscrite")[apparier_cles(ia$id_dossier, dos_id)], id_g)]
     as_ia <- assure_s[apparier_cles(ia$id_sinistre, id_s)]
     nd_ia <- is.na(ia$etat_dossier) | !is.na(apparier_cles(ia$id_dossier, vv("evenements", "id_dossier")[.evenements_deces_nd(vue)]))
+    # capital versé, ou encore dû (P1 ou P2 le porte)
+    retrait <- ifelse(ia$etat_dossier == "clos", ia$motif_cloture %in% .MOTIFS_CAPITAL_VERSE, !is.na(ia$montant_en_vigueur))
     hors <- rep(FALSE, nrow(u))
     for (i in seq_len(nrow(u))) {
       m <- which(!is.na(apparier_cles(ct_ia, u$contrat[i])) & !is.na(apparier_cles(as_ia, u$assure[i])))
       if (length(m) == 0L) next
       if (any(nd_ia[m])) {
         u$arret[i] <- "parametre_non_determine"
-      } else if (any(!is.na(ia$montant_en_vigueur[m]))) {
+      } else if (any(retrait[m])) {
         hors[i] <- TRUE
       } else if (any(ia$etat_dossier[m] == "ouvert")) {
         u$dossier_iad[i] <- ia$id_dossier[m[ia$etat_dossier[m] == "ouvert"][1L]]
@@ -6901,10 +6908,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     multiples <- j[tabulate(groupe)[groupe[j]] > 1L]
     ecartes <- lapply(multiples, function(i) which(!retenue & groupe == groupe[i]))
     en_cours <- j[!is.na(u$dossier_iad[j])]
+    # une ligne par couple (unité, rechute) : un sinistre a plusieurs unités sous plusieurs contrats
+    par_sinistre <- split(u$cle[j], u$id_sinistre[j])
     rechutes <- function(attribut) {
       x <- attr(u, attribut)
-      i <- apparier_cles(x$id_sinistre, u$id_sinistre[j])
-      x <- cbind(x[!is.na(i), , drop = FALSE], cle = u$cle[j][i[!is.na(i)]], stringsAsFactors = FALSE)
+      cles <- unname(par_sinistre[x$id_sinistre])
+      x <- cbind(x[rep(seq_len(nrow(x)), lengths(cles)), , drop = FALSE], cle = as.character(unlist(cles)), stringsAsFactors = FALSE)
       x[order(x$cle, x$id_evenement, method = "radix"), , drop = FALSE]
     }
     hd <- rechutes("rechutes_hors_delai")
