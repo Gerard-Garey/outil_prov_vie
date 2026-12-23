@@ -6243,6 +6243,61 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   res
 }
 
+# Lignes d'indicateur .REGLE_MAINTIEN_PRESUME du poste `poste` de la garantie `garantie` (deces)
+# (spécification de B5c, § 9.4 ; #106 ; condition suffisante seulement) : une ligne par garantie
+# souscrite de ce code, retenue, de couverture non exclue pour engagement
+# (garanties_couverture_exclue()), d'un contrat collectif, de clause maintien_deces FALSE, en vigueur à
+# l'arrêté, dont le contrat et le collège portent chacune des garanties de .GARANTIES_TERME_ARRET en
+# vigueur à l'arrêté (garantie_en_vigueur_cles(), seule règle, lue à la date d'arrêté) ; lignes dans
+# l'ordre des octets des garanties souscrites. Une garantie d'arrêt exclue pour engagement compte comme
+# portée ; contrats.date_fin n'est pas lue. Condition non établie : aucune ligne, la donnée étant déjà
+# nommée au bilan de la base. Cas : table contrats ou garanties_souscrites refusée en portée table, ou
+# colonne de .LECTURES_MAINTIEN_PRESUME refusée en portée colonne (rien n'est lu) ; clause manquante ;
+# nature, collège ou date de la version (décès) refusés en portée ligne ; garantie d'arrêt sans version
+# en vigueur dont les deux dates sont acceptées (garantie_en_vigueur_cles() lit une date refusée en
+# portée ligne : écartée ici) ; date tenue pour inconnue par D02a. Signalement seul : valeur_regle et
+# valeur_retenue NA, depassement TRUE, detail « id_contrat=…;id_garantie_souscrite=… ». Appelée par les
+# seuls tests jusqu'à la naissance du poste, qui l'émet.
+.REGLE_MAINTIEN_PRESUME <- "maintien_deces_presume"
+.LECTURES_MAINTIEN_PRESUME <- list(
+  contrats = c("id_contrat", "nature_contrat"),
+  garanties_souscrites = c("id_garantie_souscrite", "id_contrat", "code_garantie", "college", "date_effet", "date_fin",
+                           "maintien_deces"))
+.indicateurs_maintien_presume <- function(vue, garantie, poste) {
+  rt <- vue$bilan$refus_tables
+  for (t in names(.LECTURES_MAINTIEN_PRESUME)) {
+    colonnes <- rt$colonne[rt$table == t & rt$portee == "colonne"]
+    if (table_refusee_vue(vue, t) || length(intersect(colonnes, .LECTURES_MAINTIEN_PRESUME[[t]]))) return(.indicateurs_vides())
+  }
+  gs <- "garanties_souscrites"
+  vv <- function(colonne) valeurs_vue(vue, gs, colonne)
+  id <- as.character(vv("id_garantie_souscrite"))
+  code_g <- vv("code_garantie")
+  clause <- vv("maintien_deces")
+  nature <- valeurs_vue(vue, "contrats", "nature_contrat")
+  nature[lignes_refus_ligne_vue(vue, "contrats", "nature_contrat")] <- NA
+  nature <- nature[apparier_cles(vv("id_contrat"), valeurs_vue(vue, "contrats", "id_contrat"))]
+  k <- which(!is.na(code_g) & code_g == garantie & clause %in% FALSE & cle_renseignee(id) &
+               is.na(apparier_cles(id, garanties_couverture_exclue(vue, "engagement"))) &
+               !is.na(nature) & !(nature %in% "individuel") &
+               !lignes_refus_ligne_vue(vue, gs, "college"))
+  k <- k[order(id[k], method = "radix")]
+  contrat <- as.character(vv("id_contrat"))[k]
+  college <- as.character(vv("college"))[k]
+  # versions de `code` en vigueur à l'arrêté, dont aucune date n'est refusée en portée ligne
+  dates_sures <- id[!lignes_refus_ligne_vue(vue, gs, "date_effet") & !lignes_refus_ligne_vue(vue, gs, "date_fin")]
+  en_vigueur <- function(code) {
+    v <- garantie_en_vigueur_cles(vue, code, contrat, college, rep(vue$bilan$vue$date_arrete, length(k)), versions = TRUE)
+    lapply(attr(v, "versions"), function(x) x[!is.na(apparier_cles(x, dates_sures))])
+  }
+  # la version elle-même, et non une autre version de même contrat et de même collège
+  versions <- en_vigueur(garantie)
+  presume <- vapply(seq_along(k), function(j) !is.na(apparier_cles(id[k[j]], versions[[j]])), NA)
+  for (code in .GARANTIES_TERME_ARRET) presume <- presume & lengths(en_vigueur(code)) > 0L
+  .lignes_indicateurs_engagement(sum(presume), .REGLE_MAINTIEN_PRESUME, poste, garantie, NA_real_, NA_real_, TRUE,
+                                 paste0("id_contrat=", contrat[presume], ";id_garantie_souscrite=", id[k][presume]))
+}
+
 # Âge déclaré à l'entrée dans l'état d'un assuré sans date de naissance sous D03a `regle`
 # (paramètre age_entree_d03a ; spécification de B5b, § 3.1 et § 3.2, QB5b-6 (a), QB5b-7 (a),
 # erratum 0.1.3 ; #356) : lecture dans `par`, paramètres canoniques du poste ; rend l'entier

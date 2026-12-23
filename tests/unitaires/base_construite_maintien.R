@@ -561,3 +561,188 @@ verifier_egal("lecteurs des règles extraites : P3 et le maintien (date_capital_
               list(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE))
 verifier_egal("garanties du terme de l'arrêt : celles du lien maintien_garantie_deces du catalogue",
               setequal(ns$.GARANTIES_TERME_ARRET, ns$garanties_liees_maintien(catalogue_garanties(), "deces")), TRUE)
+
+section("maintien_deces_presume : fonction de l'indicateur, appel direct (spécification de B5c, § 9.4 ; #106)")
+# Le poste, qui émettra ces lignes, n'existe pas encore : .indicateurs_maintien_presume() est appelée ici.
+presumek <- function(v) ns$.indicateurs_maintien_presume(v, "deces", "maintien_garantie_deces")
+lignep <- function(ct, gs) paste0("id_contrat=", ct, ";id_garantie_souscrite=", gs)
+verifier_egal("construite-maintien-01 : une ligne, GD4 (clause FALSE, GI4 et GV4) ; GD1, GD2, GD3 et GD5 (clause TRUE) sans ligne",
+              presumek(vk),
+              data.frame(regle = "maintien_deces_presume", poste = "maintien_garantie_deces", garantie = "deces", valeur_regle = NA_real_,
+                         valeur_retenue = NA_real_, depassement = TRUE, detail = lignep("CT4", "GD4"), stringsAsFactors = FALSE))
+# base `b` dont les lignes `ids` de garanties_souscrites reçoivent `valeur` dans `colonne`
+modifg <- function(ids, colonne, valeur, b = bk) {
+  b$garanties_souscrites[[colonne]][b$garanties_souscrites$id_garantie_souscrite %in% ids] <- valeur
+  b
+}
+retireg <- function(ids) {
+  b <- bk
+  b$garanties_souscrites <- b$garanties_souscrites[!(b$garanties_souscrites$id_garantie_souscrite %in% ids), ]
+  b$parametres <- b$parametres[!(b$parametres$id_garantie_souscrite %in% ids), ]
+  b$dossiers <- b$dossiers[!(b$dossiers$id_garantie_souscrite %in% ids), ]
+  b
+}
+# CT4 en contrat individuel : assuré au contrat, ni adhérent ni affiliation ; la clause FALSE y est
+# refusée (hors_domaine, portée ligne) et reste lisible
+individuelk <- bk
+i4k <- individuelk$contrats$id_contrat == "CT4"
+individuelk$contrats[i4k, c("nature_contrat", "id_adherent", "id_assure")] <- list("individuel", NA_character_, "AK7")
+individuelk$contrats$date_terme[i4k] <- D("2045-01-01")
+individuelk$affiliations <- individuelk$affiliations[individuelk$affiliations$id_contrat != "CT4", ]
+natrefk <- bk
+natrefk$contrats$nature_contrat[natrefk$contrats$id_contrat == "CT4"] <- "zzz"
+sans_ligne <- list(
+  clause_TRUE = modifg("GD4", "maintien_deces", TRUE), clause_NA = modifg("GD4", "maintien_deces", NA),
+  incapacite_seule = retireg("GV4"), invalidite_seule = retireg("GI4"),
+  college_autre_invalidite = modifg("GV4", "college", "cadres"), college_autre_deces = modifg("GD4", "college", "cadres"),
+  contrat_autre = modifg("GV4", "id_contrat", "CT3"), individuel = individuelk, nature_refusee = natrefk,
+  college_refuse = modifg(c("GD4", "GI4", "GV4"), "college", "a;b"),
+  deces_echu = modifg("GD4", "date_fin", D("2025-12-30")), incapacite_echue = modifg("GI4", "date_fin", D("2025-12-30")),
+  deces_futur = modifg("GD4", "date_effet", D("2026-01-01")), invalidite_future = modifg("GV4", "date_effet", D("2026-01-01")))
+verifier_egal("cas sans ligne : aucune table refusée en portée table (sinon la vue la masquerait et le cas ne prouverait rien)",
+              names(Filter(function(b) any(vuek(b)$bilan$refus_tables$portee %in% "table"), sans_ligne)), character(0))
+verifier_egal("aucune ligne : clause TRUE ou NA, une seule garantie d'arrêt, collège ou contrat différent, contrat individuel, nature ou collège refusé, garantie non en vigueur à l'arrêté",
+              vapply(sans_ligne, function(b) nrow(presumek(vuek(b))), 0L), vapply(sans_ligne, function(b) 0L, 0L))
+verifier_egal("aucune ligne : colonnes de .indicateurs_vides()", presumek(vuek(sans_ligne$clause_TRUE)), ns$.indicateurs_vides())
+verifier_egal("bornes incluses : garanties de CT4 qui finissent, ou prennent effet, à l'arrêté : une ligne",
+              list(presumek(vuek(modifg(c("GD4", "GI4", "GV4"), "date_fin", Ak)))$detail,
+                   presumek(vuek(modifg(c("GD4", "GI4", "GV4"), "date_effet", Ak)))$detail),
+              rep(list(lignep("CT4", "GD4")), 2L))
+# deux versions de la garantie décès : seule la version en vigueur à l'arrêté compte
+versionsk <- function(clause_1, clause_2) {
+  b <- modifg("GD4", "date_fin", D("2025-06-30"), modifg("GD4", "maintien_deces", clause_1))
+  g <- b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GD4", ]
+  g$id_garantie_souscrite <- "GD4B"
+  g$date_effet <- D("2025-07-01")
+  g$date_fin <- D(NA)
+  g$maintien_deces <- clause_2
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, g)
+  presumek(vuek(b))$detail
+}
+verifier_egal("deux versions de GD4 : clause FALSE sur la seule version échue, aucune ligne ; sur les deux, une ligne pour la version en vigueur",
+              list(versionsk(FALSE, TRUE), versionsk(TRUE, FALSE), versionsk(FALSE, FALSE)),
+              list(character(0), lignep("CT4", "GD4B"), lignep("CT4", "GD4B")))
+# vues altérées : couverture exclue pour engagement, exclusion d'une autre famille, garantie non
+# retenue, date de fin de GI4 tenue pour inconnue (D02a sous H : verdict NA)
+gsk <- function(id) bk$garanties_souscrites$id_garantie_souscrite == id
+# (une vue neuve par cas : le contexte d'une vue est un environnement, partagé par ses copies)
+alterek <- lapply(c(garantie_exclue = 1L, contrat_exclu = 2L, autre_famille = 3L, deces_non_retenue = 4L, incapacite_non_retenue = 5L,
+                    date_inconnue = 6L, incapacite_exclue = 7L, arrets_exclus = 8L), function(i) vuek(bk))
+alterek$garantie_exclue$exclu$engagement$garanties_souscrites[gsk("GD4")] <- TRUE
+alterek$contrat_exclu$exclu$engagement$contrats[bk$contrats$id_contrat == "CT4"] <- TRUE
+alterek$autre_famille$exclu$triangle$garanties_souscrites[gsk("GD4")] <- TRUE
+alterek$deces_non_retenue$ctx$retenu$garanties_souscrites[gsk("GD4")] <- FALSE
+alterek$incapacite_non_retenue$ctx$retenu$garanties_souscrites[gsk("GI4")] <- FALSE
+alterek$incapacite_exclue$exclu$engagement$garanties_souscrites[gsk("GI4")] <- TRUE
+alterek$arrets_exclus$exclu$engagement$garanties_souscrites[gsk("GI4") | gsk("GV4")] <- TRUE
+alterek$date_inconnue$ctx$d02a$garanties_souscrites$date_fin <- list(masque = gsk("GI4"))
+verifier_egal("vues altérées : garantie ou contrat exclu pour engagement, garantie non retenue, incapacite de verdict NA : aucune ligne ; exclusion pour triangle seulement, garanties d'arrêt exclues pour engagement (comptées comme portées) : une ligne",
+              list(vapply(alterek, function(v) nrow(presumek(v)), 0L),
+                   as.vector(ns$garantie_en_vigueur_cles(alterek$date_inconnue, "incapacite", "CT4", "ensemble", Ak))),
+              list(c(garantie_exclue = 0L, contrat_exclu = 0L, autre_famille = 1L, deces_non_retenue = 0L, incapacite_non_retenue = 0L,
+                     date_inconnue = 0L, incapacite_exclue = 1L, arrets_exclus = 1L), NA))
+# données refusées : aucune valeur refusée n'est lue, en portée table, colonne ou ligne, à l'arrêté et à
+# l'extraction (vue totale : une table refusée n'y est pas masquée) ; un avertissement serait une erreur
+# (options(warn = 2))
+doublek <- function(table, colonne, id) { b <- bk; x <- b[[table]]; b[[table]] <- rbind(x, x[x[[colonne]] == id, ]); b }
+typek <- function(table, colonne, f, b = bk) { b[[table]][[colonne]] <- f(b[[table]][[colonne]]); b }
+chevauchement <- bk
+gi4b <- bk$garanties_souscrites[gsk("GI4"), ]
+gi4b$id_garantie_souscrite <- "GI4B"
+gi4b$date_effet <- D("2020-01-01")
+chevauchement$garanties_souscrites <- rbind(bk$garanties_souscrites, gi4b)
+refusesk <- list(
+  GD4_double = doublek("garanties_souscrites", "id_garantie_souscrite", "GD4"), CT4_double = doublek("contrats", "id_contrat", "CT4"),
+  chevauchement_GI4 = chevauchement, GD1_orpheline = modifg("GD1", "id_contrat", "ZZ"),
+  id_contrat_facteur = typek("contrats", "id_contrat", factor), nature_facteur = typek("contrats", "nature_contrat", factor),
+  nature_numerique = typek("contrats", "nature_contrat", function(x) as.numeric(factor(x))),
+  college_entier = typek("garanties_souscrites", "college", function(x) as.integer(factor(x))),
+  clause_caractere = typek("garanties_souscrites", "maintien_deces", as.character),
+  date_fin_caractere = typek("garanties_souscrites", "date_fin", as.character, modifg("GD4", "date_fin", D("2025-06-30"))),
+  date_effet_caractere = typek("garanties_souscrites", "date_effet", as.character))
+for (g in c("GD4", "GI4", "GV4")) {
+  refusesk[[paste0("effet_1800_", g)]] <- modifg(g, "date_effet", D("1800-01-01"))
+  refusesk[[paste0("fin_9999_", g)]] <- modifg(g, "date_fin", D("9999-12-31"))
+}
+arretesk <- c(arrete = "2025-12-31", extraction = "2026-01-31")
+detailsk <- function(bases) lapply(bases, function(b) lapply(arretesk, function(a) presumek(vuek(b, D(a)))$detail))
+verifier_egal("données refusées, à l'arrêté et à l'extraction : aucune ligne, ni erreur, ni avertissement",
+              detailsk(refusesk), lapply(refusesk, function(b) lapply(arretesk, function(a) character(0))))
+# refus du bilan (« table.colonne portée ») sur les deux tables lues
+refusk <- function(b, a) {
+  x <- vuek(b, D(a))$bilan$refus_tables
+  x <- x[x$table %in% c("contrats", "garanties_souscrites"), ]
+  if (nrow(x) == 0L) return(character(0))
+  sort(unique(paste0(x$table, ".", x$colonne, " ", x$portee)), method = "radix")
+}
+# portée sous laquelle le bilan nomme la donnée, aux deux arrêtés ; seule la date d'effet en caractère
+# diffère (la visibilité de la table n'y est pas déterminable avant l'extraction)
+bilank <- list(
+  GD4_double = c("garanties_souscrites.NA table", "garanties_souscrites.id_garantie_souscrite table"),
+  CT4_double = c("contrats.id_contrat table", "garanties_souscrites.NA table"), chevauchement_GI4 = "garanties_souscrites.NA table",
+  GD1_orpheline = "garanties_souscrites.id_contrat table",
+  id_contrat_facteur = c("contrats.id_contrat table", "garanties_souscrites.NA table"),
+  nature_facteur = "contrats.nature_contrat colonne", nature_numerique = "contrats.nature_contrat colonne",
+  college_entier = "garanties_souscrites.college colonne", clause_caractere = "garanties_souscrites.maintien_deces colonne",
+  date_fin_caractere = "garanties_souscrites.date_fin colonne", date_effet_caractere = "garanties_souscrites.date_effet colonne")
+for (g in c("GD4", "GI4", "GV4")) {
+  bilank[[paste0("effet_1800_", g)]] <- "garanties_souscrites.date_effet ligne"
+  bilank[[paste0("fin_9999_", g)]] <- "garanties_souscrites.date_fin ligne"
+}
+bilank <- lapply(bilank, function(x) list(arrete = x, extraction = x))
+bilank$date_effet_caractere$arrete <- c("garanties_souscrites.NA table", "garanties_souscrites.date_effet colonne")
+verifier_egal("données refusées : le bilan de la base nomme la donnée dans chaque cas, à l'arrêté et à l'extraction",
+              lapply(refusesk, function(b) lapply(arretesk, function(a) refusk(b, a))), bilank)
+# contre-témoins : le refus ne touche ni une version du contrat de GD4, ni une colonne lue
+temoinsk <- list(effet_1800_GI1 = modifg("GI1", "date_effet", D("1800-01-01")), fin_9999_GI1 = modifg("GI1", "date_fin", D("9999-12-31")),
+                 gestionnaire = typek("contrats", "gestionnaire", function(x) rep(1, length(x))))
+verifier_egal("contre-témoins : date refusée de GI1 (CT1), colonne non lue refusée (contrats.gestionnaire) : ligne GD4 gardée, refus au bilan",
+              list(detailsk(temoinsk), vapply(temoinsk, refusk, "", a = "2025-12-31")),
+              list(lapply(temoinsk, function(b) lapply(arretesk, function(a) lignep("CT4", "GD4"))),
+                   c(effet_1800_GI1 = "garanties_souscrites.date_effet ligne", fin_9999_GI1 = "garanties_souscrites.date_fin ligne",
+                     gestionnaire = "contrats.gestionnaire colonne")))
+# tri, collège réel, contrat résilié (contrats.date_fin non lue), clause sans tarif
+inversee <- modifg(c("GD1", "GD5"), "taux_technique_tarif", NA_real_, modifg(c("GD1", "GD5"), "maintien_deces", FALSE))
+inversee$garanties_souscrites <- inversee$garanties_souscrites[rev(seq_len(nrow(inversee$garanties_souscrites))), ]
+cadresk <- modifg(c("GD4", "GI4", "GV4"), "college", "cadres")
+cadresk$affiliations$college[cadresk$affiliations$id_contrat == "CT4"] <- "cadres"
+resiliek <- bk
+k4 <- resiliek$contrats$id_contrat == "CT4"
+resiliek$contrats[k4, c("date_fin", "motif_fin", "date_saisie_fin")] <- resiliek$contrats[resiliek$contrats$id_contrat == "CT2",
+                                                                                         c("date_fin", "motif_fin", "date_saisie_fin")]
+a7k <- resiliek$affiliations$id_affiliation == "AF7"
+resiliek$affiliations[a7k, c("date_fin", "motif_fin")] <- resiliek$affiliations[resiliek$affiliations$id_affiliation == "AF3",
+                                                                              c("date_fin", "motif_fin")]
+positifsk <- list(lignes_inversees = inversee, college_cadres = cadresk, resilie_sans_fin = resiliek,
+                  resilie_garanties_closes = modifg(c("GD4", "GI4", "GV4"), "date_fin", D("2025-06-30"), resiliek),
+                  GD2_sans_tarif = modifg("GD2", "taux_technique_tarif", NA_real_, modifg("GD2", "maintien_deces", FALSE)))
+verifier_egal("lignes triées par garantie souscrite (table inversée) ; collège cadres ; CT4 résilié le 30/06/2025 : une ligne si ses garanties n'ont pas de fin, aucune si elles sont closes ; GD2 (CT2 résilié, clause FALSE, tarif manquant) et GD4 ; aucun refus sur les deux tables lues",
+              list(lapply(positifsk, function(b) presumek(vuek(b))$detail), unlist(lapply(positifsk, refusk, a = "2025-12-31"), use.names = FALSE)),
+              list(list(lignes_inversees = lignep(c("CT1", "CT4", "CT5"), c("GD1", "GD4", "GD5")), college_cadres = lignep("CT4", "GD4"),
+                        resilie_sans_fin = lignep("CT4", "GD4"), resilie_garanties_closes = character(0),
+                        GD2_sans_tarif = lignep(c("CT2", "CT4"), c("GD2", "GD4"))), character(0)))
+# D02a exclue par déclaration : fin de GI4 avant son effet
+v02a <- ns$vue_a_date(modifg("GI4", "date_fin", D("2010-01-01")), Ak,
+                      c(declk, list(exclusions = data.frame(motif = "D02a", famille = ns$FAMILLES_CALCUL, action = "exclure",
+                                                            stringsAsFactors = FALSE))), convk)
+verifier_egal("D02a `exclure` déclaré, GI4 à date de fin antérieure à l'effet : GI4 exclue pour engagement, aucune ligne",
+              list(bk$garanties_souscrites$id_garantie_souscrite[v02a$exclu$engagement$garanties_souscrites], nrow(presumek(v02a))),
+              list("GI4", 0L))
+# décomptes du § 9.4 aux deux arrêtés, sous les déclarations du jeu ; lignes dans l'ordre des identifiants
+decomptep <- function(nom) {
+  j <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", nom))
+  lapply(c("2025-12-31", "2024-12-31"), function(a) {
+    presumek(ns$vue_a_date(j$base, D(a), b5_declarations_incapacite(j, D(a)), convk))$detail
+  })
+}
+attendup <- function(n) lignep(sprintf("CT%02d", seq_len(n)), sprintf("GS%03d", 3L * seq_len(n) - 2L))
+jeuxp <- c(`v1-modeste-04` = 5L, `v1-modeste-06` = 6L, `v1-modeste-07` = 5L, `v1-modeste-08` = 6L)
+verifier_egal("§ 9.4 : v1-modeste-04 5, -06 6, -07 5, -08 6 lignes, les mêmes aux deux arrêtés",
+              lapply(stats::setNames(names(jeuxp), names(jeuxp)), decomptep), lapply(jeuxp, function(n) rep(list(attendup(n)), 2L)))
+verifier_egal("§ 9.4 : construite-deces-02, aucune ligne aux deux arrêtés",
+              vapply(c("2025-12-31", "2024-12-31"), function(a) nrow(presumek(b2_vue(b2_base_construite_deces_02(), D(a)))), 0L, USE.NAMES = FALSE),
+              c(0L, 0L))
+verifier_egal("aucun lecteur dans le package avant la naissance du poste ; aucune ligne maintien_garantie_deces au catalogue",
+              list(any(vapply(ls(ns, all.names = TRUE), function(f) is.function(ns[[f]]) && f != ".indicateurs_maintien_presume" &&
+                                any(all.names(body(ns[[f]])) == ".indicateurs_maintien_presume"), NA)),
+                   "maintien_garantie_deces" %in% catalogue_garanties()$postes$poste), list(FALSE, FALSE))
