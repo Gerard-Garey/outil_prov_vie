@@ -102,3 +102,5 @@ Décision du mainteneur du 6 décembre 2026, en session, après la fusion de la 
 - **Contexte, deuxième puce** (« un commit du handoff … sur une branche documentaire ») : historique, inchangé.
 
 **Effet sur les résultats** : aucun (organisation du travail ; références inchangées). Autres textes à aligner, relevés par `architect` le 6 décembre 2026 (`grep -rn "branche documentaire" docs/ CONTEXT.md`) : `CONTEXT.md`, « Handoff » (aligné le même jour) ; `docs/agents/handoff.md`, ligne 5 (par la session, domaine `claude:` ou `docs:`) ; l'ADR 0012, annotations des 4 et 5 décembre 2026 (puces « Portée du handoff »), se lisent par la présente annotation, sans annotation propre ; `.github/pull_request_template.md`, ligne 23 (« branche de travail ou documentaire »), reste exacte. Décision **M1124** ; commit `b77a1c3` ; PR #312 et #314.
+
+**Annotation du 2026-12-22** (ADR 0016, revue de version) : le point 7 est complété. L'événement `ready_for_review` ajouté à la CI la relance à la sortie du brouillon ; la session attend ce second passage vert avant de rendre la main, pour toute branche de travail (`docs/agents/handoff.md`, « Sortir du brouillon », étape 5).

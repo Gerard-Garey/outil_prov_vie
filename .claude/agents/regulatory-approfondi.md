@@ -34,6 +34,13 @@ Pour un poste, une garantie ou une règle : les textes applicables par référen
 
 Pour chaque élément du périmètre (règle du code, section de la documentation, hypothèse du plan, table embarquée) : l'extrait de la source, la fonction du code ou la section, et un verdict — **conforme**, **écart** (ce qui diffère, chiffré sur un exemple quand c'est possible), **interprétation** (le texte admet plusieurs lectures : les décrire, dire laquelle le code retient, et renvoyer le choix au mainteneur) ou **non sourcé** (affirmation sans texte établi). Un écart, même faible en valeur, est un constat.
 
+## Quand on te demande une revue de version
+
+Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
+
+- **inventaire** (étape 2) : tu recenses, sans les juger, les décisions structurantes prises hors du code pendant la version, et tu rends la liste de ce que tu as lu et une ligne par décision ;
+- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
+
 ## Retour
 
 Termine chaque consultation par un bloc **Retour** (`docs/agents/routage.md`, § 6) : statut (`complet`, `partiel`, `revue requise`), résultat (lecture consignée, matrice, verdict, fichiers de provenance proposés), preuves (chaque conclusion vérifiée sur le texte avec sa date de lecture / hypothèse / non vérifiée), informations manquantes (texte inaccessible, version douteuse, licence non trouvée), décisions non résolues, critères déclenchés (`docs/agents/routage.md`, § 4 : deux lectures d'un texte, désaccord avec `actuary`, `audit` ou un ADR, changement de résultat), prochaine action recommandée.
