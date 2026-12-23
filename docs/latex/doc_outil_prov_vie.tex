@@ -1733,7 +1733,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{lignes\_refus\_ligne\_vue()} & \code{vue}, \code{table}, \code{colonne}, \code{motif} & Rend, pour chaque ligne de la table, vrai si sa valeur de \code{colonne} est refusée par un refus de portée ligne (refus~R de valeur identifié par ligne sur une colonne non clé, de motif \code{motif} s'il est donné\fsp; issue~72), la valeur restant lisible par \code{valeurs\_vue()}. Appelée par les familles \code{engagement} et \code{risque\_en\_cours} (arrêt par unité). Non exportée. \\
 \code{ij\_non\_determine\_vue()} & \code{vue}, \code{famille}, \code{id\_dossier}, \code{id\_sinistre} & Rend, pour chaque dossier, vrai si un événement apparié par la règle de la composante \code{ij\_en\_vigueur} porte une valeur refusée de portée ligne sur une colonne que la règle lit (montant sur \code{ouverture\_service} et \code{modification\_montant} seulement\fsp; issue~350). Appelée par la famille \code{engagement} (état non déterminé). Non exportée. \\
 \code{rechute\_etat\_anterieur\_vue()} & \code{vue}, \code{famille}, \code{id\_sinistre} & Rend, pour chaque sinistre, vrai si sa trajectoire d'arrêt de travail porte une rechute qui rend l'état antérieur (élément de l'automate du sinistre, sans seconde implémentation)\fsp; faux pour un sinistre non apparié. Garde de la lecture du délai de rechute par unité (issue~351). Appelée par la famille \code{engagement}. Non exportée. \\
-\code{etats\_sinistres\_arret\_vue()} & \code{vue}, \code{famille}, \code{id\_sinistre} & Rend, une ligne par sinistre dans l'ordre reçu et avec ou sans dossier, l'état à l'arrêté de sa trajectoire d'arrêt de travail, sa date d'entrée dans cet état et la cause d'un état non déterminé (\code{sans\_entree} aussi pour un sinistre non apparié ou exclu pour la famille), par l'automate du sinistre, sans seconde implémentation\fsp; la date est celle de la sortie sous un état non déterminé de cause \code{sortie\_sans\_motif}, et manque, sans cause, sous un état déterminé dont la survenance est inconnue\fsp; l'automate ne lit pas les dossiers pour ces colonnes, mais un refus ou une exclusion de la vue (D05, D12) peut en dépendre\fsp; attributs \code{rechutes\_\allowbreak hors\_\allowbreak delai} et \code{rechutes\_\allowbreak delai\_\allowbreak non\_\allowbreak determine}~: le délai de rechute se lit sur les garanties \code{incapacite} des dossiers du sinistre, une rechute d'un sinistre sans dossier est donc de délai non déterminé. Appelée par \code{etat\_sinistre\_arret\_vue()} (issue~166). Non exportée. \\
+\code{etats\_sinistres\_arret\_vue()} & \code{vue}, \code{famille}, \code{id\_sinistre} & Rend, une ligne par sinistre dans l'ordre reçu et avec ou sans dossier, l'état à l'arrêté de sa trajectoire d'arrêt de travail, sa date d'entrée dans cet état et la cause d'un état non déterminé (\code{sans\_entree} aussi pour un sinistre non apparié ou exclu pour la famille), par l'automate du sinistre, sans seconde implémentation\fsp; la date est celle de la sortie sous un état non déterminé de cause \code{sortie\_sans\_motif}, et manque, sans cause, sous un état déterminé dont la survenance est inconnue\fsp; l'automate ne lit pas les dossiers pour ces colonnes, mais un refus ou une exclusion de la vue (D05, D12) peut en dépendre\fsp; attributs \code{rechutes\_\allowbreak hors\_\allowbreak delai} et \code{rechutes\_\allowbreak delai\_\allowbreak non\_\allowbreak determine}~: le délai de rechute se lit sur les garanties \code{incapacite} des dossiers du sinistre, une rechute d'un sinistre sans dossier est donc de délai non déterminé. Appelée par \code{etat\_sinistre\_arret\_vue()} (issue~166) et par la famille \code{engagement} (population du maintien de la garantie décès\fsp; issue~414). Non exportée. \\
 \code{etat\_sinistre\_arret\_vue()} & \code{vue}, \code{famille}, \code{id\_sinistre} & Rend, pour chaque sinistre, l'état à l'arrêté de sa trajectoire d'arrêt de travail (élément \code{etat} de \code{etats\_sinistres\_arret\_vue()}), \code{NA} pour un état non déterminé ou un sinistre non apparié. Appelée par la famille \code{engagement} (ligne d'indicateur \code{incapacite\_sans\_dossier}\fsp; issue~345). Non exportée. \\
 \code{survenance\_rattachement\_d08\_vue()} & \code{vue}, \code{famille}, \code{id\_sinistre} & Rend, pour chaque sinistre, la survenance du sinistre initial de la chaîne des rattachements de D08 (chaque maillon, même paire que la lecture de D08~: autre sinistre d'arrêt de travail du même assuré, reprise du travail dans le délai de rechute\fsp; le maillon est le sinistre de la dernière sortie qui forme une paire, dans l'ordre de la recherche, date d'effet décroissante puis ordre des lignes de la table\fsp; chaîne remontée tant que la survenance décroît strictement, un sinistre déjà visité l'arrêtant). \code{NA} sans paire, et \code{NA} aussi (non déterminée~: la chaîne ne saute aucun maillon) quand un maillon a une survenance inconnue, absente ou refusée de portée ligne, ou quand une sortie candidate non déterminée d'un autre sinistre (type, motif, date d'effet ou délai de rechute refusés, date d'effet inconnue ou absente) peut former une paire et primer sur la dernière sortie lue~; à date d'effet égale, une telle sortie ne prime que si elle précède celle-ci dans la table. Une valeur refusée de portée ligne n'est jamais lue brute. Appelée par la famille \code{engagement} (D08 sous \code{H}\fsp; issue~345). Non exportée. \\
 \code{identifiant\_composite()} & \code{valeurs} & Seule écriture d'un identifiant composite~: valeurs jointes par «~|~», les caractères «~|~» et «~;~» d'une valeur échappés. Clé d'une unité sans dossier de la base (rentes à constituer, maintien de la garantie décès). Appelée aussi par \code{engagement} (issue~414). Non exportée. \\
@@ -4331,10 +4331,14 @@ simulés est renvoyée à l'issue~117.
   \code{sortie} est renvoyé au poste du maintien de la garantie décès
   (issues~106 et~14, point~4)\fsp; (2)~la fin d'une affiliation est
   assimilée à la résiliation ou au non-renouvellement du contrat, lecture
-  déclarée et non texte. Limite connue C1 (M671, issue~166)~: un décès
-  couvert par le maintien dont l'arrêt est assuré chez un autre organisme,
-  la base n'ayant alors aucun sinistre \code{arret\_travail} de l'assuré,
-  est détecté, signalé et exclu. Limite relevée (issue~173)~: une
+  déclarée et non texte. Limite connue C1 (M671), réduite par l'issue~166
+  (M1377)~: un arrêt assuré chez un autre organisme s'enregistre comme un
+  sinistre \code{arret\_travail} avec ses événements d'état, sans dossier,
+  et le sous-cas le lit\fsp; si la base n'a aucun sinistre
+  \code{arret\_travail} de l'assuré, le décès, même couvert par le
+  maintien, reste détecté, signalé et exclu. Une colonne qui déclarerait
+  l'arrêt géré ailleurs est renvoyée à une version ultérieure du
+  dictionnaire (issue~415). Limite relevée (issue~173)~: une
   affiliation de visibilité non déterminée, ou dont la partie de fin l'est,
   qui ouvrirait le sous-cas, est ignorée au lieu de rendre le verdict
   inconnu\fsp; de même, un dossier non déterminé dont le contrat n'est pas
@@ -4996,6 +5000,36 @@ effet~» du montant d'un \code{fin\_service} ou d'une \code{sortie}
 vaut pour la règle, pas encore pour l'enjeu publié, qui rattache un
 refus à une composante par type et non par paire (type, colonne)
 (M1226, issue~354).
+
+\textbf{Arrêt de travail au grain du sinistre} (spécification de la branche
+B5c,
+\code{docs/\allowbreak specifications/\allowbreak b5c-\allowbreak maintien-\allowbreak garantie-\allowbreak deces-\allowbreak v1.md},
+§~3\fsp; décision M1377\fsp; issue~166). La fonction
+\code{etats\_a\_date()} part des dossiers. Un arrêt de travail assuré par
+un autre organisme que celui qui couvre le décès s'enregistre comme un
+sinistre \code{arret\_travail} avec ses événements d'état, sans dossier~:
+\code{etats\_a\_date()} n'en rend aucune ligne.
+\code{etats\_sinistres\_arret\_vue()} lit le même automate par sinistre,
+avec ou sans dossier, et rend l'état à l'arrêté, la date d'entrée dans cet
+état et, pour un état non déterminé, sa cause. Trois précisions~:
+
+\begin{itemize}[itemsep=2pt]
+\item l'automate ne lit pas les dossiers, mais les refus et les exclusions
+  de la vue peuvent en dépendre. Ainsi, une \code{sortie} sans motif suivie
+  d'une \code{rechute}, sous D12 déclaré \code{exclure} pour la famille,
+  fait écarter le sinistre s'il n'a aucune prestation~; si une prestation
+  existe sur l'un de ses dossiers, le motif est refusé
+  (\code{manquant\_obligatoire}), D12 n'est pas déterminé, et le sinistre
+  est retenu avec un état non déterminé, de cause
+  \code{rechute\_apres\_sortie\_sans\_motif}\fsp;
+\item le délai de rechute se lit sur les garanties \code{incapacite} des
+  dossiers du sinistre~: sans dossier, une rechute est signalée de délai
+  non déterminé, sans effet sur l'état (limite, issue~408)\fsp;
+\item sans événement d'entrée, l'état est non déterminé (cause
+  \code{sans\_entree}), alors que le sous-cas du maintien de D11a, qui ne
+  lit que les sorties et les rechutes, tient l'arrêt pour en cours
+  (section~\ref{sec:donnees-bilan}).
+\end{itemize}
 
 \textbf{Couverture exclue.} \code{garanties\_couverture\_exclue(vue,
 famille)} rend les garanties souscrites retenues dont la ligne de
@@ -10501,7 +10535,9 @@ premier événement d'extinction qui suit l'ouverture du service en cours
 du sinistre)~: un dossier sorti sans service ouvert n'est pas valorisé
 (limite, issue~358). Un sinistre en incapacité sans dossier de la garantie
 n'est pas valorisé (décision QB5-9~(a))~: il donne une ligne
-\code{incapacite\_sans\_dossier}.
+\code{incapacite\_sans\_dossier}, y compris quand l'arrêt est assuré par un
+autre organisme et enregistré sans dossier (M1377, coût accepté\fsp;
+issue~415).
 
 \textbf{Montant journalier.} En S1 et S1s, le montant est lu sur les
 événements de montant du dossier (\code{ouverture\_service},
