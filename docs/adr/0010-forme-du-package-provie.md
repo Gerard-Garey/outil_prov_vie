@@ -1172,3 +1172,11 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Résultats de la branche** (**M1392**) : total `deces` de G1, 216 500,19 €, et de G2, 389 847,78 € (*mesurés*) ; dix couples du décès à total inchangé, avec une cellule nouvelle à 0 (*rapporté*, message de `b5bcedc`).
 
 **Effet sur les résultats** : aucun (annotation). Contrats partagés touchés par la branche : catalogue, format du plan (ADR 0007), objet retourné (émetteur d'indicateurs), références (ADR 0011). Issues : #106, #166, #316, #413, #414 ; PR #412. Décisions : M1389, M1392, M1393.
+
+## Annotation du 23 décembre 2026 (point d'étape de la quatre-vingt-troisième série, après la fusion de B5c) — point 24 : version 0.34.0
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 23 décembre 2026, branche `claude/double-effet` (B6, sur `3813671`). Elle complète l'annotation de fin de branche du même jour, qui ne mentionnait pas la version ; elle **décrit** un fait, sans décision nouvelle (précédent : annotation du 19 décembre 2026).*
+
+- **Point 24 (version).** `DESCRIPTION` passe de `0.33.0` à **`0.34.0`** en fin de branche B5c (**`2835927`**, `repo:`, *vérifié* par `git show 2835927` et `DESCRIPTION` à `3813671`), selon la règle du second chiffre (M241) ; branche fusionnée dans `main` par la PR #412, commit de fusion **`3813671`**.
+
+**Effet sur les résultats** : aucun. **Contrats partagés touchés** : aucun par l'annotation. PR #412.
