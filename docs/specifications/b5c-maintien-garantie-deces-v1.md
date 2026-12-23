@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. **`0.1.5`** : exécution de **M1389** (contrôle passage ≤ maintien, § 5.2 et § 9.3), aucun montant changé. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -124,7 +124,7 @@ Les unités de même (assuré, contrat) forment un groupe : un décès n'ouvre *
 Pour l'état e, de coefficient κ_e, et l'âge a : q'(a) = min(1, κ_e × q(a)). Sur un pas (u, v] : **q_e(u, v) = 1 − S_e(v) / S_e(u)**, où S_e est la survie de `survie_effet()` sur la grille des veilles des dates d'atteinte des âges (celle de `vap_rente()`). La conversion annuel → mensuel est donc celle du moteur : ni division par 12, ni seconde règle. Si S_e(u) = 0, forme directe de `survie_conditionnelle()`.
 
 - **Toutes causes** : la table et le coefficient décrivent la mortalité des assurés en arrêt, quelle que soit la cause.
-- **Plafond** : les décès d'un pas ne dépassent pas les sorties que donne la loi de maintien, déduction faite des passages. S'il joue, la ligne `part_deces_plafonnee` donne le nombre de pas ; rien n'est corrigé en silence. Si les passages du mois dépassent les sorties, le plafond est négatif : le décès du pas est nul, le pas est compté, le passage reste lu tel que publié et les autres sorties sont négatives. L'identité du § 5.4, e) tient alors algébriquement, sans être une loi de probabilité.
+- **Plafond** : les décès d'un pas ne dépassent pas les sorties que donne la loi de maintien, déduction faite des passages. S'il joue, la ligne `part_deces_plafonnee` donne le nombre de pas ; rien n'est corrigé en silence. Si les passages du mois dépassent les sorties, le plafond est négatif : le décès du pas est nul, le pas est compté, le passage reste lu tel que publié, sauf après l'épuisement de la loi de maintien (§ 5.4, f)), et les autres sorties sont négatives. L'identité du § 5.4, e) tient alors algébriquement, sans être une loi de probabilité. Le contrôle passage ≤ maintien nomme ce dépassement, avant comme après l'épuisement (§ 9.3, M1389) ; `part_deces_plafonnee` ne le remplace pas : elle peut jouer sous des lois cohérentes, et ne dit rien d'un passage publié après l'épuisement.
 - **Statut** : jugement d'expert (ADR 0014, point 19, troisième cas). La table et les deux coefficients sont déclarés, sans valeur par défaut.
 
 ### 5.3 Pas et date du décès
@@ -295,6 +295,8 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 
 | Code | Grain | Contenu |
 |---|---|---|
+| `coherence_passage_maintien` | (âge, mois) fautif de la loi de passage | existant (spécification de B5, § 2.5 ; B5e, § 3.2) : `valeur_regle`, sortie du mois rapportée à l'effectif d'origine, 0 après l'épuisement ; `valeur_retenue`, passage publié ; `depassement` TRUE |
+| `coherence_passage_maintien_non_comparee` | cause de points non comparés | existant : `valeur_retenue`, nombre de points ; `valeur_regle` et `depassement` NA |
 | `ANC_143_12`, ou `tarif_vie` et `A132_1` | § 7.2 | taux |
 | `borne_loi_maintien` | version | existant (B5b) |
 | **`maintien_deces_presume`** | version | #106, § 9.4 |
@@ -310,7 +312,15 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 | `maintien_limites` | poste | détail fixe : `arrets_non_declares;rechute_apres_resiliation;exoneration_supposee;reprise_non_connue` |
 | `hors_axes_derniere_valeur` | unité | existant |
 
-Un poste sans unité n'émet que `ANC_143_12` (sous l'option) et `maintien_deces_presume`.
+Un poste sans unité n'émet que les lignes du contrôle passage ≤ maintien (sous `maintien_deces_decompose`), `ANC_143_12` (sous l'option) et `maintien_deces_presume`.
+
+**Contrôle passage ≤ maintien (M1389)**
+- **Lieu.** Orchestration, juste après `resoudre_tables()`, au seul lieu d'appel existant (`.indicateurs_passage_maintien()` ; B5e, § 4.4). La fonction de contrôle est inchangée. Ses lignes précèdent les indicateurs du poste et suivent `hausse_loi_maintien`, ligne existante dont la règle de poste ne change pas.
+- **Condition.** La méthode déclarée du poste lit la loi de passage : `maintien_deces_decompose`. Le couple de lois est celui de la transition qui porte l'usage de part, chez les garanties liées par `maintien_garantie_deces` : `maintien_incapacite` et `passage_invalidite`. Sous `temporaire_deces_arret`, aucun appel pour ce poste, même si le plan déclare ces tables.
+- **Grain.** Une fois par couple de lois, jamais par unité ni par référentiel, sous le poste `maintien_garantie_deces` et la garantie `deces`.
+- **Plusieurs garanties lisent les mêmes lois.** Chaque garantie lectrice porte le signalement une fois, sous son premier poste lecteur dans l'ordre de `postes.csv` : `maintien_garantie_deces` pour `deces`, `invalidite_en_attente` pour `incapacite`. Les lignes ne diffèrent alors que par `poste` et `garantie` ; elles décrivent le même défaut et ne s'additionnent pas. Les lignes d'une garantie ne dépendent donc pas des autres garanties du plan.
+- **Indépendance des unités.** Le contrôle porte sur les lois du plan, à tous les âges et mois publiés, non sur les seules cellules lues. Il est émis pour un poste sans unité, pour un poste dont toutes les unités sont en invalidité (aucune ne lit alors la loi de passage) et pour un poste arrêté.
+- **Effet.** Signalement seul : ni refus, ni arrêt, ni montant, ni statut changé.
 
 ### 9.4 #106 : `maintien_deces_presume` (rang 3b)
 
@@ -435,6 +445,8 @@ La lettre complète de la base est `base.R` (§ 15) ; `coder-approfondi` la tran
 
 Communs : `surmortalite` 2 (incapacité) et 4 (invalidité) ; `milieu_pas` ; `age_fin_arret` 62 ; revalorisation 0,01 (en cours) et 0 (résilié) ; structure familiale 0,6 et 1,2, d'où un capital de 2,6 × salaire ; conventions des plans de B2 ; tables du § 10.5, la mortalité servant aussi à `mortalite_tarif`. Autres postes : ceux de `b2_plan()`, avec `taux_chargement_psap` 0,01 (P1), `taux_chargement_cotisation` 0,05 (P3), revalorisation légale 0,02 en 2025 ; D03h = 0 pour les deux référentiels ; `d07b_mois` 6. Échéanciers restitués : liste courte K2, K3, K9 (volume). État : `a_produire` au rang 3c.
 
+Contrôle passage ≤ maintien (§ 9.3) : G1, un appel, **aucune ligne** (`maintien_fictif_b5` et `passage_fictif_b5e`, *mesuré* par appel direct) ; G2, aucun appel. À constater dans le résultat au rang 3c.
+
 ### 11.4 Valeurs attendues (euros)
 
 | Unité | Capital | G1 | G2 | Temporaire aux paramètres de G1 |
@@ -496,7 +508,7 @@ Total `deces` *mesuré* à la tête (M5) :
 | V1 | 1 697 128,540913 | inchangé | 0 ; 0 | 6 |
 | V2 | 1 253 441,800202 | inchangé | 0 ; 0 | 6 |
 
-*Explication* : clause à `FALSE` partout, donc aucune unité ; seuls la cellule du poste, ces lignes et la fiche changent. Statut du total inchangé, un poste sans unité étant `exact`. Les douze autres couples n'ont pas `deces` au périmètre : `identical()`.
+*Explication* : clause à `FALSE` partout, donc aucune unité ; seuls la cellule du poste, ces lignes et la fiche changent. Contrôle passage ≤ maintien (M1389) : un appel pour chacun des huit couples sous la décomposée, aucun pour C3 et C4 ; aucune ligne sur les dix (lois *mesurées* par appel direct ; résultat complet, *hypothèse* jusqu'au rang 3c). Statut du total inchangé, un poste sans unité étant `exact`. Les douze autres couples n'ont pas `deces` au périmètre : `identical()`.
 
 | Couple nouveau | P1 | P2 | P3 | P4 | Maintien | Total `deces` |
 |---|---|---|---|---|---|---|
@@ -519,6 +531,7 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 | Deux arrêts d'un assuré : maximum | légèrement non prudent | `arrets_multiples` |
 | Temporaire : majorant non garanti pour une unité en incapacité, ni si le passage dépasse les sorties (§ 5.5) | indéterminé | documentation |
 | Chaîne de poids nul construite et lue (§ 5.4, b) ; #401) : peut arrêter l'unité | neutre | documentation |
+| Passage supérieur aux sorties : calcul sur les lois telles que publiées (§ 5.2). SK1, passage du mois 10 à 45 ans porté de 18,5 à 189,9 pour 10 000 : 8 872,36 au lieu de 7 396,35 (*mesuré*) | indéterminé | `coherence_passage_maintien` |
 | Loi d'incapacité épuisée dans le mois en cours à A, sous `force_constante` : poste arrêté | sans montant | `hors_domaine` |
 | Recouvrement avec P3 | prudent | `recouvrement_prorata` |
 | Pension servie après 62 ans (L341-16, L341-17) | non prudent | documentation, `borne_loi_maintien` |
@@ -583,6 +596,14 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 4. Portabilité : K6 inclus.
 5. Unités non valorisées : K5B, K7 et K10 absents de `dossiers`, K8 présent à 0.
 6. Reste du § 11.6 ; couverture des deux méthodes (ADR 0011, point 15).
+7. Contrôle passage ≤ maintien (M1389, § 9.3), lois fictives, paramètres de G1 :
+   - a) *Appels* (`trace()`) : décès seul sous la décomposée, un appel (`deces`, `maintien_incapacite`, `passage_invalidite`, `maintien_garantie_deces`), y compris sous deux référentiels ; sous la temporaire, aucun, même si les deux tables sont au plan.
+   - b) *Dépassement* : passage (45 ans, mois 10) à 189,9 pour 10 000. Une ligne, `valeur_regle` 0,01849, `valeur_retenue` 0,01899, avant `tarif_vie` ; `SK1|GD1` 8 872,3570070592, un pas plafonné ; autres unités inchangées ; poste 117 574,6605731210. `provisions` et `dossiers` `identical()` quand la fonction de contrôle est neutralisée.
+   - c) *Loi épuisée* : effectif nul à 45 ans dès le mois 21, passages publiés au-delà. Quinze lignes (mois 21 à 35), `valeur_regle` 0 ; `SK1|GD1` 3 142,5836200932, comme avec des passages nuls ; aucun pas plafonné pour cette unité.
+   - d) *Points non comparés et poste arrêté* : loi de maintien arrêtée à 50 ans. Une ligne `coherence_passage_maintien_non_comparee`, 396 points, `ages=51-61` ; poste arrêté (`hors_axes`, SK3) et ligne émise.
+   - e) *Aucune unité ne lit la loi de passage* : sous la loi de b), une ligne pour un poste sans unité (montant 0, `exact`) et pour une base réduite aux unités en invalidité.
+   - f) *Deux garanties* (appel direct de l'orchestration) : `deces` sous la décomposée et `incapacite` sous `passage_pondere`, loi de b) : deux appels, une ligne sous chaque poste, `detail` identique ; ligne d'`incapacite` `identical()` à celle du plan sans `deces`. Sous la temporaire : un appel, ligne d'`incapacite` seule.
+   - g) Un seul lieu d'appel hors du module `tables` ; aucune ligne nouvelle sur les vingt-deux couples existants, ni sur G1 et G2.
 
 **Pour `architect`** (annotations de rang 0) : ADR 0014 (capital hors du noyau ; point 18 non atteint ; lettre de la part déclarée), ADR 0010 (unité ; provision lue au plan), ADR 0007 (entrées du § 10). **Pour `regulatory`** (rang 3c) : § 7.2 à § 7.4. **Pour `docwriter`** : § 5 et § 13, et les corrections proposées par 0r.
 
@@ -603,3 +624,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | `0.1.2` | 22/12/2026 | texte seul, validation du rang 3a par `actuary-approfondi` : § 5.2 (plafond négatif), § 5.4 (chaîne de poids nul, recouvrement du mois de passage), § 5.5 (conditions du majorant ; « résultat exact » retiré pour une unité en incapacité), § 5.6 (« à défaut »), § 9.1 (ordre de lecture, préconditions), § 13 ; aucune valeur du § 11 changée |
 | `0.1.3` | 22/12/2026 | texte seul, question de l'audit du rang 3a : § 5.4, f) et § 9.1 (loi de maintien épuisée avant F : calcul jusqu'à l'épuisement, règle du noyau) ; aucune valeur du § 11 changée |
 | `0.1.4` | 22/12/2026 | texte seul : § 5.4, d) et f), § 13 (deux cas limites de la loi épuisée) ; code et valeurs inchangés |
+| `0.1.5` | 23/12/2026 | exécution de **M1389** (Q-276 (a)) : § 5.2 (exception après l'épuisement, dépassement nommé), § 9.3 (deux lignes d'indicateur existantes, règle d'émission), § 11.3 et § 12 (aucune ligne attendue), § 13, § 16 (rang 3c, critère 7) ; aucun montant ni aucune valeur du § 11 changés |
