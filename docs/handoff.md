@@ -1,56 +1,48 @@
-# Handoff — claude/maintien-garantie-deces (22 décembre 2026, cours de branche)
+# Handoff — claude/maintien-garantie-deces (23 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `1590d6a` (dernier commit de `R/` : `4464d78`). Sur cette tête : `base_construite_arret.R` 168 OK, 0 ECHEC ; `base_construite_maintien.R` 90 OK, 0 ECHEC ; concordance `--strict` **45 OK** ; document LaTeX compilé en trois passes, aucun `Overfull`. Sur le code du rang 3a, avant la fusion de `main` : reproductibilité **242 OK**, 0 ECHEC, 1 ATTENDU (#262) ; 22 couples `identical()` hors empreinte du code. **Batterie unitaire complète non lancée sur cette tête** (près de deux heures) : la CI du commit de ce handoff la donnera, à constater. Dernier job « Tests » terminé, vert : `1ce401f` (rang 2), unitaires **5 036 OK**, 0 ECHEC, 5 ATTENDU ; reproductibilité 242 OK ; concordance 45 OK.
+> *Rédigé par la session principale (IA).* État mesuré : tête `71affc2` (dernier commit de `R/` : `b5bcedc`). Batteries sur l'arbre de `1525808` (fusion de `main` ; `71affc2` n'ajoute que la feuille de route) : reproductibilité **230 OK, 20 ECHEC attendus**, 3 ATTENDU (#262, G1, G2) ; concordance `--strict` **45 OK** ; `calculer_provisions.R` 348 OK, 0 ECHEC, 1 ATTENDU ; `engagement.R`, `tables.R`, `base_construite_invalidite.R` et `base_construite_maintien.R`, 0 ECHEC. **Batterie unitaire complète non lancée** (près de deux heures) : la CI la donnera. CI : dernière tête entièrement verte `d5d65bf` (rang 3b) ; **la CI du commit de ce handoff sera rouge** sur « Tests (R 4.3.3) », à cause des références périmées décrites en rubrique 1.
 
-**Conteneur** : locale `C` par défaut, qui fait échouer des tests (#407). Avant toute batterie ou tout workflow : `echo 'LC_ALL=${LC_ALL-C.UTF-8}' > ~/.Renviron` (hors dépôt). Lancer la batterie unitaire complète seule : une tâche de fond est coupée à 2 h. Un push annule le run de CI en cours.
+**Conteneur** : locale `C` par défaut ; avant toute batterie, `echo 'LC_ALL=${LC_ALL-C.UTF-8}' > ~/.Renviron` (hors dépôt). La batterie unitaire complète dure près de deux heures. Un push annule le run de CI en cours : attendre son résultat avant de pousser.
 
 ## 1. Suite prévue
 
-Branche B5c, PR brouillon **#412**, périmètre fermé #166, #413, #106, #414. Rangs 1, 2 et 3a faits, audités et validés ; spécification en `0.1.4`.
+Branche B5c, PR brouillon **#412**, périmètre fermé #166, #413, #106, #414. Rangs 1, 2, 3a, 3b et 3c faits, audités et validés ; spécification en `0.1.7`.
 
-1. Constater la CI du commit de ce handoff.
-2. **Rang 3b, #106**, par `coder-approfondi` : spécification, § 9.4 et § 16. Puis `audit` léger.
-3. Obtenir la décision de la rubrique 3, point 1, puis **rang 3c, #414** : poste, plans des dix couples, base `construite-maintien-01`, couples G1 et G2. Arrêt au **visa du mainteneur** sur les totaux mesurés, avant tout commit du rang.
-4. Rang 3d (références, sur la CI seule), puis fin de branche (`docs/agents/handoff.md`, « Sortir du brouillon »).
+1. **Lire la CI du commit de ce handoff.** Attendus : 20 `[ECHEC]` de `tests/test_reproductibilite.R`, points (ii) « rejeu de fiche.txt » et (iii) « comparaison à la référence » de J1 à J4, C1 à C4, V1 et V2, **et eux seuls**. Tout autre échec est une régression. Si la batterie de reproductibilité n'a pas tourné parce qu'une étape antérieure a échoué, traiter celle-ci d'abord.
+2. **Rang 3d, références** (session principale seule ; ADR 0011, points 16 à 22) : lancer `regenerer-references.yml` sur la branche, lire le résumé, vérifier que les totaux sont ceux de M1392, puis commiter le candidat par un commit de référence, enfant direct du commit calculé et qui ne touche que `tests/reference/`. Modèle : `3d5399f`. Les marques `a_produire` de G1 et G2 (`tests/references.R`) deviennent alors des succès inattendus : les lever par le commit `tests:` qui suit (ADR 0011, point 25).
+3. **Fin de branche** : `docwriter` (un passage, un commit `docs:` par issue), validation de son diff par `actuary` et `regulatory`, annotations d'ADR par `architect`, version `0.33.0` → `0.34.0`, revue finale complète (qui relit aussi `f8925bd`, hors périmètre), puis `docs/agents/handoff.md`, « Sortir du brouillon ».
 
 ## 2. En cours, et pourquoi
 
-**Correctif de #407**, branche temporaire locale `claude/correctif-407-locale`, partie de `e789de9`, **ni commitée ni poussée**. Workflow `circuit-technique` (`wf_cad48462-134`) en cours à la rédaction : le codeur a rendu, la vérification tourne, l'audit suit. Si une PR de #407 existe, elle prime sur ce paragraphe. Si le conteneur a disparu, tout est à refaire ; ce qu'il faut pour cela :
-- 31 tests échouent sous `C` seulement, dans quatre fichiers de `tests/unitaires/` : `tables.R` (25), `base_construite_invalidite.R` (3), `engagement.R` (2), `calculer_provisions.R` (1).
-- Un `refus_provie` garde son message en UTF-8 sous `C` : comparer exactement, attendu en échappements `\u` (ou marqué par `Encoding()`). Un `stop()` le rend en `<U+00E9>` : motif ancré `^…$` avec `.{1,8}`. Rien à corriger dans `R/`.
-- Mesures du codeur : mêmes décomptes sous les deux locales pour les quatre fichiers ; batterie complète 4 983 OK, 0 ECHEC, 5 ATTENDU (6 449 s).
-- `engagement.R` et `calculer_provisions.R` changent aussi dans B5c : le diff de #407 s'y applique sans conflit (`git apply --check` sur `1590d6a`). Une fois #407 fusionnée dans `main`, fusionner `main` dans B5c.
+Rien d'engagé hors des commits. À transmettre aux étapes de fin de branche :
 
-**À tenir par `coder-approfondi` au rang 3c**, outre la spécification :
-- ordre de tri de la population (§ 9.1) : écarter les sinistres exclus **avant** de lire `cause` ; puis états terminés et cas du § 4.3 ; puis non déterminé si la cause est dans `.CAUSES_ND_ARRET_IJ`, ou si la survenance est inconnue ou postérieure à A, ou si la date d'entrée est `NA` ; puis clause à trois valeurs ; ensuite seulement `garantie_en_vigueur_cles()`, qui rend `FALSE` sur une survenance `NA`. Piège : SK2 garde une date d'entrée alors que sa survenance est inconnue.
-- tests : survenance absente, refusée, inconnue par D02a sous H, postérieure à A (`conserver`, `exclure`) sur SK1, SK2, SK4 (arrêt, sauf `exclure`) et SK7 (jamais d'arrêt) ; naissance et date d'entrée *retenues* filtrées avant l'appel, y compris au terme atteint ; le cas de #166 sur CT3, assuré ailleurs, décès après la sortie de l'affiliation.
-- décompte des pas plafonnés : ni la tolérance de 1e-12 ni le `pmax(0, …)` ne sont protégés par un test (audit) ; à couvrir avec l'indicateur `part_deces_plafonnee`.
-- `.usages_exiges()` : un test qui traverse la branche « garantie liée » avec les trois lois de l'arrêt ; ces lois et `serie_tme` restent à exiger au plan pour la décomposée (§ 10.4).
-- l'exigence de 143-12 et la colonne `provision` se lisent chacune par une seule fonction (ADR 0007 et 0010).
+- **`docwriter`** : partir des surfaces d'impact des commits `d5d65bf` et `b5bcedc`. `e43ff23` n'est que le texte minimal qui lève la concordance. En plus :
+  - deux listes d'appelants périmées dans `docs/latex/doc_outil_prov_vie.tex`, vers la ligne 6112 : `garanties_liees_maintien()` est aussi appelée par `engagement` et `garanties` ; `parts_garantie()` est lue par `engagement`, et `plan` passe par `parts_lues()` ;
+  - points de `regulatory` : `taux_chargement_gestion` est le chargement **du tarif**, ramené par l'utilisateur à une part du capital ; l'option PSAP ne reprend de la section 4 que le taux et le chargement, non les lois de 600-2 à 600-4 ; l'arrêté des mutuelles n'est plus « introuvable » (vers la ligne 5784) ; la mention `mutuelle_par_interpretation` couvre deux interprétations à nommer.
+- **`actuary`** : la règle des tables de mortalité de 142-3 n'est pas instruite pour les assurés en arrêt. `regulatory` propose une limite déclarée de la v1 ; avis d'`actuary` à demander avant de l'écrire.
+- **`architect`** : annoter les ADR 0009 et 0010, le poste étant un nouvel émetteur de `coherence_passage_maintien` et `…_non_comparee` (M1389).
 
-Volume mesuré au rang 3a : 26 570 pas pour les dix unités de G1, 1,3 s de CPU ; aucune optimisation nécessaire.
+**Lecture retenue sans question numérotée** : quand `deces` et `incapacite` sont au même plan, l'incohérence passage ≤ maintien est signalée une fois sous chaque garantie (spécification, § 9.3). Annoncée au mainteneur en session, sans objection ni confirmation de sa part. L'autre lecture, un signalement pour tout le plan, tairait l'un des deux postes.
+
+**Mutant non éprouvé** : la règle de la garantie invisible a un test (GI4), mais l'audit n'a pas pu l'altérer pour vérifier que le test la protège.
 
 ## 3. En attente du mainteneur
 
-1. **Contrôle passage ≤ maintien pour le nouveau poste** (posé en session, sans réponse ni numéro ; prochain numéro de question **Q-276**) — à décider avant le rang 3c. Une loi de passage qui dépasse les sorties est admise à l'import, et rien ne le nommerait dans un plan du décès seul. **(a) recommandée par `actuary`** : émettre les lignes existantes `coherence_passage_maintien` et `…_non_comparee`, une fois par couple de lois, aucun montant changé ; (b) s'en tenir à `part_deces_plafonnee` ; (c) arrêter le poste. Si (a) est retenue : ajouter les lignes au § 9.3 et, au § 5.2, après « le passage reste lu tel que publié », « , sauf après l'épuisement de la loi de maintien (§ 5.4, f)), signalé par le contrôle passage ≤ maintien ». Sinon, `actuary` recommande d'arrêter le poste (`hors_domaine`) quand la loi de passage publie des flux après l'épuisement.
-2. **Issue proposée, non créée** (`bug`, `needs-triage`) : « passage_pondere : loi de maintien épuisée avant le terme, arrêt au lieu d'un calcul ». Constat *lu, non mesuré* (`.engagement_passage()`). Corps :
-   > *Rédigé par l'agent actuary (IA).*
-   >
-   > `.engagement_passage()` lit la loi de maintien au-delà d'un effectif nul publié et arrête l'unité (`hors_domaine`). Le noyau et le maintien de la garantie décès (spécification de B5c, § 5.4, f)) s'arrêtent à l'épuisement et calculent. Critères : même règle ; recoupement par un effectif de 1e-9 ; couples `identical()`.
-3. **Visa à venir, rang 3c** : totaux `deces` mesurés de G1 et G2 (attendus 216 500,19 et 389 847,78 ; M1387).
+1. **Commentaire proposé sur #297**, non déposé (constat de `regulatory`, *lu dans le code, non mesuré*) : pour une mutuelle, les lignes `A132_1` de P3 individuel et des rentes en service ne portent aucune réserve, alors que le lien entre A223-8 et l'arrêté de 1988 y est la même interprétation que dans le nouveau poste.
+2. **#401** : `actuary` propose d'y ajouter le nouveau poste (chaîne de poids nul construite et lue) ; non fait.
+3. **#419 à #422** : créées, à ranger au prochain point d'étape. #420 est de sens non prudent (décès déclaré sans dossier, provisionné nulle part).
 
-**Portés à sa connaissance en session, sans décision demandée** : la part des assurés en arrêt dans P3 vaut 725,66 € et non 714,75 € (M1380 non affectée) ; la temporaire n'est un majorant démontré que pour une unité en invalidité, constaté sur la base pour l'incapacité (motif de M1379 à nuancer, décision non remise en cause).
+Aucun visa en attente : M1392 couvre les totaux de G1 et G2, condition constatée. Une régénération qui donnerait d'autres totaux est à soumettre de nouveau.
 
 ## 4. Renvois
 
-- **Fiche et plan 0a** : `docs/feuille-de-route.md`, § 1.37 ; décisions **M1372 à M1388** (§ 4.12) ; prochain numéro **M1389**.
-- **Spécification** : `docs/specifications/b5c-maintien-garantie-deces-v1.md`, historique `0.1.1` à `0.1.4`.
-- **Commits** : rang 2, `184ba0b`, `1ce401f`, `935c724` ; rang 3a, `4464d78`, `6e2bd77` ; fusion de `main` (#398, PR #416), `574af39`.
-- **Contre-vérification hors CI** : `tests/contre_verification/b5c/` (`LISEZMOI.md` ; `v1_epuisement.R` nouveau).
-- **#401** : `actuary` propose d'y ajouter le nouveau poste (chaîne de poids nul construite et lue) ; non fait.
-- **Handoff précédent** : `43afa80`.
+- **Fiche** : `docs/feuille-de-route.md`, § 1.37 ; décisions **M1389 à M1395** (§ 4.12) ; prochain numéro **M1396**, prochaine question **Q-277** ; versions, § 6 (confirmées, M1395).
+- **Spécification** : `docs/specifications/b5c-maintien-garantie-deces-v1.md`, historique `0.1.5` à `0.1.7`.
+- **Commits** : revue de version `f8925bd` (ADR 0016) ; rang 3b `ba970ac`, `d5d65bf` ; rang 3c `aaf5473`, `e735234`, `b5bcedc`, `e43ff23` ; fusion de `main` (#407, PR #418) `1525808`.
+- **Tableau avant / après, escalades et reprises** : corps de la PR #412.
+- **Handoff précédent** : `34e6a9e`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `coder-approfondi` puis `audit` léger aux rangs 3b et 3c ; `regulatory` au rang 3c (spécification, § 7.2 à § 7.4) ; `actuary-approfondi` en validation.
-- Agents et workflow dans deux arbres distincts : le workflow travaille dans le répertoire courant de la session, B5c dans un `git worktree` à part.
+- Rang 3d : session principale seule, aucun agent.
+- Fin de branche : `docwriter`, puis `actuary-approfondi` et `regulatory-approfondi` (diff documentaire), `architect-approfondi` (annotations d'ADR), `audit` avec `effort: "high"` (revue finale complète) et `/code-review`. `app-review` sans objet : `app/` n'est pas touché.
