@@ -7172,9 +7172,12 @@ quand le montant en vigueur est non déterminé
 issue~350). Les colonnes propres à
 l'automate du sinistre ne sont pas ajoutées à celles du dossier
 \code{deces}~: un \code{id\_sinistre} refusé ne rend pas non déterminé un
-dossier \code{deces}. Le poste des indemnités journalières en cours
-est le seul lecteur de dossiers de l'arrêt de travail
-(section~\ref{sec:engagement-ij}). Un
+dossier \code{deces}. Les dossiers de l'arrêt de travail sont lus par le
+poste des indemnités journalières en cours
+(section~\ref{sec:engagement-ij}), par la provision d'invalidité en attente
+(section~\ref{sec:engagement-attente}) et par les postes des rentes
+d'invalidité, en service, d'arrérages échus et à constituer
+(sections~\ref{sec:engagement-rentes} et~\ref{sec:engagement-constituer}). Un
 événement exclu pour la famille est absent de l'automate des états
 (spécification de la branche B2, §~4.2, erratum de la version~1.0.5)~: il
 ne rend pas l'état non déterminé, qu'il soit orphelin (D04b) ou non
