@@ -1811,3 +1811,45 @@ verifier_egal("M1266 : anc_600_3 (pas mois) sous maintien_invalidite (pas an) et
 verifier("usages_exiges sans colonne pas : erreur de programmation de resoudre_tables()",
          inherits(tryCatch(ns$resoudre_tables(list(), list(), u_inv[c("usage", "garantie", "nature", "axes")]), error = function(e) e),
                   "error"))
+
+section("tables : pas annuel de mortalite_arret_travail, usage sans transition (#413 ; spécification de B5c, § 10.2 ; ADR 0014, point 13, annotation du 22 décembre 2026)")
+# Postes du plan et plan canonique réduits, en mémoire, à ce que lisent .usages_poste() et .usages_exiges().
+k413 <- catalogue_garanties()
+pp413 <- data.frame(garantie = "deces", poste = "maintien_garantie_deces", stringsAsFactors = FALSE)
+cp413 <- function(m) list(postes = list(deces = list(maintien_garantie_deces = list(methode = m, parametres = list()))))
+lignes413 <- data.frame(usage = c("maintien_incapacite", "maintien_invalidite", "mortalite_arret_travail", "passage_invalidite", "serie_tme"),
+                        garantie = c("incapacite", "invalidite", "deces", "incapacite", "deces"),
+                        nature = c("maintien", "maintien", "mortalite", "passage", "taux"),
+                        axes = c("age;anciennete", "age;anciennete", "age|age;generation", "age;anciennete", "date"),
+                        pas = c("mois", "an", "an", "mois", NA), stringsAsFactors = FALSE)
+verifier_egal(".usages_exiges() (spécification de B5c, § 10.4 ; #414) : maintien_deces_decompose lit mortalite_arret_travail, au pas annuel déclaré, les trois lois de l'arrêt sous la garantie liée qui les porte, à leur pas, et la série TME",
+              ns$.usages_exiges(pp413, cp413("maintien_deces_decompose"), k413), lignes413)
+exiges_t413 <- ns$.usages_exiges(pp413, cp413("temporaire_deces_arret"), k413)
+verifier_egal(".usages_exiges() : temporaire_deces_arret, mortalite_arret_travail et la série TME seules", exiges_t413,
+              `rownames<-`(lignes413[c(3L, 5L), ], NULL))
+verifier_egal(".usages_exiges() : une autre méthode ne lit pas l'usage", ns$.usages_exiges(pp413, cp413("capital_dossier"), k413)$usage,
+              "serie_tme")
+u413 <- exiges_t413[1L, ]
+verifier_egal("resoudre_tables() : tables annuelles, par âge puis par âge et génération : admises, rendues telles quelles",
+              lapply(list(entree_m, entree_g), function(e) ns$resoudre_tables(list(mortalite_arret_travail = e), recues_ax, u413)$tables),
+              list(list(mortalite_arret_travail = mortalite), list(mortalite_arret_travail = generation)))
+mensuelle413 <- mortalite
+mensuelle413$pas <- "mois"
+r <- refus_de(ns$resoudre_tables(list(mortalite_arret_travail = entree_m), list(mortalite_fictive_b2 = mensuelle413), u413))
+verifier_egal("resoudre_tables() : table au pas mensuel : plan_invalide qui nomme l'usage, la table et le pas attendu",
+              list(r$motif, r$usage, r$attendu, r$recu, conditionMessage(r)),
+              list("plan_invalide", "mortalite_arret_travail", "tables$mortalite_arret_travail$identifiant", "mortalite_fictive_b2",
+                   "plan : tables$mortalite_arret_travail : la table mortalite_fictive_b2 est au pas mois ; pas de l'usage : an"))
+# garantie qui porte la ligne d'usage d'une loi liée (§ 10.1)
+g413 <- function(usage, k = k413, m = "maintien_deces_decompose") {
+  tryCatch(ns$.garantie_usage(cp413(m), "deces", "maintien_garantie_deces", usage, k), error = function(e) conditionMessage(e))
+}
+k413_sans <- k413
+k413_sans$usages_tables <- k413$usages_tables[k413$usages_tables$usage != "maintien_invalidite", ]
+verifier_egal(".garantie_usage() : usage de deces, série TME, lois des garanties liées par maintien_garantie_deces ; loi liée sans ligne : erreur interne ; autre méthode : garantie du poste",
+              list(vapply(c("mortalite_arret_travail", "serie_tme", "maintien_incapacite", "passage_invalidite", "maintien_invalidite"),
+                          g413, "", USE.NAMES = FALSE),
+                   g413("maintien_invalidite", k413_sans), g413("maintien_invalidite", m = "capital_dossier")),
+              list(c("deces", "deces", "incapacite", "incapacite", "invalidite"),
+                   "erreur interne de provie : .garantie_usage() : usage maintien_invalidite porté par 0 garantie(s) liée(s) à deces (une attendue)",
+                   "deces"))

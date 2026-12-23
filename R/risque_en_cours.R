@@ -294,8 +294,7 @@
 # Échéancier d'un contrat individuel évalué à l'origine `o` (jours ; arrêté, ou date d'effet)
 # jusqu'à la fin de couverture `fin` (spécification de B2, § 5.5) : bornes o, chaque date de
 # pas postérieure à o et antérieure à fin, et fin ; flux capital_unique du capital `capital` à
-# la fin du pas (`fin_pas`) ou en son milieu (`milieu_pas` : début + partie entière de la
-# moitié des jours, au plus tôt le lendemain du début), pondéré par la probabilité de décès
+# la date de date_capital_pas() (`engagement`, seule règle de paiement_capital), pondéré par la probabilité de décès
 # dans le pas sachant la survie à o ; flux prime_periodique (`prime`, négatif) à chaque
 # échéance postérieure à o et antérieure à fin, pondéré par la survie (une échéance datée de
 # o est passée) ; flux frais (`frais` par an) à chaque anniversaire postérieur à o et
@@ -314,10 +313,7 @@
   sb <- survie_conditionnelle(grille, o, bornes, q, conventions)
   d1 <- bornes[-length(bornes)]
   d2 <- bornes[-1L]
-  date_capital <- if (parametres$paiement_capital == "fin_pas") d2 else {
-    m <- d1 + floor((d2 - d1) / 2)
-    ifelse(m > d1, m, d2)
-  }
+  date_capital <- date_capital_pas(d1, d2, parametres$paiement_capital)
   lignes <- list(data.frame(cle = cle, date = date_capital, type_flux = "capital_unique", flux = capital,
                             probabilite = sb[-length(sb)] - sb[-1L], stringsAsFactors = FALSE))
   if (!is.na(periode)) {
@@ -533,24 +529,19 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
   if (length(manque)) return(list(contrats = NULL, echeancier = NULL, arret = "parametre_non_determine",
                                   identifiant = sort(id_ct[manque], method = "radix")[1L], hors_axes = NULL,
                                   sortis = vide$sortis, refus_d03h = NA_character_))
-  # taux du tarif ; hypothèse D03h déclarée s'il manque. Sans hypothèse D03h de P3 ou de `tous`
+  # taux du tarif ; hypothèse D03h déclarée s'il manque (taux_tarif_version() de `engagement`, seule
+  # lecture). Sans hypothèse D03h de P3 ou de `tous`
   # appliquée à la ligne (refus de lecture R2, spécification de B2, § 6.2, erratum v1.0.21,
   # #108) : refus declaration_manquante différé, non levé ici ; la plus petite garantie souscrite
   # en cause (tri radix, § 6.2, « Identifiant publié », #176) est rendue dans `refus_d03h`, après
   # les arrêts hors_axes du champ, et calculer_risque_en_cours() le lève après tous les arrêts du
   # poste, les deux champs compris
-  tarif <- vv("garanties_souscrites", "taux_technique_tarif")[gs]
+  tv <- taux_tarif_version(vue, .REFERENTIEL_P3, .POSTE_P3, gs[k])
+  tarif <- rep(NA_real_, length(gs))
+  tarif[k] <- tv$taux
   d03h <- rep(FALSE, length(gs))
-  sans_d03h <- character(0)
-  for (i in k[is.na(tarif[k])]) {
-    h <- .hypothese_d03h(vue, gs[i])
-    if (is.null(h)) {
-      sans_d03h <- c(sans_d03h, id_gs[i])
-      next
-    }
-    tarif[i] <- h
-    d03h[i] <- TRUE
-  }
+  d03h[k] <- tv$d03h
+  sans_d03h <- id_gs[k[tv$manquant]]
   # probabilités de décès par année d'assurance, âge à l'effet + k
   age0 <- calculer_age(naissance, structure(effet, class = "Date"), conventions$age)
   hors <- plan$tables$mortalite_tarif$hors_axes
@@ -636,23 +627,6 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
   list(contrats = do.call(rbind, lignes), echeancier = do.call(rbind, echeancier), arret = NA_character_,
        identifiant = NA_character_, hors_axes = do.call(rbind, hors_axes), sortis = vide$sortis,
        refus_d03h = NA_character_)
-}
-
-# Valeur de l'hypothèse D03h appliquée à la ligne `ligne` de garanties_souscrites
-# (hypothese_vue() de `engagement`, seule sélection : motif D03h, référentiel comptes_sociaux,
-# poste P3 de préférence à `tous`), lue comme un taux décimal ; NULL sans hypothèse appliquée.
-# La forme de la valeur (décimal dans [-0,05 ; 0,10]) est contrôlée au plan par
-# lire_declarations() (`donnees`, erratum v1.0.21, § 2.3, #99) : une valeur qui n'est pas un
-# nombre fini ici est une erreur interne.
-.hypothese_d03h <- function(vue, ligne) {
-  valeur <- hypothese_vue(vue, "D03h", .REFERENTIEL_P3, "garanties_souscrites", ligne, .POSTE_P3)
-  if (is.na(valeur)) return(NULL)
-  taux <- suppressWarnings(as.numeric(valeur))
-  if (!is.finite(taux)) {
-    stop("erreur interne de provie : hypoth\u00e8se D03h de valeur \u00ab ", valeur,
-         " \u00bb, hors de la forme contr\u00f4l\u00e9e au plan (lire_declarations())", call. = FALSE)
-  }
-  taux
 }
 
 # Témoin rétrospectif (spécification de B2, § 5.5 ; Norberg 1991, recensement § 12), aux mêmes
@@ -1000,11 +974,7 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
   echeanciers <- echeancier_vide
   if (!is.null(ct)) {
     type_organisme <- valeurs_vue(vue, "extraction", "type_organisme")
-    tarif_vie <- data.frame(regle = "tarif_vie", poste = poste, garantie = garantie, valeur_regle = ct$taux_tarif,
-                            valeur_retenue = ct$taux_retenu,
-                            depassement = ct$taux_retenu > ct$taux_tarif + TOLERANCE_TARIF_VIE,
-                            detail = paste0("id_contrat=", ct$id_contrat, ifelse(ct$hypothese_d03h, ";hypothese_D03h", "")),
-                            stringsAsFactors = FALSE)
+    tarif_vie <- indicateur_tarif_vie(ct$taux_tarif, ct$taux_retenu, ct$hypothese_d03h, ct$id_contrat, poste, garantie)
     st <- plan$tables$serie_tme
     a132 <- function(date, approx) {
       indicateur_a132_1(tables$serie_tme, date, ct$nature_primes, ct$date_effet, ct$date_terme,

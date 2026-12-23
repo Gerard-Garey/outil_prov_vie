@@ -748,8 +748,9 @@ probabilite <- function(table, ..., hors_axes) {
 # `usages_exiges` : data.frame (usage, garantie, nature, axes, pas) des usages lus par le
 # périmètre, construit par l'appelant depuis le catalogue (usage commun serie_tme compris, nature
 # taux, axes date ; `axes` : formes admises de l'usage, colonne `axes` de usages_tables.csv ;
-# `pas` : pas de l'usage, colonne `pas` de transitions.csv, NA pour un usage sans transition,
-# serie_tme compris), `tables` ne lisant pas le catalogue (graphe du point 1). Pour chaque usage, dans l'ordre trié (radix),
+# `pas` : pas de l'usage, colonne `pas` de transitions.csv, ou pas déclaré par `garanties` pour la
+# mortalité des assurés en arrêt de travail (PAS_MORTALITE_ARRET) ; NA pour tout autre usage sans
+# transition, serie_tme compris), `tables` ne lisant pas le catalogue (graphe du point 1). Pour chaque usage, dans l'ordre trié (radix),
 # refus : table_absente (usage sans entrée du plan, ou identifiant sans table reçue) ;
 # liste_invalide (objet reçu qui n'est pas une table_provie) ; empreinte_discordante (empreinte
 # du plan différente de origine$empreinte) ; plan_invalide (statut déclaré différent de celui de
@@ -824,7 +825,7 @@ resoudre_tables <- function(plan_tables, tables_recues, usages_exiges) {
       }
     }
     # admission par le pas (spécification de B5b, § 5.6, erratum 0.1.2 ; M1266) : le pas de la table
-    # égale celui de l'usage (transitions.csv), quand l'usage en porte un
+    # égale celui de l'usage (transitions.csv, ou PAS_MORTALITE_ARRET), quand l'usage en porte un
     pas_u <- unique(usages_exiges$pas[usages_exiges$usage == u & !is.na(usages_exiges$pas)])
     if (length(pas_u) && !identical(t$pas, pas_u)) {
       refuser(paste0("plan : tables$", u, " : la table ", id, " est au pas ", paste(t$pas, collapse = ", "),
@@ -1140,6 +1141,18 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
                    ifelse(is.na(date_terme), ";terme_absent", ""),
                    ifelse(is.na(p$tme_semestriel), ";serie_incomplete", ""))
   .lignes_indicateurs("A132_1", poste, garantie, p$taux_reference, taux_tarif, depassement, detail)
+}
+
+# Lignes d'indicateur tarif_vie (ANC, art. 142-3 ; spécification de B2, § 5.5) : contrôle du taux retenu
+# contre le taux du tarif, une ligne par contrat ou par version de garantie. `taux_tarif`, `taux_retenu`,
+# `hypothese_d03h` (taux du tarif tiré de D03h) et `id_contrat` (chaîne qui suit « id_contrat= » dans le
+# détail), vecteurs de même longueur. valeur_regle = taux du tarif ; valeur_retenue = taux retenu ;
+# depassement = TRUE au-delà du tarif de plus de TOLERANCE_TARIF_VIE ; detail
+# « id_contrat=...[;hypothese_D03h] ». Seule construction, lue par P3 (`risque_en_cours`), par les rentes
+# et par le maintien de la garantie décès (`engagement`) ; non exportée (#414).
+indicateur_tarif_vie <- function(taux_tarif, taux_retenu, hypothese_d03h, id_contrat, poste, garantie) {
+  .lignes_indicateurs("tarif_vie", poste, garantie, taux_tarif, taux_retenu, taux_retenu > taux_tarif + TOLERANCE_TARIF_VIE,
+                      paste0("id_contrat=", id_contrat, ifelse(hypothese_d03h, ";hypothese_D03h", "")))
 }
 
 # Ligne d'indicateur ANC_143_12 (spécification de B5, § 3 ; #344), une par poste sous

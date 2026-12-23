@@ -21,6 +21,7 @@ Issu du dépôt modèle `Gerard-Garey/Modele_vibe_code` (organisation Claude Cod
 | `docs/latex/charte_graphique.tex` | Charte graphique des documents LaTeX (pdfLaTeX), reprise de `docu_actu` (ADR 0003 annoté) ; la documentation de fond sera `docs/latex/doc_outil_prov_vie.tex` |
 | `.claude/agents/` | Sept sous-agents : `architect` (pilotage), `actuary` et `regulatory` (fond), `coder`, `docwriter` (réalisation), `audit`, `app-review` (vérification) ; variantes `-approfondi` générées par `.claude/outils/fiches_jumelles.sh` |
 | `docs/agents/routage.md` | Politique de routage du modèle et de l'effort (ADR 0001, ADR 0002) |
+| `docs/agents/revue-de-version.md` | Revue de version : étapes, rapports des relecteurs, trames (ADR 0016) |
 | `docs/agents/handoff.md`, `docs/handoff.md` | Handoff : étapes et trame (ADR 0015) ; handoff de la branche de travail, réécrit en entier à chaque passation |
 | `.claude/workflows/circuit-technique.js` | Circuit `coder` → batteries → `audit` léger, une reprise au plus, sans commit ni push |
 | `.claude/outils/controle_handoff.sh` | Contrôle du handoff à jour avant la sortie du brouillon : le dernier commit de la branche ne modifie que `docs/handoff.md` |
@@ -58,7 +59,7 @@ Détail : `CLAUDE.md`.
 
 ## Routage du modèle et de l'effort
 
-`architect`, `actuary` et `regulatory` tournent sur Opus : effort `medium` pour la routine et `high` pour le jugement (fiches `-approfondi`), Fable réservé à une liste fermée de cas ou à l'accord du mainteneur, avec des plafonds d'escalade (`docs/agents/routage.md`, ADR 0001). `coder` sur Sonnet en effort `high`, `coder-approfondi` sur Opus en effort `medium` (d'office pour les évolutions de fond et les corrections de conformité, ailleurs sur accord) ; `audit` et `docwriter` sur Opus en effort `medium`, la revue finale complète d'`audit` en effort `high` ; `app-review` sur Sonnet en effort `high` (§ 10, ADR 0002). Les critères seront réévalués après les premières consultations réelles, puis à chaque point d'étape d'`architect`.
+`architect`, `actuary` et `regulatory` tournent sur Opus : effort `medium` pour la routine et `high` pour le jugement (fiches `-approfondi`), Fable réservé à une liste fermée de cas ou à l'accord du mainteneur, avec des plafonds d'escalade (`docs/agents/routage.md`, ADR 0001). `coder` sur Sonnet en effort `high`, `coder-approfondi` sur Opus en effort `medium` (d'office pour les évolutions de fond et les corrections de conformité, ailleurs sur accord) ; `audit` et `docwriter` sur Opus en effort `medium`, la revue finale complète d'`audit` en effort `high` ; `app-review` sur Sonnet en effort `high` (§ 10, ADR 0002). La revue de version a ses réglages propres (`docs/agents/revue-de-version.md`, ADR 0016) : relecture de fond par `actuary-approfondi`, `regulatory-approfondi` et `architect-approfondi` en effort `xhigh`, sur Opus, Fable étant proposé au mainteneur à chaque revue ; audit de tout le code par `audit` en effort `xhigh`, sur Opus, jamais Fable. Les critères seront réévalués après les premières consultations réelles, puis à chaque point d'étape d'`architect`.
 
 ## Sécurité du dépôt
 

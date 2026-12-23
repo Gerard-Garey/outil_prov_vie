@@ -6,3 +6,4 @@ rente_education,mortalite_handicape,mortalite,age|age;generation,FALSE
 incapacite,maintien_incapacite,maintien,age;anciennete,FALSE
 invalidite,maintien_invalidite,maintien,age;anciennete,FALSE
 incapacite,passage_invalidite,passage,age;anciennete,FALSE
+deces,mortalite_arret_travail,mortalite,age|age;generation,FALSE

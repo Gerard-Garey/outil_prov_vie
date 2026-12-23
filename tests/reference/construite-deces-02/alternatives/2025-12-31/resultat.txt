@@ -1,19 +1,19 @@
 provie-liste 1
-provisions/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
-provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
-provisions/poste	character	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	sinistres_declares_non_regles	tardifs	tardifs	total	total	total	total
-provisions/famille	character	engagement	engagement	risque_en_cours	risque_en_cours	risque_en_cours	engagement	engagement	combinaison	combinaison	\N	\N	\N	\N
-provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	provision_mathematique_vie	provision_mathematique_vie	psap_vie	psap_vie	psap_vie	psap_vie	\N	\N	\N	\N
-provisions/segmentation	character	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	nature_contrat
-provisions/segment	character	ensemble	collectif_obligatoire	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	ensemble	non_determine	ensemble	collectif_obligatoire	individuel	non_determine
-provisions/niveau	character	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	agregat	agregat	agregat	agregat
-provisions/montant	double	127666.83659653625	127666.83659653625	4373.4310207322214	565.31506849315065	3808.1159522390708	337891.17195219989	337891.17195219989	0	0	469931.43956946838	466123.3236172293	3808.1159522390708	0
-provisions/nombre_dossiers	integer	1	1	0	0	0	4	4	0	0	5	5	0	0
-provisions/methode	character	capital_revalorise_reglement	capital_revalorise_reglement	individuel:prospective_prime_declaree;collectif:prorata_cotisation	collectif:prorata_cotisation	individuel:prospective_prime_declaree	capital_dossier_reglement	capital_dossier_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	\N	\N	\N	\N
-provisions/statut_methode	character	alternative	alternative	alternative	recommandee	alternative	alternative	alternative	alternative	alternative	\N	\N	\N	\N
-provisions/statut_resultat	character	jugement_expert	jugement_expert	approximation_numerique	approximation_numerique	exact	jugement_expert	jugement_expert	exact	exact	jugement_expert	jugement_expert	exact	exact
-provisions/statut_calcul	character	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule
-provisions/motif_arret	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+provisions/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
+provisions/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux	comptes_sociaux
+provisions/poste	character	capitaux_non_reclames	capitaux_non_reclames	maintien_garantie_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	sinistres_declares_non_regles	sinistres_declares_non_regles	tardifs	tardifs	total	total	total	total
+provisions/famille	character	engagement	engagement	engagement	risque_en_cours	risque_en_cours	risque_en_cours	engagement	engagement	combinaison	combinaison	\N	\N	\N	\N
+provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	provision_mathematique_vie	provision_mathematique_vie	provision_mathematique_vie	psap_vie	psap_vie	psap_vie	psap_vie	\N	\N	\N	\N
+provisions/segmentation	character	ensemble	nature_contrat	ensemble	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	nature_contrat
+provisions/segment	character	ensemble	collectif_obligatoire	ensemble	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	ensemble	non_determine	ensemble	collectif_obligatoire	individuel	non_determine
+provisions/niveau	character	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	agregat	agregat	agregat	agregat
+provisions/montant	double	127666.83659653625	127666.83659653625	0	4373.4310207322214	565.31506849315065	3808.1159522390708	337891.17195219989	337891.17195219989	0	0	469931.43956946838	466123.3236172293	3808.1159522390708	0
+provisions/nombre_dossiers	integer	1	1	0	0	0	0	4	4	0	0	5	5	0	0
+provisions/methode	character	capital_revalorise_reglement	capital_revalorise_reglement	temporaire_deces_arret	individuel:prospective_prime_declaree;collectif:prorata_cotisation	collectif:prorata_cotisation	individuel:prospective_prime_declaree	capital_dossier_reglement	capital_dossier_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	\N	\N	\N	\N
+provisions/statut_methode	character	alternative	alternative	alternative	alternative	recommandee	alternative	alternative	alternative	alternative	alternative	\N	\N	\N	\N
+provisions/statut_resultat	character	jugement_expert	jugement_expert	exact	approximation_numerique	approximation_numerique	exact	jugement_expert	jugement_expert	exact	exact	jugement_expert	jugement_expert	exact	exact
+provisions/statut_calcul	character	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule	calcule
+provisions/motif_arret	character	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 dossiers/id_dossier	character	DOR4	DOR1	DOR3	DOR5A	DOR5B
 dossiers/id_sinistre	character	SIR4	SIR1	SIR3	SIR5A	SIR5B
 dossiers/garantie	character	deces	deces	deces	deces	deces

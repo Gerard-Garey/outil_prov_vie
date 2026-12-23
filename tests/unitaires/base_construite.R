@@ -78,10 +78,11 @@ for (k in names(COUPLES_C)) {
            inherits(valider_plan(p), "plan_calcul") && identical(lire_plan(o), canoniser_plan(p)) &&
              identical(ecrire_plan(lire_plan(o)), o))
 }
-verifier("(R.2) les deux plans ne diffèrent que par les méthodes et les entrées des seules méthodes alternatives",
+verifier("(R.2) les deux plans ne diffèrent que par les méthodes, les entrées des seules méthodes alternatives et les lois lues par la seule méthode décomposée du maintien (#414)",
          local({
            a <- plan_c("C1"); b <- plan_c("C3")
            a$postes <- b$postes <- NULL
+           a$tables[c("maintien_incapacite", "passage_invalidite", "maintien_invalidite")] <- NULL
            b$revalorisation$capital_deces$taux_futur <- NULL
            b$revalorisation$capital_deces$duree_sans_depot_annees <- NULL
            identical(a, b)

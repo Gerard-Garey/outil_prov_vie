@@ -1,41 +1,43 @@
-# Handoff — claude/invalidite-a-constituer (22 décembre 2026, fin de branche)
+# Handoff — claude/maintien-garantie-deces (23 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `1c3901c` (dernier commit avant ce handoff ; dernier commit de `R/` : `3dfb370` ; version 0.33.0 en `b5d20cf`). Batteries (conteneur, `LC_ALL=C.UTF-8`, tête `1c3901c`) : reproductibilité **242 OK, 0 ECHEC, 1 ATTENDU** (#262) ; concordance `--strict` **45 OK**. Batterie unitaire complète : non lancée sur place (durée), seulement `plan.R` et les fichiers d'invalidité, d'attente et d'arrêt, sans échec (rapporté par `coder-approfondi` et `audit`) ; la CI du commit de ce handoff fait foi. Dernière CI entièrement verte avant lui : `f44b597` (run 50942850050).
+> *Rédigé par la session principale (IA).* État mesuré : tête `ae35316` (dernier commit de `R/` : `96382d5`). Sur l'arbre de `96382d5` : `base_construite_maintien.R` **185 OK**, 0 ECHEC ; reproductibilité **258 OK**, 0 ECHEC, 1 ATTENDU (#262). Sur `ae35316` : concordance `--strict` **45 OK**. **Batterie unitaire complète non lancée sur cette tête** (près de deux heures) : la CI du commit de ce handoff la donnera ; dernière mesure complète, CI de `852d75a` : 5 230 OK, 0 ECHEC, 5 ATTENDU.
 
-**Attention, conteneur** : la locale par défaut est `C` ; lancer les batteries sous `LC_ALL=C.UTF-8` (#407). Le job « Tests » de la CI dure environ 1 h 30, et tout push sur la branche annule le run en cours (`cancel-in-progress`).
+**Conteneur** : locale `C` par défaut ; avant toute batterie, `export LC_ALL=C.UTF-8`. Un push annule le run de CI en cours.
 
 ## 1. Suite prévue
 
-La branche B5f est terminée ; la PR **#402** attend la fusion par le mainteneur (commit de fusion).
+Branche B5c terminée, PR **#412** ; il reste la fusion par le mainteneur (commit de fusion).
 
-À la fusion, la session :
-
-1. vérifie que #392, #332, #381, #385 et #370 sont fermées ;
-2. ferme **#395** par un commentaire qui cite `2bbbb9a`, `37936ad`, `710c586` et `b9e04b2` (M1325) ;
-3. demande au mainteneur la branche suivante, puis l'ouvre avec le **point d'étape en premier commit** (`architect`) : rangement de #406 à #411, archivage de la fiche § 1.36, archivage du § 3 non fait au point d'étape précédent. L'ordre des branches est dans la feuille de route, § 2 ; aucune n'est choisie.
+Après la fusion : vérifier que #166, #413, #106 et #414 sont fermées, puis ouvrir la branche suivante sur commande du mainteneur, avec le point d'étape d'`architect` en premier commit (issues à ranger : #419 à #422, et celles de la rubrique 3 si elles sont créées).
 
 ## 2. En cours, et pourquoi
 
-- **Aucun travail non commité.**
-- **Contrôle de M1341 ajouté en toute fin de branche** (`3dfb370`) : décision du 19/12/2026 jamais codée, relevée par `architect-approfondi` en annotant l'ADR 0007. La session l'a exécutée sans reposer la question (Q-269, soldée) ; le mainteneur en est informé. Le contrôle ne lit que les garanties du périmètre du plan et compare sans tolérance (0,1 + 0,2 diffère de 0,3), comme QB4b-5.
-- **Test facultatif non ajouté** (audit de `3dfb370`, mineur) : ordre inversé des postes, et deux valeurs différentes avec `incapacite` hors du périmètre ; comportements mesurés, conformes.
-- **Remarques non reprises** (`regulatory-approfondi` et `docwriter`, sans correction demandée) : le commentaire de `FAMILLES_ANC_143_12` (`R/garanties.R`) dit la lettre « non modifiée depuis », ce qui repose sur la version de l'ANC pour 2020-11, dont le JO n'est pas lu ; `docs/specifications/b2-capital-deces-v1.md:981` garde « ne change jamais en place » (#370, texte historique).
-- **Signalement inchangé** : `.TOLERANCE_LOI_ENFANT` et `.TOLERANCE_VARIANCE_RENTE` valent toutes deux 1e-12 ; aucune décision demandée.
+Rien d'engagé hors des commits.
+
+La revue finale a corrigé la **lettre d'une spécification visée** (`0.1.9`, § 4.3), jugée par `actuary` conforme à l'intention du visa, sans question au mainteneur : un dossier d'invalidité absolue et définitive (IAD) refusé après fixation du capital retirait l'assuré du poste sans qu'aucun autre poste le provisionne. Deux classements vont au-delà de ce constat : une clôture par `prescription`, `autre` ou `extinction` laisse l'assuré dans le poste (jugement d'expert prudent) ; une clôture `regle` sans fixation l'en retire (double compte supprimé). Aucun couple de référence n'a de sinistre `iad`.
+
+Les limites non prudentes du poste sont au § 13 de la spécification. La règle des tables de l'article 142-3 pour des assurés en arrêt n'est pas instruite ; l'enjeu est grand (coefficients de surmortalité ramenés de 2 et 4 à 1 et 1 : G1 baisse de 73 %, sensibilité à l'hypothèse et non écart au texte).
 
 ## 3. En attente du mainteneur
 
-- **Fusion de #402.**
-- **Correctif rapide de #398** (M1326), et **#407** candidate : toujours en attente de la commande du workflow `circuit-technique`. La PR du correctif part de `main`.
+1. **Fusion de #412.**
+2. **Quatre issues proposées, non créées** :
+   - `bug` — « risque en cours : contrat individuel retiré par un sinistre `iad` refusé » (`R/risque_en_cours.R`, vers la ligne 464) : même défaut que celui corrigé ici, dans un autre poste ; non prudent ; mesuré par `actuary` sur `construite-deces-02` (poste de 4 275,99 à 1 229,55 pour CTI1) ; aucun couple concerné.
+   - `bug` — « donnees : un `id_dossier` égal à la clé composite d'une unité sans dossier fausse les segments et `nombre_dossiers` » : mesure à l'ADR 0010, annotation du 23 décembre 2026.
+   - `enhancement` — « maintien de la garantie décès : règle des tables de l'article 142-3 pour les assurés en arrêt » : lecture à faire par `regulatory`.
+   - suite du renvoi de **M669** vers #106 (paramètre des motifs de `sortie` qui mettent fin à la période de maintien) : non créé dans le code ; la fermeture de #106 laisserait ce renvoi sans suite.
+3. **Seuil de dix** de `docs/agents/revue-de-version.md` (deux mentions « À ADAPTER ») : valeur à confirmer ou à changer avant la première revue de version.
+4. **Commentaire proposé sur #297**, non déposé : pour une mutuelle, les lignes `A132_1` de P3 individuel et des rentes en service ne portent pas la réserve d'interprétation. **#401** : `actuary` propose d'y ajouter le nouveau poste.
 
 ## 4. Renvois
 
-- **PR #402** : corps réécrit le 22/12/2026 (résultats modifiés, commits, contrôles).
-- **Fiche et journal** : `docs/feuille-de-route.md` § 1.36 ; décisions M1322 à **M1371** au § 4.12 ; prochain numéro **M1372**, prochaine question **Q-271**.
-- **Commits de cette session** : `3dfb370` (M1341) ; `eae2827`, `3ae2d82`, `3801845`, `2de5bee`, `37936ad`, `04bd693` (`docwriter`, un par issue) ; `4e06d3c` (corrections de la validation) ; `b9e04b2` (spécification 0.1.6) ; `6b3f502` (commentaires, #370) ; `710c586` (annotations) ; `b5d20cf` (version) ; `1c3901c` (M1371).
-- **Issue créée** : **#411** (D06 sous H `regle` sans effet hors des fins de service, sens non prudent en comptes sociaux), sur accord du mainteneur (Q-270 (a), M1371) ; limite déclarée dans la documentation.
-- **Handoff précédent** : `5377008`.
+- **Fiche** : `docs/feuille-de-route.md`, § 1.37 ; décisions **M1372 à M1395** ; prochain numéro **M1396**, prochaine question **Q-277** ; versions, § 6.
+- **Spécification** : `docs/specifications/b5c-maintien-garantie-deces-v1.md`, `0.1.9`.
+- **Références** : `86715bf` (run 51351607578), marques levées en `45247ab` ; visa : commentaire 7998857686 de la PR.
+- **Revue finale** : correction `96382d5` ; documentation `f73624a` à `8fda74f` ; ADR `0e01e0d` ; version `2835927`.
+- **Tableaux avant / après, escalades** : corps de la PR #412.
+- **Handoff précédent** : `852d75a`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` (point d'étape ; fiche `-approfondi` si un signal de `docs/agents/routage.md` § 3 est présent), puis `architect-approfondi` pour le plan 0a de la branche choisie.
-- `circuit-technique` pour #398, seulement sur commande du mainteneur.
+Après la fusion : `architect-approfondi` (point d'étape, puis plan de la branche suivante).

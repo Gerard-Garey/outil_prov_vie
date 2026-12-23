@@ -1011,10 +1011,10 @@ litteraux_i7 <- function(g) {
   d <- deparse(body(ns[[g]]), width.cutoff = 500L)
   any(grepl("\"(invalidite|incapacite)\"", d))
 }
-verifier_egal("§ 4.14 : .sans_rente_en_service() et .REGLE_SANS_RENTE_EN_SERVICE lus par .rentes_constituer_calcul() seule (émission par .rentes_calcul() retirée) ; montant reconstitué (.montant_rente_reconstitue()) par .rentes_calcul() et .engagement_passage() seules ; noyau vap_rente() par les trois adaptateurs ; .rentes_constituer_calcul() par .engagement_rentes_a_constituer() seule ; borne par les trois lecteurs de la loi de maintien ; aucun littéral de garantie de l'arrêt de travail dans .rentes_calcul(), .rentes_constituer_calcul() et .engagement_rentes_a_constituer()",
+verifier_egal("§ 4.14 : .sans_rente_en_service() et .REGLE_SANS_RENTE_EN_SERVICE lus par .rentes_constituer_calcul() seule (émission par .rentes_calcul() retirée) ; montant reconstitué (.montant_rente_reconstitue()) par .rentes_calcul() et .engagement_passage() seules ; noyau vap_rente() par les trois adaptateurs ; .rentes_constituer_calcul() par .engagement_rentes_a_constituer() seule ; borne par les quatre lecteurs de la loi de maintien (dont .engagement_maintien(), #414) ; aucun littéral de garantie de l'arrêt de travail dans .rentes_calcul(), .rentes_constituer_calcul() et .engagement_rentes_a_constituer()",
               list(appelants_i7(".sans_rente_en_service"), appelants_i7(".REGLE_SANS_RENTE_EN_SERVICE"), appelants_i7(".montant_rente_reconstitue"),
                    appelants_i7("vap_rente"), appelants_i7(".rentes_constituer_calcul"), appelants_i7(".indicateurs_borne_maintien"),
                    vapply(c(".rentes_calcul", ".rentes_constituer_calcul", ".engagement_rentes_a_constituer"), litteraux_i7, NA, USE.NAMES = FALSE)),
               list(".rentes_constituer_calcul", ".rentes_constituer_calcul", c(".engagement_passage", ".rentes_calcul"),
                    c(".engagement_indemnites", ".engagement_passage", ".rentes_calcul"), ".engagement_rentes_a_constituer",
-                   c(".engagement_passage", ".rentes_calcul", ".rentes_constituer_calcul"), c(FALSE, FALSE, FALSE)))
+                   c(".engagement_maintien", ".engagement_passage", ".rentes_calcul", ".rentes_constituer_calcul"), c(FALSE, FALSE, FALSE)))

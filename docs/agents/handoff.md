@@ -35,7 +35,7 @@ En fin de branche de travail, dans cet ordre :
 2. handoff de fin de branche (« Écrire ») ;
 3. `git fetch origin <branche>`, puis `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 : le dernier commit poussé, tête de la PR, ne modifie que `docs/handoff.md`. Cocher la case « Handoff à jour » de la PR et y citer la sortie du script ;
 4. CI verte sur ce commit ;
-5. sortie du brouillon par la session, qui rend la main au mainteneur pour la fusion.
+5. sortie du brouillon par la session, ce qui relance la CI : une fois ce second passage vert, elle rend la main au mainteneur pour la fusion.
 
 Tout commit postérieur au handoff le périme, avant la sortie du brouillon comme après : une correction est d'abord revue sur son diff (règle 10), puis les étapes 2 à 4 sont reprises ; une fusion de `main` après un correctif rapide reprend directement aux étapes 2 à 4. La session ne rend la main au mainteneur qu'une fois le handoff redevenu le dernier commit.
 

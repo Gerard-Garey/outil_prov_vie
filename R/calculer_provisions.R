@@ -58,12 +58,12 @@ POSTE_TOTAL <- "total"
 # poste des tardifs (indicateur R132_3_1 de sa composante cout_moyen, spécification de B3b,
 # § C.12 et § D.12). `methodes` vide : toute méthode du champ.
 .USAGES_POSTES <- data.frame(
-  garantie = c("deces", "deces", "deces", "deces", "deces"),
+  garantie = c("deces", "deces", "deces", "deces", "deces", "deces"),
   poste = c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces",
-            "provision_mathematique_temporaire_deces", "tardifs"),
-  champ = c("", "", "", "individuel", ""),
-  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree", ""),
-  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif", "serie_tme"),
+            "provision_mathematique_temporaire_deces", "tardifs", "maintien_garantie_deces"),
+  champ = c("", "", "", "individuel", "", ""),
+  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree", "", ""),
+  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif", "serie_tme", "serie_tme"),
   stringsAsFactors = FALSE)
 # Colonnes des paramètres retenus fixées en (4) (spécification de B2, § 2.8 : « celles des cinq
 # autres sont fixées en (4) ») pour les deux qui n'ont pas de source dans le bilan en B2.
@@ -71,6 +71,10 @@ POSTE_TOTAL <- "total"
 # Règles d'indicateur dont les lignes forment les plafonds retenus (ADR 0007 ; spécification de B5,
 # § 5.10, point 2 ; #345) : une ligne de plafonds par ligne d'indicateur de ces règles.
 .REGLES_PLAFONDS <- "ANC_143_12"
+# Règles d'indicateur dont les lignes signalent la base, non un calcul sous un référentiel : restituées
+# une fois par poste, avec son premier référentiel (.indicateurs_restitues() ; spécification de B5c,
+# § 9.4 ; #106).
+.REGLES_PAR_POSTE <- "maintien_deces_presume"
 # Colonnes du champ `survenances` de l'objet retourné (ADR 0013, point 15 ; M945 ; spécification
 # de B3b, § D.10), dans cet ordre : colonnes génériques de l'orchestration, puis colonnes de
 # chaque composante, préfixées par « <composante>_ » (Q-surv, M979) : nombre (§ D.4, point 2),
@@ -203,10 +207,7 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   rownames(dossiers) <- NULL
   # lignes hausse_loi_maintien, puis du contrôle passage <= maintien, d'un poste avant ses indicateurs
   # (spécification de B5e, § 4.4)
-  indicateurs <- do.call(rbind, c(list(.indicateurs_vides_cp()), lapply(seq_along(sorties), function(i) {
-    if (is.null(hausses[[i]])) sorties[[i]]$indicateurs else rbind(hausses[[i]], sorties[[i]]$indicateurs)
-  })))
-  rownames(indicateurs) <- NULL
+  indicateurs <- .indicateurs_restitues(postes_plan, sorties, hausses)
   survenances <- .survenances_restituees(sorties)
   # fiche
   identifiants <- vapply(rt$tables, function(t) t$identifiant, "", USE.NAMES = FALSE)
@@ -275,7 +276,9 @@ print.resultat_provie <- function(x, ...) {
 # Postes du plan canonique, dans l'ordre du catalogue : data.frame (garantie, referentiel,
 # poste, famille, unite, provision) ; un poste par garantie du périmètre, par référentiel du
 # périmètre et par ligne de postes.csv de la garantie ; `unite` : type des unités de calcul du
-# poste (colonne `unite` du catalogue, spécification de B2, § 4.1, erratum v1.0.26).
+# poste (colonne `unite` du catalogue, spécification de B2, § 4.1, erratum v1.0.26) ; `provision` en
+# comptes sociaux : provision_poste() de `garanties` (colonne du catalogue, ou `rattachement` du plan
+# pour le maintien de la garantie décès ; spécification de B5c, § 7.1).
 .postes_plan <- function(cp, catalogue) {
   lignes <- list()
   for (g in cp$perimetre$garanties) for (r in cp$perimetre$referentiels) {
@@ -283,7 +286,9 @@ print.resultat_provie <- function(x, ...) {
     if (nrow(cat_g) == 0L) next
     lignes[[length(lignes) + 1L]] <- data.frame(
       garantie = g, referentiel = r, poste = cat_g$poste, famille = cat_g$famille, unite = cat_g$unite,
-      provision = if (r == "comptes_sociaux") cat_g$provision_comptes_sociaux else rep("meilleure_estimation", nrow(cat_g)),
+      provision = if (r == "comptes_sociaux") {
+        vapply(cat_g$poste, function(p) provision_poste(catalogue, g, p, cp$postes[[g]][[p]]), "", USE.NAMES = FALSE)
+      } else rep("meilleure_estimation", nrow(cat_g)),
       stringsAsFactors = FALSE)
   }
   if (length(lignes) == 0L) {
@@ -354,10 +359,13 @@ print.resultat_provie <- function(x, ...) {
 # « <usage>/F » et « <usage>/M » ; une absence déclarée n'est pas lue), plus serie_tme pour le
 # poste vap_rente ; poste des rentes à constituer (champ famille_connue) et poste des tardifs des
 # rentes (composante cout_moyen, .METHODES_TARDIFS_RENTE_CP) : usages des lois de sortie. Poste
-# dont une méthode déclarée est de METHODES_PART de `garanties` (.lit_part()) : usages de part de
-# la garantie en plus (parts_garantie(), spécification de B5e, § 4.3). Poste passage_pondere
+# dont une méthode déclarée est de METHODES_PART de `garanties` : usages de part en plus
+# (.parts_poste(), spécification de B5e, § 4.3). Poste passage_pondere
 # (.METHODE_PASSAGE_CP) : usages des lois de sortie de la garantie et de sa garantie liée par le lien
-# `passage`, plus serie_tme (spécification de B5e, § 5.12).
+# `passage`, plus serie_tme (spécification de B5e, § 5.12). Poste dont la méthode est de
+# METHODES_MAINTIEN_DECES (.lit_maintien_deces()) : usages_maintien_deces() de `garanties`
+# (mortalité des assurés en arrêt de travail et, pour la méthode décomposée, lois des garanties liées ;
+# spécification de B5c, § 10.4), plus la série TME (.USAGES_POSTES).
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
@@ -387,22 +395,64 @@ print.resultat_provie <- function(x, ...) {
     m <- if (nzchar(u$champ[i])) cp$postes[[garantie]][[poste]][[u$champ[i]]]$methode else cp$postes[[garantie]][[poste]]$methode
     !is.null(m) && m %in% strsplit(u$methodes[i], ";", fixed = TRUE)[[1L]]
   }, NA)
-  .avec_parts(u$usage[garde], cp, garantie, poste, catalogue)
+  maintien <- if (.lit_maintien_deces(cp, garantie, poste)) {
+    usages_maintien_deces(catalogue, garantie, cp$postes[[garantie]][[poste]]$methode)
+  }
+  .avec_parts(c(u$usage[garde], maintien), cp, garantie, poste, catalogue)
 }
 
 # Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
 # METHODES_PART de `garanties` (méthode du poste, ou d'un de ses champs) : lecteur de la part.
-.lit_part <- function(cp, garantie, poste) {
+.lit_part <- function(cp, garantie, poste) any(.methodes_du_poste(cp, garantie, poste) %in% METHODES_PART)
+
+# Méthodes déclarées au plan canonique `cp` pour le poste `poste` de la garantie `garantie` (méthode du
+# poste, ou de ses champs).
+.methodes_du_poste <- function(cp, garantie, poste) {
   x <- cp$postes[[garantie]][[poste]]
-  m <- if (!is.null(x$methode)) x$methode else unlist(lapply(x, function(ch) if (is.list(ch)) ch$methode), use.names = FALSE)
-  any(m %in% METHODES_PART)
+  if (!is.null(x$methode)) x$methode else unlist(lapply(x, function(ch) if (is.list(ch)) ch$methode), use.names = FALSE)
 }
 
-# Usages `res` d'un poste, complétés des usages de part de la garantie si le poste les lit
-# (.lit_part()), triés (radix) et uniques.
+# Parts de passage lues par le poste `poste` de la garantie `garantie` (parts_lues() de `garanties` :
+# parts de la garantie, ou des garanties liées pour le maintien de la garantie décès ; spécification
+# de B5c, § 9.3), une ligne par part, colonnes de parts_garantie() ; NULL si le poste n'en lit pas.
+.parts_poste <- function(cp, garantie, poste, catalogue) {
+  m <- intersect(.methodes_du_poste(cp, garantie, poste), METHODES_PART)
+  unique(do.call(rbind, lapply(m, function(x) parts_lues(catalogue, garantie, x))))
+}
+
+# Usages `res` d'un poste, complétés des usages de part qu'il lit (.parts_poste()), triés (radix) et
+# uniques.
 .avec_parts <- function(res, cp, garantie, poste, catalogue) {
-  if (.lit_part(cp, garantie, poste)) res <- c(res, parts_garantie(catalogue, garantie)$usage_part)
-  sort(unique(res), method = "radix")
+  sort(unique(c(res, .parts_poste(cp, garantie, poste, catalogue)$usage_part)), method = "radix")
+}
+
+# Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
+# METHODES_MAINTIEN_DECES de `garanties` (poste sans champ ; spécification de B5c, § 10.2 ; #413) :
+# lecteur de la mortalité des assurés en arrêt de travail et des garanties liées par le lien
+# maintien_garantie_deces.
+.lit_maintien_deces <- function(cp, garantie, poste) {
+  m <- cp$postes[[garantie]][[poste]][["methode"]]
+  !is.null(m) && m %in% METHODES_MAINTIEN_DECES
+}
+
+# Garantie dont la ligne de usages_tables.csv porte l'usage `usage` (sans suffixe de sexe) lu par le
+# poste `poste` de la garantie `garantie` : la garantie du poste si elle a la ligne (série TME
+# comprise, sans ligne) ; sinon la garantie liée par le lien `passage` (poste passage_pondere ;
+# spécification de B5e, § 5.12), ou celle des garanties liées par le lien maintien_garantie_deces
+# (garanties_liees_maintien() ; poste du maintien de la garantie décès ; spécification de B5c,
+# § 10.1) qui a la ligne ; aucune ou plusieurs : erreur interne.
+.garantie_usage <- function(cp, garantie, poste, usage, catalogue) {
+  ut <- catalogue$usages_tables
+  if (usage == USAGE_SERIE_TME || any(ut$code_garantie == garantie & ut$usage == usage)) return(garantie)
+  if (identical(cp$postes[[garantie]][[poste]]$methode, .METHODE_PASSAGE_CP)) return(garantie_liee_passage(catalogue, garantie))
+  if (!.lit_maintien_deces(cp, garantie, poste)) return(garantie)
+  liees <- garanties_liees_maintien(catalogue, garantie)
+  liees <- liees[vapply(liees, function(l) any(ut$code_garantie == l & ut$usage == usage), NA)]
+  if (length(liees) != 1L) {
+    stop("erreur interne de provie : .garantie_usage() : usage ", usage, " port\u00e9 par ", length(liees),
+         " garantie(s) li\u00e9e(s) \u00e0 ", garantie, " (une attendue)", call. = FALSE)
+  }
+  liees
 }
 
 # Usages exigés par les postes du plan, pour resoudre_tables() : data.frame (usage, garantie,
@@ -415,7 +465,10 @@ print.resultat_provie <- function(x, ...) {
 # B5e, § 4.3), contrôlé par resoudre_tables() comme celui d'une loi. Usage d'une loi de la garantie
 # liée par le lien `passage` d'un poste passage_pondere (spécification de B5e, § 5.12), sans ligne de
 # usages_tables.csv pour la garantie du poste : ligne de la garantie liée (garantie, nature, axes,
-# pas de ses transitions).
+# pas de ses transitions) ; de même pour le lien maintien_garantie_deces (.garantie_usage() ;
+# spécification de B5c, § 10.1). Mortalité des assurés en arrêt de travail, qu'aucune transition ne
+# porte : pas annuel PAS_MORTALITE_ARRET de `garanties`, contrôlé par resoudre_tables() comme celui
+# d'une loi (spécification de B5c, § 10.2 ; ADR 0014, annotation du 22 décembre 2026 ; #413).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
   ut <- catalogue$usages_tables
@@ -424,21 +477,18 @@ print.resultat_provie <- function(x, ...) {
     for (u in .usages_poste(cp, g0, postes_plan$poste[i], catalogue)) {
       # usage d'une table par sexe (« <usage>/F », « <usage>/M ») : nature et axes de l'usage
       base <- sub("/[FM]$", "", u)
-      g <- g0
-      if (u != USAGE_SERIE_TME && !any(ut$code_garantie == g0 & ut$usage == base) &&
-          identical(cp$postes[[g0]][[postes_plan$poste[i]]]$methode, .METHODE_PASSAGE_CP)) {
-        g <- garantie_liee_passage(catalogue, g0)
-      }
+      g <- .garantie_usage(cp, g0, postes_plan$poste[i], base, catalogue)
       lg <- lois_garantie(catalogue, g)
       pg <- parts_garantie(catalogue, g)
       j <- ut$code_garantie == g & ut$usage == base
       nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
       axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
       # pas de l'usage (transitions.csv ; M1266) : un seul par usage et par garantie, NA sans
-      # transition de la garantie
-      pas <- unique(c(lg$pas[lg$usage == base], pg$pas[pg$usage_part == base]))
+      # transition de la garantie, sauf la mortalité en arrêt de travail (pas déclaré)
+      pas <- unique(c(lg$pas[lg$usage == base], pg$pas[pg$usage_part == base],
+                      if (base == USAGE_MORTALITE_ARRET) PAS_MORTALITE_ARRET))
       if (length(pas) > 1L) {
-        stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas dans transitions.csv (",
+        stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas (",
              g, ")", call. = FALSE)
       }
       if (length(pas) == 0L) pas <- NA_character_
@@ -562,6 +612,21 @@ print.resultat_provie <- function(x, ...) {
              valeur_retenue = numeric(0), depassement = logical(0), detail = character(0), stringsAsFactors = FALSE)
 }
 
+# Indicateurs de l'objet retourné, dans l'ordre des postes de `postes_plan` : lignes de l'orchestration
+# (`tables` : liste alignée, NULL ou lignes des tables du poste, hausse_loi_maintien puis contrôle
+# passage <= maintien), puis indicateurs de la sortie du poste (`sorties`) ; une ligne d'une règle de
+# .REGLES_PAR_POSTE n'est gardée que pour le premier référentiel du poste.
+.indicateurs_restitues <- function(postes_plan, sorties, tables) {
+  suivant <- duplicated(postes_plan[c("garantie", "poste")])
+  res <- do.call(rbind, c(list(.indicateurs_vides_cp()), lapply(seq_along(sorties), function(i) {
+    x <- sorties[[i]]$indicateurs
+    if (suivant[i]) x <- x[!(x$regle %in% .REGLES_PAR_POSTE), , drop = FALSE]
+    if (is.null(tables[[i]])) x else rbind(tables[[i]], x)
+  })))
+  rownames(res) <- NULL
+  res
+}
+
 # Code de `regle` de la ligne d'indicateur des transitions croissantes d'une loi de maintien (#355 ;
 # spécification de B5e, § 2.3 et § 4.4 ; QB5e-1 (a), M1292).
 .REGLE_HAUSSE_MAINTIEN <- "hausse_loi_maintien"
@@ -606,16 +671,19 @@ print.resultat_provie <- function(x, ...) {
 # Lignes du contrôle passage <= maintien (controle_passage_maintien() de `tables` ; spécification
 # de B5e, § 4.4 ; QB5e-3 (a), M1293 ; QB5-6 (a), M1195 amendée par M1245), émises par
 # l'orchestration juste après resoudre_tables() : pour chaque garantie de `postes_plan` dont un
-# poste déclare une méthode de METHODES_PART (.lit_part()), et chaque ligne de parts_garantie() dont
-# les deux usages sont résolus dans `tables` (liste nommée usage -> table_provie, rendue par
-# resoudre_tables()), un appel ; aucun appel sinon. Une ligne par couple (usage, usage de part) :
+# poste déclare une méthode de METHODES_PART (.lit_part()), et chaque part que lit son premier poste
+# lecteur (.parts_poste() : parts de la garantie, ou des garanties liées pour le maintien de la
+# garantie décès, spécification de B5c, § 9.3, M1389) dont les deux usages sont résolus dans `tables`
+# (liste nommée usage -> table_provie, rendue par resoudre_tables()), un appel ; aucun appel sinon. Une
+# ligne par couple (usage, usage de part) :
 # un usage de part n'est porté que par une transition (contrôle 5 de .valider_catalogue(),
 # Q-251 (a)), le § 4.4 (un appel par ligne) et le § 4.6, critère 2 (un appel par couple)
 # coïncident. Poste : premier poste de la garantie lecteur de la part dans l'ordre de postes.csv,
-# puis du référentiel dans `postes_plan` ; les lignes sont rendues une fois par couple.
+# puis du référentiel dans `postes_plan` ; les lignes sont rendues une fois par couple et par garantie
+# lectrice (deux garanties qui lisent les mêmes lois portent chacune le signalement).
 # Signalement seul : ni refus ni arrêt, statut des postes inchangé. Rend une liste de longueur
 # nrow(postes_plan) : pour chaque poste, NULL ou le data.frame (COLONNES_INDICATEURS) de ses
-# lignes, dans l'ordre de parts_garantie().
+# lignes, dans l'ordre de .parts_poste().
 .indicateurs_passage_maintien <- function(tables, postes_plan, cp, catalogue) {
   res <- vector("list", nrow(postes_plan))
   cles_cat <- paste(catalogue$postes$code_garantie, catalogue$postes$poste, sep = "\r")
@@ -625,7 +693,7 @@ print.resultat_provie <- function(x, ...) {
     lg <- lecteurs[postes_plan$garantie[lecteurs] == g]
     rang <- match(paste(g, postes_plan$poste[lg], sep = "\r"), cles_cat)
     i <- lg[order(rang, lg, method = "radix")][1L]
-    couples <- parts_garantie(catalogue, g)
+    couples <- .parts_poste(cp, g, postes_plan$poste[i], catalogue)
     for (k in seq_len(nrow(couples))) {
       u <- couples$usage[k]
       up <- couples$usage_part[k]

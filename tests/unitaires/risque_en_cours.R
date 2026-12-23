@@ -164,10 +164,15 @@ verifier_egal("D03h : sans hypothèse déclarée, declaration_manquante ; valeur
 # atteindrait le lecteur (vue modifiée à la main) est une erreur interne, non un refus
 v_h <- b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete, d03h)
 v_h$hypotheses <- lapply(v_h$hypotheses, function(h) { h$valeur <- "zero"; h })
-verifier_egal("D03h : valeur hors forme atteignant .hypothese_d03h() (vue modifiée à la main) : erreur interne ; valeur de la vue : 0",
-              list(startsWith(motif_de(ns$.hypothese_d03h(v_h, 1L)), "autre : erreur interne de provie : hypoth"),
-                   ns$.hypothese_d03h(b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete, d03h), 1L)),
-              list(TRUE, 0))
+verifier_egal("D03h : valeur hors forme atteignant taux_tarif_version() (vue modifiée à la main) : erreur interne ; valeur de la vue : 0, tirée de l'hypothèse",
+              list(startsWith(motif_de(ns$taux_tarif_version(v_h, "comptes_sociaux", P3, 1L)), "autre : erreur interne de provie : hypoth"),
+                   ns$taux_tarif_version(b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete, d03h), "comptes_sociaux", P3, 1L)),
+              list(TRUE, data.frame(taux = 0, d03h = TRUE, manquant = FALSE)))
+verifier_egal("taux_tarif_version() : taux renseigné lu, hypothèse non lue ; taux manquant sans hypothèse appliquée au poste : manquant, taux NA, aucun refus levé",
+              list(ns$taux_tarif_version(b2_vue(b2_base_p3(), plan_p3()$arrete, d03h), "comptes_sociaux", P3, c(1L, 1L)),
+                   ns$taux_tarif_version(b2_vue(b2_base_p3(tarif = NA), plan_p3()$arrete), "comptes_sociaux", P3, 1L)),
+              list(data.frame(taux = c(0.02, 0.02), d03h = c(FALSE, FALSE), manquant = c(FALSE, FALSE)),
+                   data.frame(taux = NA_real_, d03h = FALSE, manquant = TRUE)))
 verifier_egal("arrêt hors_axes (hors_axes = refus) : assuré de 45 ans à l'effet (table 40 à 42) : poste arrêté, contrat en cause ; derniere_valeur : calculé",
               { b <- b2_base_p3(); b$assures$date_naissance <- D("1979-01-01")
                 r <- risque(b, plan_p3())
@@ -360,14 +365,14 @@ verifier_egal("calculer_risque_en_cours() : autre poste : erreur de programmatio
 
 section("risque_en_cours : partie de ligne de contrats (erratum v1.0.5, § 6.2), témoin à la demande")
 
-verifier_egal("partie de ligne : date_saisie_fin du contrat CT2 refusée (D02c, fin saisie après l'extraction) : P3 arrêté (D02c), postes_arretes sur la ligne contrats date_saisie_fin D02c",
+verifier_egal("partie de ligne : date_saisie_fin du contrat CT2 refusée (D02c, fin saisie après l'extraction) : P3 arrêté (D02c), postes_arretes sur la ligne contrats date_saisie_fin D02c (P3 et maintien_garantie_deces, qui lit la fin du contrat, #414)",
               { b <- b2_base_p3(); b$contrats$date_fin[1L] <- D("2024-06-30"); b$contrats$motif_fin[1L] <- "resiliation_adherent"
                 b$contrats$date_saisie_fin[1L] <- D("2027-01-01")
                 v <- b2_vue(b, A1)
                 rt <- ns$postes_a_arreter(cat_g, v$bilan, plan_p3()$postes, ns$parties_ligne())$refus_tables
                 list(ns$calculer_risque_en_cours(v, plan_p3(), tb, cat_g, "deces", P3)$cellules$motif_arret,
                      rt$postes_arretes[rt$table == "contrats" & rt$colonne %in% "date_saisie_fin" & rt$motif == "D02c"]) },
-              list("D02c", "deces/provision_mathematique_temporaire_deces"))
+              list("D02c", "deces/maintien_garantie_deces;deces/provision_mathematique_temporaire_deces"))
 verifier_egal("témoin rétrospectif calculé seulement à la demande (temoin = FALSE : NA, provision inchangée) ; temoin hors TRUE/FALSE : erreur de programmation",
               { t4f <- ns$provisions_individuelles(b2_vue(b2_base_p3("annuelle"), A1), plan_p3(), tb, FALSE)$contrats
                 list(t4f$retro_avant_prime, t4f$retro_apres_prime, t4f$montant,
