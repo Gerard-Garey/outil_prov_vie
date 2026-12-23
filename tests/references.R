@@ -52,7 +52,7 @@ source(file.path(racine, "tests", "b5c_bases.R"))
 # `maintien_construite` : maintien_deces_decompose, provision_mathematique_vie) et G2
 # (`maintien_construite_alternative` : temporaire_deces_arret, psap_arret_travail) sur
 # construite-maintien-01 au 2025-12-31, échéanciers restitués pour la liste courte ECHEANCIERS_MAINTIEN
-# (K2, K3, K9), déclarés `a_produire` au rang 3c de B5c.
+# (K2, K3, K9), déclarés `a_produire` au rang 3c de B5c, produits par la CI au rang 3d après visa (86715bf).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3", "I4",
              "I5", "I6", "I7", "G1", "G2"),
@@ -68,7 +68,7 @@ COUPLES_REFERENCE <- data.frame(
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
              "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
              "2025-12-31"),
-  etat = c(rep("produit", 22L), rep("a_produire", 2L)),
+  etat = rep("produit", 24L),
   issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L), "#377", "#377", "#391", "#392", "#414", "#414"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
