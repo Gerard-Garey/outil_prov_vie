@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. **`0.1.5`** : exécution de **M1389** (contrôle passage ≤ maintien, § 5.2 et § 9.3), aucun montant changé. **`0.1.6`** : précisions du § 9.4 (#106), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. **`0.1.5`** : exécution de **M1389** (contrôle passage ≤ maintien, § 5.2 et § 9.3), aucun montant changé. **`0.1.6`** : précisions du § 9.4 (#106), sans changement de fond. **`0.1.7`** : précisions de texte au rang 3c (#414), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -91,7 +91,7 @@ Deux contrats collectifs qui portent chacun la clause ouvrent deux capitaux dist
 
 ### 4.3 Frontière avec P1, P2 et P4
 
-- Sinistre `deces` de l'assuré, retenu, survenu au plus tard à A : hors population, pour tous ses contrats, **quelle que soit la déclaration de D07a** (le capital est dans P1 ou P2).
+- Sinistre `deces` de l'assuré, retenu, survenu au plus tard à A : hors population, pour tous ses contrats, **quelle que soit la déclaration de D07a**, et même si ce sinistre est exclu pour `engagement` : l'exclusion retire une ligne du calcul, elle n'établit pas que l'assuré est vivant. Le capital relève de P1 ou de P2, qui ne lisent que les dossiers `deces` (limite, § 13).
 - État `deces` par une `sortie` sans sinistre `deces` : hors population par l'état ; le capital relève des tardifs (P4).
 - Sinistre `iad` avec un dossier `deces` du même contrat : capital fixé (`montant_en_vigueur` renseigné), hors population, puisque la couverture décès est éteinte (`etats.csv`, état `iad`) ; dossier ouvert sans capital fixé, probabilités de l'unité multipliées par (1 − `probabilite_reconnaissance_iad`) de P1 ; dossier clos sans capital fixé, sans effet. Ligne `iad_en_cours`.
 - Un décès postérieur à A relève du maintien.
@@ -181,7 +181,7 @@ Un `age_fin_garantie` inférieur au terme de l'arrêt limite la provision (lectu
 
 **Borne de la temporaire.** Le recensement (§ 6.1) la menait à `age_fin_garantie`. Elle provisionnerait alors cinq années (62 à 67 ans) pendant lesquelles l'assuré n'est plus en arrêt, au-delà de ce qu'exige l'article 7-1 (0r, R-1, § 5). *Mesuré*, base construite, paramètres de G1 : 300 091,53 avec la borne commune, **468 512,08** jusqu'à `age_fin_garantie` ; K8, qui a passé 62 ans, passerait de 0 à 35 519,34. **Écart au recensement visé**, soumis au mainteneur.
 
-**Au-delà de 62 ans.** 600-2 ne donne rien après 62 ans. Un terme supérieur à la borne de la loi arrête le poste (`hors_domaine`, règle de B5b) avec la ligne `borne_loi_maintien`. Les pensions servies plus tard (CSS, L341-16 et L341-17) ne sont pas modélisées : limite.
+**Au-delà de 62 ans.** 600-2 ne donne rien après 62 ans. Une loi lue au-delà de sa borne arrête le poste (`hors_domaine`, règle de B5b). La ligne `borne_loi_maintien` compare la borne à l'`age_fin_service` de chaque version lue. Son dépassement n'arrête rien si `age_fin_garantie` termine l'horizon avant la borne. Un terme déclaré par `age_fin_arret` n'a pas de version : l'arrêt survient alors sans cette ligne. Les pensions servies plus tard (CSS, L341-16 et L341-17) ne sont pas modélisées : limite.
 
 ### 5.7 Complément au recensement (E2.16)
 
@@ -211,7 +211,7 @@ Références : Dickson, Hardy et Waters, 3e éd., 2020, chap. 8 (cadre multi-ét
 | D03a, naissance de l'assuré | exclue (X) : unité hors population ; `regle` : `age_entree_d03a` du poste, exigé si une unité en a besoin ; sinon `parametre_non_determine` |
 | D03c, salaire | hypothèse du poste ou de `tous` ; refus R2 et R1 différés, comme P1 |
 | D03h, taux du tarif | hypothèse déclarée (0 % : M86) ; code D03h si `taux_tarif` est le taux retenu |
-| D08 sous `regle` | ancienneté depuis la survenance du sinistre initial (règle de B5e) |
+| D08 sous `regle` | unité en incapacité : ancienneté depuis la survenance du sinistre initial (règle de B5e) ; unité en invalidité : sans effet ni code, l'ancienneté de 600-2 courant depuis l'entrée en invalidité |
 
 ### 6.3 Revalorisation avant le décès
 
@@ -274,8 +274,8 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 
 ### 9.1 Ordre
 
-1. Arrêts du bilan (`postes_a_arreter()`), garantie invisible, lignes refusées lues par une unité.
-2. Par unité, plus petit identifiant puis premier motif : `parametre_non_determine` (état de cause `date_inconnue`, `sans_entree` ou `rechute_apres_sortie_sans_motif` ; état `incapacite` ou `invalidite` de survenance inconnue (absente, refusée de portée ligne, tenue pour inconnue par D02a sous H) ou postérieure à A, ou de `date_entree_etat` `NA`, `cause` valant alors `NA` ; clause, version, `age_fin_garantie` ou voie du capital non déterminés ; naissance), `affiliation_non_determinee`, `assiette_non_determinee`, `hors_domaine`, `hors_axes`.
+1. Arrêts du bilan (`postes_a_arreter()`) ; garantie invisible (tout dossier rendu par `dossiers_garantie_invisible()`, quelle que soit sa garantie, comme P1 et P2) ; lignes refusées lues par une unité.
+2. Par unité, plus petite clé (§ 4.5) dans l'ordre des octets (`SK11|GD1` précède `SK1|GD1`), puis premier motif : `parametre_non_determine` (état de cause `date_inconnue`, `sans_entree` ou `rechute_apres_sortie_sans_motif` ; état `incapacite` ou `invalidite` de survenance inconnue (absente, refusée de portée ligne, tenue pour inconnue par D02a sous H) ou postérieure à A, ou de `date_entree_etat` `NA`, `cause` valant alors `NA` ; clause, version, `age_fin_garantie` ou voie du capital non déterminés ; naissance), `affiliation_non_determinee`, `assiette_non_determinee`, `hors_domaine`, `hors_axes`.
 3. Poste non arrêté, refus de lecture différés : D03c (R2, R1), D03h (R2), puis R1 `plan_incomplet` d'`age_entree_d03a`, `age_fin_arret`, `entree_hors_domaine`.
 
 - Les lois d'une unité se lisent dans l'ordre : mortalité ; ancienneté au-delà du terme T (`hors_axes`) ; maintien d'incapacité et passage ; maintien d'invalidité. L'unité s'arrête à la première lecture qui échoue ; `hors_domaine` précède `hors_axes` au sein d'une même lecture. Une ancienneté postérieure à l'épuisement d'une loi n'est pas lue (§ 5.4, f)).
@@ -312,7 +312,7 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 | `maintien_limites` | poste | détail fixe : `arrets_non_declares;rechute_apres_resiliation;exoneration_supposee;reprise_non_connue` |
 | `hors_axes_derniere_valeur` | unité | existant |
 
-Un poste sans unité n'émet que les lignes du contrôle passage ≤ maintien (sous `maintien_deces_decompose`), `ANC_143_12` (sous l'option) et `maintien_deces_presume`. Cette dernière ne dépend d'aucune unité : un poste arrêté l'émet aussi, sauf refus des données qu'elle lit (§ 9.4).
+Un poste sans unité n'émet que les lignes du contrôle passage ≤ maintien (sous `maintien_deces_decompose`), `ANC_143_12` (sous l'option) et `maintien_deces_presume`. Cette dernière ne dépend d'aucune unité : un poste arrêté l'émet aussi, sauf refus des données qu'elle lit (§ 9.4). Un poste arrêté émet aussi `ANC_143_12` (sous l'option) et `borne_loi_maintien` (sous `maintien_deces_decompose`), celle-ci sauf si un arrêt du bilan rend la population illisible : aucune version n'est alors établie. `depassement` vaut TRUE pour `fin_garantie_avant_terme` et `part_deces_plafonnee`, NA pour `maintien_capital_seul`, `terme_arret_declare`, `arrets_multiples`, `iad_en_cours`, `entree_hors_domaine_maintien`, `recouvrement_prorata` et `maintien_limites`. La somme écartée d'`arrets_multiples` est dans `detail` (`somme_ecartee=…`, arrondie au centime : le texte se compare exactement).
 
 **Contrôle passage ≤ maintien (M1389)**
 - **Lieu.** Orchestration, juste après `resoudre_tables()`, au seul lieu d'appel existant (`.indicateurs_passage_maintien()` ; B5e, § 4.4). La fonction de contrôle est inchangée. Ses lignes précèdent les indicateurs du poste et suivent `hausse_loi_maintien`, ligne existante dont la règle de poste ne change pas.
@@ -443,7 +443,7 @@ La lettre complète de la base est `base.R` (§ 15) ; `coder-approfondi` la tran
 |---|---|---|
 | Méthode | `maintien_deces_decompose` | `temporaire_deces_arret` |
 | `rattachement` | `provision_mathematique_vie` | `psap_arret_travail` |
-| Taux | `taux_tarif` | 0,015 |
+| Taux | `taux_tarif` | 0,015 ; `fin_fenetre_143_12` = `mois_clos_arrete` (sans effet sur le montant ; plafond 0,0225 sous les deux valeurs admises) |
 | Frais | `taux_chargement_gestion` 0,005 | `taux_chargement_psap` 0,01 |
 | Passage | `milieu_mois` ; terme 0,5 ; `mortalite_seule` | — |
 
@@ -529,6 +529,8 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 | Rentes de conjoint et d'éducation, double effet ouverts en maintien (M1190) | non prudent | `maintien_capital_seul` ; B6 |
 | **#411** : D06 `regle` sans effet ; un arrêt clos sans justificatif quitte la population, sous S comme sous H | non prudent | documentation ; hérité, corrigé en B5lr dans l'automate |
 | Arrêt exclu par déclaration (D12, D02a) : hors population ; l'enjeu restitué ne porte pas son capital décès | non prudent | documentation ; `exclusions` du bilan |
+| Décès déclaré sans dossier `deces`, ou sinistre `deces` exclu pour `engagement` : unité hors population, capital dans aucun poste (*mesuré* sur AK2 : total 180 326,70, contre 290 800,00 avec dossier non exclu) | non prudent | documentation ; hérité de P1, qui ne lit que les dossiers |
+| `maintien_deces` refusée en portée colonne : poste et total `deces` arrêtés, même sans clause active (M1393) | sans montant | motif du bilan |
 | **#408** : délai de rechute jamais lisible sans dossier `incapacite` | neutre (valeur indépendante du délai) | signal, jamais un arrêt |
 | Rechute après résiliation (événement `rechute`) : arrêt **inclus** ; nouveau sinistre après la fin de l'affiliation : exclu | non tranché par les arrêts lus | `maintien_limites` |
 | Reprise par un nouvel organisme, exonération | prudent ; neutre | entrées du plan, § 7.3 |
@@ -605,7 +607,7 @@ Rang 1 : § 3. Rang 2 : § 10.2.
    - a) *Appels* (`trace()`) : décès seul sous la décomposée, un appel (`deces`, `maintien_incapacite`, `passage_invalidite`, `maintien_garantie_deces`), y compris sous deux référentiels ; sous la temporaire, aucun, même si les deux tables sont au plan.
    - b) *Dépassement* : passage (45 ans, mois 10) à 189,9 pour 10 000. Une ligne, `valeur_regle` 0,01849, `valeur_retenue` 0,01899, avant `tarif_vie` ; `SK1|GD1` 8 872,3570070592, un pas plafonné ; autres unités inchangées ; poste 117 574,6605731210. `provisions` et `dossiers` `identical()` quand la fonction de contrôle est neutralisée.
    - c) *Loi épuisée* : effectif nul à 45 ans dès le mois 21, passages publiés au-delà. Quinze lignes (mois 21 à 35), `valeur_regle` 0 ; `SK1|GD1` 3 142,5836200932, comme avec des passages nuls ; aucun pas plafonné pour cette unité.
-   - d) *Points non comparés et poste arrêté* : loi de maintien arrêtée à 50 ans. Une ligne `coherence_passage_maintien_non_comparee`, 396 points, `ages=51-61` ; poste arrêté (`hors_axes`, SK3) et ligne émise.
+   - d) *Points non comparés et poste arrêté* : loi de maintien arrêtée à 50 ans. Une ligne `coherence_passage_maintien_non_comparee`, 396 points, `ages=51-61` ; poste arrêté (`hors_axes`, `SK11|GD1`, plus petite clé ; `SK3|GD2` est aussi hors des axes) et ligne émise.
    - e) *Aucune unité ne lit la loi de passage* : sous la loi de b), une ligne pour un poste sans unité (montant 0, `exact`) et pour une base réduite aux unités en invalidité.
    - f) *Deux garanties* (appel direct de l'orchestration) : `deces` sous la décomposée et `incapacite` sous `passage_pondere`, loi de b) : deux appels, une ligne sous chaque poste, `detail` identique ; ligne d'`incapacite` `identical()` à celle du plan sans `deces`. Sous la temporaire : un appel, ligne d'`incapacite` seule.
    - g) Un seul lieu d'appel hors du module `tables` ; aucune ligne nouvelle sur les vingt-deux couples existants, ni sur G1 et G2.
@@ -632,3 +634,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | `0.1.4` | 22/12/2026 | texte seul : § 5.4, d) et f), § 13 (deux cas limites de la loi épuisée) ; code et valeurs inchangés |
 | `0.1.5` | 23/12/2026 | exécution de **M1389** (Q-276 (a)) : § 5.2 (exception après l'épuisement, dépassement nommé), § 9.3 (deux lignes d'indicateur existantes, règle d'émission), § 11.3 et § 12 (aucune ligne attendue), § 13, § 16 (rang 3c, critère 7) ; aucun montant ni aucune valeur du § 11 changés |
 | `0.1.6` | 23/12/2026 | texte seul, validation du rang 3b par `actuary` (#106) : § 9.4 (condition non établie, exclusions, contrat résilié, émission), § 9.3 (poste arrêté), § 13, § 16 (rang 3b ; rang 3c, critère 8) ; aucun montant, aucun décompte ni aucune valeur du § 11 changés |
+| `0.1.7` | 23/12/2026 | texte seul, validation du rang 3c par `actuary` (#414) : § 4.3 (sinistre `deces` exclu), § 5.6 (borne de la loi), § 6.2 (D08 en invalidité), § 9.1 (garantie invisible, ordre des clés), § 9.3 (poste arrêté, `depassement`), § 11.3 (`fin_fenetre_143_12` de G2), § 13 (deux limites), § 16 (critère 7 d) ; aucun montant ni aucune valeur du § 11 changés |
