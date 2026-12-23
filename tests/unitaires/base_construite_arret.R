@@ -1295,7 +1295,7 @@ verifier_egal("§ 4.4 : deux référentiels, deux garanties : un appel (incapaci
                    appels_controle(avec_part(ns$.indicateurs_passage_maintien(tables_390[1:2], pp_390, cp_390, cat_sans)))$appels),
               list("incapacite/maintien_incapacite/passage_invalidite/indemnites_journalieres_en_cours", 7L,
                    "indemnites_journalieres_en_cours", list(character(0), 8L, TRUE), character(0)))
-verifier_egal("METHODES_PART rétablie après le plan de test", ns$METHODES_PART, "passage_pondere")
+verifier_egal("METHODES_PART rétablie après le plan de test", ns$METHODES_PART, c("passage_pondere", "maintien_deces_decompose"))
 
 section("provision d'invalidité en attente : méthode passage_pondere, rang 4a (#391 ; spécification de B5e, § 5.3 à § 5.13, § 5.19, critère 2)")
 # Rang 4a : tests écrits avant la ligne du poste dans postes.csv, sur une copie du catalogue qui la

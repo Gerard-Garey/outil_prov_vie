@@ -47,14 +47,16 @@ verifier("METHODES_ANC_143_12 incluse dans METHODES_CATALOGUE (spécification de
 verifier_egal("B2 et B4 (rangs 4b et 5a, #281, #282) : garanties deces, rente_conjoint et rente_education ; B5a (#345, rang 4b) : incapacite, famille arret_travail ; B5b (#377, rang 4a) : invalidite, famille arret_travail", list(k$garanties$code_garantie, k$garanties$famille_garanties),
               list(c("deces", "rente_conjoint", "rente_education", "incapacite", "invalidite"),
                    c("deces", "deces", "deces", "arret_travail", "arret_travail")))
-verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259) ; B4 : rentes_en_service et arrerages_echus de rente_conjoint puis de rente_education (ADR 0014, point 22) ; B4b : rentes_a_constituer après eux (#316) ; B4c : tardifs après eux (#328) ; B5a : indemnites_journalieres_en_cours de incapacite (#345), méthode vap_indemnites_journalieres, provision psap_arret_travail ; B5b (#377, rang 4a) : rentes_en_service (vap_rente) et arrerages_echus (termes_echus_non_payes) de invalidite, provision psap_arret_travail (QB5b-9, M83) ; B5e (#391, rang 4b) : invalidite_en_attente de incapacite après les indemnités (passage_pondere), provision psap_arret_travail (spécification de B5e, § 5.3) ; B5f (#392, rang 3b) : rentes_a_constituer de invalidite après ses deux postes (vap_rente_reconstituee, méthode sans champ), provision psap_arret_travail (spécification de B5f, § 4.1)",
-              list(k$postes$poste, unlist(k$postes[13L, c("famille", "unite", "provision_comptes_sociaux", "methodes")], use.names = FALSE),
-                   lapply(14:17, function(i) unlist(k$postes[i, c("code_garantie", "famille", "unite", "provision_comptes_sociaux",
+verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259), puis B5c : maintien_garantie_deces (#414 ; spécification de B5c, § 10.3) ; B4 : rentes_en_service et arrerages_echus de rente_conjoint puis de rente_education (ADR 0014, point 22) ; B4b : rentes_a_constituer après eux (#316) ; B4c : tardifs après eux (#328) ; B5a : indemnites_journalieres_en_cours de incapacite (#345), méthode vap_indemnites_journalieres, provision psap_arret_travail ; B5b (#377, rang 4a) : rentes_en_service (vap_rente) et arrerages_echus (termes_echus_non_payes) de invalidite, provision psap_arret_travail (QB5b-9, M83) ; B5e (#391, rang 4b) : invalidite_en_attente de incapacite après les indemnités (passage_pondere), provision psap_arret_travail (spécification de B5e, § 5.3) ; B5f (#392, rang 3b) : rentes_a_constituer de invalidite après ses deux postes (vap_rente_reconstituee, méthode sans champ), provision psap_arret_travail (spécification de B5f, § 4.1)",
+              list(k$postes$poste, unlist(k$postes[5L, c("famille", "unite", "provision_comptes_sociaux", "meilleure_estimation", "methodes")], use.names = FALSE),
+                   unlist(k$postes[14L, c("famille", "unite", "provision_comptes_sociaux", "methodes")], use.names = FALSE),
+                   lapply(15:18, function(i) unlist(k$postes[i, c("code_garantie", "famille", "unite", "provision_comptes_sociaux",
                                                                   "meilleure_estimation", "methodes")], use.names = FALSE))),
               list(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs",
-                     "rentes_en_service", "arrerages_echus", "rentes_a_constituer", "tardifs", "rentes_en_service", "arrerages_echus",
+                     "maintien_garantie_deces", "rentes_en_service", "arrerages_echus", "rentes_a_constituer", "tardifs", "rentes_en_service", "arrerages_echus",
                      "rentes_a_constituer", "tardifs", "indemnites_journalieres_en_cours", "invalidite_en_attente", "rentes_en_service",
                      "arrerages_echus", "rentes_a_constituer"),
+                   c("engagement", "dossiers", "provision_mathematique_vie", "TRUE", "maintien_deces_decompose;temporaire_deces_arret"),
                    c("engagement", "dossiers", "psap_arret_travail", "vap_indemnites_journalieres"),
                    list(c("incapacite", "engagement", "dossiers", "psap_arret_travail", "TRUE", "passage_pondere"),
                         c("invalidite", "engagement", "dossiers", "psap_arret_travail", "TRUE", "vap_rente"),
@@ -67,23 +69,23 @@ verifier_egal("absorbant, absence_admise et meilleure_estimation lus en logical 
               list(k$etats$absorbant, k$usages_tables$absence_admise, k$postes$meilleure_estimation),
               list(c(FALSE, TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE),
                    c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
-                   c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)))
+                   c(TRUE, TRUE, FALSE, rep(TRUE, 15L))))
 verifier_egal("liens.csv : en-tête seul en B2 ; B4b (#316 ; spécification de B4b, § 4.1) : ouverture_rente de rente_conjoint et de rente_education vers deces ; B5e (#391, rang 4a ; spécification de B5e, § 5.3) : passage de incapacite vers invalidite ; B5c (#413 ; spécification de B5c, § 10.1) : maintien_garantie_deces de deces vers incapacite et invalidite",
               k$liens, data.frame(garantie = c("rente_conjoint", "rente_education", "incapacite", "deces", "deces"),
                                   garantie_liee = c("deces", "deces", "invalidite", "incapacite", "invalidite"),
                                   lien = c("ouverture_rente", "ouverture_rente", "passage", "maintien_garantie_deces",
                                            "maintien_garantie_deces"), stringsAsFactors = FALSE))
-verifier_egal("lectures.csv : 57, 58, 32 et 59 lignes pour P1, P2, P3 et tardifs (erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2) ; 68 pour chacun des deux postes de rente de chaque garantie (spécification de B4, § B.1, identiques pour les deux postes et les deux garanties, plus contrats.nature_contrat, lecture déclarative de la segmentation nature_contrat, D4 (v), famille.id_sinistre et famille.id_assure_membre, lues par rentes_a_date() pour D07 (a) : § B.22, M1077, et extraction.debut_historique, premier mois non payé d'une rente sans paiement visible : Q1 (a), #282) ; 51 pour chacun des deux postes de invalidite (#377, rang 4a ; spécification de B5b, § 5.1 : assures.date_naissance à la place de famille, evenements.categorie_invalidite et parametres.categorie_invalidite, ni taux du tarif ni colonnes des indicateurs de la vie) ; 59 pour invalidite_en_attente (#391, rang 4b ; spécification de B5e, § 5.3 : les 57 du poste des indemnités, plus garanties_souscrites.date_fin et parametres.categorie_invalidite de la garantie liée) ; 61 pour rentes_a_constituer de invalidite (#392, rang 3b ; spécification de B5f, § 4.13 : les 51 de rentes_en_service, plus garanties_souscrites.college et regle_complement et huit colonnes de affiliations, assiette de .assiette_affiliation())",
+verifier_egal("lectures.csv : 57, 58, 32, 59 et 48 lignes pour P1, P2, P3, tardifs et maintien_garantie_deces (spécification de B5c, § 10.3, #414 ; erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2) ; 68 pour chacun des deux postes de rente de chaque garantie (spécification de B4, § B.1, identiques pour les deux postes et les deux garanties, plus contrats.nature_contrat, lecture déclarative de la segmentation nature_contrat, D4 (v), famille.id_sinistre et famille.id_assure_membre, lues par rentes_a_date() pour D07 (a) : § B.22, M1077, et extraction.debut_historique, premier mois non payé d'une rente sans paiement visible : Q1 (a), #282) ; 51 pour chacun des deux postes de invalidite (#377, rang 4a ; spécification de B5b, § 5.1 : assures.date_naissance à la place de famille, evenements.categorie_invalidite et parametres.categorie_invalidite, ni taux du tarif ni colonnes des indicateurs de la vie) ; 59 pour invalidite_en_attente (#391, rang 4b ; spécification de B5e, § 5.3 : les 57 du poste des indemnités, plus garanties_souscrites.date_fin et parametres.categorie_invalidite de la garantie liée) ; 61 pour rentes_a_constituer de invalidite (#392, rang 3b ; spécification de B5f, § 4.13 : les 51 de rentes_en_service, plus garanties_souscrites.college et regle_complement et huit colonnes de affiliations, assiette de .assiette_affiliation())",
               as.integer(table(factor(paste(k$lectures$code_garantie, k$lectures$poste),
                                       levels = paste(k$postes$code_garantie, k$postes$poste)))),
-              c(57L, 58L, 32L, 59L, 68L, 68L, 89L, 103L, 68L, 68L, 89L, 103L, 57L, 59L, 51L, 51L, 61L))
-verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3 (et par la composante cout_moyen des tardifs) ; par rentes_a_constituer des deux garanties de rente (assiette, version, #316) ; par les deux postes de incapacite (#345, #391) ; par rentes_a_constituer de invalidite (assiette, #392)",
+              c(57L, 58L, 32L, 59L, 48L, 68L, 68L, 89L, 103L, 68L, 68L, 89L, 103L, 57L, 59L, 51L, 51L, 61L))
+verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3 (et par la composante cout_moyen des tardifs) ; par maintien_garantie_deces (#414) ; par rentes_a_constituer des deux garanties de rente (assiette, version, #316) ; par les deux postes de incapacite (#345, #391) ; par rentes_a_constituer de invalidite (assiette, #392)",
               lapply(seq_len(nrow(k$postes)), function(i) {
                 sort(k$lectures$table[k$lectures$code_garantie == k$postes$code_garantie[i] & k$lectures$poste == k$postes$poste[i] &
                                         k$lectures$colonne == "college"])
               }),
               list(c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"), character(0),
-                   c("affiliations", "garanties_souscrites"), character(0), character(0),
+                   c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"), character(0), character(0),
                    c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites", "garanties_souscrites"),
                    character(0), character(0), c("affiliations", "garanties_souscrites"),
                    c("affiliations", "garanties_souscrites", "garanties_souscrites"), c("affiliations", "garanties_souscrites"),
@@ -131,7 +133,7 @@ verifier("#85 : types d'unité du catalogue embarqué = liste fermée .UNITES_PO
          setequal(unique(k$postes$unite), ns$.UNITES_POSTE))
 verifier_egal("C85-1 : unite lue après famille : dossiers pour P1 et P2, contrats pour P3",
               list(names(k$postes)[3:4], k$postes$unite),
-              list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances", rep("dossiers", 3L), "survenances",
+              list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances", rep("dossiers", 4L), "survenances",
                                             rep("dossiers", 3L), "survenances", rep("dossiers", 5L))))
 r_lignes <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
                                                   "deces,sinistres_declares_non_regles,engagement,lignes,"), d))
@@ -277,10 +279,10 @@ verifier_egal("methodes_poste() d'un poste combiné : préfixe = composante, pre
                               methode = c("chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement"),
                               stringsAsFactors = FALSE),
                    c("recommandee", "recommandee", "alternative")))
-verifier_egal("lectures.csv : colonne composante après poste ; vide pour les postes non combinés (147 lignes de deces, 136 de chaque garantie de rente, plus 89 de rentes_a_constituer de chacune, #316 ; 57 de indemnites_journalieres_en_cours, contrats.nature_contrat compris, D4 (v), #345 ; 59 de invalidite_en_attente, #391 ; 102 de invalidite, #377, plus 61 de rentes_a_constituer, #392)",
+verifier_egal("lectures.csv : colonne composante après poste ; vide pour les postes non combinés (195 lignes de deces, dont 48 de maintien_garantie_deces, #414, 136 de chaque garantie de rente, plus 89 de rentes_a_constituer de chacune, #316 ; 57 de indemnites_journalieres_en_cours, contrats.nature_contrat compris, D4 (v), #345 ; 59 de invalidite_en_attente, #391 ; 102 de invalidite, #377, plus 61 de rentes_a_constituer, #392)",
               list(names(k$lectures), sum(k$lectures$composante == "" & k$lectures$poste != "tardifs"),
                    any(k$lectures$composante != "" & k$lectures$poste != "tardifs")),
-              list(c("code_garantie", "poste", "composante", "table", "colonne"), 876L, FALSE))
+              list(c("code_garantie", "poste", "composante", "table", "colonne"), 924L, FALSE))
 lec_t <- k$lectures[k$lectures$code_garantie == "deces" & k$lectures$poste == "tardifs", ]
 verifier("lectures de la composante nombre = LECTURES_TRIANGLE (égalité ensembliste, ADR 0013, point 21)",
          setequal(paste(lec_t$table, lec_t$colonne)[lec_t$composante == "nombre"],
@@ -496,7 +498,7 @@ verifier_egal("§ B.1 : lignes de rente_conjoint (flux, transitions, usages, pos
                               provision_comptes_sociaux = c("provision_mathematique_vie", "psap_vie", "psap_vie"),
                               methodes = c("vap_rente", "termes_echus_non_payes",
                                            "famille_connue:vap_rente_reconstituee;famille_inconnue:ouverture_ponderee"),
-                              temoins = "", stringsAsFactors = FALSE, row.names = 5:7)))
+                              temoins = "", stringsAsFactors = FALSE, row.names = 6:8)))
 verifier_egal("lois_garantie() (ADR 0014, point 13) : rente_conjoint, état conjoint_survivant, mortalite_conjoint_cs puis remariage, absence admise pour remariage seul, une cause par loi ; etats_payeurs()",
               list(ns$lois_garantie(k, "rente_conjoint"), ns$etats_payeurs(k, "rente_conjoint", "rente_periodique"),
                    ns$lois_garantie(k, "deces")$usage),
@@ -581,8 +583,8 @@ verifier_egal("§ 4.1 : usage_part en dernière colonne de transitions.csv, rens
                    1L,
                    data.frame(code_garantie = "incapacite", usage = "passage_invalidite", nature = "passage", axes = "age;anciennete",
                               absence_admise = FALSE, row.names = 7L, stringsAsFactors = FALSE)))
-verifier_egal("listes : METHODES_PART = passage_pondere (§ 4.3), .NATURES_PART = passage (§ 4.2, contrôle 2)",
-              list(ns$METHODES_PART, ns$.NATURES_PART), list("passage_pondere", "passage"))
+verifier_egal("listes : METHODES_PART = passage_pondere (§ 4.3) et maintien_deces_decompose (spécification de B5c, § 9.3, M1389), .NATURES_PART = passage (§ 4.2, contrôle 2)",
+              list(ns$METHODES_PART, ns$.NATURES_PART), list(c("passage_pondere", "maintien_deces_decompose"), "passage"))
 verifier_egal("§ 4.3 : parts_garantie() : incapacite, une ligne (état incapacite, vers invalidite, usage maintien_incapacite, usage de part passage_invalidite, pas mois) ; aucune ligne pour invalidite et deces ; lois_garantie() inchangée (aucun usage de part)",
               list(ns$parts_garantie(k, "incapacite"), nrow(ns$parts_garantie(k, "invalidite")), nrow(ns$parts_garantie(k, "deces")),
                    unique(ns$lois_garantie(k, "incapacite")$usage)),
@@ -623,10 +625,11 @@ verifier_egal("usage de part sans ligne de usages_tables.csv pour la garantie (d
               "erreur interne de provie : parts_garantie() : usage_part passage_invalidite sans ligne de usages_tables.csv pour incapacite")
 
 section("garanties : maintien de la garantie décès, usage mortalite_arret_travail et lien maintien_garantie_deces (#413 ; spécification de B5c, § 10.1 et § 10.2 ; M1384)")
-verifier_egal("listes et constantes : METHODES_MAINTIEN_DECES, les deux méthodes ; usage mortalite_arret_travail, pas an ; aucune des deux méthodes au catalogue des méthodes (elles y entrent avec leur code, #414)",
+verifier_egal("listes et constantes : METHODES_MAINTIEN_DECES, les deux méthodes ; usage mortalite_arret_travail, pas an ; les deux méthodes au catalogue des méthodes (#414)",
               list(ns$METHODES_MAINTIEN_DECES, ns$USAGE_MORTALITE_ARRET, ns$PAS_MORTALITE_ARRET,
                    intersect(ns$METHODES_MAINTIEN_DECES, ns$METHODES_CATALOGUE)),
-              list(c("maintien_deces_decompose", "temporaire_deces_arret"), "mortalite_arret_travail", "an", character(0)))
+              list(c("maintien_deces_decompose", "temporaire_deces_arret"), "mortalite_arret_travail", "an",
+                   c("maintien_deces_decompose", "temporaire_deces_arret")))
 verifier_egal("usages_tables.csv : mortalite_arret_travail de deces, nature mortalite, axes age ou age;generation, absence non admise ; aucune transition ne le porte, en usage ni en usage_part",
               list(k$usages_tables[k$usages_tables$usage == "mortalite_arret_travail", ],
                    sum(c(k$transitions$usage, k$transitions$usage_part) == "mortalite_arret_travail")),
@@ -640,6 +643,21 @@ verifier_egal("garanties_liees_maintien() : deces -> incapacite, invalidite (ord
                    tryCatch(ns$garanties_liees_maintien(k, "incapacite"), error = function(e) conditionMessage(e))),
               list(c("incapacite", "invalidite"),
                    "erreur interne de provie : garanties_liees_maintien() : un lien maintien_garantie_deces attendu au catalogue (incapacite)"))
+verifier_egal("parts_lues() (spécification de B5c, § 9.3 ; M1389 ; #414) : passage_pondere, parts de la garantie ; maintien_deces_decompose, celles des garanties liées (deces n'en porte aucune) ; temporaire_deces_arret et toute méthode hors de METHODES_PART, aucune ligne",
+              list(ns$parts_lues(k, "incapacite", "passage_pondere"), ns$parts_lues(k, "deces", "maintien_deces_decompose"),
+                   nrow(ns$parts_lues(k, "deces", "temporaire_deces_arret")), nrow(ns$parts_lues(k, "incapacite", "vap_rente"))),
+              list(ns$parts_garantie(k, "incapacite"), ns$parts_garantie(k, "incapacite"), 0L, 0L))
+verifier_egal("usages_maintien_deces() (§ 10.4) : lois des garanties liées et mortalité pour la décomposée ; mortalité seule pour la temporaire",
+              list(ns$usages_maintien_deces(k, "deces", "maintien_deces_decompose"), ns$usages_maintien_deces(k, "deces", "temporaire_deces_arret")),
+              list(c("maintien_incapacite", "maintien_invalidite", "mortalite_arret_travail", "passage_invalidite"), "mortalite_arret_travail"))
+decl414 <- function(r, m = "temporaire_deces_arret") list(methode = m, parametres = list(rattachement = r))
+verifier_egal("provision_poste() et maintien_sous_anc_143_12() (§ 7.1, § 7.2) : rattachement du plan pour les deux méthodes du maintien, colonne du catalogue ailleurs ; 143-12 sous psap_arret_travail seul",
+              list(vapply(ns$METHODES_MAINTIEN_DECES, function(m) vapply(ns$RATTACHEMENTS_MAINTIEN, function(r) {
+                     paste(ns$provision_poste(k, "deces", "maintien_garantie_deces", decl414(r, m)), ns$maintien_sous_anc_143_12(decl414(r, m)))
+                   }, "", USE.NAMES = FALSE), c("", ""), USE.NAMES = FALSE),
+                   ns$provision_poste(k, "deces", "tardifs", NULL), ns$maintien_sous_anc_143_12(decl414("psap_arret_travail", "vap_rente")),
+                   ns$RATTACHEMENTS_MAINTIEN[1L] == k$postes$provision_comptes_sociaux[k$postes$poste == "maintien_garantie_deces"]),
+              list(matrix(c("provision_mathematique_vie FALSE", "psap_arret_travail TRUE"), 2L, 2L), "psap_vie", FALSE, TRUE))
 verifier_egal("critère 5 : lien inconnu, puis garantie liée absente de garanties.csv : catalogue_invalide (refus existants)",
               lapply(list(c("deces,incapacite,maintien_garantie_deces", "deces,incapacite,maintien_inconnu"),
                           c("deces,incapacite,maintien_garantie_deces", "deces,inconnue,maintien_garantie_deces")),

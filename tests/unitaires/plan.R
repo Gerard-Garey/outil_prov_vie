@@ -13,9 +13,11 @@ verifier_chemin <- function(nom, expr, motif, chemin) {
 
 # Plan minimal de B2 (spécification de B2, § 7.5) ; empreintes de forme valide (aucune table
 # n'est lue par le module plan). Les valeurs familiales sont des valeurs de test. Poste des
-# tardifs déclaré par b2_avec_tardifs() (tests/b2_bases.R, spécification de B3b, § D.13).
+# tardifs déclaré par b2_avec_tardifs() (tests/b2_bases.R, spécification de B3b, § D.13), poste du
+# maintien de la garantie décès par b2_avec_maintien() (spécification de B5c, § 10.4 ; #414).
 source(file.path(racine, "tests", "b2_bases.R"))
-plan_min <- function() b2_avec_tardifs(list(
+TABLES_MIN <- b2_tables()
+plan_min <- function(methode = "maintien_deces_decompose") b2_avec_maintien(b2_avec_tardifs(list(
   version_plan = 1L, arrete = as.Date("2025-12-31"),
   perimetre = list(garanties = "deces", referentiels = "comptes_sociaux", segmentations = list()),
   tables = list(
@@ -45,7 +47,7 @@ plan_min <- function() b2_avec_tardifs(list(
       individuel = list(methode = "prospective_prime_pure",
                         parametres = list(pas = "an", paiement_capital = "fin_pas", plancher = "par_contrat")),
       collectif = list(methode = "prorata_cotisation", parametres = list())))),
-  donnees = list(), restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L))
+  donnees = list(), restitution = list(echeanciers = "aucun", triangles = "aucun"), liens = list(), graine = 1L)), methode, TABLES_MIN)
 
 # Altère le plan minimal : `f` reçoit le plan et le rend modifié.
 alt <- function(f) f(plan_min())
@@ -342,7 +344,8 @@ verifier_refus("plan qui n'est pas une liste", valider_plan("plan"), "plan_inval
 verifier_refus("plan d'une autre classe", valider_plan(structure(plan_min(), class = "autre")), "plan_invalide")
 # Lien du catalogue entre deux garanties du périmètre, non déclaré (catalogue altéré).
 k <- catalogue_garanties()
-k$liens <- data.frame(garantie = "deces", garantie_liee = "deces", lien = "double_effet", stringsAsFactors = FALSE)
+k$liens <- rbind(k$liens[k$liens$garantie == "deces", ],
+                 data.frame(garantie = "deces", garantie_liee = "deces", lien = "double_effet", stringsAsFactors = FALSE))
 verifier_refus("lien du catalogue entre deux garanties du périmètre non déclaré : lien_non_declare",
                ns$.canoniser(plan_min(), k, dictionnaire()), "lien_non_declare")
 
@@ -395,7 +398,7 @@ verifier_egal("restitution$echeanciers : ensemble trié (radix), mêmes octets q
 verifier_egal("restitution$echeanciers canonique", canoniser_plan(avec(plan_min(), c("restitution", "echeanciers"),
                                                                        c("DO2", "DO10", "DO1")))$restitution$echeanciers,
               c("DO1", "DO10", "DO2"))
-pf <- plan_min(); pf$frais$deces <- pf$frais$deces[c(4L, 3L, 1L, 2L)]
+pf <- plan_min(); pf$frais$deces <- pf$frais$deces[c(5L, 4L, 3L, 1L, 2L)]
 verifier_egal("frais : postes permutés, mêmes octets", ecrire_plan(pf), o)
 verifier_egal("frais : postes triés comme dans postes", names(canoniser_plan(pf)$frais$deces), names(cp$postes$deces))
 oq <- ecrire_plan(avec(pf, c("restitution", "echeanciers"), c("DO2", "DO1")))
@@ -437,6 +440,8 @@ pr <- list(
   tables_absentes = data.frame(table = bilan$tables_absentes, stringsAsFactors = FALSE))
 table_recue <- function(e) list(identifiant = "x", origine = list(empreinte = e))
 tables <- list(tme_fictive_b2 = table_recue(strrep("b", 32)), mortalite_fictive_b2 = table_recue(strrep("a", 32)))
+# tables du poste maintien_garantie_deces de plan_min() (#414)
+tables[vapply(TABLES_MIN[-(1:2)], function(t) t$identifiant, "")] <- TABLES_MIN[-(1:2)]
 provenance <- list(base = list(contrats.csv = strrep("c", 32)))
 fiche <- ns$construire_fiche(plan_min(), base, pr, tables, provenance)
 verifier("fiche : classe fiche_calcul, champs dans l'ordre de l'ADR 0007, point 3",
@@ -447,7 +452,9 @@ verifier_egal("fiche : une empreinte par table de la base, dans l'ordre du dicti
               names(fiche$empreintes$donnees), dictionnaire()$tables$table[dictionnaire()$tables$table %in% names(base)])
 verifier("fiche : empreintes MD5", all(grepl("^[0-9a-f]{32}$", unlist(fiche$empreintes$donnees))))
 verifier_egal("fiche : empreintes des tables reçues, triées par identifiant", fiche$empreintes$tables,
-              list(mortalite_fictive_b2 = strrep("a", 32), tme_fictive_b2 = strrep("b", 32)))
+              { x <- c(list(mortalite_fictive_b2 = strrep("a", 32), tme_fictive_b2 = strrep("b", 32)),
+                       lapply(tables[-(1:2)], function(t) t$origine$empreinte))
+                x[sort(names(x), method = "radix")] })
 verifier("fiche : provenance reprise ; résultat et code non remplis (issue 4) ; représentation canonique (provie-resultat-2, relevée au rang 4b de B3b, M949)",
          identical(fiche$empreintes$fichiers, provenance) && is.na(fiche$empreintes$resultat) && is.na(fiche$empreintes$code) &&
            identical(fiche$empreintes$representation, "provie-resultat-2"))
@@ -665,8 +672,9 @@ msg192 <- function(motif, poste, tables, admis) {
   paste0("plan : donnees$hypotheses : ", motif, " (comptes_sociaux, ", poste,
          ") : poste inconnu du catalogue ou qui ne lit aucune table du motif (", tables, ") ; postes admis : ", admis)
 }
-# postes qui lisent affiliations et evenements : P1, P2 et, depuis #259, tardifs (composante cout_moyen)
-admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardifs"
+# postes qui lisent affiliations et evenements : P1, P2, depuis #259 tardifs (composante cout_moyen) et,
+# depuis #414, maintien_garantie_deces
+admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardifs, maintien_garantie_deces"
 # postes des rentes (rentes_en_service, arrerages_echus ; #281, rang 4b) : ils lisent evenements,
 # sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue ;
 # rentes_a_constituer (#316) lit aussi affiliations (assiette du montant reconstitué) : admis pour
@@ -706,7 +714,7 @@ r <- refus_de(valider_plan(plan192(list(list(motif = "D13", referentiel = "compt
 verifier_egal("C192-3 signalement de D13 déclaré pour un poste inconnu (xx) : plan_invalide, les trois postes de B2 et tardifs admis (ordre du catalogue)",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", msg192("D13", "xx", "sinistres", paste0("tous, sinistres_declares_non_regles, capitaux_non_reclames, ",
-                                                                          "provision_mathematique_temporaire_deces, tardifs", RENTES_192))))
+                                                                          "provision_mathematique_temporaire_deces, tardifs, maintien_garantie_deces", RENTES_192))))
 # contre-témoins (acceptés avant comme après) : tous ; D03c pour P2 (engagement.R, D03c lue par
 # P2) ; D03h et D03f pour P1 (tables lues, colonnes non lues : R2, spécification de B2, § 6.2) ;
 # D03f, D03a et D03d pour P3
@@ -756,10 +764,10 @@ verifier_chemin("C192-5 seuil au-delà des entiers de R et poste fautif : le ref
 # depuis #328, tardifs (composante cout_moyen des tardifs des rentes) lit assures : admis, à la place
 # du premier poste de ce nom dans le catalogue (celui de deces)
 r <- refus_de(valider_plan(plan192(hyp192("D03d", "regle", "sinistres_declares_non_regles"))))
-verifier_egal("C192-3 D03d déclarée pour P1 (qui ne lit pas assures) : plan_invalide, seul P3 admis",
+verifier_egal("C192-3 D03d déclarée pour P1 (qui ne lit pas assures) : plan_invalide, P1 et P2 seuls non admis parmi les postes de deces",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", msg192("D03d", "sinistres_declares_non_regles", "assures",
-                                           paste0("tous, provision_mathematique_temporaire_deces, tardifs", RENTES_192))))
+                                           paste0("tous, provision_mathematique_temporaire_deces, tardifs, maintien_garantie_deces", RENTES_192))))
 # échoue sur a3219d4 (.v_postes_hypotheses() absente ; constat M2 de l'audit léger) : catalogue
 # fictif à deux garanties, poste `pt` d'une garantie fictive `arret` (hors du périmètre de tout
 # plan de B2) qui lit affiliations : admis pour D03c (affiliations), refusé pour D05 (evenements)
@@ -1282,9 +1290,15 @@ verifier_egal("états du noeud surmortalite : états payeurs des garanties liée
               list(c("incapacite", "invalidite"), c("incapacite", "invalidite"), c("maintien_incapacite", "maintien_invalidite"),
                    c(TRUE, TRUE)))
 # Critère 1 : plan sans l'entrée admis, aucune entrée ajoutée.
-verifier_egal("critère 1 : plan sans l'entrée admis, tables canoniques sans mortalite_arret_travail",
-              names(canoniser_plan(plan_min())$tables), c("mortalite_tarif", "serie_tme"))
-# Critère 2 : entrée admise et canonisée (deces, sans méthode du maintien), refus.
+# Depuis la naissance du poste (#414), tout plan de deces déclare une méthode du maintien : l'absence
+# d'exigence se lit par appel direct au validateur de section, sous une autre méthode.
+sans_methode413 <- function(x) {
+  ns$.v_tables(k413, "deces", "comptes_sociaux", c(`deces/sinistres_declares_non_regles` = "capital_dossier"))(x, "tables")
+}
+tables_b2413 <- plan_min()$tables[c("mortalite_tarif", "serie_tme")]
+verifier_egal("critère 1 : aucune méthode du maintien déclarée, entrée absente : admis, tables canoniques sans mortalite_arret_travail",
+              names(sans_methode413(tables_b2413)), c("mortalite_tarif", "serie_tme"))
+# Critère 2 : entrée admise et canonisée, refus.
 melange413 <- entree413[rev(names(entree413))]
 melange413$surmortalite <- melange413$surmortalite[c("invalidite", "incapacite")]
 verifier_egal("critère 2 : entrée complète, clés en désordre, coefficient 0 : admise et canonisée (identifiant, empreinte, statut, hors_axes, surmortalite ; incapacite, invalidite)",
@@ -1292,7 +1306,7 @@ verifier_egal("critère 2 : entrée complète, clés en désordre, coefficient 0
 verifier("critère 2 : aller-retour lire_plan(ecrire_plan()) du plan avec l'entrée",
          identical(lire_plan(ecrire_plan(avec413(entree413))), canoniser_plan(avec413(entree413))))
 verifier_egal("critère 2 : entrée sans surmortalite, non lue : admise, aucun coefficient ajouté",
-              canoniser_plan(avec413(simple413))$tables$mortalite_arret_travail, simple413)
+              sans_methode413(c(tables_b2413, list(mortalite_arret_travail = simple413)))$mortalite_arret_travail, simple413)
 for (e in c("incapacite", "invalidite")) {
   verifier_chemin(paste0("critère 2 : coefficient ", e, " absent : plan_incomplet"),
                   valider_plan(avec413(sans_coef413(e))), "plan_incomplet",
@@ -1312,8 +1326,9 @@ for (u in c("mortalite_tarif", "serie_tme")) {
 }
 invalide("§ 10.2 : table par sexe list(F, M) : plan_invalide", avec413(list(F = entree413, M = entree413)), paste0(CHEMIN_MAT413, "$F"))
 invalide("absence déclarée (aucun) : plan_invalide (entrée simple)", avec413("aucun"), CHEMIN_MAT413)
-# Critère 3 : exigence, par appel direct au validateur de section (méthodes pas encore au catalogue).
+# Critère 3 : exigence, par appel direct au validateur de section ; `tables413` : les autres tables que lisent les deux méthodes.
 tables413 <- plan_min()$tables
+tables413$mortalite_arret_travail <- NULL
 v_tables413 <- function(x, m, garanties = "deces") {
   ns$.v_tables(k413, garanties, "comptes_sociaux", c(`deces/maintien_garantie_deces` = m))(x, "tables")
 }
@@ -1348,3 +1363,84 @@ verifier_egal("lien : deces seul, puis incapacite seule au périmètre : non exi
               list(list(), list(), lien413(incapacite = list())))
 verifier_chemin("lien : forme non vide : plan_invalide", v_liens413(lien413(incapacite = list(taux = 1)), c("deces", "incapacite")),
                 "plan_invalide", "liens$deces$incapacite$maintien_garantie_deces$taux")
+
+section("plan : poste maintien_garantie_deces (#414 ; spécification de B5c, § 6.1, § 6.3, § 7 et § 10.4 ; § 16, rang 3c, critère 3)")
+PM414 <- c("postes", "deces", "maintien_garantie_deces", "parametres")
+CHEMIN_PM414 <- "postes$deces$maintien_garantie_deces$parametres$"
+TAUX414 <- c("taux", "deces", "maintien_garantie_deces", "comptes_sociaux")
+FRAIS414 <- c("frais", "deces", "maintien_garantie_deces", "comptes_sociaux")
+FIN414 <- c("tables", "serie_tme", "fin_fenetre_143_12")
+# plan sous l'option psap_arret_travail (M82) : taux réel, chargement psap, fin de fenêtre de 143-12
+psap414 <- function(m = "maintien_deces_decompose") {
+  p <- avec(plan_min(m), c(PM414, "rattachement"), "psap_arret_travail")
+  p <- avec(avec(p, TAUX414, 0.015), FRAIS414, list(taux_chargement_psap = 0.01))
+  avec(p, FIN414, "mois_clos_arrete")
+}
+sans414 <- function(p, chemin) { p[[chemin[-length(chemin)]]][[chemin[length(chemin)]]] <- NULL; p }
+for (m in ns$METHODES_MAINTIEN_DECES) {
+  verifier(paste0(m, " : plan admis sous les deux rattachements"),
+           inherits(valider_plan(plan_min(m)), "plan_calcul") && inherits(valider_plan(psap414(m)), "plan_calcul"))
+  exiges <- c("rattachement", "structure_familiale", "paiement_capital", "engagement_assures", "reprise_nouvel_organisme",
+              if (m == "maintien_deces_decompose") c("date_passage_mois", "part_passage_terme"))
+  verifier_egal(paste0(m, " : paramètres exigés, sans valeur par défaut (plan_incomplet)"),
+                lapply(exiges, function(n) { r <- refus_de(valider_plan(sans414(plan_min(m), c(PM414, n)))); c(r$motif, r$attendu) }),
+                lapply(exiges, function(n) c("plan_incomplet", paste0(CHEMIN_PM414, n))))
+}
+verifier("exigés à la lecture seulement : age_fin_arret (50 à 70), age_entree_d03a (16 à 70), entree_hors_domaine admis",
+         inherits(valider_plan(avec(avec(avec(plan_min(), c(PM414, "age_fin_arret"), 50L), c(PM414, "age_entree_d03a"), 70L),
+                                    c(PM414, "entree_hors_domaine"), "arret")), "plan_calcul"))
+for (cas in list(list("rattachement", "psap_vie"), list("paiement_capital", "debut_pas"), list("engagement_assures", "prorata"),
+                 list("reprise_nouvel_organisme", "declaree"), list("date_passage_mois", "mi_mois"), list("part_passage_terme", 1.1),
+                 list("entree_hors_domaine", "survie_certaine"), list("age_fin_arret", 49L), list("age_fin_arret", 71L), list("age_fin_arret", 62.5),
+                 list("age_entree_d03a", 15L))) {
+  invalide(paste0(cas[[1L]], " = ", format(cas[[2L]]), " : hors du domaine"), avec(plan_min(), c(PM414, cas[[1L]]), cas[[2L]]),
+           paste0(CHEMIN_PM414, cas[[1L]]))
+}
+for (cas in list(list("date_passage_mois", "milieu_mois"), list("part_passage_terme", 0.5), list("entree_hors_domaine", "arret"))) {
+  invalide(paste0("temporaire_deces_arret : ", cas[[1L]], ", entrée inconnue"), avec(plan_min("temporaire_deces_arret"), c(PM414, cas[[1L]]), cas[[2L]]),
+           paste0(CHEMIN_PM414, cas[[1L]]))
+}
+invalide("structure familiale différente de celle de P1 (règle Q9)", avec(plan_min(), c(PM414, "structure_familiale", "nombre_enfants"), 1),
+         paste0(CHEMIN_PM414, "structure_familiale"))
+# critère 3 : taux, chargement et fin de fenêtre selon le rattachement
+verifier_egal("critère 3 : taux_tarif refusé sous psap_arret_travail (plan_invalide), le message nommant le rattachement, non la méthode, sous les deux méthodes",
+              lapply(ns$METHODES_MAINTIEN_DECES, function(m) { r <- refus_de(valider_plan(avec(psap414(m), TAUX414, "taux_tarif"))); c(r$motif, conditionMessage(r)) }),
+              rep(list(c("plan_invalide", paste0("plan : taux$deces$maintien_garantie_deces$comptes_sociaux : taux_tarif refusé pour le rattachement ",
+                                                 "psap_arret_travail (l'art. 143-12 ne connaît pas de taux du tarif)"))), 2L))
+invalide("critère 3 : taux_chargement_gestion sous psap_arret_travail",
+         avec(psap414(), FRAIS414, list(taux_chargement_psap = 0.01, taux_chargement_gestion = 0)),
+         "frais$deces$maintien_garantie_deces$comptes_sociaux$taux_chargement_gestion")
+invalide("critère 3 : taux_chargement_psap sous provision_mathematique_vie", avec(plan_min(), FRAIS414, list(taux_chargement_psap = 0.01)),
+         "frais$deces$maintien_garantie_deces$comptes_sociaux$taux_chargement_psap")
+verifier_chemin("critère 3 : chargement de l'option absent", valider_plan(avec(psap414(), FRAIS414, stats::setNames(list(), character(0)))),
+                "plan_incomplet", "frais$deces$maintien_garantie_deces$comptes_sociaux$taux_chargement_psap")
+verifier_chemin("critère 3 : fin_fenetre_143_12 exigée sous psap_arret_travail (ADR 0007 : condition tirée d'une valeur)",
+                valider_plan(sans414(psap414("temporaire_deces_arret"), FIN414)), "plan_incomplet", "tables$serie_tme$fin_fenetre_143_12")
+verifier("critère 3 : fin_fenetre_143_12 non exigée sous provision_mathematique_vie",
+         is.null(plan_min()$tables$serie_tme$fin_fenetre_143_12) && inherits(valider_plan(plan_min()), "plan_calcul"))
+for (ch in list(TAUX414[1:3], FRAIS414[1:3], c("revalorisation", "maintien_garantie_deces"))) {
+  verifier_chemin(paste0(ch[1L], " du poste exigé avec le poste"), valider_plan(sans414(plan_min(), ch)), "plan_incomplet", paste(ch, collapse = "$"))
+}
+verifier_egal("tables exigées par la méthode (§ 10.4) : les trois lois de l'arrêt et convention_cohorte pour la décomposée ; temporaire : non exigées",
+              list(lapply(c("maintien_incapacite", "passage_invalidite", "maintien_invalidite"), function(u) {
+                     refus_de(valider_plan(sans414(plan_min(), c("tables", u))))$attendu }),
+                   refus_de(valider_plan(sans414(plan_min(), c("tables", "passage_invalidite", "convention_cohorte"))))$attendu,
+                   names(canoniser_plan(plan_min("temporaire_deces_arret"))$tables)),
+              list(list("tables$maintien_incapacite", "tables$passage_invalidite", "tables$maintien_invalidite"),
+                   "tables$passage_invalidite$convention_cohorte", c("mortalite_arret_travail", "mortalite_tarif", "serie_tme")))
+verifier("aller-retour lire_plan(ecrire_plan()) sous les deux rattachements",
+         all(vapply(list(plan_min(), psap414(), psap414("temporaire_deces_arret")), function(p) identical(lire_plan(ecrire_plan(p)), canoniser_plan(p)), NA)))
+# passage_pondere au même plan (§ 10.4) : date_passage_mois et part_passage_terme égaux ; validateur
+# des égalités entre postes appelé sur les postes canoniques seuls
+egaux414 <- function(date, part) {
+  noeud <- function(d, p) list(methode = "x", parametres = list(date_passage_mois = d, part_passage_terme = p))
+  res <- list(perimetre = list(garanties = c("deces", "incapacite")), donnees = list(),
+              postes = list(deces = list(maintien_garantie_deces = noeud("milieu_mois", 0.5)),
+                            incapacite = list(invalidite_en_attente = noeud(date, part))))
+  r <- refus_de(ns$.v_loi_age_enfant_postes(res, k413))
+  if (is.null(r)) "admis" else c(r$motif, r$attendu)
+}
+verifier_egal("passage_pondere au même plan : valeurs égales admises ; différentes : plan_invalide",
+              list(egaux414("milieu_mois", 0.5), egaux414("fin_mois", 0.5), egaux414("milieu_mois", 0.7)),
+              list("admis", c("plan_invalide", "postes$incapacite$invalidite_en_attente$parametres$date_passage_mois"),
+                   c("plan_invalide", "postes$incapacite$invalidite_en_attente$parametres$part_passage_terme")))

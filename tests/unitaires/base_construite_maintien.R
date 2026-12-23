@@ -1,6 +1,7 @@
-# Tests de l'état de l'arrêt de travail lu au grain du sinistre (spécification de B5c,
-# docs/specifications/b5c-maintien-garantie-deces-v1.md, § 3, critères 1 à 3 ; #166) sur la base
-# construite `construite-maintien-01` (§ 11.1 et § 11.2, tests/b5c_bases.R). Exécuté par
+# Tests de la branche B5c (spécification docs/specifications/b5c-maintien-garantie-deces-v1.md) sur la
+# base construite `construite-maintien-01` (§ 11.1 et § 11.2, tests/b5c_bases.R) : état de l'arrêt de
+# travail lu au grain du sinistre (§ 3 ; #166), méthodes du maintien de la garantie décès (§ 5),
+# indicateur de présomption (§ 9.4 ; #106), poste maintien_garantie_deces et couples G1 et G2 (#414). Exécuté par
 # tests/test_unitaires.R : le package est installé et chargé, le harnais est sourcé, `racine` est
 # défini. États et dates d'entrée en dur : tableau du § 11.2.
 
@@ -484,7 +485,7 @@ bt$parametres <- bt$parametres[bt$parametres$id_garantie_souscrite != "GV4", ]
 termek <- function(b) ns$.terme_arret_deces(vuek(b), "CT4", "ensemble", D("2025-08-01"), 62L)
 verifier_egal("terme de l'arrêt : version invalidite, sinon version incapacite ; version trouvée sans age_fin_service, parametre_non_determine",
               rbind(termek(bk), termek(bt), termek(bt2)),
-              data.frame(age = c(62, 60, NA), origine = c("invalidite", "incapacite", NA), arret = c(NA, NA, "parametre_non_determine"),
+              data.frame(age = c(62, 60, NA), origine = c("invalidite", "incapacite", NA), version = c("GV4", "GI4", "GV4"), arret = c(NA, NA, "parametre_non_determine"),
                          attente = FALSE, stringsAsFactors = FALSE))
 # age_fin_service ambigu (seconde valeur, vue altérée : une ligne de taux_rente de GV4 renommée ; la base
 # refuserait le doublon), puis exclu pour engagement (vue altérée) : aucun repli
@@ -498,7 +499,7 @@ pvk <- function(v) ns$parametre_vue(v, "age_fin_service", "GV4", "engagement")[c
 verifier_egal("terme de l'arrêt : age_fin_service ambigu ou exclu : parametre_non_determine, sans lecture de la garantie suivante ni du plan",
               list(pvk(va), pvk(vx), ns$.terme_arret_deces(va, "CT4", "ensemble", D("2025-08-01"), 62L), ns$.terme_arret_deces(vx, "CT4", "ensemble", D("2025-08-01"), 62L)),
               c(list(list(ambigu = TRUE, exclu = FALSE), list(ambigu = FALSE, exclu = TRUE)),
-                rep(list(data.frame(age = NA_real_, origine = NA_character_, arret = "parametre_non_determine", attente = FALSE,
+                rep(list(data.frame(age = NA_real_, origine = NA_character_, version = "GV4", arret = "parametre_non_determine", attente = FALSE,
                                     stringsAsFactors = FALSE)), 2L)))
 # deux versions de clause différente : celle en vigueur à la survenance
 b2v <- bk
@@ -563,7 +564,7 @@ verifier_egal("garanties du terme de l'arrêt : celles du lien maintien_garantie
               setequal(ns$.GARANTIES_TERME_ARRET, ns$garanties_liees_maintien(catalogue_garanties(), "deces")), TRUE)
 
 section("maintien_deces_presume : fonction de l'indicateur, appel direct (spécification de B5c, § 9.4 ; #106)")
-# Le poste, qui émettra ces lignes, n'existe pas encore : .indicateurs_maintien_presume() est appelée ici.
+# Émission par le poste : dernières sections de ce fichier (§ 16, rang 3c, critère 8).
 presumek <- function(v) ns$.indicateurs_maintien_presume(v, "deces", "maintien_garantie_deces")
 lignep <- function(ct, gs) paste0("id_contrat=", ct, ";id_garantie_souscrite=", gs)
 verifier_egal("construite-maintien-01 : une ligne, GD4 (clause FALSE, GI4 et GV4) ; GD1, GD2, GD3 et GD5 (clause TRUE) sans ligne",
@@ -742,7 +743,557 @@ verifier_egal("§ 9.4 : v1-modeste-04 5, -06 6, -07 5, -08 6 lignes, les mêmes 
 verifier_egal("§ 9.4 : construite-deces-02, aucune ligne aux deux arrêtés",
               vapply(c("2025-12-31", "2024-12-31"), function(a) nrow(presumek(b2_vue(b2_base_construite_deces_02(), D(a)))), 0L, USE.NAMES = FALSE),
               c(0L, 0L))
-verifier_egal("aucun lecteur dans le package avant la naissance du poste ; aucune ligne maintien_garantie_deces au catalogue",
-              list(any(vapply(ls(ns, all.names = TRUE), function(f) is.function(ns[[f]]) && f != ".indicateurs_maintien_presume" &&
-                                any(all.names(body(ns[[f]])) == ".indicateurs_maintien_presume"), NA)),
-                   "maintien_garantie_deces" %in% catalogue_garanties()$postes$poste), list(FALSE, FALSE))
+
+section("poste maintien_garantie_deces : couples G1 et G2 (spécification de B5c, § 9.3, § 11.4 et § 12 ; § 16, rang 3c, critères 2, 4 et 5 ; #414)")
+source(file.path(racine, "tests", "references.R"))
+POSTEM <- "maintien_garantie_deces"
+catm <- catalogue_garanties()
+rm12 <- lapply(c(G1 = "G1", G2 = "G2"), function(n) calculer_couple(entrees_couple(which(COUPLES_REFERENCE$couple == n))))
+celm <- function(r, poste = POSTEM) r$provisions[r$provisions$poste == poste & r$provisions$segmentation == "ensemble", ]
+unitesm <- c("SK11|GD1", "SK1|GD1", "SK2|GD1", "SK3|GD2", "SK4|GD3", "SK5A|GD1", "SK6|GD1", "SK8|GD1", "SK9|GD5")
+# valeurs de la voie 1 (attenduk, ordre de `idm`), sans SK5B, SK8 à 0
+valeursm <- lapply(attenduk[c("g1", "g2")], function(v) { v <- c(stats::setNames(v, idm), SK8 = 0); unname(v[sub("\\|.*$", "", unitesm)]) })
+for (n in names(rm12)) {
+  d <- rm12[[n]]$dossiers
+  verifier_egal(paste0("critères 2, 4 et 5, ", n, " : neuf unités (clé composite), SK6 (portabilité) et SK8 (à 0) comprises ; SK5B (écarté), SK7 (clause FALSE) et SK10 (décès) absents ; valeurs du § 11.4 (voie 1)"),
+                list(d$id_dossier[d$poste == POSTEM], d$montant[d$poste == POSTEM]), list(unitesm, valeursm[[tolower(n)]]), tolerance = TOLK)
+  verifier_egal(paste0("critère 2, ", n, " : cellules du § 12 (P1, P2, P3, P4, maintien, total), nombre de dossiers distincts du total"),
+                list(vapply(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs", POSTEM, "total"),
+                            function(p) celm(rm12[[n]], p)$montant, 0, USE.NAMES = FALSE),
+                     celm(rm12[[n]])$nombre_dossiers, celm(rm12[[n]], "total")$nombre_dossiers),
+                list(c(93600 * (1 + 0.02 * 41 / 365) * 1.01, 0, 5653.15068493151, 0, totauxk[[tolower(n)]],
+                       93600 * (1 + 0.02 * 41 / 365) * 1.01 + 5653.15068493151 + totauxk[[tolower(n)]]), 9L, 10L), tolerance = TOLK)
+}
+verifier_egal("critères 2 et 3 : cellule du poste, provision lue au rattachement du plan, méthode et statuts",
+              lapply(rm12, function(r) unlist(celm(r)[c("famille", "provision", "methode", "statut_methode", "statut_resultat", "statut_calcul")], use.names = FALSE)),
+              list(G1 = c("engagement", "provision_mathematique_vie", "maintien_deces_decompose", "recommandee", "jugement_expert", "calcule"),
+                   G2 = c("engagement", "psap_arret_travail", "temporaire_deces_arret", "alternative", "jugement_expert", "calcule")))
+d1m <- rm12$G1$dossiers[rm12$G1$dossiers$poste == POSTEM, ]
+verifier_egal("unités de G1 : état et date d'entrée de l'automate, jugement_expert pour toutes (SK8 comprise), D03h de SK4 seule ; G2 : aucun code (taux du tarif non lu)",
+              list(d1m$etat, d1m$date_entree_etat, unique(d1m$statut_resultat), d1m$hypotheses_defaut,
+                   unique(rm12$G2$dossiers$hypotheses_defaut[rm12$G2$dossiers$poste == POSTEM])),
+              list(ifelse(sub("\\|.*$", "", unitesm) %in% c("SK2", "SK5A", "SK8", "SK9"), "invalidite", "incapacite"),
+                   ek$date_entree_etat[match(sub("\\|.*$", "", unitesm), ek$id_sinistre)], "jugement_expert",
+                   ifelse(unitesm == "SK4|GD3", "D03h", ""), ""))
+indm <- function(r) { i <- r$indicateurs[r$indicateurs$poste == POSTEM, ]; rownames(i) <- NULL; i }
+i1m <- indm(rm12$G1)
+i2m <- indm(rm12$G2)
+fin_communem <- c("maintien_deces_presume", "maintien_capital_seul", "fin_garantie_avant_terme", "terme_arret_declare", "arrets_multiples")
+verifier_egal("§ 9.3 : indicateurs, dans l'ordre ; aucune ligne du contrôle passage <= maintien (critère 7 g)",
+              list(i1m$regle, i2m$regle),
+              list(c(rep("tarif_vie", 4L), rep("A132_1", 8L), rep("borne_loi_maintien", 3L), fin_communem, "entree_hors_domaine_maintien",
+                     "recouvrement_prorata", "maintien_limites"),
+                   c("ANC_143_12", fin_communem, "recouvrement_prorata", "maintien_limites")))
+lignem <- function(i, regle) lapply(as.list(i[i$regle == regle, c("valeur_regle", "valeur_retenue", "depassement", "detail")]), unname)
+verifier_egal("§ 9.3 : contenu des lignes du poste (G1)",
+              lapply(c("maintien_deces_presume", "maintien_capital_seul", "fin_garantie_avant_terme", "terme_arret_declare", "arrets_multiples",
+                       "entree_hors_domaine_maintien", "maintien_limites"), function(x) lignem(i1m, x)),
+              list(list(valeur_regle = NA_real_, valeur_retenue = NA_real_, depassement = TRUE, detail = "id_contrat=CT4;id_garantie_souscrite=GD4"),
+                   list(valeur_regle = NA_real_, valeur_retenue = NA_real_, depassement = NA, detail = "id_contrat=CT2;id_garantie_souscrite=GD2;garanties=rente_conjoint"),
+                   list(valeur_regle = 62, valeur_retenue = 60, depassement = TRUE, detail = "id_dossier=SK9|GD5"),
+                   list(valeur_regle = NA_real_, valeur_retenue = 62, depassement = NA, detail = "id_dossier=SK4|GD3"),
+                   list(valeur_regle = NA_real_, valeur_retenue = 36568.4630825205, depassement = NA,
+                        detail = "id_dossier=SK5A|GD1;id_assure=AK5;id_contrat=CT1;ecartes=SK5B|GD1;somme_ecartee=6998.29"),
+                   list(valeur_regle = NA_real_, valeur_retenue = 12, depassement = NA, detail = "id_dossier=SK11|GD1;hypothese=mortalite_seule"),
+                   list(valeur_regle = NA_real_, valeur_retenue = NA_real_, depassement = NA,
+                        detail = "arrets_non_declares;rechute_apres_resiliation;exoneration_supposee;reprise_non_connue")), tolerance = TOLK)
+verifier_egal("§ 8 : recouvrement_prorata de G1, 25 038,64 (décès des douze mois qui suivent l'arrêté)", round(lignem(i1m, "recouvrement_prorata")$valeur_retenue, 2), 25038.64)
+verifier_egal("§ 7.2, option PSAP : ligne ANC_143_12 complétée de par_analogie, et plafond de la fiche ; aucune sous provision_mathematique_vie",
+              list(grepl(";par_analogie$", lignem(i2m, "ANC_143_12")$detail), rm12$G2$fiche$parametres_retenus$plafonds$poste, nrow(rm12$G1$fiche$parametres_retenus$plafonds)),
+              list(TRUE, POSTEM, 0L))
+verifier_egal("§ 7.2, provision_mathematique_vie : tarif_vie et A132_1 des quatre versions valorisées, à l'effet puis à l'arrêté ; mention hypothese_D03h de GD3",
+              list(i1m$detail[1:4], i1m$valeur_retenue[1:4], sub("^id_contrat=(CT.);.*;date=([0-9-]*);.*$", "\\1 \\2", i1m$detail[5:12])),
+              list(paste0("id_contrat=CT", c(1:3, 5), ";id_garantie_souscrite=GD", c(1:3, 5), c("", "", ";hypothese_D03h", "")), c(0.01, 0.01, 0, 0.01),
+                   paste0("CT", c(1:3, 5), rep(c(" 2015-01-01", " 2025-12-31"), each = 4L))))
+em <- rm12$G1$echeanciers
+verifier_egal("échéanciers de G1 restitués pour la liste courte (§ 11.3) ; somme par unité = montant de l'unité",
+              list(sort(unique(em$cle)), vapply(ECHEANCIERS_MAINTIEN, function(k) sum(em$valeur_actuelle[em$cle == k]), 0, USE.NAMES = FALSE)),
+              list(ECHEANCIERS_MAINTIEN, d1m$montant[match(ECHEANCIERS_MAINTIEN, d1m$id_dossier)]), tolerance = TOLK)
+
+pseg <- entrees_couple(which(COUPLES_REFERENCE$couple == "G1"))
+pseg$plan$perimetre$segmentations <- list(ct = list(regle = "contrat", segment_non_determine = "nd"))
+seg1 <- calculer_couple(pseg)$provisions
+seg1 <- seg1[seg1$poste == POSTEM & seg1$segmentation == "ct", ]
+verifier_egal("segmentation par contrat (ADR 0010, point 6 : unité à clé composite rangée par sa version) : une cellule par contrat, SK4 (sans dossier) sous CT3",
+              list(seg1$segment, seg1$nombre_dossiers, seg1$montant),
+              list(paste0("CT", c(1:3, 5)), c(6L, 1L, 1L, 1L), c(sum(valeursm$g1[c(1:3, 6:8)]), valeursm$g1[c(4L, 5L, 9L)])), tolerance = TOLK)
+
+# Appel du poste seul (calculer_engagement()) : base, plan, tables par usage (b2_tables_v1_03(), ou
+# tables modifiées de même usage).
+tm0 <- b2_tables_v1_03()
+planm <- list(G1 = b5c_plan_maintien("maintien_construite", Ak, tm0), G2 = b5c_plan_maintien("maintien_construite_alternative", Ak, tm0))
+resoudrem <- function(cp, t) ns$resoudre_tables(ns$.tables_plan_eclatees(cp$tables), par_identifiant(t), ns$.usages_exiges(ns$.postes_plan(cp, catm), cp, catm))$tables
+postem <- function(b, p = planm$G1, t = tm0, v = NULL) {
+  cp <- canoniser_plan(p)
+  if (is.null(v)) v <- ns$vue_a_date(b, cp$arrete, cp$donnees, cp$conventions)
+  ns$.controler_declarations(v$bilan)
+  ns$calculer_engagement(v, cp, resoudrem(cp, t), catm, "deces", POSTEM)
+}
+# arrêt (motif, unité), ou montant du poste et nombre d'unités ; refus : motif et chemin
+issuem <- function(expr) {
+  r <- tryCatch(expr, refus_provie = function(e) e)
+  if (inherits(r, "refus_provie")) return(c("refus", r$motif, paste(c(if (!is.na(r$attendu)) r$attendu, r$identifiants), collapse = " ")))
+  c1 <- r$cellules
+  if (c1$statut_calcul == "arrete") return(c("arret", c1$motif_arret, attr(c1, "identifiant_arret")))
+  c("calcule", sprintf("%.4f", c1$montant), as.character(c1$nombre_dossiers))
+}
+totalm <- c("calcule", "116098.6542", "9")
+modm <- function(b, table, cle, ids, colonne, valeur) { b[[table]][[colonne]][b[[table]][[cle]] %in% ids] <- valeur; b }
+ajoutm <- function(b, table, ...) { b[[table]] <- rbind(b[[table]], b2_tab(table, ...)); b }
+hypm <- function(p, motif, valeur, poste = "tous") {
+  p$donnees$hypotheses <- c(p$donnees$hypotheses, lapply(ns$REFERENTIELS, function(r) list(motif = motif, referentiel = r, poste = poste, valeur = valeur)))
+  p
+}
+exclm <- function(p, motif, action, familles = ns$FAMILLES_CALCUL) {
+  p$donnees$exclusions <- c(p$donnees$exclusions, lapply(familles, function(f) list(motif = motif, famille = f, action = action)))
+  p
+}
+paramm <- function(p, nom, valeur) { p$postes$deces[[POSTEM]]$parametres[[nom]] <- valeur; p }
+# `expr` calculé, la fonction `f` du package remplacée par `par` ; fonction rétablie ensuite
+neutralisem <- function(f, par, expr) {
+  sauvee <- ns[[f]]
+  utils::assignInNamespace(f, par, "provie")
+  on.exit(utils::assignInNamespace(f, sauvee, "provie"))
+  expr
+}
+unitem <- function(r, k) r$dossiers$montant[r$dossiers$id_dossier == k]
+
+section("poste maintien_garantie_deces : rattachement (spécification de B5c, § 7 ; § 16, rang 3c, critère 3)")
+p_psap <- planm$G1
+p_psap$postes$deces[[POSTEM]]$parametres$rattachement <- "psap_arret_travail"
+p_psap$tables$serie_tme$fin_fenetre_143_12 <- "mois_clos_arrete"
+p_psap$taux$deces[[POSTEM]]$comptes_sociaux <- 0.015
+p_psap$frais$deces[[POSTEM]]$comptes_sociaux <- list(taux_chargement_psap = 0.01)
+r_psap <- postem(bk, p_psap)
+r_g1 <- postem(bk)
+probam <- function(r) r$echeanciers[c("cle", "date", "etat", "type_flux", "probabilite")]
+verifier_egal("critère 3 : décomposée sous psap_arret_travail (0,015 ; 0,01) : provision, contrôle de taux et chargement changés, valeurs du § 11.5 ; probabilités et capitaux identiques à ceux de G1",
+              list(r_psap$cellules$provision, r_psap$cellules$montant, intersect(r_psap$indicateurs$regle, c("ANC_143_12", "tarif_vie", "A132_1")),
+                   identical(probam(r_psap), probam(r_g1)),
+                   identical(r_psap$echeanciers$flux[r_psap$echeanciers$type_flux == "capital_unique"], r_g1$echeanciers$flux[r_g1$echeanciers$type_flux == "capital_unique"])),
+              list("psap_arret_travail", totauxk[["psap"]], "ANC_143_12", TRUE, TRUE), tolerance = TOLK)
+bmut <- bk
+bmut$extraction$type_organisme <- "mutuelle"
+i_mut <- postem(bmut)$indicateurs
+verifier_egal("mutuelle (QB5c-4 (a)) : mention mutuelle_par_interpretation à la fin des huit lignes A132_1, et d'elles seules",
+              list(sum(grepl(";mutuelle_par_interpretation$", i_mut$detail)), all(i_mut$regle[grepl("mutuelle_par_interpretation", i_mut$detail)] == "A132_1")), list(8L, TRUE))
+
+section("poste maintien_garantie_deces : population (spécification de B5c, § 4 et § 9.1 ; docs/handoff.md, rang 3c ; #414)")
+# survenance non déterminée de SK1, SK2, SK4 (arrêt au motif de la ligne, ou parametre_non_determine) et
+# de SK7 (clause FALSE : jamais un arrêt)
+survm <- function(s, date, p = planm$G1) issuem(postem(modm(bk, "sinistres", "id_sinistre", s, "date_survenance", D(date)), p))
+clesm <- c(SK1 = "SK1|GD1", SK2 = "SK2|GD1", SK4 = "SK4|GD3")
+sansm <- function(s) sprintf("%.4f", totauxk[["g1"]] - valeursm$g1[match(clesm[[s]], unitesm)])
+cas_surv <- list(absente = function(s) survm(s, NA), refusee = function(s) survm(s, "2027-06-01"),
+                 posterieure_conserver = function(s) survm(s, "2026-01-15", exclm(planm$G1, "D02a", "conserver")),
+                 inconnue_D02a = function(s) survm(s, "2026-01-15", hypm(planm$G1, "D02a", "regle")),
+                 posterieure_exclure = function(s) survm(s, "2026-01-15", exclm(planm$G1, "D02a", "exclure")))
+verifier_egal("survenance absente, refusée (D02c), postérieure à l'arrêté (conserver) ou inconnue (D02a sous H) : SK1, SK2 et SK4 arrêtent le poste ; sous `exclure`, sinistre hors population",
+              lapply(cas_surv, function(f) lapply(stats::setNames(names(clesm), names(clesm)), f)),
+              list(absente = lapply(clesm, function(k) c("arret", "manquant_obligatoire", k)), refusee = lapply(clesm, function(k) c("arret", "D02c", k)),
+                   posterieure_conserver = lapply(clesm, function(k) c("arret", "parametre_non_determine", k)),
+                   inconnue_D02a = lapply(clesm, function(k) c("arret", "parametre_non_determine", k)),
+                   posterieure_exclure = lapply(stats::setNames(names(clesm), names(clesm)), function(s) c("calcule", sansm(s), "8"))))
+verifier_egal("SK7 (clause FALSE) : aucun de ces cas n'arrête le poste", lapply(cas_surv, function(f) f("SK7")), lapply(cas_surv, function(f) totalm))
+verifier_egal("sans événement d'entrée (sans_entree) : SK1 et SK4 arrêtent le poste, SK7 non",
+              lapply(c("SK1", "SK4", "SK7"), function(s) issuem(postem(sans_evenementk(bk, s)))),
+              list(c("arret", "parametre_non_determine", "SK1|GD1"), c("arret", "parametre_non_determine", "SK4|GD3"), totalm))
+# sinistre exclu écarté avant toute lecture de sa cause : SK1 sans événement d'entrée ni survenance sûre
+verifier_egal("sinistre exclu pour engagement (D02a `exclure`), sans événement d'entrée : écarté avant la lecture de sa cause, aucun arrêt",
+              issuem(postem(modm(sans_evenementk(bk, "SK1"), "sinistres", "id_sinistre", "SK1", "date_survenance", D("2026-01-15")),
+                            exclm(planm$G1, "D02a", "exclure"))), c("calcule", sansm("SK1"), "8"))
+sortiem <- function(b, s, sortie, rechute = NULL, motif = "reprise_travail") {
+  t <- c("sortie", if (!is.null(rechute)) "rechute")
+  ajoutm(b, "evenements", id_evenement = paste0("EVR", s, seq_along(t)), id_sinistre = s, type_evenement = t, date_effet = D(c(sortie, rechute)),
+         date_saisie = D(c(sortie, rechute)) + 3, motif = c(motif, if (!is.null(rechute)) NA))
+}
+verifier_egal("sortie sans motif : hors population (D05) ; suivie d'une rechute : arrêt ; motif de sortie refusé : arrêt au motif du refus, jamais un retrait silencieux",
+              list(issuem(postem(sortiem(bk, "SK1", "2025-06-01", motif = NA), hypm(planm$G1, "D05", "signalement"))),
+                   issuem(postem(sortiem(bk, "SK1", "2025-06-01", "2025-06-20", motif = NA),
+                                 exclm(hypm(planm$G1, "D05", "signalement"), "D12", "conserver", "engagement"))),
+                   issuem(postem(sortiem(bk, "SK1", "2025-06-01", motif = "zz")))),
+              list(c("calcule", sansm("SK1"), "8"), c("arret", "parametre_non_determine", "SK1|GD1"), c("arret", "hors_domaine", "SK1|GD1")))
+# décès et IAD de AK1 (§ 4.3)
+sinm <- function(b, id, nature, surv, as = "AK1") {
+  ajoutm(b, "sinistres", id_sinistre = id, id_assure = as, nature_sinistre = nature, date_survenance = D(surv), date_declaration = D(surv) + 3,
+         canal_declaration = "assure", cause = "maladie", gestionnaire = "interne", date_saisie = D(surv) + 4)
+}
+verifier_egal("décès de l'assuré sans sortie de l'arrêt : avant l'arrêté, hors population ; après, maintien inchangé ; survenance du décès absente : arrêt",
+              list(issuem(postem(sinm(bk, "SD1", "deces", "2025-12-20"))), issuem(postem(sinm(bk, "SD1", "deces", "2026-01-05"))),
+                   issuem(postem(modm(sinm(bk, "SD1", "deces", "2025-12-20"), "sinistres", "id_sinistre", "SD1", "date_survenance", D(NA))))),
+              list(c("calcule", sansm("SK1"), "8"), totalm, c("arret", "manquant_obligatoire", "SK1|GD1")))
+# AK1 affilié aussi à CT3 (clause TRUE, forfait) : deux unités de SK1
+b2cm <- ajoutm(bk, "affiliations", id_affiliation = "AF1B", id_assure = "AK1", id_contrat = "CT3", college = "ensemble", type_affiliation = "cotisant",
+               date_debut = D("2015-01-01"), date_saisie = D("2015-01-05"), salaire_reference = 36500)
+iadm <- function(gs = "GD1", capital = NULL, cloture = FALSE, b = bk) {
+  b <- ajoutm(sinm(b, "SIAD", "iad", "2025-11-01"), "dossiers", id_dossier = "DIAD", id_sinistre = "SIAD", id_garantie_souscrite = gs, date_ouverture = D("2025-11-12"))
+  b$garanties_souscrites$option_iad[b$garanties_souscrites$id_garantie_souscrite %in% gs] <- TRUE
+  if (!is.null(capital)) b <- ajoutm(b, "evenements", id_evenement = "EVIADF", id_dossier = "DIAD", id_sinistre = "SIAD", type_evenement = "fixation_capital",
+                                     date_effet = D("2025-12-01"), date_saisie = D("2025-12-02"), montant = capital)
+  if (cloture) b <- ajoutm(b, "evenements", id_evenement = "EVIADC", id_dossier = "DIAD", id_sinistre = "SIAD", type_evenement = "cloture_dossier",
+                           date_effet = D("2025-12-05"), date_saisie = D("2025-12-06"), motif = "refus")
+  b
+}
+p_iad <- planm$G1
+p_iad$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad <- 0.7
+r_iad <- postem(iadm(), p_iad)
+verifier_egal("IAD ouverte sans capital fixé, même contrat : probabilités de SK1 x (1 - 0,7), ligne iad_en_cours ; autres unités inchangées",
+              list(unitem(r_iad, "SK1|GD1"), r_iad$cellules$montant, lignem(r_iad$indicateurs, "iad_en_cours")),
+              list(0.3 * valeursm$g1[2L], totauxk[["g1"]] - 0.7 * valeursm$g1[2L],
+                   list(valeur_regle = NA_real_, valeur_retenue = 0.7, depassement = NA, detail = "id_dossier=SK1|GD1;dossier_iad=DIAD")), tolerance = TOLK)
+verifier_egal("IAD : capital fixé, unité hors population ; dossier clos sans capital, sans effet ; capital fixé au contrat CT3, unité SK1|GD3 seule retirée ; capital refusé (D09), arrêt",
+              list(issuem(postem(iadm(capital = 94900), p_iad)), issuem(postem(iadm(cloture = TRUE), p_iad)), issuem(postem(iadm("GD3", 80000, b = b2cm), p_iad)),
+                   issuem(postem(iadm(capital = -5), p_iad))),
+              list(c("calcule", sansm("SK1"), "8"), totalm, totalm, c("arret", "D09", "SK1|GD1")))
+# affiliation, clause, versions, contrats
+verifier_egal("clause manquante : GD1 et GD4 arrêtent (manquant_obligatoire) ; affiliation de date refusée : AF1 arrête, AF7 (clause FALSE) non",
+              list(issuem(postem(modm(bk, "garanties_souscrites", "id_garantie_souscrite", "GD1", "maintien_deces", NA))),
+                   issuem(postem(modm(bk, "garanties_souscrites", "id_garantie_souscrite", "GD4", "maintien_deces", NA))),
+                   issuem(postem(modm(bk, "affiliations", "id_affiliation", "AF1", "date_debut", D("2027-05-15")))),
+                   issuem(postem(modm(bk, "affiliations", "id_affiliation", "AF7", "date_debut", D("2027-05-15"))))),
+              list(c("arret", "manquant_obligatoire", "SK11|GD1"), c("arret", "manquant_obligatoire", "SK7|GD4"), c("arret", "D02c", "SK1|GD1"), totalm))
+r_2c <- postem(b2cm)
+verifier_egal("§ 4.2 : deux contrats à clause pour un assuré : deux unités, sans regroupement (aucune ligne arrets_multiples pour AK1)",
+              list(r_2c$dossiers$id_dossier[r_2c$dossiers$id_sinistre == "SK1"], unitem(r_2c, "SK1|GD1"), r_2c$cellules$nombre_dossiers,
+                   sum(grepl("id_assure=AK1;", r_2c$indicateurs$detail, fixed = TRUE)), r_2c$unites_sans_dossier[2:3, ]),
+              list(c("SK1|GD1", "SK1|GD3"), valeursm$g1[2L], 10L, 0L,
+                   data.frame(cle = c("SK1|GD1", "SK1|GD3"), id_sinistre = "SK1", id_garantie_souscrite = c("GD1", "GD3"), row.names = 2:3, stringsAsFactors = FALSE)),
+              tolerance = TOLK)
+b2vm <- b2v
+pv <- bk$parametres[bk$parametres$id_garantie_souscrite == "GD1", ]
+pv$id_garantie_souscrite <- "GD1B"
+b2vm$parametres <- rbind(b2vm$parametres, pv)
+b2vm$dossiers$id_garantie_souscrite[b2vm$dossiers$id_dossier == "DDSK10D"] <- "GD1B"
+r_2v <- postem(b2vm)
+r_2t <- postem(modm(b2vm, "garanties_souscrites", "id_garantie_souscrite", "GD1B", "maintien_deces", TRUE))
+verifier_egal("deux versions de clause différente : celle de la survenance (SK5B, SK6 et SK11 hors population sous GD1B FALSE) ; GD1B à TRUE : total inchangé, un seul capital pour K5, clés SK6|GD1B et SK11|GD1B",
+              list(r_2v$dossiers$id_dossier, sum(r_2v$indicateurs$regle == "arrets_multiples"), r_2t$cellules$montant,
+                   setdiff(r_2t$dossiers$id_dossier, unitesm), sum(r_2t$indicateurs$regle == "tarif_vie")),
+              list(setdiff(unitesm, c("SK6|GD1", "SK11|GD1")), 0L, totauxk[["g1"]], c("SK11|GD1B", "SK6|GD1B"), 5L), tolerance = TOLK)
+verifier_egal("critère 4 : K6 passé en cotisant, même montant au bit près (portabilité)",
+              unitem(postem(modm(bk, "affiliations", "id_affiliation", "AF6B", "type_affiliation", "cotisant")), "SK6|GD1"), unitem(r_g1, "SK6|GD1"))
+# #166 sur CT3 : arrêt assuré ailleurs, décès SK4D après la fin de l'affiliation AF4
+b166 <- modm(bk, "affiliations", "id_affiliation", "AF4", "date_fin", D("2025-06-30"))
+b166 <- modm(b166, "affiliations", "id_affiliation", "AF4", "motif_fin", "rupture_contrat_travail")
+b166 <- modm(b166, "affiliations", "id_affiliation", "AF4", "date_saisie_fin", D("2025-07-05"))
+v166 <- postem(b166)
+b166d <- sinm(b166, "SK4D", "deces", "2025-11-20", "AK4")
+verifier_egal("#166, CT3 : arrêt assuré ailleurs, affiliation close après la survenance : SK4 garde sa valeur ; décès de l'assuré après cette fin : couvert par le maintien (D11a non détecté), unité hors population",
+              list(unitem(v166, "SK4|GD3"), any(controler_base(b166d, Ak, declk, convk)$controles$code == "D11a"),
+                   any(controler_base(sans_sinistrek(b166d, "SK4"), Ak, declk, convk)$controles$code == "D11a"), "SK4|GD3" %in% postem(b166d)$dossiers$id_dossier),
+              list(valeursm$g1[5L], FALSE, TRUE, FALSE), tolerance = TOLK)
+# décès déclaré le 2025-12-10 (survenance postérieure : D02a), visible à l'arrêté
+decesm <- function(as, surv) {
+  b <- modm(sinm(bk, "SD2", "deces", surv, as), "sinistres", "id_sinistre", "SD2", "date_declaration", D("2025-12-10"))
+  modm(b, "sinistres", "id_sinistre", "SD2", "date_saisie", D("2025-12-11"))
+}
+verifier_egal("décès visible à l'arrêté, D02a : du 2026-01-15, `conserver`, postérieur à l'arrêté, maintien inchangé ; `regle`, survenance inconnue, arrêt ; AK2 du 2025-12-20, `exclure` puis `conserver` : hors population dans les deux cas (§ 4.3)",
+              list(issuem(postem(decesm("AK1", "2026-01-15"), exclm(planm$G1, "D02a", "conserver"))),
+                   issuem(postem(decesm("AK1", "2025-12-20"), hypm(planm$G1, "D02a", "regle"))),
+                   issuem(postem(decesm("AK2", "2025-12-20"), exclm(planm$G1, "D02a", "exclure"))),
+                   issuem(postem(decesm("AK2", "2025-12-20"), exclm(planm$G1, "D02a", "conserver")))),
+              list(totalm, c("arret", "parametre_non_determine", "SK1|GD1"), c("calcule", "79925.1648", "8"), c("calcule", "79925.1648", "8")))
+verifier_egal("nature de SK1 refusée : arrêt au motif du refus ; SK4 sans événement d'entrée, GD3 close avant la survenance : appartenance lue sans condition de date, arrêt",
+              list(issuem(postem(modm(bk, "sinistres", "id_sinistre", "SK1", "nature_sinistre", "zz"))),
+                   issuem(postem(modm(sans_evenementk(bk, "SK4"), "garanties_souscrites", "id_garantie_souscrite", "GD3", "date_fin", D("2025-03-31"))))),
+              list(c("arret", "hors_domaine", "SK1|GD1"), c("arret", "parametre_non_determine", "SK4|GD3")))
+bcat <- modm(bk, "evenements", "id_evenement", "EVSK2B", "categorie_invalidite", "zz")
+verifier_egal("catégorie d'invalidité de SK2 refusée (colonne que le poste ne lit pas) : montant inchangé sous G1 et G2 ; le prédicat des postes de l'arrêt la compte toujours",
+              c(lapply(planm, function(p) issuem(postem(bcat, p))),
+                list(vapply(list(ns$.COLONNES_AUTOMATE_EVENEMENTS_ARRET, ns$.COLONNES_EVENEMENTS_MAINTIEN),
+                            function(x) sum(ns$.evenements_arret_nd(vuek(bcat), x)), 0L),
+                     all(ns$.COLONNES_EVENEMENTS_MAINTIEN %in% ns$colonnes_lues(catm, "deces", POSTEM, "evenements", ns$parties_ligne())))),
+              list(G1 = totalm, G2 = c("calcule", "289446.2492", "9"), c(1L, 0L), TRUE))
+gd3m <- modm(bk, "garanties_souscrites", "id_garantie_souscrite", "GD3", "date_fin", D("2010-01-01"))
+af4m <- modm(modm(bk, "affiliations", "id_affiliation", "AF4", "date_fin", D("2010-01-01")), "affiliations", "id_affiliation", "AF4", "motif_fin", "rupture_contrat_travail")
+af4m <- modm(af4m, "affiliations", "id_affiliation", "AF4", "date_saisie_fin", D("2025-07-05"))
+verifier_egal("dates tenues pour inconnues (D02a sous H) : version GD3, parametre_non_determine ; affiliation AF4, affiliation_non_determinee (forfait : assiette non lue) ; collège de GI1 refusé (version candidate du terme), arrêt",
+              list(issuem(postem(gd3m, hypm(planm$G1, "D02a", "regle"))),
+                   issuem(postem(af4m, exclm(hypm(planm$G1, "D02a", "regle"), "D11a", "conserver"))),
+                   issuem(postem(modm(bk, "garanties_souscrites", "id_garantie_souscrite", "GI1", "college", "zz zz")))),
+              list(c("arret", "parametre_non_determine", "SK4|GD3"), c("arret", "affiliation_non_determinee", "SK4|GD3"), c("arret", "hors_domaine", "SK11|GD1")))
+verifier_egal("exclusions pour engagement : dossier d'IAD (sans effet), contrat CT3 (couverture exclue), affiliation AF1 : unités hors population",
+              list(issuem(postem(modm(iadm(), "sinistres", "id_sinistre", "SIAD", "date_declaration", D("2025-10-20")), exclm(p_iad, "D02a", "exclure"))),
+                   issuem(postem(modm(bk, "contrats", "id_contrat", "CT3", "date_debut_gestion", D("2010-01-01")), exclm(planm$G1, "D02a", "exclure"))),
+                   issuem(postem(modm(bk, "affiliations", "id_affiliation", "AF1", "salaire_reference", NA_real_), exclm(planm$G1, "D03c", "exclure")))),
+              list(totalm, c("calcule", sansm("SK4"), "8"), c("calcule", sansm("SK1"), "8")))
+p_f0 <- planm$G1
+p_f0$frais$deces[[POSTEM]]$comptes_sociaux$taux_chargement_gestion <- 0
+verifier_egal("garantie d'un dossier invisible à l'arrêté (GI4, D10b `conserver`) : arrêt, plus petit dossier ; capital non fini sous un chargement nul (flux non défini) : montant_non_fini, avant la valorisation",
+              list(issuem(postem(modm(bk, "garanties_souscrites", "id_garantie_souscrite", "GI4", "date_effet", D("2026-01-15")), exclm(planm$G1, "D10b", "conserver"))),
+                   issuem(postem(modm(bk, "affiliations", "id_affiliation", "AF1", "salaire_reference", 1e308), p_f0))),
+              list(c("arret", "parametre_non_determine", "DISK7"), c("arret", "montant_non_fini", NA)))
+# population seule, vue altérée : CT1 individuel ; AK6 à deux affiliations couvrantes, l'une de collège inconnu
+v_ind <- vuek(bk)
+v_ind$ctx$base$contrats$nature_contrat[bk$contrats$id_contrat == "CT1"] <- "individuel"
+v_col <- vuek(bk)
+k6a <- bk$affiliations$id_affiliation == "AF6A"
+v_col$ctx$base$affiliations$date_fin[k6a] <- D(NA)
+v_col$ctx$base$affiliations$college[k6a] <- NA_character_
+u_col <- ns$.population_maintien(v_col, "deces")
+verifier_egal("population : contrat individuel hors population ; une unité par (sinistre, version), un arrêt primant sur une unité déterminée",
+              list(ns$.population_maintien(v_ind, "deces")$cle, nrow(u_col), u_col[u_col$id_sinistre == "SK6", c("cle", "arret")]),
+              list(c("SK3|GD2", "SK4|GD3", "SK9|GD5"), 10L, data.frame(cle = "SK6|GD1", arret = "affiliation_non_determinee", row.names = 8L, stringsAsFactors = FALSE)))
+# date d'entrée inconnue sous un état et une survenance connus : l'automate n'en rend pas ; garde testée sur
+# un automate altéré
+etats_ns <- ns$etats_sinistres_arret_vue
+u_na <- neutralisem("etats_sinistres_arret_vue", function(...) { x <- etats_ns(...); x$date_entree_etat[x$id_sinistre %in% "SK1"] <- D(NA); x },
+                    ns$.population_maintien(vk, "deces"))
+verifier_egal("date d'entrée dans l'état inconnue : unité non déterminée", u_na[!is.na(u_na$arret), c("cle", "arret")],
+              data.frame(cle = "SK1|GD1", arret = "parametre_non_determine", row.names = 2L, stringsAsFactors = FALSE))
+# deux arrêts de même valeur : SK1 et son double (D01b conservé), SK1B ou SK0 ; l'ordre des sinistres n'est
+# pas celui des clés pour SK1B (« B » précède « | »)
+doublem <- function(id) {
+  b <- ajoutm(sinm(bk, id, "arret_travail", "2025-05-16"), "evenements", id_evenement = "EVDOUBLE", id_sinistre = id, type_evenement = "entree_incapacite",
+              date_effet = D("2025-05-16"), date_saisie = D("2025-05-22"))
+  r <- postem(modm(b, "sinistres", "id_sinistre", id, "date_instruction", D("2025-05-21")), exclm(planm$G1, "D01b", "conserver"))
+  list(r$cellules$montant, r$indicateurs$detail[r$indicateurs$regle == "arrets_multiples" & grepl("id_assure=AK1;", r$indicateurs$detail, fixed = TRUE)])
+}
+verifier_egal("§ 4.4 : à égalité de valeur, le plus petit sinistre ; somme écartée au centime",
+              lapply(c("SK1B", "SK0"), doublem),
+              lapply(c("id_dossier=SK1|GD1;id_assure=AK1;id_contrat=CT1;ecartes=SK1B|GD1", "id_dossier=SK0|GD1;id_assure=AK1;id_contrat=CT1;ecartes=SK1|GD1"),
+                     function(x) list(totauxk[["g1"]], paste0(x, ";somme_ecartee=7396.35"))), tolerance = TOLK)
+b0m <- modm(bk, "garanties_souscrites", "code_garantie", "deces", "maintien_deces", FALSE)
+b0t <- b0m
+b0t$garanties_souscrites$maintien_deces <- "zz"
+r_0t <- calculer_provisions(b0t, planm$G1, par_identifiant(tm0))
+verifier_egal("colonne maintien_deces refusée (type incompatible), sans clause active : total arrêté par le seul maintien (§ 13)",
+              list(celm(r_0t)$motif_arret, celm(r_0t, "total")$motif_arret), list("type_incompatible", "poste_arrete:maintien_garantie_deces"))
+sans_unitem <- lapply(planm, function(p) postem(b0m, p))
+verifier_egal("poste sans unité (clause FALSE partout) : 0, exact, aucune unité ; seuls ANC_143_12 (option PSAP) et maintien_deces_presume (CT1, CT2, CT4 et CT5, qui portent les deux garanties d'arrêt)",
+              lapply(sans_unitem, function(r) list(r$cellules$montant, r$cellules$nombre_dossiers, r$cellules$statut_resultat, r$indicateurs$regle)),
+              list(G1 = list(0, 0L, "exact", rep("maintien_deces_presume", 4L)), G2 = list(0, 0L, "exact", c("ANC_143_12", rep("maintien_deces_presume", 4L)))))
+
+section("poste maintien_garantie_deces : données manquantes et refus de lecture (spécification de B5c, § 6.2, § 9.1 et § 11.6 ; #414)")
+bnm <- modm(bk, "assures", "id_assure", "AK1", "date_naissance", D(NA))
+r_45 <- postem(bnm, paramm(hypm(planm$G1, "D03a", "regle", POSTEM), "age_entree_d03a", 45L))
+u45 <- avec(um[1L, ], date_naissance = structure(ns$naissance_imputee_d03a(D("2025-05-16"), 45L), class = "Date"))
+verifier_egal("D03a : `conserver`, arrêt ; `exclure`, hors population ; `regle` sans âge, refus R1, y compris pour K8 (terme atteint : la naissance décide de la fin) ; `regle` et 45 ans, naissance imputée à l'entrée, code D03a",
+              list(issuem(postem(bnm, exclm(planm$G1, "D03a", "conserver", setdiff(ns$FAMILLES_CALCUL, "triangle")))), issuem(postem(bnm, exclm(planm$G1, "D03a", "exclure", setdiff(ns$FAMILLES_CALCUL, "triangle")))),
+                   issuem(postem(bnm, hypm(planm$G1, "D03a", "regle", POSTEM)))[1:2],
+                   issuem(postem(modm(bk, "assures", "id_assure", "AK8", "date_naissance", D(NA)), hypm(planm$G1, "D03a", "regle", POSTEM)))[1:2],
+                   unitem(r_45, "SK1|GD1"), r_45$dossiers$hypotheses_defaut[r_45$dossiers$id_dossier == "SK1|GD1"]),
+              list(c("arret", "parametre_non_determine", "SK1|GD1"), c("calcule", sansm("SK1"), "8"), c("refus", "plan_incomplet"), c("refus", "plan_incomplet"),
+                   valeursk(u45, decesk(u45))[[1L]], "D03a"), tolerance = TOLK)
+r_30 <- postem(bs, hypm(planm$G1, "D03c", "ensemble=30000"))
+verifier_egal("D03c : salaire déclaré, capital 78 000 et code D03c ; autre poste seulement, R2 ; collège absent, R1 ; `conserver`, arrêt assiette_non_determinee",
+              list(unitem(r_30, "SK1|GD1") / valeursm$g1[2L], r_30$dossiers$hypotheses_defaut[r_30$dossiers$id_dossier == "SK1|GD1"],
+                   issuem(postem(bs, hypm(planm$G1, "D03c", "ensemble=30000", "sinistres_declares_non_regles")))[1:2],
+                   issuem(postem(bs, hypm(planm$G1, "D03c", "cadres=30000")))[1:2], issuem(postem(bs, exclm(planm$G1, "D03c", "conserver")))),
+              list(78000 / 94900, "D03c", c("refus", "declaration_manquante"), c("refus", "plan_incomplet"), c("arret", "assiette_non_determinee", "SK1|GD1")),
+              tolerance = TOLK)
+autre_d03h <- function(p) { p$donnees$hypotheses <- NULL; hypm(p, "D03h", "0", "provision_mathematique_temporaire_deces") }
+verifier_egal("D03h d'un autre poste seulement : R2 sous provision_mathematique_vie ; taux du tarif non lu sous psap_arret_travail",
+              list(issuem(postem(bk, autre_d03h(planm$G1))), issuem(postem(bk, autre_d03h(planm$G2)))),
+              list(c("refus", "declaration_manquante", "GD3"), c("calcule", "289446.2492", "9")))
+verifier_egal("refus R1 des paramètres exigés à la lecture : age_fin_arret (SK4), entree_hors_domaine (SK11) ; entree_hors_domaine `arret` : poste arrêté",
+              list(issuem(postem(bk, paramm(planm$G1, "age_fin_arret", NULL))), issuem(postem(bk, paramm(planm$G1, "entree_hors_domaine", NULL))),
+                   issuem(postem(bk, paramm(planm$G1, "entree_hors_domaine", "arret")))),
+              list(c("refus", "plan_incomplet", "postes$deces$maintien_garantie_deces$parametres$age_fin_arret SK4|GD3"),
+                   c("refus", "plan_incomplet", "postes$deces$maintien_garantie_deces$parametres$entree_hors_domaine SK11|GD1"),
+                   c("arret", "hors_domaine", "SK11|GD1")))
+verifier_egal("ordre des arrêts et des refus : un arrêt (SK1 sans entrée) précède les refus R2 et R1 ; D03c R2 précède D03h R2, qui précède les R1",
+              list(issuem(postem(sans_evenementk(bs, "SK1"), paramm(hypm(autre_d03h(planm$G1), "D03c", "ensemble=30000", "sinistres_declares_non_regles"),
+                                                                    "age_fin_arret", NULL)))[2L],
+                   issuem(postem(bs, paramm(hypm(autre_d03h(planm$G1), "D03c", "ensemble=30000", "sinistres_declares_non_regles"), "age_fin_arret", NULL)))[3L],
+                   issuem(postem(bk, paramm(autre_d03h(planm$G1), "age_fin_arret", NULL)))[3L]),
+              list("parametre_non_determine", "AF1", "GD3"))
+entreem <- function(date) modm(modm(bk, "sinistres", "id_sinistre", "SK1", "date_survenance", D(date)), "evenements", "id_evenement", "EVSK1A", "date_effet", D(date))
+verifier_egal("A = t_36 : chaîne du terme seule, calculée ; A > t_36 : hors_axes",
+              list(unitem(postem(entreem("2023-01-01")), "SK1|GD1"), issuem(postem(entreem("2022-12-31")))),
+              list(valeursk(avec(um[1L, ], date_entree_etat = D("2023-01-01")), list(d36))[[1L]], c("arret", "hors_axes", "SK1|GD1")), tolerance = TOLK)
+# D08 : SK1 rechute, déclarée nouveau sinistre, de l'arrêt SK0 du 2025-02-01, sorti le 2025-04-30
+b08 <- ajoutm(sinm(bk, "SK0", "arret_travail", "2025-02-01"), "evenements", id_evenement = c("EV0A", "EV0S"), id_sinistre = "SK0",
+              type_evenement = c("entree_incapacite", "sortie"), date_effet = D(c("2025-02-01", "2025-04-30")), date_saisie = D(c("2025-02-07", "2025-05-02")),
+              motif = c(NA, "reprise_travail"))
+b08 <- modm(ajoutm(b08, "dossiers", id_dossier = "DI0", id_sinistre = "SK0", id_garantie_souscrite = "GI1", date_ouverture = D("2025-02-07")),
+            "sinistres", "id_sinistre", "SK0", "date_instruction", D("2025-02-06"))
+r_08 <- lapply(c(signalement = "signalement", regle = "regle"), function(v) postem(b08, hypm(hypm(planm$G1, "D06", "signalement"), "D08", v))$dossiers[2L, c("id_dossier", "date_entree_etat", "montant", "hypotheses_defaut")])
+verifier_egal("D08 : `signalement`, sans effet ; `regle`, ancienneté depuis la survenance du sinistre initial, code D08, date d'entrée restituée celle de l'automate",
+              list(r_08$signalement$montant, r_08$regle$montant, r_08$regle$hypotheses_defaut, r_08$regle$date_entree_etat),
+              list(valeursm$g1[2L], { u <- avec(um[1L, ], date_entree_etat = D("2025-02-01")); valeursk(u, decesk(u))[[1L]] }, "D08", D("2025-05-16")), tolerance = TOLK)
+# SK9 en invalidité, rechute (moins de 60 jours) de l'arrêt SK90, sorti le 2021-12-15
+b90 <- ajoutm(sortiem(sinm(bk, "SK90", "arret_travail", "2021-10-01", "AK9"), "SK90", "2021-12-15"), "evenements", id_evenement = "EVSK90A",
+              id_sinistre = "SK90", type_evenement = "entree_incapacite", date_effet = D("2021-10-01"), date_saisie = D("2021-10-07"))
+b90 <- modm(ajoutm(b90, "dossiers", id_dossier = "DI90", id_sinistre = "SK90", id_garantie_souscrite = "GI5", date_ouverture = D("2021-10-07")),
+            "sinistres", "id_sinistre", "SK90", "date_instruction", D("2021-10-06"))
+v90 <- vuek(b90)
+verifier_egal("D08 sur une unité en invalidité (SK9 rattaché à SK90) : `regle` comme `signalement`, valeur inchangée, aucun code D08 (§ 6.2)",
+              list(ns$survenance_rattachement_d08_vue(v90, "engagement", "SK9"), lapply(c("regle", "signalement"), function(v) {
+                d <- postem(b90, hypm(hypm(planm$G1, "D06", "signalement"), "D08", v))$dossiers
+                unname(as.list(d[d$id_dossier == "SK9|GD5", c("montant", "hypotheses_defaut")])) })),
+              list(as.numeric(D("2021-10-01")), rep(list(list(valeursm$g1[9L], "")), 2L)), tolerance = TOLK)
+i_re <- lapply(list(postem(sortiem(bk, "SK4", "2025-06-01", "2025-06-20"), hypm(planm$G1, "D06", "signalement")),
+                    postem(sortiem(bk, "SK1", "2025-06-01", "2025-09-20"), hypm(planm$G1, "D06", "signalement"))), function(r) {
+  list(r$cellules$montant, r$indicateurs[startsWith(r$indicateurs$regle, "rechute"), c("regle", "valeur_regle", "valeur_retenue", "depassement", "detail")]) })
+verifier_egal("rechute (#408) : signal, jamais un arrêt : délai inconnu sans dossier (SK4) ; hors délai (SK1, 111 jours pour 60) ; valeurs inchangées",
+              lapply(i_re, function(x) list(x[[1L]], unname(as.list(x[[2L]])))),
+              list(list(totauxk[["g1"]], list("rechute_delai_non_determine", NA_real_, 19, NA, "id_dossier=SK4|GD3;id_sinistre=SK4;id_evenement=EVRSK42;cause=delai_absent_ou_multiple")),
+                   list(totauxk[["g1"]], list("rechute_hors_delai", 60, 111, TRUE, "id_dossier=SK1|GD1;id_sinistre=SK1;id_evenement=EVRSK12"))), tolerance = TOLK)
+# lignes lues par l'arrêt par unité : versions candidates des garanties d'arrêt (une date refusée est
+# acceptée par .terme_arret_deces())
+um1 <- ns$.population_maintien(vk, "deces")
+lum <- ns$.lectures_maintien(vk, um1, ns$garanties_liees_maintien(catm, "deces"), rep(NA_character_, nrow(um1)), function(t) NULL)
+candm <- Filter(function(l) l$table == "garanties_souscrites" && !identical(l$cles, um1$version), lum)
+verifier_egal("lignes GI et GV candidates de chaque unité dans les lectures de l'arrêt par unité ; aucune pour SK4 (arrêt assuré ailleurs)",
+              list(length(candm), split(candm[[1L]]$cles, um1$cle[candm[[1L]]$unite])[c("SK1|GD1", "SK3|GD2", "SK9|GD5")], "SK4|GD3" %in% um1$cle[candm[[1L]]$unite]),
+              list(1L, list(`SK1|GD1` = c("GI1", "GV1"), `SK3|GD2` = c("GI2", "GV2"), `SK9|GD5` = c("GI5", "GV5")), FALSE))
+colonnem <- function(table, colonne) { b <- bk; b[[table]][[colonne]] <- rep("zz", nrow(b[[table]])); b }
+p_lim <- planm$G1
+p_lim$conventions$limite_age <- list(regle = "atteinte", age = "revolu")
+bilanm <- function(b) { v <- ns$vue_a_date(b, Ak, canoniser_plan(p_lim)$donnees, p_lim$conventions); v$bilan$declarations_requises <- v$bilan$declarations_requises[0L, ]; v }
+verifier_egal("colonne de type incompatible : arrêt du bilan avant toute lecture des unités, sans erreur (dates, valeur des paramètres)",
+              lapply(list(c("sinistres", "date_survenance"), c("affiliations", "date_debut"), c("garanties_souscrites", "date_fin"), c("parametres", "valeur")),
+                     function(x) issuem(postem(NULL, p_lim, v = bilanm(colonnem(x[1L], x[2L]))))),
+              rep(list(c("arret", "type_incompatible", NA)), 4L))
+
+# exposition aux lignes refusées de portée ligne (#175) : indépendante d'un arrêt du bilan qui ne touche pas
+# la population (parametres refusée en portée table, D04b)
+b175 <- modm(bk, "affiliations", "id_affiliation", "AF1", "salaire_reference", -1)
+b175p <- ajoutm(b175, "parametres", id_garantie_souscrite = "GSX", parametre = "capital_forfaitaire", valeur = 1)
+b175f <- modm(bk, "affiliations", "id_affiliation", "AF7", "salaire_reference", -1)
+expom <- lapply(list(b175, b175p, b175f), function(b) {
+  v <- bilanm(b)
+  c1 <- postem(NULL, p_lim, v = v)$cellules
+  list(c1$motif_arret, v$bilan$refus_tables$colonne[attr(c1, "refus_ligne")])
+})
+verifier_egal("salaire de AF1 refusé (D09) : poste arrêté et exposé, avec ou sans table parametres refusée ; salaire de AF7 (clause FALSE) refusé : ni arrêt, ni exposition",
+              expom, list(list("D09", "salaire_reference"), list("D04b", "salaire_reference"), list(NA_character_, character(0))))
+
+section("poste maintien_garantie_deces : décompte des pas plafonnés (spécification de B5c, § 5.2 ; #414)")
+# tolérance : loi d'invalidité de même q que la mortalité, horloges confondues (assuré né le jour de
+# l'entrée) : décès bruts et sorties égaux à l'arrondi près, aucun pas réputé plafonné
+vq <- b5b_maintien_invalidite_fictif()
+j51 <- which(vq$age_min == 51)
+vq$effectif[j51] <- cumprod(c(100000, 1 - as.vector(ns$probabilite(tm0$mortalite_tarif, age = 51 + seq_len(length(j51) - 1L) - 1L, hors_axes = "refus"))))
+lq <- loisk
+lq$invalidite$table <- ns$construire_table(vq, "anc_600_2", "invalidite_mortalite", "fictive", PROVENANCE_LOIS_B5B)
+uq <- avec(um[2L, ], date_naissance = D("1972-09-01"))
+dq <- decesk(uq, modifk(surmortalite = list(invalidite = 1)), lq)[[1L]]
+verifier("tolérance de 1e-12 : décès = sorties à l'arrondi près (autres sorties nulles à 1e-12), aucun pas compté",
+         nrow(dq$pas) > 50L && max(abs(dq$pas$autres)) <= 1e-12 && dq$plafonnes == 0L)
+# passage supérieur aux sorties (loi b) du critère 7) : plafond négatif ; sous un coefficient nul, aucun
+# décès n'est réduit : aucun pas compté (pmax(0, plafond))
+dpb <- b5_passage_fictif_b5e()
+dpb$m10[dpb$age == 45] <- 189.9
+passageb <- ns$construire_table(dpb, "anc_600_4", "passage_fautif_b5c", "fictive", PROVENANCE_LOIS_B5)
+lb <- loisk
+lb$passage$table <- passageb
+verifier_egal("plafond négatif : un pas compté sous le coefficient 2, aucun sous un coefficient nul",
+              vapply(c(2, 0), function(k) decesk(um[1L, ], modifk(surmortalite = list(incapacite = k)), lb)[[1L]]$plafonnes, 0L), c(1L, 0L))
+
+section("poste maintien_garantie_deces : contrôle passage <= maintien (M1389 ; spécification de B5c, § 9.3 ; § 16, rang 3c, critère 7)")
+appelsm <- function(expr) {
+  assign(".appels_414", character(0), envir = .GlobalEnv)
+  suppressMessages(trace("controle_passage_maintien", where = ns, print = FALSE, tracer = quote(
+    assign(".appels_414", c(get(".appels_414", envir = .GlobalEnv), paste(garantie, usage_maintien, usage_passage, poste, sep = "/")), envir = .GlobalEnv))))
+  on.exit({ suppressMessages(untrace("controle_passage_maintien", where = ns)); rm(".appels_414", envir = .GlobalEnv) })
+  valeur <- expr
+  list(appels = get(".appels_414", envir = .GlobalEnv), valeur = valeur)
+}
+APPELM <- "deces/maintien_incapacite/passage_invalidite/maintien_garantie_deces"
+# plan `p` et tables où la table de l'usage `usage` est remplacée
+avec_table <- function(p, t, usage, table) {
+  p$tables[[usage]][c("identifiant", "empreinte")] <- list(table$identifiant, table$origine$empreinte)
+  t[[usage]] <- table
+  list(p = p, t = t)
+}
+calculm <- function(x, b = bk) calculer_provisions(b, x$p, par_identifiant(x$t))
+orchestrationm <- function(cp, t) ns$.indicateurs_passage_maintien(resoudrem(cp, t), ns$.postes_plan(cp, catm), cp, catm)
+cp1 <- canoniser_plan(planm$G1)
+cp1_2 <- cp1
+cp1_2$perimetre$referentiels <- ns$REFERENTIELS
+p2t <- planm$G2
+p2t$tables[c("maintien_incapacite", "passage_invalidite", "maintien_invalidite")] <- planm$G1$tables[c("maintien_incapacite", "passage_invalidite", "maintien_invalidite")]
+verifier_egal("critère 7, a) et g) : lois fictives, aucune ligne sous les deux méthodes",
+              lapply(list(orchestrationm(cp1, tm0), orchestrationm(cp1_2, tm0), orchestrationm(canoniser_plan(planm$G2), tm0), orchestrationm(canoniser_plan(p2t), tm0)),
+                     function(x) all(vapply(x, is.null, NA))), rep(list(TRUE), 4L))
+verifier_egal("critère 7, a) : appels (trace()) : décès seul sous la décomposée, un appel, y compris sous deux référentiels ; sous la temporaire, aucun, même si les tables sont au plan",
+              lapply(list(function() orchestrationm(cp1, tm0), function() orchestrationm(cp1_2, tm0), function() orchestrationm(canoniser_plan(p2t), tm0),
+                          function() calculm(list(p = planm$G1, t = tm0))), function(f) appelsm(f())$appels),
+              list(APPELM, APPELM, character(0), APPELM))
+xb <- avec_table(planm$G1, tm0, "passage_invalidite", passageb)
+rb <- calculm(xb)
+ib <- indm(rb)
+verifier_egal("critère 7, b) dépassement (45 ans, mois 10, 189,9 pour 10 000) : une ligne, avant tarif_vie ; SK1 8 872,3570070592 (voie 1 au plancher du § 5.2), un pas plafonné ; autres unités inchangées ; poste 117 574,6605731210",
+              list(ib$regle[1:2], unlist(ib[1L, c("valeur_regle", "valeur_retenue")], use.names = FALSE), ib$depassement[1L], sub("^.*;(age=.*)$", "\\1", ib$detail[1L]),
+                   lignem(ib, "part_deces_plafonnee"), rb$dossiers$montant[rb$dossiers$poste == POSTEM], celm(rb)$montant),
+              list(c("coherence_passage_maintien", "tarif_vie"), c(0.01849, 0.01899), TRUE, "age=45;mois=10",
+                   list(valeur_regle = NA_real_, valeur_retenue = 1, depassement = TRUE, detail = "id_dossier=SK1|GD1"),
+                   replace(valeursm$g1, 2L, 8872.3570070592), 117574.6605731210), tolerance = TOLK)
+rb0 <- neutralisem("controle_passage_maintien", function(...) ns$.indicateurs_vides_cp(), calculm(xb))
+verifier_egal("critère 7, b) : provisions et dossiers identiques quand la fonction de contrôle est neutralisée ; une ligne d'indicateur en moins",
+              list(identical(rb0$provisions, rb$provisions), identical(rb0$dossiers, rb$dossiers), nrow(rb$indicateurs) - nrow(rb0$indicateurs)), list(TRUE, TRUE, 1L))
+dmc <- b5_maintien_fictif()
+dmc[dmc$age == 45, paste0("m", 21:36)] <- 0
+rc <- calculm(avec_table(planm$G1, tm0, "maintien_incapacite", ns$construire_table(dmc, "anc_600_3", "maintien_epuise_b5c", "fictive", PROVENANCE_LOIS_B5)))
+ic <- indm(rc)
+kc <- ic$regle == "coherence_passage_maintien"
+verifier_egal("critère 7, c) loi épuisée à 45 ans dès le mois 21, passages publiés au-delà : quinze lignes (mois 21 à 35), valeur_regle 0 ; SK1 3 142,5836200932 ; aucun pas plafonné",
+              list(sub("^.*;mois=", "", ic$detail[kc]), unique(ic$valeur_regle[kc]), rc$dossiers$montant[rc$dossiers$id_dossier == "SK1|GD1"], any(ic$regle == "part_deces_plafonnee")),
+              list(as.character(21:35), 0, 3142.5836200932, FALSE), tolerance = TOLK)
+t50 <- ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_50", "fictive", PROVENANCE_LOIS_B5)
+k50 <- t50$axes$age <= 50
+t50$axes$age <- t50$axes$age[k50]
+t50$valeurs <- t50$valeurs[k50, , drop = FALSE]
+xd <- avec_table(planm$G1, tm0, "maintien_incapacite", t50)
+rd <- calculm(xd)
+id <- indm(rd)
+verifier_egal("critère 7, d) loi de maintien arrêtée à 50 ans : une ligne coherence_passage_maintien_non_comparee (396 points, ages=51-61), émise par un poste arrêté (hors_axes ; plus petite clé en ordre des octets, SK11, avant SK3)",
+              list(celm(rd)$motif_arret, id$regle[1:2], id$valeur_retenue[1L], sub("^.*;(ages=.*)$", "\\1", id$detail[1L]),
+                   issuem(postem(bk, xd$p, xd$t))),
+              list("hors_axes", c("coherence_passage_maintien_non_comparee", "borne_loi_maintien"), 396, "ages=51-61", c("arret", "hors_axes", "SK11|GD1")))
+binv <- sans_sinistrek(bk, c("SK1", "SK3", "SK4", "SK5B", "SK6", "SK7", "SK11"))
+re_ <- lapply(list(b0m, binv), function(b) { r <- calculm(xb, b); list(celm(r)$montant, celm(r)$statut_resultat, sum(indm(r)$regle == "coherence_passage_maintien"),
+                                                                       unique(r$dossiers$etat[r$dossiers$poste == POSTEM])) })
+verifier_egal("critère 7, e) aucune unité ne lit la loi de passage : une ligne pour un poste sans unité (0, exact) et pour une base réduite aux unités en invalidité",
+              re_, list(list(0, "exact", 1L, character(0)), list(sum(valeursm$g1[c(3L, 6L, 9L)]), "jugement_expert", 1L, "invalidite")), tolerance = TOLK)
+# deux garanties : appel direct de l'orchestration sur un plan canonique réduit
+cpf <- function(...) list(perimetre = list(garanties = names(list(...)), referentiels = "comptes_sociaux"), postes = list(...))
+decesf <- function(m) list(maintien_garantie_deces = list(methode = m, parametres = list(rattachement = "provision_mathematique_vie")))
+incapf <- list(invalidite_en_attente = list(methode = "passage_pondere"))
+tablesf <- list(maintien_incapacite = tm0$maintien_incapacite, passage_invalidite = passageb)
+passagef <- function(cp) { a <- appelsm(ns$.indicateurs_passage_maintien(tablesf, ns$.postes_plan(cp, catm), cp, catm)); list(a$appels, do.call(rbind, a$valeur)) }
+f2 <- passagef(cpf(deces = decesf("maintien_deces_decompose"), incapacite = incapf))
+f1 <- passagef(cpf(incapacite = incapf))
+ft <- passagef(cpf(deces = decesf("temporaire_deces_arret"), incapacite = incapf))
+APPELI <- "incapacite/maintien_incapacite/passage_invalidite/invalidite_en_attente"
+verifier_egal("critère 7, f) deces sous la décomposée et incapacite sous passage_pondere : deux appels, une ligne sous chaque poste, même détail ; ligne d'incapacite identique à celle du plan sans deces ; sous la temporaire, un appel, ligne d'incapacite seule",
+              list(f2[[1L]], paste(f2[[2L]]$garantie, f2[[2L]]$poste), f2[[2L]]$detail[1L] == f2[[2L]]$detail[2L], `rownames<-`(f2[[2L]][2L, ], NULL), ft),
+              list(c(APPELM, APPELI), c("deces maintien_garantie_deces", "incapacite invalidite_en_attente"), TRUE, `rownames<-`(f1[[2L]], NULL), f1))
+
+section("maintien_deces_presume émis par le poste (#106 ; spécification de B5c, § 9.4 ; § 16, rang 3c, critère 8)")
+presumem <- function(r) { i <- if (is.null(r$fiche)) r$indicateurs else indm(r); i$detail[i$regle == "maintien_deces_presume"] }
+b1a <- modm(bk, "sinistres", "id_sinistre", "SK1", "date_survenance", D(NA))
+GD4M <- "id_contrat=CT4;id_garantie_souscrite=GD4"
+bsans <- sans_sinistrek(bk, setdiff(idk, "SK10"))
+verifier_egal("critère 8 : ligne GD4 émise une fois sous les deux méthodes, pour un poste calculé, sans unité ou arrêté par une unité d'un autre contrat (survenance de SK1 manquante)",
+              lapply(planm, function(p) lapply(list(bk, bsans, b1a), function(b) { r <- postem(b, p); list(r$cellules$statut_calcul, r$cellules$nombre_dossiers, presumem(r)) })),
+              lapply(planm, function(p) list(list("calcule", 9L, GD4M), list("calcule", 0L, GD4M), list("arrete", NA_integer_, GD4M))))
+pp2 <- ns$.postes_plan(cp1_2, catm)
+s2m <- rep(list(list(indicateurs = r_g1$indicateurs)), nrow(pp2))
+vides2 <- which(pp2$poste != POSTEM)
+s2m[vides2] <- rep(list(list(indicateurs = ns$.indicateurs_vides_cp())), length(vides2))
+i2r <- ns$.indicateurs_restitues(pp2, s2m, vector("list", nrow(pp2)))
+verifier_egal("critère 8 : deux référentiels (assemblage de l'orchestration, le plan refusant solvabilite_2) : ligne GD4 une fois, les autres règles une fois par référentiel",
+              list(sum(pp2$poste == POSTEM), sum(i2r$regle == "maintien_deces_presume"), nrow(i2r)), list(2L, 1L, 2L * nrow(r_g1$indicateurs) - 1L))
+verifier_egal("critère 8 : aucune ligne pour un poste arrêté par le refus de contrats ou de garanties_souscrites",
+              lapply(list(c("contrats", "nature_contrat"), c("garanties_souscrites", "college")), function(x) {
+                b <- bk; b[[x[1L]]][[x[2L]]] <- NULL
+                r <- postem(NULL, p_lim, v = bilanm(b)); list(r$cellules$statut_calcul, presumem(r)) }),
+              rep(list(list("arrete", character(0))), 2L))
+rn <- neutralisem(".indicateurs_maintien_presume", function(...) ns$.indicateurs_vides(), calculm(list(p = planm$G1, t = tm0)))
+verifier_egal("critère 8 : montants, statuts et dossiers identiques quand la fonction est neutralisée ; une ligne en moins",
+              list(identical(rn$provisions, rm12$G1$provisions), identical(rn$dossiers, rm12$G1$dossiers), nrow(rm12$G1$indicateurs) - nrow(rn$indicateurs)), list(TRUE, TRUE, 1L))
+
+section("maintien de la garantie décès : dix couples du décès (spécification de B5c, § 12 ; § 16, rang 3c, critère 1 ; #414)")
+couplesm <- lapply(stats::setNames(COUPLES_DECES, COUPLES_DECES), function(n) calculer_couple(entrees_couple(which(COUPLES_REFERENCE$couple == n))))
+verifier_egal("critère 1 : cellule du poste à 0, sans unité, exact ; lignes maintien_deces_presume du § 12, aucune ligne du contrôle passage <= maintien ; provision_mathematique_vie",
+              list(vapply(couplesm, function(r) paste(celm(r)$montant, celm(r)$nombre_dossiers, celm(r)$statut_resultat, celm(r)$provision), ""),
+                   vapply(couplesm, function(r) sum(indm(r)$regle == "maintien_deces_presume"), 0L), vapply(couplesm, function(r) nrow(indm(r)), 0L)),
+              { n <- c(J1 = 5L, J2 = 5L, J3 = 5L, J4 = 5L, C1 = 0L, C2 = 0L, C3 = 0L, C4 = 0L, V1 = 6L, V2 = 6L)
+                list(vapply(couplesm, function(r) "0 0 exact provision_mathematique_vie", ""), n, n) })
+verifier_egal("critère 1 : totaux deces du § 12 (mesurés avant le poste) ; C2 et C4 arrêtés sous le même motif",
+              list(vapply(couplesm, function(r) celm(r, "total")$montant, 0), vapply(couplesm[c("C2", "C4")], function(r) celm(r, "total")$motif_arret, "")),
+              list(c(J1 = 0, J2 = 183296.82, J3 = 0, J4 = 183296.82, C1 = 445437.945151857, C2 = NA, C3 = 469931.439569468, C4 = NA, V1 = 1697128.54091297,
+                     V2 = 1253441.80020236), c(C2 = "poste_arrete:tardifs", C4 = "poste_arrete:tardifs")), tolerance = TOLK)

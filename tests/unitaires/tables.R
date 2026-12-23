@@ -1810,19 +1810,23 @@ verifier("usages_exiges sans colonne pas : erreur de programmation de resoudre_t
                   "error"))
 
 section("tables : pas annuel de mortalite_arret_travail, usage sans transition (#413 ; spécification de B5c, § 10.2 ; ADR 0014, point 13, annotation du 22 décembre 2026)")
-# Le poste n'est au catalogue qu'avec les méthodes (#414) : postes du plan et plan canonique réduits,
-# en mémoire, à ce que lisent .usages_poste() et .usages_exiges().
+# Postes du plan et plan canonique réduits, en mémoire, à ce que lisent .usages_poste() et .usages_exiges().
 k413 <- catalogue_garanties()
 pp413 <- data.frame(garantie = "deces", poste = "maintien_garantie_deces", stringsAsFactors = FALSE)
 cp413 <- function(m) list(postes = list(deces = list(maintien_garantie_deces = list(methode = m, parametres = list()))))
-for (m in ns$METHODES_MAINTIEN_DECES) {
-  verifier_egal(paste0(".usages_exiges() : ", m, " lit mortalite_arret_travail, au pas annuel déclaré"),
-                ns$.usages_exiges(pp413, cp413(m), k413),
-                data.frame(usage = "mortalite_arret_travail", garantie = "deces", nature = "mortalite", axes = "age|age;generation",
-                           pas = "an", stringsAsFactors = FALSE))
-}
-verifier_egal(".usages_exiges() : une autre méthode ne lit pas l'usage", nrow(ns$.usages_exiges(pp413, cp413("capital_dossier"), k413)), 0L)
-u413 <- ns$.usages_exiges(pp413, cp413("temporaire_deces_arret"), k413)
+lignes413 <- data.frame(usage = c("maintien_incapacite", "maintien_invalidite", "mortalite_arret_travail", "passage_invalidite", "serie_tme"),
+                        garantie = c("incapacite", "invalidite", "deces", "incapacite", "deces"),
+                        nature = c("maintien", "maintien", "mortalite", "passage", "taux"),
+                        axes = c("age;anciennete", "age;anciennete", "age|age;generation", "age;anciennete", "date"),
+                        pas = c("mois", "an", "an", "mois", NA), stringsAsFactors = FALSE)
+verifier_egal(".usages_exiges() (spécification de B5c, § 10.4 ; #414) : maintien_deces_decompose lit mortalite_arret_travail, au pas annuel déclaré, les trois lois de l'arrêt sous la garantie liée qui les porte, à leur pas, et la série TME",
+              ns$.usages_exiges(pp413, cp413("maintien_deces_decompose"), k413), lignes413)
+exiges_t413 <- ns$.usages_exiges(pp413, cp413("temporaire_deces_arret"), k413)
+verifier_egal(".usages_exiges() : temporaire_deces_arret, mortalite_arret_travail et la série TME seules", exiges_t413,
+              `rownames<-`(lignes413[c(3L, 5L), ], NULL))
+verifier_egal(".usages_exiges() : une autre méthode ne lit pas l'usage", ns$.usages_exiges(pp413, cp413("capital_dossier"), k413)$usage,
+              "serie_tme")
+u413 <- exiges_t413[1L, ]
 verifier_egal("resoudre_tables() : tables annuelles, par âge puis par âge et génération : admises, rendues telles quelles",
               lapply(list(entree_m, entree_g), function(e) ns$resoudre_tables(list(mortalite_arret_travail = e), recues_ax, u413)$tables),
               list(list(mortalite_arret_travail = mortalite), list(mortalite_arret_travail = generation)))

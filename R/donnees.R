@@ -12177,7 +12177,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 #     qu'un dossier retenu `deces` du sinistre, à défaut (aucun) d'un contrat qui couvre la
 #     survenance avec certitude (.couverture3() : affiliation, même (id_contrat, college) ;
 #     contrat individuel, même contrat) ; un sinistre sans version n'est d'aucune situation.
-#     `cle` : identifiant composite (id_sinistre, garantie) (.identifiant_composite(), écriture des
+#     `cle` : identifiant composite (id_sinistre, garantie) (identifiant_composite(), écriture des
 #     identifiants composites du bilan ; feuille de route, § 1.30, « Forme retenue pour
 #     QB4b-11 », point 1).
 #   - situation de famille déclarée de l'assuré décédé (S3, lecture par ouverture_ponderee,
@@ -12286,7 +12286,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     s3 <- data.frame(sinistre = k3, dossier = NA_integer_,
                      situation = ifelse(capital[k3], "instruction_absente", "instruction_pendante"),
                      version = version, versions = nv[garde], sans_famille = NA, membres = "",
-                     cle = .identifiant_composite(list(id_s[k3], rep(garantie, length(k3)))), conjoint_couvert = couvert,
+                     cle = identifiant_composite(list(id_s[k3], rep(garantie, length(k3)))), conjoint_couvert = couvert,
                      enfants = as.numeric(vv("assures", "nombre_enfants_charge")[ia]), stringsAsFactors = FALSE)
   }
   res <- do.call(rbind, c(list(vide), s2, list(s3)))
@@ -12299,7 +12299,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # valeur écrits \x7c et \x3b, composantes jointes par « | ». Seule grammaire des identifiants
 # composites du bilan (.identifiants()), lue aussi pour la clé d'une unité sans dossier de rente
 # (.situations_rente()).
-.identifiant_composite <- function(valeurs) {
+identifiant_composite <- function(valeurs) {
   textes <- lapply(valeurs, function(x) {
     gsub(";", "\\x3b", gsub("|", "\\x7c", ecrire_valeurs(x, "texte"), fixed = TRUE), fixed = TRUE)
   })
@@ -14663,7 +14663,7 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
   ordre <- do.call(order, c(valeurs, list(method = "radix", na.last = TRUE)))
   # écriture canonique (barre oblique inverse déjà échappée), puis séparateurs échappés en
   # \xNN : « | » en \x7c, « ; » en \x3b ; aucune ambiguïté entre valeurs et séparateurs
-  ids <- unique(.identifiant_composite(lapply(valeurs, function(x) x[ordre])))
+  ids <- unique(identifiant_composite(lapply(valeurs, function(x) x[ordre])))
   paste(utils::head(ids, 10L), collapse = ";")
 }
 

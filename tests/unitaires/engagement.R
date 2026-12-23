@@ -316,13 +316,13 @@ af_fin <- function(saisie_fin) {
 }
 v_d02c <- b2_vue(af_fin("2027-01-01"), A)
 pa_d02c <- ns$postes_a_arreter(cat_g, v_d02c$bilan, p$postes, ns$parties_ligne())$refus_tables
-verifier_egal("partie de ligne : date_saisie_fin d'affiliation refusée (D02c) : P1 et P2 arrêtés (D02c), postes_arretes sur la ligne affiliations date_saisie_fin D02c (et tardifs, composante cout_moyen lectrice de la partie de fin des affiliations, #259) ; témoin (fin saisie le 2024-04-10) : affiliation_non_determinee, inchangé",
+verifier_egal("partie de ligne : date_saisie_fin d'affiliation refusée (D02c) : P1 et P2 arrêtés (D02c), postes_arretes sur la ligne affiliations date_saisie_fin D02c (et tardifs, composante cout_moyen lectrice de la partie de fin des affiliations, #259 ; et maintien_garantie_deces, #414) ; témoin (fin saisie le 2024-04-10) : affiliation_non_determinee, inchangé",
               list(ns$calculer_engagement(v_d02c, p, tb, cat_g, "deces", P1)$cellules$motif_arret,
                    ns$calculer_engagement(v_d02c, p, tb, cat_g, "deces", P2)$cellules$motif_arret,
                    pa_d02c$postes_arretes[pa_d02c$table == "affiliations" & pa_d02c$colonne %in% "date_saisie_fin" &
                                             pa_d02c$motif == "D02c"],
                    eng(af_fin("2024-04-10"), p)$cellules$motif_arret),
-              list("D02c", "D02c", "deces/capitaux_non_reclames;deces/sinistres_declares_non_regles;deces/tardifs",
+              list("D02c", "D02c", "deces/capitaux_non_reclames;deces/maintien_garantie_deces;deces/sinistres_declares_non_regles;deces/tardifs",
                    "affiliation_non_determinee"))
 # Q-a (erratum v1.0.5, § 4.2) : ouvert -> clos -> fixation 100 000 -> réouverture : capital_du
 b_qa <- b2_base_capital(capital = NA)
@@ -1524,7 +1524,7 @@ avant_retour_174 <- function(f, g) {
   length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316), la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) et la provision d'invalidité en attente .engagement_passage() (#391, versions candidates de la garantie liée) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()), .cout_moyen_capital() (#258), la branche des indemnités journalières (.engagement_indemnites(), #345) et celle de la provision d'invalidité en attente (.engagement_passage(), #391) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital(), .cout_moyen_capital() (#258) et .capital_maintien_deces() (#414)",
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316), la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) et la provision d'invalidité en attente .engagement_passage() (#391, versions candidates de la garantie liée) et .lectures_maintien() (maintien de la garantie décès, #414) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()), .cout_moyen_capital() (#258), la branche des indemnités journalières (.engagement_indemnites(), #345) et celle de la provision d'invalidité en attente (.engagement_passage(), #391) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital(), .cout_moyen_capital() (#258) et .capital_maintien_deces() (#414)",
               list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".engagement_capital"),
                    avant_retour_174(".lectures_dossiers", ".engagement_capital"),
                    appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
@@ -1534,8 +1534,8 @@ verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_
                    appelants_174(".lectures_contrats"), vapply(famille_p3_174, function(g) appels_174(".lectures_contrats", g), 0L),
                    appelants_174(".population_p3"), vapply(famille_p3_174, function(g) appels_174(".population_p3", g), 0L),
                    avant_retour_174(".lectures_contrats", "calculer_risque_en_cours"), appelants_174(".voie_capital")),
-              list(c(".cout_moyen_rentes", ".engagement_passage", ".lectures_contrats", ".lectures_dossiers", ".lignes_sous_hypothese",
-                     ".rentes_calcul", ".rentes_constituer_calcul"),
+              list(c(".cout_moyen_rentes", ".engagement_passage", ".lectures_contrats", ".lectures_dossiers", ".lectures_maintien",
+                     ".lignes_sous_hypothese", ".rentes_calcul", ".rentes_constituer_calcul"),
                    c(".cout_moyen_capital", ".engagement_capital", ".engagement_indemnites", ".engagement_passage"), 1L, TRUE, 1L, TRUE,
                    1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),

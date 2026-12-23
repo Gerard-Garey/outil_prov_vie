@@ -43,13 +43,15 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # vap_indemnites_journalieres, adaptateur du noyau vap_rente(). Méthode du poste de la provision
 # d'invalidité en attente (spécification de B5e, § 5.2 et § 5.3 ; QB5e-4 (a), M1294 ; #391) :
 # passage_pondere, adaptateur du noyau vap_rente() (rentes fictives pondérées par la loi de passage).
+# Méthodes du poste du maintien de la garantie décès pendant l'arrêt de travail (spécification de B5c,
+# § 5 et § 10.3 ; #414) : maintien_deces_decompose et temporaire_deces_arret.
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
                         "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres",
-                        "passage_pondere")
+                        "passage_pondere", "maintien_deces_decompose", "temporaire_deces_arret")
 # Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
 # § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
 # liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
@@ -63,15 +65,22 @@ METHODES_ANC_143_12 <- c("vap_indemnites_journalieres", "passage_pondere")
 # du 10 décembre 2026) : liste unique, lue par `plan` (exigence de la table de l'usage de part et de
 # son entrée convention_cohorte) et par l'orchestration (usages exigés, appel du contrôle passage <=
 # maintien et poste de restitution de ses lignes). passage_pondere : méthode de #391 (rang 4a), lue
-# aussi par `engagement`.
-METHODES_PART <- "passage_pondere"
+# aussi par `engagement`. maintien_deces_decompose (spécification de B5c, § 9.3 ; M1389 ; #414) : seule
+# des deux méthodes de METHODES_MAINTIEN_DECES qui lise les lois de l'arrêt et la part de passage ; les
+# parts d'un poste se lisent par parts_lues(), non par la garantie du poste seule.
+METHODES_PART <- c("passage_pondere", "maintien_deces_decompose")
 # Méthodes du maintien de la garantie décès pendant l'arrêt de travail (spécification de B5c, § 10.1
 # et § 10.2 ; QB5c-6 (a), M1384 ; ADR 0014, points 13 et 19, annotation du 22 décembre 2026 ; #413) :
 # liste unique, lue par `plan` (exigence de tables$mortalite_arret_travail et de son nœud
 # surmortalite) et par l'orchestration (usage lu, garanties liées par le lien
-# maintien_garantie_deces). Condition d'exigence du plan, non ligne du catalogue : les deux méthodes
-# n'entrent dans METHODES_CATALOGUE et dans postes.csv qu'avec leur code (#414).
+# maintien_garantie_deces), par `engagement` (branche) et par provision_poste().
 METHODES_MAINTIEN_DECES <- c("maintien_deces_decompose", "temporaire_deces_arret")
+# Rattachement du poste de ces méthodes (paramètre `rattachement` du plan, sans défaut ; spécification
+# de B5c, § 7.1 ; M82) : provision comptable restituée (provision_poste()), règle de taux
+# (maintien_sous_anc_143_12()) et chargement lu ; aucune probabilité ni aucun capital n'en dépend.
+# RATTACHEMENT_ANC_143_12 : celui qui relève, par analogie, de l'art. 143-12.
+RATTACHEMENTS_MAINTIEN <- c("provision_mathematique_vie", "psap_arret_travail")
+RATTACHEMENT_ANC_143_12 <- "psap_arret_travail"
 # Usage de la mortalité déclarée des assurés en arrêt de travail, et son pas (spécification de B5c,
 # § 5.2 et § 10.2 : pas annuel exigé). Aucune transition de transitions.csv ne porte cet usage : son
 # pas, que les autres usages lisent sur leurs transitions, est déclaré ici et transmis par
@@ -523,7 +532,8 @@ garantie_liee_passage <- function(catalogue, garantie) {
 # de la garantie décès lit les états et les lois, lues au catalogue, jamais nommées dans le code.
 # Rend leurs codes, dans l'ordre du catalogue ; aucun lien est une erreur interne (même garde que
 # garantie_liee_passage()). Sans point : seule lecture du lien, lue par l'orchestration (garantie qui
-# porte l'usage d'une loi liée) ; non exportée.
+# porte l'usage d'une loi liée), par parts_lues(), usages_maintien_deces() et `engagement` ; non
+# exportée.
 garanties_liees_maintien <- function(catalogue, garantie) {
   l <- catalogue$liens
   liees <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_MAINTIEN_DECES]
@@ -620,6 +630,58 @@ parts_garantie <- function(catalogue, garantie) {
                                           usage_part = character(0), pas = character(0), stringsAsFactors = FALSE)), lignes))
   rownames(res) <- NULL
   res
+}
+
+# Parts de passage que lit un poste de la garantie `garantie` sous la méthode `methode` (spécification
+# de B5e, § 4.3 ; spécification de B5c, § 9.3 ; M1389 ; #414) : aucune ligne hors de METHODES_PART ;
+# celles de la garantie (parts_garantie()), ou, pour une méthode de METHODES_MAINTIEN_DECES, celles de
+# ses garanties liées par le lien maintien_garantie_deces, dont le poste lit les lois (la garantie
+# décès n'en porte aucune). Colonnes de parts_garantie(). Sans point : seule lecture des parts d'un
+# poste, lue par `plan` (exigence), par l'orchestration (usages exigés, contrôle passage <= maintien)
+# et par `engagement` (maintien de la garantie décès) ; non exportée.
+parts_lues <- function(catalogue, garantie, methode) {
+  if (!(methode %in% METHODES_PART)) return(parts_garantie(catalogue, garantie)[0L, , drop = FALSE])
+  g <- if (methode %in% METHODES_MAINTIEN_DECES) garanties_liees_maintien(catalogue, garantie) else garantie
+  res <- do.call(rbind, lapply(g, function(x) parts_garantie(catalogue, x)))
+  rownames(res) <- NULL
+  res
+}
+
+# Usages des tables que lit le poste du maintien de la garantie décès sous la méthode `methode` de
+# METHODES_MAINTIEN_DECES (spécification de B5c, § 10.4 ; #414), hors série TME, triés (radix) : la
+# mortalité des assurés en arrêt de travail ; pour une méthode de METHODES_PART
+# (maintien_deces_decompose), les lois de sortie des garanties liées (lois_garantie()) et leurs parts
+# de passage (parts_lues()). Sans point : seule liste, lue par `plan` et par l'orchestration ; non
+# exportée.
+usages_maintien_deces <- function(catalogue, garantie, methode) {
+  lois <- if (methode %in% METHODES_PART) {
+    c(unlist(lapply(garanties_liees_maintien(catalogue, garantie), function(g) lois_garantie(catalogue, g)$usage)),
+      parts_lues(catalogue, garantie, methode)$usage_part)
+  }
+  sort(unique(c(lois, USAGE_MORTALITE_ARRET)), method = "radix")
+}
+
+# Provision comptable (comptes sociaux) du poste `poste` de la garantie `garantie` (spécification de
+# B5c, § 7.1 ; ADR 0010, point 6, annotation du 22 décembre 2026 ; M82 ; #414) : colonne
+# provision_comptes_sociaux de postes.csv, ou, pour une méthode de METHODES_MAINTIEN_DECES, le
+# paramètre `rattachement` de la déclaration du poste au plan, `declaration` (le plan prime). Sans
+# point : lue par .postes_plan() de l'orchestration et par la cellule du poste (`engagement`), qui n'ont
+# pas d'autre lecture du rattachement ; non exportée.
+provision_poste <- function(catalogue, garantie, poste, declaration) {
+  if (isTRUE(declaration[["methode"]] %in% METHODES_MAINTIEN_DECES)) return(declaration$parametres$rattachement)
+  p <- catalogue$postes
+  p$provision_comptes_sociaux[p$code_garantie == garantie & p$poste == poste]
+}
+
+# Le poste de déclaration `declaration` (plan) relève de la règle de taux de l'art. 143-12 par son
+# rattachement (spécification de B5c, § 7.2 ; ADR 0007, annotation du 22 décembre 2026 ; #414) :
+# méthode de METHODES_MAINTIEN_DECES sous RATTACHEMENT_ANC_143_12. Condition tirée d'une valeur du
+# plan, distincte de METHODES_ANC_143_12 et de FAMILLES_ANC_143_12. Sans point : seule écriture, lue par
+# `plan` (exigence de fin_fenetre_143_12, taux du tarif refusé, chargement) et par `engagement` (taux,
+# chargement et ligne ANC_143_12) ; non exportée.
+maintien_sous_anc_143_12 <- function(declaration) {
+  isTRUE(declaration[["methode"]] %in% METHODES_MAINTIEN_DECES) &&
+    identical(declaration$parametres$rattachement, RATTACHEMENT_ANC_143_12)
 }
 
 # --- Arrêt de poste -------------------------------------------------------------------

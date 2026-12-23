@@ -2612,7 +2612,7 @@ verifier_egal("#328, τ = 0 : montant 0 partout ; unité 2025 (N̂ = 6/7) jugeme
                         data.frame(montant = 0, statut_resultat = "jugement_expert", statut_calcul = "calcule"))),
               tolerance = 1e-12)
 # #266 de bout en bout (feuille de route, § 1.31, P6.4) : plan qui réunit deces (plan de référence de
-# la base construite du capital décès, b2_plan_reference(), table de mortalité du tarif, loi de l'âge
+# la base construite du capital décès, b2_plan_reference(), ses tables hors série TME, loi de l'âge
 # d'un enfant sous D03a, revalorisation des capitaux couvrant 2015 à 2025) et les deux rentes, sous
 # restitution$triangles = "postes" : trois triangles, chacun sous la clé de la garantie du poste
 # lecteur ; le triangle des décès entier (15 unités) pour deces, le triangle restreint (12 unités,
@@ -2622,14 +2622,15 @@ tb2_328 <- b2_tables()
 pd_328 <- b2_plan_reference("recommandees", A4, tb2_328)
 pt_328 <- b4_plan_rentes(A4, tb4, b4_declarations_rentes_02(), "aucun", triangles = "postes")
 pt_328$perimetre$garanties <- c("deces", pt_328$perimetre$garanties)
-pt_328$tables <- c(pd_328$tables["mortalite_tarif"], pt_328$tables)
+usages_328 <- setdiff(names(pd_328$tables), "serie_tme")
+pt_328$tables <- c(pd_328$tables[usages_328], pt_328$tables)
 for (s in c("taux", "frais", "postes", "revalorisation")) pt_328[[s]] <- c(pd_328[[s]], pt_328[[s]])
 pt_328$revalorisation$capital_deces$taux_par_annee <- stats::setNames(rep(0.02, 11L), as.character(2015:2025))
 pt_328$donnees$seuils <- c(pt_328$donnees$seuils[setdiff(names(pt_328$donnees$seuils), names(pd_328$donnees$seuils))],
                            pd_328$donnees$seuils)
 for (q in c("sinistres_declares_non_regles", "capitaux_non_reclames")) pt_328$postes$deces[[q]]$parametres$loi_age_enfant <- LOI_AGE_ENFANT_REFERENCE
 pt_328$postes$deces$tardifs$cout_moyen$parametres$loi_age_enfant <- LOI_AGE_ENFANT_REFERENCE
-rt_328 <- calculer_provisions(b_327, pt_328, c(tid4, stats::setNames(list(tb2_328$mortalite_tarif), tb2_328$mortalite_tarif$identifiant)))
+rt_328 <- calculer_provisions(b_327, pt_328, c(tid4, stats::setNames(tb2_328[usages_328], vapply(tb2_328[usages_328], function(t) t$identifiant, ""))))
 tri_328 <- rt_328$triangles$triangles
 tot_328 <- function(r, g) r$provisions$montant[r$provisions$garantie == g & r$provisions$poste == "total" & r$provisions$segmentation == "ensemble"]
 verifier_egal("#266 de bout en bout (P6.4) : deces, rente_conjoint et rente_education sous restitution$triangles = postes : clés deces/…, rente_conjoint/…, rente_education/… ; garantie deces des trois objets ; 15, 12 et 12 unités ; triangles des deux rentes identiques ; aucun motif ; totaux des rentes identiques à ceux du plan sans deces",

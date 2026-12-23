@@ -1143,6 +1143,18 @@ indicateur_a132_1 <- function(serie, date, nature_primes, date_effet, date_terme
   .lignes_indicateurs("A132_1", poste, garantie, p$taux_reference, taux_tarif, depassement, detail)
 }
 
+# Lignes d'indicateur tarif_vie (ANC, art. 142-3 ; spécification de B2, § 5.5) : contrôle du taux retenu
+# contre le taux du tarif, une ligne par contrat ou par version de garantie. `taux_tarif`, `taux_retenu`,
+# `hypothese_d03h` (taux du tarif tiré de D03h) et `id_contrat` (chaîne qui suit « id_contrat= » dans le
+# détail), vecteurs de même longueur. valeur_regle = taux du tarif ; valeur_retenue = taux retenu ;
+# depassement = TRUE au-delà du tarif de plus de TOLERANCE_TARIF_VIE ; detail
+# « id_contrat=...[;hypothese_D03h] ». Seule construction, lue par P3 (`risque_en_cours`), par les rentes
+# et par le maintien de la garantie décès (`engagement`) ; non exportée (#414).
+indicateur_tarif_vie <- function(taux_tarif, taux_retenu, hypothese_d03h, id_contrat, poste, garantie) {
+  .lignes_indicateurs("tarif_vie", poste, garantie, taux_tarif, taux_retenu, taux_retenu > taux_tarif + TOLERANCE_TARIF_VIE,
+                      paste0("id_contrat=", id_contrat, ifelse(hypothese_d03h, ";hypothese_D03h", "")))
+}
+
 # Ligne d'indicateur ANC_143_12 (spécification de B5, § 3 ; #344), une par poste sous
 # ANC, art. 143-12 (éléments du calcul, 2.) : `date`, date d'arrêté (Date unique renseignée) ; `decalage` et
 # `fin_fenetre` (tables$serie_tme$fin_fenetre_143_12, sans défaut), passés à plafond_anc_143_12() ;

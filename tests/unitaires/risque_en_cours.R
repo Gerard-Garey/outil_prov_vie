@@ -365,14 +365,14 @@ verifier_egal("calculer_risque_en_cours() : autre poste : erreur de programmatio
 
 section("risque_en_cours : partie de ligne de contrats (erratum v1.0.5, § 6.2), témoin à la demande")
 
-verifier_egal("partie de ligne : date_saisie_fin du contrat CT2 refusée (D02c, fin saisie après l'extraction) : P3 arrêté (D02c), postes_arretes sur la ligne contrats date_saisie_fin D02c",
+verifier_egal("partie de ligne : date_saisie_fin du contrat CT2 refusée (D02c, fin saisie après l'extraction) : P3 arrêté (D02c), postes_arretes sur la ligne contrats date_saisie_fin D02c (P3 et maintien_garantie_deces, qui lit la fin du contrat, #414)",
               { b <- b2_base_p3(); b$contrats$date_fin[1L] <- D("2024-06-30"); b$contrats$motif_fin[1L] <- "resiliation_adherent"
                 b$contrats$date_saisie_fin[1L] <- D("2027-01-01")
                 v <- b2_vue(b, A1)
                 rt <- ns$postes_a_arreter(cat_g, v$bilan, plan_p3()$postes, ns$parties_ligne())$refus_tables
                 list(ns$calculer_risque_en_cours(v, plan_p3(), tb, cat_g, "deces", P3)$cellules$motif_arret,
                      rt$postes_arretes[rt$table == "contrats" & rt$colonne %in% "date_saisie_fin" & rt$motif == "D02c"]) },
-              list("D02c", "deces/provision_mathematique_temporaire_deces"))
+              list("D02c", "deces/maintien_garantie_deces;deces/provision_mathematique_temporaire_deces"))
 verifier_egal("témoin rétrospectif calculé seulement à la demande (temoin = FALSE : NA, provision inchangée) ; temoin hors TRUE/FALSE : erreur de programmation",
               { t4f <- ns$provisions_individuelles(b2_vue(b2_base_p3("annuelle"), A1), plan_p3(), tb, FALSE)$contrats
                 list(t4f$retro_avant_prime, t4f$retro_apres_prime, t4f$montant,

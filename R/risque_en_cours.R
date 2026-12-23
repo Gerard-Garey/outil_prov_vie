@@ -974,11 +974,7 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
   echeanciers <- echeancier_vide
   if (!is.null(ct)) {
     type_organisme <- valeurs_vue(vue, "extraction", "type_organisme")
-    tarif_vie <- data.frame(regle = "tarif_vie", poste = poste, garantie = garantie, valeur_regle = ct$taux_tarif,
-                            valeur_retenue = ct$taux_retenu,
-                            depassement = ct$taux_retenu > ct$taux_tarif + TOLERANCE_TARIF_VIE,
-                            detail = paste0("id_contrat=", ct$id_contrat, ifelse(ct$hypothese_d03h, ";hypothese_D03h", "")),
-                            stringsAsFactors = FALSE)
+    tarif_vie <- indicateur_tarif_vie(ct$taux_tarif, ct$taux_retenu, ct$hypothese_d03h, ct$id_contrat, poste, garantie)
     st <- plan$tables$serie_tme
     a132 <- function(date, approx) {
       indicateur_a132_1(tables$serie_tme, date, ct$nature_primes, ct$date_effet, ct$date_terme,

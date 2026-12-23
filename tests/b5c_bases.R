@@ -1,7 +1,7 @@
-# Base des tests de la branche B5c (maintien de la garantie décès pendant l'arrêt de travail ;
-# spécification de B5c, docs/specifications/b5c-maintien-garantie-deces-v1.md, § 11.1 et § 11.2 ;
-# #166). Sourcé par les tests unitaires (le package est chargé ; `racine` est défini). Aucune donnée
-# réelle : base construite à la main, sans loi vraie ni graine. Réemploie b2_tab() (tests/b2_bases.R) :
+# Base, lois et plans des tests de la branche B5c (maintien de la garantie décès pendant l'arrêt de
+# travail ; spécification de B5c, docs/specifications/b5c-maintien-garantie-deces-v1.md, § 11.1 et
+# § 11.2, #166 ; plans de G1 et G2, § 11.3, #414). Sourcé par les tests et par tests/references.R (le
+# package est chargé ; `racine` est défini). Aucune donnée réelle : base construite à la main, sans loi vraie ni graine. Réemploie b2_tab() (tests/b2_bases.R) :
 # colonnes du dictionnaire dans leur ordre, NA hors des valeurs données.
 
 source(file.path(racine, "tests", "b2_bases.R"))
@@ -116,16 +116,11 @@ b5c_base_construite_maintien_01 <- function() {
 # Lois lues par les deux méthodes du maintien (spécification de B5c, § 10.5 et § 11.3) sur cette base,
 # au format reçu par .deces_arret_unite() : mortalite_fictive_v1_03 pour les assurés en arrêt,
 # maintien_fictif_b5, passage_fictif_b5e, maintien_invalidite_fictif_b5b, `hors_axes` refus.
-source(file.path(racine, "tests", "b5_lois.R"))
-source(file.path(racine, "tests", "b5b_lois.R"))
 b5c_lois_maintien <- function() {
-  loi <- function(usage, table) list(usage = usage, table = table, hors_axes = "refus")
-  f <- b2_ns$construire_table
-  list(mortalite = loi("mortalite_arret_travail", b2_tables_v1_03()$mortalite_tarif),
-       incapacite = loi("maintien_incapacite", f(b5_maintien_fictif(), "anc_600_3", "maintien_fictif_b5", "fictive", PROVENANCE_LOIS_B5)),
-       passage = loi("passage_invalidite", f(b5_passage_fictif_b5e(), "anc_600_4", "passage_fictif_b5e", "fictive", PROVENANCE_LOIS_B5)),
-       invalidite = loi("maintien_invalidite", f(b5b_maintien_invalidite_fictif(), "anc_600_2", "maintien_invalidite_fictif_b5b",
-                                                 "fictive", PROVENANCE_LOIS_B5B)))
+  t <- b2_tables_maintien(b2_mortalite_v1_03())
+  loi <- function(usage) list(usage = usage, table = t[[usage]], hors_axes = "refus")
+  list(mortalite = loi("mortalite_arret_travail"), incapacite = loi("maintien_incapacite"), passage = loi("passage_invalidite"),
+       invalidite = loi("maintien_invalidite"))
 }
 
 # Paramètres de G1 (spécification de B5c, § 11.3) lus par le calcul d'une unité : taux du tarif,
@@ -137,4 +132,42 @@ b5c_parametres_g1 <- function() {
        structure_familiale = list(taux_conjoint = 0.6, nombre_enfants = 1.2),
        parametres = list(paiement_capital = "milieu_pas", date_passage_mois = "milieu_mois", part_passage_terme = 0.5,
                          entree_hors_domaine = "mortalite_seule"))
+}
+
+# Unités d'échéanciers restitués de G1 et G2 (spécification de B5c, § 11.3 : K2, K3, K9).
+ECHEANCIERS_MAINTIEN <- c("SK2|GD1", "SK3|GD2", "SK9|GD5")
+
+# Plans de G1 (`maintien_construite`) et de G2 (`maintien_construite_alternative`) (spécification de B5c,
+# § 11.3) à l'arrêté `arrete` ; `tables` : b2_tables_v1_03(). Autres postes : ceux de b2_plan(), avec
+# taux_chargement_psap 0,01 (P1), taux_chargement_cotisation 0,05 (P3), structure familiale 0,6 et 1,2,
+# revalorisation légale 0,02 en 2025 ; D03h à 0 pour les deux référentiels ; d07b_mois 6.
+b5c_plan_maintien <- function(nom, arrete, tables) {
+  stopifnot(nom %in% c("maintien_construite", "maintien_construite_alternative"))
+  alternative <- nom == "maintien_construite_alternative"
+  p <- b2_plan(tables, arrete)
+  for (u in c("mortalite_tarif", "serie_tme")) p$tables[[u]]$identifiant <- tables[[u]]$identifiant
+  structure <- list(taux_conjoint = 0.6, nombre_enfants = 1.2)
+  for (x in c("sinistres_declares_non_regles", "capitaux_non_reclames")) p$postes$deces[[x]]$parametres$structure_familiale <- structure
+  p$postes$deces$tardifs$cout_moyen$parametres$structure_familiale <- structure
+  p$frais$deces$sinistres_declares_non_regles$comptes_sociaux$taux_chargement_psap <- 0.01
+  p$frais$deces$provision_mathematique_temporaire_deces$comptes_sociaux$taux_chargement_cotisation <- 0.05
+  p$revalorisation$capital_deces$taux_par_annee <- c(`2025` = 0.02)
+  if (alternative) p$tables[c("maintien_incapacite", "passage_invalidite", "maintien_invalidite")] <- NULL
+  p <- b2_avec_maintien(p, if (alternative) "temporaire_deces_arret" else "maintien_deces_decompose", tables)
+  p$revalorisation$maintien_garantie_deces$contrat_en_cours$taux_futur <- 0.01
+  p$postes$deces$maintien_garantie_deces$parametres$age_fin_arret <- 62L
+  if (alternative) {
+    p$postes$deces$maintien_garantie_deces$parametres$rattachement <- "psap_arret_travail"
+    p$tables$serie_tme$fin_fenetre_143_12 <- "mois_clos_arrete"
+    p$taux$deces$maintien_garantie_deces$comptes_sociaux <- 0.015
+    p$frais$deces$maintien_garantie_deces$comptes_sociaux <- list(taux_chargement_psap = 0.01)
+  } else {
+    p$postes$deces$maintien_garantie_deces$parametres$entree_hors_domaine <- "mortalite_seule"
+  }
+  h <- function(r) list(motif = "D03h", referentiel = r, poste = "tous", valeur = "0")
+  p$donnees <- list(hypotheses = lapply(b2_ns$REFERENTIELS, h), seuils = list(
+    d02c_age_min = list(assures_sinistre = 16, assures_affiliation = 16, famille = 0),
+    d02c_age_max = list(assures_sinistre = 75, assures_affiliation = 70, famille = 110), d07b_mois = 6L))
+  p$restitution$echeanciers <- ECHEANCIERS_MAINTIEN
+  p
 }

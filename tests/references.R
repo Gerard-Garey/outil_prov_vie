@@ -11,6 +11,7 @@ source(file.path(racine, "tests", "b5_bases.R"))
 source(file.path(racine, "tests", "b5b_bases.R"))
 source(file.path(racine, "tests", "b5e_bases.R"))
 source(file.path(racine, "tests", "b5f_bases.R"))
+source(file.path(racine, "tests", "b5c_bases.R"))
 
 # --- Couples de référence (ADR 0011, point 11 ; M257, M258) ---------------------------------
 
@@ -46,21 +47,29 @@ source(file.path(racine, "tests", "b5f_bases.R"))
 # étendus du poste rentes_a_constituer au rang 3b ; couple I7 sur construite-invalidite-02 au
 # 2025-12-31, plan `invalidite_constituer_construite`, échéanciers restitués (`tous`), déclaré
 # `a_produire` au rang 3b de B5f, produit par la CI au rang 3c après visa (3d5399f).
+# Maintien de la garantie décès (spécification de B5c, § 10.5 et § 11 ; QB5c-9 (a), M1387 ; #414) : plans
+# des dix couples du décès étendus du poste maintien_garantie_deces au rang 3c ; couples G1 (plan
+# `maintien_construite` : maintien_deces_decompose, provision_mathematique_vie) et G2
+# (`maintien_construite_alternative` : temporaire_deces_arret, psap_arret_travail) sur
+# construite-maintien-01 au 2025-12-31, échéanciers restitués pour la liste courte ECHEANCIERS_MAINTIEN
+# (K2, K3, K9), déclarés `a_produire` au rang 3c de B5c.
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3", "I4",
-             "I5", "I6", "I7"),
+             "I5", "I6", "I7", "G1", "G2"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
               "v1-modeste-06", "v1-modeste-06", "v1-modeste-08", "v1-modeste-08", "construite-rentes-01", "construite-rentes-02",
               "construite-rentes-03", "v1-modeste-08", "v1-modeste-08", "construite-arret-01", "v1-modeste-08",
-              "construite-invalidite-01", "construite-attente-01", "construite-invalidite-02"),
+              "construite-invalidite-01", "construite-attente-01", "construite-invalidite-02", "construite-maintien-01",
+              "construite-maintien-01"),
   plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 7L), "incapacite", "incapacite",
            "incapacite_construite", "invalidite", "invalidite_construite", "incapacite_attente_construite",
-           "invalidite_constituer_construite"),
+           "invalidite_constituer_construite", "maintien_construite", "maintien_construite_alternative"),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
-             "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31"),
-  etat = rep("produit", 22L),
-  issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L), "#377", "#377", "#391", "#392"),
+             "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
+             "2025-12-31"),
+  etat = c(rep("produit", 22L), rep("a_produire", 2L)),
+  issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L), "#377", "#377", "#391", "#392", "#414", "#414"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
 # Les dix couples du capital décès (B2, B3b), seuls parcourus par les tests qui portent sur eux.
@@ -74,6 +83,8 @@ ECHEANCIERS_I3 <- c("DI5", "DI7", "DI9", "DI10", "DI11", "DI17B")
 ECHEANCIERS_I6 <- c("DIA1", "DIA3", "DIA4", "DIA5", "DIA6", "DIA7")
 # Couples des rentes d'invalidité (spécification de B5b, § 5.7 ; spécification de B5f, § 5.5).
 COUPLES_INVALIDITE <- c("I4", "I5", "I7")
+# Couples du maintien de la garantie décès (spécification de B5c, § 11.3).
+COUPLES_MAINTIEN <- c("G1", "G2")
 BASES_CONSTRUITES <- c("construite-deces-02", "construite-rentes-01", "construite-rentes-02", "construite-rentes-03")
 DOSSIER_REFERENCES <- file.path(racine, "tests", "reference")
 VERSION_REFERENCES <- 1L
@@ -99,7 +110,9 @@ chemin_couple <- function(i) {
 # forme exacte ; `tables` : b2_tables(), indexées par usage) ; poste des tardifs déclaré par
 # b2_avec_tardifs(), cout_moyen_capital ou cout_moyen_capital_reglement, et libellé
 # `non_determine` de la segmentation nature_contrat (M904 ; spécification de B3b, § D.13, Q21) ;
-# triangles restitués (`postes`, § D.16, #260).
+# triangles restitués (`postes`, § D.16, #260) ; poste du maintien de la garantie décès par
+# b2_avec_maintien(), maintien_deces_decompose (`recommandees`) ou temporaire_deces_arret (`alternatives`)
+# (spécification de B5c, § 10.5 ; #414).
 b2_plan_reference <- function(nom, arrete, tables) {
   stopifnot(nom %in% c("recommandees", "alternatives"))
   alt <- nom == "alternatives"
@@ -110,7 +123,7 @@ b2_plan_reference <- function(nom, arrete, tables) {
   if (alt) p1$delai_reglement_jours <- 30L
   rv <- list(taux_par_annee = c(`2024` = 0.03, `2025` = 0.024), prorata = "simple")
   if (alt) { rv$taux_futur <- 0.024; rv$duree_sans_depot_annees <- 10L }
-  b2_avec_tardifs(list(
+  b2_avec_maintien(b2_avec_tardifs(list(
     version_plan = 1L, arrete = arrete,
     perimetre = list(garanties = "deces", referentiels = "comptes_sociaux",
                      segmentations = list(nature_contrat = list(regle = "nature_contrat", segment_non_determine = "non_determine"))),
@@ -140,7 +153,8 @@ b2_plan_reference <- function(nom, arrete, tables) {
       d02c_age_min = list(assures_sinistre = 16, assures_affiliation = 16, famille = 0),
       d02c_age_max = list(assures_sinistre = 75, assures_affiliation = 70, famille = 110))),
     restitution = list(echeanciers = "tous", triangles = "postes"), liens = list(), graine = 1L),
-    if (alt) "cout_moyen_capital_reglement" else "cout_moyen_capital")
+    if (alt) "cout_moyen_capital_reglement" else "cout_moyen_capital"),
+    if (alt) "temporaire_deces_arret" else "maintien_deces_decompose", tables)
 }
 
 # Tables d'un couple, indexées par usage (forme des plans de référence) ; couples des rentes :
@@ -172,8 +186,10 @@ declarations_rentes_jeu <- function(jeu, couple) {
   d
 }
 
-# Tables indexées par identifiant (argument `tables` de calculer_provisions(), ADR 0010, point 5).
+# Tables indexées par identifiant (argument `tables` de calculer_provisions(), ADR 0010, point 5), une
+# table lue sous deux usages comptée une fois.
 par_identifiant <- function(tables) {
+  tables <- tables[!duplicated(vapply(tables, function(t) t$identifiant, ""))]
   stats::setNames(unname(tables), vapply(tables, function(t) t$identifiant, ""))
 }
 
@@ -235,6 +251,12 @@ entrees_couple <- function(i) {
       plan <- b5b_plan_invalidite(nom_plan, arrete, tables, b5_declarations_incapacite(jeu, arrete))
     }
     return(list(base = base, plan = plan, tables = par_identifiant(tables)))
+  }
+  if (COUPLES_REFERENCE$couple[i] %in% COUPLES_MAINTIEN) {
+    # G1, G2 : plans et déclarations de tests/b5c_bases.R (b5c_plan_maintien())
+    tables <- b2_tables_v1_03()
+    return(list(base = b5c_base_construite_maintien_01(), plan = b5c_plan_maintien(nom_plan, arrete, tables),
+                tables = par_identifiant(tables)))
   }
   tables <- tables_reference(donnees)
   if (donnees == "construite-rentes-01") {
