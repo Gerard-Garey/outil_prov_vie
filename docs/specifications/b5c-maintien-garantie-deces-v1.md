@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 22 décembre 2026, à l'étape 0b de la branche B5c `claude/maintien-garantie-deces` (PR #412, tête `2d4b54b`). Périmètre fermé M1376 : #166, #413, #106, #414. Mesures : R 4.3.3 ; `provie` installé par `R CMD INSTALL --no-docs --no-multiarch` depuis `git archive 2d4b54b`, dans une bibliothèque hors dépôt ; scripts hors dépôt (§ 15).*
 >
-> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. **`0.1.5`** : exécution de **M1389** (contrôle passage ≤ maintien, § 5.2 et § 9.3), aucun montant changé. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 22/12/2026** : lettre de `6393eee`, option (a) de QB5c-1 à QB5c-10 (**M1379 à M1388**, § 14). **`0.1.1`** à **`0.1.4`** : précisions de texte après la validation des rangs 1 et 3a (historique), sans changement de fond. **`0.1.5`** : exécution de **M1389** (contrôle passage ≤ maintien, § 5.2 et § 9.3), aucun montant changé. **`0.1.6`** : précisions du § 9.4 (#106), sans changement de fond. Le visa ne vaut pas pour les totaux de G1 et G2 (§ 12), à soumettre de nouveau, mesurés, au rang 3c (M1387).*
 >
 > *Renvois : feuille de route, § 1.37 (plan 0a, P0 à P8) ; lectures 0r (`docs/recherche/2026-12-22-lectures-regulatory-b5c-0r.md`, R-1 à R-4) ; R-AT3 (`docs/recherche/2026-12-10-lectures-regulatory-b5-r-at.md`) ; recensement de l'arrêt de travail, § 6, § 7, § 10 à § 13 ; ADR 0005, 0007, 0009, 0010, 0011, 0014 ; spécifications de B2 (§ 5.3, § 5.8, § 5.9), B5 (§ 4), B5b (§ 5.2) et B5e (§ 5). Ce document ne réécrit aucun de ces textes.*
 >
@@ -312,7 +312,7 @@ P3 (`provisions_collectives()`, `R/risque_en_cours.R:730`) porte la part non éc
 | `maintien_limites` | poste | détail fixe : `arrets_non_declares;rechute_apres_resiliation;exoneration_supposee;reprise_non_connue` |
 | `hors_axes_derniere_valeur` | unité | existant |
 
-Un poste sans unité n'émet que les lignes du contrôle passage ≤ maintien (sous `maintien_deces_decompose`), `ANC_143_12` (sous l'option) et `maintien_deces_presume`.
+Un poste sans unité n'émet que les lignes du contrôle passage ≤ maintien (sous `maintien_deces_decompose`), `ANC_143_12` (sous l'option) et `maintien_deces_presume`. Cette dernière ne dépend d'aucune unité : un poste arrêté l'émet aussi, sauf refus des données qu'elle lit (§ 9.4).
 
 **Contrôle passage ≤ maintien (M1389)**
 - **Lieu.** Orchestration, juste après `resoudre_tables()`, au seul lieu d'appel existant (`.indicateurs_passage_maintien()` ; B5e, § 4.4). La fonction de contrôle est inchangée. Ses lignes précèdent les indicateurs du poste et suivent `hausse_loi_maintien`, ligne existante dont la règle de poste ne change pas.
@@ -326,7 +326,11 @@ Un poste sans unité n'émet que les lignes du contrôle passage ≤ maintien (s
 
 - Garantie `deces` d'un contrat collectif, retenue, en vigueur à l'arrêté, `maintien_deces` = `FALSE`, dont le même contrat **et** le même collège portent `incapacite` et `invalidite` en vigueur à l'arrêté. Condition suffisante seulement (I1 (a)) ; `depassement` TRUE, valeurs NA, détail `id_contrat=…;id_garantie_souscrite=…`.
 - Signalement seul : ni montant, ni arrêt, ni défaut du dictionnaire.
-- *Mesuré* (M4), aux deux arrêtés : `-04` 5, `-06` 6, `-07` 5, `-08` 6 ; `construite-deces-02` 0 ; `construite-maintien-01` 1 (GD4).
+- **Condition non établie : aucune ligne.** Cas : clause manquante ; nature ou collège refusé ; garantie `deces` ou garantie d'arrêt dont une date est inconnue ou refusée ; `contrats` ou `garanties_souscrites` refusée en portée table, ou refus de portée colonne d'une colonne lue. Aucune valeur refusée n'est lue. Le bilan de la base nomme déjà la donnée : pas de second signalement. L'absence de ligne ne vaut pas conformité de la clause.
+- **Exclusions pour `engagement`.** Garantie `deces` de couverture exclue : aucune ligne (§ 4.1, point 4). Garantie `incapacite` ou `invalidite` exclue : elle compte comme portée, l'exclusion retirant une ligne du calcul, non du régime (I1 (a)). Sans portée par les déclarations de la version `1.6` : une version exclue sous D02a ou D03i n'est jamais en vigueur.
+- **« En vigueur à l'arrêté »** se lit sur les dates de la version de la garantie, bornes incluses ; `contrats.date_fin` n'est pas lue. Un contrat résilié dont les garanties n'ont pas de `date_fin` donne donc une ligne : la résiliation est sans effet sur le maintien (art. 7-1 ; M1187). Si les garanties sont closes à la résiliation, aucune ligne (§ 13).
+- **Émission** : une ligne par garantie souscrite, une fois par poste, jamais par référentiel ni par unité ; établie avant les arrêts du poste, donc émise aussi par un poste arrêté.
+- *Mesuré* (M4 ; remesuré au rang 3b, avec recompte indépendant sur les jeux), aux deux arrêtés : `-04` 5, `-06` 6, `-07` 5, `-08` 6 ; `construite-deces-02` 0. À son seul arrêté, `construite-maintien-01` 1 (GD4). Aucune des précisions ci-dessus ne change ces décomptes.
 
 ## 10. Rangs 2 et 3c — catalogue et plan
 
@@ -538,6 +542,7 @@ P1 à P4 : *mesurés* sur la base par le package à la tête (M7) ; P1 est le ca
 | Terme lu au contrat décès par `age_fin_service`, faute de donnée propre | indéterminé | documentation |
 | Salaire non revalorisé entre l'arrêt et A ; revalorisation après le décès | non prudent | documentation |
 | Mortalité sans distinction de sexe ; hypothèses non calibrées | erreur de modèle | documentation |
+| #106 : garanties closes à l'arrêté (contrat résilié dont les garanties portent une `date_fin`) ou condition non établie : aucune ligne `maintien_deces_presume` | sans effet sur un montant ; présomption non émise | documentation ; bilan de la base |
 
 **#409** : sans objet. L'unité n'est pas le dossier.
 
@@ -587,7 +592,7 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 4. Extractions (`date_capital_pas()`, `.capital_structure_familiale()`, taux du tarif, `garantie_en_vigueur_cles()`) : une implémentation chacune ; P1 à P4 et rentes `identical()`.
 5. Cas du § 11.6 qui ne demandent pas le poste. Aucune ligne de `postes.csv`. Vingt-deux couples `identical()`.
 
-**Rang 3b** : décomptes du § 9.4 par appel direct ; ni montant, ni arrêt ; aucun couple changé.
+**Rang 3b** : décomptes du § 9.4 par appel direct ; ni montant, ni arrêt ; aucun couple changé. Aucune ligne pour une donnée refusée, de portée ligne, colonne ou table, à un arrêté antérieur ou égal à l'extraction ; garantie d'arrêt exclue comptée ; contrat résilié, garanties sans fin (une ligne) ou closes (aucune).
 
 **Rang 3c**
 1. Dix couples : tableau du § 12, total `identical()`. Un total changé, ou un des douze autres couples non `identical()` : arrêt P8, (3).
@@ -604,6 +609,7 @@ Rang 1 : § 3. Rang 2 : § 10.2.
    - e) *Aucune unité ne lit la loi de passage* : sous la loi de b), une ligne pour un poste sans unité (montant 0, `exact`) et pour une base réduite aux unités en invalidité.
    - f) *Deux garanties* (appel direct de l'orchestration) : `deces` sous la décomposée et `incapacite` sous `passage_pondere`, loi de b) : deux appels, une ligne sous chaque poste, `detail` identique ; ligne d'`incapacite` `identical()` à celle du plan sans `deces`. Sous la temporaire : un appel, ligne d'`incapacite` seule.
    - g) Un seul lieu d'appel hors du module `tables` ; aucune ligne nouvelle sur les vingt-deux couples existants, ni sur G1 et G2.
+8. `maintien_deces_presume` (§ 9.4), sur `construite-maintien-01` : ligne GD4 émise une fois sous les deux méthodes et sous deux référentiels, pour un poste calculé, sans unité, ou arrêté par une unité d'un autre contrat (survenance de SK1 manquante) ; aucune ligne pour un poste arrêté par le refus de `contrats` ou de `garanties_souscrites`. Montants, statuts et `dossiers` `identical()` quand la fonction est neutralisée.
 
 **Pour `architect`** (annotations de rang 0) : ADR 0014 (capital hors du noyau ; point 18 non atteint ; lettre de la part déclarée), ADR 0010 (unité ; provision lue au plan), ADR 0007 (entrées du § 10). **Pour `regulatory`** (rang 3c) : § 7.2 à § 7.4. **Pour `docwriter`** : § 5 et § 13, et les corrections proposées par 0r.
 
@@ -625,3 +631,4 @@ Rang 1 : § 3. Rang 2 : § 10.2.
 | `0.1.3` | 22/12/2026 | texte seul, question de l'audit du rang 3a : § 5.4, f) et § 9.1 (loi de maintien épuisée avant F : calcul jusqu'à l'épuisement, règle du noyau) ; aucune valeur du § 11 changée |
 | `0.1.4` | 22/12/2026 | texte seul : § 5.4, d) et f), § 13 (deux cas limites de la loi épuisée) ; code et valeurs inchangés |
 | `0.1.5` | 23/12/2026 | exécution de **M1389** (Q-276 (a)) : § 5.2 (exception après l'épuisement, dépassement nommé), § 9.3 (deux lignes d'indicateur existantes, règle d'émission), § 11.3 et § 12 (aucune ligne attendue), § 13, § 16 (rang 3c, critère 7) ; aucun montant ni aucune valeur du § 11 changés |
+| `0.1.6` | 23/12/2026 | texte seul, validation du rang 3b par `actuary` (#106) : § 9.4 (condition non établie, exclusions, contrat résilié, émission), § 9.3 (poste arrêté), § 13, § 16 (rang 3b ; rang 3c, critère 8) ; aucun montant, aucun décompte ni aucune valeur du § 11 changés |
