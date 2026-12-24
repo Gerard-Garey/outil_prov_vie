@@ -43,8 +43,11 @@ TYPES_FLUX_ECHEANCIER <- c("capital_unique", "prime_periodique", "frais", "rente
 .PRORATAS_FACTEUR <- c("simple", "compose", "palier_1er_janvier")
 # Postes de la famille et méthodes (spécification de B2, § 5.4) : horizon de la revalorisation ;
 # méthodes de la composante cout_moyen du poste des tardifs (spécification de B3b, § C.7 ;
-# M982, Q-154 (a)), lues par l'indicateur de plan mixte.
-.POSTES_ENGAGEMENT <- c("sinistres_declares_non_regles", "capitaux_non_reclames")
+# M982, Q-154 (a)), lues par l'indicateur de plan mixte. POSTE_P1 : poste dont le paramètre
+# probabilite_reconnaissance_iad s'applique à une IAD en cours (spécification de B5c, § 4.3 ;
+# spécification de B6, § 2), lu aussi par `risque_en_cours`.
+POSTE_P1 <- "sinistres_declares_non_regles"
+.POSTES_ENGAGEMENT <- c(POSTE_P1, "capitaux_non_reclames")
 .HORIZONS <- c(capital_dossier = "arrete", capital_revalorise = "arrete", capital_dossier_reglement = "reglement",
                capital_revalorise_reglement = "depot", cout_moyen_capital = "arrete",
                cout_moyen_capital_reglement = "reglement")
@@ -1323,12 +1326,12 @@ arret_bilan_population <- function(catalogue, bilan, postes, garantie, poste, ta
 
 # Événements qui rendent non déterminé l'état d'un dossier de la garantie deces (logique sur les lignes
 # d'evenements ; spécification `donnees` v1.9, § 9.2, erratum 1.9.6, (i)) : ligne de la vue, non exclue
-# pour engagement, qui porte une valeur refusée de portée ligne sur une colonne de
+# pour la famille `famille`, qui porte une valeur refusée de portée ligne sur une colonne de
 # .COLONNES_AUTOMATE_EVENEMENTS, ou de date d'effet tenue pour inconnue et de type lu par l'automate
-# (TYPES_AUTOMATE de `donnees`). Seule écriture, lue par .lectures_dossiers() et .population_maintien().
-.evenements_deces_nd <- function(vue) {
+# (TYPES_AUTOMATE de `donnees`). Seule écriture, lue par .lectures_dossiers() et issue_iad_contrats().
+.evenements_deces_nd <- function(vue, famille) {
   refuse <- Reduce(`|`, lapply(.COLONNES_AUTOMATE_EVENEMENTS, function(c1) lignes_refus_ligne_vue(vue, "evenements", c1)))
-  vue$retenu$evenements & !vue$exclu$engagement$evenements &
+  vue$retenu$evenements & !vue$exclu[[famille]]$evenements &
     (refuse | (dates_inconnues_vue(vue, "evenements", "date_effet") &
                  valeurs_vue(vue, "evenements", "type_evenement") %in% TYPES_AUTOMATE))
 }
@@ -1442,7 +1445,7 @@ garanties_code_refuse <- function(vue, famille) {
   # l'automate (TYPES_AUTOMATE de `donnees`, seule liste, lue par etats_a_date()) ; rattaché par
   # id_dossier, ou par id_sinistre si id_dossier est refusé. Même prédicat pour la liste lue par S2
   # et par l'arrêt et pour la liste de Kleene
-  ev_nd <- .evenements_deces_nd(vue)
+  ev_nd <- .evenements_deces_nd(vue, "engagement")
   cle_refusee <- lignes_refus_ligne_vue(vue, "evenements", "id_dossier")
   # automate du sinistre d'arrêt de travail : rattaché par id_sinistre
   ev_nd_a <- .evenements_arret_nd(vue, .COLONNES_AUTOMATE_EVENEMENTS_ARRET)
@@ -6342,23 +6345,85 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # Motifs d'arrêt d'une unité, dans l'ordre de priorité du § 9.1, point 2.
 .ARRETS_MAINTIEN <- c("parametre_non_determine", "affiliation_non_determinee", "assiette_non_determinee", .ARRETS_VAP_RENTE)
 # Paramètre de la version décès lu avec le terme de l'arrêt (§ 5.6) ; paramètres lus sur cette version ;
-# poste dont le paramètre probabilite_reconnaissance_iad s'applique à une IAD en cours (§ 4.3 : P1) ;
 # colonnes d'evenements de l'automate de l'arrêt que lit le poste (lectures.csv, § 10.3 : la catégorie
 # d'invalidité n'en est pas, aucun montant n'en dépend).
 .PARAMETRE_FIN_GARANTIE <- "age_fin_garantie"
 .PARAMETRES_MAINTIEN <- c(.PARAMETRES_CAPITAL, .PARAMETRE_FIN_GARANTIE)
-.POSTE_P1 <- .POSTES_ENGAGEMENT[1L]
 .COLONNES_EVENEMENTS_MAINTIEN <- setdiff(.COLONNES_AUTOMATE_EVENEMENTS_ARRET, "categorie_invalidite")
 # Motifs de clôture d'un dossier d'IAD dont le capital a été versé (§ 4.3, cas (i)) : la couverture décès
 # est éteinte. Sous un autre motif, ou un motif manquant, rien n'est versé.
 .MOTIFS_CAPITAL_VERSE <- c("regle", "depot_cdc")
-# Codes de `regle` des indicateurs du poste (§ 9.3) ; garanties dont les prestations ouvertes en
-# maintien ne sont pas provisionnées (M1190, B6) ; limites déclarées (détail fixe).
+
+# Issue de l'invalidité absolue et définitive (IAD) de l'assuré `assure` pour le contrat `contrat`
+# (vecteurs parallèles, un couple par ligne rendue ; spécification de B5c, § 4.3 ; spécification de B6,
+# § 2 ; #423) : un même capital se compte une fois et une seule, la couverture décès n'est éteinte que si
+# le capital est versé ou encore dû. Dossiers lus : ceux de la garantie `garantie` du même contrat, d'un
+# sinistre iad de l'assuré, non exclus pour la famille `famille` ; `sinistres` et `dossiers` (NULL : tous,
+# ou logique sur les lignes de la table) les restreignent à ceux que l'appelant lit. `issue`, dans cet
+# ordre de priorité :
+#   non_determine : un dossier d'état ou d'événement non déterminé (.evenements_deces_nd()), ou un dossier
+#     d'un sinistre iad de l'assuré dont la garantie souscrite n'est pas lisible à l'arrêté
+#     (dossiers_garantie_invisible(), seule implémentation ; dictionnaire 1.6, § 6, règle 1) : rattaché à
+#     un contrat inconnu, il vaut pour tous ceux de l'assuré ; rien n'est lu de cette garantie ;
+#   retrait : un dossier clos de motif .MOTIFS_CAPITAL_VERSE (capital fixé ou non), ou non clos à capital
+#     fixé (P1 ou P2 le porte) ;
+#   en_cours : un dossier ouvert sans capital fixé ; `dossier` : le plus petit (tri radix), un seul
+#     facteur 1 - probabilite_reconnaissance_iad quel que soit leur nombre ;
+#   aucune : dossiers clos d'un autre motif ou de motif manquant, capital fixé ou non, ou aucun dossier.
+# Rend data.frame(issue, dossier : NA hors en_cours). Sans point : seule règle, lue par le maintien de la
+# garantie décès (.population_maintien(), famille engagement) et par la temporaire décès
+# (`risque_en_cours`) ; non exportée.
+issue_iad_contrats <- function(vue, garantie, famille, assure, contrat, sinistres = NULL, dossiers = NULL) {
+  vv <- function(t, c1) valeurs_vue(vue, t, c1)
+  res <- data.frame(issue = rep("aucune", length(contrat)), dossier = rep(NA_character_, length(contrat)), stringsAsFactors = FALSE)
+  ia <- etats_a_date(vue, garantie, famille)
+  i_d <- apparier_cles(ia$id_dossier, vv("dossiers", "id_dossier"))
+  i_s <- apparier_cles(ia$id_sinistre, vv("sinistres", "id_sinistre"))
+  # dossier d'un sinistre iad dont la garantie souscrite n'est pas lisible : contrat inconnu
+  j_d <- apparier_cles(dossiers_garantie_invisible(vue, famille), vv("dossiers", "id_dossier"))
+  j_s <- apparier_cles(vv("dossiers", "id_sinistre")[j_d], vv("sinistres", "id_sinistre"))
+  sans_contrat <- vv("sinistres", "nature_sinistre")[j_s] %in% "iad"
+  if (!is.null(sinistres)) sans_contrat <- sans_contrat & sinistres[j_s] %in% TRUE
+  if (!is.null(dossiers)) sans_contrat <- sans_contrat & dossiers[j_d] %in% TRUE
+  res$issue[!is.na(apparier_cles(assure, vv("sinistres", "id_assure")[j_s[sans_contrat]]))] <- "non_determine"
+  lu <- ia$etat %in% "iad" & !is.na(i_d) & !(vue$exclu[[famille]]$dossiers[i_d] %in% TRUE)
+  if (!is.null(sinistres)) lu <- lu & sinistres[i_s] %in% TRUE
+  if (!is.null(dossiers)) lu <- lu & dossiers[i_d] %in% TRUE
+  k <- which(lu)
+  k <- k[order(ia$id_dossier[k], method = "radix")]
+  if (length(k) == 0L) return(res)
+  ia <- ia[k, , drop = FALSE]
+  ct_ia <- vv("garanties_souscrites", "id_contrat")[apparier_cles(vv("dossiers", "id_garantie_souscrite")[i_d[k]],
+                                                                  vv("garanties_souscrites", "id_garantie_souscrite"))]
+  as_ia <- vv("sinistres", "id_assure")[i_s[k]]
+  nd <- is.na(ia$etat_dossier) |
+    !is.na(apparier_cles(ia$id_dossier, vv("evenements", "id_dossier")[.evenements_deces_nd(vue, famille)]))
+  # capital versé, ou encore dû (P1 ou P2 le porte)
+  retrait <- ifelse(ia$etat_dossier == "clos", ia$motif_cloture %in% .MOTIFS_CAPITAL_VERSE, !is.na(ia$montant_en_vigueur))
+  for (i in which(res$issue == "aucune" & !is.na(apparier_cles(contrat, ct_ia)) & !is.na(apparier_cles(assure, as_ia)))) {
+    m <- which(!is.na(apparier_cles(ct_ia, contrat[i])) & !is.na(apparier_cles(as_ia, assure[i])))
+    if (length(m) == 0L) next
+    ouverts <- m[ia$etat_dossier[m] %in% "ouvert"]
+    if (any(nd[m])) {
+      res$issue[i] <- "non_determine"
+    } else if (any(retrait[m])) {
+      res$issue[i] <- "retrait"
+    } else if (length(ouverts)) {
+      res$issue[i] <- "en_cours"
+      res$dossier[i] <- ia$id_dossier[ouverts[1L]]
+    }
+  }
+  res
+}
+
+# Codes de `regle` des indicateurs du poste (§ 9.3 ; iad_en_cours, sans point, lu aussi par
+# `risque_en_cours`) ; garanties dont les prestations ouvertes en maintien ne sont pas provisionnées
+# (M1190, B6) ; limites déclarées (détail fixe).
 .REGLE_CAPITAL_SEUL <- "maintien_capital_seul"
 .REGLE_FIN_AVANT_TERME <- "fin_garantie_avant_terme"
 .REGLE_TERME_DECLARE <- "terme_arret_declare"
 .REGLE_ARRETS_MULTIPLES <- "arrets_multiples"
-.REGLE_IAD_EN_COURS <- "iad_en_cours"
+REGLE_IAD_EN_COURS <- "iad_en_cours"
 .REGLE_RECHUTE_DELAI_ND <- "rechute_delai_non_determine"
 .REGLE_PLAFOND_DECES <- "part_deces_plafonnee"
 .REGLE_RECOUVREMENT <- "recouvrement_prorata"
@@ -6388,12 +6453,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 #      versions, version de date, de collège ou de code refusés ou inconnus : parametre_non_determine ;
 #      couverture de la survenance par l'affiliation, ou son collège, non déterminés :
 #      affiliation_non_determinee.
-# Contrat individuel et garantie de couverture exclue : hors population. IAD (§ 4.3) : dossiers de la
-# garantie du même contrat, non exclus, des sinistres iad de l'assuré, dans l'ordre : événement ou état
-# d'un dossier non déterminé, parametre_non_determine ; un dossier clos de motif .MOTIFS_CAPITAL_VERSE
-# (capital fixé ou non), ou non clos à capital fixé, unité retirée ; un dossier ouvert, `dossier_iad` (le
-# plus petit : un seul facteur) ; dossiers clos d'un autre motif ou de motif manquant, capital fixé ou
-# non, sans effet. Rend data.frame(cle, id_sinistre, version, contrat, college, assure,
+# Contrat individuel et garantie de couverture exclue : hors population. IAD (§ 4.3 ;
+# issue_iad_contrats(), seule règle) : non_determine, parametre_non_determine ; retrait, unité retirée ;
+# en_cours, `dossier_iad`. Rend data.frame(cle, id_sinistre, version, contrat, college, assure,
 # survenance (jours), etat, entree (jours, automate), arret, dossier_iad), une ligne par unité, triée par
 # clé ; `version` NA : version de visibilité non déterminée (clé : le sinistre) ; attributs
 # rechutes_hors_delai et rechutes_delai_non_determine de l'automate.
@@ -6534,32 +6596,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                   assure = assure_s[s], survenance = surv_s[s], etat = e$etat[j_e], entree = as.numeric(e$date_entree_etat)[j_e],
                   arret = x$arret, dossier_iad = rep(NA_character_, nrow(x)), stringsAsFactors = FALSE)
   # invalidité absolue et définitive déclarée au même contrat (§ 4.3)
-  dos_id <- vv("dossiers", "id_dossier")
-  ia <- etats_a_date(vue, garantie, "engagement")
-  i_d <- apparier_cles(ia$id_dossier, dos_id)
-  g_ia <- ia$etat %in% "iad" & !is.na(i_d) & !(exclu$dossiers[i_d] %in% TRUE)
-  ia <- ia[g_ia, , drop = FALSE]
-  ia <- ia[order(ia$id_dossier, method = "radix"), , drop = FALSE]
-  if (nrow(ia) && nrow(u)) {
-    ct_ia <- ct_g[apparier_cles(vv("dossiers", "id_garantie_souscrite")[apparier_cles(ia$id_dossier, dos_id)], id_g)]
-    as_ia <- assure_s[apparier_cles(ia$id_sinistre, id_s)]
-    nd_ia <- is.na(ia$etat_dossier) | !is.na(apparier_cles(ia$id_dossier, vv("evenements", "id_dossier")[.evenements_deces_nd(vue)]))
-    # capital versé, ou encore dû (P1 ou P2 le porte)
-    retrait <- ifelse(ia$etat_dossier == "clos", ia$motif_cloture %in% .MOTIFS_CAPITAL_VERSE, !is.na(ia$montant_en_vigueur))
-    hors <- rep(FALSE, nrow(u))
-    for (i in seq_len(nrow(u))) {
-      m <- which(!is.na(apparier_cles(ct_ia, u$contrat[i])) & !is.na(apparier_cles(as_ia, u$assure[i])))
-      if (length(m) == 0L) next
-      if (any(nd_ia[m])) {
-        u$arret[i] <- "parametre_non_determine"
-      } else if (any(retrait[m])) {
-        hors[i] <- TRUE
-      } else if (any(ia$etat_dossier[m] == "ouvert")) {
-        u$dossier_iad[i] <- ia$id_dossier[m[ia$etat_dossier[m] == "ouvert"][1L]]
-      }
-    }
-    u <- u[!hors, , drop = FALSE]
-  }
+  iad <- issue_iad_contrats(vue, garantie, "engagement", u$assure, u$contrat)
+  u$arret[iad$issue == "non_determine"] <- "parametre_non_determine"
+  u$dossier_iad <- iad$dossier
+  u <- u[iad$issue != "retrait", , drop = FALSE]
   u <- u[order(u$cle, method = "radix"), , drop = FALSE]
   rownames(u) <- NULL
   for (a in c("rechutes_hors_delai", "rechutes_delai_non_determine")) attr(u, a) <- attr(e, a)
@@ -6861,7 +6901,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   if (any(!is.finite(capital$capital))) return(arreter("montant_non_fini", NA_character_))
   # valeur de chaque unité (§ 5.1, § 6.3)
   rv <- plan$revalorisation$maintien_garantie_deces
-  p_iad <- plan$postes[[garantie]][[.POSTE_P1]]$parametres$probabilite_reconnaissance_iad
+  p_iad <- plan$postes[[garantie]][[POSTE_P1]]$parametres$probabilite_reconnaissance_iad
   valeurs <- lapply(seq_len(n), function(i) {
     pas <- calc[[i]]$pas
     if (!is.na(u$dossier_iad[i])) pas$probabilite <- pas$probabilite * (1 - p_iad)
@@ -6951,7 +6991,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
             paste0(unite(multiples), ";id_assure=", u$assure[multiples], ";id_contrat=", u$contrat[multiples], ";ecartes=",
                    vapply(ecartes, function(x) paste(u$cle[x], collapse = ","), ""), ";somme_ecartee=",
                    vapply(ecartes, function(x) sprintf("%.2f", sum(montant[x])), ""))),
-      ligne(en_cours, .REGLE_IAD_EN_COURS, NA_real_, p_iad, NA, paste0(unite(en_cours), ";dossier_iad=", u$dossier_iad[en_cours])),
+      ligne(en_cours, REGLE_IAD_EN_COURS, NA_real_, p_iad, NA, paste0(unite(en_cours), ";dossier_iad=", u$dossier_iad[en_cours])),
       ligne(hd$cle, "rechute_hors_delai", hd$delai_rechute_jours, hd$ecart_jours, TRUE,
             paste0("id_dossier=", hd$cle, ";id_sinistre=", hd$id_sinistre, ";id_evenement=", hd$id_evenement)),
       ligne(dnd$cle, .REGLE_RECHUTE_DELAI_ND, NA_real_, dnd$ecart_jours, NA,

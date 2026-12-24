@@ -2062,7 +2062,7 @@ verifier_egal("#112 et #171 C112-8 (statique) : .LUES_SINISTRE_P3 et partie de f
                    names(l1_112), l1_112[["contrats"]],
                    all(unlist(Map(function(t, x) identical(x, lit_112(P1, t)), names(l1_112), l1_112))),
                    all(unlist(Map(function(t, x) identical(x, lit_112(P2, t)), names(l2_112), l2_112)))),
-              list(TRUE, TRUE, c("contrats", "assures", "sinistres", "cotisations"), TRUE,
+              list(TRUE, TRUE, c("contrats", "assures", "sinistres", "dossiers", "dossiers", "evenements", "cotisations"), TRUE,
                    c("dossiers", "sinistres", "evenements", "evenements", "prestations", "beneficiaires", "contrats",
                      "affiliations", "famille"),
                    c("id_contrat", "nature_contrat"), TRUE, TRUE))
@@ -2070,11 +2070,11 @@ verifier_egal("#112 et #171 C112-8 (statique) : .LUES_SINISTRE_P3 et partie de f
 # en silence toute hypothèse de la ligne) ; depuis #171, aucun élément S2 de P1 ni de P2 ne vaut
 # NULL (avant, 008ec3f : un seul non NULL, contrats, pour chacun).
 non_vide_112 <- function(l) all(vapply(Filter(Negate(is.null), l), function(x) length(x) > 0L, NA))
-verifier_egal("#112 et #171 C112-8 : `lues` non vide pour tout élément S2 qui le porte ; aucun élément S2 NULL (P3 : 4 ; P1 et P2 : 9)",
+verifier_egal("#112 et #171 C112-8 : `lues` non vide pour tout élément S2 qui le porte ; aucun élément S2 NULL (P3 : 7, dont dossiers et evenements des sinistres iad, #423 ; P1 et P2 : 9)",
               list(non_vide_112(l3_112), length(Filter(Negate(is.null), l3_112)), non_vide_112(l1_112),
                    length(Filter(Negate(is.null), l1_112)), non_vide_112(l2_112), length(Filter(Negate(is.null), l2_112)),
                    any(vapply(c(l1_112, l2_112), is.null, NA))),
-              list(TRUE, 4L, TRUE, 9L, TRUE, 9L, FALSE))
+              list(TRUE, 7L, TRUE, 9L, TRUE, 9L, FALSE))
 verifier_egal("#112 C112-8 (statique) : catalogue$lectures lu par .valider_catalogue(), colonnes_lues() et postes_a_arreter() seules (seule dérivation des colonnes lues par un poste), et par la seconde dérivation par famille lectrice (.familles_lectures(), colonnes_lues_famille() ; ADR 0013, point 21, #259)",
               lisent_lectures_112, c(".familles_lectures", ".valider_catalogue", "colonnes_lues", "colonnes_lues_famille",
                                      "postes_a_arreter"))

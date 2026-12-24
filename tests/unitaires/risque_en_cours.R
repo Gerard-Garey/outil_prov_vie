@@ -1084,3 +1084,168 @@ verifier("#310 P3 : témoin rétrospectif de la survie nulle à l'arrêté, calc
          is.numeric(retro310) && length(retro310) == 2L)
 attendu_echec("#310 P3 : témoin rétrospectif ni Inf ni NaN quand la survie à l'arrêté est nulle (q = 1 sur une année passée, arrêté sur une date de pas ; aujourd'hui : Inf)", "#310",
               is.numeric(retro310) && !any(is.infinite(retro310) | is.nan(retro310)))
+
+section("risque_en_cours : contrat individuel et sinistre iad (#423 ; spécification de B6, § 2 ; spécification de B5c, § 4.3)")
+# Base T1 (CT2 / GS2, assuré AS2 : v_t1, 4 786,6205305652 au 2025-01-01) et sinistre iad SI2 de AS2
+# (survenance 2024-07-01) ; dossiers `deces` de ce sinistre au contrat CT2. Règle d'issue_iad_contrats()
+# (`engagement`), partagée avec le maintien. Avant #423 : tout sinistre iad retirait le contrat (0).
+dos423 <- function(b, id = "DI1", gs = "GS2", sinistre = "SI2") {
+  b$dossiers <- rbind(b$dossiers, b2_tab("dossiers", id_dossier = id, id_sinistre = sinistre, id_garantie_souscrite = gs,
+                                         date_ouverture = D("2024-09-03")))
+  b
+}
+ev423 <- function(b, type, date, montant = NA_real_, motif = NA_character_, dossier = "DI1", saisie = D(date) + 1) {
+  b$evenements <- rbind(b$evenements, b2_tab("evenements", id_evenement = paste0("E", nrow(b$evenements) + 1L), id_sinistre = "SI2",
+                                             id_dossier = dossier, type_evenement = type, date_effet = D(date), date_saisie = saisie,
+                                             montant = montant, motif = motif))
+  b
+}
+fixe423 <- function(b, ...) ev423(b, "fixation_capital", "2024-10-01", montant = 100000, ...)
+clos423 <- function(b, motif, ...) ev423(b, "cloture_dossier", "2024-11-01", motif = motif, ...)
+plan423 <- function(p) {
+  q <- plan_p3()
+  q$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad <- p
+  q
+}
+# montant, statut, motif d'arrêt, contrat en cause, contrats restitués, détail des lignes iad_en_cours
+res423 <- function(b, p = 0.4, vue = identity) {
+  q <- plan423(p)
+  r <- ns$calculer_risque_en_cours(vue(b2_vue(b, q$arrete)), q, tb, cat_g, "deces", P3)
+  k <- r$indicateurs[r$indicateurs$regle == "iad_en_cours", , drop = FALSE]
+  list(r$cellules$montant, r$cellules$statut_resultat, r$cellules$motif_arret, attr(r$cellules, "identifiant_arret"),
+       r$contrats$id_contrat, paste(k$valeur_retenue, k$detail))
+}
+reste423 <- list(v_t1, "exact", NA_character_, NULL, "CT2", character(0))
+sort423 <- list(0, "exact", NA_character_, NULL, character(0), character(0))
+cours423 <- function(p, statut, dossier = "DI1") {
+  list((1 - p) * v_t1, statut, NA_character_, NULL, "CT2", paste0(p, " id_contrat=CT2;dossier_iad=", dossier))
+}
+arret423 <- function(motif) list(NA_real_, NA_character_, motif, "CT2", character(0), character(0))
+b423 <- avec_si2(b2_base_p3(), "iad")
+d423 <- dos423(b423)
+verifier_egal("#423 (iv) sinistre iad sans dossier, puis de dossier au seul contrat CT3 (ouvert, puis à capital fixé, puis à capital refusé) : sans effet, T1",
+              list(res423(b423), res423(dos423(b423, gs = "GS3")), res423(fixe423(dos423(b423, gs = "GS3"))),
+                   res423(ev423(dos423(b423, gs = "GS3"), "fixation_capital", "2024-10-01", montant = -5))),
+              rep(list(reste423), 4L), tolerance = TOL)
+verifier_egal("#423 (ii) dossier ouvert sans capital fixé : T1 x (1 - p), ligne iad_en_cours ; jugement_expert pour p = 0,4, exact pour p = 0 et p = 1",
+              list(res423(d423), res423(d423, 0), res423(d423, 1)),
+              list(cours423(0.4, "jugement_expert"), cours423(0, "exact"), cours423(1, "exact")), tolerance = TOL)
+verifier_egal("#423 (i) capital fixé non clos ; clos regle ou depot_cdc, capital fixé ou non ; clos par refus puis rouvert, capital fixé : contrat hors du poste",
+              c(list(res423(fixe423(d423))), lapply(c("regle", "depot_cdc"), function(m) res423(clos423(fixe423(d423), m))),
+                lapply(c("regle", "depot_cdc"), function(m) res423(clos423(d423, m))),
+                list(res423(ev423(clos423(fixe423(d423), "refus"), "reouverture_dossier", "2024-12-01")))),
+              rep(list(sort423), 6L))
+verifier_egal("#423 (iii) dossier clos refus, sans_suite, prescription, autre, extinction ou de motif manquant, capital fixé ou non : sans effet, T1",
+              unlist(lapply(c("refus", "sans_suite", "prescription", "autre", "extinction", NA), function(m) {
+                list(res423(clos423(d423, m)), res423(clos423(fixe423(d423), m)))
+              }), recursive = FALSE), rep(list(reste423), 12L), tolerance = TOL)
+# deux dossiers DI1 et DI0 (DI0 second dans la table, premier dans l'ordre radix)
+d2_423 <- dos423(clos423(d423, "refus"), "DI0")
+verifier_egal("#423 deux dossiers : refus et ouvert, un facteur ; deux ouverts, un seul facteur (0,6, non 0,36), plus petit dossier ; ouvert et fixé : hors du poste ; deux refus : T1",
+              list(res423(d2_423), res423(dos423(d423, "DI0")), res423(fixe423(dos423(d423, "DI0"), dossier = "DI0")),
+                   res423(clos423(d2_423, "refus", dossier = "DI0"))),
+              list(cours423(0.4, "jugement_expert", "DI0"), cours423(0.4, "jugement_expert", "DI0"), sort423, reste423), tolerance = TOL)
+# état non déterminé : montant de fixation refusé (D09, arrêt par la ligne refusée lue), ou date d'effet
+# tenue pour inconnue (masque posé sur la vue : D02a ne rejette aucune date de ces types en v1)
+nd423 <- function(j) function(v) {
+  n <- length(v$retenu$evenements)
+  v$ctx$d02a$evenements$date_effet <- list(masque = seq_len(n) %in% j, valeur = NULL)
+  v
+}
+nd2_423 <- fixe423(clos423(dos423(d423, "DI0"), "regle"), dossier = "DI0")
+verifier_egal("#423 dossier d'état non déterminé : montant refusé, arrêt D09 (CT2) ; date d'effet inconnue : parametre_non_determine (CT2), même avec un dossier clos regle ; sinistre deces de l'assuré en plus : hors du poste",
+              list(res423(ev423(d423, "fixation_capital", "2024-10-01", montant = -5)), res423(fixe423(d423), vue = nd423(1L)),
+                   res423(nd2_423, vue = nd423(2L)), res423(nd2_423),
+                   res423(within(fixe423(d423), sinistres <- rbind(sinistres, transform(sinistres, id_sinistre = "SI3",
+                                                                                         nature_sinistre = "deces"))), vue = nd423(1L))),
+              list(arret423("D09"), arret423("parametre_non_determine"), arret423("parametre_non_determine"), sort423, sort423))
+excl423 <- function(table) function(v) { v$exclu$risque_en_cours[[table]][1L] <- TRUE; v }
+verifier_egal("#423 sinistre iad exclu pour risque_en_cours : arrêt inchangé, quel que soit le dossier ; dossier exclu : non lu, T1 ; fixation exclue : dossier ouvert",
+              list(res423(b423, vue = excl423("sinistres")), res423(fixe423(d423), vue = excl423("sinistres")),
+                   res423(fixe423(d423), vue = excl423("dossiers")), res423(fixe423(d423), vue = excl423("evenements"))),
+              list(arret423("parametre_non_determine"), arret423("parametre_non_determine"), reste423, cours423(0.4, "jugement_expert")),
+              tolerance = TOL)
+# population à trois valeurs (.population_p3()) : issue -> appartenance de CT2
+pop423 <- function(b, vue = identity) {
+  v <- vue(b2_vue(b, A1))
+  pop <- ns$.population_p3(v, ns$.gs_deces_p3(v), plan_p3())
+  pop$appartenance[pop$id_contrat == "CT2"]
+}
+verifier_egal("#423 .population_p3() : sans dossier, ouvert, refus : TRUE ; fixé, regle : FALSE ; non déterminé, sinistre exclu : NA",
+              c(pop423(b423), pop423(d423), pop423(clos423(d423, "refus")), pop423(fixe423(d423)), pop423(clos423(d423, "regle")),
+                pop423(fixe423(d423), nd423(1L)), pop423(fixe423(d423), excl423("sinistres"))),
+              c(TRUE, TRUE, TRUE, FALSE, FALSE, NA, NA))
+# version de la garantie souscrite du dossier invisible à l'arrêté (dictionnaire 1.6, § 6, règle 1) : version
+# de `gs` close au 2025-03-31, GSB d'effet au 2025-04-01 (A = 2025-01-01)
+inv423 <- function(b, gs = "GS2") {
+  g <- transform(b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == gs, ],
+                 id_garantie_souscrite = "GSB", date_effet = D("2025-04-01"))
+  b$garanties_souscrites$date_fin[b$garanties_souscrites$id_garantie_souscrite == gs] <- D("2025-03-31")
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, g)
+  b$parametres <- rbind(b$parametres, transform(b$parametres[b$parametres$id_garantie_souscrite == gs, ], id_garantie_souscrite = "GSB"))
+  b
+}
+# sinistre SI9 de nature `nature` de l'assuré `assure`, dossier DI9 sur la version invisible (garantie
+# incapacite pour un arrêt de travail : sur une garantie deces, D10a arrête le poste)
+autre423 <- function(nature, assure) {
+  b <- inv423(b2_base_p3())
+  if (nature == "arret_travail") {
+    b$garanties_souscrites$code_garantie[b$garanties_souscrites$id_garantie_souscrite == "GSB"] <- "incapacite"
+    b$parametres <- b$parametres[b$parametres$id_garantie_souscrite != "GSB", ]
+  }
+  if (assure != "AS2") b$assures <- rbind(b$assures, transform(b$assures, id_assure = assure))
+  x <- avec_si2(b, nature)$sinistres
+  b$sinistres <- transform(x, id_sinistre = "SI9", id_assure = assure)
+  dos423(b, "DI9", "GSB", "SI9")
+}
+i423 <- dos423(inv423(b423), gs = "GSB")
+verifier_egal("#423 dossier iad sur une version invisible à l'arrêté : ouvert ; capital fixé ; version d'un autre contrat (CT3) ; en plus d'un dossier visible clos regle, ou ouvert : parametre_non_determine (CT2)",
+              list(res423(i423), res423(fixe423(i423)), res423(dos423(inv423(b423, "GS3"), gs = "GSB")),
+                   res423(clos423(dos423(i423, "DI0"), "regle", dossier = "DI0")), res423(dos423(i423, "DI0"))),
+              rep(list(arret423("parametre_non_determine")), 5L))
+verifier_egal("#423 version invisible : dossier exclu pour risque_en_cours, contrat gardé, T1 ; sinistre deces de l'assuré en plus : hors du poste",
+              list(res423(i423, vue = excl423("dossiers")), res423(fixe423(i423), vue = excl423("dossiers")),
+                   res423(within(i423, sinistres <- rbind(sinistres, transform(sinistres, id_sinistre = "SI3", nature_sinistre = "deces"))))),
+              list(reste423, reste423, sort423), tolerance = TOL)
+verifier_egal("#423 version invisible : dossier d'un sinistre deces, arret_travail ou iad d'un autre assuré, ou arret_travail de l'assuré : contrat gardé, T1",
+              list(res423(autre423("deces", "AS9")), res423(autre423("arret_travail", "AS9")), res423(autre423("iad", "AS9")),
+                   res423(autre423("arret_travail", "AS2"))),
+              rep(list(reste423), 4L), tolerance = TOL)
+verifier_egal("#423 .population_p3(), version invisible : dossier ouvert ou à capital fixé : NA ; dossier exclu : TRUE",
+              c(pop423(i423), pop423(fixe423(i423)), pop423(i423, excl423("dossiers"))), c(NA, NA, TRUE))
+# source S2 et unités restituées à 0 (`sortis`) : D03g sous H, délai 0 (visible) ou 400 jours (caché),
+# sur le sinistre, le dossier ou un événement ; probabilité 0 : seul le statut distingue la provenance
+s2_423 <- function(b, table, delai) {
+  q <- plan_87p3(delai)
+  q$donnees$seuils$d03g_delai_jours <- stats::setNames(list(delai), table)
+  q$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad <- 0
+  cp <- ns$canoniser_plan(q)
+  r <- ns$calculer_risque_en_cours(ns$vue_a_date(b, cp$arrete, cp$donnees, cp$conventions), q, tb, cat_g, "deces", P3)
+  list(r$cellules$montant, r$cellules$statut_resultat, r$contrats$id_contrat)
+}
+sans423 <- function(b, table, colonne, j = 1L) { b[[table]][[colonne]][j] <- as.Date(NA); b }
+f423 <- fixe423(d423)
+h0_423 <- list(0, "jugement_expert", "CT2")
+h1_423 <- list(v_t1, "jugement_expert", "CT2")
+verifier_egal("#423 S2, retrait décidé par une hypothèse de la vue, contrat restitué à 0, jugement_expert : D03g (délai 0) sur le sinistre, sur la fixation ; clôture par refus cachée (délai 400)",
+              list(s2_423(sans423(f423, "sinistres", "date_saisie"), "sinistres", 0),
+                   s2_423(sans423(f423, "evenements", "date_saisie"), "evenements", 0),
+                   s2_423(sans423(clos423(f423, "refus"), "evenements", "date_saisie", 2L), "evenements", 400)),
+              rep(list(h0_423), 3L))
+verifier_egal("#423 S2, contrat maintenu, jugement_expert : fixation cachée, sinistre caché, dossier caché (délai 400) ; clôture par refus visible (délai 0)",
+              list(s2_423(sans423(f423, "evenements", "date_saisie"), "evenements", 400),
+                   s2_423(sans423(f423, "sinistres", "date_saisie"), "sinistres", 400),
+                   s2_423(sans423(f423, "dossiers", "date_ouverture"), "dossiers", 400),
+                   s2_423(sans423(clos423(f423, "refus"), "evenements", "date_saisie", 2L), "evenements", 0)),
+              rep(list(h1_423), 4L), tolerance = TOL)
+b2h_423 <- fixe423(dos423(f423, "DI0"), dossier = "DI0")
+verifier_egal("#423 S2, retrait observé par un second dossier sans hypothèse ; hypothèse sur l'événement d'un dossier d'un autre contrat : aucune restitution, T1 exact",
+              list(s2_423(sans423(b2h_423, "evenements", "date_saisie"), "evenements", 0),
+                   s2_423(sans423(fixe423(dos423(b423, gs = "GS3")), "evenements", "date_saisie"), "evenements", 0)),
+              list(list(0, "exact", character(0)), list(v_t1, "exact", "CT2")), tolerance = TOL)
+# statique : colonnes qui décident de la sortie incluses dans celles que P3 lit ; une seule règle
+appelants_423 <- Filter(function(n) is.function(ns[[n]]) && "issue_iad_contrats" %in% all.names(body(ns[[n]])),
+                        sort(ls(ns, all.names = TRUE), method = "radix"))
+verifier_egal("#423 (statique) : .LUES_DOSSIER_IAD_P3 et .LUES_EVENEMENT_IAD_P3 = colonnes de dossiers et d'evenements lues par P3 ; issue_iad_contrats() lue par le maintien et par .issue_iad_p3() seuls",
+              list(ns$.lues_p3(cat_g)("dossiers"), ns$.lues_p3(cat_g)("evenements"), appelants_423),
+              list(ns$.LUES_DOSSIER_IAD_P3, ns$.LUES_EVENEMENT_IAD_P3, c(".issue_iad_p3", ".population_maintien")))

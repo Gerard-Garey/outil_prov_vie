@@ -672,9 +672,11 @@ msg192 <- function(motif, poste, tables, admis) {
   paste0("plan : donnees$hypotheses : ", motif, " (comptes_sociaux, ", poste,
          ") : poste inconnu du catalogue ou qui ne lit aucune table du motif (", tables, ") ; postes admis : ", admis)
 }
-# postes qui lisent affiliations et evenements : P1, P2, depuis #259 tardifs (composante cout_moyen) et,
-# depuis #414, maintien_garantie_deces
+# postes qui lisent affiliations : P1, P2, depuis #259 tardifs (composante cout_moyen) et, depuis #414,
+# maintien_garantie_deces ; evenements : les mêmes et, depuis #423, P3 (issue du sinistre iad)
 admis_p1p2 <- "tous, sinistres_declares_non_regles, capitaux_non_reclames, tardifs, maintien_garantie_deces"
+admis_ev <- paste0("tous, sinistres_declares_non_regles, capitaux_non_reclames, provision_mathematique_temporaire_deces, ",
+                   "tardifs, maintien_garantie_deces")
 # postes des rentes (rentes_en_service, arrerages_echus ; #281, rang 4b) : ils lisent evenements,
 # sinistres et assures, non affiliations ; admis à la suite, dans l'ordre du catalogue ;
 # rentes_a_constituer (#316) lit aussi affiliations (assiette du montant reconstitué) : admis pour
@@ -702,11 +704,11 @@ r <- refus_de(valider_plan(plan192(d03c_p3)))
 verifier_egal("C192-2 D03c déclarée pour P3 (qui ne lit pas affiliations) : plan_invalide par valider_plan()",
               if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
               list("plan_invalide", msg192("D03c", "provision_mathematique_temporaire_deces", "affiliations", admis_aff)))
-# échoue sur a3219d4 : D05 pour P3 acceptée
-r <- refus_de(valider_plan(plan192(hyp192("D05", "motif=sans_suite;decompte=compte", "provision_mathematique_temporaire_deces"))))
-verifier_egal("C192-3 D05 déclarée pour P3 (qui ne lit pas evenements) : plan_invalide",
-              if (is.null(r)) NULL else list(r$motif, conditionMessage(r)),
-              list("plan_invalide", msg192("D05", "provision_mathematique_temporaire_deces", "evenements", paste0(admis_p1p2, RENTES_192))))
+# D05 pour P3 : admise depuis #423 (P3 lit evenements, issue du sinistre iad) ; refusée avant. Le refus
+# d'un poste qui ne lit pas evenements reste tenu par le poste fictif `pt`, plus bas
+verifier("C192-3 D05 déclarée pour P3 (qui lit evenements, #423) : admise par valider_plan()",
+         is.null(refus_de(valider_plan(plan192(hyp192("D05", "motif=sans_suite;decompte=compte",
+                                                      "provision_mathematique_temporaire_deces"))))))
 # échoue sur a3219d4 : signalement d'un motif alternatif pour un poste inconnu accepté ; la règle
 # vaut pour toute ligne de `hypotheses`, signalement compris
 r <- refus_de(valider_plan(plan192(list(list(motif = "D13", referentiel = "comptes_sociaux", poste = "xx",
@@ -785,7 +787,7 @@ r <- tryCatch({ ns$.v_postes_hypotheses(hy192("D05", "motif=refus;decompte=compt
               refus_provie = function(e) list(e$motif, conditionMessage(e)), error = function(e) conditionMessage(e))
 verifier_egal("C192-3 catalogue à deux garanties : D05 déclarée pour le poste pt, qui ne lit pas evenements : plan_invalide",
               r,
-              list("plan_invalide", msg192("D05", "pt", "evenements", paste0(admis_p1p2, RENTES_192))))
+              list("plan_invalide", msg192("D05", "pt", "evenements", paste0(admis_ev, RENTES_192))))
 
 section("plan : libellé de correspondance blanc refusé par calculer_provisions() (C256, #256)")
 

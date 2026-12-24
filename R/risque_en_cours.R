@@ -60,12 +60,17 @@
 # (garde du point 1 de #112 étendue, #90 ; spécification de B2, § 5.8, erratum v1.0.24) : lues
 # par provisions_individuelles() (sortie restituée) et par .population_p3() (sortie observée).
 .LUES_SINISTRE_P3 <- c("id_assure", "nature_sinistre", "date_survenance", "date_saisie")
+# Colonnes du dossier d'un sinistre iad et de ses événements qui décident de la sortie, de plus
+# (spécification de B6, § 2.2 ; #423) : lues par .issue_iad_p3() (sortie observée).
+.LUES_DOSSIER_IAD_P3 <- c("id_dossier", "id_sinistre", "id_garantie_souscrite", "date_ouverture")
+.LUES_EVENEMENT_IAD_P3 <- c("id_evenement", "id_dossier", "type_evenement", "date_effet", "date_saisie", "motif", "montant")
 
 # Tables qui décident de la population de P3 (.population_p3(), V2 (ii) : toutes les tables que P3
 # lit dans lectures.csv, hors extraction, test statique) : un arrêt du bilan sur l'une d'elles
 # laisse la population non déterminée (spécification `donnees` v1.9, § 9.2, erratum 1.9.4, (iii)
 # (b) ; #175).
-.TABLES_POPULATION_P3 <- c("contrats", "assures", "sinistres", "cotisations", "garanties_souscrites", "parametres")
+.TABLES_POPULATION_P3 <- c("contrats", "assures", "sinistres", "cotisations", "garanties_souscrites", "parametres",
+                           "dossiers", "evenements")
 
 # Population de P3 (spécification de B2, § 5.5 et § 5.8, erratum v1.0.23, V2 (ii), « Population
 # de P3 » et « Code de garantie refusé » ; #72, #174) : contrats retenus qui portent une garantie
@@ -85,9 +90,11 @@
 # date_atteinte_age() ; un paramètre lu absent, âge de fin manquant, rend son prédicat inconnu,
 # NA, selon B2 § 5.5) ; date_terme connue au plus A ; date_fin connue au plus A dont la partie de
 # fin ne porte aucune hypothèse de la vue (voie observée) ; sinistre observé de l'assuré (retenu,
-# non exclu, deces ou iad et survenu au plus A, valeurs connues, sans hypothèse de la vue sur
-# .LUES_SINISTRE_P3). Une sortie qu'une hypothèse de la vue décide (contrat restitué à 0,
-# `sortis` de provisions_individuelles()) n'en est pas une : le contrat reste une unité. Champ
+# non exclu, survenu au plus A, valeurs connues, sans hypothèse de la vue sur .LUES_SINISTRE_P3) :
+# deces, ou iad d'issue `retrait` pour le contrat, observée (.issue_iad_p3() ; spécification de B6,
+# § 2 ; #423) ; une issue `non_determine` rend la sortie inconnue. Une sortie qu'une hypothèse de la
+# vue décide (contrat restitué à 0, `sortis` de provisions_individuelles()) n'en est pas une : le
+# contrat reste une unité. Champ
 # (b) : contrat sorti si chacune des cotisations retenues de ses garanties de la sélection est
 # connue non admise (nature connue hors de .NATURES_PRORATA, ou fin_periode connue au plus A), ou
 # s'il n'en a aucune ; une cotisation est connue admise si sa nature est dans .NATURES_PRORATA et
@@ -164,15 +171,18 @@
   fin_sortie <- ifelse(fc$inc[ct] | partie_inc, NA, !is.na(fc$x[ct]) & fc$x[ct] <= a & !fin_s2)
   # sinistre de sortie de l'assuré : observé (TRUE), sous hypothèse de la vue (sans effet), inconnu
   s_ass <- as.character(vv("sinistres", "id_assure"))
-  nat_s <- ifelse(refusee("sinistres", "nature_sinistre"), NA, vv("sinistres", "nature_sinistre") %in% c("deces", "iad"))
+  nature_s <- vv("sinistres", "nature_sinistre")
+  nat_s <- ifelse(refusee("sinistres", "nature_sinistre"), NA, nature_s %in% c("deces", "iad"))
   sv <- date_k("sinistres", "date_survenance")
   sortie_s <- nat_s & ifelse(sv$inc | is.na(sv$x), NA, sv$x <= a)
   sortie_s[exclu$sinistres] <- NA
   ret_s <- vue$retenu$sinistres & cle_renseignee(s_ass)
-  s_obs <- ret_s & sortie_s %in% TRUE & !.lignes_sous_hypothese(vue, .LUES_SINISTRE_P3, "sinistres", "id_sinistre")
+  s_obs <- ret_s & sortie_s %in% TRUE & nature_s %in% "deces" &
+    !.lignes_sous_hypothese(vue, .LUES_SINISTRE_P3, "sinistres", "id_sinistre")
   s_inc <- ret_s & is.na(sortie_s)
-  sin_sortie <- ifelse(!is.na(apparier_cles(assure, s_ass[s_obs])), TRUE,
-                       ifelse(!is.na(apparier_cles(assure, s_ass[s_inc])), NA, FALSE))
+  iad <- .issue_iad_p3(vue, assure, id_ct, ret_s & sortie_s %in% TRUE & nature_s %in% "iad")
+  sin_sortie <- ifelse(!is.na(apparier_cles(assure, s_ass[s_obs])) | iad$observee, TRUE,
+                       ifelse(!is.na(apparier_cles(assure, s_ass[s_inc])) | iad$issue == "non_determine", NA, FALSE))
   sin_sortie[!cle_renseignee(assure)] <- NA
   sortie_a <- sin_sortie | terme_sortie | fin_sortie |
     vapply(seq_along(ct), function(j) all(gs_sortie[!is.na(unite_gs) & unite_gs == j]), NA)
@@ -215,7 +225,10 @@
 # contrats de `pop`, dans leur ordre ; seul un contrat d'appartenance TRUE ou NA (unité possible)
 # lit des lignes. Lignes lues, éléments de lecture_unites(), dans cet ordre : la ligne de
 # contrats du contrat ; champ (a) possible (`individuel` TRUE ou NA), la ligne de assures de son
-# assuré et les lignes de sinistres de cet assuré ; champ (b) possible (`individuel` FALSE ou
+# assuré, les lignes de sinistres de cet assuré, et, pour chacun de ses sinistres iad retenus, les
+# dossiers du même contrat, ceux cachés à l'arrêté (contrat non lisible : rattachés par le sinistre,
+# pour S2 seulement) et les événements des premiers lus par l'automate (.dossiers_iad_p3(),
+# .evenements_iad_admis() ; spécification de B6, § 2.2, #423) ; champ (b) possible (`individuel` FALSE ou
 # NA), les cotisations de ses garanties de la sélection qu'admet .cotisations_admises_p3()
 # (natures emission, annulation, regularisation ; fin_periode connue au plus A retirée ; valeur
 # refusée tenue pour inconnue, donc admise) ; les lignes de garanties_souscrites du contrat de
@@ -233,6 +246,7 @@
   possible <- !(pop$appartenance %in% FALSE)
   ind <- pop$individuel
   u <- pop$unite_gs
+  iad <- .dossiers_iad_p3(vue, ifelse(possible & !(ind %in% FALSE), pop$id_assure, NA_character_), pop$id_contrat)
   adm_gs <- valeurs_vue(vue, "garanties_souscrites", "code_garantie") %in% "deces" |
     lignes_refus_ligne_vue(vue, "garanties_souscrites", "code_garantie")
   nom <- valeurs_vue(vue, "parametres", "parametre")
@@ -242,6 +256,11 @@
   list(lecture_unites("contrats", "id_contrat", pop$id_contrat, garde = possible, lues = lues("contrats")),
        lecture_unites("assures", "id_assure", pop$id_assure, garde = possible & !(ind %in% FALSE), lues = lues("assures")),
        lecture_unites("sinistres", "id_assure", pop$id_assure, garde = possible & !(ind %in% FALSE), lues = lues("sinistres")),
+       lecture_unites("dossiers", "id_dossier", iad$dossiers$cle, unite = iad$dossiers$unite, lues = lues("dossiers")),
+       lecture_unites("dossiers", "id_sinistre", iad$sinistres$cle, unite = iad$sinistres$unite,
+                      admises = !vue$retenu$dossiers, lues = lues("dossiers")),
+       lecture_unites("evenements", "id_dossier", iad$dossiers$cle, unite = iad$dossiers$unite,
+                      admises = .evenements_iad_admis(vue), lues = lues("evenements")),
        lecture_unites("cotisations", "id_garantie_souscrite", pop$id_garantie_souscrite, unite = u,
                       garde = !is.na(u) & possible[u] & !(ind[u] %in% TRUE), admises = .cotisations_admises_p3(vue, a),
                       lues = lues("cotisations")),
@@ -272,13 +291,72 @@
 # la vue (S2) sur l'une des colonnes `lues` (hypotheses_vue_unites(), chaque ligne rattachée à
 # elle-même par sa clé) : logique sur les lignes de la table. Unités : les lignes de la table,
 # non des contrats ; seule exception aux constructeurs des lignes lues par unité, lue par
-# provisions_individuelles() et .population_p3() (voie de sortie observée, erratum v1.0.19,
-# réserve R6 : lignes de sinistres sur .LUES_SINISTRE_P3 ; partie de fin de la ligne de
-# contrats, table "contrats", clé id_contrat, pour .population_p3()).
-.lignes_sous_hypothese <- function(vue, lues, table, cle) {
+# provisions_individuelles(), .population_p3() et .issue_iad_p3() (voie de sortie observée, erratum
+# v1.0.19, réserve R6 : lignes de sinistres sur .LUES_SINISTRE_P3 ; partie de fin de la ligne de
+# contrats, table "contrats", clé id_contrat, pour .population_p3() ; lignes de dossiers sur
+# .LUES_DOSSIER_IAD_P3). `evenements` (NULL : non lus) : colonnes d'evenements ; une hypothèse sur
+# l'une d'elles, pour un événement visible ou non que .evenements_iad_admis() admet, compte alors
+# pour la ligne de même clé `cle` (id_dossier).
+.lignes_sous_hypothese <- function(vue, lues, table, cle, evenements = NULL) {
   ids <- as.character(valeurs_vue(vue, table, cle))
-  nzchar(hypotheses_vue_unites(vue, .REFERENTIEL_P3, .POSTE_P3, "risque_en_cours", length(ids),
-                               list(lecture_unites(table, cle, ids, lues = lues))))
+  lectures <- list(lecture_unites(table, cle, ids, lues = lues))
+  if (!is.null(evenements)) {
+    lectures[[2L]] <- lecture_unites("evenements", cle, ids, admises = .evenements_iad_admis(vue), lues = evenements)
+  }
+  nzchar(hypotheses_vue_unites(vue, .REFERENTIEL_P3, .POSTE_P3, "risque_en_cours", length(ids), lectures))
+}
+
+# --- Invalidité absolue et définitive (spécification de B6, § 2 ; #423) ------------------
+
+# Événements que P3 lit pour un dossier de sinistre iad (logique sur les lignes d'evenements) :
+# type de TYPES_AUTOMATE (`donnees`) ; un type refusé, manquant ou caché (ligne hors de la vue :
+# valeur masquée) est inconnu, donc admis (lecture de Kleene, comme .cotisations_admises_p3()).
+.evenements_iad_admis <- function(vue) {
+  type <- valeurs_vue(vue, "evenements", "type_evenement")
+  is.na(type) | type %in% TYPES_AUTOMATE | lignes_refus_ligne_vue(vue, "evenements", "type_evenement")
+}
+
+# Sinistres iad retenus de l'assuré `assure` (NA : aucun) et dossiers de ces sinistres rattachés, par leur
+# garantie souscrite, au contrat `contrat` (vecteurs parallèles, une unité par rang) : list(sinistres,
+# dossiers), data.frame(cle : identifiant, unite), dans l'ordre des unités puis de la table. Clés des
+# lignes lues par unité seulement (.lectures_contrats()) ; l'état des dossiers et leur effet relèvent
+# d'issue_iad_contrats() d'`engagement`.
+.dossiers_iad_p3 <- function(vue, assure, contrat) {
+  vv <- function(t, c1) as.character(valeurs_vue(vue, t, c1))
+  as_s <- vv("sinistres", "id_assure")
+  as_s[!(vv("sinistres", "nature_sinistre") %in% "iad")] <- NA
+  as_d <- as_s[apparier_cles(vv("dossiers", "id_sinistre"), vv("sinistres", "id_sinistre"))]
+  ct_d <- vv("garanties_souscrites", "id_contrat")[apparier_cles(vv("dossiers", "id_garantie_souscrite"),
+                                                                 vv("garanties_souscrites", "id_garantie_souscrite"))]
+  unites <- which(!is.na(apparier_cles(assure, as_s)))
+  lignes <- function(cle, l) {
+    data.frame(cle = cle[as.integer(unlist(l))], unite = rep(unites, lengths(l)), stringsAsFactors = FALSE)
+  }
+  list(sinistres = lignes(vv("sinistres", "id_sinistre"),
+                          lapply(unites, function(i) which(!is.na(apparier_cles(as_s, assure[i]))))),
+       dossiers = lignes(vv("dossiers", "id_dossier"), lapply(unites, function(i) {
+         which(!is.na(apparier_cles(as_d, assure[i])) & !is.na(apparier_cles(ct_d, contrat[i])))
+       })))
+}
+
+# Issue de l'IAD de l'assuré `assure` pour chaque contrat individuel `contrat` (vecteurs parallèles),
+# lue sur les seuls sinistres `connus` (logique sur les lignes de sinistres : iad, retenus, non exclus
+# pour risque_en_cours, de survenance connue au plus A ; un sinistre exclu ou de survenance inconnue
+# arrête le poste par ailleurs) : issue_iad_contrats() d'`engagement`, seule règle, partagée avec le
+# maintien de la garantie décès, et `observee` : issue `retrait` établie par un dossier au moins sans
+# hypothèse de la vue, ni sur son sinistre (.LUES_SINISTRE_P3), ni sur lui (.LUES_DOSSIER_IAD_P3), ni
+# sur ses événements (.LUES_EVENEMENT_IAD_P3). Lue par .population_p3() et provisions_individuelles().
+.issue_iad_p3 <- function(vue, assure, contrat, connus) {
+  issue <- function(...) issue_iad_contrats(vue, "deces", "risque_en_cours", assure, contrat, ...)
+  x <- issue(sinistres = connus)
+  x$observee <- x$issue == "retrait"
+  if (any(x$observee)) {
+    x$observee <- x$observee &
+      issue(sinistres = connus & !.lignes_sous_hypothese(vue, .LUES_SINISTRE_P3, "sinistres", "id_sinistre"),
+            dossiers = !.lignes_sous_hypothese(vue, .LUES_DOSSIER_IAD_P3, "dossiers", "id_dossier",
+                                               .LUES_EVENEMENT_IAD_P3))$issue == "retrait"
+  }
+  x
 }
 
 # --- Contrats individuels -----------------------------------------------------------
@@ -361,8 +439,11 @@
 # vue appliquées aux lignes lues pour le contrat, source S2 du § 5.8, #87 ; "" sans hypothèse),
 # extrapole (un point de mortalite_tarif lu hors des axes sous derniere_valeur, source S3 du
 # § 5.8, #91), a_effet, a_double_effet (ä à l'effet), prime, valeur (avant plancher), montant
-# (plancher nul par contrat), retro_avant_prime,
-# retro_apres_prime (témoin rétrospectif, calculé seulement si `temoin` vaut TRUE ; NA sinon,
+# (plancher nul par contrat), dossier_iad (dossier ouvert d'une IAD en cours, NA sinon : probabilités
+# des flux à l'arrêté multipliées par 1 - probabilite_iad), probabilite_iad
+# (probabilite_reconnaissance_iad de P1, NA sans IAD en cours ; spécification de B6, § 2, #423),
+# retro_avant_prime,
+# retro_apres_prime (témoin rétrospectif, sans le facteur de l'IAD, calculé seulement si `temoin` vaut TRUE ; NA sinon,
 # ou si l'arrêté n'est pas une date de pas ou si la prime est unique),
 # nature_primes, date_effet, date_terme, date_souscription), echeancier (flux à l'arrêté,
 # taux retenu), arret (motif né de la famille : hors_axes, parametre_non_determine ; NA),
@@ -455,16 +536,18 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
   date_age[ok_age] <- as.numeric(date_atteinte_age(naissance[ok_age], as.integer(age_fin$valeur[ok_age]), conventions$age))
   fin_contractuelle <- pmin(ifelse(is.na(terme), Inf, terme), date_age)
   fin <- pmin(fin_contractuelle, ifelse(is.na(fin_ct), Inf, fin_ct))
-  # couverture en cours ; aucun sinistre deces ou iad retenu, non exclu pour risque_en_cours, de
-  # l'assuré survenu au plus l'arrêté. Lecture de Kleene stricte (erratum v1.0.10, #82, Q-82) :
+  # couverture en cours ; aucun sinistre deces retenu, non exclu pour risque_en_cours, de l'assuré
+  # survenu au plus l'arrêté, ni sinistre iad d'issue `retrait` pour le contrat (.issue_iad_p3() ;
+  # spécification de B6, § 2 ; #423). Lecture de Kleene stricte (erratum v1.0.10, #82, Q-82) :
   # un sinistre retenu exclu pour risque_en_cours a une nature et une date inconnues ; le
   # contrat de son assuré, sauf s'il sort de la population par une condition connue, arrête
   # le poste (parametre_non_determine)
   s_id <- as.character(vv("sinistres", "id_assure"))
-  s <- which(vue$retenu$sinistres & !exclu$sinistres & vv("sinistres", "nature_sinistre") %in% c("deces", "iad") &
-               as.numeric(vv("sinistres", "date_survenance")) <= a)
+  s_connus <- vue$retenu$sinistres & !exclu$sinistres & (as.numeric(vv("sinistres", "date_survenance")) <= a) %in% TRUE
+  s_deces <- s_connus & vv("sinistres", "nature_sinistre") %in% "deces"
+  iad <- .issue_iad_p3(vue, assure, id_ct, s_connus & vv("sinistres", "nature_sinistre") %in% "iad")
   # assuré du contrat et du sinistre : une clé manquante ou vide ne s'apparie à rien (#154, règle (iii))
-  sinistre <- !is.na(apparier_cles(assure, s_id[s]))
+  sinistre <- !is.na(apparier_cles(assure, s_id[s_deces])) | iad$issue == "retrait"
   # sinistre retenu, non exclu, deces ou iad, de survenance tenue pour inconnue (D02a sous H, R8 et
   # R9) : peut être survenu au plus A, inconnu comme un sinistre exclu
   s_survenance <- vue$retenu$sinistres & !exclu$sinistres & vv("sinistres", "nature_sinistre") %in% c("deces", "iad") &
@@ -475,16 +558,15 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
   # assures de son assuré, celles de sinistres de cet assuré, visibles ou non à A (statut).
   # Contrat restitué à 0 (`sortis`, errata v1.0.17 et v1.0.18) seulement si une ligne qui
   # décide de sa sortie porte S2 (constat M1, réserves R1, R4, R5 ; décision E18-2) : sorti par
-  # un sinistre, une ligne de sinistres de l'assuré retenue, non exclue, deces ou iad, survenue
-  # au plus A (un sinistre caché ne décide pas) ; sorti par sa fin de couverture date_fin au
+  # un sinistre, sans sortie observée (plus bas : toute sortie connue repose alors sur une
+  # hypothèse de la vue) ; sorti par sa fin de couverture date_fin au
   # plus A (fin contractuelle postérieure à A), la ligne de contrats (partie de fin)
   par_fin <- fin_contractuelle > a & !is.na(fin_ct) & fin_ct <= a
   cand <- which(fin > a | par_fin)
-  s_decide <- vue$retenu$sinistres & (vv("sinistres", "nature_sinistre") %in% c("deces", "iad") &
-                                        as.numeric(vv("sinistres", "date_survenance")) <= a) %in% TRUE
   # liste des lignes lues par unité de P3 (.lectures_contrats(), seule construction, celle de
   # l'arrêt par unité), lue aux contrats candidats (champ (a) connu : contrats, assures, sinistres,
-  # aux colonnes que P3 y lit, .lues_p3() ; garanties_souscrites et parametres, de champ s2 FALSE,
+  # dossiers et evenements des sinistres iad, aux colonnes que P3 y lit, .lues_p3() ;
+  # garanties_souscrites et parametres, de champ s2 FALSE,
   # non lues par S2)
   lect <- .lectures_contrats(vue, pop, a, methode, .lues_p3(catalogue))
   u_cand <- .unites_p3(pop, id_ct[cand])
@@ -494,15 +576,6 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
     res
   }
   s2 <- s2_cand(lect)
-  # sortie par un sinistre : seules les hypothèses qui portent sur une colonne lue pour l'établir
-  # (assuré, nature, survenance, date de saisie : .LUES_SINISTRE_P3) en décident (garde du point 1
-  # de #112 étendue, #90 : D02a de R10, sur la déclaration et l'instruction, n'en décide pas ; D02b
-  # et D03g portent date_saisie ; sous R8 et R9 la survenance est tenue pour inconnue, la sortie
-  # n'est pas établie). Restriction contrôlée des colonnes lues par P3 (incluse en elles, test ;
-  # spécification de B2, § 5.8, erratum v1.0.24, « Colonnes lues »)
-  lues_sin <- .LUES_SINISTRE_P3
-  decide_sin <- nzchar(s2_cand(lapply(Filter(function(l) l$table == "sinistres", lect),
-                                      function(l) { l$admises <- s_decide; l$lues <- intersect(l$lues, lues_sin); l })))
   # partie de fin du contrat : seules les hypothèses qui portent sur l'une de ses colonnes en
   # décident (garde du point 1 de #112, M661 ; spécification `donnees` v1.9, § 9.4 : D02a sur
   # date_terme, R2, ou date_debut_gestion, R3, n'en décide pas ; sur date_fin, R1, oui).
@@ -510,19 +583,26 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
   fin_ligne <- Filter(function(q) q$table == "contrats", parties_ligne())[[1L]]$colonnes
   decide_fin <- nzchar(s2_cand(lapply(Filter(function(l) l$table == "contrats", lect),
                                       function(l) { l$lues <- intersect(l$lues, fin_ligne); l })))
-  # voie de sortie observée (erratum v1.0.19, réserve R6) : un sinistre de l'assuré retenu, non
-  # exclu, deces ou iad, survenu au plus A, dont la ligne ne porte aucune hypothèse de la vue,
-  # ou une date_fin au plus A dont la partie de fin n'en porte pas, établit la sortie sans
-  # hypothèse : pas de restitution
-  s_place <- .lignes_sous_hypothese(vue, lues_sin, "sinistres", "id_sinistre")
-  sinistre_obs <- !is.na(apparier_cles(assure, s_id[s_decide & !exclu$sinistres & !s_place]))
+  # voie de sortie observée (erratum v1.0.19, réserve R6) : un sinistre deces de l'assuré retenu, non
+  # exclu, survenu au plus A, dont la ligne ne porte aucune hypothèse de la vue sur une colonne lue
+  # pour l'établir (assuré, nature, survenance, date de saisie : .LUES_SINISTRE_P3 ; garde du point 1
+  # de #112 étendue, #90 : D02a de R10, sur la déclaration et l'instruction, n'en décide pas ; D02b et
+  # D03g portent date_saisie ; sous R8 et R9 la survenance est tenue pour inconnue, la sortie n'est
+  # pas établie), une IAD d'issue `retrait` observée (sinistre, dossier et événements sans hypothèse ;
+  # spécification de B6, § 2.2), ou une date_fin au plus A dont la partie de fin n'en porte pas,
+  # établit la sortie sans hypothèse : pas de restitution
+  s_place <- .lignes_sous_hypothese(vue, .LUES_SINISTRE_P3, "sinistres", "id_sinistre")
+  sinistre_obs <- !is.na(apparier_cles(assure, s_id[s_deces & !s_place])) | iad$observee
   fin_obs <- par_fin & !decide_fin
-  vide$sortis <- sort(unique(id_ct[((fin > a & sinistre & decide_sin) | (par_fin & decide_fin)) & !sinistre_obs & !fin_obs]),
+  vide$sortis <- sort(unique(id_ct[((fin > a & sinistre) | (par_fin & decide_fin)) & !sinistre_obs & !fin_obs]),
                       method = "radix")
   en_cours <- fin > a & !sinistre
   if (!any(en_cours)) return(vide)
   k <- which(en_cours)
-  manque <- k[sinistre_inconnu[k] | date_inconnue[k] | is.na(capital$valeur[k]) | capital$ambigu[k] | capital$exclu[k] | is.na(age_fin$valeur[k]) |
+  # dossier d'IAD d'état non déterminé au même contrat, ou
+  # dossier d'IAD d'une version de garantie invisible (contrat inconnu) : effet sur le contrat inconnu (#423)
+  manque <- k[sinistre_inconnu[k] | iad$issue[k] == "non_determine" | date_inconnue[k] |
+                is.na(capital$valeur[k]) | capital$ambigu[k] | capital$exclu[k] | is.na(age_fin$valeur[k]) |
                 age_fin$ambigu[k] | is.na(naissance[k]) | is.infinite(fin[k]) |
                 (methode == "prospective_prime_declaree" & !is.na(periode[k]) & (is.na(prime_p$valeur[k]) | prime_p$ambigu[k])) |
                 (methode == "prospective_prime_declaree" & prime_p$exclu[k])]
@@ -579,6 +659,9 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
     return(list(contrats = NULL, echeancier = NULL, arret = NA_character_, identifiant = NA_character_,
                 hors_axes = NULL, sortis = vide$sortis, refus_d03h = sort(sans_d03h, method = "radix")[1L]))
   }
+  # IAD en cours (dossier ouvert sans capital fixé) : probabilités x (1 - probabilité de reconnaissance
+  # de P1), le capital reconnu relevant de P1 ou de P2 (spécification de B6, § 2.1)
+  p_iad <- plan$postes$deces[[POSTE_P1]]$parametres$probabilite_reconnaissance_iad
   lignes <- list()
   echeancier <- list()
   for (i in k) {
@@ -604,6 +687,8 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
     }
     ech <- .echeancier_contrat(cle, effet[i], a, fin[i], q, capital$valeur[i], prime, periode[i], frais_g, parametres,
                                conventions)
+    en_cours_iad <- !is.na(iad$dossier[i])
+    if (en_cours_iad) ech$probabilite <- ech$probabilite * (1 - p_iad)
     v <- .vap(ech, taux_r, a, conventions)
     retro <- c(NA_real_, NA_real_)
     if (temoin) {
@@ -617,7 +702,8 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
       taux_retenu = taux_r, hypothese_d03h = d03h[i], hypotheses_vue = s2[i], extrapole = extrapole[i],
       a_effet = a_effet,
       a_double_effet = a_dbl, prime = prime,
-      valeur = v$total, montant = max(0, v$total), retro_avant_prime = retro[1L], retro_apres_prime = retro[2L],
+      valeur = v$total, montant = max(0, v$total), dossier_iad = iad$dossier[i],
+      probabilite_iad = if (en_cours_iad) p_iad else NA_real_, retro_avant_prime = retro[1L], retro_apres_prime = retro[2L],
       nature_primes = if (unique_p) "unique" else "periodique", date_effet = structure(effet[i], class = "Date"),
       date_terme = structure(terme[i], class = "Date"),
       date_souscription = structure(as.numeric(vv("garanties_souscrites", "date_effet"))[gs[i]], class = "Date"),
@@ -828,14 +914,17 @@ provisions_collectives <- function(vue, plan, catalogue = catalogue_garanties())
 # taux retenu, avant plancher ; contrat sorti restitué : deux lignes de flux 0, erratum
 # v1.0.18), indicateurs (par contrat individuel valorisé : tarif_vie, taux
 # retenu > taux du tarif, et deux lignes A132_1, à la date d'effet de la version de garantie
-# et à l'arrêté ; puis une ligne hors_axes_derniere_valeur par contrat extrapolé, § 5.8),
+# et à l'arrêté ; puis une ligne hors_axes_derniere_valeur par contrat extrapolé, § 5.8 ; puis une ligne
+# iad_en_cours par contrat dont un dossier d'IAD est ouvert sans capital fixé, `valeur_retenue` :
+# probabilité de reconnaissance ; spécification de B6, § 2.2, #423),
 # contrats (id_contrat, champ `individuel` ou `collectif`, montant après plancher,
 # statut_resultat ; un contrat par champ, triés ; vide pour un poste arrêté : unités de la
 # restitution par segment, #67)). Une seule cellule pour le poste (champs individuel et collectif réunis) :
 # méthode « individuel:<méthode>;collectif:<méthode> », statut_methode `alternative` si l'une
 # l'est, statut_resultat le plus faible des contrats (jugement_expert si D03h entre dans le
 # montant, une hypothèse de la vue appliquée à une ligne lue, S2, #87, ou un point de
-# mortalite_tarif lu hors des axes sous derniere_valeur, S3, #91 ; approximation_numerique pour
+# mortalite_tarif lu hors des axes sous derniere_valeur, S3, #91, ou une probabilité de
+# reconnaissance d'IAD strictement entre 0 et 1, #423 ; approximation_numerique pour
 # un contrat collectif, jugement_expert sous l'hypothèse D03f ou une hypothèse de la vue),
 # nombre_dossiers 0. Poste arrêté (bilan, ou hors_axes,
 # parametre_non_determine, dont la période couverte non déterminée d'une cotisation du champ
@@ -954,9 +1043,11 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
   # statut d'un contrat individuel (règle unique du § 5.8, erratum v1.0.16) : jugement_expert si
   # une valeur fournie par le plan entre dans son montant, hypothèse D03h (S1), hypothèse de la
   # vue (S2, #87 ; codes réunis par joindre_codes()) ou point de mortalite_tarif lu hors des axes
-  # sous derniere_valeur (S3, #91)
+  # sous derniere_valeur (S3, #91), ou probabilité de reconnaissance d'une IAD en cours strictement
+  # entre 0 et 1 (spécification de B6, § 2.2, #423)
   statut_ind <- if (!is.null(ct)) {
-    ifelse(nzchar(joindre_codes(c("", "D03h")[1L + ct$hypothese_d03h], ct$hypotheses_vue)) | ct$extrapole,
+    ifelse(nzchar(joindre_codes(c("", "D03h")[1L + ct$hypothese_d03h], ct$hypotheses_vue)) | ct$extrapole |
+             (ct$probabilite_iad > 0 & ct$probabilite_iad < 1) %in% TRUE,
            "jugement_expert", "exact")
   }
   # contrats individuels sortis par un sinistre sous une hypothèse de la vue (S2) : unités à 0
@@ -980,9 +1071,17 @@ calculer_risque_en_cours <- function(vue, plan, tables, catalogue, garantie, pos
       indicateur_a132_1(tables$serie_tme, date, ct$nature_primes, ct$date_effet, ct$date_terme,
                         st$decalage_publication_mois, ct$taux_tarif, ct$id_contrat, poste, garantie, type_organisme, approx)
     }
-    # lignes hors_axes_derniere_valeur (S3, § 5.8) après les lignes A132_1, dans l'ordre des contrats
+    # lignes hors_axes_derniere_valeur (S3, § 5.8) après les lignes A132_1, puis iad_en_cours (#423),
+    # dans l'ordre des contrats
+    en_cours <- ct[!is.na(ct$dossier_iad), , drop = FALSE]
+    n_iad <- nrow(en_cours)
+    ind_iad <- data.frame(regle = rep(REGLE_IAD_EN_COURS, n_iad), poste = rep(poste, n_iad), garantie = rep(garantie, n_iad),
+                          valeur_regle = rep(NA_real_, n_iad), valeur_retenue = en_cours$probabilite_iad,
+                          depassement = rep(NA, n_iad), detail = paste0(rep("id_contrat=", n_iad), en_cours$id_contrat,
+                                                                        rep(";dossier_iad=", n_iad), en_cours$dossier_iad),
+                          stringsAsFactors = FALSE)
     indicateurs <- rbind(tarif_vie, a132(ct$date_souscription, FALSE), a132(vue$bilan$vue$date_arrete, TRUE),
-                         ind$hors_axes)
+                         ind$hors_axes, ind_iad)
     rownames(indicateurs) <- NULL
     e <- ind$echeancier
     echeanciers <- data.frame(cle = e$cle, garantie = rep(garantie, nrow(e)), referentiel = rep(.REFERENTIEL_P3, nrow(e)),
