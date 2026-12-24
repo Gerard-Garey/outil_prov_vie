@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 24 décembre 2026, à l'étape 0b de la branche B6 `claude/double-effet` (PR #427 ; lu sur `2768828`). Périmètre : #325, #423, #429, #430, #431. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` installé hors dépôt depuis `git archive 2768828` ; scripts hors dépôt (§ 12).*
 >
-> *Statut : **`0.1.0`, proposée** (visa 0d-2, Q-290 à Q-292). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5.*
+> *Statut : **`0.1.0`, visée (0d-2) par le mainteneur le 24/12/2026** : lettre de `9794d6c`, option (a) de Q-290 à Q-292 (**M1415 à M1417**). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5.*
 >
 > *Résultats modifiés : aucun (document). Prévu : aucune provision totale changée sur les 24 couples ; deux couples nouveaux.*
 >
@@ -32,9 +32,9 @@
 | DE2 | même fonction, type d'actualisation `aucune` | 5.4 | [V] |
 | Pas | mois, depuis l'origine de chaque partie | 5.3 | [H] |
 | Versement par enfant | un seul échéancier ; le flux porte le nombre d'enfants à charge | 5.2 | [V] égal à la somme par enfant |
-| Capital | capital décès du contrat, majorations comprises, × `taux_capital` | 4 | **Q-291** |
+| Capital | capital décès du contrat, majorations comprises, × `taux_capital` | 4 | **Q-291** (a), *décidé*, **M1416** |
 | Second décès connu par un autre dossier | lu comme un fait : capital dû | 3.4 | [H], précédent des rentes |
-| Décès simultané non reconnu | signalé, à 0 | 3.5 | **Q-290** |
+| Décès simultané non reconnu | signalé, à 0 | 3.5 | **Q-290** (a), *décidé*, **M1415** |
 | Paramètres et hypothèses | déclarés une fois, dans DE1, lus par les trois postes | 6.2 | précédent QB12 |
 | Écart d'âge | propre à la garantie | 6.3 | M1413 |
 
@@ -188,7 +188,7 @@ Priorité au `second_deces` du dossier. À défaut, la plus ancienne des dates s
 | Cas | Traitement |
 |---|---|
 | `second_deces` daté du jour S | droit reconnu : DE3 |
-| conjoint mort le jour S, sans `second_deces` | DE1 à 0, ligne `deces_simultane_non_reconnu` (Q-290) |
+| conjoint mort le jour S, sans `second_deces` | DE1 à 0, ligne `deces_simultane_non_reconnu` (Q-290 (a), *décidé*, **M1415**) |
 | `second_deces` antérieur à S | `parametre_non_determine` |
 | T2 postérieure à f | DE3 à 0, ligne `second_deces_hors_garantie` |
 | `fixation_capital` sans `second_deces` ni autre source | T2 = plus récente information **au plus égale à la première fixation** : revalorisation la plus longue, donc prudent. Ligne `date_second_deces_supposee` |
@@ -249,7 +249,7 @@ Cas par appel direct (règle, à coder) :
 
 - **C0**, capital décès du contrat : version `deces` de même contrat et même collège en vigueur à S (`garantie_en_vigueur_cles()`). Aucune, plusieurs ou verdict inconnu : `parametre_non_determine`.
 - C0 = `capital_forfaitaire`, sinon assiette × (`taux_capital` + majorations), par `.reconstituer_capital()`, **seule implémentation**. Elle reçoit en arguments la version `deces` et la survenance lue au sinistre. P1, P2 et tardifs `identical()`.
-- **Majorations comprises** (Q-291). Dossier instruit : famille réelle ; non instruit : `structure_familiale` du plan.
+- **Majorations comprises** (Q-291 (a), *décidé*, **M1416**). Dossier instruit : famille réelle ; non instruit : `structure_familiale` du plan.
 - La version de la garantie est celle du dossier, en vigueur à S : lecture (a) de 0r, R-4, pour le taux comme pour les paramètres.
 - **Revalorisation contractuelle** Rc(S, t) : `taux_revalorisation` de la version, à chaque 1er janvier de ]S ; t] (`palier_1er_janvier`), jusqu'au second décès inclus. Elle continue après une résiliation : prudent.
 - **Revalorisation légale** Rl(t, A) : `revalorisation$capital_deces`, à partir du second décès (M1411). Les deux ne se cumulent jamais sur un même jour.
@@ -663,3 +663,4 @@ Archive `lifecontingencies_1.6.0.tar.gz` : `25feac23c23abf56f4b586571945f0675340
 | Version | Date | Objet |
 |---|---|---|
 | `0.1.0` | 24/12/2026 | première version, proposée au visa 0d-2 |
+| `0.1.0` | 24/12/2026 | visée (0d-2), M1415 à M1417 : statut, mentions *décidé* (§ 0.2, § 3.5, § 4) et historique seuls modifiés (`architect`) ; aucun changement de fond |
