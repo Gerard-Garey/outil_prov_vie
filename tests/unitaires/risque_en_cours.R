@@ -1120,7 +1120,7 @@ sort423 <- list(0, "exact", NA_character_, NULL, character(0), character(0))
 cours423 <- function(p, statut, dossier = "DI1") {
   list((1 - p) * v_t1, statut, NA_character_, NULL, "CT2", paste0(p, " id_contrat=CT2;dossier_iad=", dossier))
 }
-arret423 <- function(motif) list(NA_real_, NA_character_, motif, "CT2", character(0), character(0))
+arret423 <- function(motif, id = "CT2") list(NA_real_, NA_character_, motif, id, character(0), character(0))
 b423 <- avec_si2(b2_base_p3(), "iad")
 d423 <- dos423(b423)
 verifier_egal("#423 (iv) sinistre iad sans dossier, puis de dossier au seul contrat CT3 (ouvert, puis à capital fixé, puis à capital refusé) : sans effet, T1",
@@ -1199,10 +1199,18 @@ autre423 <- function(nature, assure) {
   dos423(b, "DI9", "GSB", "SI9")
 }
 i423 <- dos423(inv423(b423), gs = "GSB")
-verifier_egal("#423 dossier iad sur une version invisible à l'arrêté : ouvert ; capital fixé ; version d'un autre contrat (CT3) ; en plus d'un dossier visible clos regle, ou ouvert : parametre_non_determine (CT2)",
+verifier_egal("#423 dossier iad sur une version invisible à l'arrêté : ouvert ; capital fixé ; version d'un autre contrat (CT3) ; en plus d'un dossier visible clos regle, ou ouvert : parametre_non_determine, identifiant du dossier (DI1)",
               list(res423(i423), res423(fixe423(i423)), res423(dos423(inv423(b423, "GS3"), gs = "GSB")),
                    res423(clos423(dos423(i423, "DI0"), "regle", dossier = "DI0")), res423(dos423(i423, "DI0"))),
-              rep(list(arret423("parametre_non_determine")), 5L))
+              rep(list(arret423("parametre_non_determine", "DI1")), 5L))
+verifier_egal("#423 version invisible : deux dossiers, plus petit identifiant (DI0) ; en plus d'un dossier visible d'état non déterminé (DI0) : dossier invisible (DI1) ; dossier d'état non déterminé seul : contrat (CT2)",
+              list(res423(dos423(i423, "DI0", "GSB")), res423(fixe423(dos423(i423, "DI0"), dossier = "DI0"), vue = nd423(1L)),
+                   res423(fixe423(d423), vue = nd423(1L))),
+              list(arret423("parametre_non_determine", "DI0"), arret423("parametre_non_determine", "DI1"), arret423("parametre_non_determine")))
+verifier_egal("#423 version invisible, et sinistre exclu de l'assuré (autre arrêt, au contrat) : dossier publié avant le contrat",
+              res423(within(i423, sinistres <- rbind(sinistres, transform(sinistres, id_sinistre = "SI3"))),
+                     vue = function(v) { v$exclu$risque_en_cours$sinistres[ns$valeurs_vue(v, "sinistres", "id_sinistre") == "SI3"] <- TRUE; v }),
+              arret423("parametre_non_determine", "DI1"))
 verifier_egal("#423 version invisible : dossier exclu pour risque_en_cours, contrat gardé, T1 ; sinistre deces de l'assuré en plus : hors du poste",
               list(res423(i423, vue = excl423("dossiers")), res423(fixe423(i423), vue = excl423("dossiers")),
                    res423(within(i423, sinistres <- rbind(sinistres, transform(sinistres, id_sinistre = "SI3", nature_sinistre = "deces"))))),

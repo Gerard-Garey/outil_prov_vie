@@ -599,8 +599,15 @@ provisions_individuelles <- function(vue, plan, tables, temoin, catalogue = cata
   en_cours <- fin > a & !sinistre
   if (!any(en_cours)) return(vide)
   k <- which(en_cours)
-  # dossier d'IAD d'état non déterminé au même contrat, ou
-  # dossier d'IAD d'une version de garantie invisible (contrat inconnu) : effet sur le contrat inconnu (#423)
+  # dossier d'IAD d'une version de garantie invisible (contrat inconnu) : effet sur le contrat inconnu,
+  # arrêt au plus petit de ces dossiers, avant les autres arrêts par contrat (#423)
+  invisible_iad <- iad$dossier[k][iad$issue[k] == "non_determine" & !is.na(iad$dossier[k])]
+  if (length(invisible_iad)) {
+    return(list(contrats = NULL, echeancier = NULL, arret = "parametre_non_determine",
+                identifiant = sort(invisible_iad, method = "radix")[1L], hors_axes = NULL, sortis = vide$sortis,
+                refus_d03h = NA_character_))
+  }
+  # dont le dossier d'IAD d'état non déterminé au même contrat (#423)
   manque <- k[sinistre_inconnu[k] | iad$issue[k] == "non_determine" | date_inconnue[k] |
                 is.na(capital$valeur[k]) | capital$ambigu[k] | capital$exclu[k] | is.na(age_fin$valeur[k]) |
                 age_fin$ambigu[k] | is.na(naissance[k]) | is.infinite(fin[k]) |
@@ -931,7 +938,8 @@ provisions_collectives <- function(vue, plan, catalogue = catalogue_garanties())
 # (b) ; ligne de portée ligne de refus_tables dont une ligne refusée est lue pour un contrat,
 # arret_refus_ligne(), #72) : cellule `arrete`,
 # contrat en cause dans l'attribut `identifiant_arret` (le plus petit, tri radix, indépendant de
-# l'ordre des lignes, § 6.2, « Identifiant publié », #176). Refus
+# l'ordre des lignes, § 6.2, « Identifiant publié », #176 ; dossier en cause pour un dossier d'IAD dont la
+# version de garantie est invisible, #423). Refus
 # de lecture R2 (declaration_manquante : D03h du champ (a), D03f du champ (b) ; § 6.2, erratum
 # v1.0.21, #108) : levés seulement si aucun arrêt n'est né, les deux champs compris, le champ
 # (a) avant le champ (b). Un montant NA dans le total est une erreur interne ; un total non fini

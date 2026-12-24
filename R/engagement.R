@@ -6370,7 +6370,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 #   en_cours : un dossier ouvert sans capital fixé ; `dossier` : le plus petit (tri radix), un seul
 #     facteur 1 - probabilite_reconnaissance_iad quel que soit leur nombre ;
 #   aucune : dossiers clos d'un autre motif ou de motif manquant, capital fixé ou non, ou aucun dossier.
-# Rend data.frame(issue, dossier : NA hors en_cours). Sans point : seule règle, lue par le maintien de la
+# Rend data.frame(issue, dossier : celui d'une issue en_cours ; sous non_determine, le plus petit (tri radix)
+# des dossiers iad de l'assuré à garantie souscrite non lisible, NA pour un état non déterminé sur une
+# version lisible ; NA sinon). Sans point : seule règle, lue par le maintien de la
 # garantie décès (.population_maintien(), famille engagement) et par la temporaire décès
 # (`risque_en_cours`) ; non exportée.
 issue_iad_contrats <- function(vue, garantie, famille, assure, contrat, sinistres = NULL, dossiers = NULL) {
@@ -6380,12 +6382,16 @@ issue_iad_contrats <- function(vue, garantie, famille, assure, contrat, sinistre
   i_d <- apparier_cles(ia$id_dossier, vv("dossiers", "id_dossier"))
   i_s <- apparier_cles(ia$id_sinistre, vv("sinistres", "id_sinistre"))
   # dossier d'un sinistre iad dont la garantie souscrite n'est pas lisible : contrat inconnu
-  j_d <- apparier_cles(dossiers_garantie_invisible(vue, famille), vv("dossiers", "id_dossier"))
+  invisibles <- dossiers_garantie_invisible(vue, famille)
+  j_d <- apparier_cles(invisibles, vv("dossiers", "id_dossier"))
   j_s <- apparier_cles(vv("dossiers", "id_sinistre")[j_d], vv("sinistres", "id_sinistre"))
   sans_contrat <- vv("sinistres", "nature_sinistre")[j_s] %in% "iad"
   if (!is.null(sinistres)) sans_contrat <- sans_contrat & sinistres[j_s] %in% TRUE
   if (!is.null(dossiers)) sans_contrat <- sans_contrat & dossiers[j_d] %in% TRUE
-  res$issue[!is.na(apparier_cles(assure, vv("sinistres", "id_assure")[j_s[sans_contrat]]))] <- "non_determine"
+  # premier rang apparié : le plus petit dossier (dossiers_garantie_invisible() est triée)
+  i_inv <- apparier_cles(assure, vv("sinistres", "id_assure")[j_s[sans_contrat]])
+  res$dossier <- as.character(invisibles[sans_contrat])[i_inv]
+  res$issue[!is.na(i_inv)] <- "non_determine"
   lu <- ia$etat %in% "iad" & !is.na(i_d) & !(vue$exclu[[famille]]$dossiers[i_d] %in% TRUE)
   if (!is.null(sinistres)) lu <- lu & sinistres[i_s] %in% TRUE
   if (!is.null(dossiers)) lu <- lu & dossiers[i_d] %in% TRUE
@@ -6598,7 +6604,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   # invalidité absolue et définitive déclarée au même contrat (§ 4.3)
   iad <- issue_iad_contrats(vue, garantie, "engagement", u$assure, u$contrat)
   u$arret[iad$issue == "non_determine"] <- "parametre_non_determine"
-  u$dossier_iad <- iad$dossier
+  u$dossier_iad <- ifelse(iad$issue == "en_cours", iad$dossier, NA_character_)
   u <- u[iad$issue != "retrait", , drop = FALSE]
   u <- u[order(u$cle, method = "radix"), , drop = FALSE]
   rownames(u) <- NULL
