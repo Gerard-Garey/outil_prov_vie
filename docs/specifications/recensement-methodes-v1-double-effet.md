@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 24 décembre 2026 (étape 0b de la branche B6 `claude/double-effet`, PR #427 ; plan 0a, P3 ; M1405 à M1407). Lu sur `627df94`.*
 >
-> *Statut : **proposé, non visé** (visa 0d-1, Q-285 à Q-289). Résultats modifiés : aucun (aucun code).*
+> *Statut : ~~**proposé, non visé**~~ **visé le 24/12/2026** (0d-1, tel quel : **M1409**, Q-285 ; Q-286 à Q-289 **décidées**, option (a) de chacune : **M1410 à M1413**). Résultats modifiés : aucun (aucun code).*
 
 ## 0. Objet, périmètre, lecture
 
@@ -62,7 +62,7 @@ E2.16 demande l'inventaire des méthodes avant l'implémentation d'un poste. Ce 
 
 ## 2. DE1 et DE2 — Dossier ouvert, second décès non connu (M1, M5)
 
-**Rattachement.** DE1 : provision mathématique vie (R343-3, 1° ; M84 ; 0r, R-3) **[H]**, interprétation confirmée par 0r. DE2 : PSAP vie recommandée, à décider (Q-286).
+**Rattachement.** DE1 : provision mathématique vie (R343-3, 1° ; M84 ; 0r, R-3) **[H]**, interprétation confirmée par 0r. DE2 : PSAP vie ~~recommandée, à décider~~ (Q-286, *décidé* le 24/12/2026, **M1410**).
 
 **Modèle de référence** : modèle multi-états à trois états (en cours ; capital dû ; éteint). Seul le décès du conjoint est aléatoire ; les autres fins sont des dates (Dickson, Hardy et Waters 2020, chap. 8).
 
@@ -93,11 +93,11 @@ E2.16 demande l'inventaire des méthodes avant l'implémentation d'un poste. Ce 
 
 ## 3. DE3 — Capitaux dus (M8)
 
-**Rattachement** : PSAP vie recommandée, à décider (Q-286).
+**Rattachement** : PSAP vie ~~recommandée, à décider~~ (Q-286, *décidé* le 24/12/2026, **M1410**).
 
 | Méthode | Statut | Ce qu'elle calcule | Montant ; incertitude |
 |---|---|---|---|
-| `capital_dossier` | **retenue** | Capital fixé, sinon reconstitué ; moins les paiements ; plus la revalorisation acquise **depuis le second décès** (Q-287). | **Exact** si le capital est fixé, sous le taux déclaré ; **jugement d'expert** s'il est reconstitué. Sensibilités. |
+| `capital_dossier` | **retenue** | Capital fixé, sinon reconstitué ; moins les paiements ; plus la revalorisation acquise **depuis le second décès** (Q-287, *décidé* le 24/12/2026, **M1411** ; par interprétation pour les institutions de prévoyance et les mutuelles). | **Exact** si le capital est fixé, sous le taux déclaré ; **jugement d'expert** s'il est reconstitué. Sensibilités. |
 | `capital_dossier_reglement` | **alternative** (point prudent) | Même calcul, revalorisation prolongée jusqu'au règlement attendu. | **Jugement d'expert**. |
 | Capital × probabilité d'un enfant à charge | **écartée** en comptes sociaux | — | Le capital, s'il est dû, l'est en entier. |
 
@@ -197,7 +197,7 @@ E2.16 demande l'inventaire des méthodes avant l'implémentation d'un poste. Ce 
 | Limite | Sens |
 |---|---|
 | Clause « décès simultané » absente de la base | un `second_deces` saisi vaut droit reconnu ; sans lui, signalement |
-| Clause sur la résiliation absente | prudent si le dossier reste provisionné (Q-288) |
+| Clause sur la résiliation absente | prudent ~~si le dossier reste provisionné~~ : le dossier reste toujours provisionné, montant concerné restitué à part (Q-288, *décidé* le 24/12/2026, **M1412**) |
 | Remariage ignoré (#283) ; décès des enfants ignoré | prudent |
 | Surmortalité du veuvage non modélisée | non prudent, sauf coefficient ou table prudente |
 | Aucun constat de biais en B6 : base construite à la main (M1407) | seuls des recoupements exacts sont possibles |
@@ -207,7 +207,7 @@ E2.16 demande l'inventaire des méthodes avant l'implémentation d'un poste. Ce 
 - La valeur du double effet **croît** avec l'âge du conjoint ; celle d'une rente de conjoint **décroît** **[V]** (mesure, § 8). Le point prudent est donc un conjoint **plus âgé** pour l'un, **plus jeune** pour l'autre.
 - Or le plan refuse deux valeurs différentes d'`ecart_age_conjoint` (`plan_invalide`, QB4b-5 ; `.v_loi_age_enfant_postes()`, `R/plan.R`) **[V]**. Étendue au double effet, cette règle rendrait l'une des deux provisions non prudente, contre E2.20.
 - Pour l'âge du plus jeune enfant, les deux garanties vont dans le même sens (enfant plus jeune, durée plus longue) : `loi_age_enfant` reste commune.
-- **À décider** : Q-289. #325 n'est pas touchée : la fonction commune reçoit l'écart en argument.
+- ~~**À décider** : Q-289.~~ ***Décidé*** le 24/12/2026 (Q-289 (a), **M1413**) : écart d'âge propre au double effet ; `loi_age_enfant` reste commune. #325 n'est pas touchée : la fonction commune reçoit l'écart en argument.
 
 ## 7. Position sur les cinq points renvoyés par `regulatory`
 
@@ -250,7 +250,7 @@ Ce sont des calculs exacts sur la table citée ; les exemples n'ont pas valeur d
 
 ## 9. Catalogue proposé pour B6 (forme à arrêter en spécification)
 
-Sous Q-286 (a) :
+Sous Q-286 (a), *décidé* le 24/12/2026 (**M1410**) :
 
 ```csv
 double_effet,engagements_en_cours,engagement,dossiers,,,provision_mathematique_vie,TRUE,temporaire_deces_conjoint,
