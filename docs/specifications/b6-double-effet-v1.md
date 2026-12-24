@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 24 décembre 2026, à l'étape 0b de la branche B6 `claude/double-effet` (PR #427 ; lu sur `2768828`). Périmètre : #325, #423, #429, #430, #431. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` installé hors dépôt depuis `git archive 2768828` ; scripts hors dépôt (§ 12).*
 >
-> *Statut : **`0.1.0`, visée (0d-2) par le mainteneur le 24/12/2026** : lettre de `9794d6c`, option (a) de Q-290 à Q-292 (**M1415 à M1417**). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5.*
+> *Statut : **`0.1.0`, visée (0d-2) par le mainteneur le 24/12/2026** : lettre de `9794d6c`, option (a) de Q-290 à Q-292 (**M1415 à M1417**). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5. **`0.1.1`** : annotations du rang 2 (#423 ; **M1418**), sans changement de règle : § 2.1 (garantie invisible), § 2.2 (arguments facultatifs), § 2.3 (totaux mesurés et visés), § 10 (une limite).*
 >
 > *Résultats modifiés : aucun (document). Prévu : aucune provision totale changée sur les 24 couples ; deux couples nouveaux.*
 >
@@ -96,6 +96,7 @@ Pour un contrat individuel, un sinistre de l'assuré retenu, non exclu et surven
 | Dossiers `iad` du contrat | Effet sur le contrat |
 |---|---|
 | un dossier d'état non déterminé | poste arrêté, `parametre_non_determine`, identifiant du contrat |
+| *`0.1.1`* : un dossier d'une version de garantie invisible à A (`date_effet` > A) | poste arrêté, `parametre_non_determine` (dictionnaire `1.6`, § 6, règle 1) |
 | (i) non clos à capital fixé, ou clos `regle` ou `depot_cdc` | sort du poste |
 | (ii) ouvert sans capital fixé | reste ; probabilités × (1 − `probabilite_reconnaissance_iad` de P1) ; ligne `iad_en_cours` |
 | (iii) clos pour un autre motif, ou motif manquant | reste, sans effet |
@@ -103,10 +104,12 @@ Pour un contrat individuel, un sinistre de l'assuré retenu, non exclu et surven
 
 - **Plusieurs dossiers** : non déterminé, puis (i), puis (ii) avec un seul facteur, puis (iii).
 - **Inchangé** : un sinistre exclu pour `risque_en_cours`, ou de survenance inconnue, arrête le poste.
+- *Annotation du 24/12/2026 (`0.1.1`)* : le dossier d'une garantie souscrite invisible à A reste visible, mais la version n'est pas lue ; le contrat du dossier est donc inconnu. L'arrêt évite de lire ce cas comme (iv), « aucun dossier sur ce contrat ».
 - (iv) est nouveau : aujourd'hui un `iad` sans dossier, ou déclaré sur un autre contrat, retire le contrat sans qu'aucun poste porte le capital. Sens prudent.
 
 ### 2.2 Code
 - **Une règle** : `issue_iad_contrats(vue, garantie, famille, assure, contrat)` d'`engagement`, extraite de `.population_maintien()`. Elle rend `issue` (`aucune`, `retrait`, `en_cours`, `non_determine`) et `dossier`. Le maintien l'appelle avec `engagement`, P3 avec `risque_en_cours`. `.evenements_deces_nd()` reçoit la famille en argument.
+- *Annotation du 24/12/2026 (`0.1.1`)* : `issue_iad_contrats()` a de plus deux arguments **facultatifs**, `sinistres` et `dossiers` (`NULL` : toutes les lignes ; sinon un logique sur les lignes de la table). Ils filtrent les lignes lues et ne portent aucune règle. P3 s'en sert pour ne lire que les sinistres connus, puis pour établir qu'une sortie est observée sans hypothèse de la vue ; le maintien ne les fournit pas.
 - **Lieux à aligner dans P3** : la sortie de `provisions_individuelles()` et celle de `.population_p3()`. Un `iad` n'est une sortie observée que sous l'issue `retrait`, sans hypothèse de la vue.
 - **S2 et `sortis`** : une hypothèse décide de la sortie si elle porte sur le sinistre (`.LUES_SINISTRE_P3`), ou sur le dossier `iad` et ses événements.
 - **`lectures.csv`** : P3 lit en plus `dossiers` (`id_dossier`, `id_sinistre`, `id_garantie_souscrite`, `date_ouverture`) et `evenements` (`id_evenement`, `id_dossier`, `type_evenement`, `date_effet`, `date_saisie`, `motif`, `montant`). `.TABLES_POPULATION_P3` et `.lectures_contrats()` les reçoivent.
@@ -123,9 +126,20 @@ Base de C1, sinistre `iad` de ASI1 au 2025-03-01. Le contrat CTI1 vaut 3 046,432
 | clos `refus` | 1 229,5539309319 | **4 275,9860504871** | 442 391,5130323017 | **445 437,9451518568** |
 | sans dossier | 1 229,5539309319 | **4 275,9860504871** | 442 391,5130323017 | **445 437,9451518568** |
 | ouvert, probabilité 1 | 1 229,5539309319 | inchangé (CTI1 à 0) | 545 417,0472788770 | inchangé |
-| ouvert, probabilité 0,4 | 1 229,5539309319 | **3 057,4132026650** | à mesurer | à mesurer |
+| ouvert, probabilité 0,4 | 1 229,5539309319 | **3 057,4132026650** | 483 601,7267309318 | **485 429,5860026649** |
 | capital fixé 100 000 | 1 229,5539309319 | inchangé | 545 417,0472788770 | inchangé |
 | capital fixé, clos `depot_cdc` | 1 229,5539309319 | inchangé | 442 391,5130323017 | inchangé |
+
+*Annotation du 24/12/2026 (`0.1.1`)* : totaux que ce tableau ne chiffrait pas, mesurés par le code et **visés** par le mainteneur (Q-293 (a), **M1418**) ; mesures *rapportées* par la session. Même base, même sinistre.
+
+| Dossiers `iad` | Total `deces` avant | Total après | Écart |
+|---|---|---|---|
+| ouvert, probabilité 0,4 | 483 601,7267309318 | 485 429,5860026649 | +1 827,86 |
+| un refusé et un ouvert, probabilité 0,4 | 483 638,9169 | 485 466,7761 | +1 827,86 |
+| deux ouverts, probabilité 0,4 | 524 849,1306 | 526 676,9898 | +1 827,86 |
+| ouvert, probabilité 0 ; capital fixé puis refusé ; clos sans motif | 442 391,5130323017 | 445 437,9451518568 | +3 046,43 |
+
+L'écart est la valeur du contrat CTI1, multipliée par 1 − 0,4 dans les trois premiers cas (un seul facteur, même avec deux dossiers ouverts), entière dans le dernier.
 
 **Critères** : ce tableau ; cas à deux dossiers et dossier non déterminé ; G1, G2 et leurs tests `identical()` après l'extraction ; 24 couples `identical()`.
 
@@ -592,6 +606,7 @@ Les scripts vont dans `tests/contre_verification/b6/`, hors CI, avec les version
 | D06 `regle` sans lecteur (#411) ; `mise_a_jour` sans justificatif admis | non prudent | documentation |
 | Enfant non rattaché au sinistre | non prudent | `enfant_non_rattache` |
 | Clauses sur le décès simultané et sur la résiliation absentes de la base | non prudent ; prudent | `double_effet_limites`, `contrat_resilie` |
+| *`0.1.1`* : un refus de portée table ou colonne sur `dossiers` ou `evenements` arrête la temporaire décès, même sans sinistre `iad` (accepté par `actuary`, précédent M1393) | arrêt, aucun montant | `lectures.csv` ; documentation |
 | Remariage (#283) et décès futur des enfants ignorés | prudent | indicateurs |
 | Aucun second décès survenu n'est supposé appris (π = 1) | prudent | documentation |
 | Surmortalité du veuvage : un coefficient constant | erreur de modèle | paramètre, sensibilités |
@@ -664,3 +679,4 @@ Archive `lifecontingencies_1.6.0.tar.gz` : `25feac23c23abf56f4b586571945f0675340
 |---|---|---|
 | `0.1.0` | 24/12/2026 | première version, proposée au visa 0d-2 |
 | `0.1.0` | 24/12/2026 | visée (0d-2), M1415 à M1417 : statut, mentions *décidé* (§ 0.2, § 3.5, § 4) et historique seuls modifiés (`architect`) ; aucun changement de fond |
+| `0.1.1` | 24/12/2026 | annotations du rang 2 (#423), consignées par `architect` : § 2.1 (dossier d'une garantie invisible à A), § 2.2 (arguments facultatifs `sinistres` et `dossiers`), § 2.3 (totaux mesurés, visés, M1418), § 10 (limite des refus de portée table ou colonne) ; aucune règle visée ni valeur attendue changée |
