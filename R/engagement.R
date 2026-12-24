@@ -1721,13 +1721,13 @@ garanties_code_refuse <- function(vue, famille) {
 # (limite : l'âge lu sous cette convention peut être inférieur d'un an à l'âge déclaré ; tests du
 # module, tests/unitaires/base_construite_arret.R, « naissance_imputee_d03a() »). `date` (nombre de
 # jours ou Date) et `age` (entiers) vectorisés, de même longueur ou l'un de longueur 1. Rend des
-# nombres de jours. Seule imputation d'une naissance sous D03a du package : enfant (âge de
+# nombres de jours. Seule imputation d'une naissance sous D03a à partir d'un âge du package : enfant (âge de
 # loi_age_enfant à la survenance), lue par la reconstitution du capital (P1, P2, cout_moyen) et par
 # la rente d'éducation ; assuré d'un arrêt de travail (âge déclaré age_entree_d03a à la date
 # d'entrée dans l'état), lue par le poste des indemnités journalières en cours et par celui des
 # rentes d'invalidité en service (.rentes_calcul(), bénéficiaire assuré) ; la naissance d'un
-# conjoint (ecart_age_conjoint) n'y passe pas. Sans point (spécification de B5b, § 3.1) ; non
-# exportée.
+# conjoint (ecart_age_conjoint) n'y passe pas : naissance_imputee_conjoint(). Sans point
+# (spécification de B5b, § 3.1) ; non exportée.
 naissance_imputee_d03a <- function(date, age) {
   n <- longueur_commune(length(date), length(age), "naissance_imputee_d03a")
   s <- rep_len(as.numeric(date), n)
@@ -1736,6 +1736,24 @@ naissance_imputee_d03a <- function(date, age) {
   dn <- decomposer_date(nai)
   report <- !is.na(nai) & ds$mois == 2L & ds$jour == 29L & dn$mois == 3L & dn$jour == 1L
   nai[report] <- nai[report] - 1
+  nai
+}
+
+# Naissance imputée d'un conjoint (#325 ; spécification de B6, § 1) : naissance de l'assuré
+# `naissance_assure` + `ecart` ans (ajouter_mois(), 12 x ecart ; un écart négatif donne un
+# conjoint plus âgé), tenue pour inconnue (NA) si la naissance de l'assuré ou la survenance
+# `survenance` manque, ou si elle est strictement postérieure à la survenance. L'écart est un
+# argument : le plan n'est pas lu. `naissance_assure` et `survenance` (nombres de jours ou Date)
+# et `ecart` (entiers) vectorisés, de même longueur ou de longueur 1. Rend des nombres de jours.
+# Seule imputation de la naissance d'un conjoint : conjoint d'une rente en service sous D03a
+# `regle` (.rentes_calcul()) et conjoint fictif des rentes à constituer
+# (.rentes_constituer_calcul()). Sans point ; non exportée.
+naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
+  n <- longueur_commune(longueur_commune(length(naissance_assure), length(ecart), "naissance_imputee_conjoint"),
+                        length(survenance), "naissance_imputee_conjoint")
+  nai <- as.numeric(ajouter_mois(rep_len(as.numeric(naissance_assure), n), 12L * rep_len(as.integer(ecart), n)))
+  s <- rep_len(as.numeric(survenance), n)
+  nai[is.na(s) | (nai > s) %in% TRUE] <- NA_real_
   nai
 }
 
@@ -3377,13 +3395,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       if (is.null(decl$ecart_age_conjoint)) {
         stop("erreur interne de provie : .rentes_calcul() : D03a sans ecart_age_conjoint (plan valid\u00e9)", call. = FALSE)
       }
-      if (length(n_as) != 1L || is.na(n_as)) { arret[i] <- "famille_non_determinee"; next }
-      nai <- structure(ajouter_mois(as.numeric(n_as), 12L * decl$ecart_age_conjoint), class = "Date")
-      # naissance imputée postérieure (stricte) à la survenance du sinistre de la rente, ou
-      # survenance inconnue : naissance tenue pour inconnue, comme une date rejetée par D02a
+      # naissance de l'assuré inconnue, naissance imputée postérieure (stricte) à la survenance du
+      # sinistre de la rente, ou survenance inconnue (naissance_imputee_conjoint()) : naissance
+      # tenue pour inconnue, comme une date rejetée par D02a
       sin_i <- u_sin[apparier_cles(r$id_dossier[i], u_id)]
       surv <- vv("sinistres", "date_survenance")[apparier_cles(sin_i, vv("sinistres", "id_sinistre"))]
-      if (length(surv) != 1L || is.na(surv) || nai > surv) { arret[i] <- "famille_non_determinee"; next }
+      nai <- structure(naissance_imputee_conjoint(n_as, decl$ecart_age_conjoint, surv), class = "Date")
+      if (length(nai) != 1L || is.na(nai)) { arret[i] <- "famille_non_determinee"; next }
       codes_f[i] <- ajouter(codes_f[i], "D03a")
       if (!is.na(limite)) codes_e[i] <- ajouter(codes_e[i], "D03a")
     }
@@ -4448,8 +4466,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
         extra$f_situation <- sf$situation_enfant
       } else {
         extra$f_lien <- LIENS_CONJOINTS[1L]
-        nai <- ajouter_mois(nai_as[k], 12L * sf$ecart_age_conjoint)
-        extra$f_naissance <- structure(if (is.na(nai) || nai > surv[k]) NA_real_ else nai, class = "Date")
+        extra$f_naissance <- structure(naissance_imputee_conjoint(nai_as[k], sf$ecart_age_conjoint, surv[k]), class = "Date")
         extra$f_sexe <- switch(sf$sexe_conjoint, F = "F", M = "M",
                                identique_assure = if (sexe_as[k] %in% c("F", "M")) sexe_as[k] else NA_character_,
                                oppose_assure = if (sexe_as[k] %in% "F") "M" else if (sexe_as[k] %in% "M") "F" else NA_character_)

@@ -109,6 +109,22 @@ verifier_egal("(3.7) une seule définition de valeur_actuelle_probable(), de fac
               c(definitions("valeur_actuelle_probable"), definitions("facteur_revalorisation"), definitions(".parts_annuelles")),
               c(1L, 1L, 1L))
 
+section("engagement : naissance_imputee_conjoint() (#325 ; spécification de B6, § 1)")
+
+# huit cas en dur, un par ligne : écart nul à la survenance (conservé) puis postérieur d'un jour ;
+# assuré né un 29 février (écarts 3, 4, -4, -3) ; naissance manquante ; survenance manquante
+nc_assure <- D(c("2000-01-01", "2000-01-01", "1980-02-29", "1980-02-29", "1980-02-29", "1980-02-29", NA, "1990-05-31"))
+nc_ecart <- c(20L, 20L, 3L, 4L, -4L, -3L, 3L, 1L)
+nc_surv <- D(c("2020-01-01", "2019-12-31", "2024-05-05", "2024-05-05", "2024-05-05", "2024-05-05", "2024-05-05", NA))
+nc_attendu <- as.numeric(D(c("2020-01-01", NA, "1983-03-01", "1984-02-29", "1976-02-29", "1977-03-01", NA, NA)))
+verifier_egal("#325 : naissance_imputee_conjoint() : huit cas en un appel vectorisé (jours)",
+              ns$naissance_imputee_conjoint(nc_assure, nc_ecart, nc_surv), nc_attendu)
+verifier_egal("#325 : naissance_imputee_conjoint() : huit cas un par un ; dates en nombres de jours ; assuré et survenance de longueur 1, écarts vectorisés",
+              list(vapply(seq_along(nc_ecart), function(i) ns$naissance_imputee_conjoint(nc_assure[i], nc_ecart[i], nc_surv[i]), 0),
+                   ns$naissance_imputee_conjoint(as.numeric(nc_assure), nc_ecart, as.numeric(nc_surv)),
+                   ns$naissance_imputee_conjoint(D("1980-02-29"), c(3L, 4L, -4L, -3L), D("2024-05-05"))),
+              list(nc_attendu, nc_attendu, nc_attendu[3:6]))
+
 section("engagement : P1 et P2, cas R1 à R7 (critère 3.6), recoupement (3.13), plan mixte (3.12)")
 
 r1 <- eng(b2_base_capital(), p)
