@@ -1,43 +1,44 @@
-# Handoff — claude/maintien-garantie-deces (23 décembre 2026, fin de branche)
+# Handoff — claude/double-effet (24 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `ae35316` (dernier commit de `R/` : `96382d5`). Sur l'arbre de `96382d5` : `base_construite_maintien.R` **185 OK**, 0 ECHEC ; reproductibilité **258 OK**, 0 ECHEC, 1 ATTENDU (#262). Sur `ae35316` : concordance `--strict` **45 OK**. **Batterie unitaire complète non lancée sur cette tête** (près de deux heures) : la CI du commit de ce handoff la donnera ; dernière mesure complète, CI de `852d75a` : 5 230 OK, 0 ECHEC, 5 ATTENDU.
+> *Rédigé par la session principale (IA).* État mesuré : tête `91bb3ba` ; aucun code modifié depuis `main` (`3813671`). CI de `91bb3ba` verte, quatre jobs : unitaires **5 244 OK**, 0 ECHEC, 5 ATTENDU ; reproductibilité **258 OK**, 0 ECHEC, 1 ATTENDU ; concordance `--strict` **45 OK**. Ce sont les décomptes attendus à l'étape 0c de la fiche.
 
-**Conteneur** : locale `C` par défaut ; avant toute batterie, `export LC_ALL=C.UTF-8`. Un push annule le run de CI en cours.
+**Conteneur** : locale `C` par défaut. Avant toute batterie, `export LC_ALL=C.UTF-8`, y compris dans la consigne donnée à un workflow : dans celui de #417, l'agent des batteries ne l'a pas appliqué. La batterie unitaire complète dépasse la limite de 2 h des tâches de fond : la lancer par lots, ou s'en remettre à la CI. Un push annule le run de CI en cours.
 
 ## 1. Suite prévue
 
-Branche B5c terminée, PR **#412** ; il reste la fusion par le mainteneur (commit de fusion).
+Branche **B6** (double effet), PR brouillon **#427**. Le plan 0a est **proposé, non décidé**. Première action : obtenir les réponses à Q-282, Q-283 et Q-284 (rubrique 3), puis, si l'option (a) est retenue partout :
 
-Après la fusion : vérifier que #166, #413, #106 et #414 sont fermées, puis ouvrir la branche suivante sur commande du mainteneur, avec le point d'étape d'`architect` en premier commit (issues à ranger : #419 à #422, et celles de la rubrique 3 si elles sont créées).
+1. créer les issues D-1, D-2 et D-3 (textes : fiche § 1.38, plan, P5) et écrire les lignes `Closes` de #427 ;
+2. faire consigner les réponses par `architect`, à partir de **M1405**, et cocher 0c ;
+3. lancer 0r : lectures R-1 à R-4 (`regulatory-approfondi` ; plan, P4), dont R-1 pour #425.
+
+Aucun code avant les visas 0d-1 (recensement) et 0d-2 (spécification).
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé hors des commits.
+**Correctif rapide #417**, PR brouillon **#428** (`claude/correctif-417-zeros`, `fbda004`), partie de `main`. Le workflow a fini en `arrete`, l'audit et les batteries se contredisant. Cause : trois messages accentués de `base_construite_maintien.R`, fichier non modifié, comparés sans locale UTF-8 ; ils passent en `C.UTF-8`. Il manque une passe unitaire d'un seul bloc : la CI de #428 la donnera (en cours à la rédaction). Si elle est verte, sortir #428 du brouillon ; après sa fusion, fusionner `main` dans B6.
 
-La revue finale a corrigé la **lettre d'une spécification visée** (`0.1.9`, § 4.3), jugée par `actuary` conforme à l'intention du visa, sans question au mainteneur : un dossier d'invalidité absolue et définitive (IAD) refusé après fixation du capital retirait l'assuré du poste sans qu'aucun autre poste le provisionne. Deux classements vont au-delà de ce constat : une clôture par `prescription`, `autre` ou `extinction` laisse l'assuré dans le poste (jugement d'expert prudent) ; une clôture `regle` sans fixation l'en retire (double compte supprimé). Aucun couple de référence n'a de sinistre `iad`.
-
-Les limites non prudentes du poste sont au § 13 de la spécification. La règle des tables de l'article 142-3 pour des assurés en arrêt n'est pas instruite ; l'enjeu est grand (coefficients de surmortalité ramenés de 2 et 4 à 1 et 1 : G1 baisse de 73 %, sensibilité à l'hypothèse et non écart au texte).
+**`docu_actu`** (dépôt **privé**, source du recensement) : rattaché à cette session et cloné hors du dépôt. Une session nouvelle doit le rattacher de nouveau (`add_repo`, lecture). Ce dépôt-ci est public : règles d'emploi au plan, P3.
 
 ## 3. En attente du mainteneur
 
-1. **Fusion de #412.**
-2. **Quatre issues proposées, non créées** :
-   - `bug` — « risque en cours : contrat individuel retiré par un sinistre `iad` refusé » (`R/risque_en_cours.R`, vers la ligne 464) : même défaut que celui corrigé ici, dans un autre poste ; non prudent ; mesuré par `actuary` sur `construite-deces-02` (poste de 4 275,99 à 1 229,55 pour CTI1) ; aucun couple concerné.
-   - `bug` — « donnees : un `id_dossier` égal à la clé composite d'une unité sans dossier fausse les segments et `nombre_dossiers` » : mesure à l'ADR 0010, annotation du 23 décembre 2026.
-   - `enhancement` — « maintien de la garantie décès : règle des tables de l'article 142-3 pour les assurés en arrêt » : lecture à faire par `regulatory`.
-   - suite du renvoi de **M669** vers #106 (paramètre des motifs de `sortie` qui mettent fin à la période de maintien) : non créé dans le code ; la fermeture de #106 laisserait ce renvoi sans suite.
-3. **Seuil de dix** de `docs/agents/revue-de-version.md` (deux mentions « À ADAPTER ») : valeur à confirmer ou à changer avant la première revue de version.
-4. **Commentaire proposé sur #297**, non déposé : pour une mutuelle, les lignes `A132_1` de P3 individuel et des rentes en service ne portent pas la réserve d'interprétation. **#401** : `actuary` propose d'y ajouter le nouveau poste.
+1. **Q-282** : découpe du double effet en B6, B6b et B6c ; limites du contrat et portabilité en B7, catastrophe en B3c. Recommandé : (a).
+2. **Q-283** : périmètre de B6 (#325, #423, D-1, D-2, D-3) et création des trois issues. Recommandé : (a).
+3. **Q-284** : base construite à la main plutôt qu'extension du simulateur. Recommandé : (a).
+4. **Fusion de #428**, une fois sa CI verte.
+5. **Deux issues proposées, non créées** (constats mineurs de l'audit de #417) :
+   - « tests : zéros attendus encore comparés sous une tolérance non nulle » : six appels de `base_construite_arret.R` (lignes 1072, 1086, 1438, 1443, 1512 et 1527 à `fbda004`), 69 sur l'ensemble des tests selon `tests/controles/recensement_tolerances.R` ; trier les zéros exacts et les zéros numériques ;
+   - « tests : trois vérifications de `base_construite_maintien.R` (l. 53, 327, 549) échouent sous locale `C` » : même défaut que #407, fermée ; soit les aligner, soit exiger une locale UTF-8 dans la batterie.
+6. **Branche distante `claude/peaceful-bell-jekplw`** (branche assignée au démarrage, sans commit propre) : sa suppression a échoué depuis la session ; à supprimer à la main.
 
 ## 4. Renvois
 
-- **Fiche** : `docs/feuille-de-route.md`, § 1.37 ; décisions **M1372 à M1395** ; prochain numéro **M1396**, prochaine question **Q-277** ; versions, § 6.
-- **Spécification** : `docs/specifications/b5c-maintien-garantie-deces-v1.md`, `0.1.9`.
-- **Références** : `86715bf` (run 51351607578), marques levées en `45247ab` ; visa : commentaire 7998857686 de la PR.
-- **Revue finale** : correction `96382d5` ; documentation `f73624a` à `8fda74f` ; ADR `0e01e0d` ; version `2835927`.
-- **Tableaux avant / après, escalades** : corps de la PR #412.
-- **Handoff précédent** : `852d75a`.
+- **Fiche et plan** : `docs/feuille-de-route.md`, § 1.38 ; questions, § 4.4 ; décisions **M1396 à M1404**, § 4.12 et § 4.13 ; prochain numéro **M1405**, prochaine question **Q-285**.
+- **Commits** : point d'étape `013ca92` ; seuils de la revue de version `39d1a9e` ; plan 0a `91bb3ba`.
+- **Issues** : créées, #423 à #426 ; fermée, #421 (doublon de #403) ; commentaires sur #297, #401 et #403.
+- **Escalades et arrêts** : corps de la PR #427 ; Fable 0/3.
+- **Handoff précédent** : `324ff1a`.
 
 ## 5. Skills, agents et workflows suggérés
 
-Après la fusion : `architect-approfondi` (point d'étape, puis plan de la branche suivante).
+`architect` (consignation des réponses), `regulatory-approfondi` (0r), puis `actuary-approfondi` (0b : recensement, puis spécification). `coder-approfondi` seulement après les visas.
