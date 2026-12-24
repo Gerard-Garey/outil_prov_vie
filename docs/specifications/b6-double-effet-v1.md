@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 24 décembre 2026, à l'étape 0b de la branche B6 `claude/double-effet` (PR #427 ; lu sur `2768828`). Périmètre : #325, #423, #429, #430, #431. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` installé hors dépôt depuis `git archive 2768828` ; scripts hors dépôt (§ 12).*
 >
-> *Statut : **`0.1.0`, visée (0d-2) par le mainteneur le 24/12/2026** : lettre de `9794d6c`, option (a) de Q-290 à Q-292 (**M1415 à M1417**). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5. **`0.1.1`** : annotations du rang 2 (#423 ; **M1418**), sans changement de règle : § 2.1 (garantie invisible), § 2.2 (arguments facultatifs), § 2.3 (totaux mesurés et visés), § 10 (une limite).*
+> *Statut : **`0.1.0`, visée (0d-2) par le mainteneur le 24/12/2026** : lettre de `9794d6c`, option (a) de Q-290 à Q-292 (**M1415 à M1417**). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5. **`0.1.1`** : annotations du rang 2 (#423 ; **M1418**), sans changement de règle : § 2.1 (garantie invisible), § 2.2 (arguments facultatifs), § 2.3 (totaux mesurés et visés), § 10 (une limite). **`0.1.2`** : annotations de fin du rang 2 (**M1420**), sans changement de règle : § 2.1 (identifiant publié, *ouvert*), § 2.3 (arrêt visé).*
 >
 > *Résultats modifiés : aucun (document). Prévu : aucune provision totale changée sur les 24 couples ; deux couples nouveaux.*
 >
@@ -105,6 +105,7 @@ Pour un contrat individuel, un sinistre de l'assuré retenu, non exclu et surven
 - **Plusieurs dossiers** : non déterminé, puis (i), puis (ii) avec un seul facteur, puis (iii).
 - **Inchangé** : un sinistre exclu pour `risque_en_cours`, ou de survenance inconnue, arrête le poste.
 - *Annotation du 24/12/2026 (`0.1.1`)* : le dossier d'une garantie souscrite invisible à A reste visible, mais la version n'est pas lue ; le contrat du dossier est donc inconnu. L'arrêt évite de lire ce cas comme (iv), « aucun dossier sur ce contrat ».
+- *Annotation du 24/12/2026 (`0.1.2`)* : arrêt **visé** (Q-295 (a), **M1420** ; § 2.3). ***Ouvert***, à trancher par `actuary` : pour la version invisible, P3 publie l'identifiant du **contrat** (chemin commun de l'arrêt d'un état non déterminé), alors que `projet-dictionnaire-1.6.md` (l. 295) prévoit celui du **dossier**. Écart de forme relevé par `audit` (*rapporté*).
 - (iv) est nouveau : aujourd'hui un `iad` sans dossier, ou déclaré sur un autre contrat, retire le contrat sans qu'aucun poste porte le capital. Sens prudent.
 
 ### 2.2 Code
@@ -140,6 +141,13 @@ Base de C1, sinistre `iad` de ASI1 au 2025-03-01. Le contrat CTI1 vaut 3 046,432
 | ouvert, probabilité 0 ; capital fixé puis refusé ; clos sans motif | 442 391,5130323017 | 445 437,9451518568 | +3 046,43 |
 
 L'écart est la valeur du contrat CTI1, multipliée par 1 − 0,4 dans les trois premiers cas (un seul facteur, même avec deux dossiers ouverts), entière dans le dernier.
+
+*Annotation du 24/12/2026 (`0.1.2`)* : dossier d'une version de garantie invisible à A, **arrêt visé** par le mainteneur (Q-295 (a), **M1420**) ; mesures *rapportées* par la session. Même base, même sinistre.
+
+| D10b | Total `deces` avant | Total après |
+|---|---|---|
+| `conserver` pour `risque_en_cours`, `exclure` pour `engagement` et `triangle` | 442 391,51 | arrêté (`poste_arrete` ; P3 `parametre_non_determine`) |
+| `exclure` partout | *non rapporté* | 445 437,95 |
 
 **Critères** : ce tableau ; cas à deux dossiers et dossier non déterminé ; G1, G2 et leurs tests `identical()` après l'extraction ; 24 couples `identical()`.
 
@@ -680,3 +688,4 @@ Archive `lifecontingencies_1.6.0.tar.gz` : `25feac23c23abf56f4b586571945f0675340
 | `0.1.0` | 24/12/2026 | première version, proposée au visa 0d-2 |
 | `0.1.0` | 24/12/2026 | visée (0d-2), M1415 à M1417 : statut, mentions *décidé* (§ 0.2, § 3.5, § 4) et historique seuls modifiés (`architect`) ; aucun changement de fond |
 | `0.1.1` | 24/12/2026 | annotations du rang 2 (#423), consignées par `architect` : § 2.1 (dossier d'une garantie invisible à A), § 2.2 (arguments facultatifs `sinistres` et `dossiers`), § 2.3 (totaux mesurés, visés, M1418), § 10 (limite des refus de portée table ou colonne) ; aucune règle visée ni valeur attendue changée |
+| `0.1.2` | 24/12/2026 | annotations de fin du rang 2 (#423), consignées par `architect` : § 2.1 (arrêt visé ; identifiant publié par P3, *ouvert*), § 2.3 (version invisible, M1420) ; aucune règle visée ni valeur attendue changée |
