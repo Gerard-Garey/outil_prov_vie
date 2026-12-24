@@ -445,10 +445,13 @@ r_ij <- calc_ij()
 r0_ij <- calc_ij(p = variante_ij(0, 0, 0, 0))
 rrv0_ij <- calc_ij(p = variante_ij(0.025, 0.01, 0.01, 0))
 verifier_egal("critère 1 (§ 8.3) : K1 et K3 à taux nul sans frais (termes futurs ; échus de K1 : 31 jours x 50) ; plan de I3 sous revalorisation 0 (colonne « Plan I3 » du § 8.3, QB5a-10 (a)) ; plan de I3 (valeurs revalorisées du prototype, M11)",
-              list(valeur_ij(r0_ij, "DI1"), valeur_ij(r0_ij, "DI3"), valeur_ij(rrv0_ij, "DI1"), valeur_ij(rrv0_ij, "DI3"),
-                   valeur_ij(r_ij, "DI1"), valeur_ij(r_ij, "DI3")),
-              list(c(21033.9550469249, 1550), c(21266.5601869279, 0), c(20763.0009527323, 1565.5), c(20939.9189590471, 0),
-                   c(21067.1066029627, 1565.5), c(21054.4952359825, 0)), tolerance = 1e-10)
+              list(valeur_ij(r0_ij, "DI1"), valeur_ij(r0_ij, "DI3")[1L], valeur_ij(rrv0_ij, "DI1"), valeur_ij(rrv0_ij, "DI3")[1L],
+                   valeur_ij(r_ij, "DI1"), valeur_ij(r_ij, "DI3")[1L]),
+              list(c(21033.9550469249, 1550), 21266.5601869279, c(20763.0009527323, 1565.5), 20939.9189590471,
+                   c(21067.1066029627, 1565.5), 21054.4952359825), tolerance = 1e-10)
+# zéros exacts par construction (somme vide : DI3 n'a aucun terme échu), à part et à tolérance nulle
+verifier_egal("critère 1 (§ 8.3) : échus de DI3 nuls exacts sous les trois plans",
+              c(valeur_ij(r0_ij, "DI3")[2L], valeur_ij(rrv0_ij, "DI3")[2L], valeur_ij(r_ij, "DI3")[2L]), c(0, 0, 0))
 # valeurs des autres cas (mesurées au rang 4b, à valider par actuary) et contrôles par construction
 d_ij <- r_ij$dossiers
 lignes_ij <- function(d, k = NULL) {
@@ -464,11 +467,12 @@ verifier_egal("I3 : unités, montant (futurs et échus, frais compris), statut e
                    c("exact", "exact", "exact", "exact", "jugement_expert", "jugement_expert", "exact", "exact", "exact", "jugement_expert",
                      "jugement_expert", "exact", "exact", "exact"),
                    c(rep("", 5L), "D08", rep("", 8L))))
-verifier_egal("I3 : montants des unités (mesurés au rang 4b, tolérance 1e-10 relative) ; DI11 nul exact",
-              d_ij$montant,
-              c(22632.6066029627, 9136.9845391575, 0, 35755.4721217665, 39748.4399632513, 20094.7841747359, 23174.3370923314,
+verifier_egal("I3 : montants des unités hors DI11 (mesurés au rang 4b, tolérance 1e-10 relative)",
+              d_ij$montant[d_ij$id_dossier != "DI11"],
+              c(22632.6066029627, 9136.9845391575, 35755.4721217665, 39748.4399632513, 20094.7841747359, 23174.3370923314,
                 21054.4952359825, 27068.3035552688, 5998.9781367445, 17656.0085411811, 636.3, 21094.5329087366, 1151.4),
               tolerance = 1e-10)
+verifier_egal("I3 : montant de DI11 nul exact (aucun terme dû)", d_ij$montant[d_ij$id_dossier == "DI11"], 0)
 verifier_egal("I3 : S4 de K7 (sortie le 2025-12-15, payé jusqu'au 2025-11-30 : 14 jours échus à 45) et de K9 (passage le 2025-12-20 : 19 jours à 60) ; S2 de K4 (fin de franchise le 2025-12-01 : 31 jours échus à 70) et de K5 (deduction, part 0,5 : (0,7 - 0,5) x 36 500 / 365 = 20 par jour, un jour échu) ; S1s de K8 (suspendu le 2025-11-15, payé jusqu'au 2025-11-14 : 16 et 31 jours échus à 45) ; K2 : tranche de mars 2026 à 52 (date d'effet postérieure à l'arrêté, non revalorisée en 2026) ; K10 : fin par l'âge le 2026-06-10, dernier terme de 9 jours (revalorisé de 1 %)",
               list(lignes_ij("DI7"), lignes_ij("DI9"), lignes_ij("DI4", 1L), lignes_ij("DI5", 1L), lignes_ij("DI8", 1:2),
                    lignes_ij("DI2")$flux[lignes_ij("DI2")$date == D("2026-03-31")], lignes_ij("DI10", "dernier")),
