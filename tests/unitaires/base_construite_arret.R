@@ -32,9 +32,9 @@ te5 <- dictionnaire()$types_evenements
 verifier_egal("TYPES_AUTOMATE_ARRET = types de niveau sinistre de l'arrêt de travail qui ont un état de départ (types_evenements.csv), types 1 à 6, dans l'ordre du dictionnaire",
               list(ns$TYPES_AUTOMATE_ARRET, te5$ordre[match(ns$TYPES_AUTOMATE_ARRET, te5$type_evenement)]),
               list(te5$type_evenement[te5$niveau == "sinistre" & te5$garanties == "arret_travail" & nzchar(te5$etat_depuis)], 1:6))
-verifier_egal("listes de l'automate : TYPES_AUTOMATE (deces) inchangée ; garanties de l'automate deces, incapacite, invalidite ; colonnes de l'automate du sinistre : les sept qu'il lit, sans id_dossier ni montant (spécification de B5, § 4.2, erratum 1.1.0 ; critère 5 du rang 2, #350)",
+verifier_egal("listes de l'automate : TYPES_AUTOMATE (deces) inchangée ; garanties de l'automate deces, incapacite, invalidite, double_effet (B6, #429) ; colonnes de l'automate du sinistre : les sept qu'il lit, sans id_dossier ni montant (spécification de B5, § 4.2, erratum 1.1.0 ; critère 5 du rang 2, #350)",
               list(ns$TYPES_AUTOMATE, ns$.GARANTIES_ETATS, ns$.COLONNES_AUTOMATE_EVENEMENTS_ARRET),
-              list(c("fixation_capital", "cloture_dossier", "reouverture_dossier"), c("deces", "incapacite", "invalidite"),
+              list(c("fixation_capital", "cloture_dossier", "reouverture_dossier"), c("deces", "incapacite", "invalidite", "double_effet"),
                    c("id_evenement", "id_sinistre", "type_evenement", "date_effet", "date_saisie", "motif", "categorie_invalidite")))
 verifier_egal(".dans_delai_rechute() (prédicat de D08, délai strict) : 0 et 59 dans un délai de 60 ; 60, -1 et NA hors",
               ns$.dans_delai_rechute(c(0, 59, 60, -1, NA, 10), c(60, 60, 60, 60, 60, NA)), c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE))

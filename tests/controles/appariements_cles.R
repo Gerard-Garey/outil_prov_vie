@@ -151,7 +151,11 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/donnees.R | etats_a_date | code %in% garanties" =
     "code",
-  "R/donnees.R | etats_a_date | match ( type [ i ] , te $ type_evenement )" =
+  "R/donnees.R | .evenements_dossiers | type %in% types" =
+    "code",
+  "R/donnees.R | .evenements_dossiers | match ( type [ p $ i ] , te $ type_evenement )" =
+    "code",
+  "R/donnees.R | suivi_conjoint_a_date | f_lien [ l ] %in% liens" =
     "code",
   "R/donnees.R | .automate_arret | seq_len ( n ) %in% pinc $ j" =
     "indice",
