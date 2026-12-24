@@ -12371,6 +12371,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # seconde implémentation), lus aussi par le poste rentes_a_constituer de `engagement`
 # (verdict_dossier_rente_non_ouvert()). Mêmes causes de non-exécution que D14.
 .GARANTIES_DOSSIER_RENTE <- c("rente_conjoint", "rente_education")
+# Garanties dont verdict_dossier_rente_non_ouvert() et situations_rentes_a_constituer() rendent les
+# sinistres sans dossier : celles de rente, et le double effet (dossiers potentiels comptés, non valorisés ;
+# spécification de B6, § 7.3 ; #430).
+.GARANTIES_DOSSIER_NON_OUVERT <- c(.GARANTIES_DOSSIER_RENTE, .GARANTIE_CONJOINT)
 # Traitement et détection lus de CONTROLES_HORS_DICTIONNAIRE ; code, table et colonne restent
 # littéraux au site (registre des règles V, tests/unitaires/donnees.R : code littéral exigé, clé
 # littérale recensée), leur concordance avec la constante étant testée.
@@ -12510,12 +12514,17 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   # S2a : dossiers retenus de la garantie, non clos, sans rente retenue
   classe_d <- .statut_service(ctx, "dossiers")$classe
   r_dos <- as.character(vv("rentes", "id_dossier"))[ret("rentes")]
-  kd <- which(dos_r & code_d %in% garantie & !(classe_d %in% "extinction") & is.na(apparier_cles(dos_id, r_dos)))
+  # double effet : situations sans dossier seules (spécification de B6, § 7.3) ; ni beneficiaires, ni la
+  # situation de famille déclarée de l'assuré ne sont lus (conjoint_couvert et enfants NA)
+  rente <- !(garantie %in% .GARANTIE_CONJOINT)
+  kd <- which(rente & dos_r & code_d %in% garantie & !(classe_d %in% "extinction") & is.na(apparier_cles(dos_id, r_dos)))
   kd <- kd[order(dos_id[kd], method = "radix")]
-  b_r <- ret("beneficiaires")
-  b_dos <- as.character(vv("beneficiaires", "id_dossier"))
-  b_mem <- as.character(vv("beneficiaires", "id_membre"))
-  b_qual <- vv("beneficiaires", "qualite")
+  if (rente) {
+    b_r <- ret("beneficiaires")
+    b_dos <- as.character(vv("beneficiaires", "id_dossier"))
+    b_mem <- as.character(vv("beneficiaires", "id_membre"))
+    b_qual <- vv("beneficiaires", "qualite")
+  }
   f_r <- ret("famille")
   f_sin <- as.character(vv("famille", "id_sinistre"))
   f_mem <- as.character(vv("famille", "id_membre"))
@@ -12577,7 +12586,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     version <- vapply(versions[garde], function(x) if (length(x) == 1L) x else NA_integer_, 0L)
     k3 <- ks[garde]
     ia <- apparier_cles(as.character(vv("sinistres", "id_assure"))[k3], as.character(vv("assures", "id_assure")))
-    sit <- vv("assures", "situation_familiale")[ia]
+    sit <- if (rente) vv("assures", "situation_familiale")[ia] else rep(NA_character_, length(k3))
     lien_sit <- unname(.LIEN_SITUATION_FAMILIALE[sit])
     vise <- .LIENS_CONJOINT_VISE[as.character(vv(gs, "conjoint_vise")[version])]
     couvert <- vapply(seq_along(k3), function(z) if (is.na(sit[z]) || is.na(version[z])) NA else lien_sit[z] %in% vise[[z]], NA)
@@ -12585,7 +12594,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
                      situation = ifelse(capital[k3], "instruction_absente", "instruction_pendante"),
                      version = version, versions = nv[garde], sans_famille = NA, membres = "",
                      cle = identifiant_composite(list(id_s[k3], rep(garantie, length(k3)))), conjoint_couvert = couvert,
-                     enfants = as.numeric(vv("assures", "nombre_enfants_charge")[ia]), stringsAsFactors = FALSE)
+                     enfants = if (rente) as.numeric(vv("assures", "nombre_enfants_charge")[ia]) else NA_real_, stringsAsFactors = FALSE)
   }
   res <- do.call(rbind, c(list(vide), s2, list(s3)))
   rownames(res) <- NULL
@@ -12605,18 +12614,19 @@ identifiant_composite <- function(valeurs) {
 }
 
 # Situations du poste rentes_a_constituer de la garantie `garantie` (rente_conjoint ou
-# rente_education) pour la vue `vue` (objet vue_a_date()) : .situations_rente() (seule
+# rente_education ; double_effet : situations sans dossier seules, S3a et S3b, #430) pour la vue `vue` (objet vue_a_date()) : .situations_rente() (seule
 # implémentation, lue aussi par la population de D03d), identifiants en clair. Rend data.frame
 # (id_sinistre, id_dossier (NA pour S3), situation (dossier_sans_rente, instruction_pendante,
 # instruction_absente), id_garantie_souscrite (NA si plusieurs versions), versions, sans_famille,
 # membres (identifiants joints par « ; »), cle, ligne_sinistre, conjoint_couvert, enfants). Sans point : lue par `engagement`
-# (poste rentes_a_constituer) ; non exportée.
+# (poste rentes_a_constituer, dossiers potentiels du double effet) ; non exportée.
 situations_rentes_a_constituer <- function(vue, garantie) {
   if (!inherits(vue, "vue_provie")) {
     stop("situations_rentes_a_constituer() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
-  if (!(is.character(garantie) && length(garantie) == 1L && garantie %in% .GARANTIES_DOSSIER_RENTE)) {
-    stop("situations_rentes_a_constituer() : `garantie` doit \u00eatre rente_conjoint ou rente_education", call. = FALSE)
+  if (!(is.character(garantie) && length(garantie) == 1L && garantie %in% .GARANTIES_DOSSIER_NON_OUVERT)) {
+    stop("situations_rentes_a_constituer() : `garantie` doit \u00eatre l'une de ", paste(.GARANTIES_DOSSIER_NON_OUVERT, collapse = ", "),
+         call. = FALSE)
   }
   ctx <- vue$ctx
   x <- .situations_rente(ctx, garantie)
@@ -12821,7 +12831,7 @@ situations_rentes_a_constituer <- function(vue, garantie) {
 # Prédicat du dossier de rente non ouvert (spécification de B4b, § 1.1, population S2b ; § 1.2 :
 # prédicat unique, lu par le contrôle dossier_rente_non_ouvert de la règle V et par le poste
 # rentes_a_constituer de `engagement`) : pour la vue `vue` (objet vue_a_date()) et la garantie
-# `garantie` (rente_conjoint ou rente_education, chaîne unique), verdict à trois valeurs par sinistre
+# `garantie` (rente_conjoint, rente_education, ou double_effet : verdict de D14, #430 ; chaîne unique), verdict à trois valeurs par sinistre
 # retenu dans la vue : sinistre `deces` instruit à l'arrêté ; version de la garantie en vigueur à la
 # survenance, de même (id_contrat, college) qu'un dossier `deces` du sinistre, à défaut (aucun
 # dossier `deces` du sinistre dans la vue) qu'un contrat qui couvre la survenance (.couverture3() :
@@ -12846,14 +12856,15 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
   if (!inherits(vue, "vue_provie")) {
     stop("verdict_dossier_rente_non_ouvert() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
-  if (!(is.character(garantie) && length(garantie) == 1L && garantie %in% .GARANTIES_DOSSIER_RENTE)) {
-    stop("verdict_dossier_rente_non_ouvert() : `garantie` doit \u00eatre rente_conjoint ou rente_education", call. = FALSE)
+  if (!(is.character(garantie) && length(garantie) == 1L && garantie %in% .GARANTIES_DOSSIER_NON_OUVERT)) {
+    stop("verdict_dossier_rente_non_ouvert() : `garantie` doit \u00eatre l'une de ", paste(.GARANTIES_DOSSIER_NON_OUVERT, collapse = ", "),
+         call. = FALSE)
   }
   ctx <- vue$ctx
   ret <- if (is.null(ctx$retenu$sinistres)) logical(0) else ctx$retenu$sinistres
   ids <- as.character(.valeurs(ctx, "sinistres", "id_sinistre"))
   if (!any(ret)) return(data.frame(id_sinistre = character(0), verdict = logical(0), stringsAsFactors = FALSE))
-  lectures <- .lectures_dossier_non_ouvert(ctx, .GARANTIES_DOSSIER_RENTE)
+  lectures <- .lectures_dossier_non_ouvert(ctx, if (garantie %in% .GARANTIE_CONJOINT) garantie else .GARANTIES_DOSSIER_RENTE)
   if (!is.null(.cause_hors_valeur(ctx, c(lectures$lit, lectures$vue)))) {
     v <- rep(NA, length(ret))
   } else {

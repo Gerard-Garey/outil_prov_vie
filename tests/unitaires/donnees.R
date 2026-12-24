@@ -12401,9 +12401,9 @@ verifier_egal("#315, recherche des appelants : .verdict_d14_k() (D14 et rentes :
               list(appelants_315(".verdict_d14_k"), appelants_315(".verdict_ne_d14"), appelants_315(".verdict_garanties_d14")),
               list(c(".verdict_garanties_d14", "verdict_dossier_rente_non_ouvert"), c(".regle_v_dossier_non_ouvert", "verdict_dossier_rente_non_ouvert"),
                    c(".regle_v_dossier_non_ouvert", ".verdict_ne_d14")))
-verifier_egal("#315, prédicat : verdict par sinistre retenu (SI1 vrai pour rente_conjoint, faux pour rente_education : DO2 ouvert ; SI2 arrêt de travail, faux) ; refus d'une garantie hors des rentes et d'une vue qui n'en est pas une",
+verifier_egal("#315, prédicat : verdict par sinistre retenu (SI1 vrai pour rente_conjoint, faux pour rente_education : DO2 ouvert ; SI2 arrêt de travail, faux) ; refus d'une garantie hors de la liste (rentes et double_effet, #430) et d'une vue qui n'en est pas une",
               list(ns$verdict_dossier_rente_non_ouvert(vue_315, "rente_conjoint"), ns$verdict_dossier_rente_non_ouvert(vue_315, "rente_education"),
-                   inherits(tryCatch(ns$verdict_dossier_rente_non_ouvert(vue_315, "double_effet"), error = function(e) e), "error"),
+                   inherits(tryCatch(ns$verdict_dossier_rente_non_ouvert(vue_315, "deces"), error = function(e) e), "error"),
                    inherits(tryCatch(ns$verdict_dossier_rente_non_ouvert(list(), "rente_conjoint"), error = function(e) e), "error")),
               list(data.frame(id_sinistre = c("SI1", "SI2"), verdict = c(TRUE, FALSE), stringsAsFactors = FALSE),
                    data.frame(id_sinistre = c("SI1", "SI2"), verdict = c(FALSE, FALSE), stringsAsFactors = FALSE), TRUE, TRUE))

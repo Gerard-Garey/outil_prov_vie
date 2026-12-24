@@ -136,3 +136,53 @@ b6_base_construite_double_effet_01 <- function() {
                          date_saisie = D(c("2025-10-01", "2024-05-20"))),
     cotisations = b2_tab("cotisations"))
 }
+
+# Table `mortalite_conjoint_fictive_b6` (spécification de B6, § 8.2), fictive, sans source : probabilités
+# de décès par tranche d'âge de 18 à 110 ans, l_18 = 100 000. `q`, `nom` : variantes des tests.
+Q_CONJOINT_B6 <- c(rep(0.001, 22L), rep(0.0025, 10L), rep(0.006, 10L), rep(0.012, 10L), rep(0.03, 10L), rep(0.08, 10L), rep(0.2, 10L),
+                   rep(0.4, 10L), 1)
+b6_table_conjoint <- function(q = Q_CONJOINT_B6, nom = "mortalite_conjoint_fictive_b6") {
+  asNamespace("provie")$construire_table(data.frame(age = 18:111, lx = cumprod(c(100000, 1 - q))), "lx_age", nom, "fictive",
+                                         "table fictive, sans source (tests B6)")
+}
+# Tables de E1 et E2, indexées par usage : mortalité du conjoint et série TME tme_fictive_v1_03.
+b6_tables <- function(conjoint = b6_table_conjoint()) list(mortalite_conjoint_capital = conjoint, serie_tme = b2_tables_v1_03()$serie_tme)
+
+# Dossiers d'échéancier restitué de E1 et E2 (spécification de B6, § 8.2 : N2, N3, N15).
+ECHEANCIERS_DOUBLE_EFFET <- c("DE2", "DE3", "DE15")
+
+# Plans de E1 (`double_effet_construit`) et de E2 (`double_effet_construit_alternative`) (spécification de
+# B6, § 8.2) à l'arrêté `arrete` ; `tables` : b6_tables(). Poste capitaux_dus ajouté au rang 5 (#431), avec
+# taux_futur et le délai de règlement de E2.
+b6_plan_double_effet <- function(nom, arrete, tables) {
+  stopifnot(nom %in% c("double_effet_construit", "double_effet_construit_alternative"))
+  alternative <- nom == "double_effet_construit_alternative"
+  entree <- function(t) list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = t$statut, hors_axes = "refus")
+  h <- function(m, r, v) list(motif = m, referentiel = r, poste = "tous", valeur = v)
+  list(
+    version_plan = 1L, arrete = arrete,
+    perimetre = list(garanties = "double_effet", referentiels = "comptes_sociaux", segmentations = list()),
+    tables = list(mortalite_conjoint_capital = c(entree(tables$mortalite_conjoint_capital), list(surmortalite = list(conjoint_survivant = 1.5))),
+                  serie_tme = c(entree(tables$serie_tme), list(decalage_publication_mois = 1L))),
+    taux = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = if (alternative) 0 else "taux_tarif"))),
+    frais = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = list(taux_chargement_gestion = 0.02)),
+                                     seconds_deces_non_connus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
+    revalorisation = list(capital_deces = list(
+      taux_par_annee = c(`2021` = 0.01, `2022` = 0.01, `2023` = 0.0167, `2024` = 0.03, `2025` = 0.03), prorata = "simple")),
+    conventions = list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme", fractionnement = "echeances_exactes",
+                       decompte_jours = "exact_exact", limite_age = list(regle = "atteinte", age = "revolu")),
+    postes = list(double_effet = list(
+      engagements_en_cours = list(methode = "temporaire_deces_conjoint", parametres = list(
+        paiement_capital = if (alternative) "fin_pas" else "milieu_pas", poursuite_etudes = "certaine", remariage = "ignore",
+        revalorisation_contractuelle = "palier_1er_janvier", structure_familiale = list(taux_conjoint = 0.6, nombre_enfants = 1.2),
+        age_limite_enfant_majoration = 26L, liens_conjoint_majoration = c("concubin", "conjoint", "partenaire_pacs"),
+        ecart_age_conjoint = -4L, loi_age_enfant = list(age = 0:17, probabilite = rep(1 / 18, 18L)))),
+      seconds_deces_non_connus = list(methode = "deces_conjoint_non_connus", parametres = list()))),
+    donnees = list(
+      hypotheses = unlist(lapply(asNamespace("provie")$REFERENTIELS, function(r) {
+        list(h("D03a", r, "regle"), h("D03h", r, "0"), h("D07c", r, "regle"), h("D14", r, "signalement"))
+      }), recursive = FALSE),
+      seuils = list(d02c_age_min = list(assures_sinistre = 16, assures_affiliation = 16, famille = 0),
+                    d02c_age_max = list(assures_sinistre = 75, assures_affiliation = 70, famille = 110), d07b_mois = 6L)),
+    restitution = list(echeanciers = ECHEANCIERS_DOUBLE_EFFET, triangles = "aucun"), liens = list(), graine = 1L)
+}

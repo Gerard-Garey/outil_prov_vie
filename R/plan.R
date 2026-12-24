@@ -2,8 +2,8 @@
 # docs/specifications/b2-capital-deces-v1.md, § 2) : validation du plan de calcul sans
 # valeur par défaut, canonisation, sérialisation du plan et de la fiche de calcul en texte
 # aplati (outils::ecrire_liste()), construction de la fiche et contrôles d'entrée du rejeu.
-# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12, FAMILLES_ANC_143_12, METHODES_PART et
-# METHODES_MAINTIEN_DECES),
+# Appelle `garanties` (catalogue, listes METHODES_ANC_143_12, FAMILLES_ANC_143_12, METHODES_PART,
+# METHODES_MAINTIEN_DECES et METHODES_DECES_CONJOINT),
 # `donnees` (sous-schéma `donnees` du plan, listes fermées des référentiels et des conventions de limite d'âge),
 # `tables` (listes fermées des statuts de table, du comportement hors des axes et de la fin
 # de la fenêtre d'ANC, art. 143-12 (éléments du calcul, 2.)), `dictionnaire` et `outils`
@@ -129,11 +129,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # la loi de maintien de la transition qui le porte), sans valeur par défaut, exigée avec la table de
 # l'usage de part.
 .CONVENTIONS_COHORTE <- "cohorte_originelle_maintien"
-# États d'arrêt dont le plan déclare le coefficient de surmortalité (nœud surmortalite de
-# tables$mortalite_arret_travail ; spécification de B5c, § 10.2 ; QB5c-6 (a), M1384 ; ADR 0014,
-# point 19, annotation du 22 décembre 2026) : chaque état n'a qu'une loi non décomposée, l'état la
-# désigne (concordance avec le catalogue testée) ; ordre canonique.
-.ETATS_SURMORTALITE <- c("incapacite", "invalidite")
+# États dont le plan déclare le coefficient de surmortalité, par usage qui porte le nœud surmortalite
+# (seule liste ; ordre canonique) : mortalite_arret_travail, états d'arrêt (spécification de B5c, § 10.2 ;
+# QB5c-6 (a), M1384 ; ADR 0014, point 19, annotation du 22 décembre 2026 : chaque état n'a qu'une loi non
+# décomposée, l'état la désigne, concordance avec le catalogue testée) ; mortalite_conjoint_capital,
+# conjoint survivant (spécification de B6, § 5.5 ; ADR 0007, point 1, annotation du 24 décembre 2026 ; #430).
+.ETATS_SURMORTALITE <- list(mortalite_arret_travail = c("incapacite", "invalidite"), mortalite_conjoint_capital = "conjoint_survivant")
 # Poste du maintien de la garantie décès (méthodes de METHODES_MAINTIEN_DECES de `garanties` ;
 # spécification de B5c, § 7.1, § 7.3 et § 10.4 ; M1381, M1385 ; #414) : listes fermées de ses
 # paramètres, sans valeur par défaut ; engagement_assures et reprise_nouvel_organisme à une seule
@@ -145,6 +146,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .REPRISES_NOUVEL_ORGANISME <- "aucune"
 .ENTREES_HORS_DOMAINE_MAINTIEN <- c("arret", "mortalite_seule")
 .AGES_FIN_ARRET <- c(50L, 70L)
+# Poste des engagements en cours du capital dû au second décès (premier de METHODES_DECES_CONJOINT de
+# `garanties` ; spécification de B6, § 6.2 ; #430) : entrées à valeur unique, qui rendent l'hypothèse
+# visible dans la fiche ; paiement_capital : .PAIEMENTS_CAPITAL ; poursuite_etudes : .POURSUITES_ETUDES.
+.REMARIAGES_CONJOINT <- "ignore"
+.REVALORISATIONS_CONTRACTUELLES <- "palier_1er_janvier"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
 .METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement")
 # Paramètres de la composante nombre du poste des tardifs (spécification de B3b, § D.3) : périodes
@@ -441,10 +447,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   res$taux <- .v_taux(catalogue, garanties, methodes, anc_maintien)(x[["taux"]], "taux")
   res$frais <- .v_frais(catalogue, garanties, methodes, anc_maintien)(x[["frais"]], "frais")
   res$revalorisation <- .v_revalorisation(garanties, methodes, catalogue)(x[["revalorisation"]], "revalorisation")
-  res$conventions <- .v_conventions(length(intersect(.garanties_rente_plan(methodes), garanties)) > 0L)(x[["conventions"]], "conventions")
+  res$conventions <- .v_conventions(length(intersect(c(.garanties_rente_plan(methodes), .garanties_conjoint_plan(methodes)), garanties)) > 0L)(x[["conventions"]], "conventions")
   res$postes <- postes
   res$donnees <- .v_donnees(dico, catalogue)(x[["donnees"]], "donnees")
   .v_rentes_hypotheses(res, catalogue, methodes)
+  .v_conjoint_hypotheses(res, catalogue)
   .v_loi_age_enfant_postes(res, catalogue)
   .v_decompte_tardifs(res$donnees, garanties, catalogue)
   res$restitution <- .v_noeud(list(
@@ -704,6 +711,21 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                            age_entree_d03a = .v_entier(.AGES_ENTREE_D03A[1L], .AGES_ENTREE_D03A[2L]))),
                     c(names(communs), names(passage))))
   }
+  # capital dû au second décès (spécification de B6, § 6.2 ; ADR 0007, point 1, annotation du 24 décembre
+  # 2026 ; #430) : schéma tiré de la méthode, sans nom de garantie ; le poste des engagements en cours
+  # porte les paramètres des autres postes de la garantie, dont le nœud est vide ; ecart_age_conjoint et
+  # loi_age_enfant admis ici, exigés sous une hypothèse D03a `regle` (.v_conjoint_hypotheses(),
+  # .v_loi_age_enfant_postes())
+  if (identical(methode, METHODES_DECES_CONJOINT[1L])) {
+    enfants <- c(list(paiement_capital = .v_chaine(.PAIEMENTS_CAPITAL), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
+                      remariage = .v_chaine(.REMARIAGES_CONJOINT),
+                      revalorisation_contractuelle = .v_chaine(.REVALORISATIONS_CONTRACTUELLES)),
+                 familiaux[.PARAMETRES_RECONSTITUTION], list(ecart_age_conjoint = .v_entier(-30L, 30L)), familiaux["loi_age_enfant"])
+    return(.v_noeud(enfants, setdiff(names(enfants), c("ecart_age_conjoint", "loi_age_enfant"))))
+  }
+  if (methode %in% METHODES_DECES_CONJOINT) {
+    return(.v_vide(paste0(methode, " ne prend aucun param\u00e8tre (d\u00e9clar\u00e9s au poste de la m\u00e9thode ", METHODES_DECES_CONJOINT[1L], ")")))
+  }
   if (cle == "deces/sinistres_declares_non_regles/") {
     enfants <- c(familiaux, list(delai_reglement_jours = .v_entier(0L)))
     exigees <- c(setdiff(names(familiaux), "loi_age_enfant"), if (methode == "capital_dossier_reglement") "delai_reglement_jours")
@@ -785,6 +807,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 #     ecart_age_conjoint et loi_age_enfant sont égaux à ceux des autres noeuds du plan (QB4b-5),
 #     contrôle de .v_loi_age_enfant_postes(), qui parcourt les composantes des postes combinés ;
 #     aucun chemin de rente lu ici ;
+#   - mêmes paramètres des engagements en cours du capital dû au second décès, garantie et P1 au
+#     périmètre (règle Q9 ; spécification de B6, § 6.3 ; #430) ;
 #   - libellé segment_non_determine d'une segmentation de règle sans libellé désigné (contrat,
 #     nature_contrat, ligne_activite) : exigé si et seulement si la segmentation n'est la maille
 #     d'aucun poste d'unité survenances du périmètre (M904 ; ADR 0013, point 13 ; § D.3) ; exigé et
@@ -806,6 +830,16 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     for (n in .PARAMETRES_RECONSTITUTION) {
       if (!identical(cm[[n]], p1[[n]])) {
         .refus_invalide(paste0("postes$deces$tardifs$cout_moyen$parametres$", n),
+                        "param\u00e8tre de reconstitution diff\u00e9rent de celui de postes$deces$sinistres_declares_non_regles (Q9)")
+      }
+    }
+  }
+  if (!is.null(p1) && "deces" %in% garanties) for (g in intersect(names(postes), garanties)) for (p in names(postes[[g]])) {
+    x <- postes[[g]][[p]]
+    if (!identical(x[["methode"]], METHODES_DECES_CONJOINT[1L])) next
+    for (n in .PARAMETRES_RECONSTITUTION) {
+      if (!identical(x$parametres[[n]], p1[[n]])) {
+        .refus_invalide(paste0("postes$", g, "$", p, "$parametres$", n),
                         "param\u00e8tre de reconstitution diff\u00e9rent de celui de postes$deces$sinistres_declares_non_regles (Q9)")
       }
     }
@@ -877,22 +911,25 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # n'est connue que de l'entrée d'un usage de part. Mortalité des assurés en arrêt de travail
 # (USAGE_MORTALITE_ARRET ; spécification de B5c, § 10.2 ; QB5c-6 (a), M1384 ; #413) : entrée simple
 # (ni table par sexe ni absence déclarée) complétée du nœud surmortalite, un coefficient réel >= 0
-# par état de .ETATS_SURMORTALITE, sans valeur par défaut ; l'entrée et le nœud sont exigés quand une
-# garantie du périmètre déclare une méthode de METHODES_MAINTIEN_DECES ; hors de ce cas, admis et
-# canonisés (un nœud présent porte toujours ses deux coefficients) ; surmortalite n'est connu que de
-# cet usage. Autres tables du poste du maintien de la garantie décès : usages_maintien_deces() de
+# par état de .ETATS_SURMORTALITE pour l'usage, sans valeur par défaut ; l'entrée et le nœud sont exigés
+# quand une garantie du périmètre déclare une méthode de METHODES_MAINTIEN_DECES ; hors de ce cas, admis
+# et canonisés (un nœud présent porte toujours tous ses coefficients) ; surmortalite n'est connu que des
+# usages de .ETATS_SURMORTALITE. Mortalité du conjoint survivant (USAGE_MORTALITE_CONJOINT ; spécification
+# de B6, § 5.5 ; #430) : même nœud, entrée simple ou table par sexe (le nœud dans chaque entrée), exigés
+# avec une méthode de METHODES_DECES_CONJOINT, qui exige aussi tables$serie_tme. Autres tables du poste du maintien de la garantie décès : usages_maintien_deces() de
 # `garanties` (lois des garanties liées pour la méthode décomposée ; spécification de B5c, § 10.4) ;
 # fin_fenetre_143_12 exigée aussi par son rattachement (`anc_maintien` : .maintien_anc_plan()).
 # `methodes` est lu tel quel (valeurs : méthodes déclarées).
 .v_tables <- function(catalogue, garanties, referentiels, methodes, anc_maintien = FALSE) {
   exigees <- character(0)
   rentes <- intersect(.garanties_rente_plan(methodes), garanties)
+  conjoint <- intersect(.garanties_conjoint_plan(methodes), garanties)
   # ligne ANC_143_12 : méthode de METHODES_ANC_143_12, ou poste vap_rente d'une garantie d'une
   # famille de FAMILLES_ANC_143_12 (rentes d'invalidité en service ; spécification de B5b, § 5.2,
   # point 5 ; #377)
   anc_143_12 <- "comptes_sociaux" %in% referentiels &&
     (any(methodes %in% METHODES_ANC_143_12) || length(intersect(rentes, .garanties_anc_143_12(catalogue))) > 0L || anc_maintien)
-  if ("comptes_sociaux" %in% referentiels && (any(garanties %in% .GARANTIES_SERIE_TME) || length(rentes) > 0L) ||
+  if ("comptes_sociaux" %in% referentiels && (any(garanties %in% .GARANTIES_SERIE_TME) || length(rentes) > 0L || length(conjoint) > 0L) ||
       anc_143_12) {
     exigees <- USAGE_SERIE_TME
   }
@@ -927,6 +964,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       exigees <- c(exigees, usages_maintien_deces(catalogue, g, m))
     }
   }
+  if (length(conjoint)) exigees <- c(exigees, USAGE_MORTALITE_CONJOINT)
+  surmortalite_exigee <- c(if (maintien_deces) USAGE_MORTALITE_ARRET, if (length(conjoint)) USAGE_MORTALITE_CONJOINT)
   usages_part <- unique(catalogue$transitions$usage_part[nzchar(catalogue$transitions$usage_part)])
   usages_rente <- .usages_rente_catalogue(catalogue)
   entree <- function(usage) {
@@ -941,14 +980,14 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
                                                      " (aucune valeur suppos\u00e9e hors de la s\u00e9rie)"))
     }
     if (usage %in% usages_part) enfants$convention_cohorte <- .v_chaine(.CONVENTIONS_COHORTE)
-    if (usage == USAGE_MORTALITE_ARRET) {
-      enfants$surmortalite <- .v_noeud(stats::setNames(lapply(.ETATS_SURMORTALITE, function(e) .v_reel(0)), .ETATS_SURMORTALITE))
-    }
+    etats_s <- .ETATS_SURMORTALITE[[usage]]
+    if (!is.null(etats_s)) enfants$surmortalite <- .v_noeud(stats::setNames(lapply(etats_s, function(e) .v_reel(0)), etats_s))
     facultatives <- c(if (!anc_143_12) "fin_fenetre_143_12", if (!(usage %in% parts_exigees)) "convention_cohorte",
-                      if (!maintien_deces) "surmortalite")
+                      if (!(usage %in% surmortalite_exigee)) "surmortalite")
     noeud <- .v_noeud(enfants, setdiff(names(enfants), facultatives))
-    if (!(usage %in% usages_rente)) return(noeud)
-    # usage d'une loi de rente (spécification de B4, § B.2 ; QB6) : une entrée, une table par sexe
+    if (!(usage %in% c(usages_rente, USAGE_MORTALITE_CONJOINT))) return(noeud)
+    # usage d'une loi de rente (spécification de B4, § B.2 ; QB6), ou mortalité du conjoint survivant
+    # (spécification de B6, § 5.5) : une entrée, une table par sexe
     # list(F = <entrée>, M = <entrée>), ou l'absence déclarée « aucun » si usages_tables.csv
     # l'admet pour l'usage (ADR 0014, point 14 ; M1021) ; absence non admise : plan_invalide
     function(x, chemin) {
@@ -996,6 +1035,16 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .garanties_maintien_deces_plan <- function(methodes) {
   cles <- names(methodes)[methodes %in% METHODES_MAINTIEN_DECES]
   sort(unique(sub("/.*$", "", cles)), method = "radix")
+}
+# Garanties dont un poste déclare une méthode de METHODES_DECES_CONJOINT de `garanties` (`methodes` :
+# .methodes_declarees()), et garanties du catalogue dont un poste l'admet (spécification de B6, § 6.2 ;
+# exigences tirées de la méthode, ADR 0014, point 28 ; #430).
+.garanties_conjoint_plan <- function(methodes) {
+  sort(unique(sub("/.*$", "", names(methodes)[methodes %in% METHODES_DECES_CONJOINT])), method = "radix")
+}
+.garanties_conjoint_catalogue <- function(catalogue) {
+  g <- catalogue$garanties$code_garantie
+  g[vapply(g, function(x) length(.postes_methode(catalogue, x, METHODES_DECES_CONJOINT[1L])) > 0L, NA)]
 }
 # Méthodes déclarées par les postes de la garantie `g` (`methodes` : .methodes_declarees()).
 .methodes_garantie <- function(methodes, g) unique(unname(methodes[sub("/.*$", "", names(methodes)) == g]))
@@ -1093,7 +1142,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # déclare vap_rente ; taux du poste vap_indemnites_journalieres (spécification de B5, § 5.4) :
 # double dans les bornes, taux_tarif refusé, exigé de même. Taux du poste du maintien de la garantie
 # décès (spécification de B5c, § 7.2 ; #414), exigé avec le poste : réel dans les bornes ou taux_tarif ;
-# réel seul, taux_tarif refusé, sous le rattachement qui relève de 143-12 (`anc_maintien`).
+# réel seul, taux_tarif refusé, sous le rattachement qui relève de 143-12 (`anc_maintien`). Taux du poste
+# des engagements en cours du capital dû au second décès (spécification de B6, § 5.6 ; #430), exigé avec le
+# poste : réel dans les bornes ou taux_tarif ; les autres postes de la garantie n'en ont pas.
 .v_taux <- function(catalogue, garanties, methodes, anc_maintien = FALSE) {
   exige <- "deces" %in% garanties &&
     .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel") %in% .METHODES_PROSPECTIVES
@@ -1115,8 +1166,15 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       reel(x, chemin)
     }
   }
-  .v_libre(intersect(c("deces", rentes_cat, ij_cat), catalogue$garanties$code_garantie),
-           c(if (exige) "deces", rentes, ij, intersect(.garanties_maintien_deces_plan(methodes), garanties)), function(g) {
+  conjoint_cat <- .garanties_conjoint_catalogue(catalogue)
+  conjoint <- intersect(.garanties_conjoint_plan(methodes), garanties)
+  .v_libre(intersect(c("deces", rentes_cat, ij_cat, conjoint_cat), catalogue$garanties$code_garantie),
+           c(if (exige) "deces", rentes, ij, intersect(.garanties_maintien_deces_plan(methodes), garanties), conjoint), function(g) {
+    if (g %in% conjoint_cat) {
+      p <- .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L])
+      return(.v_noeud(stats::setNames(lapply(p, function(x) .v_noeud(list(comptes_sociaux = .v_taux_technique()))), p),
+                      if (g %in% conjoint) p else character(0)))
+    }
     if (g %in% ij_cat) {
       # taux du poste des indemnités journalières en cours (spécification de B5, § 5.4) : double
       # dans les bornes ; taux_tarif refusé (l'art. 143-12 ne connaît pas de taux du tarif)
@@ -1158,7 +1216,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # postes triés comme dans `postes` (§ 2.8). Poste du maintien de la garantie décès (spécification de
 # B5c, § 7.4 ; #414) : une seule entrée, exigée avec le poste, selon son rattachement :
 # taux_chargement_psap sous la règle de 143-12 (`anc_maintien`), taux_chargement_gestion sinon ; l'autre
-# est une entrée inconnue du schéma (plan_invalide), les deux ne se cumulent jamais.
+# est une entrée inconnue du schéma (plan_invalide), les deux ne se cumulent jamais. Postes du capital dû
+# au second décès (spécification de B6, § 5.6 ; #430), exigés avec la garantie : taux_chargement_gestion des
+# engagements en cours, taux_chargement_psap des seconds décès non connus ; même règle.
 .v_frais <- function(catalogue, garanties, methodes, anc_maintien = FALSE) {
   au_perimetre <- "deces" %in% garanties
   ind <- .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel")
@@ -1186,8 +1246,15 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   ij_cat <- .garanties_ij_catalogue(catalogue)
   .controler_ij_rentes(ij_cat, rentes_cat)
   ij <- intersect(.garanties_ij_plan(methodes), garanties)
-  .v_libre(intersect(c("deces", rentes_cat, ij_cat), catalogue$garanties$code_garantie),
-           c(if (au_perimetre) "deces", rentes, ij), function(g) {
+  conjoint_cat <- .garanties_conjoint_catalogue(catalogue)
+  conjoint <- intersect(.garanties_conjoint_plan(methodes), garanties)
+  .v_libre(intersect(c("deces", rentes_cat, ij_cat, conjoint_cat), catalogue$garanties$code_garantie),
+           c(if (au_perimetre) "deces", rentes, ij, conjoint), function(g) {
+    if (g %in% conjoint_cat) {
+      en_cours <- .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L])
+      postes <- c(en_cours, .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[2L]))
+      return(.v_libre(postes, if (g %in% conjoint) postes else character(0), function(poste) if (poste %in% en_cours) gestion() else psap()))
+    }
     if (g %in% ij_cat) {
       # poste des indemnités journalières en cours (spécification de B5, § 5.4) : frais de gestion
       # des termes futurs et chargement des termes échus non payés, l'un et l'autre exigés
@@ -1223,12 +1290,14 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # dont un poste déclare vap_rente ou vap_indemnites_journalieres (spécification de B5, § 5.4).
 # Revalorisation du capital avant le décès (spécification de B5c, § 6.3 ; #414) : noeud
 # revalorisation$maintien_garantie_deces, de la même forme, exigé quand une garantie du périmètre
-# déclare une méthode de METHODES_MAINTIEN_DECES.
+# déclare une méthode de METHODES_MAINTIEN_DECES. capital_deces est exigé aussi avec une garantie dont un
+# poste déclare une méthode de METHODES_DECES_CONJOINT (revalorisation légale depuis le second décès ;
+# spécification de B6, § 4 et § 6.2 ; #430).
 .v_revalorisation <- function(garanties, methodes, catalogue) {
   p1 <- .methode(methodes, "deces/sinistres_declares_non_regles")
   p2 <- .methode(methodes, "deces/capitaux_non_reclames")
   cm <- .methode(methodes, "deces/tardifs/cout_moyen")
-  exige <- "deces" %in% garanties
+  exige <- "deces" %in% garanties || length(intersect(.garanties_conjoint_plan(methodes), garanties)) > 0L
   exigees <- c("taux_par_annee", "prorata",
                if (any(c(p1, p2, cm) %in% .METHODES_REGLEMENT)) "taux_futur",
                if (identical(p2, "capital_revalorise_reglement")) "duree_sans_depot_annees")
@@ -1255,8 +1324,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 
 # Section `conventions` (spécification de B2, § 2.6) : `limite_age` n'est exigée par aucune
 # garantie de B2 (aucun lecteur au catalogue) ; elle est admise et canonisée ; exigée dès qu'une
-# garantie dont un poste déclare vap_rente est au périmètre (`rente` ; fins déterministes,
-# spécification de B4, § B.2, QB13). `contrat_individuel_termine` (#368 ; spécification de B5b,
+# garantie dont un poste déclare vap_rente, ou une méthode de METHODES_DECES_CONJOINT, est au périmètre
+# (`rente` ; fins déterministes, spécification de B4, § B.2, QB13 ; spécification de B6, § 6.2). `contrat_individuel_termine` (#368 ; spécification de B5b,
 # § 4.1 et § 4.2, QB5b-8 (a)) : admise et canonisée, jamais exigée ici ; son obligation dépend
 # des données (unité concernée), refus de lecture du poste qui la lit
 # (.refuser_lecture_contrat_individuel()).
@@ -1344,6 +1413,34 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   invisible(NULL)
 }
 
+# Contrôles croisés des postes du capital dû au second décès et des hypothèses (plan canonique `res` ;
+# spécification de B6, § 6.2 et § 6.3 ; ADR 0007, point 1, annotation du 24 décembre 2026 ; #430) : une
+# hypothèse déclarée pour un poste de la garantie autre que celui des engagements en cours est refusée
+# (plan_invalide ; précédent QB12), les postes lisant ses hypothèses ou celles de `tous` ; sous une
+# hypothèse D03a `regle` de comptes_sociaux déclarée pour lui ou pour `tous`, ecart_age_conjoint y est exigé
+# (plan_incomplet) ; loi_age_enfant l'est par .v_loi_age_enfant_postes().
+.v_conjoint_hypotheses <- function(res, catalogue) {
+  hy <- res$donnees$hypotheses
+  autres <- unlist(lapply(METHODES_DECES_CONJOINT[-1L], function(m) lapply(catalogue$garanties$code_garantie, function(g) {
+    .postes_methode(catalogue, g, m)
+  })))
+  for (h in hy) {
+    if (h$poste %in% autres) {
+      .refus_invalide("donnees$hypotheses", paste0(h$motif, " (", h$referentiel, ", ", h$poste, ") : hypoth\u00e8se d\u00e9clar\u00e9e ",
+                                                   "pour un poste qui lit celles du poste de la m\u00e9thode ",
+                                                   METHODES_DECES_CONJOINT[1L], " ou de tous"))
+    }
+  }
+  for (g in intersect(names(res$postes), res$perimetre$garanties)) for (p in names(res$postes[[g]])) {
+    x <- res$postes[[g]][[p]]
+    if (!identical(x[["methode"]], METHODES_DECES_CONJOINT[1L])) next
+    d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
+                         identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
+    if (d03a && is.null(x$parametres$ecart_age_conjoint)) .refus_incomplet(paste0("postes$", g, "$", p, "$parametres$ecart_age_conjoint"))
+  }
+  invisible(NULL)
+}
+
 # Postes des garanties du périmètre du plan canonique `res` qui lisent l'âge d'un enfant (#100 ;
 # spécification de B4b, § 2.1, QB4b-5 (a)) : poste ou composante dont les paramètres portent age_limite_enfant_majoration
 # (reconstitution du capital : P1, P2, composante cout_moyen), et poste vap_rente, champ
@@ -1357,7 +1454,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # .PARAMETRES_RECONSTITUTION). Même contrôle d'égalité pour part_securite_sociale_invalidite
 # (postes invalidite_en_attente et rentes_a_constituer ; spécification de B5f, QB5f-8 (a), M1341) :
 # son exigence reste à la lecture (`engagement`) ; et pour date_passage_mois et part_passage_terme
-# (postes invalidite_en_attente et maintien_garantie_deces ; spécification de B5c, § 10.4).
+# (postes invalidite_en_attente et maintien_garantie_deces ; spécification de B5c, § 10.4). Exception :
+# l'ecart_age_conjoint d'un poste d'une méthode de METHODES_DECES_CONJOINT est propre à sa garantie (M1413 ;
+# ADR 0007, point 1, annotation du 24 décembre 2026) : hors de l'égalité, qui reste exigée entre les autres.
 .v_loi_age_enfant_postes <- function(res, catalogue) {
   hy <- res$donnees$hypotheses
   d03a <- function(p) {
@@ -1400,6 +1499,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       if (is.null(v)) NULL else list(v = v, chemin = paste0(nd$chemin, "$parametres$structure_familiale$", n))
     }
     for (nd in noeuds) {
+      if (n == "ecart_age_conjoint" && isTRUE(nd$x$methode %in% METHODES_DECES_CONJOINT)) next
       v <- valeur(nd)
       if (is.null(v)) next
       if (is.null(premier)) { premier <- v; next }
@@ -1526,7 +1626,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # une garantie qui n'a pas plusieurs bénéficiaires (garantie_plusieurs_beneficiaires() ; un seul
 # bénéficiaire), réel >= 0 sinon (plusieurs enfants ; exigence tirée du catalogue, sans nom de
 # garantie). Exigée dès que la garantie de la ligne est au périmètre, même sans la garantie liée ;
-# une autre ligne de liens.csv (passage, maintien_garantie_deces) l'est quand les deux garanties sont
+# une autre ligne de liens.csv (passage, maintien_garantie_deces, double_effet) l'est quand les deux garanties sont
 # au périmètre, sans forme fixée (list()). Entrée exigée absente : refus lien_non_declare (premier lien
 # manquant dans l'ordre du catalogue) ; entrée inconnue ou mal formée : plan_invalide. Entrées
 # canonisées triées (clés libres). Lien des taux d'ouverture : LIEN_OUVERTURE_RENTE (`garanties`,

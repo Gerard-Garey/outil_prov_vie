@@ -44,14 +44,16 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # d'invalidité en attente (spécification de B5e, § 5.2 et § 5.3 ; QB5e-4 (a), M1294 ; #391) :
 # passage_pondere, adaptateur du noyau vap_rente() (rentes fictives pondérées par la loi de passage).
 # Méthodes du poste du maintien de la garantie décès pendant l'arrêt de travail (spécification de B5c,
-# § 5 et § 10.3 ; #414) : maintien_deces_decompose et temporaire_deces_arret.
+# § 5 et § 10.3 ; #414) : maintien_deces_decompose et temporaire_deces_arret. Méthodes des postes du
+# capital dû au second décès (spécification de B6, § 6.1 ; #430) : METHODES_DECES_CONJOINT.
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
                         "chain_ladder_nombres", "cout_moyen_capital", "cout_moyen_capital_reglement",
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
                         "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres",
-                        "passage_pondere", "maintien_deces_decompose", "temporaire_deces_arret")
+                        "passage_pondere", "maintien_deces_decompose", "temporaire_deces_arret",
+                        "temporaire_deces_conjoint", "deces_conjoint_non_connus")
 # Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
 # § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
 # liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
@@ -75,6 +77,12 @@ METHODES_PART <- c("passage_pondere", "maintien_deces_decompose")
 # surmortalite) et par l'orchestration (usage lu, garanties liées par le lien
 # maintien_garantie_deces), par `engagement` (branche) et par provision_poste().
 METHODES_MAINTIEN_DECES <- c("maintien_deces_decompose", "temporaire_deces_arret")
+# Méthodes du capital dû au décès du conjoint survivant (spécification de B6, § 5 et § 6 ; ADR 0014,
+# points 13 et 31, annotation du 24 décembre 2026 ; #430) : liste unique, dans cet ordre, engagement en
+# cours (poste qui porte les paramètres, les hypothèses et le taux des deux) puis seconds décès non connus.
+# Lue par `plan` (exigences, écart d'âge propre à la garantie), par l'orchestration (usages lus) et par
+# `engagement` (branche).
+METHODES_DECES_CONJOINT <- c("temporaire_deces_conjoint", "deces_conjoint_non_connus")
 # Rattachement du poste de ces méthodes (paramètre `rattachement` du plan, sans défaut ; spécification
 # de B5c, § 7.1 ; M82) : provision comptable restituée (provision_poste()), règle de taux
 # (maintien_sous_anc_143_12()) et chargement lu ; aucune probabilité ni aucun capital n'en dépend.
@@ -82,12 +90,16 @@ METHODES_MAINTIEN_DECES <- c("maintien_deces_decompose", "temporaire_deces_arret
 RATTACHEMENTS_MAINTIEN <- c("provision_mathematique_vie", "psap_arret_travail")
 RATTACHEMENT_ANC_143_12 <- "psap_arret_travail"
 # Usage de la mortalité déclarée des assurés en arrêt de travail, et son pas (spécification de B5c,
-# § 5.2 et § 10.2 : pas annuel exigé). Aucune transition de transitions.csv ne porte cet usage : son
-# pas, que les autres usages lisent sur leurs transitions, est déclaré ici et transmis par
-# l'orchestration à resoudre_tables(), seul contrôle d'admission par le pas (ADR 0014, point 13,
-# annotation du 22 décembre 2026). Sans point ; non exportées.
+# § 5.2 et § 10.2 : pas annuel exigé). Usage de la mortalité du conjoint survivant dont le décès ouvre un
+# capital (spécification de B6, § 5.5 ; #430) : propre à ce capital, la prudence d'une table de rente
+# viagère jouant en sens inverse. Sans point ; non exportées.
 USAGE_MORTALITE_ARRET <- "mortalite_arret_travail"
-PAS_MORTALITE_ARRET <- "an"
+USAGE_MORTALITE_CONJOINT <- "mortalite_conjoint_capital"
+# Pas des usages qu'aucune transition de transitions.csv ne porte (ADR 0014, point 13, annotations des 22
+# et 24 décembre 2026) : le pas, que les autres usages lisent sur leurs transitions, est déclaré ici, une
+# seule liste (nom : usage), transmis par l'orchestration à resoudre_tables(), seul contrôle d'admission
+# par le pas. Sans point ; non exportée.
+PAS_USAGES_SANS_TRANSITION <- c(mortalite_arret_travail = "an", mortalite_conjoint_capital = "an")
 # Familles de garanties (garanties.csv, colonne famille_garanties) dont les rentes en service
 # relèvent de la règle de taux de l'art. 143-12 du règlement ANC 2015-11 (spécification de B5b,
 # § 5.2, point 5, QB5b-10 ; #377) : liste unique, lue par `plan` (exigence de tables$serie_tme et
@@ -155,7 +167,11 @@ LIEN_PASSAGE <- "passage"
 # annotation du 22 décembre 2026) : seule constante du lien, lue par garanties_liees_maintien().
 # Sans point ; non exportée.
 LIEN_MAINTIEN_DECES <- "maintien_garantie_deces"
-.LIENS <- c(LIEN_MAINTIEN_DECES, LIEN_PASSAGE, "double_effet", LIEN_OUVERTURE_RENTE)
+# LIEN_DOUBLE_EFFET : lien de la garantie dont le capital est dû au second décès vers celle dont le
+# capital est repris (liens.csv ; spécification de B6, § 4 et § 6.1) : seule constante du lien, lue par
+# garantie_capital_conjoint(). Sans point ; non exportée.
+LIEN_DOUBLE_EFFET <- "double_effet"
+.LIENS <- c(LIEN_MAINTIEN_DECES, LIEN_PASSAGE, LIEN_DOUBLE_EFFET, LIEN_OUVERTURE_RENTE)
 
 # --- Lecture du catalogue ----------------------------------------------------------
 
@@ -542,6 +558,20 @@ garanties_liees_maintien <- function(catalogue, garantie) {
          garantie, ")", call. = FALSE)
   }
   liees
+}
+
+# Garantie dont le capital est repris au second décès par la garantie `garantie` (liens.csv, lien
+# LIEN_DOUBLE_EFFET ; spécification de B6, § 4 et § 6.1 ; #430), lue au catalogue, jamais nommée dans le
+# code. Rend son code ; un lien absent ou multiple est une erreur interne. Sans point : seule lecture du
+# lien, lue par `engagement` ; non exportée.
+garantie_capital_conjoint <- function(catalogue, garantie) {
+  l <- catalogue$liens
+  liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_DOUBLE_EFFET]
+  if (length(liee) != 1L) {
+    stop("erreur interne de provie : garantie_capital_conjoint() : un lien ", LIEN_DOUBLE_EFFET, " attendu au catalogue (",
+         garantie, ")", call. = FALSE)
+  }
+  liee
 }
 
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;

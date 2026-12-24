@@ -4,3 +4,4 @@ rente_education,deces,ouverture_rente
 incapacite,invalidite,passage
 deces,incapacite,maintien_garantie_deces
 deces,invalidite,maintien_garantie_deces
+double_effet,deces,double_effet

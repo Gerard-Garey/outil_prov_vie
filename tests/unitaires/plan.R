@@ -263,9 +263,8 @@ invalide("méthode hors des options du catalogue", avec(plan_min(), c(P1, "metho
          "postes$deces$sinistres_declares_non_regles$methode")
 invalide("doublon dans perimetre$garanties", avec(plan_min(), c("perimetre", "garanties"), c("deces", "deces")),
          "perimetre$garanties")
-# incapacite est au catalogue depuis le rang 4b de B5a (#345), invalidite depuis le rang 4a de B5b
-# (#377) : double_effet (code du dictionnaire, sans ligne de garanties.csv) en tient lieu
-invalide("garantie hors du catalogue", avec(plan_min(), c("perimetre", "garanties"), "double_effet"), "perimetre$garanties")
+# tous les codes du dictionnaire sont au catalogue depuis le rang 4b de B6 (#430) : code étranger
+invalide("garantie hors du catalogue", avec(plan_min(), c("perimetre", "garanties"), "garantie_etrangere"), "perimetre$garanties")
 invalide("entrée inconnue au premier niveau", avec(plan_min(), "options", list()), "options")
 # série TME : hors_axes `refus` seul (§ 2.2, § 3.5, erratum v1.0.15) ; témoin : derniere_valeur
 # reste admise pour une autre table (mortalite_tarif).
@@ -683,10 +682,10 @@ admis_ev <- paste0("tous, sinistres_declares_non_regles, capitaux_non_reclames, 
 # D03c après les postes du capital décès
 # indemnites_journalieres_en_cours (#345, rang 4b de B5a) lit affiliations (montant reconstitué
 # S2), evenements, sinistres et assures : admis à la suite ; invalidite_en_attente (#391, rang 4b de
-# B5e) lit les colonnes du poste des indemnités (et celles de la garantie liée) : admis à la suite,
-# dernier dans l'ordre du catalogue
-RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente"
-admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente")
+# B5e) lit les colonnes du poste des indemnités (et celles de la garantie liée) : admis à la suite ;
+# puis les postes de double_effet (#430, rang 4b de B6), qui lisent les quatre tables
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -1288,7 +1287,7 @@ sans_coef413 <- function(etat) { x <- entree413; x$surmortalite[[etat]] <- NULL;
 lois413 <- unique(do.call(rbind, lapply(ns$garanties_liees_maintien(k413, "deces"), function(g) {
   l <- ns$lois_garantie(k413, g); l[c("etat", "usage", "causes_multiples")] })))
 verifier_egal("états du noeud surmortalite : états payeurs des garanties liées, chacun d'une seule loi, non décomposée",
-              list(ns$.ETATS_SURMORTALITE, lois413$etat, lois413$usage, lois413$causes_multiples),
+              list(ns$.ETATS_SURMORTALITE$mortalite_arret_travail, lois413$etat, lois413$usage, lois413$causes_multiples),
               list(c("incapacite", "invalidite"), c("incapacite", "invalidite"), c("maintien_incapacite", "maintien_invalidite"),
                    c(TRUE, TRUE)))
 # Critère 1 : plan sans l'entrée admis, aucune entrée ajoutée.
@@ -1446,3 +1445,95 @@ verifier_egal("passage_pondere au même plan : valeurs égales admises ; différ
               list(egaux414("milieu_mois", 0.5), egaux414("fin_mois", 0.5), egaux414("milieu_mois", 0.7)),
               list("admis", c("plan_invalide", "postes$incapacite$invalidite_en_attente$parametres$date_passage_mois"),
                    c("plan_invalide", "postes$incapacite$invalidite_en_attente$parametres$part_passage_terme")))
+
+section("plan : capital dû au second décès (#430 ; spécification de B6, § 6.2 et § 6.3 ; ADR 0007, point 1, annotation du 24 décembre 2026)")
+source(file.path(racine, "tests", "b6_bases.R"))
+p430 <- function(nom = "double_effet_construit") b6_plan_double_effet(nom, as.Date("2025-12-31"), b6_tables())
+DE430 <- c("postes", "double_effet", "engagements_en_cours")
+PAR430 <- "postes$double_effet$engagements_en_cours$parametres$"
+CJ430 <- c("tables", "mortalite_conjoint_capital")
+incomplet430 <- function(nom, p, chemin) verifier_chemin(nom, valider_plan(p), "plan_incomplet", chemin)
+verifier_egal("états du nœud surmortalite, une liste par usage : ceux du conjoint survivant ; usages du catalogue",
+              list(ns$.ETATS_SURMORTALITE$mortalite_conjoint_capital, setdiff(names(ns$.ETATS_SURMORTALITE), catalogue_garanties()$usages_tables$usage)),
+              list("conjoint_survivant", character(0)))
+verifier("plans de E1 et de E2 valides ; aller-retour lire_plan(ecrire_plan())",
+         all(vapply(c("double_effet_construit", "double_effet_construit_alternative"), function(n) {
+           identical(lire_plan(ecrire_plan(p430(n))), canoniser_plan(p430(n))) }, NA)))
+sans430 <- function(p, chemin) { p[[chemin[-length(chemin)]]][[chemin[length(chemin)]]] <- NULL; p }
+for (n in c("paiement_capital", "poursuite_etudes", "remariage", "revalorisation_contractuelle", "structure_familiale", "age_limite_enfant_majoration",
+            "liens_conjoint_majoration", "ecart_age_conjoint", "loi_age_enfant")) {
+  incomplet430(paste0("paramètre absent, D03a sous H : ", n), sans430(p430(), c(DE430, "parametres", n)), paste0(PAR430, n))
+}
+sans_d03a430 <- function(p) { p$donnees$hypotheses <- Filter(function(h) h$motif != "D03a", p$donnees$hypotheses); p }
+verifier("sans hypothèse D03a : ecart_age_conjoint et loi_age_enfant non exigés",
+         inherits(valider_plan(sans_d03a430(sans430(sans430(p430(), c(DE430, "parametres", "ecart_age_conjoint")), c(DE430, "parametres", "loi_age_enfant")))),
+                  "plan_calcul"))
+d03a_poste430 <- function(poste) { p <- sans_d03a430(p430()); p$donnees$hypotheses <- c(p$donnees$hypotheses, list(list(motif = "D03a", referentiel = "comptes_sociaux", poste = poste, valeur = "regle"))); p }
+incomplet430("D03a déclarée pour engagements_en_cours, sans loi_age_enfant", sans430(d03a_poste430("engagements_en_cours"), c(DE430, "parametres", "loi_age_enfant")),
+             paste0(PAR430, "loi_age_enfant"))
+invalide("hypothèse déclarée pour seconds_deces_non_connus, qui lit celles du poste des engagements en cours", d03a_poste430("seconds_deces_non_connus"),
+         "donnees$hypotheses")
+for (x in list(list("paiement_capital", "debut_pas"), list("poursuite_etudes", "ignoree"), list("remariage", "loi"), list("revalorisation_contractuelle", "simple"),
+               list("ecart_age_conjoint", 31L), list("ecart_age_conjoint", -31L), list("age_limite_enfant_majoration", 31L),
+               list("liens_conjoint_majoration", "enfant"))) {
+  invalide(paste0("valeur hors du domaine : ", x[[1L]], " = ", x[[2L]]), avec(p430(), c(DE430, "parametres", x[[1L]]), x[[2L]]), paste0(PAR430, x[[1L]]))
+}
+invalide("clé inconnue du poste", avec(p430(), c(DE430, "parametres", "origine_survie"), "arrete"), paste0(PAR430, "origine_survie"))
+invalide("paramètre déclaré au second poste", avec(p430(), c("postes", "double_effet", "seconds_deces_non_connus", "parametres"), list(paiement_capital = "fin_pas")),
+         "postes$double_effet$seconds_deces_non_connus$parametres$paiement_capital")
+incomplet430("poste absent", sans430(p430(), c("postes", "double_effet", "seconds_deces_non_connus")), "postes$double_effet$seconds_deces_non_connus")
+incomplet430("table du conjoint absente", sans430(p430(), CJ430), "tables$mortalite_conjoint_capital")
+incomplet430("série TME absente", sans430(p430(), c("tables", "serie_tme")), "tables$serie_tme")
+incomplet430("coefficient absent", sans430(p430(), c(CJ430, "surmortalite")), "tables$mortalite_conjoint_capital$surmortalite")
+incomplet430("coefficient de l'état absent", avec(p430(), c(CJ430, "surmortalite"), list()), "tables$mortalite_conjoint_capital$surmortalite$conjoint_survivant")
+invalide("coefficient négatif", avec(p430(), c(CJ430, "surmortalite"), list(conjoint_survivant = -0.1)), "tables$mortalite_conjoint_capital$surmortalite$conjoint_survivant")
+invalide("état d'un autre usage", avec(p430(), c(CJ430, "surmortalite"), list(conjoint_survivant = 1, invalidite = 1)), "tables$mortalite_conjoint_capital$surmortalite$invalidite")
+invalide("absence déclarée non admise", avec(p430(), CJ430, "aucun"), "tables$mortalite_conjoint_capital")
+sexe430 <- avec(p430(), CJ430, list(M = p430()$tables$mortalite_conjoint_capital, F = p430()$tables$mortalite_conjoint_capital))
+verifier_egal("table par sexe admise et canonisée (F, M), un coefficient dans chaque entrée ; coefficient absent d'une entrée : plan_incomplet",
+              { sans <- sexe430; sans$tables$mortalite_conjoint_capital$M$surmortalite <- NULL
+                list(names(canoniser_plan(sexe430)$tables$mortalite_conjoint_capital), refus_de(valider_plan(sans))$attendu) },
+              list(c("F", "M"), "tables$mortalite_conjoint_capital$M$surmortalite"))
+incomplet430("taux des engagements en cours absent", avec(p430(), "taux", list()), "taux$double_effet")
+invalide("taux déclaré pour le second poste", avec(p430(), c("taux", "double_effet", "seconds_deces_non_connus"), list(comptes_sociaux = 0)),
+         "taux$double_effet$seconds_deces_non_connus")
+F430 <- function(p, poste, x) avec(p, c("frais", "double_effet", poste, "comptes_sociaux"), x)
+incomplet430("frais de gestion absents", F430(p430(), "engagements_en_cours", list()), "frais$double_effet$engagements_en_cours$comptes_sociaux$taux_chargement_gestion")
+incomplet430("chargement PSAP absent", F430(p430(), "seconds_deces_non_connus", list()), "frais$double_effet$seconds_deces_non_connus$comptes_sociaux$taux_chargement_psap")
+invalide("chargement de l'autre rattachement, engagements en cours", F430(p430(), "engagements_en_cours", list(taux_chargement_gestion = 0, taux_chargement_psap = 0)),
+         "frais$double_effet$engagements_en_cours$comptes_sociaux$taux_chargement_psap")
+invalide("chargement de l'autre rattachement, seconds décès non connus", F430(p430(), "seconds_deces_non_connus", list(taux_chargement_gestion = 0, taux_chargement_psap = 0)),
+         "frais$double_effet$seconds_deces_non_connus$comptes_sociaux$taux_chargement_gestion")
+incomplet430("revalorisation légale absente", avec(p430(), "revalorisation", list()), "revalorisation$capital_deces")
+incomplet430("conventions$limite_age absente", sans430(p430(), c("conventions", "limite_age")), "conventions$limite_age")
+# avec deces : lien, paramètres de reconstitution de P1 ; avec les rentes : écart d'âge et loi de l'âge
+deux430 <- local({
+  p <- plan_min(); q <- p430()
+  p$perimetre$garanties <- c("deces", "double_effet")
+  p$tables$mortalite_conjoint_capital <- q$tables$mortalite_conjoint_capital
+  for (x in c("taux", "frais", "postes")) p[[x]]$double_effet <- q[[x]]$double_effet
+  p$conventions$limite_age <- q$conventions$limite_age
+  for (n in ns$.PARAMETRES_RECONSTITUTION) p$postes$double_effet$engagements_en_cours$parametres[[n]] <- p$postes$deces$sinistres_declares_non_regles$parametres[[n]]
+  p$liens$double_effet$deces$double_effet <- list()
+  p
+})
+verifier("deces et double_effet au périmètre, lien déclaré : admis", inherits(valider_plan(deux430), "plan_calcul"))
+verifier_egal("lien absent : lien_non_declare ; non exigé sans deces au périmètre",
+              list(refus_de(valider_plan(avec(deux430, "liens", list())))$motif, inherits(valider_plan(p430()), "plan_calcul")), list("lien_non_declare", TRUE))
+for (x in list(list("structure_familiale", list(taux_conjoint = 0.1, nombre_enfants = 0.1)), list("age_limite_enfant_majoration", 3L), list("liens_conjoint_majoration", "conjoint"))) {
+  invalide(paste0("paramètre de reconstitution différent de celui de P1 (Q9) : ", x[[1L]]), avec(deux430, c(DE430, "parametres", x[[1L]]), x[[2L]]), paste0(PAR430, x[[1L]]))
+}
+# contrôle croisé par appel direct : noeuds canoniques
+croise430 <- function(ecart_de, ecart_r, ecart_t = ecart_r, loi_r = loi) {
+  loi <- list(age = 3L, probabilite = 1)
+  res <- list(perimetre = list(garanties = c("double_effet", "rente_conjoint", "rente_education")), donnees = list(hypotheses = list()),
+              postes = list(double_effet = list(engagements_en_cours = list(methode = "temporaire_deces_conjoint", parametres = list(ecart_age_conjoint = ecart_de, loi_age_enfant = loi))),
+                            rente_conjoint = list(rentes_en_service = list(methode = "vap_rente", parametres = list(ecart_age_conjoint = ecart_r, loi_age_enfant = loi_r))),
+                            rente_education = list(rentes_en_service = list(methode = "vap_rente", parametres = list(ecart_age_conjoint = ecart_t)))))
+  r <- refus_de(ns$.v_loi_age_enfant_postes(res, catalogue_garanties()))
+  if (is.null(r)) "admis" else c(r$motif, r$attendu)
+}
+verifier_egal("écart d'âge du double effet différent de celui des rentes : admis (M1413) ; deux rentes différentes : refusé ; loi_age_enfant différente : refusée",
+              list(croise430(-4L, -2L), croise430(-4L, -2L, -3L), croise430(-4L, -4L, loi_r = list(age = 4L, probabilite = 1))),
+              list("admis", c("plan_invalide", "postes$rente_education$rentes_en_service$parametres$ecart_age_conjoint"),
+                   c("plan_invalide", "postes$rente_conjoint$rentes_en_service$parametres$loi_age_enfant")))

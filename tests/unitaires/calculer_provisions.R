@@ -3780,7 +3780,9 @@ lisible_par <- function(catalogue) {
   # seul lecteur avant #391, par probabilite() sous refus, aux âges et anciennetés de la loi de passage
   usages_part <- unique(catalogue$transitions$usage_part[nzchar(catalogue$transitions$usage_part)])
   # mortalité des assurés en arrêt de travail (mortalite_arret_travail, #413, #414) : les deux formes
-  # sont lues par .lire_mortalite_arret(), seule lecture de l'usage par les deux méthodes du maintien
+  # sont lues par .lire_mortalite_arret(), seule lecture de l'usage par les deux méthodes du maintien ;
+  # mortalité du conjoint survivant (mortalite_conjoint_capital, #430) : par .mortalite_second_deces(), aux
+  # âges 70 à 72
   u <- catalogue$usages_tables
   unlist(lapply(seq_len(nrow(u)), function(i) {
     vapply(strsplit(u$axes[i], "|", fixed = TRUE)[[1L]], function(forme) {
@@ -3789,6 +3791,10 @@ lisible_par <- function(catalogue) {
       v <- tryCatch(
         if (u$usage[i] %in% usages_rente) ns$.lire_loi_rente(t, 70:72, 1950, "refus")$valeurs else
           if (u$usage[i] == ns$USAGE_MORTALITE_ARRET) ns$.lire_mortalite_arret(t, 70:72, D("1950-06-15"), "refus")$valeurs else
+          if (u$usage[i] == ns$USAGE_MORTALITE_CONJOINT) {
+            ns$.mortalite_second_deces(t, as.numeric(D("1950-06-15")), as.numeric(D("2020-12-31")), as.numeric(D("2022-12-31")), 1, "refus",
+                                       list(age = "revolu"))$lecture$valeurs
+          } else
           if (u$usage[i] %in% usages_ij) ns$.lire_loi_rente(t, rep(40, 3L), 1985, "refus", 0:2)$valeurs else
           if (u$usage[i] %in% usages_p3) ns$.lire_mortalite_tarif(t, 70:72, "refus") else
           if (u$usage[i] %in% usages_part) ns$probabilite(t, age = rep(40, 3L), anciennete = 0:2, hors_axes = "refus") else
@@ -3799,8 +3805,8 @@ lisible_par <- function(catalogue) {
   }))
 }
 k_294 <- catalogue_garanties()
-verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (11 formes, 8 usages ; maintien_incapacite, #345 ; maintien_invalidite, #377 ; passage_invalidite, #390 ; mortalite_arret_travail, #413) est lue par la méthode qui consomme l'usage",
-              lisible_par(k_294), rep("lisible", 11L))
+verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (13 formes, 9 usages ; maintien_incapacite, #345 ; maintien_invalidite, #377 ; passage_invalidite, #390 ; mortalite_arret_travail, #413 ; mortalite_conjoint_capital, #430) est lue par la méthode qui consomme l'usage",
+              lisible_par(k_294), rep("lisible", 13L))
 k_mut <- k_294
 k_mut$usages_tables$axes[k_mut$usages_tables$usage == "mortalite_tarif"] <- "age|age;generation"
 verifier("témoin « forme admise lisible » : une forme age;generation admise pour mortalite_tarif (que P3 ne lit pas) le fait échouer",
