@@ -1,4 +1,4 @@
-Sys.setenv(V1_RUN = "0"); source("scripts/v1.R"); options(digits = 15)
+Sys.setenv(V1_RUN = "0"); source("tests/contre_verification/b6/v1.R"); options(digits = 15)
 H <- function(n, D, f, kappa, i, regle, K = 1e5, r = 0, S = D, passe = FALSE, mens = TRUE) { n <- as.Date(n); D <- as.Date(D); f <- as.Date(f); b <- bornes(D, f, as.Date(character(0)))
   L <- vapply(seq_along(b), function(j) survie0(n, b[j], kappa), 0) / survie0(n, D, kappa); s <- 0
   for (j in seq_len(length(b) - 1)) { d <- date_deces(b[j], b[j + 1], regle); s <- s + (L[j] - L[j + 1]) * K * reval_c(as.Date(S), d, r) * if (passe) reval_l(d, A) else (1 + i)^(-duree(D, d)) }; s }

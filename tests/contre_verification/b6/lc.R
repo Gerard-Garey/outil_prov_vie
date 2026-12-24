@@ -1,5 +1,4 @@
 # Contre-vérification par lifecontingencies 1.6.0 (archive CRAN, sans Java ; exige R >= 4.1.0) : temporaire décès d'une tête.
-.libPaths(c("/tmp/claude-0/s/084129976018/scratchpad/b6-0b/lclib", .libPaths()))
 suppressPackageStartupMessages(library(lifecontingencies)); options(digits = 15)
 qx <- ifelse(18:110 >= 110, 1, ifelse(18:110 >= 100, 0.40, ifelse(18:110 >= 90, 0.20, ifelse(18:110 >= 80, 0.08, ifelse(18:110 >= 70, 0.03,
   ifelse(18:110 >= 60, 0.012, ifelse(18:110 >= 50, 0.006, ifelse(18:110 >= 40, 0.0025, 0.001))))))))

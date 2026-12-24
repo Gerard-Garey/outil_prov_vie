@@ -1,6 +1,6 @@
 # Voie 2 de la spécification de B6 (§ 9.4) : prototype de l'adaptateur sur les fonctions du package (2768828),
 # à partir de la base construite seule (aucune donnée recopiée).
-source("scripts/env.R"); source("scripts/base.R")
+source("tests/contre_verification/b6/env.R"); source("tests/contre_verification/b6/base.R")
 A <- D("2025-12-31"); an_ <- as.numeric(A)
 conv <- list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme", fractionnement = "echeances_exactes",
              decompte_jours = "exact_exact", limite_age = list(regle = "atteinte", age = "revolu"))
@@ -86,7 +86,7 @@ if (identical(Sys.getenv("V2_RUN"), "1")) {
   print(u)
   ou <- u[u$etat == "ouvert" & !(u$id %in% c("DE12", "DE13")), ]
   t0 <- Sys.time(); r <- t(vapply(seq_len(nrow(ou)), function(i) dossier(ou[i, ], p), c(DE1 = 0, DE2 = 0, f = 0))); rownames(r) <- ou$id
-  x <- readRDS("sorties/v1.rds")$tab
+  x <- readRDS(file.path(Sys.getenv("B6_SORTIES", dirname(tempdir())), "b6_v1.rds"))$tab
   j <- match(sub("DE", "N", ou$id), rownames(x))
   print(data.frame(DE1 = sprintf("%.10f", r[, 1]), DE2 = sprintf("%.10f", r[, 2]), f = as.Date(r[, 3]), row.names = ou$id))
   rel <- function(a, b) abs(a - b) / pmax(1, abs(b))

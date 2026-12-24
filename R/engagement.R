@@ -1871,7 +1871,11 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
 }
 
 # Capital reconstitué des dossiers `ouvert` (spécification de B2, § 5.3) : `etats` (lignes de
-# etats_a_date()) ; `parametres` : paramètres du poste (plan). capital_forfaitaire s'il est
+# etats_a_date()) ; `parametres` : paramètres du poste (plan) ; `version` (identifiants) et `survenance`
+# (Date), une valeur par dossier : version de la garantie dont le capital est lu et date du premier
+# décès, quand elles ne sont pas celles du dossier (capital dû au second décès, .capital_second_deces() ;
+# spécification de B6, § 4, #430) ; NULL (défaut) : version du dossier et date_entree_etat.
+# capital_forfaitaire s'il est
 # présent ; sinon assiette (salaire_reference de l'affiliation retenue de l'assuré du sinistre
 # sous le contrat et au collège de la garantie, erratum v1.0.10, dont [date_debut ; date_fin]
 # contient la survenance) x
@@ -1909,8 +1913,11 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
 # dossier instruit dont une ligne de famille rattachée au sinistre est exclue pour engagement,
 # ou dont un enfant vivant a un âge inconnu sans situation a_naitre ou handicape, erratum
 # v1.0.6), NA sinon.
-.reconstituer_capital <- function(vue, etats, parametres, conventions, poste) {
+.reconstituer_capital <- function(vue, etats, parametres, conventions, poste, version = NULL, survenance = NULL) {
   n <- nrow(etats)
+  if (!(is.null(version) || length(version) == n) || !(is.null(survenance) || length(survenance) == n)) {
+    stop("erreur interne de provie : .reconstituer_capital() : `version` et `survenance` : une valeur par dossier", call. = FALSE)
+  }
   res <- data.frame(capital = rep(NA_real_, n), structure = rep(FALSE, n), arret = rep(NA_character_, n),
                     d03c = rep(FALSE, n), reconstitue = rep(FALSE, n), refus = rep(NA_character_, n),
                     refus_ligne = rep(NA_character_, n), refus_valeur = rep(NA_character_, n),
@@ -1919,10 +1926,11 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
   # clés appariées : une clé manquante ou vide ne s'apparie à rien (apparier_cles(), #158)
   i_dos <- apparier_cles(etats$id_dossier, vv("dossiers", "id_dossier"))
-  gs <- vv("dossiers", "id_garantie_souscrite")[i_dos]
+  gs <- if (is.null(version)) vv("dossiers", "id_garantie_souscrite")[i_dos] else version
   i_sin <- apparier_cles(etats$id_sinistre, vv("sinistres", "id_sinistre"))
   assure <- vv("sinistres", "id_assure")[i_sin]
-  survenance <- as.numeric(etats$date_entree_etat)
+  date_survenance <- if (is.null(survenance)) etats$date_entree_etat else survenance
+  survenance <- as.numeric(date_survenance)
   contrat <- vv("garanties_souscrites", "id_contrat")[apparier_cles(gs, vv("garanties_souscrites", "id_garantie_souscrite"))]
   # voie du capital (.voie_capital(), seule fonction de choix, lue aussi par calculer_engagement()
   # pour les lignes lues par unité) : capital_forfaitaire présent, capital forfaitaire ; voie non
@@ -1994,7 +2002,7 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
     conjoint <- tabulate(jj[!exclue & vivant & lien %in% parametres$liens_conjoint_majoration], nbins = length(ins)) > 0L
     enf <- !exclue & vivant & lien %in% "enfant"
     nai_enf <- vv("famille", "date_naissance")[k][enf]
-    entree_enf <- etats$date_entree_etat[ins][jj[enf]]
+    entree_enf <- date_survenance[ins][jj[enf]]
     age <- calculer_age(nai_enf, entree_enf, conventions$age)
     compte <- (age < parametres$age_limite_enfant_majoration) |
       vv("famille", "situation")[k][enf] %in% c("a_naitre", "handicape")
@@ -2035,7 +2043,8 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
 # cout_moyen y ajoute les dossiers `clos` sans montant en vigueur. Rend un data.frame, une ligne
 # par dossier : capital, structure, d03c, reconstitue, arret, refus, refus_ligne, refus_valeur,
 # refus_college, d03a (colonnes de .reconstituer_capital() ; FALSE ou NA pour un dossier qui n'est pas
-# reconstitué). Seule lecture du capital d'un dossier de la famille.
+# reconstitué). Seule lecture du capital d'un dossier pour P1, P2 et la composante cout_moyen ; le capital
+# au second décès passe par .capital_second_deces().
 .capital_dossiers <- function(vue, etats, a_reconstituer, parametres, conventions, poste) {
   n <- nrow(etats)
   if (!is.logical(a_reconstituer) || length(a_reconstituer) != n || anyNA(a_reconstituer)) {
@@ -2075,7 +2084,7 @@ capital_deces_dossier <- function(vue, plan, etats, methode, parametres, prestat
   rv <- .revalorisation_plan(plan)
   conventions <- plan$conventions
   n <- nrow(etats)
-  # capital des dossiers (.capital_dossiers(), seule lecture du capital, partagée avec la
+  # capital des dossiers (.capital_dossiers(), seule lecture du capital de P1, de P2 et de la
   # composante cout_moyen) : seuls les dossiers `ouvert` sont reconstitués
   ouvert <- etats$etat_dossier == "ouvert"
   cap <- .capital_dossiers(vue, etats, ouvert, parametres, conventions, poste)
@@ -2766,6 +2775,50 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   as.numeric(date_atteinte_age(structure(as.numeric(naissance), class = "Date"), age, conventions$age))
 }
 
+# Limite d'âge de la charge d'un enfant (spécification de B4, § B.6 ; spécification de B6, § 5.1 ; #430)
+# de situation `situation` sous la garantie souscrite `gs` (identifiant), de prolongation_handicap `ph` :
+# état d'etat_fin_charge() de `donnees` (règle de D07 (c)), age_limite, et age_limite_etudes pour un
+# enfant en études si `lire_etudes`. Rend list(arret : prolongation inconnue d'un enfant handicapé,
+# age_limite absent, ambigu, exclu ou refusé, ou age_limite_etudes ambigu, exclu ou refusé ; etat ; charge : age_limite, NA
+# sous la prolongation pour handicap ; etudes : age_limite_etudes, NA s'il ne s'applique pas ; limite :
+# âge où la charge finit, `etudes` à défaut `charge`). Seule écriture, lue par .rentes_calcul() et par
+# .enfants_charge().
+.limites_charge <- function(vue, gs, situation, ph, lire_etudes) {
+  res <- list(arret = FALSE, etat = NA_character_, charge = NA_real_, etudes = NA_real_, limite = NA_real_)
+  if (is.na(ph) && situation %in% SITUATION_HANDICAP) {
+    res$arret <- TRUE
+    return(res)
+  }
+  res$etat <- etat_fin_charge(situation, ph)
+  if (res$etat == "handicap") return(res)
+  p1 <- parametre_vue(vue, PARAMETRE_FIN_CHARGE, gs, "engagement")
+  if (is.na(p1$valeur) || p1$ambigu || p1$exclu || p1$refuse) {
+    res$arret <- TRUE
+    return(res)
+  }
+  res$charge <- p1$valeur
+  if (lire_etudes && res$etat == "etudes") {
+    p2 <- parametre_vue(vue, PARAMETRE_ETUDES, gs, "engagement")
+    if (p2$ambigu || p2$exclu || p2$refuse) {
+      res$arret <- TRUE
+      return(res)
+    }
+    res$etudes <- p2$valeur
+  }
+  res$limite <- if (is.na(res$etudes)) res$charge else res$etudes
+  res
+}
+
+# Date (jours) d'atteinte d'une limite d'âge contractuelle `limite` (années) par une personne née le
+# `naissance` (Date, vecteur), sous conventions$limite_age (règle et convention d'âge ; spécification de
+# B4, § B.3, QB13) : fin exclusive, la veille est le dernier jour couvert. Seule écriture, lue par
+# .rentes_calcul() (terme d'une rente temporaire, fin de charge) et par le capital au second décès (fin
+# de charge, âge limite du conjoint ; spécification de B6, § 5.1, #430).
+.date_limite_age <- function(naissance, limite, conventions) {
+  la <- conventions$limite_age
+  as.numeric(date_atteinte_age(naissance, age_limite_effectif(limite, la$regle), la$age))
+}
+
 # Poste de la garantie `garantie` qui admet la méthode `methode` au catalogue (postes.csv) : un
 # seul ; une autre configuration est une erreur interne.
 .poste_methode <- function(catalogue, garantie, methode) {
@@ -3298,7 +3351,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     if (!fict && !assure_payeur && (is.na(f) || exclu$famille[f])) { arret[i] <- "famille_non_determinee"; next }
     lien <- if (fict) r$f_lien[i] else if (assure_payeur) NA_character_ else vv("famille", "lien")[f]
     conjoint <- lien %in% LIENS_CONJOINTS
-    # fin de charge (§ B.6) : état d'etat_fin_charge() de `donnees` (règle de D07 (c) ; situation
+    # fin de charge (§ B.6 ; .limites_charge()) : état d'etat_fin_charge() de `donnees` (règle de D07 (c) ; situation
     # manquante lue « autre », M2 (a)) : prolongation pour handicap (état handicapé dès l'arrêté,
     # sans fin déterministe), poursuite d'études certaine jusqu'à age_limite_etudes (enfant
     # scolarisé ou apprenti, si le paramètre existe), sinon charge jusqu'à age_limite ; une
@@ -3307,27 +3360,16 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     etat_r <- etats
     etudes <- FALSE
     l_charge <- NA_real_
-    l_etudes <- NA_real_
+    l_fin <- NA_real_
     if (fin_charge) {
       sit <- if (fict) r$f_situation[i] else vv("famille", "situation")[f]
       ph <- vv("garanties_souscrites", "prolongation_handicap")[ig]
-      if (is.na(ph) && sit %in% SITUATION_HANDICAP) { arret[i] <- "parametre_non_determine"; next }
-      efc <- etat_fin_charge(sit, ph)
-      if (efc == "handicap") {
-        etat_r <- .ETATS_FIN_CHARGE[["handicap"]]
-      } else {
-        p1 <- parametre_vue(vue, PARAMETRE_FIN_CHARGE, gs_id[ig], "engagement")
-        if (is.na(p1$valeur) || p1$ambigu || p1$exclu) { arret[i] <- "parametre_non_determine"; next }
-        l_charge <- p1$valeur
-        if (fin_etudes && efc == "etudes") {
-          p2 <- parametre_vue(vue, PARAMETRE_ETUDES, gs_id[ig], "engagement")
-          if (p2$ambigu || p2$exclu) { arret[i] <- "parametre_non_determine"; next }
-          etudes <- !is.na(p2$valeur)
-          l_etudes <- p2$valeur
-        }
-        etat_r <- .ETATS_FIN_CHARGE[c("charge", if (etudes) "etudes")]
-      }
-      etat_r <- unname(etat_r)
+      lc <- .limites_charge(vue, gs_id[ig], sit, ph, fin_etudes)
+      if (lc$arret) { arret[i] <- "parametre_non_determine"; next }
+      l_charge <- lc$charge
+      l_fin <- lc$limite
+      etudes <- !is.na(lc$etudes)
+      etat_r <- unname(.ETATS_FIN_CHARGE[if (lc$etat == "handicap") "handicap" else c("charge", if (etudes) "etudes")])
     }
     lit_sexe[i] <- any(par_sexe[lg$etat %in% etat_r])
     if (assure_payeur && lit_sexe[i]) {
@@ -3481,17 +3523,16 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
       codes_f[i] <- ajouter(codes_f[i], "D06")
       codes_e[i] <- ajouter(codes_e[i], "D06")
     }
-    # fins : déterministe (date_atteinte_age(), règle de conventions$limite_age), fin_service
+    # fins : déterministe (.date_limite_age(), règle de conventions$limite_age), fin_service
     # programmé, extinctions sous H (D07a, D10f : mois dus jusqu'au mois du décès inclus)
     fins <- numeric(0)
     if (!is.na(limite)) {
-      fins <- c(fins, as.numeric(date_atteinte_age(nai, age_limite_effectif(limite, conv$limite_age$regle), conv$limite_age$age)))
+      fins <- c(fins, .date_limite_age(nai, limite, conv))
     }
     # fin de charge (§ B.6) : F1 (age_limite), F2 (age_limite_etudes) ; la charge finit en F2 sous
     # la poursuite d'études, en F1 sinon ; aucune fin déterministe sous la prolongation pour handicap
-    fin_age <- function(l) as.numeric(date_atteinte_age(nai, age_limite_effectif(l, conv$limite_age$regle), conv$limite_age$age))
-    f1 <- if (is.na(l_charge)) NA_real_ else fin_age(l_charge)
-    if (!is.na(f1)) fins <- c(fins, if (etudes) fin_age(l_etudes) else f1)
+    f1 <- if (is.na(l_charge)) NA_real_ else .date_limite_age(nai, l_charge, conv)
+    if (!is.na(f1)) fins <- c(fins, .date_limite_age(nai, l_fin, conv))
     if (!is.na(r$fin_programmee[i])) fins <- c(fins, as.numeric(r$fin_programmee[i]))
     # rentes à constituer d'un bénéficiaire assuré (spécification de B5f, § 4.7 et § 6, QB5f-14 (a)) :
     # D07a n'est pas lu (le décès connu de l'assuré est lu comme un fait, ci-dessous)
@@ -7111,6 +7152,393 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   data.frame(regle = rep_len(regle, n), poste = rep_len(poste, n), garantie = rep_len(garantie, n),
              valeur_regle = rep_len(as.double(valeur_regle), n), valeur_retenue = rep_len(as.double(valeur_retenue), n),
              depassement = rep_len(as.logical(depassement), n), detail = detail, stringsAsFactors = FALSE)
+}
+
+# --- Capital dû au second décès : adaptateur de calcul (spécification de B6, § 4 et § 5 ; #430) ---
+
+# Capital payé au décès du conjoint survivant tant qu'un enfant est à charge (ADR 0014, point 31,
+# annotation du 24 décembre 2026) : la probabilité que le conjoint meure pendant chaque mois est calculée
+# ici, vue de la dernière information (.pas_second_deces()), puis des flux datés capital_unique et frais
+# sont remis à valeur_actuelle_probable() (.valoriser_second_deces()), par une même fonction pour les deux
+# parts d'une valeur coupée à l'arrêté : après lui, engagement en cours, actualisé ; jusqu'à lui, second
+# décès survenu et non connu, revalorisé. vap_rente() n'est pas appelé. Aucun nom de garantie : celle dont
+# le capital est repris est un argument. Point d'entrée : .second_deces_calcul(), sans population,
+# arrêts du poste, refus levés, indicateurs ni cellules.
+
+# Motifs d'arrêt d'un dossier, par priorité (spécification de B6, § 7.1).
+.ARRETS_SECOND_DECES <- c("parametre_non_determine", "famille_non_determinee", "affiliation_non_determinee",
+                          "assiette_non_determinee", .ARRETS_VAP_RENTE)
+
+.interne_second_deces <- function(...) {
+  stop("erreur interne de provie : capital au second d\u00e9c\u00e8s : ", ..., call. = FALSE)
+}
+
+# Capital des dossiers `etats` (lignes d'etats_a_date()) au second décès, avant revalorisation, pour un
+# versement (spécification de B6, § 4 ; M1416) : taux_capital de la version du dossier `version`
+# (identifiants) x capital, majorations comprises, de la version de la garantie `garantie_capital` de même
+# contrat et de même collège en vigueur à la date du premier décès `survenance` (Date), par
+# .reconstituer_capital(), seule implémentation (`parametres`, `conventions`, `poste` : ceux de ses
+# hypothèses). Rend son data.frame, `capital` multiplié par le taux ; arret parametre_non_determine si
+# cette version manque, est multiple, de verdict inconnu ou de couverture exclue pour engagement, ou si le
+# taux est absent, ambigu, exclu ou refusé.
+.capital_second_deces <- function(vue, etats, version, survenance, garantie_capital, parametres, conventions, poste) {
+  n <- nrow(etats)
+  gs <- "garanties_souscrites"
+  i <- apparier_cles(version, valeurs_vue(vue, gs, "id_garantie_souscrite"))
+  v <- garantie_en_vigueur_cles(vue, garantie_capital, valeurs_vue(vue, gs, "id_contrat")[i], valeurs_vue(vue, gs, "college")[i],
+                                survenance, versions = TRUE)
+  versions <- attr(v, "versions")
+  une <- which(v %in% TRUE & lengths(versions) == 1L)
+  liee <- rep(NA_character_, n)
+  liee[une] <- as.character(unlist(versions[une]))
+  liee[!is.na(apparier_cles(liee, garanties_couverture_exclue(vue, "engagement")))] <- NA_character_
+  # version NA : aucune voie, donc parametre_non_determine (.voie_capital())
+  res <- .reconstituer_capital(vue, etats, parametres, conventions, poste, version = liee, survenance = survenance)
+  taux <- parametre_vue(vue, "taux_capital", version, "engagement")
+  res$arret[is.na(taux$valeur) | taux$ambigu | taux$exclu | taux$refuse] <- "parametre_non_determine"
+  res$capital <- res$capital * taux$valeur
+  res$capital[!is.na(res$arret)] <- NA_real_
+  res
+}
+
+# Derniers jours à charge des enfants d'un sinistre (spécification de B6, § 5.1) : `famille`, data.frame
+# des lignes rattachées au sinistre (lien, situation, date_naissance, date_deces (Date, NA au-delà de
+# l'arrêté), deces_inconnu, exclue, d03a : hypothèse D03a `regle` appliquée) ; `survenance` (Date) ;
+# `limites` : function(situation) rend .limites_charge() pour la version du dossier ; `loi_age` :
+# loi_age_enfant (NULL : non déclarée). Rend list(enfants : data.frame (enfant, fin : dernier jour à
+# charge en jours, Inf sous la prolongation pour handicap, poids), arret, d03a, substituee). Fin : veille
+# de .date_limite_age(), et au plus la veille du décès. Naissance d'un enfant à naître non enregistrée, ou
+# postérieure à l'arrêté : lendemain de l'arrêté (`substituee`, règle de #299). Naissance manquante sous
+# D03a `regle` : une ligne par âge de loi_age_enfant, censurée au plus jeune enfant connu du sinistre
+# (vivant à la survenance), poids de la loi ; sans hypothèse, famille_non_determinee, comme sans
+# enfant, sous une ligne exclue ou un décès de date inconnue. Enfant décédé au plus tard à la survenance :
+# ni limite ni naissance lues.
+.enfants_charge <- function(famille, survenance, limites, loi_age, conventions, arrete) {
+  a <- as.numeric(arrete)
+  s <- as.numeric(survenance)
+  jour <- function(x) structure(as.numeric(x), class = "Date")
+  arreter <- function(motif) list(enfants = NULL, arret = motif, d03a = FALSE, substituee = FALSE)
+  e <- famille[famille$lien %in% "enfant", , drop = FALSE]
+  if (any(famille$exclue) || nrow(e) == 0L || any(e$deces_inconnu)) return(arreter("famille_non_determinee"))
+  deces <- as.numeric(e$date_deces)
+  connus <- e$date_naissance[!is.na(e$date_naissance) & (is.na(deces) | deces >= s)]
+  d03a <- FALSE
+  substituee <- FALSE
+  arrets <- character(0)
+  lignes <- vector("list", nrow(e))
+  for (k in seq_len(nrow(e))) {
+    if ((deces[k] <= s) %in% TRUE) {
+      lignes[[k]] <- data.frame(enfant = k, fin = deces[k] - 1, poids = 1)
+      next
+    }
+    lim <- limites(e$situation[k])
+    if (lim$arret) { arrets <- c(arrets, "parametre_non_determine"); next }
+    fin <- Inf
+    poids <- 1
+    if (lim$etat != "handicap") {
+      nai <- as.numeric(e$date_naissance[k])
+      if ((is.na(nai) && e$situation[k] %in% "a_naitre") || (nai > a) %in% TRUE) {
+        nai <- a + 1
+        substituee <- TRUE
+      } else if (is.na(nai)) {
+        if (!e$d03a[k]) { arrets <- c(arrets, "famille_non_determinee"); next }
+        if (is.null(loi_age)) .interne_second_deces("D03a sans loi_age_enfant (plan valid\u00e9)")
+        la <- .ages_enfant_d03a(loi_age, .borne_age_enfant(connus, survenance))
+        nai <- naissance_imputee_d03a(survenance, la$age)
+        poids <- la$poids
+        d03a <- TRUE
+      }
+      fin <- .date_limite_age(jour(nai), lim$limite, conventions) - 1
+    }
+    if (!is.na(deces[k])) fin <- pmin(fin, deces[k] - 1)
+    lignes[[k]] <- data.frame(enfant = k, fin = fin, poids = poids)
+  }
+  if (length(arrets)) return(arreter(.ARRETS_SECOND_DECES[min(match(arrets, .ARRETS_SECOND_DECES))]))
+  list(enfants = do.call(rbind, lignes), arret = NA_character_, d03a = d03a, substituee = substituee)
+}
+
+# Nombre d'enfants à charge jusqu'à chaque date `dates` (jours) comprise (spécification de B6, § 5.2) :
+# `enfants` de .enfants_charge() ; `versement` (versement_double_effet) : `par_enfant`, somme des
+# probabilités P(date <= fin) ; `global`, leur plus grande valeur. P vaut 0 ou 1, ou la somme des poids des
+# âges imputés (D03a) dont la fin atteint la date. loi_age_enfant est la loi du plus jeune enfant : sous
+# `global`, la plus grande valeur est exacte sous la loi déclarée si les enfants ont la même limite d'âge,
+# un majorant sinon ; sous `par_enfant`, la somme est exacte sous la loi pour une seule naissance
+# manquante, un majorant (prudent) au-delà.
+.nombre_enfants_charge <- function(enfants, dates, versement) {
+  p <- vapply(split(enfants[c("fin", "poids")], enfants$enfant), function(e) {
+    vapply(dates, function(t) sum(e$poids[e$fin >= t]), 0)
+  }, numeric(length(dates)))
+  p <- matrix(p, nrow = length(dates))
+  switch(versement,
+    par_enfant = rowSums(p),
+    global = if (length(dates)) apply(p, 1L, max) else numeric(0),
+    .interne_second_deces("versement ", versement, " sans branche de calcul"))
+}
+
+# Mortalité du conjoint né le `naissance` (jours) après `depart` (jours) et jusqu'à `fin` (jours, Inf :
+# sans autre terme que la table ; fin > depart) (spécification de B6, § 5.1 et § 5.3) : probabilités
+# annuelles de `table` (table_provie) aux âges atteints (.lire_loi_rente(), sous `hors_axes`), corrigées
+# q' = min(1, `coefficient` x q), ou 1 si q vaut 1 : le dernier âge ferme la table quel que soit le
+# coefficient, nul compris ; sur la grille des veilles des dates d'atteinte des âges. Lue jusqu'au
+# premier âge où q' vaut 1, qui borne aussi la fin (dernier jour de cet âge). Rend list(arret :
+# hors_domaine, hors_axes, horizon_non_borne (aucune fin et table qui n'atteint jamais 1), NA ;
+# grille, q, fin, lecture : points et valeurs lus, avant correction).
+.mortalite_second_deces <- function(table, naissance, depart, fin, coefficient, hors_axes, conventions) {
+  d <- function(x) structure(x, class = "Date")
+  generation <- decomposer_date(naissance)$annee
+  x0 <- calculer_age(d(naissance), d(depart + 1), conventions$age)
+  x1 <- if (is.finite(fin)) calculer_age(d(naissance), d(fin), conventions$age) else max(x0, as.integer(max(table$axes$age)))
+  lire <- function(ages) .lire_loi_rente(table, ages, generation, hors_axes)
+  corriger <- function(l) {
+    q <- as.vector(l$valeurs)
+    ifelse(q == 1, 1, pmin(1, coefficient * q))
+  }
+  ages <- seq.int(x0, x1)
+  ages <- ages[seq_len(.anciennetes_lues(corriger(lire(ages))))]
+  lecture <- lire(ages)
+  arret <- .motif_lecture(lecture$valeurs)
+  if (!is.na(arret)) return(list(arret = arret))
+  q <- corriger(lecture)
+  grille <- as.numeric(date_atteinte_age(d(naissance), c(ages, max(ages) + 1L), conventions$age)) - 1
+  if (q[length(q)] == 1) fin <- min(fin, grille[length(grille)])
+  if (!is.finite(fin)) return(list(arret = "horizon_non_borne"))
+  list(arret = NA_character_, grille = grille, q = q, fin = fin, lecture = lecture)
+}
+
+# Pas de ]`origine` ; `fin`] (jours ; zéro pas si fin <= origine) (spécification de B6, § 5.3) : bornes à
+# l'origine, aux dates ajouter_mois(origine, j), aux `coupes` (derniers jours à charge) et à la fin ; le
+# nombre d'enfants, constant sur chaque pas, se lit donc à sa fin. `probabilite` : L(debut) - L(fin),
+# survie du conjoint vue de `depart` (survie_conditionnelle(), `mortalite` de .mortalite_second_deces()) ;
+# `date` : date_capital_pas() selon `regle` (paiement_capital). Rend data.frame(debut, fin, date
+# (jours), probabilite).
+.pas_second_deces <- function(origine, fin, depart, mortalite, coupes, regle, conventions) {
+  if (fin <= origine) return(data.frame(debut = numeric(0), fin = numeric(0), date = numeric(0), probabilite = numeric(0)))
+  j <- decomposer_date(c(origine, fin))
+  m <- 12L * diff(j$annee) + diff(j$mois) + 1L
+  b <- as.numeric(ajouter_mois(rep(origine, m), seq_len(m)))
+  b <- sort(unique(c(origine, b[b < fin], coupes[coupes > origine & coupes < fin], fin)))
+  n <- length(b)
+  s <- survie_conditionnelle(mortalite$grille, depart, b, mortalite$q, conventions)
+  # pmax() : un arrondi de force_constante ne rend pas une probabilité négative
+  data.frame(debut = b[-n], fin = b[-1L], date = date_capital_pas(b[-n], b[-1L], regle), probabilite = pmax(0, s[-n] - s[-1L]))
+}
+
+# Second décès d'une unité (spécification de B6, § 5.1 et § 5.3) : `unite`, list(survenance, depart
+# (dernière information, au plus l'arrêté), naissance du conjoint (Date), enfants (.enfants_charge()),
+# duree (mois) et age_limite (années) de la garantie, NA : sans limite) ; `table`, `hors_axes`,
+# `coefficient` : mortalité déclarée du conjoint ; `regle` : paiement_capital. Dernier jour f où le
+# décès ouvre le capital : le plus petit du dernier jour à charge du dernier enfant, de
+# ajouter_mois(survenance, duree), ce jour compris, de la veille de l'atteinte d'age_limite et de la fin
+# de la table. Rend list(arret, fin : f (Date), terme_non_borne : aucune fin autre que celle de la
+# table, avant et apres : pas de ]depart ; min(arrêté, f)] et de ]arrêté ; f], .pas_second_deces(), lecture
+# (NULL si f <= depart : aucune loi lue)).
+.second_deces_unite <- function(unite, table, hors_axes, coefficient, regle, conventions, arrete) {
+  a <- as.numeric(arrete)
+  depart <- as.numeric(unite$depart)
+  naissance <- as.numeric(unite$naissance)
+  if (anyNA(c(depart, naissance, unite$survenance)) || depart > a) {
+    .interne_second_deces("derni\u00e8re information, naissance ou survenance inconnue, ou post\u00e9rieure \u00e0 l'arr\u00eat\u00e9")
+  }
+  fin <- min(max(unite$enfants$fin),
+             if (!is.na(unite$duree)) as.numeric(ajouter_mois(as.numeric(unite$survenance), as.integer(unite$duree))),
+             if (!is.na(unite$age_limite)) .date_limite_age(unite$naissance, unite$age_limite, conventions) - 1)
+  non_borne <- !is.finite(fin)
+  mortalite <- NULL
+  if (fin > depart) {
+    mortalite <- .mortalite_second_deces(table, naissance, depart, fin, coefficient, hors_axes, conventions)
+    if (!is.na(mortalite$arret)) return(list(arret = mortalite$arret, terme_non_borne = non_borne))
+    fin <- mortalite$fin
+  }
+  pas <- function(origine, f) .pas_second_deces(origine, f, depart, mortalite, unite$enfants$fin, regle, conventions)
+  list(arret = NA_character_, fin = structure(fin, class = "Date"), terme_non_borne = non_borne, avant = pas(depart, min(a, fin)),
+       apres = pas(a, fin), lecture = mortalite$lecture)
+}
+
+# Valeur d'une part de clé `cle` (spécification de B6, § 4 et § 5.4), commune aux deux : `pas` de
+# .pas_second_deces() ; `capital` d'un versement ; `nombre` d'enfants à charge par pas ; revalorisation
+# contractuelle `taux_contrat` à chaque 1er janvier de ]`survenance` ; date du décès] ; revalorisation
+# légale `legale`, list(taux_par_annee, prorata), de la date du décès à l'arrêté, ou NULL (décès
+# postérieur) ; `actualisation` : argument de valeur_actuelle_probable() ; `chargement` (réel). Deux lignes
+# d'échéancier par pas, de même date et de même probabilité, état `conjoint_decede` : capital_unique et
+# frais. Rend list(valeur, echeancier) ; aucun pas : 0 et échéancier de zéro ligne.
+.valoriser_second_deces <- function(cle, pas, capital, nombre, survenance, taux_contrat, legale, actualisation, chargement,
+                                    conventions, arrete) {
+  n <- nrow(pas)
+  dates <- structure(as.numeric(pas$date), class = "Date")
+  annees <- decomposer_date(as.numeric(c(survenance, arrete)))$annee
+  annees <- seq.int(annees[1L], annees[2L])
+  flux <- capital * facteur_revalorisation(rep(survenance, n), dates, stats::setNames(rep(as.double(taux_contrat), length(annees)), annees),
+                                           "palier_1er_janvier", conventions, arrete, as.double(taux_contrat), "taux_revalorisation") * nombre
+  if (!is.null(legale)) {
+    flux <- flux * facteur_revalorisation(dates, rep(arrete, n), legale$taux_par_annee, legale$prorata, conventions, arrete, NULL,
+                                          .CHEMIN_TAUX_CAPITAL)
+  }
+  ech <- data.frame(cle = rep(cle, 2L * n), date = rep(dates, 2L), etat = rep("conjoint_decede", 2L * n),
+                    type_flux = rep(c("capital_unique", "frais"), each = n), flux = c(flux, flux * chargement),
+                    probabilite = rep(pas$probabilite, 2L), stringsAsFactors = FALSE)
+  v <- valeur_actuelle_probable(ech, actualisation, conventions)
+  list(valeur = if (n == 0L) 0 else v$valeurs$valeur_actuelle, echeancier = v$echeancier)
+}
+
+# Valeurs des dossiers en cours `etats` (lignes d'etats_a_date()) et `suivi` (lignes alignées de
+# suivi_conjoint_a_date()) (spécification de B6, § 4 et § 5 ; #430) ; l'appelant ne passe que les dossiers
+# du groupe en_cours de partage_dossiers_conjoint(). `garantie_capital` : code de la garantie dont le
+# capital est repris ; `loi` : list(usage, table (table_provie, ou list(F, M)), hors_axes) ;
+# `surmortalite` : list(conjoint_survivant) ; `parametres` : paramètres et hypothèses du poste `poste`,
+# lus pour les deux parts (paiement_capital, structure_familiale, age_limite_enfant_majoration,
+# liens_conjoint_majoration, ecart_age_conjoint, loi_age_enfant) ; `taux` : réel ou "taux_tarif", part
+# postérieure à l'arrêté ; `chargements` : list(apres, avant) ; `legale` : list(taux_par_annee, prorata).
+# Rend list(dossiers, echeanciers : list(apres, avant), listes par dossier (NULL : dossier non valorisé),
+# lois_lues : par dossier, list(usage, table, hors_axes, points, valeurs) ou NULL). `dossiers`,
+# data.frame :
+#   id_dossier ; arret : premier motif de .ARRETS_SECOND_DECES, ou NA ;
+#   valeur_apres, valeur_avant : NA si le dossier est arrêté ou en refus de lecture différé ; unite_avant :
+#     la dernière information précède min(arrêté, f) (§ 7.2) ;
+#   cause_nulle : dossier à 0 sans calcul, simultane, ou cause non_vise ou decede_avant du suivi ; NA ;
+#   capital (d'un versement), fin (f, Date), terme_non_borne ;
+#   statut_apres : exact si le coefficient vaut 1, sans hypothèse par défaut, structure familiale, naissance
+#     substituée ni point lu hors des axes, et si le dossier n'est pas à 0 pour un décès simultané non
+#     reconnu (M1415) ; jugement_expert sinon (§ 5.4). La part antérieure est toujours jugement_expert ;
+#   codes : hypothèses par défaut des deux parts (D03a, D03b, D03c) ; codes_apres : les mêmes et D03h, si
+#     le taux du tarif est lu ;
+#   structure, substituee ; tarif, d03h, d03h_manquant (taux_tarif_version()) ;
+#   refus, refus_ligne, refus_valeur, refus_college : refus différés de D03c (.refuser_lecture_d03c()) ;
+#   refus_d03b : declaration_manquante ou plan_incomplet, sexe du conjoint lu (table par sexe) et inconnu.
+# Refus différés et taux du tarif manquant sont rendus, jamais levés ici ; seule exception,
+# facteur_revalorisation() refuse une année absente de `legale` (plan_incomplet).
+.second_deces_calcul <- function(vue, etats, suivi, garantie_capital, loi, surmortalite, parametres, taux, chargements, legale,
+                                 conventions, poste) {
+  vv <- function(t, c1) valeurs_vue(vue, t, c1)
+  jour <- function(x) structure(as.numeric(x), class = "Date")
+  a <- vue$bilan$vue$date_arrete
+  n <- nrow(etats)
+  if (!identical(etats$id_dossier, suivi$id_dossier)) .interne_second_deces("`etats` et `suivi` non align\u00e9s")
+  gs <- "garanties_souscrites"
+  kappa <- surmortalite$conjoint_survivant
+  version <- vv("dossiers", "id_garantie_souscrite")[apparier_cles(etats$id_dossier, vv("dossiers", "id_dossier"))]
+  ig <- apparier_cles(version, vv(gs, "id_garantie_souscrite"))
+  survenance <- jour(vv("sinistres", "date_survenance")[apparier_cles(etats$id_sinistre, vv("sinistres", "id_sinistre"))])
+  depart <- suivi$date_derniere_information
+  versement <- vv(gs, "versement_double_effet")[ig]
+  prolongation <- vv(gs, "prolongation_handicap")[ig]
+  tarif <- taux_tarif_version(vue, .REFERENTIEL_RENTE, poste, ig)
+  au_tarif <- identical(taux, "taux_tarif")
+  taux_d <- if (au_tarif) tarif$taux else rep(as.double(taux), n)
+  nulle <- as.character(ifelse(suivi$simultane, "simultane",
+                               ifelse(suivi$cause_conjoint %in% c("non_vise", "decede_avant"), suivi$cause_conjoint, NA)))
+  # motifs par dossier : le premier de .ARRETS_SECOND_DECES l'emporte
+  arret <- rep(NA_character_, n)
+  arreter <- function(k, motif) {
+    arret[k] <<- .ARRETS_SECOND_DECES[min(match(c(arret[k], motif), .ARRETS_SECOND_DECES), na.rm = TRUE)]
+  }
+  calcules <- which(is.na(nulle))
+  # paramètres de la version : facultatifs, NA s'ils sont absents
+  lire <- function(nom, exige) {
+    p <- parametre_vue(vue, nom, version, "engagement")
+    for (k in calcules[(p$ambigu | p$exclu | p$refuse | (exige & is.na(p$valeur)))[calcules]]) arreter(k, "parametre_non_determine")
+    p$valeur
+  }
+  duree <- lire("duree_garantie_mois", FALSE)
+  age_limite <- lire("age_limite_conjoint", FALSE)
+  taux_contrat <- lire("taux_revalorisation", TRUE)
+  for (k in calcules[is.na(ig[calcules]) | is.na(survenance[calcules]) | is.na(depart[calcules]) | is.na(versement[calcules]) |
+                       suivi$cause_conjoint[calcules] %in% "non_determine"]) arreter(k, "parametre_non_determine")
+  for (k in calcules[suivi$cause_conjoint[calcules] %in% c("absent", "plusieurs")]) arreter(k, "famille_non_determinee")
+  # capital (§ 4)
+  rang <- rep(NA_integer_, n)
+  rang[calcules] <- seq_along(calcules)
+  capital <- .capital_second_deces(vue, etats[calcules, , drop = FALSE], version[calcules], survenance[calcules], garantie_capital,
+                                   parametres, conventions, poste)[rang, , drop = FALSE]
+  for (k in calcules[!is.na(capital$arret[calcules])]) arreter(k, capital$arret[k])
+  # famille
+  fv <- function(c1) vv("famille", c1)
+  lignes_f <- seq_along(fv("id_membre"))
+  d03a_f <- hypothese_vue(vue, "D03a", .REFERENTIEL_RENTE, "famille", lignes_f, poste, "date_naissance") %in% "regle"
+  deces_f <- as.numeric(fv("date_deces"))
+  deces_f[(deces_f > as.numeric(a)) %in% TRUE] <- NA_real_
+  famille <- data.frame(lien = fv("lien"), situation = fv("situation"), date_naissance = fv("date_naissance"), date_deces = jour(deces_f),
+                        deces_inconnu = dates_inconnues_vue(vue, "famille", "date_deces"),
+                        exclue = vue$exclu$engagement$famille, d03a = d03a_f, stringsAsFactors = FALSE)
+  rang_f <- apparier_cles(fv("id_sinistre"), etats$id_sinistre[calcules])
+  i_conjoint <- apparier_cles(suivi$id_membre, fv("id_membre"))
+  par_sexe <- !inherits(loi$table, "table_provie")
+  codes <- rep("", n)
+  ajouter <- function(k, code) codes[k] <<- joindre_codes(codes[k], code)
+  for (k in calcules[capital$d03c[calcules] %in% TRUE]) ajouter(k, "D03c")
+  for (k in calcules[capital$d03a[calcules] %in% TRUE]) ajouter(k, "D03a")
+  valeur_apres <- valeur_avant <- as.double(ifelse(is.na(nulle), NA, 0))
+  unite_avant <- terme_non_borne <- substituee <- hors_axes_lu <- rep(FALSE, n)
+  fin <- rep(NA_real_, n)
+  refus_d03b <- rep(NA_character_, n)
+  echeanciers <- list(apres = vector("list", n), avant = vector("list", n))
+  lois_lues <- vector("list", n)
+  for (r in seq_along(calcules)) {
+    k <- calcules[r]
+    if (is.na(ig[k]) || is.na(survenance[k])) next
+    # enfants (§ 5.1) ; premier dossier d'un sinistre dans `rang_f`, partagé par ses autres dossiers
+    r_s <- apparier_cles(etats$id_sinistre[k], etats$id_sinistre[calcules])
+    enf <- .enfants_charge(famille[which(rang_f == r_s), , drop = FALSE], survenance[k],
+                           function(situation) .limites_charge(vue, version[k], situation, prolongation[k], TRUE),
+                           parametres$loi_age_enfant, conventions, a)
+    if (!is.na(enf$arret)) arreter(k, enf$arret)
+    if (enf$d03a) ajouter(k, "D03a")
+    substituee[k] <- enf$substituee
+    # conjoint retenu : naissance (D03a : écart d'âge), sexe si la table est par sexe (D03b)
+    f <- i_conjoint[k]
+    if (is.na(f)) next
+    i_as <- apparier_cles(fv("id_assure")[f], vv("assures", "id_assure"))
+    naissance <- as.numeric(fv("date_naissance"))[f]
+    if (is.na(naissance) && d03a_f[f]) {
+      if (is.null(parametres$ecart_age_conjoint)) .interne_second_deces("D03a sans ecart_age_conjoint (plan valid\u00e9)")
+      naissance <- naissance_imputee_conjoint(vv("assures", "date_naissance")[i_as], parametres$ecart_age_conjoint, survenance[k])
+      ajouter(k, "D03a")
+    }
+    if (!((naissance <= as.numeric(survenance[k])) %in% TRUE)) arreter(k, "famille_non_determinee")
+    sexe <- NA_character_
+    if (par_sexe) {
+      sexe <- fv("sexe")[f]
+      if (is.na(sexe)) {
+        h <- hypothese_vue(vue, "D03b", .REFERENTIEL_RENTE, "famille", f, poste, "sexe")
+        if (!is.na(h)) sexe <- .sexe_d03b(h, "conjoint", vv("assures", "sexe")[i_as])
+        if (is.na(sexe)) refus_d03b[k] <- if (is.na(h)) "declaration_manquante" else "plan_incomplet" else ajouter(k, "D03b")
+      }
+    }
+    if (!is.na(arret[k]) || !is.na(refus_d03b[k])) next
+    table <- .table_loi(loi, sexe)
+    u <- .second_deces_unite(list(survenance = survenance[k], depart = depart[k], naissance = jour(naissance), enfants = enf$enfants,
+                                  duree = duree[k], age_limite = age_limite[k]),
+                             table, loi$hors_axes, kappa, parametres$paiement_capital, conventions, a)
+    terme_non_borne[k] <- u$terme_non_borne
+    if (!is.na(u$arret)) { arreter(k, u$arret); next }
+    fin[k] <- as.numeric(u$fin)
+    unite_avant[k] <- as.numeric(depart[k]) < min(as.numeric(a), fin[k])
+    if (!is.null(u$lecture)) {
+      lois_lues[[k]] <- list(usage = loi$usage, table = table, hors_axes = loi$hors_axes, points = u$lecture$points, valeurs = u$lecture$valeurs)
+      hors_axes_lu[k] <- length(attr(u$lecture$valeurs, "hors_axes")) > 0L
+    }
+    if (!is.na(capital$refus[k]) || is.na(taux_d[k])) next
+    valoriser <- function(pas, legale, actualisation, chargement) {
+      .valoriser_second_deces(etats$id_dossier[k], pas, capital$capital[k], .nombre_enfants_charge(enf$enfants, pas$fin, versement[k]),
+                              survenance[k], taux_contrat[k], legale, actualisation, chargement, conventions, a)
+    }
+    apres <- valoriser(u$apres, NULL, list(type = "taux", taux = taux_d[k], origine = a), chargements$apres)
+    avant <- valoriser(u$avant, legale, list(type = "aucune"), chargements$avant)
+    valeur_apres[k] <- apres$valeur
+    valeur_avant[k] <- avant$valeur
+    echeanciers$apres[[k]] <- apres$echeancier
+    echeanciers$avant[[k]] <- avant$echeancier
+  }
+  codes_apres <- if (n && au_tarif) joindre_codes(codes, ifelse(tarif$d03h & is.na(nulle), "D03h", "")) else codes
+  structure_f <- capital$structure %in% TRUE
+  exact <- kappa == 1 & codes_apres == "" & !structure_f & !substituee & !hors_axes_lu & !(nulle %in% "simultane")
+  list(dossiers = data.frame(id_dossier = etats$id_dossier, arret = arret, valeur_apres = valeur_apres, valeur_avant = valeur_avant,
+                             unite_avant = unite_avant, cause_nulle = nulle, capital = capital$capital, fin = jour(fin),
+                             terme_non_borne = terme_non_borne, statut_apres = as.character(ifelse(exact, "exact", "jugement_expert")),
+                             codes = codes, codes_apres = codes_apres, structure = structure_f, substituee = substituee,
+                             tarif = tarif$taux, d03h = tarif$d03h, d03h_manquant = tarif$manquant,
+                             capital[c("refus", "refus_ligne", "refus_valeur", "refus_college")], refus_d03b = refus_d03b,
+                             row.names = NULL, stringsAsFactors = FALSE),
+       echeanciers = echeanciers, lois_lues = lois_lues)
 }
 
 # --- Composante `cout_moyen` du poste `tardifs` ----------------------------------------

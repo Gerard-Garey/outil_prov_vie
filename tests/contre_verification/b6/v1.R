@@ -121,5 +121,5 @@ if (identical(Sys.getenv("V1_RUN"), "1")) {
   cat(sprintf("E2 : DE1 %.10f DE2 %.10f DE3 %.10f total %.10f\n", sum(z[, 3]), sum(z[, 4]), sum(w[, 3]), sum(z[, 3]) + sum(z[, 4]) + sum(w[, 3])))
   v <- function(...) { p <- utils::modifyList(base_val, list(...)); t <- tab(p); sprintf("%.6f ; %.6f", sum(t[, 3]), sum(t[, 4])) }
   cat("kappa 1 :", v(kappa = 1), "\nkappa 2 :", v(kappa = 2), "\nfin_pas :", v(regle = "fin_pas"), "\ntaux 0 :", v(taux = 0), "\n")
-  saveRDS(list(tab = tab(), e2 = z, du = du(), du2 = w), "sorties/v1.rds")
+  saveRDS(list(tab = tab(), e2 = z, du = du(), du2 = w), file.path(Sys.getenv("B6_SORTIES", dirname(tempdir())), "b6_v1.rds"))
 }

@@ -2230,12 +2230,12 @@ verifier_egal("composante_engagement() : méthode hors des deux branches, compos
 appelants_cm <- function(f) {
   Filter(function(n) is.function(ns[[n]]) && f %in% all.names(body(ns[[n]])), sort(ls(ns, all.names = TRUE), method = "radix"))
 }
-verifier_egal("(C.15, 3 et 4) .reconstituer_capital() appelée par .capital_dossiers() seule ; .capital_dossiers() par capital_deces_dossier() et .cout_moyen_capital() ; .cout_moyen_capital() lit facteur_revalorisation() et duree_annees(), ni capital_deces_dossier() ni .reconstituer_capital(), ni fonction du module triangle ; composante_engagement() appelle .cout_moyen_capital()",
+verifier_egal("(C.15, 3 et 4) .reconstituer_capital() appelée par .capital_dossiers() et, pour le capital au second décès (#430), .capital_second_deces() seules ; .capital_dossiers() par capital_deces_dossier() et .cout_moyen_capital() ; .cout_moyen_capital() lit facteur_revalorisation() et duree_annees(), ni capital_deces_dossier() ni .reconstituer_capital(), ni fonction du module triangle ; composante_engagement() appelle .cout_moyen_capital()",
               list(appelants_cm(".reconstituer_capital"), appelants_cm(".capital_dossiers"),
                    c("facteur_revalorisation", "duree_annees", "capital_deces_dossier", ".reconstituer_capital", "reconstituer_triangles",
                      "chain_ladder", "diagnostiquer_triangle") %in% all.names(body(ns$.cout_moyen_capital)),
                    appelants_cm(".cout_moyen_capital")),
-              list(".capital_dossiers", c(".cout_moyen_capital", "capital_deces_dossier"),
+              list(c(".capital_dossiers", ".capital_second_deces"), c(".cout_moyen_capital", "capital_deces_dossier"),
                    c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE), "composante_engagement"))
 
 section("engagement : noyau vap_rente() (#281, rang 4a ; ADR 0014 ; spécification de B4, § B.4, § B.10, § B.13)")
