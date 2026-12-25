@@ -152,8 +152,8 @@ b6_tables <- function(conjoint = b6_table_conjoint()) list(mortalite_conjoint_ca
 ECHEANCIERS_DOUBLE_EFFET <- c("DE2", "DE3", "DE15")
 
 # Plans de E1 (`double_effet_construit`) et de E2 (`double_effet_construit_alternative`) (spécification de
-# B6, § 8.2) à l'arrêté `arrete` ; `tables` : b6_tables(). Poste capitaux_dus ajouté au rang 5 (#431), avec
-# taux_futur et le délai de règlement de E2.
+# B6, § 8.2) à l'arrêté `arrete` ; `tables` : b6_tables(). Capitaux dus (#431) : capital_dossier sous E1,
+# capital_dossier_reglement à 30 jours et taux_futur 0,025 sous E2.
 b6_plan_double_effet <- function(nom, arrete, tables) {
   stopifnot(nom %in% c("double_effet_construit", "double_effet_construit_alternative"))
   alternative <- nom == "double_effet_construit_alternative"
@@ -166,9 +166,11 @@ b6_plan_double_effet <- function(nom, arrete, tables) {
                   serie_tme = c(entree(tables$serie_tme), list(decalage_publication_mois = 1L))),
     taux = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = if (alternative) 0 else "taux_tarif"))),
     frais = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = list(taux_chargement_gestion = 0.02)),
-                                     seconds_deces_non_connus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
-    revalorisation = list(capital_deces = list(
-      taux_par_annee = c(`2021` = 0.01, `2022` = 0.01, `2023` = 0.0167, `2024` = 0.03, `2025` = 0.03), prorata = "simple")),
+                                     seconds_deces_non_connus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
+                                     capitaux_dus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
+    revalorisation = list(capital_deces = c(
+      list(taux_par_annee = c(`2021` = 0.01, `2022` = 0.01, `2023` = 0.0167, `2024` = 0.03, `2025` = 0.03), prorata = "simple"),
+      if (alternative) list(taux_futur = 0.025))),
     conventions = list(age = "revolu", instant_date = "fin_journee", repartition_annee = "uniforme", fractionnement = "echeances_exactes",
                        decompte_jours = "exact_exact", limite_age = list(regle = "atteinte", age = "revolu")),
     postes = list(double_effet = list(
@@ -177,7 +179,9 @@ b6_plan_double_effet <- function(nom, arrete, tables) {
         revalorisation_contractuelle = "palier_1er_janvier", structure_familiale = list(taux_conjoint = 0.6, nombre_enfants = 1.2),
         age_limite_enfant_majoration = 26L, liens_conjoint_majoration = c("concubin", "conjoint", "partenaire_pacs"),
         ecart_age_conjoint = -4L, loi_age_enfant = list(age = 0:17, probabilite = rep(1 / 18, 18L)))),
-      seconds_deces_non_connus = list(methode = "deces_conjoint_non_connus", parametres = list()))),
+      seconds_deces_non_connus = list(methode = "deces_conjoint_non_connus", parametres = list()),
+      capitaux_dus = if (alternative) list(methode = "capital_dossier_reglement", parametres = list(delai_reglement_jours = 30L))
+                     else list(methode = "capital_dossier", parametres = list()))),
     donnees = list(
       hypotheses = unlist(lapply(asNamespace("provie")$REFERENTIELS, function(r) {
         list(h("D03a", r, "regle"), h("D03h", r, "0"), h("D07c", r, "regle"), h("D14", r, "signalement"))

@@ -153,6 +153,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .REVALORISATIONS_CONTRACTUELLES <- "palier_1er_janvier"
 .METHODES_PROSPECTIVES <- c("prospective_prime_pure", "prospective_prime_declaree")
 .METHODES_REGLEMENT <- c("capital_dossier_reglement", "capital_revalorise_reglement", "cout_moyen_capital_reglement")
+# Méthode du capital d'un dossier qui désigne le poste des capitaux dus au second décès d'une garantie
+# (.postes_capital_conjoint() ; spécification de B6, § 6.1 ; #431).
+.METHODE_CAPITAL <- "capital_dossier"
 # Paramètres de la composante nombre du poste des tardifs (spécification de B3b, § D.3) : périodes
 # civiles et traitement des survenances de tête sans unité (listes fermées de `triangle`, que
 # `plan` ne peut pas lire, graphe de l'ADR 0010, point 1 : égalité gardée par
@@ -555,7 +558,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       }
       .v_noeud(list(methode = .v_chaine(options),
                     parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m, segmentations,
-                                               ligne$code_garantie %in% .garanties_rente_assure(catalogue), categories)))(x, chemin)
+                                               ligne$code_garantie %in% .garanties_rente_assure(catalogue), categories,
+                                               ligne$poste %in% .postes_capital_conjoint(catalogue, ligne$code_garantie))))(x, chemin)
     }
   }
   champs <- unique(methodes$champ)
@@ -587,7 +591,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # delai_reglement_jours exigé sous cout_moyen_capital_reglement, admis sinon). `assure` : la
 # garantie est une garantie de rente dont un état payeur du flux rente_periodique a l'individu
 # `assure` (.garanties_rente_assure() ; rentes d'invalidité en service, spécification de B5b, § 5.2).
-.v_parametres <- function(garantie, poste, champ, methode, segmentations, assure = FALSE, categories = character(0)) {
+# `capital_conjoint` : poste des capitaux dus au second décès (.postes_capital_conjoint()).
+.v_parametres <- function(garantie, poste, champ, methode, segmentations, assure = FALSE, categories = character(0),
+                          capital_conjoint = FALSE) {
   familiaux <- list(
     taux_sans_suite = .v_reel(0, 1),
     probabilite_reconnaissance_iad = .v_reel(0, 1),
@@ -725,6 +731,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
   if (methode %in% METHODES_DECES_CONJOINT) {
     return(.v_vide(paste0(methode, " ne prend aucun param\u00e8tre (d\u00e9clar\u00e9s au poste de la m\u00e9thode ", METHODES_DECES_CONJOINT[1L], ")")))
+  }
+  # capitaux dus au second décès (spécification de B6, § 6.2 ; #431) : méthodes du capital décès, délai de
+  # règlement seul, les autres paramètres étant ceux du poste des engagements en cours
+  if (capital_conjoint) {
+    return(.v_noeud(list(delai_reglement_jours = .v_entier(0L)), if (methode %in% .METHODES_REGLEMENT) "delai_reglement_jours" else character(0)))
   }
   if (cle == "deces/sinistres_declares_non_regles/") {
     enfants <- c(familiaux, list(delai_reglement_jours = .v_entier(0L)))
@@ -1046,6 +1057,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   g <- catalogue$garanties$code_garantie
   g[vapply(g, function(x) length(.postes_methode(catalogue, x, METHODES_DECES_CONJOINT[1L])) > 0L, NA)]
 }
+# Postes des capitaux dus au second décès de la garantie `g` (spécification de B6, § 6.1 ; #431) : postes
+# d'une garantie dont un poste admet une méthode de METHODES_DECES_CONJOINT, qui admettent une méthode du
+# capital décès (.METHODE_CAPITAL) ; aucun pour toute autre garantie.
+.postes_capital_conjoint <- function(catalogue, g) {
+  if (length(.postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L])) == 0L) return(character(0))
+  .postes_methode(catalogue, g, .METHODE_CAPITAL)
+}
 # Méthodes déclarées par les postes de la garantie `g` (`methodes` : .methodes_declarees()).
 .methodes_garantie <- function(methodes, g) unique(unname(methodes[sub("/.*$", "", names(methodes)) == g]))
 # Un poste du maintien de la garantie décès d'une garantie du périmètre relève de la règle de 143-12 par
@@ -1218,7 +1236,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # taux_chargement_psap sous la règle de 143-12 (`anc_maintien`), taux_chargement_gestion sinon ; l'autre
 # est une entrée inconnue du schéma (plan_invalide), les deux ne se cumulent jamais. Postes du capital dû
 # au second décès (spécification de B6, § 5.6 ; #430), exigés avec la garantie : taux_chargement_gestion des
-# engagements en cours, taux_chargement_psap des seconds décès non connus ; même règle.
+# engagements en cours, taux_chargement_psap des seconds décès non connus et des capitaux dus ; même règle.
 .v_frais <- function(catalogue, garanties, methodes, anc_maintien = FALSE) {
   au_perimetre <- "deces" %in% garanties
   ind <- .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel")
@@ -1252,7 +1270,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
            c(if (au_perimetre) "deces", rentes, ij, conjoint), function(g) {
     if (g %in% conjoint_cat) {
       en_cours <- .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L])
-      postes <- c(en_cours, .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[2L]))
+      postes <- c(en_cours, .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[2L]), .postes_capital_conjoint(catalogue, g))
       return(.v_libre(postes, if (g %in% conjoint) postes else character(0), function(poste) if (poste %in% en_cours) gestion() else psap()))
     }
     if (g %in% ij_cat) {
@@ -1292,14 +1310,17 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # revalorisation$maintien_garantie_deces, de la même forme, exigé quand une garantie du périmètre
 # déclare une méthode de METHODES_MAINTIEN_DECES. capital_deces est exigé aussi avec une garantie dont un
 # poste déclare une méthode de METHODES_DECES_CONJOINT (revalorisation légale depuis le second décès ;
-# spécification de B6, § 4 et § 6.2 ; #430).
+# spécification de B6, § 4 et § 6.2 ; #430), taux_futur compris si son poste des capitaux dus déclare une
+# méthode de .METHODES_REGLEMENT (#431).
 .v_revalorisation <- function(garanties, methodes, catalogue) {
   p1 <- .methode(methodes, "deces/sinistres_declares_non_regles")
   p2 <- .methode(methodes, "deces/capitaux_non_reclames")
   cm <- .methode(methodes, "deces/tardifs/cout_moyen")
-  exige <- "deces" %in% garanties || length(intersect(.garanties_conjoint_plan(methodes), garanties)) > 0L
+  conjoint <- intersect(.garanties_conjoint_plan(methodes), garanties)
+  exige <- "deces" %in% garanties || length(conjoint) > 0L
+  m_conjoint <- unlist(lapply(conjoint, function(g) .methodes_garantie(methodes, g)))
   exigees <- c("taux_par_annee", "prorata",
-               if (any(c(p1, p2, cm) %in% .METHODES_REGLEMENT)) "taux_futur",
+               if (any(c(p1, p2, cm, m_conjoint) %in% .METHODES_REGLEMENT)) "taux_futur",
                if (identical(p2, "capital_revalorise_reglement")) "duree_sans_depot_annees")
   capital <- .v_noeud(list(taux_par_annee = .v_taux_par_annee(), prorata = .v_chaine(PRORATAS_REVALORISATION),
                            taux_futur = .v_reel(.BORNES_TAUX[1L], .BORNES_TAUX[2L]),
@@ -1421,9 +1442,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # (plan_incomplet) ; loi_age_enfant l'est par .v_loi_age_enfant_postes().
 .v_conjoint_hypotheses <- function(res, catalogue) {
   hy <- res$donnees$hypotheses
-  autres <- unlist(lapply(METHODES_DECES_CONJOINT[-1L], function(m) lapply(catalogue$garanties$code_garantie, function(g) {
-    .postes_methode(catalogue, g, m)
-  })))
+  autres <- unlist(lapply(catalogue$garanties$code_garantie, function(g) {
+    c(unlist(lapply(METHODES_DECES_CONJOINT[-1L], function(m) .postes_methode(catalogue, g, m))), .postes_capital_conjoint(catalogue, g))
+  }))
   for (h in hy) {
     if (h$poste %in% autres) {
       .refus_invalide("donnees$hypotheses", paste0(h$motif, " (", h$referentiel, ", ", h$poste, ") : hypoth\u00e8se d\u00e9clar\u00e9e ",

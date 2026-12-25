@@ -101,9 +101,9 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | statut_methode_catalogue | methode %in% m" =
     "code",
-  "R/engagement.R | .engagement_capital | \"beneficiaire_non_identifie\" %in% p2 $ critere" =
+  "R/engagement.R | .population_capital_deces | \"beneficiaire_non_identifie\" %in% p2 $ critere" =
     "code",
-  "R/engagement.R | .engagement_capital | \"sans_evenement\" %in% p2 $ critere" =
+  "R/engagement.R | .population_capital_deces | \"sans_evenement\" %in% p2 $ critere" =
     "code",
   "R/engagement.R | .engagement_capital | as.character ( y ) %in% names ( rv $ taux_par_annee )" =
     "code",

@@ -19,3 +19,4 @@ invalidite,arrerages_echus,engagement,dossiers,,,psap_arret_travail,TRUE,termes_
 invalidite,rentes_a_constituer,engagement,dossiers,,,psap_arret_travail,TRUE,vap_rente_reconstituee,
 double_effet,engagements_en_cours,engagement,dossiers,,,provision_mathematique_vie,TRUE,temporaire_deces_conjoint,
 double_effet,seconds_deces_non_connus,engagement,dossiers,,,psap_vie,TRUE,deces_conjoint_non_connus,
+double_effet,capitaux_dus,engagement,dossiers,,,psap_vie,TRUE,capital_dossier;capital_dossier_reglement,

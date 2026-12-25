@@ -57,8 +57,8 @@ source(file.path(racine, "tests", "b6_bases.R"))
 # Double effet (spécification de B6, § 8.2 ; M1407 ; #430, #431) : couples E1 (plan `double_effet_construit` :
 # taux du tarif, milieu de pas) et E2 (`double_effet_construit_alternative` : taux nul, fin de pas) sur
 # construite-double-effet-01 au 2025-12-31, échéanciers restitués pour la liste courte
-# ECHEANCIERS_DOUBLE_EFFET (N2, N3, N15), déclarés `a_produire` au rang 4b sans le poste capitaux_dus, que le
-# rang 5 ajoute ; aucune référence avant lui.
+# ECHEANCIERS_DOUBLE_EFFET (N2, N3, N15), déclarés `a_produire` au rang 4b ; poste
+# capitaux_dus ajouté au rang 5 (`capital_dossier` sous E1, `capital_dossier_reglement` à 30 jours sous E2).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3", "I4",
              "I5", "I6", "I7", "G1", "G2", "E1", "E2"),

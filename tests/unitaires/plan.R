@@ -683,9 +683,9 @@ admis_ev <- paste0("tous, sinistres_declares_non_regles, capitaux_non_reclames, 
 # indemnites_journalieres_en_cours (#345, rang 4b de B5a) lit affiliations (montant reconstitué
 # S2), evenements, sinistres et assures : admis à la suite ; invalidite_en_attente (#391, rang 4b de
 # B5e) lit les colonnes du poste des indemnités (et celles de la garantie liée) : admis à la suite ;
-# puis les postes de double_effet (#430, rang 4b de B6), qui lisent les quatre tables
-RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus"
-admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus")
+# puis les postes de double_effet (#430, #431, rangs 4b et 5 de B6), qui lisent les quatre tables
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus, capitaux_dus"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus, capitaux_dus")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -1504,6 +1504,22 @@ invalide("chargement de l'autre rattachement, engagements en cours", F430(p430()
          "frais$double_effet$engagements_en_cours$comptes_sociaux$taux_chargement_psap")
 invalide("chargement de l'autre rattachement, seconds décès non connus", F430(p430(), "seconds_deces_non_connus", list(taux_chargement_gestion = 0, taux_chargement_psap = 0)),
          "frais$double_effet$seconds_deces_non_connus$comptes_sociaux$taux_chargement_gestion")
+# capitaux dus (#431) : méthodes du capital décès, délai et taux_futur sous « règlement »
+CD431 <- c("postes", "double_effet", "capitaux_dus")
+E2_431 <- p430("double_effet_construit_alternative")
+incomplet430("poste capitaux_dus absent", sans430(p430(), CD431), "postes$double_effet$capitaux_dus")
+invalide("capitaux dus : méthode d'un autre poste", avec(p430(), c(CD431, "methode"), "capital_revalorise"), "postes$double_effet$capitaux_dus$methode")
+invalide("capitaux dus : paramètre du poste des engagements en cours", avec(p430(), c(CD431, "parametres"), list(taux_sans_suite = 0)),
+         "postes$double_effet$capitaux_dus$parametres$taux_sans_suite")
+incomplet430("capital_dossier_reglement sans délai", avec(E2_431, c(CD431, "parametres"), list()), "postes$double_effet$capitaux_dus$parametres$delai_reglement_jours")
+incomplet430("capital_dossier_reglement sans taux_futur", sans430(E2_431, c("revalorisation", "capital_deces", "taux_futur")), "revalorisation$capital_deces$taux_futur")
+verifier("capital_dossier : ni délai ni taux_futur exigés, admis s'ils sont déclarés (règle de P1)",
+         inherits(valider_plan(avec(avec(p430(), c(CD431, "parametres"), list(delai_reglement_jours = 30L)), c("revalorisation", "capital_deces", "taux_futur"), 0.02)), "plan_calcul"))
+incomplet430("chargement PSAP des capitaux dus absent", F430(p430(), "capitaux_dus", list()), "frais$double_effet$capitaux_dus$comptes_sociaux$taux_chargement_psap")
+invalide("chargement de l'autre rattachement, capitaux dus", F430(p430(), "capitaux_dus", list(taux_chargement_gestion = 0, taux_chargement_psap = 0)),
+         "frais$double_effet$capitaux_dus$comptes_sociaux$taux_chargement_gestion")
+invalide("taux déclaré pour les capitaux dus", avec(p430(), c("taux", "double_effet", "capitaux_dus"), list(comptes_sociaux = 0)), "taux$double_effet$capitaux_dus")
+invalide("hypothèse déclarée pour capitaux_dus, qui lit celles du poste des engagements en cours", d03a_poste430("capitaux_dus"), "donnees$hypotheses")
 incomplet430("revalorisation légale absente", avec(p430(), "revalorisation", list()), "revalorisation$capital_deces")
 incomplet430("conventions$limite_age absente", sans430(p430(), c("conventions", "limite_age")), "conventions$limite_age")
 # avec deces : lien, paramètres de reconstitution de P1 ; avec les rentes : écart d'âge et loi de l'âge

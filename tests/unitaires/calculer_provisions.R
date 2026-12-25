@@ -1020,7 +1020,7 @@ verifier_egal("(4.1) (c) GSC1 exclue pour engagement (D02a), D10b conserver part
               list(cel_x(r_c, P1)$montant, cel_x(r_c, P2)$montant, egal_mixte(cel_x(r_c, P3)$montant, 4275.9860504871),
                    unique(r_c$donnees$exclusions$action[r_c$donnees$exclusions$motif == "D10b"])),
               list(0, 0, TRUE, "conserver"))
-verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() définie une fois, dans R/donnees.R ; appelée par la branche du capital de calculer_engagement() (.engagement_capital()), par la branche des rentes (.rentes_calcul(), #281) et, pour P3, une seule fois, dans .gs_deces_p3() (seule sélection des garanties souscrites deces de P3, audit de #72, m1), elle-même appelée par provisions_individuelles(), provisions_collectives() et calculer_risque_en_cours()",
+verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() définie une fois, dans R/donnees.R ; appelée par la population de P1 et P2 (.population_capital_deces(), lue par .engagement_capital()), par la branche des rentes (.rentes_calcul(), #281) et, pour P3, une seule fois, dans .gs_deces_p3() (seule sélection des garanties souscrites deces de P3, audit de #72, m1), elle-même appelée par provisions_individuelles(), provisions_collectives() et calculer_risque_en_cours()",
          local({
            defs <- unlist(lapply(list.files(file.path(racine, "R"), pattern = "\\.R$", full.names = TRUE), function(f) {
              l <- readLines(f, warn = FALSE)
@@ -1031,7 +1031,7 @@ verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() d�
              sum(x > 0L)
            }
            p3 <- c("provisions_individuelles", "provisions_collectives", "calculer_risque_en_cours")
-           identical(defs, "donnees.R") && appels(ns$.engagement_capital, "garanties_couverture_exclue") >= 1L &&
+           identical(defs, "donnees.R") && appels(ns$.population_capital_deces, "garanties_couverture_exclue") >= 1L && appels(ns$.engagement_capital, ".population_capital_deces") == 1L &&
              appels(ns$.rentes_calcul, "garanties_couverture_exclue") >= 1L &&
              appels(ns$.gs_deces_p3, "garanties_couverture_exclue") == 1L &&
              all(vapply(p3, function(f) appels(ns[[f]], ".gs_deces_p3") == 1L &&

@@ -56,14 +56,15 @@ POSTE_TOTAL <- "total"
 # (indicateurs R132_3_1 de P1 et P2, A132_1 de P3, spécification de B2, § 3.5) ; table de
 # mortalité du tarif par P3 individuel sous une méthode prospective (§ 2.3) ; série TME par le
 # poste des tardifs (indicateur R132_3_1 de sa composante cout_moyen, spécification de B3b,
-# § C.12 et § D.12). `methodes` vide : toute méthode du champ.
+# § C.12 et § D.12) et par le poste des capitaux dus au second décès (indicateur R132_3_1, spécification de
+# B6, § 7.3 ; #431). `methodes` vide : toute méthode du champ.
 .USAGES_POSTES <- data.frame(
-  garantie = c("deces", "deces", "deces", "deces", "deces", "deces"),
+  garantie = c("deces", "deces", "deces", "deces", "deces", "deces", "double_effet"),
   poste = c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces",
-            "provision_mathematique_temporaire_deces", "tardifs", "maintien_garantie_deces"),
-  champ = c("", "", "", "individuel", "", ""),
-  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree", "", ""),
-  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif", "serie_tme", "serie_tme"),
+            "provision_mathematique_temporaire_deces", "tardifs", "maintien_garantie_deces", "capitaux_dus"),
+  champ = c("", "", "", "individuel", "", "", ""),
+  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree", "", "", ""),
+  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif", "serie_tme", "serie_tme", "serie_tme"),
   stringsAsFactors = FALSE)
 # Colonnes des paramètres retenus fixées en (4) (spécification de B2, § 2.8 : « celles des cinq
 # autres sont fixées en (4) ») pour les deux qui n'ont pas de source dans le bilan en B2.

@@ -814,8 +814,12 @@ GROUPES_CONJOINT <- c("en_cours", "capitaux_dus", "hors_population", "non_determ
 #     simultané ni capital fixé ; s'il en retient un autre, il est ignoré.
 #     Sinistre : non lu si le conjoint est enregistré comme l'assuré du sinistre du dossier
 #     (famille.id_assure_membre erroné) ;
-#   simultane : plus ancienne date connue, toutes sources, égale à la survenance, sans second_deces du
-#     dossier lui-même ni capital fixé ;
+#     Dates discordantes (M1421, M1425) : sans second_deces du dossier, ni capital fixé, ni source de date
+#     inconnue, si la plus ancienne date est celle de la survenance, les dates égales à elle sont écartées ;
+#     la date retenue est la plus ancienne des restantes ;
+#   simultane : toutes les dates connues sont celle de la survenance, sans second_deces du dossier
+#     lui-même ni capital fixé ;
+#   survenance_ecartee : une date égale à la survenance a été écartée au profit d'une date postérieure ;
 #   date_derniere_information, source_derniere_information : plus récente, au plus l'arrêté, des dates
 #     mise_a_jour (événement du dossier, ou du sinistre sans dossier ; date inconnue ignorée, même
 #     substituée par D02a sous H), date_instruction, survenance ; à date égale, dans cet ordre.
@@ -905,7 +909,7 @@ suivi_conjoint_a_date <- function(vue, famille) {
     autre_dossier = list(date = extreme(propre[pa$j], pa$i, min), inconnue = tabulate(pa$i[propre_inconnu[pa$j]], n) > 0L))
   date <- propre
   origine <- ifelse(is.na(propre), NA_character_, "second_deces")
-  simultane <- rep(FALSE, n)
+  simultane <- ecartee <- rep(FALSE, n)
   for (d in which(is.na(propre))) {
     x <- vapply(sources, function(s) s$date[d], 0)
     u <- vapply(sources, function(s) s$inconnue[d], NA)
@@ -913,8 +917,11 @@ suivi_conjoint_a_date <- function(vue, famille) {
       origine[d] <- names(sources)[which(u)[1L]]
     } else if (any(!is.na(x))) {
       if (is.na(fixation[d]) && (min(x, na.rm = TRUE) == surv[d]) %in% TRUE) {
-        simultane[d] <- TRUE
-      } else {
+        x[(x == surv[d]) %in% TRUE] <- NA
+        ecartee[d] <- any(!is.na(x))
+        simultane[d] <- !ecartee[d]
+      }
+      if (!simultane[d]) {
         date[d] <- min(x, na.rm = TRUE)
         origine[d] <- names(sources)[which.min(x)]
       }
@@ -949,7 +956,8 @@ suivi_conjoint_a_date <- function(vue, famille) {
   jour <- function(x) structure(as.numeric(x), class = "Date")
   data.frame(id_sinistre = id_s, id_dossier = id_d, id_membre = as.character(ifelse(is.na(cause), membre, NA)), cause_conjoint = cause,
              date_second_deces = jour(date), source_second_deces = as.character(origine), simultane = simultane,
-             date_derniere_information = jour(derniere), source_derniere_information = source_info, stringsAsFactors = FALSE)
+             survenance_ecartee = ecartee, date_derniere_information = jour(derniere), source_derniere_information = source_info,
+             stringsAsFactors = FALSE)
 }
 
 # Partage des dossiers double_effet de la vue `vue` entre les postes de la garantie, pour la famille
