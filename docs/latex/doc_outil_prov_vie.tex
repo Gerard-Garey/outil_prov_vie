@@ -1729,9 +1729,9 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{valeurs\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend les valeurs d'une colonne dans la vue\fsp; \code{NA} signifie «~hors de la vue~» ou, sous l'hypothèse de D02a, «~tenue pour inconnue~», jamais «~absente~»\fsp; une date d'effet de \code{mise\_a\_jour} rejetée y est remplacée par la règle écrite de R13. Non exportée. \\
 \code{dimensions\_parametre()} & \code{vue}, \code{garantie}, \code{parametre} & Rend les dimensions d'un paramètre d'une garantie dans le dictionnaire de la vue (colonne \code{dimension} de \code{parametres.csv}, ligne de la garantie, à défaut de \code{toutes})\fsp; vide sans dimension. Lue par l'adaptateur des rentes en service de \code{engagement} (paliers d'âge de \code{taux\_rente}, issue~282). Non exportée. \\
 \code{cles\_lignes\_hypothese()} & \code{vue}, \code{table}, \code{lignes}, \code{colonne} & Rend la valeur de la base d'une colonne d'identifiant (\code{id\_*}, clé primaire ou clé étrangère) pour des lignes placées sous une hypothèse de la vue, visibles ou non à l'arrêté, désignées par \code{lignes}, vecteur numérique d'indices entiers, finis et positifs\fsp; tout autre appel (dont un \code{lignes} logique, \code{TRUE} par exemple) est une erreur interne\fsp; seul rattachement d'une ligne cachée à son unité, pour un statut, jamais lu pour un montant. Non exportée, appelée par \code{engagement}. \\
-\code{etats\_a\_date()} & \code{vue}, \code{garanties}, \code{famille} & Rend l'état à l'arrêté de chaque dossier des garanties demandées (\code{deces}, \code{incapacite}, \code{invalidite}), pour une famille de calcul exigée~: pour un dossier \code{deces}, état du sinistre, montant en vigueur, état du dossier (\code{ouvert}, \code{capital\_du}, \code{clos}) par l'automate du dossier, qui ne lit que les événements d'un type de \code{TYPES\_AUTOMATE}\fsp; pour un dossier \code{incapacite} ou \code{invalidite}, état, date d'entrée (\code{NA} sous un état déterminé dont la survenance est inconnue) et catégorie d'invalidité par l'automate du sinistre, qui ne lit que les événements d'un type de \code{TYPES\_\allowbreak AUTOMATE\_\allowbreak ARRET}, montant de l'indemnité journalière en vigueur (\code{incapacite}\fsp; \code{NA} s'il est non déterminé, issue~350), colonnes de l'automate du dossier manquantes au sens «~sans objet~», et les attributs \code{rechutes\_\allowbreak hors\_\allowbreak delai}, \code{rechutes\_\allowbreak delai\_\allowbreak non\_\allowbreak determine} (issue~351), \code{etats\_\allowbreak non\_\allowbreak determines} et \code{lignes\_\allowbreak categorie} (événement qui a fixé la catégorie, lu pour D03e, issue~377)\fsp; instruction (inconnue si la partie de ligne l'est ou si D02a sous \code{H} la tient pour inconnue)\fsp; les dossiers exclus pour la famille sont rendus, et l'appelant les filtre\fsp; la garantie souscrite et le sinistre du dossier s'apparient par \code{apparier\_cles()} (une clé manquante ou vide ne s'apparie à rien)\fsp; appelée pour la garantie \code{incapacite} par le poste des indemnités journalières en cours (section~\ref{sec:engagement-ij}) et pour la garantie \code{invalidite} par l'adaptateur des rentes en service (section~\ref{sec:engagement-rentes}). Non exportée. \\
-\code{suivi\_conjoint\_a\_date()} & \code{vue}, \code{famille} & Rend, pour chaque dossier de la garantie \code{double\_effet} (issue~429), le conjoint retenu ou la cause de son absence, la date et la source du second décès connu, le décès simultané, et la date de dernière information avec sa source. \\
-\code{partage\_dossiers\_conjoint()} & \code{vue}, \code{famille} & Rend, pour chaque dossier de la garantie \code{double\_effet} (issue~429), son groupe (\code{en\_cours}, \code{capitaux\_dus}, \code{hors\_population}, \code{non\_determine}) et le motif~: seule écriture du partage des dossiers entre les postes de la garantie. \\
+\code{etats\_a\_date()} & \code{vue}, \code{garanties}, \code{famille} & Rend l'état à l'arrêté de chaque dossier des garanties demandées (\code{deces}, \code{double\_effet}, \code{incapacite}, \code{invalidite}), pour une famille de calcul exigée~: pour un dossier \code{deces}, état du sinistre, montant en vigueur, état du dossier (\code{ouvert}, \code{capital\_du}, \code{clos}) par l'automate du dossier, qui ne lit que les événements d'un type de \code{TYPES\_AUTOMATE}\fsp; pour un dossier \code{double\_effet} (issue~429), même automate, \code{second\_deces} en plus (\code{TYPES\_AUTOMATE\_\allowbreak CONJOINT}), et état du conjoint (\code{conjoint\_survivant} ou \code{conjoint\_decede})\fsp; pour un dossier \code{incapacite} ou \code{invalidite}, état, date d'entrée (\code{NA} sous un état déterminé dont la survenance est inconnue) et catégorie d'invalidité par l'automate du sinistre, qui ne lit que les événements d'un type de \code{TYPES\_\allowbreak AUTOMATE\_\allowbreak ARRET}, montant de l'indemnité journalière en vigueur (\code{incapacite}\fsp; \code{NA} s'il est non déterminé, issue~350), colonnes de l'automate du dossier manquantes au sens «~sans objet~», et les attributs \code{rechutes\_\allowbreak hors\_\allowbreak delai}, \code{rechutes\_\allowbreak delai\_\allowbreak non\_\allowbreak determine} (issue~351), \code{etats\_\allowbreak non\_\allowbreak determines} et \code{lignes\_\allowbreak categorie} (événement qui a fixé la catégorie, lu pour D03e, issue~377)\fsp; instruction (inconnue si la partie de ligne l'est ou si D02a sous \code{H} la tient pour inconnue)\fsp; les dossiers exclus pour la famille sont rendus, et l'appelant les filtre\fsp; la garantie souscrite et le sinistre du dossier s'apparient par \code{apparier\_cles()} (une clé manquante ou vide ne s'apparie à rien)\fsp; appelée pour la garantie \code{incapacite} par le poste des indemnités journalières en cours (section~\ref{sec:engagement-ij}), pour la garantie \code{invalidite} par l'adaptateur des rentes en service (section~\ref{sec:engagement-rentes}) et pour la garantie \code{double\_effet} par les deux fonctions suivantes et par les postes de la garantie. Non exportée. \\
+\code{suivi\_conjoint\_a\_date()} & \code{vue}, \code{famille} & Rend, pour chaque dossier de la garantie \code{double\_effet} (issue~429), le conjoint retenu ou la cause de son absence (\code{CAUSES\_CONJOINT}), la date et la source du second décès connu (\code{SOURCES\_SECOND\_DECES}), le décès simultané, et la date de dernière information avec sa source (section~\ref{sec:donnees-etats}, paragraphes «~Double effet~»). Non exportée, lue par \code{engagement} et par la fonction suivante. \\
+\code{partage\_dossiers\_conjoint()} & \code{vue}, \code{famille} & Rend, pour chaque dossier de la garantie \code{double\_effet} (issue~429), son groupe (\code{en\_cours}, \code{capitaux\_dus}, \code{hors\_population}, \code{non\_determine}) et le motif~: seule écriture du partage des dossiers entre les postes de la garantie. Non exportée, lue par \code{engagement}. \\
 \code{garanties\_couverture\_exclue()} & \code{vue}, \code{famille} & Rend les identifiants des garanties souscrites retenues dont la ligne, ou celle de leur contrat, est exclue pour la famille de calcul, triés, jamais manquants ni vides (un tel identifiant est retiré, sans erreur)\fsp; le contrat exclu s'apparie par \code{apparier\_cles()}\fsp; la règle de population sous couverture exclue a une seule implémentation, un assistant interne qui la rend pour toutes les lignes de \code{garanties\_souscrites}, restreint ici aux lignes retenues et lu aussi par \code{dossiers\_garantie\_invisible()} sur les lignes non retenues (issue~83)\fsp; appelée par les familles \code{engagement} et \code{risque\_en\_cours} et par \code{segments\_vue()}. Non exportée. \\
 \code{dossiers\_garantie\_invisible()} & \code{vue}, \code{famille} & Rend les identifiants des dossiers retenus, non exclus pour la famille de calcul, dont la garantie souscrite n'est pas retenue à l'arrêté (exception de la règle~1~: invisible ou de visibilité non déterminée) et n'est pas à couverture exclue pour la famille, triés, jamais manquants ni vides\fsp; vide à l'arrêté égal à l'extraction. Garde des familles de calcul (issue~83)~: appelée par la famille \code{engagement}, qui arrête alors P1 et P2 avec le motif \code{parametre\_non\_determine} et le premier identifiant de cette liste triée, par la famille \code{triangle} et par \code{issue\_iad\_contrats()}, pour un dossier d'invalidité absolue et définitive lu par le maintien de la garantie décès ou par la temporaire décès (issue~423). Non exportée. \\
 \code{dates\_inconnues\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa date \code{colonne} est tenue pour inconnue dans la vue par D02a sous \code{H} (annexe~B du dictionnaire de la base, version~1.6), hors date substituée par la règle écrite de R13\fsp; tout faux sans D02a placé en \code{H}. Seule lecture de ce statut par les familles de calcul (lecture de Kleene, issue~90)~: appelée par \code{etats\_a\_date()} et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
@@ -4739,10 +4739,10 @@ Les constantes du module sont citées d'après le code (\code{R/donnees.R})~:
 \code{SITUATION\_HANDICAP} & \code{"handicape"}~: situation de famille de la prolongation pour handicap\fsp; seule définition, lue aussi par \code{engagement} (issue~282). \\
 \code{PARAMETRE\_ETUDES} & \code{"age\_limite\_etudes"}~: paramètre de la limite d'âge de la poursuite d'études\fsp; seule définition, lue aussi par \code{engagement} et \code{plan} (issue~282). \\
 \code{TYPES\_AUTOMATE} & \code{fixation\_capital}, \code{cloture\_dossier}, \code{reouverture\_dossier}~: types d'événement lus par l'automate du dossier \code{deces} (\code{etats\_a\_date()})\fsp; seule liste, lue aussi par \code{engagement} (état non déterminé, erratum~1.9.6, (i)). \\
-\code{TYPES\_AUTOMATE\_CONJOINT} & Types d'événement lus par l'automate du dossier \code{double\_effet} (\code{etats\_a\_date()}, issue~429)~: ceux de \code{TYPES\_AUTOMATE} et \code{second\_deces}. \\
-\code{CAUSES\_CONJOINT} & Causes pour lesquelles un dossier \code{double\_effet} n'a pas de conjoint retenu (\code{suivi\_conjoint\_a\_date()}). \\
-\code{SOURCES\_SECOND\_DECES} & Sources de la date du second décès, dans l'ordre de priorité (\code{suivi\_conjoint\_a\_date()}). \\
-\code{GROUPES\_CONJOINT} & Groupes du partage des dossiers \code{double\_effet} (\code{partage\_dossiers\_conjoint()}). \\
+\code{TYPES\_AUTOMATE\_CONJOINT} & \code{fixation\_capital}, \code{second\_deces}, \code{cloture\_dossier}, \code{reouverture\_dossier}~: types d'événement lus par l'automate du dossier \code{double\_effet} (\code{etats\_a\_date()}, issue~429), ceux de \code{TYPES\_AUTOMATE} et \code{second\_deces}, dans l'ordre du dictionnaire. \\
+\code{CAUSES\_CONJOINT} & \code{absent}, \code{plusieurs}, \code{non\_vise}, \code{decede\_avant}, \code{non\_determine}~: causes pour lesquelles un dossier \code{double\_effet} n'a pas de conjoint retenu (\code{suivi\_conjoint\_a\_date()}). \\
+\code{SOURCES\_SECOND\_DECES} & \code{second\_deces}, \code{famille}, \code{fin\_service}, \code{sinistre}, \code{autre\_dossier}, \code{supposee}~: sources de la date du second décès, dans l'ordre de priorité (\code{suivi\_conjoint\_a\_date()}). \\
+\code{GROUPES\_CONJOINT} & \code{en\_cours}, \code{capitaux\_dus}, \code{hors\_population}, \code{non\_determine}~: groupes du partage des dossiers \code{double\_effet} (\code{partage\_dossiers\_conjoint()}). \\
 \code{GARANTIES\_ETATS\_ARRET} & \code{incapacite}, \code{invalidite}~: garanties de l'arrêt de travail dont \code{etats\_a\_date()} reconstitue les dossiers par l'automate du sinistre (spécification de B5, §~4.1, issue~170)\fsp; lue aussi par \code{engagement}. \\
 \code{TYPES\_AUTOMATE\_ARRET} & \code{entree\_incapacite}, \code{entree\_invalidite}, \code{passage\_invalidite}, \code{changement\_categorie}, \code{sortie}, \code{rechute}~: types d'événement lus par l'automate du sinistre d'arrêt de travail (\code{etats\_a\_date()}\fsp; spécification de B5, §~4.1 et §~4.2, issue~170)\fsp; seule liste, lue aussi par \code{engagement}. \\
 \code{COMPOSANTES\_ENJEU} & Tableau des composantes de l'enjeu (composante, unité, définition), dix lignes. \\
@@ -4782,7 +4782,8 @@ M317 et M322~; section~\ref{sec:statut-unite}).
 
 \textbf{États des dossiers.} \code{etats\_a\_date(vue, garanties, famille)}
 rend une ligne par dossier retenu à l'arrêté dont la garantie souscrite a
-un code de \code{garanties} (\code{deces}, \code{incapacite} ou
+un code de \code{garanties} (\code{deces}, \code{double\_effet},
+\code{incapacite} ou
 \code{invalidite}, tout autre code étant une erreur interne), dans l'ordre
 de la table \code{dossiers}, pour une famille de calcul exigée, sans valeur
 par défaut. Les dossiers exclus
@@ -4823,6 +4824,127 @@ Kleene~: inconnue si la partie de ligne \code{sinistres.date\_instruction}
 est inconnue, ou si D02a sous l'hypothèse la tient pour inconnue (R10~:
 une instruction inconnue ne vaut pas «~non instruit~»), sinon vraie si la
 partie est connue et la date présente.
+
+\textbf{Double effet~: état du dossier} (spécification de la branche B6,
+\code{docs/\allowbreak specifications/\allowbreak b6-\allowbreak double-\allowbreak effet-\allowbreak v1.md},
+§~3.1\fsp; ADR~0010, point~14, annotation du 24~décembre~2026\fsp;
+issue~429). Le capital double effet naît du \textbf{second décès}, celui du
+conjoint survivant. Un dossier \code{double\_effet} suit donc le même
+automate, avec un type d'événement de plus, \code{second\_deces}
+(\code{TYPES\_\allowbreak AUTOMATE\_\allowbreak CONJOINT}), sans effet sur un dossier d'une autre
+garantie~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{État}} & \textcolor{financeblue}{\textbf{\code{second\_deces}}} & \textcolor{financeblue}{\textbf{\code{fixation\_capital}}} & \textcolor{financeblue}{\textbf{Clôture}} & \textcolor{financeblue}{\textbf{Réouverture}} \\
+\code{ouvert} & \code{capital\_du} & \code{capital\_du}, montant & \code{clos} & Sans effet \\
+\code{capital\_du} & Sans effet sur l'état & Montant mis à jour & \code{clos} & Sans effet \\
+\code{clos} & Date gardée, reste \code{clos} & Montant mis à jour, reste \code{clos} & \code{clos} & \code{capital\_du} si un montant ou un second décès est retenu, \code{ouvert} sinon \\
+\end{tabular}
+\end{center}
+
+\noindent Pour cette garantie, la colonne \code{etat} est celle du conjoint,
+non du sinistre~: \code{conjoint\_decede} si un second décès est retenu ou un
+capital fixé, \code{conjoint\_\allowbreak survivant} sinon. La date d'entrée est la date
+du second décès dans le premier cas (la plus ancienne s'il y en a
+plusieurs\fsp; manquante si le capital est fixé sans événement
+\code{second\_deces}), la survenance du premier décès dans le second.
+L'automate ne lit que les événements du dossier~: un second décès appris
+ailleurs se lit au suivi du conjoint, ci-dessous.
+
+\textbf{Double effet~: suivi du conjoint} (spécification de B6, §~3.2
+et~§~3.3\fsp; issue~429). \code{suivi\_\allowbreak conjoint\_\allowbreak a\_\allowbreak date(vue, famille)} rend
+une ligne par dossier de la garantie, dans l'ordre d'\code{etats\_a\_date()}.
+Seules les lignes non exclues pour la famille de calcul sont lues. Le
+\textbf{conjoint retenu} est la seule ligne de \code{famille} rattachée au
+sinistre, de lien admis par \code{conjoint\_vise} de la version du dossier,
+sans décès antérieur au premier décès. À défaut, la colonne
+\code{cause\_conjoint} dit pourquoi~: \code{absent} (aucune ligne de lien de
+conjoint), \code{plusieurs}, \code{non\_vise} (aucun lien admis),
+\code{decede\_avant}, ou \code{non\_determine} (\code{conjoint\_vise}
+inconnu, ou date de décès dont la position par rapport au premier décès est
+inconnue). C'est la règle de D14 et des rentes à constituer.
+
+\textbf{Double effet~: second décès connu} (spécification de B6, §~3.4
+et~§~3.5\fsp; issue~429). La date vient d'abord de l'événement
+\code{second\_deces} du dossier\fsp; s'il y en a plusieurs, de la plus
+ancienne date. À défaut, elle est la plus ancienne, au plus l'arrêté, des
+dates de quatre autres sources, lues \textbf{pour la même personne}~:
+
+\begin{itemize}[itemsep=2pt]
+\item[(1)] \code{famille.date\_\allowbreak deces} du conjoint retenu (source
+  \code{famille})\fsp;
+\item[(2)] l'événement \code{fin\_service} de motif
+  \code{deces\_\allowbreak beneficiaire} d'une rente dont il est le membre
+  (\code{fin\_service}, faits de D10f)\fsp;
+\item[(3)] le sinistre \code{deces} de l'assuré que désigne
+  \code{famille.id\_\allowbreak assure\_\allowbreak membre} (\code{sinistre}, faits de D07a)\fsp;
+\item[(4)] l'événement \code{second\_deces} d'un autre dossier de la
+  garantie, sur le même sinistre (\code{autre\_dossier}).
+\end{itemize}
+
+\noindent À date égale, la première source l'emporte. Trois gardes~:
+
+\begin{itemize}[itemsep=2pt]
+\item \textbf{l'identité.} L'autre dossier compte s'il retient ce conjoint,
+  ou s'il n'en retient aucun alors que celui-ci est le seul candidat du
+  sinistre\fsp; s'il en retient un autre, il est ignoré\fsp; s'il n'en
+  retient aucun entre plusieurs candidats, la personne est inconnue, et la
+  date l'est aussi, en dernier recours (aucune autre source, ni décès
+  simultané, ni capital fixé). La source (3) est écartée si
+  \code{famille.id\_\allowbreak assure\_\allowbreak membre} désigne l'assuré décédé lui-même~: ce
+  sinistre est alors le premier décès (contrôle général absent du bilan,
+  issue~436)\fsp;
+\item \textbf{la date inconnue.} Une source dont la date est refusée, ou
+  tenue pour inconnue par D02a, établit le décès sans en donner la date,
+  même si une autre source est datée\fsp;
+\item \textbf{le capital fixé.} Si aucune source n'établit le décès, un
+  capital fixé l'établit~: la date est \textbf{supposée}, égale à la plus
+  récente information au plus égale à la première fixation. La
+  revalorisation est alors la plus longue que permettent les faits
+  (jugement d'expert prudent).
+\end{itemize}
+
+\noindent Le décès est dit \textbf{simultané} (colonne \code{simultane})
+quand sa date connue est celle du premier décès, quelle qu'en soit la
+source, sans \code{second\_deces} ni capital fixé au dossier.
+
+\textbf{Double effet~: date de dernière information} (spécification de B6,
+§~3.6\fsp; issue~429). C'est la date la plus récente, au plus l'arrêté, où
+l'organisme savait le conjoint en vie~: premier décès, instruction du
+sinistre, ou événement \code{mise\_a\_jour} du dossier (ou du sinistre, sans
+dossier). La survie du conjoint se compte depuis cette date, non depuis
+l'arrêté. Une date refusée ou inconnue est ignorée, même quand D02a en
+donne une valeur de remplacement~: la date de dernière information recule
+alors, ce qui est prudent. Une \code{mise\_a\_jour} sans justificatif
+compte, jugement d'expert légèrement non prudent. L'événement
+\code{demande\_\allowbreak mise\_\allowbreak a\_\allowbreak jour} est sans effet.
+
+\textbf{Double effet~: partage des dossiers} (spécification de B6, §~0.1
+et~§~7.2\fsp; issue~429). \code{partage\_\allowbreak dossiers\_\allowbreak conjoint()} range chaque
+dossier dans un seul groupe. C'est la seule écriture du partage, lue par les
+trois postes de la garantie~: deux écritures pourraient compter un dossier
+deux fois, ou l'oublier.
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{11.6cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Groupe}} & \textcolor{financeblue}{\textbf{Dossiers}} \\
+\code{hors\_population} & Exclu pour la famille, lui-même ou par sa couverture (motif \code{exclu})\fsp; clos (\code{clos}). \\
+\code{non\_determine} & Événement de l'automate refusé, ou de date tenue pour inconnue (\code{evenement\_\allowbreak non\_determine})\fsp; dossier ouvert dont le premier décès n'est pas daté (\code{survenance\_\allowbreak inconnue}), ou dont le second décès, connu par une autre source, n'est pas daté (\code{date\_\allowbreak second\_deces\_\allowbreak inconnue}) ou précède le premier (\code{second\_\allowbreak deces\_\allowbreak anterieur}). \\
+\code{capitaux\_dus} & Dossier \code{capital\_du}, ou dossier ouvert dont le second décès est connu par une autre source\fsp; un motif non vide dit que le poste est connu, mais qu'une date manque ou que l'ordre des deux décès est impossible~: le poste des capitaux dus est alors arrêté. \\
+\code{en\_cours} & Tout autre dossier ouvert, décès simultané et dossier sans conjoint retenu compris. \\
+\end{tabular}
+\end{center}
+
+\noindent Un dossier dont la garantie souscrite n'est pas retenue à
+l'arrêté, ou dont le code de garantie est refusé, n'y figure pas~: les
+postes l'arrêtent par leurs propres gardes.
 
 \textbf{Dossiers de l'arrêt de travail} (spécification de la branche B5,
 §~4, version~1.0.7\fsp; issue~170 du dépôt). Pour un dossier
@@ -15918,6 +16040,11 @@ Trois batteries se lancent depuis la racine du dépôt, dans cet ordre~:
   spécifications des branches B5b, §~5.10~bis, et B5f, §~5.3 et §~5.4,
   mesurées par l'agent
   \code{actuary} hors du package et recoupées par le noyau\fsp;
+  \code{base\_\allowbreak construite\_\allowbreak double\_effet.R}, état des dossiers, suivi du
+  conjoint, partage et postes du double effet sur la base
+  \code{construite-double-effet-01} (\code{tests/b6\_bases.R}) et ses
+  variantes, valeurs en dur de la spécification de la branche B6, §~3.8,
+  §~8.3 et §~8.4, à $10^{-10}$ près\fsp;
   \code{base\_\allowbreak construite\_\allowbreak maintien.R}, état de l'arrêt au grain du
   sinistre, clause de maintien présumée et poste du maintien de la garantie
   décès sur la base \code{construite-maintien-01}
