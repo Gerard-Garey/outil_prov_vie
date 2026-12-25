@@ -7090,7 +7090,7 @@ pas l'ordre des étapes. Les motifs sont les suivants~:
 \code{affiliation\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: affiliation qui porte l'assiette d'un capital à reconstituer non déterminée (section~\ref{sec:engagement-capital})\fsp; maintien de la garantie décès~: de plus, affiliation dont la couverture de la survenance n'est pas déterminée (section~\ref{sec:engagement-maintien-deces})\fsp; double effet~: mêmes causes, pour le capital repris (section~\ref{sec:engagement-double-effet}). \\
 \code{assiette\_non\_determinee} & Mêmes postes~: salaire de référence de l'affiliation retenue manquant, sans aucune hypothèse D03c appliquée à sa ligne (conservation)\fsp; une hypothèse D03c déclarée pour un autre poste seulement donne un refus \code{declaration\_manquante}, non un arrêt. Les deux motifs valent aussi pour les rentes à constituer (section~\ref{sec:engagement-constituer}), pour le maintien de la garantie décès (section~\ref{sec:engagement-maintien-deces}) et pour le double effet (section~\ref{sec:engagement-double-effet}). \\
 \code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, dossier d'invalidité absolue et définitive de l'assuré d'état non déterminé ou dont la version de garantie n'est pas retenue à l'arrêté (issue~423), fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3})\fsp; postes des rentes en service~: classe de service non déterminée, événement exclu, paramètre de la rente absent, à plusieurs valeurs ou exclu, périodicité ou terme hors liste, fin de contrat non déterminée, montant en vigueur ou début non déterminé, fin payée non déterminée (D03f), date du décès connu ailleurs inconnue sous D07a, palier d'âge de \code{taux\_rente} ambigu, non déterminé ou absent, prolongation pour handicap ou \code{age\_limite\_etudes} non déterminés quand ils décident (section~\ref{sec:engagement-rentes})\fsp; rentes à constituer~: mêmes causes, version non unique ou survenance inconnue\fsp; pour les rentes d'invalidité à constituer, de plus, état du sinistre ou classe du dossier non déterminés, catégorie ou règle de complément non déterminée, date du décès connu de l'assuré non déterminée (section~\ref{sec:engagement-constituer})\fsp; indemnités journalières en cours~: unité non déterminée (état, date d'entrée, montant en vigueur, délai de rechute, classe de service, survenance inconnue ou postérieure à l'arrêté), paramètre absent, ambigu ou exclu, assiette inconnue, naissance inconnue en S1, S1s ou S2, survenance initiale de D08 ou date du décès connu non déterminée sous l'hypothèse (section~\ref{sec:engagement-ij})\fsp; maintien de la garantie décès~: état, survenance ou date d'entrée non déterminés, clause, version, \code{age\_fin\_garantie}, terme de l'arrêt ou voie du capital non déterminés, naissance inconnue (section~\ref{sec:engagement-maintien-deces})\fsp; double effet~: état du dossier, conjoint visé, premier décès, date ou ordre du second décès non déterminés, paramètre absent, ambigu ou exclu, limite d'âge effective d'un enfant ou du conjoint supérieure à 200~ans, version de la garantie décès non unique (section~\ref{sec:engagement-double-effet}). \\
-\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint ou un enfant (enfant depuis l'issue~100), survenance inconnue pour l'imputation de l'âge d'un enfant, naissance de conjoint imputée par D03a \code{regle} postérieure à la survenance du sinistre du dossier de la rente, ou survenance inconnue, naissance d'un bénéficiaire, enregistrée ou imputée, postérieure à l'arrêté (sauf celle de l'enfant posthume d'une rente à constituer, tenue au lendemain de l'arrêté, issue~299), plusieurs rentes de conjoint non éteintes sous D10f\fsp; rentes à constituer~: mêmes causes, naissance ou sexe d'un bénéficiaire fictif non déterminé, second décès d'un sinistre qui n'a pas une seule rente de conjoint non éteinte (issue~316)\fsp; double effet~: mêmes causes que pour le capital décès, de plus conjoint absent ou multiple, sinistre sans enfant rattaché, naissance du conjoint ou d'un enfant inconnue sans hypothèse D03a (section~\ref{sec:engagement-double-effet}). \\
+\code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit (un enfant né après la survenance n'est pas d'âge inconnu, sauf si son décès précède sa naissance, issue~435)\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint ou un enfant (enfant depuis l'issue~100), survenance inconnue pour l'imputation de l'âge d'un enfant, naissance de conjoint imputée par D03a \code{regle} postérieure à la survenance du sinistre du dossier de la rente, ou survenance inconnue, naissance d'un bénéficiaire, enregistrée ou imputée, postérieure à l'arrêté (sauf celle de l'enfant posthume d'une rente à constituer, tenue au lendemain de l'arrêté, issue~299), plusieurs rentes de conjoint non éteintes sous D10f\fsp; rentes à constituer~: mêmes causes, naissance ou sexe d'un bénéficiaire fictif non déterminé, second décès d'un sinistre qui n'a pas une seule rente de conjoint non éteinte (issue~316)\fsp; double effet~: mêmes causes que pour le capital décès, de plus conjoint absent ou multiple, sinistre sans enfant rattaché, naissance du conjoint ou d'un enfant inconnue sans hypothèse D03a (section~\ref{sec:engagement-double-effet}). \\
 \code{hors\_domaine} & Postes de rente et des indemnités journalières~: point lu hors du domaine d'une table à plusieurs axes, quelle que soit la déclaration hors des axes (section~\ref{sec:tables-indicateurs})\fsp; maintien de la garantie décès~: de même, et loi épuisée au plus tard à l'origine (section~\ref{sec:engagement-maintien-deces})\fsp; double effet~: table du conjoint à plusieurs axes. \\
 \code{horizon\_non\_borne} & Postes de rente (impossible pour les indemnités journalières, dont la durée maximale est lue)~: tranche sans fin qu'aucune loi lue ne borne (aucun $q$ égal à~1)\fsp; double effet~: table du conjoint qui n'atteint jamais~1, sous une garantie sans autre fin ou lue au-delà de 200~ans. \\
 \code{montant\_non\_fini} & Les trois postes, les postes de rente, celui des indemnités journalières, celui du maintien de la garantie décès et ceux du double effet~: somme commune des montants d'unité du poste non finie (infinie ou \code{NaN}), que le débordement naisse de la somme de montants finis ou d'un montant d'unité déjà non fini\fsp; aucun identifiant publié (ci-dessous). \\
@@ -7643,9 +7643,10 @@ Les majorations dépendent de l'instruction du sinistre. Instruit, chaque
 membre retenu de la famille rattaché au sinistre compte~: un conjoint
 vivant à la survenance, d'un lien déclaré par le plan, ouvre
 \code{majoration\_conjoint}\fsp; chaque enfant vivant à la survenance d'âge
-inférieur à la limite déclarée, ou à naître, ou handicapé, ouvre
+inférieur à la limite déclarée, ou à naître, ou handicapé, ou né après la
+survenance (paragraphe «~Enfant né après la survenance~»), ouvre
 \code{majoration\_enfant} (résultat exact). Un enfant d'âge inconnu, à
-naître et handicapé exceptés, compte en espérance si sa ligne porte
+naître, né après la survenance et handicapé exceptés, compte en espérance si sa ligne porte
 l'hypothèse D03a \code{regle} (paragraphe suivant)~; sans elle, ou si la
 survenance est inconnue, il rend la majoration inconnue, comme une ligne
 de la famille du sinistre exclue pour la famille «~engagement~»~: le poste
@@ -7658,6 +7659,28 @@ d'enfants), jugement d'expert, formule écrite une fois
 la garantie décès (issue~414). Une majoration absente des paramètres vaut
 zéro, son absence ayant ce sens dans le dictionnaire~; une majoration
 exclue n'est pas absente, et arrête le poste comme ci-dessus.
+
+\textbf{Enfant né après la survenance} (spécification de la branche B6,
+§~4\fsp; décisions M1422, M1432 et M1433\fsp; issue~435). Dans un dossier
+instruit, un enfant enregistré comme né, de naissance postérieure à la
+survenance, compte pour la majoration \textbf{comme un enfant à naître} à
+cette date. C'est déjà la règle de la ligne \code{a\_naitre}, de D14 (M343)
+et de la rente
+d'éducation (M1144)\fsp; le contrôle de l'ordre des dates ne rejette pas non
+plus cette naissance (M662). Le motif est la cohérence du calcul~: sans cette
+règle, le même enfant serait compté tant que sa ligne porte
+\code{a\_naitre}, puis arrêterait le poste une fois sa naissance enregistrée. Il compte sans borne de
+délai, et même s'il est mort depuis, sauf si son décès précède sa naissance~:
+les dates sont alors incohérentes, son âge reste inconnu, et le poste est
+arrêté (\code{famille\_non\_determinee}). Le statut du résultat n'en est pas
+abaissé. Jusqu'à l'issue~435, un tel enfant était tenu pour d'âge inconnu, ce
+qui arrêtait le poste (\code{famille\_non\_determinee}). La règle vaut pour
+les sinistres déclarés non réglés, les capitaux non réclamés, le coût d'un
+tardif et le double effet. Le maintien de la garantie décès et la temporaire
+décès ne lisent pas la famille. Limites, toutes prudentes~: une naissance
+trop tardive pour être celle d'un enfant posthume n'est pas signalée\fsp; un enfant né non viable, que la base
+ne distingue pas, est compté\fsp; un enfant saisi deux fois, une ligne
+\code{a\_naitre} et une ligne née, l'est deux fois.
 
 \textbf{Âge par défaut d'un enfant} (défaut D03a sous l'hypothèse
 \code{regle}\fsp; spécification de la branche B4b,
@@ -8344,7 +8367,8 @@ lecture du capital d'un dossier de la famille~: un dossier
 montant\fsp; un dossier \code{ouvert}, ou \code{clos} sans montant en
 vigueur, prend le capital reconstitué selon les règles de la
 section~\ref{sec:engagement-capital} (forfait, ou assiette avec la
-famille réelle ou la structure familiale du plan), et ses lignes
+famille réelle ou la structure familiale du plan\fsp; un enfant né après la
+survenance y ouvre la majoration, issue~435), et ses lignes
 d'\code{affiliations}, de \code{famille} et de \code{parametres} sont lues
 comme pour un dossier ouvert. La reconstitution d'un dossier clos sans
 capital est propre à la composante~: les sinistres déclarés non réglés ne
@@ -12586,7 +12610,11 @@ catalogue désigne (\code{garantie\_\allowbreak capital\_\allowbreak conjoint()}
 règle du capital décès, sans seconde écriture
 (section~\ref{sec:engagement-capital})~: forfait, ou salaire de référence
 multiplié par le taux et les majorations, sur la famille réelle si le
-sinistre est instruit, sur la structure familiale du plan sinon. Aucune
+sinistre est instruit, sur la structure familiale du plan sinon. Un enfant né
+après le premier décès y compte comme à naître, sauf si son décès précède sa
+naissance (arrêt, issue~435)\fsp; il compte
+aussi dans $n$ et dans $f$ depuis le premier décès, jusqu'à la veille de son
+décès s'il est mort depuis. Aucune
 version, ou plusieurs, arrêtent l'unité
 (\code{parametre\_\allowbreak non\_determine}). Alternatives écartées~: le
 capital sans majorations, et un choix au plan.
@@ -13054,6 +13082,12 @@ l'effet sur la provision.
 \item \textbf{Assuré à plusieurs contrats} dont toutes les versions sont
   exclues pour la famille~: le sinistre reste compté dans
   \code{dossiers\_\allowbreak potentiels} (issue~439). Décompte seul, aucun montant.
+\item \textbf{Enfant né après le premier décès}~: compté sans borne de délai
+  ni signalement (section~\ref{sec:engagement-capital}). Une naissance saisie
+  trop tard par erreur augmente la majoration et~$n$, et prolonge~$f$.
+  Sous un capital forfaitaire, un décès enregistré avant la naissance n'arrête
+  pas le calcul~: l'enfant est à charge jusqu'à la veille de ce décès.
+  Prudent.
 \item \textbf{Montant fixé} réputé comprendre la revalorisation du
   contrat~: non prudent si ce n'est pas le cas.
 \item \textbf{Capital fixé pour un second décès postérieur à la fin de la
