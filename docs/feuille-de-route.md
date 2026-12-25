@@ -151,7 +151,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
   - [x] **`docwriter`** : un passage, un commit par issue : `133ab58` (#325), `dd65091` (#423), `21abdfb` (#429), `8f8c292` (#430), `505201f` (#431), `3cdd19a` (#435) ; validé par `actuary` et `regulatory` (*rapporté*).
   - [x] **Annotations d'ADR** (`c6dd66c`) : 0005, 0007, 0010, 0011 et 0014 ; `CONTEXT.md`.
   - [x] **Version `0.35.0`** (`6426c59`).
-  - [ ] **Revue finale complète** d'`audit` : ***en cours*** ; CI de `6426c59` *en cours* à la mesure (run 51820787553), à lire.
+  - [x] **Revue finale complète** (`audit`, effort `high`, sur `6426c59`) : conforme avec réserves, aucun constat bloquant ni majeur ; visa manquant de `9f8a88d` donné (**M1436**) ; dossier d'un sinistre `iad`, limite et #443 (**M1437**) ; une clause de `.lectures_second_deces()` (`id_dossier` refusé) sans test, tenue pour défensive, laissée en l'état. CI : à lire sur le commit du handoff, qui porte le même code que `6426c59`.
   - [ ] **Handoff** en dernier commit, puis sortie du brouillon.
 - [ ] **Prochaine étape** : ~~fin de l'audit de la reprise du rang 4b~~ ~~correction des constats de cet audit (#430), son audit et son visa ; puis~~ ~~**rang 5** *en cours* (#431 ; spécification `0.1.5`, § 8, § 3.4 et § 3.5) et **#435** ; visas ;~~ ~~fin de l'audit de **#435** et de la reprise du rang 5, commit ; puis~~ ~~**références de E1 et E2 par la CI**, puis `docwriter`,~~ fin de la **revue finale complète**, handoff, sortie du brouillon, fusion par le mainteneur. *Étapes faites* : ~~**rang 3** (#429), puis 4a et 4b ; points des annotations de rang 0 : partage des dossiers écrit une fois (ADR 0010, point 14), pas et coefficient d'un usage sans transition en un seul lieu (ADR 0014, point 13 ; ADR 0007, point 1)~~ ~~fin de la reprise du rang 2 (#423), vérification de son diff, commit~~ ~~**rang 1** (#325 ; critères : spécification, § 1), `audit` léger, commit~~ ~~réponses à Q-282 à Q-284, création des issues, puis **0r** (`regulatory-approfondi`, R-1 à R-4), puis **0b** (`actuary-approfondi`)~~ ~~**spécification de B6** (`actuary-approfondi`), puis **visa 0d-2** ; fusion de `main` dans B6 dès celle de la PR #428, avant tout nouveau commit de fond~~.
 
@@ -171,7 +171,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 - **Seuil « macro »** (routage § 4.3) : **atteint** (*attendu*, à confirmer au plan) : (i) première méthode des limites du contrat dans `risque_en_cours` et postes nouveaux d'`engagement` ; (ii) provisions totales nouvelles de `double_effet` ; (iii) une ligne à redécouper, sous le seuil de deux ; (iv) jalon inchangé. Fable est donc *proposé* au mainteneur (Q-281) ; d'office pour un ADR d'architecture seulement (§ 4.1.3).
 - **Agents et circuit** : ceux de la ligne du § 2 ; circuit 1, `coder-approfondi` d'office.
 - **Dépendances** : **B6 → B5c** *satisfaite* (`3813671`) ; B6 → B4c *satisfaite* ; **B7 → B6** (en aval).
-- **Décisions M** : M84, M86, M120, M902, M1188, M1190, **M1396**, **M1397**, **M1400 à M1407**, **M1409 à M1435**.
+- **Décisions M** : M84, M86, M120, M902, M1188, M1190, **M1396**, **M1397**, **M1400 à M1407**, **M1409 à M1437**.
 - **Consultations Fable** : **0/3**.
 - **Escalades et reprises** : au corps de la PR, par la session ; ligne *proposée* :
 
@@ -194,6 +194,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
   - 25/12/2026 — consignation de M1432 (visa de #435), spécification 0.1.7 : architect, Opus, effort de la fiche, sans Fable ; complet ; compteur Fable 0/3.
   - 25/12/2026 — consignation de M1433 (complément de visa de #435, tardifs), #435 faite, audit soldé, spécification 0.1.8 : architect, Opus, effort de la fiche, sans Fable ; complet ; compteur Fable 0/3.
   - 25/12/2026 — consignation de fin de branche, M1434 et M1435 (complément de visa de #435 ; #441 et #442 créées hors périmètre), spécification 0.1.9 : architect, Opus, effort de la fiche, sans Fable ; complet ; compteur Fable 0/3.
+  - 25/12/2026 — revue finale complète (audit, Opus, effort high) puis avis sur l'IAD (actuary, Opus, effort de la fiche), sans Fable ; M1436 et M1437 consignés par la session ; compteur Fable 0/3.
   ```
 
 #### Plan de branche (0a) de B6 (***décidé*** le 24 décembre 2026 : **M1405 à M1407**, Q-282 à Q-284, option (a) de chacune)
@@ -1270,8 +1271,9 @@ Rangement ***proposé*, non décidé**, à trancher au prochain point d'étape, 
 |---|---|---|---|---|
 | **#441** (`bug`) | `moteur` : limites démesurées non classées (`age_limite` = 999 en rente d'éducation ; `duree_garantie_mois` = 1e10 en double effet) : erreur R au lieu d'un arrêt | arrêter l'unité (`parametre_non_determine`), comme les limites d'âge du double effet (`9f8a88d`), ou refuser la valeur au contrôle de la base | ***à ranger*** | hors de B6 (**M1435**) ; aucun montant faux |
 | **#442** (`bug`) | `plan` : le message de refus de `solvabilite_2` annonce B6 au lieu de B7 (`R/plan.R:475`) | corriger le message, ses tests et la ligne `perimetre` du tableau du plan dans la documentation ; aucun résultat changé | ***à ranger*** | hors de B6 (**M1435**) ; voir #296 et #264 |
+| **#443** (`bug`) | `double effet` : dossier d'un sinistre `iad` provisionné comme après un décès, sans signalement | décider si la clause assimile l'IAD au décès (dictionnaire ou plan) ; dans l'attente, une ligne d'indicateur | ***à ranger*** | hors de B6 (**M1437**) ; aucun jeu simulé ne porte le cas |
 
-**#441 et #442** : rangement à trancher au prochain point d'étape, avec #432 à #434 et #436 à #440 ; aucune branche n'est proposée ici. Aucune dépendance ajoutée ni retirée.
+**#441 à #443** : rangement à trancher au prochain point d'étape, avec #432 à #434 et #436 à #440 ; aucune branche n'est proposée ici. Aucune dépendance ajoutée ni retirée.
 
 ## 4. Décisions du mainteneur
 
@@ -1456,6 +1458,7 @@ Dans la même question, sans numéro Q : création de deux autres issues hors de
 *Suite du 25 décembre 2026 (treizième suite, consignation, `architect`)* : deux questions, sans numéro Q, **posées et répondues en session** le 25/12/2026, **soldées**, à archiver au prochain point d'étape.
 - **Complément du visa** de #435 : enfant dont le décès enregistré précède la naissance, de nouveau arrêté. *Soldée* : **visé**, **M1434**.
 - **Deux défauts mineurs hors de B6 : lesquels enregistrer comme issues ?** *Soldée* : **les deux** (#441, #442), **M1435**.
+- **Visa de `9f8a88d`** et **dossier double effet d'un sinistre `iad`** (revue finale). *Soldées* : **visé**, **M1436** ; **limite et issue #443**, **M1437**.
 
 ### 4.11 Bloc de la branche principale, suite : M1200 à M1299 (`claude/arret-de-travail`, puis la suite principale)
 
@@ -1721,8 +1724,10 @@ Sous-section ouverte le 23 décembre 2026 (quatre-vingt-troisième série), à l
 | M1433 | 25/12/2026 | **Complément du visa de #435 : tardifs** (réserve de M1432). La composante `cout_moyen` suit la même règle. Base `construite-deces-02`, cas C1 (méthode du coût moyen), comptes sociaux, MER5A2 né le 2024-08-01 : arrêté → **94 140,31**, coût moyen 92 100, comme sur la base non modifiée. Montants de M1432 et 24 références inchangés (décision du mainteneur, en session, question sans numéro Q ; *rapportée*, mesures comprises) | spécification de B6 `0.1.8`, § 11.1 ; § 1.38 ; § 4.4 ; `8f6cdbc` ; #435 |
 | M1434 | 25/12/2026 | **Complément du visa de #435 : décès antérieur à la naissance** (`fd89948`). Un enfant né après la survenance dont le décès enregistré précède la naissance (dates incohérentes) n'est plus compté : l'arrêt d'avant `8f6cdbc` est rétabli (`famille_non_determinee`). Cas DO1, capital décès, ME2 né le 2024-08-01, décédé le 2024-07-11 : 85 747,20 → **arrêté**. Montants de M1432 et de M1433, E1, E2 et 24 couples inchangés (décision du mainteneur, en session, question sans numéro Q ; *rapportée*, mesures comprises) | spécification de B6 `0.1.9`, § 4, § 10 et § 11.1 ; § 1.38 ; § 4.4 ; `fd89948` ; #435 |
 | M1435 | 25/12/2026 | **Deux issues créées** par la session le même jour, **hors de B6** : **#441** (limites démesurées non classées) et **#442** (message de refus de `solvabilite_2`) ; rangement à trancher (décision du mainteneur, en session, question sans numéro Q ; *rapportée* ; création *vérifiée*, `gh api`) | § 3 ; § 4.4 ; #441, #442 |
+| M1436 | 25/12/2026 | **Visa de la correction `9f8a88d`** (#430), omis au commit et relevé par la revue finale d'`audit` : une valeur refusée d'un autre dossier du même sinistre n'arrête plus le double effet. Base de E1 avec un motif de clôture refusé : total `double_effet` arrêté → 665 278,30, total de E1 déjà visé (M1429) ; E1, E2 et 24 couples inchangés (décision du mainteneur, en session, question sans numéro Q) | § 1.38 ; `9f8a88d` ; #430 |
+| M1437 | 25/12/2026 | **Dossier `double_effet` d'un sinistre `iad`** : provisionné comme après un décès, l'assuré étant vivant, sans signalement ; **limite documentée** dans B6 et issue **#443**, hors de B6, rangement à trancher. Écartée : une ligne d'indicateur dans B6 (décision du mainteneur, en session, question sans numéro Q, sur avis d'`actuary`) | spécification de B6 `0.1.10`, § 10 ; § 3 ; #443 |
 
-Prochain numéro : ~~**M1400**~~ ~~**M1405**~~ ~~**M1409**~~ ~~**M1415**~~ ~~**M1418**~~ ~~**M1420**~~ ~~**M1421**~~ ~~**M1425**~~ ~~**M1427**~~ ~~**M1429**~~ ~~**M1432**~~ ~~**M1433**~~ ~~**M1434**~~ **M1436** ; prochaine question : ~~**Q-282**~~ ~~**Q-285**~~ ~~**Q-290**~~ ~~**Q-293**~~ ~~**Q-295**~~ ~~**Q-296**~~ **Q-299**.
+Prochain numéro : ~~**M1400**~~ ~~**M1405**~~ ~~**M1409**~~ ~~**M1415**~~ ~~**M1418**~~ ~~**M1420**~~ ~~**M1421**~~ ~~**M1425**~~ ~~**M1427**~~ ~~**M1429**~~ ~~**M1432**~~ ~~**M1433**~~ ~~**M1434**~~ ~~**M1436**~~ **M1438** ; prochaine question : ~~**Q-282**~~ ~~**Q-285**~~ ~~**Q-290**~~ ~~**Q-293**~~ ~~**Q-295**~~ ~~**Q-296**~~ **Q-299**.
 
 ## 5. Escalades, relances et arrêts hors branche
 

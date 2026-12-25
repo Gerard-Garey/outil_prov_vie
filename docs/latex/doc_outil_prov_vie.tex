@@ -12461,8 +12461,8 @@ du conjoint.
 
 La section suit la spécification de la branche B6
 (\code{docs/\allowbreak specifications/\allowbreak b6-\allowbreak double-\allowbreak effet-\allowbreak v1.md},
-visée le 24~décembre~2026, version~0.1.8\fsp; décisions M1409 à M1417, M1421,
-M1422, M1425, M1426 et M1429 à M1433\fsp; issues~429 à~431 et~435).
+visée le 24~décembre~2026, version~0.1.10\fsp; décisions M1409 à M1417, M1421,
+M1422, M1425, M1426, M1429 à M1434 et M1437\fsp; issues~429 à~431 et~435).
 
 \begin{fiche}{Capital au second décès (temporaire\_deces\_conjoint, deces\_conjoint\_non\_connus)}
 \Principe
@@ -13060,6 +13060,16 @@ l'effet sur la provision.
 \item \textbf{Contrat individuel fini} entre les deux décès~: dossier
   provisionné, sans ligne \code{contrat\_resilie}, qui ne vise que les
   contrats collectifs. Prudent si la clause fait cesser la garantie.
+\item \textbf{Dossier ouvert sur une invalidité absolue et définitive}~: le
+  dictionnaire l'admet. L'invalidité est lue comme le premier décès dans les
+  trois postes, alors que l'assuré est vivant, sans probabilité de
+  reconnaissance ni signalement. La base ne dit pas si la clause l'assimile
+  au décès. Si elle le fait, le montant est exact pour une invalidité
+  reconnue. Sinon il est prudent, sauf si la garantie a une durée limitée,
+  comptée alors depuis l'invalidité et non depuis le décès. Sans dossier, une
+  telle invalidité n'est pas comptée dans
+  \code{dossiers\_\allowbreak potentiels}~: non prudent si la clause
+  l'assimile au décès. Issue~443.
 \item \textbf{Table non contrôlée.} Avec un coefficient égal à~1, rien ne
   signale une table de rente, ni une table unique qui ne serait pas la plus
   prudente. L'utilisateur documente la table. Sens indéterminé.
