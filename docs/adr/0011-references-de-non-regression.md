@@ -454,3 +454,21 @@ Critère du jugement d'expert de M358 et forme de la marque (M725) inchangés : 
 - **Point 18, « sans intercalaire » : écart constaté.** La batterie de reproductibilité est rouge depuis `b5bcedc` pour les dix couples du décès. Quatre commits de la branche suivent avant la régénération : concordance (`e43ff23`), fusion de `main` (`1525808`), feuille de route (`71affc2`), handoff (`852d75a`). Aucun ne touche `R/`, `inst/` ni `tests/references.R` (*vérifié*, `git diff --stat b5bcedc 852d75a` sur ces chemins, vide) : le calcul est celui de `b5bcedc`.
 
 **Effet sur les résultats** : aucun (annotation). Issues : #414 ; PR #412. Décisions : M1378, M1387, M1392.
+
+## Annotation du 25 décembre 2026 (branche `claude/double-effet`, B6, fin de branche) — points 11, 12, 13, 15 et 18 : vingt-six couples, base construite `construite-double-effet-01`, couples E1 et E2 ; décisions M1407 et M1429
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 25 décembre 2026, branche `claude/double-effet` (B6, PR brouillon #427, tête **`c54e601`**), en fin de branche (`docs/feuille-de-route.md`, § 1.38 ; spécification de B6 `0.1.8`). Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Écrite avant le commit de référence : SHA, run et empreinte, dans son message et au § 1.38. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Points 11 et 13 : vingt-six couples** (`COUPLES_REFERENCE`, `tests/references.R`). S'ajoutent deux couples sur la base construite nouvelle `construite-double-effet-01`, à l'arrêté 2025-12-31 (`tests/b6_bases.R` ; M1407 : aucun jeu ne porte la garantie) :
+
+| Couple | Plan | Taux des engagements en cours | Paiement | Méthode de `capitaux_dus` | Total `double_effet` |
+|---|---|---|---|---|---|
+| **E1** | `double_effet_construit` | taux du tarif | milieu de pas | `capital_dossier` | 665 278,30 |
+| **E2** | `double_effet_construit_alternative` | 0 | fin de pas | `capital_dossier_reglement`, 30 jours | 697 201,81 |
+
+- **Point 12, liste courte d'échéanciers** : trois dossiers, `DE2`, `DE3` et `DE15` (`ECHEANCIERS_DOUBLE_EFFET`), comme G1 et G2. La table du conjoint est fictive, sans source.
+- **Point 12, plans existants non étendus.** Une garantie nouvelle ne touche aucun couple existant, au contraire d'un poste nouveau d'une garantie existante (B5c). *Mesuré* : les 24 fiches de référence rejouées, sans écart.
+- **Point 15, couverture : 33 lignes** au lieu de 29 (`tests/test_reproductibilite.R`). Les deux méthodes de `METHODES_DECES_CONJOINT` sont couvertes par E1 et E2 ; `capital_dossier` par E1 et `capital_dossier_reglement` par E2 pour `capitaux_dus`, d'où deux couples.
+- **Point 18 (b), ordre.** E1 et E2 sont déclarés `a_produire` depuis `8d30cd0`, donc en échec attendu. Les totaux ont été visés sur une mesure de la session (M1429), avant le run. Le résumé du run se compare donc à ces totaux avant le commit de référence : un écart est un point de décision. À la tête, les deux couples sont encore `a_produire`.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #430, #431 ; PR #427. Décisions : M1407, M1429.

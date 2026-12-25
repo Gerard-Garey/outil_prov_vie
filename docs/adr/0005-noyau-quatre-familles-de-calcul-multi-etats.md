@@ -132,3 +132,17 @@ Constat d'`actuary` (relecture de `docs/exigences.md` du 7 novembre 2026, transm
 - **Point 9 (liens déclarés).** L'assiette du double effet est le capital décès du contrat, majorations familiales comprises (M1416) : le poste lit la version `deces`, à travers le lien `double_effet`. Exigence au plan : ADR 0010, annotation du même jour, point 17.
 
 **Effet sur les résultats** : aucun (annotation). **Contrat partagé touché par la branche, non par l'annotation** : catalogue des garanties. Issues : #429, #430, #431 ; PR #427. Décisions : M1410, M1416, M1417.
+
+## Annotation du 25 décembre 2026 (branche `claude/double-effet`, B6, fin de branche) — points 2, 3 et 9 : forme du rang 0 matérialisée ; population du capital en configuration, deux endroits qui nomment une garantie
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 25 décembre 2026, branche `claude/double-effet` (B6, PR brouillon #427, tête **`c54e601`**), en fin de branche (`docs/feuille-de-route.md`, § 1.38 ; spécification de B6 `0.1.8`). Vérifie l'annotation de rang 0 du 24 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 2, trois postes : tenu** (`8d30cd0`, `54fc3d2` ; `inst/extdata/garanties/postes.csv:20-22`). `transitions.csv` est inchangé. Un dossier clos restitué à 0, parce qu'une hypothèse de la vue porte sur sa clôture, n'est que dans un poste : `capitaux_dus` si un second décès est connu ou un capital fixé, `engagements_en_cours` sinon.
+- **Point 3, population en configuration.** `.engagement_capital()` (`R/engagement.R:2444`) sert `deces` et `capitaux_dus`. La population vient de `.population_capital_deces()` ou de `.population_capital_conjoint()`, qui rendent les éléments attendus par le même calcul ; les capitaux dus ont en propre leur capital par dossier (`.capitaux_second_deces()`) et leurs lignes d'indicateur. La seconde population se choisit sur le catalogue (garantie dont un poste admet une méthode de `METHODES_DECES_CONJOINT`), non sur un nom. `capital_deces_dossier()` et `.reconstituer_capital()` sont communes : la règle de #435 (enfant né après la survenance, M1422), écrite une fois, vaut pour les deux garanties.
+- **Fonctions extraites, écrites une fois pour plusieurs lecteurs** : `.limites_charge()` et `.date_limite_age()` (rentes et double effet), `naissance_imputee_conjoint()` (#325 ; rentes et double effet), `issue_iad_contrats()` (#423 ; maintien de la garantie décès et temporaire décès).
+- **Point 9, lien** : lu par la seule `garantie_capital_conjoint()` (`R/garanties.R:567`).
+- **Test de suppression : réserve complétée.** Outre `donnees`, deux endroits de ce calcul nomment une garantie :
+  - `.USAGES_POSTES` (`R/calculer_provisions.R:61`) porte une ligne `double_effet` / `capitaux_dus`, pour la série TME, comme les postes de `deces` ;
+  - `.engagement_capital()` garde le nom `deces` dans un contrôle d'erreur interne ; ce nom ne choisit plus la population.
+
+**Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #325, #423, #429, #430, #431, #435 ; PR #427. Décisions : M1422.

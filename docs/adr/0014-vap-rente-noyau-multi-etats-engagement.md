@@ -570,3 +570,17 @@ Issues : #281, #282 (forme) ; #279, #280, #107 (préalables) ; #100, #116, #266,
 - **Ce qui rouvrirait cette annotation** : une composition de lois (remariage, #283), ou un changement d'interface de `vap_rente()` (plan 0a, P8, (1)). Le double effet ouvert par un décès en maintien (B6c, M1190) n'est pas réglé ici.
 
 **Effet sur les résultats** : aucun (annotation). **Contrats partagés touchés par la branche, non par l'annotation** : catalogue (ADR 0005, ADR 0010), format du plan (ADR 0007). Issues : #430, #283 ; PR #427. Décisions : M1190, M1410, M1417.
+
+## Annotation du 25 décembre 2026 (branche `claude/double-effet`, B6, fin de branche) — points 13 et 31 : capital du double effet matérialisé hors du noyau ; dernier âge de la table ; auxiliaires du noyau lus par un chemin de plus
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 25 décembre 2026, branche `claude/double-effet` (B6, PR brouillon #427, tête **`c54e601`**), en fin de branche (`docs/feuille-de-route.md`, § 1.38 ; spécification de B6 `0.1.8`). Vérifie l'annotation de rang 0 du 24 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Corps de fonctions comparés entre la base de la branche et la tête. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 31, critère tenu.** *Vérifié* : corps de `vap_rente()` et de `valeur_actuelle_probable()` identiques ; `vap_rente()` n'est pas appelé. Chaîne : `.engagement_conjoint()` (population, arrêts, indicateurs), `.second_deces_calcul()`, `.second_deces_unite()` et `.pas_second_deces()` (probabilités), `.valoriser_second_deces()` (flux datés, puis `valeur_actuelle_probable()`), une même fonction pour les deux parts.
+- **`capitaux_dus` (`54fc3d2`)** ne passe pas par cette chaîne : le décès est connu. Il suit la branche du capital décès (ADR 0005, annotation du même jour).
+- **Correction de la mortalité : règle précisée** (M1430). Le rang 0 écrit « corrigée du coefficient déclaré et plafonnée à 1 ». S'y ajoute : une probabilité de 1 dans la table reste 1, quel que soit le coefficient (`.mortalite_second_deces()`, `R/engagement.R:7368`). Sinon, sous un coefficient inférieur à 1, un dossier sans autre terme que la table arrêtait le poste (`horizon_non_borne`).
+- **Statut : conditions complétées.** La part postérieure à l'arrêté est `jugement_expert` aussi sous la structure familiale du plan, pour un point lu hors des axes et pour un décès simultané non reconnu. La part antérieure l'est toujours.
+- **Point 13, « point à tenir au rang 4b » soldé.** `PAS_USAGES_SANS_TRANSITION` (`R/garanties.R:102`) porte le pas des deux usages et remplace `PAS_MORTALITE_ARRET`, que cite l'annotation du 23 décembre 2026. `.usages_exiges()` la lit ; refus d'une table au pas `mois` testé (`tests/unitaires/base_construite_double_effet.R:785`).
+- **Auxiliaires partagés.** `.lire_loi_rente()` et `.anciennetes_lues()` sont désormais lues aussi par le double effet : les modifier touche ce poste, le maintien et, pour la première, les rentes.
+- **Fin de charge d'un enfant, extraite de `.rentes_calcul()`** : `.limites_charge()` (limite) et `.date_limite_age()` (date), lues par les rentes et par le double effet. Rentes inchangées : *mesuré*, couples R1 à R5 sans écart à la référence.
+
+**Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #430, #431, #283 ; PR #427. Décisions : M1430.

@@ -281,3 +281,17 @@ Issues : #4 (ADR de cadrage).
 - **Point 7, options** : la méthode de `capitaux_dus`, `paiement_capital` et le taux. Le coefficient de surmortalité, l'écart d'âge et `loi_age_enfant` sont des hypothèses déclarées.
 
 **Effet sur les résultats** : aucun (annotation). **Contrat partagé touché par la branche, non par l'annotation** : format du plan. Issues : #423, #430, #431 ; PR #427. Décisions : M1412, M1413, M1415, M1416, M1417.
+
+## Annotation du 25 décembre 2026 (branche `claude/double-effet`, B6, fin de branche) — points 1, 3 et 6 : entrées du rang 0 matérialisées, une précision sur le délai de règlement, deux attentes constatées
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 25 décembre 2026, branche `claude/double-effet` (B6, PR brouillon #427, tête **`c54e601`**), en fin de branche (`docs/feuille-de-route.md`, § 1.38 ; spécification de B6 `0.1.8`). Vérifie l'annotation de rang 0 du 24 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 1, délai de règlement : lettre précisée.** Le nœud `parametres` de `capitaux_dus` admet `delai_reglement_jours` sous ses deux méthodes. Il est exigé sous `capital_dossier_reglement`, facultatif sous `capital_dossier` (`R/plan.R:738`).
+- **Point 1, exigences sur d'autres sections, que le rang 0 ne nommait pas.** Avec la garantie au périmètre : `tables$serie_tme`, `conventions$limite_age` et `revalorisation$capital_deces`, `taux_futur` compris sous `capital_dossier_reglement`. `ecart_age_conjoint` et `loi_age_enfant` ne sont exigés que sous une hypothèse D03a `regle`.
+- **Point 1, points à tenir au rang 4b : tenus.**
+  - Écart d'âge (M1413) : l'exclusion du contrôle d'égalité se lit sur `METHODES_DECES_CONJOINT`, sans nom de garantie ; cas admis et cas refusé testés (`tests/unitaires/plan.R:1552`).
+  - Surmortalité : `.ETATS_SURMORTALITE` (`R/plan.R:137`) est la seule liste (usage, états) ; `.v_tables()` la lit sans condition sur un usage nommé.
+- **Point 3, fiche : hypothèse confirmée.** *Mesuré* : la fiche de E1 a les mêmes champs, et `parametres_retenus` les mêmes colonnes, que celle de G1.
+- **Point 6, rejeu : constaté.** `VERSION_PLAN` vaut toujours `1L`. *Mesuré* : `rejouer_fiche()` sur les 24 fiches de référence, sans refus ni écart à la référence.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #430, #431 ; PR #427. Décisions : M1413.
