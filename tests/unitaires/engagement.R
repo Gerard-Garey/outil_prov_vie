@@ -458,6 +458,11 @@ verifier_egal("#435 (DO1) : ME2 né le 2024-08-01, après la survenance : (3) 85
               list(cel(eng(me2_posthume(), pB)), cel(eng(me2_posthume(), pB, declarations = excl_fam("D02a", "engagement"))),
                    cel(eng(me2_posthume(deces = "2024-08-03"), pB)), cel(eng(me2_posthume("2025-10-01"), pB))),
               rep(list(calcule(85747.2, "exact")), 4L), tolerance = TOL)
+verifier_egal("#435 : ME2 né le 2024-08-01, décès antérieur à sa naissance (2024-07-11) : dates incohérentes, famille non déterminée ; handicape, compté par sa situation ; décédé le jour de sa naissance, compté ; décédé le jour de la survenance, non compté",
+              list(cel(eng(me2_posthume(deces = "2024-07-11"), pB)),
+                   cel(eng(local({ b <- me2_posthume(deces = "2024-07-11"); b$famille$situation[2L] <- "handicape"; b }), pB)),
+                   cel(eng(me2_posthume(deces = "2024-08-01"), pB)), cel(eng(me2_posthume(deces = "2024-07-01"), pB))),
+              list(arret_fam, calcule(85747.2, "exact"), calcule(85747.2, "exact"), calcule(77952, "exact")), tolerance = TOL)
 verifier_egal("famille connue : (5) ME2 sans date, handicape ; (6) ME2 a_naitre sans date ; (7) conjoint sans date de naissance (non lue) : 85 747,20 exact ; (8) non instruit, même famille incomplète : 81 070,08 jugement_expert ; (9) capital fixé (R1), ME2 sans date : 103 936 exact",
               list(cel(eng(local({ b <- me2_sans_date; b$famille$situation[2L] <- "handicape"; b }), pB,
                            declarations = excl_fam("D03a", character(0), F3))),

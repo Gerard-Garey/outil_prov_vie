@@ -1913,7 +1913,8 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
 # de `tous` appliquée à la ligne ; famille_non_determinee :
 # dossier instruit dont une ligne de famille rattachée au sinistre est exclue pour engagement,
 # ou dont un enfant vivant a un âge inconnu sans situation a_naitre ou handicape, erratum
-# v1.0.6 ; un enfant né après la survenance n'est pas d'âge inconnu, #435), NA sinon.
+# v1.0.6 ; un enfant né après la survenance n'est pas d'âge inconnu, #435, sauf si son décès précède sa
+# naissance), NA sinon.
 .reconstituer_capital <- function(vue, etats, parametres, conventions, poste, version = NULL, survenance = NULL) {
   n <- nrow(etats)
   if (!(is.null(version) || length(version) == n) || !(is.null(survenance) || length(survenance) == n)) {
@@ -1986,7 +1987,8 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
   # enfant vivant d'âge inconnu sans situation a_naitre ou handicape a une majoration inconnue ;
   # dans les deux cas, arrêt famille_non_determinee (jamais compté pour zéro). Un enfant né après
   # la survenance, sans âge à cette date (calculer_age() rend NA), n'est pas d'âge inconnu : il est
-  # compté comme à naître (M1422, #435) ; naissance ou survenance inconnue : règle sans effet. La date de
+  # compté comme à naître (M1422, #435), sauf décès antérieur à sa naissance (dates incohérentes : âge
+  # inconnu) ; naissance ou survenance inconnue : règle sans effet. La date de
   # naissance d'un conjoint n'est pas lue ; date_deces manquante : vivant.
   ins <- a_calculer[instruit[a_calculer]]
   if (length(ins)) {
@@ -2009,7 +2011,7 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
     age <- calculer_age(nai_enf, entree_enf, conventions$age)
     compte <- (age < parametres$age_limite_enfant_majoration) |
       vv("famille", "situation")[k][enf] %in% c("a_naitre", "handicape") |
-      (as.numeric(nai_enf) > surv[enf]) %in% TRUE
+      ((as.numeric(nai_enf) > surv[enf]) %in% TRUE & !((f_deces[enf] < as.numeric(nai_enf)) %in% TRUE))
     # enfant d'âge inconnu dont la ligne porte D03a `regle` (#100) : majoration en espérance sous
     # loi_age_enfant, censurée au plus jeune enfant connu du sinistre (naissance renseignée) ;
     # survenance inconnue : non imputée, famille non déterminée
