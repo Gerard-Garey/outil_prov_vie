@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 24 décembre 2026, à l'étape 0b de la branche B6 `claude/double-effet` (PR #427 ; lu sur `2768828`). Périmètre : #325, #423, #429, #430, #431. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` installé hors dépôt depuis `git archive 2768828` ; scripts hors dépôt (§ 12).*
 >
-> *Statut : **`0.1.0`, visée (0d-2) par le mainteneur le 24/12/2026** : lettre de `9794d6c`, option (a) de Q-290 à Q-292 (**M1415 à M1417**). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5. **`0.1.1`** : annotations du rang 2 (#423 ; **M1418**), sans changement de règle : § 2.1 (garantie invisible), § 2.2 (arguments facultatifs), § 2.3 (totaux mesurés et visés), § 10 (une limite). **`0.1.2`** : annotations de fin du rang 2 (**M1420**), sans changement de règle : § 2.1 (identifiant publié, *ouvert*), § 2.3 (arrêt visé).*
+> *Statut : **`0.1.0`, visée (0d-2) par le mainteneur le 24/12/2026** : lettre de `9794d6c`, option (a) de Q-290 à Q-292 (**M1415 à M1417**). Le visa ne vaut pas pour les totaux des couples E1 et E2, à soumettre de nouveau, mesurés, au rang 5. **`0.1.1`** : annotations du rang 2 (#423 ; **M1418**), sans changement de règle : § 2.1 (garantie invisible), § 2.2 (arguments facultatifs), § 2.3 (totaux mesurés et visés), § 10 (une limite). **`0.1.2`** : annotations de fin du rang 2 (**M1420**), sans changement de règle : § 2.1 (identifiant publié, *ouvert*), § 2.3 (arrêt visé). **`0.1.3`** (25/12/2026) : deux décisions du mainteneur, dates de décès discordantes (**M1421**, § 3.4 et § 3.5) et enfant né après S (**M1422**, § 4), **pas encore codées** ; avis d'`actuary-approfondi` déjà codés aux rangs 2 à 4b (signalés `0.1.3` dans le texte). Aucune valeur du § 8.3 ne change. **Non visés par le mainteneur**, à lui porter avec le visa du rang 5 : q' = 1 si q = 1 (§ 5.3) et les indicateurs `sans_enfant_a_charge` et `dossier_non_ouvert_indetermine` (§ 7.3).*
 >
 > *Résultats modifiés : aucun (document). Prévu : aucune provision totale changée sur les 24 couples ; deux couples nouveaux.*
 >
@@ -105,7 +105,8 @@ Pour un contrat individuel, un sinistre de l'assuré retenu, non exclu et surven
 - **Plusieurs dossiers** : non déterminé, puis (i), puis (ii) avec un seul facteur, puis (iii).
 - **Inchangé** : un sinistre exclu pour `risque_en_cours`, ou de survenance inconnue, arrête le poste.
 - *Annotation du 24/12/2026 (`0.1.1`)* : le dossier d'une garantie souscrite invisible à A reste visible, mais la version n'est pas lue ; le contrat du dossier est donc inconnu. L'arrêt évite de lire ce cas comme (iv), « aucun dossier sur ce contrat ».
-- *Annotation du 24/12/2026 (`0.1.2`)* : arrêt **visé** (Q-295 (a), **M1420** ; § 2.3). ***Ouvert***, à trancher par `actuary` : pour la version invisible, P3 publie l'identifiant du **contrat** (chemin commun de l'arrêt d'un état non déterminé), alors que `projet-dictionnaire-1.6.md` (l. 295) prévoit celui du **dossier**. Écart de forme relevé par `audit` (*rapporté*).
+- *Annotation du 24/12/2026 (`0.1.2`)* : arrêt **visé** (Q-295 (a), **M1420** ; § 2.3). ~~***Ouvert***, à trancher par `actuary`~~ *soldé en `0.1.3`* : pour la version invisible, P3 publie l'identifiant du **contrat** (chemin commun de l'arrêt d'un état non déterminé), alors que `projet-dictionnaire-1.6.md` (l. 295) prévoit celui du **dossier**. Écart de forme relevé par `audit` (*rapporté*).
+- *Annotation du 25/12/2026 (`0.1.3`)* : point soldé (avis d'`actuary-approfondi` ; `5e54b66`). P3 publie le **dossier** : le plus petit, en octets, des dossiers `iad` de l'assuré dont la version est invisible. Un état non déterminé sur une version visible publie toujours le contrat. Motif et montant inchangés.
 - (iv) est nouveau : aujourd'hui un `iad` sans dossier, ou déclaré sur un autre contrat, retire le contrat sans qu'aucun poste porte le capital. Sens prudent.
 
 ### 2.2 Code
@@ -194,7 +195,7 @@ L'écart est la valeur du contrat CTI1, multipliée par 1 − 0,4 dans les trois
 
 ### 3.4 Second décès connu
 
-Priorité au `second_deces` du dossier. À défaut, la plus ancienne des dates suivantes, au plus A, **pour la même personne** :
+Priorité au `second_deces` du dossier. S'il y en a plusieurs, la date la plus ancienne (*`0.1.3`*). À défaut, la plus ancienne des dates suivantes, au plus A, **pour la même personne** :
 1. `famille.date_deces` du conjoint ;
 2. `fin_service` de motif `deces_beneficiaire` d'une rente dont il est le membre (D10f) ;
 3. sinistre `deces` de l'assuré `famille.id_assure_membre` (D07a) ;
@@ -204,17 +205,30 @@ Priorité au `second_deces` du dossier. À défaut, la plus ancienne des dates s
 - La déclaration de D10f ajoute le code `D10f` sous `regle`. Elle ne change pas le montant.
 - L'identité du membre écarte la fausse alarme de #128, point 2 (rente d'un ex-conjoint).
 - D07a n'est pas détecté sur ces dossiers (`R/donnees.R:8671`) : le bilan ne change pas ; la ligne d'indicateur le remplace.
+- *Annotation du 25/12/2026 (`0.1.3`)*, avis d'`actuary-approfondi`, codés (`33e4d4f`, `8d30cd0`) :
+  - **Source 4, rapprochée sur la personne.** L'autre dossier retient le même conjoint, ou n'en retient aucun alors que celui-ci est le seul candidat du sinistre : sa date est lue. Il en retient un autre : il est ignoré. Il n'en retient aucun entre plusieurs candidats : la personne est indéterminée, et l'état est non déterminé, **en dernier recours** (aucune autre source, ni décès simultané, ni capital fixé).
+  - **Source de date inconnue** (refusée, ou tenue pour inconnue par D02a) : décès connu, date inconnue. Le dossier ouvert est non déterminé, même si une autre source est datée.
+  - **Source 3 écartée** si le conjoint porte l'identifiant de l'assuré décédé (`famille.id_assure_membre` erroné) : ce sinistre est le premier décès. Le contrôle général manque : #436, hors de B6 (**M1423**).
+- *Annotation du 25/12/2026 (`0.1.3`)*, **dates discordantes** (Q-296 (a), **M1421**) : une source au jour S et une autre postérieure font un **capital dû**, non un décès simultané (§ 3.5).
 
 ### 3.5 Cas particuliers
 
 | Cas | Traitement |
 |---|---|
 | `second_deces` daté du jour S | droit reconnu : DE3 |
-| conjoint mort le jour S, sans `second_deces` | DE1 à 0, ligne `deces_simultane_non_reconnu` (Q-290 (a), *décidé*, **M1415**) |
+| conjoint mort le jour S, sans `second_deces` ni capital fixé au dossier ; *`0.1.3`* : **toutes** les dates connues valent S (**M1421**) | DE1 à 0, ligne `deces_simultane_non_reconnu` (Q-290 (a), *décidé*, **M1415**) |
+| *`0.1.3`* : une source au jour S, une autre postérieure, sans `second_deces` au dossier | capital dû : DE3 (Q-296 (a), *décidé*, **M1421**) |
+| *`0.1.3`* : décès antérieur à S lu ailleurs (sources 2 à 4 du § 3.4) | non déterminé : `parametre_non_determine` |
 | `second_deces` antérieur à S | `parametre_non_determine` |
 | T2 postérieure à f | DE3 à 0, ligne `second_deces_hors_garantie` |
 | `fixation_capital` sans `second_deces` ni autre source | T2 = plus récente information **au plus égale à la première fixation** : revalorisation la plus longue, donc prudent. Ligne `date_second_deces_supposee` |
 | dossier clos (sauf `regle`, `depot_cdc`, `refus`) et second décès connu, T2 ≤ f | hors population, ligne `second_deces_dossier_clos` |
+
+*Annotations du 25/12/2026 (`0.1.3`)* :
+- Le décès du jour S peut être lu sur n'importe quelle source, autre dossier compris : le traitement est le même.
+- **M1421 précise M1415.** Le code de `35a7a2d` suit encore l'ancienne règle : `suivi_conjoint_a_date()` compare à S la **plus ancienne** date, et rend donc simultané un dossier aux dates discordantes. Correction jointe au rang 5 (#431).
+- ***Ouvert*** : la décision ne dit pas quelle date prendre pour T2. Le § 3.4, lu à la lettre (la plus ancienne), donne S : revalorisation légale la plus longue, et capital à 0 seulement si aucun enfant n'était à charge en S. À confirmer par `actuary-approfondi` au rang 5.
+- `famille.date_deces` antérieure à S ne relève pas de la ligne « décès antérieur à S lu ailleurs » : le conjoint n'est pas retenu (§ 3.3, dossier à 0).
 
 ### 3.6 Dernière information
 - D = la plus récente, au plus A, de : S ; `sinistres.date_instruction` ; `mise_a_jour` du dossier, ou du sinistre sans dossier.
@@ -230,7 +244,7 @@ Priorité au `second_deces` du dossier. À défaut, la plus ancienne des dates s
 | D07a, D10f | § 3.4 |
 | D10c, dossier `deces` absent | sans effet : le capital vient du contrat |
 | D05, D06 | clôture retenue, comme pour `deces`. D06 `regle` n'a pas de lecteur : limite **héritée de #411**, non prudente |
-| D02a | `second_deces`, `fixation_capital`, clôture ou réouverture de date inconnue : `parametre_non_determine` |
+| ~~D02a~~ date d'effet refusée ou absente (*`0.1.3`*) | `second_deces`, `fixation_capital`, clôture ou réouverture de date ~~inconnue~~ refusée : `parametre_non_determine` ; de date absente : arrêts du bilan. D02a ne vise pas ces types d'événement, seulement les entrées en incapacité ou en invalidité et `mise_a_jour` (`.TYPES_D02A_EVENEMENTS`) |
 | D03a, D03b, D03c, D03h | § 6.3 |
 | D01b, D10b, D11, D12 | filtres d'exclusion et de couverture du capital décès |
 | D13, D14 | comptés, non valorisés (§ 7.3), quelle que soit la déclaration |
@@ -272,6 +286,7 @@ Cas par appel direct (règle, à coder) :
 - **C0**, capital décès du contrat : version `deces` de même contrat et même collège en vigueur à S (`garantie_en_vigueur_cles()`). Aucune, plusieurs ou verdict inconnu : `parametre_non_determine`.
 - C0 = `capital_forfaitaire`, sinon assiette × (`taux_capital` + majorations), par `.reconstituer_capital()`, **seule implémentation**. Elle reçoit en arguments la version `deces` et la survenance lue au sinistre. P1, P2 et tardifs `identical()`.
 - **Majorations comprises** (Q-291 (a), *décidé*, **M1416**). Dossier instruit : famille réelle ; non instruit : `structure_familiale` du plan.
+- *Annotation du 25/12/2026 (`0.1.3`)*, **enfant né après S** (Q-297 (a), **M1422** ; #435) : dans un dossier instruit, un enfant vivant de naissance postérieure à S, enregistré comme né, est compté pour la majoration comme **à naître à S**, sans borne de délai (M343, M662, M1144). Aujourd'hui, `calculer_age()` rend `NA` et `.reconstituer_capital()` arrête le poste (`famille_non_determinee`), en capital décès comme en double effet. **Non codé à `35a7a2d`.** Un total `deces` peut passer d'arrêté à calculé : tableau avant / après et visa du mainteneur. La fin de charge (§ 5.1) lit déjà la naissance réelle.
 - La version de la garantie est celle du dossier, en vigueur à S : lecture (a) de 0r, R-4, pour le taux comme pour les paramètres.
 - **Revalorisation contractuelle** Rc(S, t) : `taux_revalorisation` de la version, à chaque 1er janvier de ]S ; t] (`palier_1er_janvier`), jusqu'au second décès inclus. Elle continue après une résiliation : prudent.
 - **Revalorisation légale** Rl(t, A) : `revalorisation$capital_deces`, à partir du second décès (M1411). Les deux ne se cumulent jamais sur un même jour.
@@ -303,13 +318,15 @@ Cas par appel direct (règle, à coder) :
 n(v) : nombre d'enfants à charge jusqu'à v compris.
 - `par_enfant` : n(v) = Σ_e P(v ≤ f_e).
 - `global` : n(v) = max_e P(v ≤ f_e).
-- P vaut 0 ou 1. Sous D03a, elle vaut la somme des poids de `loi_age_enfant` (censurée au plus jeune connu) dont la fin dépasse v. Pour un versement par enfant, l'espérance est linéaire : résultat exact sous la loi.
+- P vaut 0 ou 1. Sous D03a, elle vaut la somme des poids de `loi_age_enfant` (censurée au plus jeune connu) dont la fin dépasse v. ~~Pour un versement par enfant, l'espérance est linéaire : résultat exact sous la loi.~~
+- *Annotation du 25/12/2026 (`0.1.3`)* : `loi_age_enfant` est la loi du **plus jeune** enfant. Sous `par_enfant`, le résultat est exact sous la loi pour **une seule** naissance manquante, un majorant (prudent) au-delà. Sous `global`, il est exact si les enfants ont la même limite d'âge, un majorant sinon.
 
 ### 5.3 Pas, date du décès, survie
 - **Bornes** : l'origine o, les dates `ajouter_mois(o, j)`, les f_e et la fin. n est donc constant sur chaque pas ]u ; v] et se lit en v.
 - **Date d** : `date_capital_pas()` selon `paiement_capital`, `fin_pas` ou `milieu_pas` (règle de P3 et du maintien).
-- **Survie** L(t), vue de D : `survie_conditionnelle()` sur la grille des veilles des dates d'atteinte des âges, avec q' = min(1, κ q).
+- **Survie** L(t), vue de D : `survie_conditionnelle()` sur la grille des veilles des dates d'atteinte des âges, avec q' = min(1, κ q) ; *`0.1.3`* : **q' = 1 si q = 1**, quel que soit κ.
 - Aucun délai de règlement : prudent si le taux est positif ou nul.
+- *Annotation du 25/12/2026 (`0.1.3`)* : le dernier âge ferme la table. Sans cette règle, avec κ < 1, la survie ne s'éteint jamais et un dossier sans autre fin (enfant handicapé sous prolongation, ni durée ni âge limite) arrête la garantie (`horizon_non_borne`). Avis d'`actuary-approfondi`, codé (`14f9943`) ; ***non visé par le mainteneur***, à lui porter avec le visa du rang 5. Sans effet à κ ≥ 1, donc sur E1 et E2 (κ = 1,5).
 
 ### 5.4 Valeurs
 
@@ -325,7 +342,7 @@ n(v) : nombre d'enfants à charge jusqu'à v compris.
 
 | Poste | Statut |
 |---|---|
-| DE1 | `exact` si κ = 1, sans hypothèse par défaut ni naissance substituée ; `jugement_expert` sinon |
+| DE1 | `exact` si κ = 1, sans hypothèse par défaut ni naissance substituée ; `jugement_expert` sinon, *`0.1.3`* : donc aussi pour un décès simultané non reconnu, une loi lue hors de ses axes ou la structure familiale du plan |
 | DE2 | `jugement_expert` |
 | DE3 | `exact` si le capital est fixé, T2 connue et la méthode `capital_dossier` ; `jugement_expert` sinon |
 
@@ -333,7 +350,7 @@ n(v) : nombre d'enfants à charge jusqu'à v compris.
 - Usage **propre** : `mortalite_conjoint_capital`, nature `mortalite`, axes `age` ou `age;generation`, pas annuel, absence non admise. Il n'est porté par aucune transition ; son pas est une constante (précédent : `mortalite_arret_travail`).
 - Une table unique, ou une par sexe `list(F, M)` ; le sexe lu est celui du conjoint.
 - `surmortalite = list(conjoint_survivant = κ)`, réel ≥ 0, exigé avec chaque table, **sans valeur par défaut**. 1 signifie « comme la table » ; ce choix se motive.
-- Ligne `mortalite_corrigee` si κ ≠ 1 ; `depassement` TRUE si la table est déclarée homologuée : corrigée, elle ne l'est plus à la lettre (0r, R-1).
+- Ligne `mortalite_corrigee` si κ ≠ 1 ; `depassement` TRUE si la table est déclarée homologuée : corrigée, elle ne l'est plus à la lettre (0r, R-1). *`0.1.3`* : `NA` pour toute autre table.
 - Table homologuée unique la plus prudente : TH 00-02, sur source secondaire ; à confirmer sur le fac-similé du JO **[NV]**.
 
 ### 5.6 Taux et frais
@@ -432,7 +449,7 @@ frais$double_effet$capitaux_dus$comptes_sociaux$taux_chargement_psap <- <réel �
 | naissance d'un enfant (D03a) | mélange sous `loi_age_enfant` ; sans hypothèse : `famille_non_determinee` |
 | sexe du conjoint (D03b) | lu seulement si la table est par sexe |
 | salaire (D03c) | hypothèse par collège, refus différés R2 puis R1 |
-| taux du tarif (D03h) | valeur déclarée ; lu par DE1 seul |
+| taux du tarif (D03h) | valeur déclarée ; lu par DE1 seul ; *`0.1.3`* : hypothèse exigée **même sous un taux de DE1 déclaré** en réel, car les lignes `tarif_vie` et `A132_1` lisent le tarif ; sinon refus `declaration_manquante` |
 
 L'exclusion du nœud à écart propre se fait par `METHODES_DECES_CONJOINT`, sans nom de garantie.
 
@@ -451,6 +468,7 @@ Une unité ouverte arrête DE1 et DE2 ; une unité à capital dû arrête DE3 ; 
 - DE2 : ceux où D < min(A, f).
 - DE3 : capitaux dus, à 0 compris (§ 3.5).
 - Clos : hors population ; à 0 si une hypothèse de la vue décide de la clôture (règle de P1).
+- *Annotation du 25/12/2026 (`0.1.3`)* : ce dossier clos est restitué à 0 dans **DE1 seul**, sans échéancier ; il n'a ni second décès connu ni capital fixé.
 
 ### 7.3 Indicateurs, dans cet ordre
 
@@ -461,16 +479,18 @@ Une unité ouverte arrête DE1 et DE2 ; une unité à capital dû arrête DE3 ; 
 | `R132_3_1` | DE2, DE3 | années employées ; détail complété de `;depart_second_deces_par_interpretation` pour une institution de prévoyance ou une mutuelle (M1411) |
 | `contrat_resilie` | les trois | dossier d'un contrat **collectif** fini entre S et A ; `valeur_retenue` = montant (M1412) |
 | `terme_non_borne` | DE1 | dossier sans autre fin que le décès du conjoint ; montant |
-| `remariage_ignore` | DE1 | nombre de dossiers dont la clause cesse au remariage |
+| `remariage_ignore` | DE1 | nombre de dossiers dont la clause cesse au remariage ; *`0.1.3`* : dossiers échus compris |
 | `second_deces_connu_ailleurs`, `date_second_deces_supposee`, `second_deces_hors_garantie` | DE3 | § 3.4, § 3.5 ; source et date |
 | `deces_simultane_non_reconnu`, `sans_conjoint_survivant`, `enfant_non_rattache` | DE1 | § 3, § 5.1 |
+| *`0.1.3`, non visé* : `sans_enfant_a_charge` | DE1 | aucun enfant vivant au premier décès : dossier à 0 ; ligne placée après `sans_conjoint_survivant` |
 | `second_deces_dossier_clos` | DE3 | § 3.5 |
-| `dossiers_potentiels` | DE1 | une ligne par cause non nulle (`instruction_pendante`, `instruction_absente`, `dossier_non_ouvert`) ; nombre ; `;non_valorises` ; `depassement` TRUE |
+| `dossiers_potentiels` | DE1 | une ligne par cause non nulle (`instruction_pendante`, `instruction_absente`, `dossier_non_ouvert` ; *`0.1.3`, non visé* : `dossier_non_ouvert_indetermine`, verdict de D14 inconnu, compté à part) ; nombre ; `;non_valorises` ; `depassement` TRUE |
 | `double_effet_limites` | DE1 | détail fixe : `premiers_deces_tardifs;maintien;victimes_non_declarees;deces_enfant_ignore;clause_simultane_absente;clause_resiliation_absente` |
 | `hors_axes_derniere_valeur` | DE1, DE2 | existant |
 
 - **Total incomplet tant que B6b manque** : `dossiers_potentiels` et `double_effet_limites` sont émises pour tout poste DE1 calculé, même sans unité. Sens : non prudent.
 - Les trois causes viennent des fonctions existantes de D14 et des rentes à constituer. Leur liste de garanties admises est étendue ; pour cette garantie, seules les situations sans dossier sont rendues. **[V]** sur la base du § 8 : SN19 en instruction pendante, SN18 non ouvert.
+- *Annotation du 25/12/2026 (`0.1.3`)* : `sans_enfant_a_charge` et la cause `dossier_non_ouvert_indetermine` sont **ajoutées** à la liste visée (avis d'`actuary-approfondi`, codés en `8d30cd0`). ***Non visées par le mainteneur***, à lui porter avec le visa du rang 5.
 
 ## 8. Rang 5 — #431 : capitaux dus
 
@@ -613,6 +633,8 @@ Les scripts vont dans `tests/contre_verification/b6/`, hors CI, avec les version
 | Maintien (B6c) ; victimes non déclarées (B3c) | non prudent | `double_effet_limites` |
 | D06 `regle` sans lecteur (#411) ; `mise_a_jour` sans justificatif admis | non prudent | documentation |
 | Enfant non rattaché au sinistre | non prudent | `enfant_non_rattache` |
+| *`0.1.3`* : enfant non rattaché, devenu majeur entre la dernière information et A : non signalé, la limite d'âge étant lue à A, ni compté dans DE2 | non prudent | documentation |
+| *`0.1.3`* : plusieurs `second_deces` de dates différentes au même dossier : la plus ancienne est retenue, sans signalement | selon le cas | documentation |
 | Clauses sur le décès simultané et sur la résiliation absentes de la base | non prudent ; prudent | `double_effet_limites`, `contrat_resilie` |
 | *`0.1.1`* : un refus de portée table ou colonne sur `dossiers` ou `evenements` arrête la temporaire décès, même sans sinistre `iad` (accepté par `actuary`, précédent M1393) | arrêt, aucun montant | `lectures.csv` ; documentation |
 | Remariage (#283) et décès futur des enfants ignorés | prudent | indicateurs |
@@ -621,6 +643,8 @@ Les scripts vont dans `tests/contre_verification/b6/`, hors CI, avec les version
 | Revalorisation contractuelle après le second décès non modélisée | non prudent si elle dépasse le taux légal déclaré | documentation |
 | Conjoint mort le jour S : sa majoration n'est pas comptée (#319) | non prudent | documentation |
 | Aucun constat de biais (base écrite à la main) | — | M1407 |
+
+*Annotation du 25/12/2026 (`0.1.3`)* : « enfant né après S et enregistré né », annoncé comme limite au handoff du 24/12/2026, **n'en est pas une** : cas corrigé dans B6 (Q-297 (a), **M1422** ; #435 ; § 4). Jusqu'à cette correction, il arrête le poste.
 
 ## 11. Critères d'acceptation et documentation
 
@@ -637,8 +661,10 @@ Les scripts vont dans `tests/contre_verification/b6/`, hors CI, avec les version
 - **#431** :
   1. valeurs DE3 du § 8.3 ; versement par enfant avec deux enfants à charge en T2 ; dépôt à la Caisse des dépôts (clos) ;
   2. aucun dossier commun à DE3 et aux deux autres postes ;
-  3. P1, P2 et tardifs `identical()` ;
+  3. P1, P2 et tardifs `identical()` (avant #435) ;
   4. `regulatory` contrôle § 5.6, § 7.3 et § 8 ; **visa du mainteneur** sur les totaux de E1 et E2.
+  5. *`0.1.3`* : dates discordantes (**M1421**) : S et date postérieure, capital dû ; toutes à S, simultané ; S et date inconnue, non déterminé ; T2 retenue confirmée (§ 3.5).
+- **#435** (*`0.1.3`*, **M1422** ; commit à part) : enfant né après S compté comme à naître, en capital décès et en double effet ; valeurs du § 8.3 inchangées ; 24 couples comparés ; tableau avant / après sur un total `deces` arrêté puis calculé ; **visa du mainteneur**.
 - **Références** : une régénération, sur la CI seule, après le rang 5 ; couples nouveaux seuls. Entre 4b et 5, le total est incomplet : aucune référence n'est produite.
 
 ### 11.2 Surface d'impact documentaire (`docwriter`, un passage)
@@ -689,3 +715,4 @@ Archive `lifecontingencies_1.6.0.tar.gz` : `25feac23c23abf56f4b586571945f0675340
 | `0.1.0` | 24/12/2026 | visée (0d-2), M1415 à M1417 : statut, mentions *décidé* (§ 0.2, § 3.5, § 4) et historique seuls modifiés (`architect`) ; aucun changement de fond |
 | `0.1.1` | 24/12/2026 | annotations du rang 2 (#423), consignées par `architect` : § 2.1 (dossier d'une garantie invisible à A), § 2.2 (arguments facultatifs `sinistres` et `dossiers`), § 2.3 (totaux mesurés, visés, M1418), § 10 (limite des refus de portée table ou colonne) ; aucune règle visée ni valeur attendue changée |
 | `0.1.2` | 24/12/2026 | annotations de fin du rang 2 (#423), consignées par `architect` : § 2.1 (arrêt visé ; identifiant publié par P3, *ouvert*), § 2.3 (version invisible, M1420) ; aucune règle visée ni valeur attendue changée |
+| `0.1.3` | 25/12/2026 | annotations des rangs 2 à 4b et de deux décisions, consignées par `architect` : § 3.4, § 3.5 (dates discordantes, **M1421**), § 4 et § 10 (enfant né après S, **M1422**, #435) ; avis d'`actuary-approfondi` codés : § 2.1, § 3.4, § 3.5, § 3.7, § 5.2 à § 5.5, § 6.3, § 7.2, § 7.3, § 10 ; § 11.1 (critères de M1421 et de #435) ; non visés : q' = 1 si q = 1, `sans_enfant_a_charge`, `dossier_non_ouvert_indetermine` ; aucune valeur attendue du § 8.3 changée |
