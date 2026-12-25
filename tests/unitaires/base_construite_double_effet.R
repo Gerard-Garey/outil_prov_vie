@@ -947,6 +947,10 @@ fam_de8 <- function(membre, colonne, valeur) arret_du6(poser6(b6, "famille", "id
 verifier_egal("capital fixé sans second_deces propre (DE8) : naissance ou situation refusée de l'enfant, sans effet ; ligne du conjoint refusée, ou lien refusé : arrêt",
               c(fam_de8("MN81", "date_naissance", D("1700-01-01")), fam_de8("MN81", "situation", "zzz"), fam_de8("MN8C", "date_naissance", D("1700-01-01")), fam_de8("MN81", "lien", "zzz")),
               c("NA ", "NA ", "D02c DE8", "hors_domaine DE8"))
+verifier_egal("capital fixé sans second_deces propre (DE8) : date de décès refusée du conjoint, marié, partenaire de PACS ou concubin : arrêt",
+              vapply(c("conjoint", "partenaire_pacs", "concubin"), function(l)
+                arret_du6(poser6(poser6(b6, "famille", "id_membre", "MN8C", "lien", l), "famille", "id_membre", "MN8C", "date_deces", D("1700-01-01"))), "", USE.NAMES = FALSE),
+              rep("D02c DE8", 3L))
 # DE14 (capital forfaitaire, 80 000) : la famille n'est lue que pour la fin de la garantie ; 1er janvier 2025 à 2 %, 213 jours à 3 %
 verifier_egal("naissance d'un enfant imputée pour la seule fin de la garantie (DE14, capital forfaitaire) : code D03a",
               { d <- du6p(sd6(14, "2025-06-01"))$dossiers; d <- d[d$id_dossier == "DE14", ]; list(d$hypotheses_defaut, d$montant) },
