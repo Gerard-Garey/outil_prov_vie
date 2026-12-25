@@ -1733,7 +1733,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{suivi\_conjoint\_a\_date()} & \code{vue}, \code{famille} & Rend, pour chaque dossier de la garantie \code{double\_effet} (issue~429), le conjoint retenu ou la cause de son absence, la date et la source du second décès connu, le décès simultané, et la date de dernière information avec sa source. \\
 \code{partage\_dossiers\_conjoint()} & \code{vue}, \code{famille} & Rend, pour chaque dossier de la garantie \code{double\_effet} (issue~429), son groupe (\code{en\_cours}, \code{capitaux\_dus}, \code{hors\_population}, \code{non\_determine}) et le motif~: seule écriture du partage des dossiers entre les postes de la garantie. \\
 \code{garanties\_couverture\_exclue()} & \code{vue}, \code{famille} & Rend les identifiants des garanties souscrites retenues dont la ligne, ou celle de leur contrat, est exclue pour la famille de calcul, triés, jamais manquants ni vides (un tel identifiant est retiré, sans erreur)\fsp; le contrat exclu s'apparie par \code{apparier\_cles()}\fsp; la règle de population sous couverture exclue a une seule implémentation, un assistant interne qui la rend pour toutes les lignes de \code{garanties\_souscrites}, restreint ici aux lignes retenues et lu aussi par \code{dossiers\_garantie\_invisible()} sur les lignes non retenues (issue~83)\fsp; appelée par les familles \code{engagement} et \code{risque\_en\_cours} et par \code{segments\_vue()}. Non exportée. \\
-\code{dossiers\_garantie\_invisible()} & \code{vue}, \code{famille} & Rend les identifiants des dossiers retenus, non exclus pour la famille de calcul, dont la garantie souscrite n'est pas retenue à l'arrêté (exception de la règle~1~: invisible ou de visibilité non déterminée) et n'est pas à couverture exclue pour la famille, triés, jamais manquants ni vides\fsp; vide à l'arrêté égal à l'extraction. Garde des familles de calcul (issue~83)~: appelée par la famille \code{engagement}, qui arrête alors P1 et P2 avec le motif \code{parametre\_non\_determine} et le premier identifiant de cette liste triée. Non exportée. \\
+\code{dossiers\_garantie\_invisible()} & \code{vue}, \code{famille} & Rend les identifiants des dossiers retenus, non exclus pour la famille de calcul, dont la garantie souscrite n'est pas retenue à l'arrêté (exception de la règle~1~: invisible ou de visibilité non déterminée) et n'est pas à couverture exclue pour la famille, triés, jamais manquants ni vides\fsp; vide à l'arrêté égal à l'extraction. Garde des familles de calcul (issue~83)~: appelée par la famille \code{engagement}, qui arrête alors P1 et P2 avec le motif \code{parametre\_non\_determine} et le premier identifiant de cette liste triée, par la famille \code{triangle} et par \code{issue\_iad\_contrats()}, pour un dossier d'invalidité absolue et définitive lu par le maintien de la garantie décès ou par la temporaire décès (issue~423). Non exportée. \\
 \code{dates\_inconnues\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa date \code{colonne} est tenue pour inconnue dans la vue par D02a sous \code{H} (annexe~B du dictionnaire de la base, version~1.6), hors date substituée par la règle écrite de R13\fsp; tout faux sans D02a placé en \code{H}. Seule lecture de ce statut par les familles de calcul (lecture de Kleene, issue~90)~: appelée par \code{etats\_a\_date()} et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
 \code{lignes\_visibilite\_nd\_vue()} & \code{vue}, \code{table} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa visibilité entière est non déterminée à l'arrêté (inscriptions de \code{visibilite\_non\_determinee} de colonne absente, quel que soit le motif, \code{parente\_non\_determinee} compris), sans la limite de dix identifiants de la publication\fsp; un statut, jamais une valeur\fsp; tout faux à une vue totale. Lue par \code{engagement} pour \code{postes\_arretes} d'une ligne refusée hors de la vue (spécification \code{donnees}, §~9.2, erratum~1.9.6, (iii)\fsp; issue~175). \\
 \code{lignes\_refus\_ligne\_vue()} & \code{vue}, \code{table}, \code{colonne}, \code{motif} & Rend, pour chaque ligne de la table, vrai si sa valeur de \code{colonne} est refusée par un refus de portée ligne (refus~R de valeur identifié par ligne sur une colonne non clé, de motif \code{motif} s'il est donné\fsp; issue~72), la valeur restant lisible par \code{valeurs\_vue()}. Appelée par les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle} (arrêt par unité, valeurs refusées lues comme inconnues, dont celles de la clause de maintien présumée, issue~106). Non exportée. \\
@@ -5092,7 +5092,10 @@ calculé sur une version non retenue à l'arrêté\fsp; la famille
 de la garantie décès (section~\ref{sec:engagement-maintien-deces}). La reconstitution des triangles
 de la famille «~triangle~» l'appelle aussi, et rend alors le motif
 \code{garantie\_non\_determinee} pour toute la maille
-(section~\ref{sec:triangle-reconstitution}).
+(section~\ref{sec:triangle-reconstitution}). La provision mathématique de
+la temporaire décès l'appelle, par \code{issue\_iad\_contrats()}, pour les
+seuls dossiers d'une invalidité absolue et définitive
+(section~\ref{sec:risque-en-cours-p3}\fsp; issue~423).
 
 \textbf{Couverture exclue et clé manquante} (spécification du module
 \code{donnees}, version~1.8, §~2.2, B.4, «~Sites résiduels de la règle de
@@ -6519,7 +6522,10 @@ poste \code{invalidite\_en\_attente} lit les 57 lignes du poste des
 indemnités journalières en cours et deux de plus,
 \code{garanties\_souscrites.date\_fin} et
 \code{parametres.categorie\_invalidite}, soit 59 lignes
-(section~\ref{sec:engagement-attente}). Le poste
+(section~\ref{sec:engagement-attente}). La provision mathématique de la
+temporaire décès lit 43 lignes, dont onze de \code{dossiers} et
+d'\code{evenements}, pour les dossiers d'une invalidité absolue et
+définitive (section~\ref{sec:risque-en-cours-p3}\fsp; issue~423). Le poste
 \code{maintien\_garantie\_deces} lit 48 lignes, dans les tables
 \code{extraction}, \code{contrats}, \code{garanties\_souscrites} (dont
 \code{maintien\_deces}), \code{parametres}, \code{assures},
@@ -6874,7 +6880,9 @@ déterminée peut en revanche exposer le poste (ci-dessus).
 \textbf{Motifs nés d'une famille de calcul.} D'autres arrêts naissent du
 calcul lui-même, hors du bilan~; ils n'ont pas de ligne dans
 \code{refus\_tables}, et la fiche de calcul porte l'identifiant en
-cause (dossier ou contrat) dans les paramètres retenus du poste~: le
+cause (dossier ou contrat\fsp; pour la temporaire décès, le contrat, sauf
+un dossier d'invalidité absolue et définitive de version non retenue,
+publié lui-même) dans les paramètres retenus du poste~: le
 plus petit identifiant en cause à l'étape qui décide, dans l'ordre des
 octets (tri radix), de sorte qu'il ne dépend pas de l'ordre des lignes de
 la base (spécification, erratum~1.0.21, §~6.2, «~Identifiant publié~»\fsp;
@@ -6898,7 +6906,7 @@ pas l'ordre des étapes. Les motifs sont les suivants~:
 \code{hors\_axes} & Table lue hors de ses axes sous la déclaration \code{refus} (provision mathématique de la temporaire décès\fsp; rente d'un poste de rente, sections~\ref{sec:engagement-rentes} et~\ref{sec:engagement-constituer}\fsp; dossier des indemnités journalières en cours, section~\ref{sec:engagement-ij}\fsp; unité du maintien de la garantie décès, y compris une incapacité d'ancienneté supérieure au terme de la loi de passage, section~\ref{sec:engagement-maintien-deces}). \\
 \code{affiliation\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: affiliation qui porte l'assiette d'un capital à reconstituer non déterminée (section~\ref{sec:engagement-capital})\fsp; maintien de la garantie décès~: de plus, affiliation dont la couverture de la survenance n'est pas déterminée (section~\ref{sec:engagement-maintien-deces}). \\
 \code{assiette\_non\_determinee} & Mêmes postes~: salaire de référence de l'affiliation retenue manquant, sans aucune hypothèse D03c appliquée à sa ligne (conservation)\fsp; une hypothèse D03c déclarée pour un autre poste seulement donne un refus \code{declaration\_manquante}, non un arrêt. Les deux motifs valent aussi pour les rentes à constituer (section~\ref{sec:engagement-constituer}) et pour le maintien de la garantie décès (section~\ref{sec:engagement-maintien-deces}). \\
-\code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3})\fsp; postes des rentes en service~: classe de service non déterminée, événement exclu, paramètre de la rente absent, à plusieurs valeurs ou exclu, périodicité ou terme hors liste, fin de contrat non déterminée, montant en vigueur ou début non déterminé, fin payée non déterminée (D03f), date du décès connu ailleurs inconnue sous D07a, palier d'âge de \code{taux\_rente} ambigu, non déterminé ou absent, prolongation pour handicap ou \code{age\_limite\_etudes} non déterminés quand ils décident (section~\ref{sec:engagement-rentes})\fsp; rentes à constituer~: mêmes causes, version non unique ou survenance inconnue\fsp; pour les rentes d'invalidité à constituer, de plus, état du sinistre ou classe du dossier non déterminés, catégorie ou règle de complément non déterminée, date du décès connu de l'assuré non déterminée (section~\ref{sec:engagement-constituer})\fsp; indemnités journalières en cours~: unité non déterminée (état, date d'entrée, montant en vigueur, délai de rechute, classe de service, survenance inconnue ou postérieure à l'arrêté), paramètre absent, ambigu ou exclu, assiette inconnue, naissance inconnue en S1, S1s ou S2, survenance initiale de D08 ou date du décès connu non déterminée sous l'hypothèse (section~\ref{sec:engagement-ij})\fsp; maintien de la garantie décès~: état, survenance ou date d'entrée non déterminés, clause, version, \code{age\_fin\_garantie}, terme de l'arrêt ou voie du capital non déterminés, naissance inconnue (section~\ref{sec:engagement-maintien-deces}). \\
+\code{parametre\_non\_determine} & Mêmes postes~: paramètre du capital absent, à plusieurs valeurs ou exclu pour la famille «~engagement~», ou dossier dont la garantie souscrite n'est pas retenue à l'arrêté (issue~83)\fsp; provision mathématique de la temporaire décès~: paramètre manquant, à plusieurs valeurs ou exclu pour la famille «~risque en cours~», date de naissance manquante ou d'un assuré exclu, sinistre de l'assuré exclu, dossier d'invalidité absolue et définitive de l'assuré d'état non déterminé ou dont la version de garantie n'est pas retenue à l'arrêté (issue~423), fin de couverture indéterminée, sauf contrat hors de la population par une condition connue\fsp; champ collectif~: période couverte d'une cotisation non déterminée (défaut D03f, sans aucune hypothèse appliquée à la ligne, ou règle du dictionnaire inapplicable) ou, bornes connues et fin postérieure à l'arrêté, période inversée ou de longueur nulle (section~\ref{sec:risque-en-cours-p3})\fsp; postes des rentes en service~: classe de service non déterminée, événement exclu, paramètre de la rente absent, à plusieurs valeurs ou exclu, périodicité ou terme hors liste, fin de contrat non déterminée, montant en vigueur ou début non déterminé, fin payée non déterminée (D03f), date du décès connu ailleurs inconnue sous D07a, palier d'âge de \code{taux\_rente} ambigu, non déterminé ou absent, prolongation pour handicap ou \code{age\_limite\_etudes} non déterminés quand ils décident (section~\ref{sec:engagement-rentes})\fsp; rentes à constituer~: mêmes causes, version non unique ou survenance inconnue\fsp; pour les rentes d'invalidité à constituer, de plus, état du sinistre ou classe du dossier non déterminés, catégorie ou règle de complément non déterminée, date du décès connu de l'assuré non déterminée (section~\ref{sec:engagement-constituer})\fsp; indemnités journalières en cours~: unité non déterminée (état, date d'entrée, montant en vigueur, délai de rechute, classe de service, survenance inconnue ou postérieure à l'arrêté), paramètre absent, ambigu ou exclu, assiette inconnue, naissance inconnue en S1, S1s ou S2, survenance initiale de D08 ou date du décès connu non déterminée sous l'hypothèse (section~\ref{sec:engagement-ij})\fsp; maintien de la garantie décès~: état, survenance ou date d'entrée non déterminés, clause, version, \code{age\_fin\_garantie}, terme de l'arrêt ou voie du capital non déterminés, naissance inconnue (section~\ref{sec:engagement-maintien-deces}). \\
 \code{famille\_non\_determinee} & Sinistres déclarés non réglés et capitaux non réclamés~: majoration familiale inconnue d'un dossier instruit\fsp; postes des rentes en service~: bénéficiaire absent ou exclu, date de naissance inconnue hors du cas de D03a \code{regle} pour un conjoint ou un enfant (enfant depuis l'issue~100), survenance inconnue pour l'imputation de l'âge d'un enfant, naissance de conjoint imputée par D03a \code{regle} postérieure à la survenance du sinistre du dossier de la rente, ou survenance inconnue, naissance d'un bénéficiaire, enregistrée ou imputée, postérieure à l'arrêté (sauf celle de l'enfant posthume d'une rente à constituer, tenue au lendemain de l'arrêté, issue~299), plusieurs rentes de conjoint non éteintes sous D10f\fsp; rentes à constituer~: mêmes causes, naissance ou sexe d'un bénéficiaire fictif non déterminé, second décès d'un sinistre qui n'a pas une seule rente de conjoint non éteinte (issue~316). \\
 \code{hors\_domaine} & Postes de rente et des indemnités journalières~: point lu hors du domaine d'une table à plusieurs axes, quelle que soit la déclaration hors des axes (section~\ref{sec:tables-indicateurs})\fsp; maintien de la garantie décès~: de même, et loi épuisée au plus tard à l'origine (section~\ref{sec:engagement-maintien-deces}). \\
 \code{horizon\_non\_borne} & Postes de rente (impossible pour les indemnités journalières, dont la durée maximale est lue)~: tranche sans fin qu'aucune loi lue ne borne (aucun $q$ égal à~1). \\
@@ -6997,7 +7005,7 @@ aucune de ses fonctions n'est exportée.
 \code{date\_capital\_pas()} & \code{debut}, \code{fin}, \code{regle} & Seule écriture de la date du capital décès d'un pas selon \code{paiement\_capital}~: \code{fin\_pas}, sa fin\fsp; \code{milieu\_pas}, son début plus la partie entière de la moitié des jours, ou sa fin si cette date est le début. Lue aussi par \code{risque\_en\_cours} (issue~414). \\
 \code{valeur\_actuelle\_probable()} & \code{echeancier}, \code{actualisation}, \code{conventions} & Seule fonction de valeur actuelle probable du package~: flux $\times$ probabilité $\times$ facteur d'actualisation, sommés par clé\fsp; un type d'actualisation admis sans branche de calcul est une erreur interne, jamais un facteur~1. Lue aussi par \code{risque\_en\_cours}. \\
 \code{duree\_annees()} & \code{debut}, \code{fin}, \code{conventions} & Durée en années entre deux dates selon la convention de décompte des jours (\code{exact\_exact} ou \code{exact\_365}). \\
-\code{issue\_iad\_contrats()} & \code{vue}, \code{garantie}, \code{famille}, \code{assure}, \code{contrat}, \code{sinistres = NULL}, \code{dossiers = NULL} & Issue, pour chaque couple (assuré, contrat), des dossiers d'invalidité absolue et définitive du même contrat (issue~423)~: \code{non\_determine}, \code{retrait}, \code{en\_cours} (et le plus petit dossier ouvert) ou \code{aucune}, dans cet ordre de priorité. Seule règle, lue par le maintien de la garantie décès et par la temporaire décès. \\
+\code{issue\_iad\_contrats()} & \code{vue}, \code{garantie}, \code{famille}, \code{assure}, \code{contrat}, \code{sinistres = NULL}, \code{dossiers = NULL} & Issue, pour chaque couple (assuré, contrat), des dossiers d'invalidité absolue et définitive du même contrat (issue~423)~: \code{non\_determine}, \code{retrait}, \code{en\_cours} ou \code{aucune}, dans cet ordre de priorité (section~\ref{sec:risque-en-cours-p3})\fsp; rend aussi un dossier~: le plus petit dossier ouvert sous \code{en\_cours}\fsp; sous \code{non\_determine}, le plus petit des dossiers dont la version de garantie n'est pas retenue à l'arrêté, manquant si c'est l'état d'un dossier de version retenue qui n'est pas déterminé. \code{sinistres} et \code{dossiers} restreignent les lignes lues, sans porter de règle. Seule règle, lue par le maintien de la garantie décès et par la temporaire décès. \\
 \code{naissance\_imputee\_conjoint()} & \code{naissance\_\allowbreak assure}, \code{ecart}, \code{survenance} & Naissance imputée d'un conjoint~: naissance de l'assuré plus \code{ecart} années (un écart négatif donne un conjoint plus âgé)\fsp; inconnue si la naissance de l'assuré ou la survenance manque, ou si elle est strictement postérieure à la survenance (issue~325)\fsp; rend des nombres de jours. Seule imputation de la naissance d'un conjoint, à partir de celle de l'assuré~: conjoint sans date de naissance sous D03a \code{regle} (rentes en service, section~\ref{sec:engagement-rentes}) et conjoint fictif des rentes à constituer (section~\ref{sec:engagement-constituer}). \\
 \code{naissance\_imputee\_d03a()} & \code{date}, \code{age} & Naissance imputée sous le défaut D03a, hypothèse \code{regle}, d'une personne d'âge révolu entier \code{age} à la date \code{date}~: date la plus tardive dont l'âge révolu à \code{date} vaut \code{age}, soit \code{date} moins \code{age} années, sauf \code{date} un 29~février et année d'arrivée commune, où elle est le 28~février de cette année (issue~100\fsp; issue~356)\fsp; rend des nombres de jours. Seule imputation d'une naissance sous D03a à partir d'un âge~: enfant (âge de \code{loi\_age\_enfant} à la survenance\fsp; postes du capital, composante \code{cout\_moyen} et rente d'éducation) et assuré d'un arrêt de travail (âge déclaré \code{age\_entree\_d03a} à la date d'entrée dans l'état\fsp; indemnités journalières en cours, en S1, S1s et S2 seulement, provision d'invalidité en attente, qui lit l'âge déclaré au poste des indemnités, et rentes d'invalidité en service et à constituer, qui lisent celui du poste des rentes en service, sections~\ref{sec:engagement-ij}, \ref{sec:engagement-attente} et~\ref{sec:engagement-rentes}\fsp; maintien de la garantie décès, qui lit l'âge déclaré à son propre poste, section~\ref{sec:engagement-maintien-deces}). \\
 \code{parametre\_vue()} & \code{vue}, \code{nom}, \code{gs}, \code{famille = NULL}, \code{categorie = NULL} & Rend un paramètre de chaque garantie souscrite dans la vue\fsp; \code{NA} s'il manque, \code{ambigu} s'il porte plusieurs valeurs\fsp; avec \code{categorie}, seules les lignes du paramètre de cette valeur de \code{parametres.\allowbreak categorie\_\allowbreak invalidite} sont lues (taux de la rente d'invalidité, issue~377)\fsp; si une famille de calcul est donnée, \code{exclu} signale une ligne retenue du paramètre exclue pour cette famille\fsp; \code{refuse}, toujours rendu, signale une ligne retenue du paramètre dont la valeur porte un refus de portée ligne, ou une colonne \code{valeur} non numérique, gardée brute par la vue sous un refus de type de portée colonne et alors non lue (valeurs inconnues)\fsp; une valeur refusée n'est pas masquée, et le lecteur qui en décide d'une population la lit comme inconnue (issue~174)\fsp; à une vue totale, les valeurs d'une table \code{parametres} refusée en portée table sont lues, et un prédicat de Kleene hors du cas~(b) les tient pour inconnues (\code{table\_refusee\_vue()}, issue~175)\fsp; une clé manquante ou vide, de la garantie ou de la ligne de paramètre, ne s'apparie à rien (issue~158). Seule lecture des paramètres d'une garantie souscrite, appelée par les familles «~engagement~» et «~risque en cours~». \\
@@ -7665,7 +7673,9 @@ montant (spécification de la branche B2, version~1.0.16, §~5.8~;
 décisions du mainteneur du 12~novembre~2026, M310 et M311~; issues~87,
 91 et~92 du dépôt). La règle s'ajoute aux autres causes de
 \code{jugement\_expert} propres à chaque poste (méthode «~règlement~»,
-structure familiale du plan, facteur d'issue, naissance substituée d'un
+structure familiale du plan, facteur d'issue, probabilité de
+reconnaissance d'une invalidité absolue et définitive en cours pour la
+provision mathématique, naissance substituée d'un
 enfant posthume des rentes à constituer, cas~S4 de la
 section~\ref{sec:engagement-constituer}). La composante
 \code{cout\_moyen} du poste \code{tardifs} lit les sources S1 et S2 des
@@ -7749,7 +7759,10 @@ n'est jamais lue)~:
   instruit, les lignes de \code{famille} du sinistre\fsp;
 \item contrat individuel de la provision mathématique~: sa ligne de
   \code{contrats}, la ligne d'\code{assures} de son assuré, les lignes de
-  \code{sinistres} de cet assuré\fsp;
+  \code{sinistres} de cet assuré et, pour chacun de ses sinistres
+  \code{iad} retenus, les dossiers du même contrat, leurs événements de
+  l'automate du dossier et les dossiers du sinistre cachés à l'arrêté
+  (issue~423)\fsp;
 \item contrat collectif~: sa ligne de \code{contrats} et les lignes de
   \code{cotisations} du champ (émission, annulation, régularisation, des
   garanties \code{deces} du contrat ou de code refusé), visibles ou non, hors cotisation de
@@ -7765,8 +7778,9 @@ et~\ref{sec:risque-en-cours-p3}) ne sont pas lues par S2 (spécification
 de la branche B2, §~5.8, erratum de la version~1.0.24\fsp; issue~174).
 Seule exception au constructeur unique~: \code{.lignes\_sous\_hypothese()}
 rattache à elle-même chaque ligne de \code{sinistres}, ou la partie de fin
-de chaque ligne de \code{contrats}, pour la voie de sortie observée de la
-provision mathématique. Une ligne cachée à l'arrêté n'est pas lisible par
+de chaque ligne de \code{contrats}, ou chaque ligne de \code{dossiers}
+avec ses événements (invalidité absolue et définitive, issue~423), pour la
+voie de sortie observée de la provision mathématique. Une ligne cachée à l'arrêté n'est pas lisible par
 \code{valeurs\_vue()}~; son rattachement à une unité passe par
 \code{cles\_lignes\_hypothese()} (module \code{donnees}), qui n'en rend
 que les identifiants (section~\ref{sec:donnees-etats}). Connaître
@@ -7811,7 +7825,8 @@ catalogue à \code{provisions\_individuelles()} et
 sortie observée de la provision mathématique (partie de fin pour la sortie
 par la fin du contrat\fsp; \code{id\_assure}, \code{nature\_sinistre},
 \code{date\_survenance} et \code{date\_saisie} pour la sortie par un
-sinistre) sont des restrictions de ces colonnes, que la batterie
+sinistre\fsp; de plus, pour une invalidité absolue et définitive, les
+colonnes lues du dossier et de ses événements) sont des restrictions de ces colonnes, que la batterie
 unitaire contrôle incluses en elles.
 
 \noindent La règle vaut pour toute lecture de S2, aux trois postes et aux
@@ -7877,8 +7892,11 @@ M320 et M321)~:
   Le dossier restitué va au poste que donne la partition des capitaux non
   réclamés, faite avant le filtre des dossiers clos\fsp;
 \item \textbf{contrat individuel sorti de la population}~: par un
-  sinistre \code{deces} ou \code{iad} visible, non exclu, survenu au plus
-  l'arrêté, dont la ligne porte une hypothèse de la vue, ou par sa date de
+  sinistre \code{deces} visible, non exclu, survenu au plus l'arrêté, dont
+  la ligne porte une hypothèse de la vue, ou par une invalidité absolue et
+  définitive d'issue \code{retrait}
+  (section~\ref{sec:risque-en-cours-p3}) dont le sinistre, le dossier ou un
+  événement porte une telle hypothèse, ou par sa date de
   fin au plus l'arrêté dont la partie de fin porte une hypothèse de la vue
   (la fin contractuelle étant postérieure à l'arrêté). Une voie de sortie
   établie par des lignes sans hypothèse (sinistre saisi, date de fin
@@ -11655,7 +11673,11 @@ ailleurs ou versé\fsp; dossier ouvert sans capital fixé, les probabilités de
 l'unité sont multipliées par un moins la probabilité de reconnaissance
 (\code{probabilite\_reconnaissance\_iad}, paramètre des sinistres déclarés
 non réglés)\fsp; dossier clos d'un autre motif, dont un refus, ou de
-motif manquant, sans effet, aucun capital n'étant versé\fsp; dossier non déterminé, l'unité est arrêtée.
+motif manquant, sans effet, aucun capital n'étant versé\fsp; dossier non déterminé,
+ou dont la version de garantie n'est pas retenue à l'arrêté (son contrat
+est alors inconnu), l'unité est arrêtée. Cette règle n'a qu'une écriture,
+\code{issue\_iad\_contrats()}, lue aussi par la provision mathématique de
+la temporaire décès (section~\ref{sec:risque-en-cours-p3}\fsp; issue~423).
 
 \noindent \textbf{Deux arrêts d'un même assuré.} Deux contrats à clause
 ouvrent deux capitaux, donc deux unités. Deux arrêts en cours au même
@@ -11825,8 +11847,10 @@ différentes prestations relatives à la couverture du risque décès est au
 moins égale à celle déterminée par le contrat~» résilié. Le texte ne dit pas
 quel organisme la supporte. Les deux taux sont donc des hypothèses
 déclarées~: l'utilisateur les rapproche du contrat, et l'outil ne contrôle
-pas ce plancher. Aucun délai de règlement n'est appliqué, ce
-qui est prudent sous un taux positif.
+pas ce plancher. Aucun délai de règlement n'est compté après le décès~: ni
+l'actualisation, ni la revalorisation légale de cette période ne le sont.
+C'est prudent si le taux d'actualisation est au moins égal au taux de
+revalorisation légale, légèrement non prudent sinon.
 
 \textbf{Approximations numériques.} Le taux de décès s'applique à la
 présence de début de pas, et l'exposition du mois de passage est comptée
@@ -12059,7 +12083,9 @@ restituées une fois par poste, jamais une fois par référentiel.
 
 \textbf{Une méthode, une implémentation.} Sont partagés avec d'autres
 postes, sans seconde écriture~: la voie et la reconstitution du capital et
-la recherche de l'assiette (postes du capital décès)\fsp; la date du
+la recherche de l'assiette (postes du capital décès)\fsp; l'issue d'une
+invalidité absolue et définitive (provision mathématique de la temporaire
+décès, issue~423)\fsp; la date du
 capital dans un pas et la lecture du taux du tarif (provision mathématique
 de la temporaire décès et rentes)\fsp; les dates et les poids de passage
 (provision d'invalidité en attente)\fsp; la survie sur une fraction de pas,
@@ -13195,18 +13221,21 @@ provision mathématique de la temporaire décès, contrats individuels et
 collectifs (section~\ref{sec:risque-en-cours-p3})\fsp; aucune de ses
 fonctions n'est exportée.
 
-\begin{center}
-\small
+{\small
 \rowcolors{2}{tablerow}{white}
 % concordance-fonctions : risque_en_cours
-\begin{tabular}{@{}p{5.6cm}>{\raggedright\arraybackslash}p{3.0cm}p{6.5cm}@{}}
+\begin{longtable}{@{}p{5.6cm}>{\raggedright\arraybackslash}p{3.0cm}p{6.5cm}@{}}
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
-\code{calculer\_risque\_en\_cours()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste} & Point d'appel de la provision mathématique de la temporaire décès\fsp; rend une cellule pour le poste (champs individuel et collectif réunis), les échéanciers des contrats individuels (deux lignes de flux nul par contrat sorti restitué), les indicateurs et les contrats valorisés par champ (unités de la restitution par segment)\fsp; applique l'arrêt par unité (issue~72) avant le calcul des contrats, sur la population à trois valeurs (issue~174)\fsp; un poste arrêté rend une cellule \code{arrete}, avec le contrat en cause\fsp; toute cellule rendue, arrêtée ou non, porte dans l'attribut \code{refus\_ligne} les lignes de portée ligne de \code{refus\_tables} auxquelles le poste est exposé (issues~72 et~175)\fsp; lève ensuite, s'il y a lieu, un seul refus \code{declaration\_manquante}, celui du champ individuel (D03h) avant celui du champ collectif (D03f) (issue~108). \\
-\code{provisions\_individuelles()} & \code{vue}, \code{plan}, \code{tables}, \code{temoin}, \code{catalogue = catalogue\_\allowbreak garanties()} & Calcule, contrat individuel par contrat, la population (contrats pris dans la population à trois valeurs du poste~: appartenance non fausse, champ individuel, issue~174), l'échéancier et la provision (plancher nul par contrat)\fsp; marque les contrats dont un âge est lu hors des axes sous \code{derniere\_valeur} et rend leurs lignes \code{hors\_axes\_derniere\_valeur}\fsp; rend les codes des hypothèses de la vue de chaque contrat et les contrats sortis à restituer à montant nul\fsp; le témoin rétrospectif n'est calculé que si \code{temoin} vaut \code{TRUE} (\code{NA} en prime unique)\fsp; les arrêts \code{parametre\_non\_determine} et \code{hors\_axes} désignent le plus petit contrat en cause (tri radix, issues~72 et~176), tous les contrats lus hors des axes étant recensés avant l'arrêt\fsp; sans arrêt du champ, rend sans le lever le refus de D03h (élément \code{refus\_d03h}), sans valoriser de contrat. \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Fonction}} & \textcolor{financeblue}{\textbf{Arguments}} & \textcolor{financeblue}{\textbf{Rôle}} \\
+\endhead
+\code{calculer\_risque\_en\_cours()} & \code{vue}, \code{plan}, \code{tables}, \code{catalogue}, \code{garantie}, \code{poste} & Point d'appel de la provision mathématique de la temporaire décès\fsp; rend une cellule pour le poste (champs individuel et collectif réunis), les échéanciers des contrats individuels (deux lignes de flux nul par contrat sorti restitué), les indicateurs et les contrats valorisés par champ (unités de la restitution par segment)\fsp; applique l'arrêt par unité (issue~72) avant le calcul des contrats, sur la population à trois valeurs (issue~174)\fsp; un poste arrêté rend une cellule \code{arrete}, avec le contrat en cause, ou le dossier pour une invalidité absolue et définitive de version de garantie non retenue (issue~423)\fsp; toute cellule rendue, arrêtée ou non, porte dans l'attribut \code{refus\_ligne} les lignes de portée ligne de \code{refus\_tables} auxquelles le poste est exposé (issues~72 et~175)\fsp; lève ensuite, s'il y a lieu, un seul refus \code{declaration\_manquante}, celui du champ individuel (D03h) avant celui du champ collectif (D03f) (issue~108). \\
+\code{provisions\_individuelles()} & \code{vue}, \code{plan}, \code{tables}, \code{temoin}, \code{catalogue = catalogue\_\allowbreak garanties()} & Calcule, contrat individuel par contrat, la population (contrats pris dans la population à trois valeurs du poste~: appartenance non fausse, champ individuel, issue~174), l'échéancier et la provision (plancher nul par contrat)\fsp; marque les contrats dont un âge est lu hors des axes sous \code{derniere\_valeur} et rend leurs lignes \code{hors\_axes\_derniere\_valeur}\fsp; rend les codes des hypothèses de la vue de chaque contrat et les contrats sortis à restituer à montant nul\fsp; le témoin rétrospectif n'est calculé que si \code{temoin} vaut \code{TRUE} (\code{NA} en prime unique)\fsp; les arrêts \code{parametre\_non\_determine} et \code{hors\_axes} désignent le plus petit contrat en cause (tri radix, issues~72 et~176\fsp; pour une invalidité absolue et définitive de version de garantie non retenue, le plus petit dossier, issue~423), tous les contrats lus hors des axes étant recensés avant l'arrêt\fsp; sans arrêt du champ, rend sans le lever le refus de D03h (élément \code{refus\_d03h}), sans valoriser de contrat. \\
 \code{provisions\_collectives()} & \code{vue}, \code{plan}, \code{catalogue = catalogue\_\allowbreak garanties()} & Calcule, par contrat collectif pris dans la population à trois valeurs (issue~174), la provision au prorata des cotisations nettes de chargement sur les jours postérieurs à l'arrêté (\code{prorata\_cotisation}), sous le traitement déclaré de la période couverte manquante (D03f)\fsp; rend aussi le motif d'arrêt et le plus petit contrat en cause (tri radix), et les contrats sous une hypothèse (D03f, ou hypothèse de la vue), qui fondent le statut\fsp; un contrat sans cotisation de fin postérieure à l'arrêté n'est restitué, de montant nul, que si une de ses cotisations est lue sous D03f\fsp; sans arrêt du champ, rend sans le lever le refus de D03f (attributs \code{refus\_d03f} et \code{colonne\_d03f}), sans valoriser de contrat. \\
-\end{tabular}
-\end{center}
+\end{longtable}
+}
 
 % =============================================================================
 \section{Provision mathématique de la temporaire décès}
@@ -13229,8 +13258,10 @@ est en cours à l'arrêté~: la fin de couverture, le plus tôt du terme du
 contrat, de la date à laquelle l'assuré atteint \code{age\_fin\_garantie}
 (selon la convention d'âge) et de la fin du contrat quand elle est connue à
 l'arrêté, est postérieure à l'arrêté. Un contrat dont l'assuré a un
-sinistre \code{deces} ou \code{iad} retenu survenu au plus l'arrêté en sort~:
-il relève des sinistres déclarés non réglés. Un contrat sorti de la
+sinistre \code{deces} retenu survenu au plus l'arrêté en sort~:
+il relève des sinistres déclarés non réglés. Une invalidité absolue et
+définitive de l'assuré ne l'en fait sortir que si son capital est versé ou
+dû (paragraphe suivant). Un contrat sorti de la
 population par un sinistre ou par sa date de fin, quand la ligne qui
 décide de la sortie porte une hypothèse de la vue, est restitué à montant
 nul
@@ -13244,6 +13275,61 @@ couverture indéterminée arrêtent le poste
 radix, de sorte que l'identifiant ne dépend pas de l'ordre des lignes de
 la base\fsp; issue~72, M715).
 
+\textbf{Champ individuel~: invalidité absolue et définitive} (spécification
+de la branche B6, \code{docs/\allowbreak specifications/\allowbreak b6-\allowbreak double-\allowbreak effet-\allowbreak v1.md},
+§~2\fsp; décisions M1417, M1418 et M1420\fsp; issue~423). Jusqu'à
+l'issue~423, tout sinistre \code{iad} de l'assuré retirait le contrat. La
+provision disparaissait alors même quand l'invalidité avait été refusée,
+ou n'avait ouvert aucun dossier à ce contrat~: l'assuré restait couvert, et
+aucun autre poste ne portait son capital. Ce retrait n'était pas prudent.
+La règle est désormais celle du maintien de la garantie décès
+(section~\ref{sec:engagement-maintien-deces})~: un même capital se compte
+une fois et une seule. Pour chaque sinistre \code{iad} retenu, non exclu et
+survenu au plus l'arrêté, le poste lit les dossiers \code{deces} du même
+contrat, non exclus pour la famille «~risque en cours~»~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{6.1cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Dossiers de l'invalidité}} & \textcolor{financeblue}{\textbf{Issue}} & \textcolor{financeblue}{\textbf{Effet sur le contrat}} \\
+Un dossier d'état non déterminé, ou de version de garantie non retenue à l'arrêté (son contrat est inconnu, et l'effet vaut pour tous les contrats de l'assuré) & \code{non\_determine} & Poste arrêté (\code{parametre\_\allowbreak non\_determine}). \\
+Un dossier clos après règlement ou dépôt (\code{regle}, \code{depot\_cdc}), ou non clos à capital fixé & \code{retrait} & Le contrat sort du poste~: le capital est versé, ou porté par les sinistres déclarés non réglés ou les capitaux non réclamés. \\
+Un dossier ouvert sans capital fixé & \code{en\_cours} & Le contrat reste, et les probabilités de ses flux sont multipliées par un moins la probabilité de reconnaissance. \\
+Dossiers clos d'un autre motif ou de motif manquant, ou aucun dossier au contrat & \code{aucune} & Le contrat reste, sans effet. \\
+\end{tabular}
+\end{center}
+
+\noindent Les lignes sont dans l'ordre de priorité~: la première qui
+s'applique décide. La probabilité est celle que déclare le poste des
+sinistres déclarés non réglés
+(\code{probabilite\_\allowbreak reconnaissance\_\allowbreak iad}), qui
+valorise la part complémentaire du même
+capital\fsp; plusieurs dossiers ouverts ne donnent qu'un facteur. Précisions~:
+
+\begin{itemize}[itemsep=2pt]
+\item \textbf{Identifiant publié}~: le contrat pour un état non
+  déterminé\fsp; le plus petit dossier pour une version de garantie non
+  retenue (exception de la règle~1 de visibilité,
+  section~\ref{sec:donnees-bilan}).
+\item \textbf{Sortie observée}~: une issue \code{retrait} établit la sortie
+  sans hypothèse si un dossier au moins la fonde sans qu'aucune hypothèse
+  de la vue ne porte sur son sinistre, sur lui ou sur ses événements\fsp;
+  sinon, le contrat est restitué à montant nul
+  (section~\ref{sec:statut-unite}).
+\item \textbf{Restitution}~: une ligne \code{iad\_en\_cours} par contrat
+  d'issue \code{en\_cours}, dont \code{valeur\_\allowbreak retenue} est la probabilité
+  et le détail \code{id\_contrat=...;}\allowbreak\code{dossier\_iad=...}. Le contrat est au
+  statut \code{jugement\_\allowbreak expert} si la probabilité est strictement comprise
+  entre 0 et~1.
+\item \textbf{Limites.} Un refus de portée table ou colonne sur
+  \code{dossiers} ou \code{evenements} arrête désormais le poste, même
+  sans invalidité dans la base (arrêt, aucun montant). Une probabilité
+  de reconnaissance différente au poste des capitaux non réclamés n'est
+  pas refusée (issue~434).
+\end{itemize}
+
 \textbf{Arrêt par unité} (issue~72\fsp; section~\ref{sec:garanties-arrets}).
 Avant le calcul des contrats, une ligne de portée
 \code{ligne} de \code{refus\_tables} dont le poste est candidat l'arrête
@@ -13254,7 +13340,10 @@ lignes lues, construites une seule fois par \code{.lectures\_contrats()},
 sont la ligne du contrat\fsp; les lignes de
 \code{garanties\_souscrites} du contrat de code \code{deces} ou de code
 refusé, toutes versions\fsp; pour un contrat individuel, celle de son
-assuré, celles des sinistres de cet assuré et les lignes de
+assuré, celles des sinistres de cet assuré, celles des dossiers du
+contrat pour ses sinistres \code{iad} retenus et de leurs événements
+d'un type de \code{TYPES\_AUTOMATE} (un type refusé est inconnu, donc
+admis\fsp; issue~423), et les lignes de
 \code{parametres} des versions de la sélection en vigueur à l'arrêté ou
 de dates non déterminées, nommées \code{capital\_forfaitaire},
 \code{age\_fin\_garantie} et, sous la méthode de la prime déclarée,
@@ -13294,7 +13383,9 @@ de la branche B2, §~5.5)\fsp; une inconnue ne retire jamais un contrat. Un cont
 valeur connue, des deux champs qui le concernent~: champ individuel,
 aucune version \code{deces} de la sélection en vigueur à l'arrêté, ou
 fin de couverture connue au plus l'arrêté (terme, date de fin par la voie
-observée, âge de fin atteint), ou sinistre observé de l'assuré\fsp; champ
+observée, âge de fin atteint), ou sinistre \code{deces} observé de
+l'assuré, ou issue \code{retrait} observée d'une invalidité absolue et
+définitive (une issue \code{non\_determine} rend la sortie inconnue)\fsp; champ
 collectif, aucune cotisation connue admise\fsp; une nature du contrat
 refusée laisse ouverts les deux champs. Une date de fin dont une colonne
 de la partie de fin est refusée ou tenue pour inconnue, ou dont la partie
@@ -13364,8 +13455,9 @@ effet. Comme pour un \code{age\_fin\_garantie} exclu, un contrat sort
 d'abord de la population par une condition \textbf{connue}~: fin de
 couverture au plus l'arrêté par le terme ou la fin du contrat, ou par l'âge
 si \code{age\_fin\_garantie} et la date de naissance sont connus\fsp;
-sinistre \code{deces} ou \code{iad} retenu, non exclu, de l'assuré, survenu
-au plus l'arrêté. Sinon, une inconnue arrête le poste
+sinistre \code{deces} retenu, non exclu, de l'assuré, survenu
+au plus l'arrêté\fsp; invalidité absolue et définitive d'issue
+\code{retrait}. Sinon, une inconnue arrête le poste
 (\code{parametre\_non\_determine}, plus petit contrat en cause, en tri radix)~:
 
 \begin{itemize}[itemsep=2pt]
@@ -13408,7 +13500,9 @@ en décide (garde par colonnes, M661)~: pour la sortie par un sinistre,
 l'assuré, la nature, la survenance ou la date de saisie du sinistre
 (D02b et D03g, constatés sur la date de saisie, en décident\fsp; D02a de
 R10, sur la déclaration ou l'instruction, n'en décide pas, et la sortie
-reste observée)\fsp; pour la sortie par la fin du contrat, une colonne de
+reste observée)\fsp; pour une invalidité absolue et définitive, de plus,
+les colonnes lues de son dossier et des événements de celui-ci\fsp; pour la
+sortie par la fin du contrat, une colonne de
 sa partie de fin (D02a de R1 en décide, de R2 et R3 non).
 
 \textbf{Champ individuel~: échéancier.} Les bornes sont l'arrêté, chaque
@@ -13465,7 +13559,8 @@ la prospective sous les mêmes bases et sous
 \code{prospective\_prime\_declaree}, la prime déclarée n'équilibre pas,
 en général, les engagements à l'effet, et les deux valeurs diffèrent. Ce
 recoupement exact est testé en primes périodiques, et le témoin n'est
-jamais restitué. Le témoin divise la valeur accumulée par la survie à
+jamais restitué. Il ne porte pas le facteur d'une invalidité absolue et
+définitive en cours (issue~423). Le témoin divise la valeur accumulée par la survie à
 l'arrêté depuis l'effet~: si elle est nulle, il n'est pas fini (infini,
 ou indéterminé si la valeur accumulée est nulle)\fsp; limite du témoin,
 sans effet sur les provisions (issue~310). Il n'est défini que si l'arrêté est une date de pas (un pas à cheval sur l'arrêté n'a pas
@@ -13482,7 +13577,9 @@ paragraphe «~Forme de la valeur des hypothèses par défaut~»)~; le contrat es
 alors au statut \code{jugement\_expert}, comme un contrat dont un âge est
 lu hors des axes de la table du tarif sous \code{derniere\_valeur}
 (ci-dessous) ou dont une ligne lue (contrat, assuré, sinistres de l'assuré)
-est placée sous une hypothèse de la vue, et \code{exact} sinon (règle
+est placée sous une hypothèse de la vue, ou dont une invalidité absolue et
+définitive en cours porte une probabilité de reconnaissance strictement
+comprise entre 0 et~1, et \code{exact} sinon (règle
 unique de statut, section~\ref{sec:statut-unite}). Sans hypothèse D03h du
 poste ou de tous les postes appliquée à la garantie souscrite, qu'aucune
 hypothèse ne soit déclarée ou qu'elle le soit pour un autre poste
@@ -13676,7 +13773,9 @@ est prolongée par la valeur de l'axe la plus proche~; le contrat dont un
 (issue~91 du dépôt), et le poste émet pour lui une ligne
 \code{hors\_axes\_derniere\_valeur}, placée après les lignes
 \code{A132\_1}, dans l'ordre des contrats
-(section~\ref{sec:tables-indicateurs}). Les âges lus sont ceux des années
+(section~\ref{sec:tables-indicateurs})\fsp; viennent en dernier les lignes
+\code{iad\_en\_cours} (paragraphe «~Champ individuel~: invalidité absolue
+et définitive~»). Les âges lus sont ceux des années
 d'assurance de la date d'effet à la fin de couverture contractuelle,
 c'est-à-dire l'ensemble dont un point hors des axes arrête le poste sous
 \code{refus}~; en prime unique, les âges des années antérieures à celle de
@@ -13970,7 +14069,9 @@ exact, sous l'exactitude de \code{lectures.csv} au grain de la table)\fsp;
 elle n'est pas complète~: D03h ou D03f déclarée pour les sinistres
 déclarés non réglés, qui lisent les tables de ces motifs sans en lire les
 colonnes, est admise, et le refus de lecture \code{declaration\_manquante}
-la traite. Ce refus (R2, hypothèse D03c, D03f ou D03h déclarée pour un
+la traite\fsp; D05 est de même admise pour la provision mathématique de la
+temporaire décès, qui lit \code{evenements} depuis l'issue~423 sans lire
+cette hypothèse. Ce refus (R2, hypothèse D03c, D03f ou D03h déclarée pour un
 autre poste seulement) ne vise plus qu'un poste admis autre que celui qui
 lit l'hypothèse, et reste atteignable pour ces trois motifs (M756
 inchangée\fsp; spécification de la branche B2, §~6.2, erratum de la
