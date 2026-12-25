@@ -2878,6 +2878,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   as.numeric(date_atteinte_age(naissance, age_limite_effectif(limite, la$regle), la$age))
 }
 
+# Vrai si la limite d'âge contractuelle `limite` (années, vecteur, NA : sans limite) dépasse, une fois
+# rendue effective, le domaine de .date_limite_age() (AGE_MAXIMUM). Lue par le capital au second décès,
+# qui tient une telle limite pour non déterminée, comme .population_p3() (#430).
+.limite_age_excessive <- function(limite, conventions) {
+  (age_limite_effectif(limite, conventions$limite_age$regle) > AGE_MAXIMUM) %in% TRUE
+}
+
 # Poste de la garantie `garantie` qui admet la méthode `methode` au catalogue (postes.csv) : un
 # seul ; une autre configuration est une erreur interne.
 .poste_methode <- function(catalogue, garantie, methode) {
@@ -7293,7 +7300,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # postérieure à l'arrêté : lendemain de l'arrêté (`substituee`, règle de #299). Naissance manquante sous
 # D03a `regle` : une ligne par âge de loi_age_enfant, censurée au plus jeune enfant connu du sinistre
 # (vivant à la survenance), poids de la loi ; sans hypothèse, famille_non_determinee, comme sans
-# enfant, sous une ligne exclue ou un décès de date inconnue. Enfant décédé au plus tard à la survenance :
+# enfant, sous une ligne exclue ou un décès de date inconnue. Limite au-delà d'AGE_MAXIMUM
+# (.limite_age_excessive()) : parametre_non_determine. Enfant décédé au plus tard à la survenance :
 # ni limite ni naissance lues.
 .enfants_charge <- function(famille, survenance, limites, loi_age, conventions, arrete) {
   a <- as.numeric(arrete)
@@ -7314,7 +7322,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
       next
     }
     lim <- limites(e$situation[k])
-    if (lim$arret) { arrets <- c(arrets, "parametre_non_determine"); next }
+    if (lim$arret || .limite_age_excessive(lim$limite, conventions)) { arrets <- c(arrets, "parametre_non_determine"); next }
     fin <- Inf
     poids <- 1
     if (lim$etat != "handicap") {
@@ -7363,7 +7371,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # q' = min(1, `coefficient` x q), ou 1 si q vaut 1 : le dernier âge ferme la table quel que soit le
 # coefficient, nul compris ; sur la grille des veilles des dates d'atteinte des âges. Lue jusqu'au
 # premier âge où q' vaut 1, qui borne aussi la fin (dernier jour de cet âge). Rend list(arret :
-# hors_domaine, hors_axes, horizon_non_borne (aucune fin et table qui n'atteint jamais 1), NA ;
+# hors_domaine, hors_axes, horizon_non_borne (table qui n'atteint jamais 1, sans aucune fin ou lue au-delà d'AGE_MAXIMUM), NA ;
 # grille, q, fin, lecture : points et valeurs lus, avant correction).
 .mortalite_second_deces <- function(table, naissance, depart, fin, coefficient, hors_axes, conventions) {
   d <- function(x) structure(x, class = "Date")
@@ -7380,6 +7388,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   lecture <- lire(ages)
   arret <- .motif_lecture(lecture$valeurs)
   if (!is.na(arret)) return(list(arret = arret))
+  if (max(ages) + 1L > AGE_MAXIMUM) return(list(arret = "horizon_non_borne"))
   q <- corriger(lecture)
   grille <- as.numeric(date_atteinte_age(d(naissance), c(ages, max(ages) + 1L), conventions$age)) - 1
   if (q[length(q)] == 1) fin <- min(fin, grille[length(grille)])
@@ -7582,6 +7591,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   duree <- lire("duree_garantie_mois", FALSE)
   age_limite <- lire("age_limite_conjoint", FALSE)
   taux_contrat <- lire("taux_revalorisation", TRUE)
+  for (k in calcules[.limite_age_excessive(age_limite[calcules], conventions)]) arreter(k, "parametre_non_determine")
   for (k in calcules[is.na(ig[calcules]) | is.na(survenance[calcules]) | is.na(depart[calcules]) | is.na(versement[calcules]) |
                        suivi$cause_conjoint[calcules] %in% "non_determine"]) arreter(k, "parametre_non_determine")
   for (k in calcules[suivi$cause_conjoint[calcules] %in% c("absent", "plusieurs")]) arreter(k, "famille_non_determinee")
@@ -7733,7 +7743,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # décès du dossier lui-même, qui dispense de lire les autres sources ; naissance_lue : naissance du conjoint
 # lue) ; `garantie_capital` ; `noms` : paramètres lus de la version du dossier ; `sexe_lu` : mortalité
 # déclarée par sexe ; `lues` : colonnes lues par le poste dans une table. Dossier, sinistre et ses
-# événements ; autres dossiers du sinistre de la garantie ou de code refusé et leurs événements ; rentes du
+# événements sans dossier, ou de dossier refusé (.evenements_conjoint_nd()) ; dossiers du sinistre de la
+# garantie ou de code refusé et leurs événements, jamais ceux d'un dossier d'une autre garantie ; rentes du
 # conjoint et leurs événements ; sinistres du conjoint assuré ; famille du sinistre (capital fixé sans second
 # décès propre : ses seules lignes de lien de conjoint ou de lien refusé, qui datent le décès) ; contrat ; versions
 # candidates du capital repris (même contrat, même collège ; code ou collège refusés compris) ; capital
@@ -7788,7 +7799,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
        lecture_unites("sinistres", "id_assure", as_m, garde = ailleurs, lues = lues("sinistres"),
                       admises = texte("sinistres", "nature_sinistre") %in% "deces" | refusee("sinistres", "nature_sinistre")),
        lecture_unites("evenements", "id_sinistre", u$id_sinistre, garde = ouvert, lues = lues("evenements"),
-                      admises = type_lu),
+                      admises = type_lu & (!cle_renseignee(texte("evenements", "id_dossier")) | refusee("evenements", "id_dossier"))),
        lecture_unites("evenements", "id_dossier", dos$valeur, unite = dos$unite, garde = lit_dos, lues = lues("evenements"),
                       admises = type_lu),
        lecture_unites("evenements", "id_rente", rente$valeur, unite = rente$unite, garde = ailleurs[rente$unite], lues = lues("evenements"),
@@ -7906,7 +7917,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   p <- lapply(c(duree = "duree_garantie_mois", age_limite = "age_limite_conjoint", taux = "taux_revalorisation"),
               function(nom) parametre_vue(vue, nom, version, "engagement"))
   mauvais <- Reduce(`|`, lapply(p, function(x) x$ambigu | x$exclu | x$refuse)) | is.na(p$taux$valeur) | is.na(ig) | is.na(survenance) |
-    is.na(versement)
+    is.na(versement) | .limite_age_excessive(p$age_limite$valeur, conventions)
   famille <- .famille_second_deces(vue, poste)
   id_s <- vv("famille", "id_sinistre")
   i_conjoint <- apparier_cles(suivi$id_membre, vv("famille", "id_membre"))
@@ -8293,7 +8304,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     f <- enfant[!is.na(apparier_cles(vv("id_assure")[enfant], u$assure[i])) & is.na(apparier_cles(vv("id_sinistre")[enfant], u$id_sinistre[i]))]
     sous <- vapply(f, function(j) {
       l <- .limites_charge(vue, u$version[i], vv("situation")[j], ph[i], TRUE)
-      if (l$arret || l$etat == "handicap" || is.na(vv("date_naissance")[j])) return(TRUE)
+      if (l$arret || l$etat == "handicap" || .limite_age_excessive(l$limite, conventions) || is.na(vv("date_naissance")[j])) return(TRUE)
       .date_limite_age(vv("date_naissance")[j], l$limite, conventions) > a
     }, NA)
     sort(as.character(vv("id_membre")[f[sous]]), method = "radix")

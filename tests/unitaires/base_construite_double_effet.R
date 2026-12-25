@@ -904,6 +904,50 @@ verifier_egal("clôture lue sous une hypothèse de la vue (D03g) : DE10, second 
                 x <- lapply(c(P3_6, P1_6), function(p) { d <- du6p(b, f, poste = p)$dossiers; d[d$id_dossier == "DE10", c("montant", "statut_resultat", "hypotheses_defaut")] })
                 list(unlist(x[[1L]], use.names = FALSE), nrow(x[[2L]])) },
               list(c("0", "jugement_expert", "D03g"), 0L))
+# événement d'un sinistre SNk rattaché au dossier `dossier` (NA : sans dossier)
+ev_dos6 <- function(k, dossier, type = "cloture_dossier", motif = "regle") {
+  b <- ev6(b6, k, type, "2025-01-10", motif = motif)
+  b$evenements$id_dossier[nrow(b$evenements)] <- dossier
+  b
+}
+trois6 <- function(b, f = identity) vapply(c(P1_6, P2_6, P3_6), function(p) arret_du6(b, f, poste = p), "", USE.NAMES = FALSE)
+verifier_egal("clôture au motif refusé d'un dossier deces du sinistre (DD1, DD6), ou d'un dossier absent de la base : non lue par le double effet, aucun arrêt (#430)",
+              c(trois6(ev_dos6(1, "DD1", motif = "zzz")), trois6(ev_dos6(6, "DD6", motif = "zzz")), trois6(ev_dos6(1, "DXX", motif = "zzz"))), rep("NA ", 9L))
+verifier_egal("événement refusé lu par l'automate : du dossier lui-même, sans dossier (type refusé), d'un autre dossier double effet du sinistre : arrêt",
+              list(trois6(ev_dos6(1, "DE1", motif = "zzz")), trois6(ev_dos6(1, NA, "zzz", NA)),
+                   trois6({ b <- frere6(b6); b$evenements <- ev_dos6(1, "DE1B", motif = "zzz")$evenements; b })[1:2]),
+              list(rep("hors_domaine DE1", 3L), c(rep("hors_domaine DE1", 2L), "NA "), rep("hors_domaine DE1", 2L)))
+verifier_egal("clôture à la saisie manquante sous D03g `regle` : d'un dossier deces du sinistre (DD1, DD6), aucun code au dossier double effet ; du dossier lui-même (DE1), code",
+              { f <- function(p) { p <- hyp_p6("D03g", "regle")(p); p$donnees$seuils$d03g_delai_jours <- list(evenements = 0); p }
+                g <- function(k, dossier, type, motif, poste) {
+                  b <- ev_dos6(k, dossier, type, motif); b$evenements$date_saisie[nrow(b$evenements)] <- D(NA)
+                  d <- du6p(b, f, poste = poste)$dossiers; d$hypotheses_defaut[d$id_dossier == paste0("DE", k)] }
+                c(g(1, "DD1", "cloture_dossier", "regle", P1_6), g(6, "DD6", "cloture_dossier", "regle", P3_6), g(1, "DE1", "mise_a_jour", NA, P1_6)) },
+              c("", "", "D03g"))
+# limites d'âge au-delà d'AGE_MAXIMUM, admises par le dictionnaire (« années », sans borne)
+age6 <- function(g, nom, valeur, b = b6) {
+  b <- sans_param6(b, g, nom)
+  b$parametres <- rbind(b$parametres, b2_tab("parametres", id_garantie_souscrite = g, parametre = nom, valeur = valeur))
+  b
+}
+depasse6 <- function(p) { p$conventions$limite_age$regle <- "depassement"; p }
+verifier_egal("limite d'âge supérieure à AGE_MAXIMUM : parametre_non_determine, sans erreur ; conjoint (GE2, GE1), enfant (GE1), études (DE4 seul scolarisé), limite effective de 201 sous `depassement` ; 200 sous `atteinte` : calculé",
+              list(trois6(age6("GE2", "age_limite_conjoint", 999)), trois6(age6("GE1", "age_limite_conjoint", 999)), trois6(age6("GE1", "age_limite", 999)),
+                   trois6(age6("GE1", "age_limite_etudes", 999)), trois6(age6("GE1", "age_limite", 200), depasse6), trois6(age6("GE1", "age_limite", 200))),
+              list(c(rep("parametre_non_determine DE15", 2L), "NA "), c(rep("parametre_non_determine DE1", 2L), "parametre_non_determine DE11"),
+                   c(rep("parametre_non_determine DE1", 2L), "parametre_non_determine DE11"), c(rep("parametre_non_determine DE4", 2L), "NA "),
+                   c(rep("parametre_non_determine DE1", 2L), "parametre_non_determine DE11"), rep("NA ", 3L)))
+verifier_egal("enfant non rattaché scolarisé (MN42), limite d'études de 999 ans : ligne enfant_non_rattache, sans erreur",
+              { b <- age6("GE1", "age_limite_etudes", 999); x <- b$famille[b$famille$id_membre == "MN41", ]; x$id_membre <- "MN42"; x$id_sinistre <- NA
+                b$famille$situation[b$famille$id_membre == "MN41"] <- NA; b$famille <- rbind(b$famille, x)
+                lignes_du6(du6p(b, poste = P1_6), "enfant_non_rattache") }, "id_dossier=DE4;id_membre=MN42")
+verifier_egal("table du conjoint non fermée, prolongée par sa dernière valeur jusqu'au-delà d'AGE_MAXIMUM (enfants à charge jusqu'à 200 ans) : horizon_non_borne, sans erreur",
+              { t <- table6(replace(q6, length(q6), 0.4), "mortalite_conjoint_ouverte_b6")
+                p <- plan6(); e <- p$tables$mortalite_conjoint_capital
+                p$tables$mortalite_conjoint_capital <- replace(e, c("identifiant", "empreinte", "hors_axes"), list(t$identifiant, t$origine$empreinte, "derniere_valeur"))
+                p <- canoniser_plan(p); v <- ns$vue_a_date(age6("GE1", "age_limite", 200), A6, p$donnees, p$conventions)
+                x <- ns$calculer_engagement(v, p, replace(tb6, "mortalite_conjoint_capital", list(t)), catalogue_garanties(), "double_effet", P1_6)$cellules
+                paste(x$motif_arret, attr(x, "identifiant_arret")) }, "horizon_non_borne DE1")
 # DE1 : 40 000 x (2 + 0,5 + 2 x 0,25) = 120 000, deux 1ers janvier à 1 %, 271 jours à 3 %
 D10F_DE1 <- 120000 * 1.01^2 * (1 + 0.03 * 271 / 365) * 1.01
 verifier_egal("second décès lu sur la rente du conjoint (DE1) : code D10f sous `regle`, sans lui sous `signalement`, même montant",
