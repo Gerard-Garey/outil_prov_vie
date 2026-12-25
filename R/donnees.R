@@ -12568,7 +12568,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     gev <- .gev_brut(ctx, garantie, list(contrat = as.character(vv(gs, "id_contrat"))[i_gs_d[p$j]],
                                          college = as.character(vv(gs, "college"))[i_gs_d[p$j]]),
                      surv[ks][p$i], rep(TRUE, nrow(p)), TRUE)
-    versions <- split(unlist(gev$versions), factor(rep(p$i, lengths(gev$versions)), levels = seq_along(ks)))
+    # as.integer() : sans version trouvée par un dossier deces, unlist() rend NULL, que split() refuse
+    versions <- split(as.integer(unlist(gev$versions)), factor(rep(p$i, lengths(gev$versions)), levels = seq_along(ks)))
     sans <- which(tabulate(p$i, length(ks)) == 0L)
     if (length(sans)) {
       cv <- .couverture3(ctx, vv("sinistres", "id_assure")[ks[sans]], surv[ks[sans]])
@@ -12590,11 +12591,14 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     lien_sit <- unname(.LIEN_SITUATION_FAMILIALE[sit])
     vise <- .LIENS_CONJOINT_VISE[as.character(vv(gs, "conjoint_vise")[version])]
     couvert <- vapply(seq_along(k3), function(z) if (is.na(sit[z]) || is.na(version[z])) NA else lien_sit[z] %in% vise[[z]], NA)
-    s3 <- data.frame(sinistre = k3, dossier = NA_integer_,
-                     situation = ifelse(capital[k3], "instruction_absente", "instruction_pendante"),
-                     version = version, versions = nv[garde], sans_famille = NA, membres = "",
-                     cle = identifiant_composite(list(id_s[k3], rep(garantie, length(k3)))), conjoint_couvert = couvert,
-                     enfants = if (rente) as.numeric(vv("assures", "nombre_enfants_charge")[ia]) else NA_real_, stringsAsFactors = FALSE)
+    # aucun sinistre à version de la garantie : aucune situation (s3 NULL)
+    if (length(k3)) {
+      s3 <- data.frame(sinistre = k3, dossier = NA_integer_,
+                       situation = ifelse(capital[k3], "instruction_absente", "instruction_pendante"),
+                       version = version, versions = nv[garde], sans_famille = NA, membres = "",
+                       cle = identifiant_composite(list(id_s[k3], rep(garantie, length(k3)))), conjoint_couvert = couvert,
+                       enfants = if (rente) as.numeric(vv("assures", "nombre_enfants_charge")[ia]) else NA_real_, stringsAsFactors = FALSE)
+    }
   }
   res <- do.call(rbind, c(list(vide), s2, list(s3)))
   rownames(res) <- NULL
@@ -12850,9 +12854,11 @@ situations_rentes_a_constituer <- function(vue, garantie) {
 # alors que le contrôle n'est pas exécuté dès qu'un sinistre de la vue est candidat
 # (declaration_absente) : le prédicat peut alors être vrai pour un sinistre que le bilan ne signale
 # pas (test « prédicat sans limite d'âge », tests/unitaires/donnees.R). Rend un data.frame (id_sinistre, verdict), une ligne
-# par sinistre retenu, dans l'ordre de la base. Sans point : lue par `engagement` (rang 4 de B4b) ;
-# non exportée.
-verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
+# par sinistre retenu, dans l'ordre de la base. `famille` (code de FAMILLES_CALCUL ; NULL : aucune) :
+# les versions à couverture exclue pour cette famille (garanties_couverture_exclue()) sont écartées de
+# la recherche de la version ; un dossier de la garantie sur une telle version reste un dossier du
+# sinistre. Sans point : lue par `engagement` (rang 4 de B4b) ; non exportée.
+verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
   if (!inherits(vue, "vue_provie")) {
     stop("verdict_dossier_rente_non_ouvert() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
@@ -12861,6 +12867,13 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie) {
          call. = FALSE)
   }
   ctx <- vue$ctx
+  exclues <- if (!is.null(famille)) garanties_couverture_exclue(vue, famille)
+  if (length(exclues)) {
+    # copie du contexte (un environnement, partagé par la vue) : versions exclues non retenues
+    ctx <- list2env(as.list(ctx, all.names = TRUE), parent = emptyenv())
+    ctx$retenu$garanties_souscrites <- ctx$retenu$garanties_souscrites &
+      is.na(apparier_cles(.valeurs(ctx, "garanties_souscrites", "id_garantie_souscrite"), exclues))
+  }
   ret <- if (is.null(ctx$retenu$sinistres)) logical(0) else ctx$retenu$sinistres
   ids <- as.character(.valeurs(ctx, "sinistres", "id_sinistre"))
   if (!any(ret)) return(data.frame(id_sinistre = character(0), verdict = logical(0), stringsAsFactors = FALSE))

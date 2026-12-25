@@ -596,6 +596,43 @@ b_nd <- poser6(b6, "famille", "id_membre", "MN181", "date_naissance", D(NA))
 verifier_egal("dossiers_potentiels : enfant de SN18 sans naissance, verdict de D14 inconnu : cause dossier_non_ouvert_indetermine, en dernier, à la place de dossier_non_ouvert",
               { x <- ind6(calc6(b_nd), "dossiers_potentiels"); list(x$valeur_retenue, x$depassement, x$detail) },
               list(c(1, 1), c(TRUE, TRUE), paste0("cause=", c("instruction_pendante", "dossier_non_ouvert_indetermine"), ";non_valorises")))
+# décès non instruit sans dossier deces : aucune version à lire sur un dossier (listes de versions vides)
+r_19 <- calc6(avec6(function(b) { b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DD19", ]; b }))
+verifier_egal("SN19 sans dossier deces, seul sinistre d'instruction inconnue : montants inchangés, causes instruction_pendante et dossier_non_ouvert",
+              list(cel6(r_19, P1_6), cel6(r_19, P2_6), ind6(r_19, "dossiers_potentiels")$valeur_retenue, ind6(r_19, "dossiers_potentiels")$detail),
+              list(125409.0566575872, 3850.9417667893, c(1, 1), paste0("cause=", c("instruction_pendante", "dossier_non_ouvert"), ";non_valorises")),
+              tolerance = TOL)
+# SN18 (dossier non ouvert) sur un contrat propre CE1bis, exclu pour engagement par D02a : la version de la
+# garantie n'ouvre pas de dossier potentiel ; un dossier double effet reste un dossier du sinistre
+b_xv <- avec6(function(b) {
+  for (t in c("contrats", "garanties_souscrites", "parametres")) {
+    x <- b[[t]]
+    y <- x[if (t == "parametres") x$id_garantie_souscrite %in% c("GD1", "GE1") else x$id_contrat == "CE1", ]
+    for (c1 in intersect(c("id_contrat", "id_garantie_souscrite"), names(y))) y[[c1]] <- paste0(y[[c1]], "bis")
+    b[[t]] <- rbind(x, y)
+  }
+  b$affiliations$id_contrat[b$affiliations$id_assure == "AN18"] <- "CE1bis"
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == "DD18"] <- "GD1bis"
+  b
+})
+potentiels6 <- function(v) ns$.indicateurs_dossiers_potentiels(v, "double_effet", P1_6)$detail
+verdict18 <- function(v, ...) { x <- ns$verdict_dossier_rente_non_ouvert(v, "double_effet", ...); x$verdict[x$id_sinistre == "SN18"] }
+exclure_ct6 <- function(v, famille = "engagement") { v$exclu[[famille]]$contrats[ns$valeurs_vue(v, "contrats", "id_contrat") == "CE1bis"] <- TRUE; v }
+v_xv <- vue6(b_xv)
+verifier_egal("dossiers_potentiels : version à couverture exclue pour engagement écartée du verdict de D14 (SN18) ; exclue pour une autre famille : comptée ; verdict sans famille et vue d'origine inchangés",
+              list(potentiels6(v_xv), potentiels6(exclure_ct6(v_xv)), potentiels6(exclure_ct6(v_xv, "triangle")), verdict18(exclure_ct6(v_xv)),
+                   verdict18(exclure_ct6(v_xv), "engagement"), verdict18(v_xv, "engagement"), all(v_xv$ctx$retenu$garanties_souscrites)),
+              list(paste0("cause=", c("instruction_pendante", "dossier_non_ouvert"), ";non_valorises"), "cause=instruction_pendante;non_valorises",
+                   paste0("cause=", c("instruction_pendante", "dossier_non_ouvert"), ";non_valorises"), TRUE, FALSE, TRUE, TRUE))
+verifier_egal("dossiers_potentiels : enfant de SN18 sans naissance (verdict inconnu), version exclue pour engagement : aucune ligne dossier_non_ouvert_indetermine",
+              { v <- vue6(poser6(b_xv, "famille", "id_membre", "MN181", "date_naissance", D(NA))); list(potentiels6(v), potentiels6(exclure_ct6(v))) },
+              list(paste0("cause=", c("instruction_pendante", "dossier_non_ouvert_indetermine"), ";non_valorises"), "cause=instruction_pendante;non_valorises"))
+v_d02a <- vue6(poser6(poser6(b_xv, "contrats", "id_contrat", "CE1bis", "date_fin", D("2010-01-01")), "contrats", "id_contrat", "CE1bis",
+                      "date_saisie_fin", D("2025-01-01")),
+               c(decl6, list(exclusions = data.frame(motif = "D02a", famille = ns$FAMILLES_CALCUL, action = "exclure", stringsAsFactors = FALSE))))
+verifier_egal("même version, contrat exclu par la déclaration D02a `exclure` : SN18 non compté",
+              list(ns$garanties_couverture_exclue(v_d02a, "engagement"), verdict18(v_d02a), potentiels6(v_d02a)),
+              list(c("GD1bis", "GE1bis"), TRUE, "cause=instruction_pendante;non_valorises"))
 verifier_egal("situations sans dossier du double effet : situation de famille et nombre d'enfants déclarés de l'assuré non lus",
               { b <- b6; b$assures$situation_familiale <- "marie"; b$assures$nombre_enfants_charge <- 2L
                 x <- ns$situations_rentes_a_constituer(vue6(b), "double_effet"); list(x$id_sinistre, x$conjoint_couvert, x$enfants) },
@@ -622,6 +659,25 @@ r_k1 <- calc6(f = function(p) { p <- kappa6(1)(p); p$taux$double_effet$engagemen
 verifier_egal("coefficient 1 : aucune ligne mortalite_corrigee ; statut exact, sauf décès simultané, hypothèse par défaut ou naissance substituée ; second poste toujours jugement_expert",
               { x <- dos_p6(r_k1, P1_6); list(nrow(ind6(r_k1, "mortalite_corrigee")), x$id_dossier[x$statut_resultat == "exact"], unique(dos_p6(r_k1, P2_6)$statut_resultat)) },
               list(0L, paste0("DE", c(1, 15, 2, 4, 5)), "jugement_expert"))
+# table finissant à 46 ans sous derniere_valeur : le conjoint de DE3 a 49 et 50 ans dans sa seule part antérieure
+t46 <- ns$construire_table(data.frame(age = 18:46, lx = cumprod(c(100000, 1 - Q_CONJOINT_B6[1:28]))), "lx_age", "mortalite_conjoint_courte_b6",
+                           "fictive", "table fictive, sans source (tests B6)")
+b_de3 <- avec6(function(b) {
+  b$dossiers <- b$dossiers[!startsWith(b$dossiers$id_dossier, "DE") | b$dossiers$id_dossier == "DE3", ]
+  b$evenements <- b$evenements[b$evenements$id_dossier %in% "DE3", ]; b$prestations <- b$prestations[0L, ]; b
+})
+r_46 <- calc6(b_de3, function(p) {
+  e <- p$tables$mortalite_conjoint_capital
+  e$identifiant <- t46$identifiant; e$empreinte <- t46$origine$empreinte; e$hors_axes <- "derniere_valeur"
+  p$tables$mortalite_conjoint_capital <- e
+  p$taux$double_effet$engagements_en_cours$comptes_sociaux <- 0
+  hyp_p6("D07c", "signalement")(kappa6(1)(p))
+}, tables = list(t46, tb6$serie_tme))
+verifier_egal("dossier échu DE3 seul, table lue hors de ses axes par la seule part antérieure : premier poste à 0, exact, sans ligne hors_axes ; second poste, jugement_expert, une ligne",
+              list(cel6(r_46, P1_6) == 0, cel6(r_46, P1_6, "statut_resultat"), dos_p6(r_46, P1_6)$statut_resultat, nrow(ind6(r_46, "hors_axes_derniere_valeur")),
+                   cel6(r_46, P2_6), cel6(r_46, P2_6, "statut_resultat"), ind6(r_46, "hors_axes_derniere_valeur", P2_6)$detail),
+              list(TRUE, "exact", "exact", 0L, 291.4634724953553, "jugement_expert",
+                   "usage=mortalite_conjoint_capital;identifiant=mortalite_conjoint_courte_b6;id_dossier=DE3;axe=age;valeurs=49,50"), tolerance = TOL)
 b_g <- poser6(poser6(b6, "evenements", "id_evenement", "EV9", "date_saisie", D(NA)), "sinistres", "id_sinistre", "SN4", "date_saisie", D(NA))
 r_g <- calc6(b_g, function(p) {
   p <- hyp_p6("D03g", "regle")(kappa6(1)(p))

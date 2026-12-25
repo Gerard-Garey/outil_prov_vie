@@ -1650,6 +1650,45 @@ verifier("#316 (question 9) : .POSTE_RENTES_A_CONSTITUER porte famille_inconnue:
            }
          }, NA)))
 
+section("rentes à constituer : décès non instruit sans dossier deces ni dossier de rente (audit de #430 ; défaut né de #316)")
+# construite-rentes-01 n'a aucun dossier deces : la version n'est lue que par la couverture
+non_instruit_01 <- function(id) {
+  b <- b4_base_construite_rentes_01()
+  b$sinistres$date_instruction[b$sinistres$id_sinistre == id] <- D(NA)
+  d <- b$dossiers$id_dossier[b$dossiers$id_sinistre == id]
+  r <- b$rentes$id_rente[b$rentes$id_dossier %in% d]
+  for (t in c("dossiers", "rentes", "beneficiaires", "evenements", "prestations")) {
+    x <- b[[t]]
+    k <- x$id_dossier %in% d
+    if ("id_rente" %in% names(x)) k <- k | x$id_rente %in% r
+    b[[t]] <- x[!k, ]
+  }
+  b
+}
+situations_01 <- function(b) {
+  v <- b2_ns$vue_a_date(b, A4, b4_declarations_mesure(), b4_conventions_mesure())
+  lapply(GAR_RENTES, function(g) { x <- b2_ns$situations_rentes_a_constituer(v, g); paste(x$cle, x$situation, x$id_garantie_souscrite) })
+}
+verifier_egal("SI7 (CT1), SI2 (CT2, sans rente d'éducation) et SI7 sans affiliation (aucune version) non instruits : situations, ou aucune, sans erreur",
+              list(situations_01(non_instruit_01("SI7")), situations_01(non_instruit_01("SI2")),
+                   situations_01({ b <- non_instruit_01("SI7"); b$affiliations <- b$affiliations[b$affiliations$id_assure != "AS7", ]; b })),
+              list(list("SI7|rente_conjoint instruction_pendante GS2", "SI7|rente_education instruction_pendante GS3"),
+                   list("SI2|rente_conjoint instruction_pendante GS4", character(0)), list(character(0), character(0))))
+# plan de R3 et D03d déclaré (AS7 sans situation de famille) ; rentes à constituer recalculées par un second chemin
+# (actuary, hors du dépôt), totaux visés par le mainteneur le 25 décembre 2026
+r_ni <- calc_r3(non_instruit_01("SI7"), plan_r3({
+  d <- b4_declarations_rentes()
+  d$seuils$d03d_mois <- 24L
+  d$hypotheses <- c(d$hypotheses, lapply(c("comptes_sociaux", "solvabilite_2"), function(r) list(motif = "D03d", referentiel = r, poste = "tous", valeur = "regle")))
+  d
+}, garanties = GAR_RENTES))
+verifier_egal("SI7 non instruit : rentes à constituer et totaux des deux garanties, une unité de plus chacune ; rentes en service de R3 inchangées",
+              { p <- r_ni$provisions; p <- p[p$segmentation == "ensemble", ]
+                f <- function(poste, c1 = "montant") p[[c1]][match(paste(GAR_RENTES, poste), paste(p$garantie, p$poste))]
+                list(f("rentes_a_constituer"), f("rentes_en_service"), f("total"), f("rentes_a_constituer", "nombre_dossiers")) },
+              list(c(163911.2283394524, 142193.3780481503), c(1295855.2827524482, 863930.2784785992), c(1479272.1360919008, 1012486.6565267495), c(1L, 1L)),
+              tolerance = TOL4)
+
 section("rentes à constituer : enfant posthume ou né après l'arrêté (#299, rang 5 de B4b ; spécification de B4b, § 5 (erratum 1.0.7) et § 6.2, lignes K8, K12 et K13)")
 # Base construite construite-rentes-03 (= construite-rentes-02 + K8, K12 et K13, M1139, M1142 à
 # M1144 ; tests/b4_bases.R) et couple R5 (plan et déclarations de R4, décision du mainteneur du 7

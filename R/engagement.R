@@ -7431,7 +7431,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # postérieure à l'arrêté ; `chargements` : list(apres, avant) ; `legale` : list(taux_par_annee, prorata).
 # Rend list(dossiers, echeanciers : list(apres, avant), listes par dossier (NULL : dossier non valorisé),
 # lois_lues : par dossier, list(apres, avant), chacun list(usage, table, hors_axes, points, valeurs), avant
-# réduit aux âges lus par la part antérieure, ou NULL). `dossiers`,
+# réduit aux âges lus par la part antérieure ; une part sans pas : NULL). `dossiers`,
 # data.frame :
 #   id_dossier ; arret : premier motif de .ARRETS_SECOND_DECES, ou NA ;
 #   valeur_apres, valeur_avant : NA si le dossier est arrêté, en refus de lecture différé (taux du tarif
@@ -7559,8 +7559,10 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     unite_avant[k] <- as.numeric(depart[k]) < min(as.numeric(a), fin[k])
     if (!is.null(u$lecture)) {
       lue <- function(x) if (!is.null(x)) list(usage = l$usage, table = l$table, hors_axes = l$hors_axes, points = x$points, valeurs = x$valeurs)
-      lois_lues[[k]] <- list(apres = lue(u$lecture), avant = lue(u$lecture_avant))
-      hors_axes_lu[k] <- length(attr(u$lecture$valeurs, "hors_axes")) > 0L
+      # part postérieure sans pas (garantie finie au plus tard à l'arrêté) : aucune loi lue par elle
+      lecture_apres <- if (nrow(u$apres)) u$lecture
+      lois_lues[[k]] <- list(apres = lue(lecture_apres), avant = lue(u$lecture_avant))
+      hors_axes_lu[k] <- length(attr(lecture_apres$valeurs, "hors_axes")) > 0L
     }
     if (!is.finite(capital$capital[k])) next
     valoriser <- function(pas, legale, actualisation, chargement) {
@@ -7985,12 +7987,13 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # de la garantie sans en avoir, comptés, non valorisés, quelle que soit la déclaration de D13 et de D14 ;
 # une ligne par cause non nulle, dans cet ordre : instruction_pendante, instruction_absente
 # (situations_rentes_a_constituer() de `donnees`), dossier_non_ouvert (verdict de D14 vrai),
-# puis .CAUSE_NON_OUVERT_INDETERMINE (verdict inconnu, comptée à part). Sinistres et versions exclus pour engagement écartés.
+# puis .CAUSE_NON_OUVERT_INDETERMINE (verdict inconnu, comptée à part). Sinistres et versions exclus
+# pour engagement écartés des quatre causes.
 .indicateurs_dossiers_potentiels <- function(vue, garantie, poste) {
   st <- situations_rentes_a_constituer(vue, garantie)
   st <- st[!vue$exclu$engagement$sinistres[st$ligne_sinistre] &
              is.na(apparier_cles(st$id_garantie_souscrite, garanties_couverture_exclue(vue, "engagement"))), , drop = FALSE]
-  v <- verdict_dossier_rente_non_ouvert(vue, garantie)
+  v <- verdict_dossier_rente_non_ouvert(vue, garantie, "engagement")
   v <- v$verdict[!(vue$exclu$engagement$sinistres[apparier_cles(v$id_sinistre, valeurs_vue(vue, "sinistres", "id_sinistre"))] %in% TRUE)]
   nombre <- c(instruction_pendante = sum(st$situation == "instruction_pendante"),
               instruction_absente = sum(st$situation == "instruction_absente"), dossier_non_ouvert = sum(v %in% TRUE))
