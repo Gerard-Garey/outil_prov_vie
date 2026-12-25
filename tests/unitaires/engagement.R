@@ -439,17 +439,25 @@ cel <- function(r) list(r$cellules$montant, r$cellules$nombre_dossiers, r$cellul
 arret_fam <- list(NA_real_, NA_integer_, NA_character_, "famille_non_determinee", "DO1")
 calcule <- function(montant, statut) list(montant, 1L, statut, NA_character_, NULL)
 me2_sans_date <- local({ b <- b2_base_capital(capital = NA); b$famille$date_naissance[2L] <- NA; b })
-# ME2 exclu pour engagement avec une date connue : D02a (né le 2024-08-01, après la survenance)
-me2_d02a <- local({ b <- b2_base_capital(capital = NA); b$famille$date_naissance[2L] <- D("2024-08-01"); b })
-verifier_egal("famille_non_determinee (arrêt, DO1) : (1) ME2 sans date, D03a conserver ; (2) D03a exclure ; (3) ME2 exclu pour engagement (D02a, exclure), date connue ; (4) sans déclaration de D03a (D03a dans declarations_requises) ; (11) ME3 (27 ans) seul d'âge inconnu",
+verifier_egal("famille_non_determinee (arrêt, DO1) : (1) ME2 sans date, D03a conserver ; (2) D03a exclure ; (4) sans déclaration de D03a (D03a dans declarations_requises) ; (11) ME3 (27 ans) seul d'âge inconnu",
               list(cel(eng(me2_sans_date, pB, declarations = excl_fam("D03a", character(0), F3))),
                    cel(eng(me2_sans_date, pB, declarations = excl_fam("D03a", "engagement", F3))),
-                   cel(eng(me2_d02a, pB, declarations = excl_fam("D02a", "engagement"))),
                    cel(eng(me2_sans_date, pB)),
                    "D03a" %in% b2_vue(me2_sans_date, A)$bilan$declarations_requises$motif,
                    cel(eng(local({ b <- b2_base_capital(capital = NA); b$famille$date_naissance[3L] <- NA; b }), pB,
                            declarations = excl_fam("D03a", character(0), F3)))),
-              list(arret_fam, arret_fam, arret_fam, arret_fam, TRUE, arret_fam))
+              list(arret_fam, arret_fam, arret_fam, TRUE, arret_fam))
+# enfant né après la survenance (2024-07-01) et enregistré comme né : compté comme à naître (M1422, #435)
+me2_posthume <- function(naissance = "2024-08-01", deces = NA) {
+  b <- b2_base_capital(capital = NA)
+  b$famille$date_naissance[2L] <- D(naissance)
+  b$famille$date_deces[2L] <- D(deces)
+  b
+}
+verifier_egal("#435 (DO1) : ME2 né le 2024-08-01, après la survenance : (3) 85 747,20 exact, même sous D02a exclure pour engagement, qui ne vise pas la famille (M662) ; même décédé le 2024-08-03 ; né le 2025-10-01, sans borne de délai",
+              list(cel(eng(me2_posthume(), pB)), cel(eng(me2_posthume(), pB, declarations = excl_fam("D02a", "engagement"))),
+                   cel(eng(me2_posthume(deces = "2024-08-03"), pB)), cel(eng(me2_posthume("2025-10-01"), pB))),
+              rep(list(calcule(85747.2, "exact")), 4L), tolerance = TOL)
 verifier_egal("famille connue : (5) ME2 sans date, handicape ; (6) ME2 a_naitre sans date ; (7) conjoint sans date de naissance (non lue) : 85 747,20 exact ; (8) non instruit, même famille incomplète : 81 070,08 jugement_expert ; (9) capital fixé (R1), ME2 sans date : 103 936 exact",
               list(cel(eng(local({ b <- me2_sans_date; b$famille$situation[2L] <- "handicape"; b }), pB,
                            declarations = excl_fam("D03a", character(0), F3))),

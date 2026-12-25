@@ -1883,8 +1883,9 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
 # vue$exclu$engagement$affiliations, hors du choix : une affiliation exclue ne couvre rien) :
 # instruit, famille retenue rattachée au sinistre (un conjoint
 # vivant à la survenance, de lien déclaré, ouvre majoration_conjoint ; chaque enfant vivant à la
-# survenance d'âge inférieur à age_limite_enfant_majoration, ou a_naitre, ou handicape, ouvre
-# majoration_enfant) ; non instruit, structure_familiale du plan (espérance, jugement
+# survenance d'âge inférieur à age_limite_enfant_majoration, ou a_naitre, ou handicape, ou né après
+# la survenance, compté comme à naître à cette date, sans borne de délai et même décédé depuis
+# (M1422, #435), ouvre majoration_enfant) ; non instruit, structure_familiale du plan (espérance, jugement
 # d'expert) ; une majoration absente vaut 0. Salaire manquant d'une affiliation dont la ligne
 # porte une hypothèse D03c placée (comptes_sociaux, poste `poste` ou `tous`) : salaire déclaré
 # pour son collège (§ 5.9, option B ; forme de la valeur contrôlée au plan, erratum v1.0.21).
@@ -1912,7 +1913,7 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
 # de `tous` appliquée à la ligne ; famille_non_determinee :
 # dossier instruit dont une ligne de famille rattachée au sinistre est exclue pour engagement,
 # ou dont un enfant vivant a un âge inconnu sans situation a_naitre ou handicape, erratum
-# v1.0.6), NA sinon.
+# v1.0.6 ; un enfant né après la survenance n'est pas d'âge inconnu, #435), NA sinon.
 .reconstituer_capital <- function(vue, etats, parametres, conventions, poste, version = NULL, survenance = NULL) {
   n <- nrow(etats)
   if (!(is.null(version) || length(version) == n) || !(is.null(survenance) || length(survenance) == n)) {
@@ -1983,7 +1984,9 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
   # instruit : famille retenue rattachée au sinistre, jointure par id_sinistre ; lecture de
   # Kleene (erratum v1.0.6) : une ligne exclue pour engagement est inconnue (lien et âge), un
   # enfant vivant d'âge inconnu sans situation a_naitre ou handicape a une majoration inconnue ;
-  # dans les deux cas, arrêt famille_non_determinee (jamais compté pour zéro). La date de
+  # dans les deux cas, arrêt famille_non_determinee (jamais compté pour zéro). Un enfant né après
+  # la survenance, sans âge à cette date (calculer_age() rend NA), n'est pas d'âge inconnu : il est
+  # compté comme à naître (M1422, #435) ; naissance ou survenance inconnue : règle sans effet. La date de
   # naissance d'un conjoint n'est pas lue ; date_deces manquante : vivant.
   ins <- a_calculer[instruit[a_calculer]]
   if (length(ins)) {
@@ -2005,7 +2008,8 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
     entree_enf <- date_survenance[ins][jj[enf]]
     age <- calculer_age(nai_enf, entree_enf, conventions$age)
     compte <- (age < parametres$age_limite_enfant_majoration) |
-      vv("famille", "situation")[k][enf] %in% c("a_naitre", "handicape")
+      vv("famille", "situation")[k][enf] %in% c("a_naitre", "handicape") |
+      (as.numeric(nai_enf) > surv[enf]) %in% TRUE
     # enfant d'âge inconnu dont la ligne porte D03a `regle` (#100) : majoration en espérance sous
     # loi_age_enfant, censurée au plus jeune enfant connu du sinistre (naissance renseignée) ;
     # survenance inconnue : non imputée, famille non déterminée

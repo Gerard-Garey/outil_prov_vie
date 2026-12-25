@@ -864,6 +864,18 @@ x_d <- du6p(sd6(2, "2025-10-01"))
 verifier_egal("versement par enfant (DE2) : deux enfants à charge au second décès, trois avant la sortie du premier ; contrat résilié signalé, montant compris",
               list(montant_du6(x_d, 2), montant_du6(du6p(sd6(2, "2025-06-15")), 2), lignes_du6(x_d, "contrat_resilie"), x_d$indicateurs$valeur_retenue[x_d$indicateurs$regle == "contrat_resilie"]),
               list(99211.5390410959, 150128.5099315069, "id_dossier=DE2;id_contrat=CE2;date_fin=2025-06-30;date_second_deces=2025-10-01", 99211.5390410959), tolerance = TOL)
+# enfant né après le premier décès et enregistré comme né : compté comme à naître à cette date (M1422, #435)
+ne6 <- function(membre, date) poser6(b6, "famille", "id_membre", membre, "date_naissance", D(date))
+b_n2p <- ne6("MN23", "2024-09-01")
+verifier_egal("enfant né après le premier décès (#435) : DE6 (MN62 né le 2023-01-15), capital et montant dû ; DE2 (MN23 né le 2024-09-01), montant dû pour un second décès le 2025-10-01",
+              { b <- ne6("MN62", "2023-01-15"); v <- vue6(b); x <- etats6(v); k <- x$id_dossier == "DE6"
+                c(ns$.capitaux_second_deces(v, x[k, ], suivi6(v)[k, ], "deces", param6, convd, P3_6)$capital, montant_du6(du6p(b), 6),
+                  montant_du6(du6p(sd6(2, "2025-10-01", b_n2p)), 2)) },
+              c(154545.15, 159759.7997489589, 99211.5390410959), tolerance = TOL)
+verifier_egal("enfant né après le premier décès (#435), sans second décès : DE2, engagement en cours et second décès non connu ; DE4 (MN41 né le 2024-05-20, sans situation), dernier jour de garantie lu sur la naissance réelle",
+              { x <- calcul6(vue6(b_n2p), ids = "DE2")$dossiers; y <- calcul6(vue6(poser6(ne6("MN41", "2024-05-20"), "famille", "id_membre", "MN41", "situation", NA)), ids = "DE4")$dossiers
+                list(c(x$valeur_apres, x$valeur_avant, y$valeur_apres), format(y$fin)) },
+              list(c(2696.2480069833, 737.3400422189, 6189.3928791993), "2042-05-19"), tolerance = TOL)
 verifier_egal("fin de la garantie par la durée, dernier jour compris (12 mois depuis le 2024-06-15), et par l'âge limite du conjoint (54 ans le 2025-06-16) : dû le 2025-06-15, 0 le lendemain",
               { b_du <- param_g6(b6, "GE2", "duree_garantie_mois", 12); b_ag <- poser6(b6, "famille", "id_membre", "MN2C", "date_naissance", D("1971-06-16"))
                 vapply(list(sd6(2, "2025-06-15", b_du), sd6(2, "2025-06-16", b_du), sd6(2, "2025-06-15", b_ag), sd6(2, "2025-06-16", b_ag)), function(b) montant_du6(du6p(b), 2), 0) },
