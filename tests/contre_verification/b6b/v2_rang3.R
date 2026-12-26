@@ -1,4 +1,4 @@
-# Voie 2 des cas du rang 3 (spécification de B6b 0.1.9, § 5.6 et § 10.1) : montants que le moteur donne aux dossiers DE1 (IAD,
+# Voie 2 des cas du rang 3 (spécification de B6b 0.1.10, § 5.6 et § 10.1) : montants que le moteur donne aux dossiers DE1 (IAD,
 # SN1) et DF21 (décès SN21) avant la règle de l'IAD ; ce sont les montants gardés, ou écartés. Depuis la racine du dépôt,
 # `provie` installé (version antérieure au rang 3). Deux minutes.
 source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "env.R"))
@@ -42,7 +42,11 @@ e <- ev(base21(E("E1")), "EVX", "DE1", "second_deces", "2025-06-01"); e$base$fam
 # contrat fini avant le décès : le décès n'est pas couvert ; DE1 inchangé avant la règle
 e <- base21(E("E1")); b <- e$base; b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DF21", ]; k <- b$contrats$id_contrat == "CE1"
 b$contrats$date_fin[k] <- D("2025-08-31"); b$contrats$motif_fin[k] <- "resiliation_adherent"; b$contrats$date_saisie_fin[k] <- D("2025-08-15"); e$base <- b; sortie("E1 CE1 fini le 2025-08-31, décès non couvert, sans dossier sur le décès", e)
-# questions Q-324 et Q-325 : montants de DE1 et de DF21 quand la famille d'un seul sinistre donne le second décès, ou quand DF21 est sans droit
-for (t2 in c("2025-11-01", "2025-06-01")) { e <- base21(E("E1")); e$base$famille$date_deces[e$base$famille$id_membre == "MN1C"] <- D(t2); sortie(paste("E1 second décès", t2, "lu dans la famille de l'IAD"), e) }
-e <- base21(E("E1")); e$base$famille$date_deces[e$base$famille$id_membre == "MF1C"] <- D("2025-06-01"); sortie("E1 second décès 2025-06-01 lu dans la famille du décès", e)
-e <- base21(E("E1")); e$base$famille$lien[e$base$famille$id_membre == "MF1C"] <- "concubin"; sortie("E1 conjoint du décès non visé : DF21 sans droit", e)
+# M1469 et M1470 : montants de DE1 et de DF21 quand la famille d'un seul sinistre donne le second décès, ou quand DF21 est sans droit
+membre <- function(e, id, colonne, v) { e$base$famille[[colonne]][e$base$famille$id_membre == id] <- v; e }
+for (cc in c("E1", "E2")) {
+  for (t2 in c("2025-11-01", "2025-06-01")) sortie(paste(cc, "second décès", t2, "lu dans la famille de l'IAD"), membre(base21(E(cc)), "MN1C", "date_deces", D(t2)))
+  sortie(paste(cc, "second décès 2025-06-01 lu dans la famille du décès"), membre(base21(E(cc)), "MF1C", "date_deces", D("2025-06-01")))
+  sortie(paste(cc, "conjoint du décès non visé : DF21 sans droit"), membre(base21(E(cc)), "MF1C", "lien", "concubin"))
+  sortie(paste(cc, "conjoint de l'IAD non visé : DE1 sans droit"), membre(base21(E(cc)), "MN1C", "lien", "concubin"))
+}

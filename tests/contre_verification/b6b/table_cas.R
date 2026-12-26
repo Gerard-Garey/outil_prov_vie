@@ -1,4 +1,4 @@
-# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.9, § 5.6). R de base, sans `provie`, depuis la
+# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.10, § 5.6). R de base, sans `provie`, depuis la
 # racine du dépôt. Deux écritures de la règle : l'algorithme du porteur, et les deux tables par contrat transcrites à la main ;
 # elles doivent être égales sur toutes les cases.
 Sys.setenv(V1B_RUN = "0"); source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "v1.R")); options(digits = 15)
@@ -17,9 +17,9 @@ cat(sprintf("alpha %.10f  beta %.10f  gamma %.10f  delta %.10f\n", alpha, beta, 
 # postérieur (aucun, connu : aucun, second décès connu par sa famille, unité valorisée ; ouvert, du : en capital dû, clos, verse : clos `regle` ou `depot_cdc`) ; x : décès postérieur couvert ; p : reconnaissance.
 # Capital déjà versé sur l'un des deux événements : aucun porteur, quel que soit l'effet (M1462, M1465, M1467).
 # Deux dossiers non clos, un seul en capital dû : il porte le droit sous `ouvre` (M1466) ; de même le décès `connu` contre un dossier de l'IAD ouvert (M1468).
-# `q324` : question ouverte Q-324, second décès connu du contrat (toujours postérieur au décès de l'assuré ici) ; FALSE : règle écrite.
-# Variable B6B_Q324 = 1 : tout le script sous l'option (a).
-Q324 <- Sys.getenv("B6B_Q324") == "1"
+# `q324` : second décès connu, fait du contrat (M1469 ; toujours postérieur au décès de l'assuré ici) ; FALSE : règle de 0.1.8.
+# Variable B6B_Q324 = 0 : tout le script sous la règle de 0.1.8.
+Q324 <- Sys.getenv("B6B_Q324") != "0"
 porteur <- function(ev, effet, de, x, dx = "aucun", p = .4, q324 = Q324) {
   rien <- list(qui = "aucun", r = 0)
   un <- function(d, event, r) if (d %in% c("du", "connu")) list(qui = paste0("du_", event), r = r) else if (d == "ouvert") list(qui = paste0("dossier_", event), r = r) else if (d == "aucun") list(qui = paste0("unite_", event), r = r) else rien
@@ -66,7 +66,7 @@ for (ev in c("reconnue", "en_cours", "sans_dossier", "non_reconnue")) for (de in
 }
 cat("cases à deux dossiers, deux écritures égales :", n2, "\n")
 # Troisième tableau : second décès connu sur un événement sans dossier (« connu ») ; IAD, décès (« - » : pas de décès), puis valeur sous
-# `ouvre` (IAD reconnue ; en cours ou sans dossier `iad` ; non reconnue) et `n_ouvre_pas` : règle écrite, M1468 compris ; sous Q-324 (a)
+# `ouvre` (IAD reconnue ; en cours ou sans dossier `iad` ; non reconnue) et `n_ouvre_pas` : règle de 0.1.8, M1468 compris ; M1469
 di <- unname(du_i); dd <- unname(du_d); pdi <- P * di; g_ <- unname(gamma); b_ <- unname(beta); e_ <- unname(delta)
 connu <- list(list("connu", "-", c(di, pdi, 0, 0), c(di, pdi, 0, 0)), list("connu", "aucun", c(di, g_, g_, g_), c(di, di, dd, dd)), list("connu", "ouvert", c(e_, e_, e_, e_), c(di, di, dd, dd)),
   list("connu", "du", c(dd, dd, dd, dd), c(dd, dd, dd, dd)), list("connu", "clos", c(di, 0, 0, 0), c(di, di, 0, 0)), list("connu", "verse", rep(0, 4), rep(0, 4)), list("connu", "connu", c(di, dd, dd, dd), c(di, dd, dd, dd)),
