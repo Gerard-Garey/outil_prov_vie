@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 26 décembre 2026, à l'étape 0b de la branche B6b `claude/double-effet-ouverture` (PR #444 ; lu sur `c4714b4`). Périmètre : #424, #439, #443, #445, #446. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` 0.35.0 installé hors dépôt depuis `git archive c4714b4` ; scripts au § 11 et au § 14.*
 >
-> *Statut : **`0.1.0`, ~~proposée au visa 0d~~ visée (0d) par le mainteneur le 26/12/2026** : lettre de `8a7c6b5`, option (a) de Q-306 à Q-311, Q-312 à Q-314 confirmées (**M1447 à M1455**). Écrite sous l'option recommandée de chaque question (§ 13), donc sous l'option retenue ; ce que changeraient les autres options y est dit. **Le visa des totaux de E1 et E2 porte sur les valeurs attendues** : ils seront à viser de nouveau, mesurés, aux rangs 4b et 5b. Huit points à préciser, sans effet sur E1 ni E2 : feuille de route, § 1.39. **`0.1.1`** (26/12/2026) : six points précisés, sans changer ce qui est visé (§ 2, § 3.1, § 5.2, § 7.6, § 10, § 14) ; deux points ~~***ouverts***, qui le compléteraient~~ : **Q-315** (§ 5.2) et **Q-316** (§ 1.2). Aucune valeur du § 9 ne change. **`0.1.2`** (26/12/2026) : ces deux points sont ***décidés*** par le mainteneur, option (a) de chacun (**M1458, M1459**) ; aucune valeur recalculée. **`0.1.3`** (26/12/2026) : cinq points nés de ces réponses, précisés (§ 1.2, § 5.2, § 8.6, § 10, § 12) ; **table complète des cas** (§ 5.6) ; un point ~~***ouvert***~~, **Q-318** (IAD non reconnue, dossier ouvert, puis décès). Aucune valeur du § 9 ne change. **`0.1.4`** (26/12/2026) : **Q-318** et **Q-319** (capital double effet déjà versé, puis décès) ***décidées*** par le mainteneur, option (a) de chacune (**M1461, M1462**) ; aucune valeur changée. **`0.1.5`** (26/12/2026) : **Q-320** (capital double effet déjà versé, autre dossier double effet encore ouvert) ***décidée*** par le mainteneur, option (a) (**M1465**) : § 5.6 et § 8.5 ; aucune valeur du § 9 ne change. **`0.1.6`** (26/12/2026) : points (15) à (17) de la feuille de route précisés (§ 5.2, § 5.6, § 8.5, § 10.1), lacunes du rang 3 comblées (§ 5.2, § 8.3) ; deux points ***ouverts***, **Q-321** et **Q-322** (un des deux dossiers est en capital dû, § 5.6), à trancher avant le rang 3. Aucune valeur du § 9 ne change.*
+> *Statut : **`0.1.0`, ~~proposée au visa 0d~~ visée (0d) par le mainteneur le 26/12/2026** : lettre de `8a7c6b5`, option (a) de Q-306 à Q-311, Q-312 à Q-314 confirmées (**M1447 à M1455**). Écrite sous l'option recommandée de chaque question (§ 13), donc sous l'option retenue ; ce que changeraient les autres options y est dit. **Le visa des totaux de E1 et E2 porte sur les valeurs attendues** : ils seront à viser de nouveau, mesurés, aux rangs 4b et 5b. Huit points à préciser, sans effet sur E1 ni E2 : feuille de route, § 1.39. **`0.1.1`** (26/12/2026) : six points précisés, sans changer ce qui est visé (§ 2, § 3.1, § 5.2, § 7.6, § 10, § 14) ; deux points ~~***ouverts***, qui le compléteraient~~ : **Q-315** (§ 5.2) et **Q-316** (§ 1.2). Aucune valeur du § 9 ne change. **`0.1.2`** (26/12/2026) : ces deux points sont ***décidés*** par le mainteneur, option (a) de chacun (**M1458, M1459**) ; aucune valeur recalculée. **`0.1.3`** (26/12/2026) : cinq points nés de ces réponses, précisés (§ 1.2, § 5.2, § 8.6, § 10, § 12) ; **table complète des cas** (§ 5.6) ; un point ~~***ouvert***~~, **Q-318** (IAD non reconnue, dossier ouvert, puis décès). Aucune valeur du § 9 ne change. **`0.1.4`** (26/12/2026) : **Q-318** et **Q-319** (capital double effet déjà versé, puis décès) ***décidées*** par le mainteneur, option (a) de chacune (**M1461, M1462**) ; aucune valeur changée. **`0.1.5`** (26/12/2026) : **Q-320** (capital double effet déjà versé, autre dossier double effet encore ouvert) ***décidée*** par le mainteneur, option (a) (**M1465**) : § 5.6 et § 8.5 ; aucune valeur du § 9 ne change. **`0.1.6`** (26/12/2026) : points (15) à (17) de la feuille de route précisés (§ 5.2, § 5.6, § 8.5, § 10.1), lacunes du rang 3 comblées (§ 5.2, § 8.3) ; deux points ~~***ouverts***~~, **Q-321** et **Q-322** (un des deux dossiers est en capital dû, § 5.6). Aucune valeur du § 9 ne change. **`0.1.7`** (26/12/2026) : ces deux points sont ***décidés*** par le mainteneur, option (a) de chacun (**M1466, M1467**) : § 5.2, § 5.6, § 8.5 et § 10.1 ; un point ***ouvert***, **Q-323** (second décès connu sur un événement sans dossier, § 5.6), à trancher avant le rang 4b. Aucune valeur du § 9 ne change.*
 >
 > *Résultats modifiés : aucun (document). Prévu : totaux `double_effet` de E1 et E2, à la hausse (§ 9.3) ; 24 autres couples inchangés.*
 >
@@ -253,7 +253,7 @@ liens$double_effet$deces$double_effet$iad <- list(
 
 - La probabilité doit égaler `probabilite_reconnaissance_iad` de P1 si `deces` est au périmètre (`plan_invalide` sinon). Elle vaut 1 en comptes sociaux dans les plans de référence ; valeur centrale en B7.
 - *Annotation `0.1.1`, formule* : cette probabilité est le facteur **r** du § 2 : 1 pour « poids 1 ».
-- **Une unité au plus par assuré et par contrat.** Si l'assuré a une IAD puis un sinistre `deces` : IAD reconnue, le décès n'ouvre rien ; IAD non reconnue ou en cours, le décès seul compte, *sauf dossier double effet ouvert sur l'IAD en cours, le décès n'ayant pas le sien : ce dossier est gardé, le décès ne crée aucune unité (`0.1.2`, **M1458**) ; de même si l'IAD n'est pas reconnue (`0.1.4`, **M1461**). **Capital double effet déjà versé sur ce contrat, pour l'un ou l'autre des deux événements** : cette règle passe avant les deux autres ; aucune unité (`0.1.4`, **M1462**), et un dossier encore ouvert vaut 0, celui de l'IAD compris (`0.1.6`, **M1465**)*. Sans cette règle, le même capital serait compté deux fois.
+- **Une unité au plus par assuré et par contrat.** Si l'assuré a une IAD puis un sinistre `deces` : IAD reconnue, le décès n'ouvre rien ; IAD non reconnue ou en cours, le décès seul compte, *sauf dossier double effet ouvert sur l'IAD en cours, le décès n'ayant pas le sien : ce dossier est gardé, le décès ne crée aucune unité (`0.1.2`, **M1458**) ; de même si l'IAD n'est pas reconnue (`0.1.4`, **M1461**). **Capital double effet déjà versé sur ce contrat, pour l'un ou l'autre des deux événements** : cette règle passe avant les deux autres ; aucune unité (`0.1.4`, **M1462**), et un dossier encore ouvert, *capital dû compris (`0.1.7`, **M1467**)*, vaut 0, celui de l'IAD aussi (`0.1.6`, **M1465**)*. Sans cette règle, le même capital serait compté deux fois.
 - *Annotation `0.1.1`, dossier déjà ouvert sur l'IAD : ~~**ouvert, Q-315**~~ **décidé** (`0.1.2`) : Q-315 (a), **le dossier ouvert est gardé pour son montant entier (r = 1), aucune unité pour le décès**, **M1458***. Option écartée, (b) : dossier à 0, décès seul. Le texte visé (« en cours, le décès seul compte ») ne dit pas ce que devient le dossier double effet ouvert sur l'IAD. Cas : SN1 en `iad` en cours, dossier DE1 ouvert, puis décès de AN1 le 2025-09-10 (SN21, instruction pendante). Provisionner les deux compterait le capital deux fois. **[V]** :
 
 | | Dossier DE1 | Unité `SN21\|GE1` | Total E1 | Total E2 |
@@ -265,7 +265,7 @@ liens$double_effet$deces$double_effet$iad <- list(
 
   - *Annotation `0.1.3`* : ces deux alinéas ne valent que **sous `ouvre`**. Sous `n_ouvre_pas`, un dossier ouvert sur l'IAD vaut 0 et n'empêche **pas** l'unité du décès : sinon, un décès couvert ne serait pas provisionné. *`0.1.6`* : ils ne valent aussi que **sans capital déjà versé** sur ce contrat. Dossier ouvert sur l'IAD et capital versé sur le décès (*cas inverse*) : le dossier vaut 0, que l'IAD soit reconnue, en cours ou non reconnue (**M1465**). La table du § 5.6 fait foi.
   - *Annotation `0.1.3`*, IAD **non reconnue** avec dossier double effet ouvert, puis décès : ~~***ouvert*, Q-318**~~ **décidé** (`0.1.4`) : Q-318 (a), **le dossier ouvert est gardé pour son montant entier, rien n'est ajouté pour le décès**, comme pour l'IAD en cours, **M1461**. Option écartée, (b) : dossier à 0, décès seul. M1458 ne vise que l'IAD en cours, et le texte visé dit « le décès seul compte ».
-  - Sous (a), *et sans capital déjà versé (`0.1.6`)* : un dossier non clos de l'assuré sur le contrat empêche toute unité. Le décès rend le premier événement certain, donc r = 1. Deux dossiers non clos : celui de l'IAD est gardé si elle est reconnue, celui du décès sinon ; l'autre vaut 0, avec la ligne `iad_suivie_deces`.
+  - Sous (a), *et sans capital déjà versé (`0.1.6`)* : un dossier non clos de l'assuré sur le contrat empêche toute unité. Le décès rend le premier événement certain, donc r = 1. Deux dossiers non clos : *si un seul est en capital dû, il est gardé (`0.1.7`, **M1466**, § 5.6) ; sinon,* celui de l'IAD est gardé si elle est reconnue, celui du décès sinon ; l'autre vaut 0, avec la ligne `iad_suivie_deces`.
   - Un dossier **clos** sur l'IAD n'empêche pas l'unité du décès, sauf IAD reconnue *ou capital double effet déjà versé (`0.1.3`, § 5.6 ; **décidé**, `0.1.4`, **M1462**)*.
 - **Une écriture** : ~~la règle rend, par (sinistre, contrat), un poids et une cause ; les trois populations la lisent~~ *(`0.1.1`)* deux lectures, sans arête nouvelle du graphe des modules (ADR 0010, annotation du 26 décembre 2026) :
 
@@ -322,7 +322,7 @@ Des clauses l'assimilent au second décès. La base n'a aucune colonne : limite,
 
 Cette table fait foi pour les § 1.2 et § 5.2 ; elle sert aux tests des rangs 3 et 4b.
 
-**Règle du porteur.** Le capital n'est dû qu'une fois par (assuré, contrat) : un seul élément, le *porteur*, le provisionne. Tout le reste vaut 0. **Capital déjà versé** : si un dossier double effet de l'un des deux événements est clos `regle` ou `depot_cdc` sur ce contrat, il n'y a **aucun porteur**, quel que soit l'effet déclaré ; un dossier encore ouvert vaut 0, avec la ligne `double_effet_deja_verse`. Sinon, sous `ouvre`, dans cet ordre :
+**Règle du porteur.** Le capital n'est dû qu'une fois par (assuré, contrat) : un seul élément, le *porteur*, le provisionne. Tout le reste vaut 0. **Capital déjà versé** : si un dossier double effet de l'un des deux événements est clos `regle` ou `depot_cdc` sur ce contrat, il n'y a **aucun porteur**, quel que soit l'effet déclaré ; un dossier encore ouvert, *capital dû compris (`0.1.7`, **M1467**)*, vaut 0, avec la ligne `double_effet_deja_verse`. Sinon, sous `ouvre`, *si les deux événements ont chacun un dossier non clos et qu'**un seul est en capital dû**, il porte le droit, r = 1, quelle que soit la reconnaissance (`0.1.7`, **M1466**). À défaut,* dans cet ordre :
 1. **Événement retenu** : le décès postérieur, s'il est couvert par ce contrat à sa date ; sauf IAD reconnue sur ce contrat, qui reste l'événement retenu. Sans décès postérieur : l'IAD.
 2. **Dossier double effet non clos** de l'événement retenu : il porte le droit.
 3. À défaut, dossier double effet non clos de **l'autre** événement : il porte le droit, r = 1 (M1458 pour l'IAD en cours ; ~~non reconnue : **‡**, Q-318~~ *`0.1.4`* : **M1461** pour l'IAD non reconnue).
@@ -364,17 +364,46 @@ Sous `n_ouvre_pas`, l'IAD et ses dossiers valent 0, et le décès postérieur es
 
 Entre deux dossiers ouverts, *sous `ouvre` (`0.1.6`)*, le dossier écarté porte la ligne `iad_suivie_deces` ; aujourd'hui, le moteur compte les deux : 10 496,1727335613 **[V]**. *Cas inverse* : dossier ouvert sur l'IAD et capital versé sur le décès, 0 aussi, avec la ligne `double_effet_deja_verse` ; *`0.1.6`* : aujourd'hui, le moteur compte α, 5 448,7871532991 **[V]**.
 
-*Annotation `0.1.6`, **un des deux dossiers est en capital dû*** : second décès connu, ou montant fixé (poste `capitaux_dus`). « Ouvert », α et δ supposent un second décès non connu ; la règle du porteur dit « non clos », ce qui comprend un capital dû. ***Ouvert***, à trancher avant le rang 3 :
-- **Q-321**, deux dossiers non clos, dont un seul en capital dû. À la lettre, la règle peut garder le petit engagement et mettre à 0 le capital dû ;
-- **Q-322**, capital versé sur un dossier, l'autre en capital dû : M1465 dit « encore ouvert ».
+*Annotation `0.1.7`, **dossier en capital dû*** : ~~***ouvert*, Q-321 et Q-322**~~ ***décidé***, option (a) de chacune (**M1466, M1467**). Dans les tableaux ci-dessus, « ouvert », α et δ supposent un second décès non connu.
 
-| E1, SN1 en `iad`, SN21 **[V]**, deux voies | DE1 (IAD) | DF21 (décès) | À la lettre | Q-321 (a) ; Q-322 (a) |
+**Définition.** Un dossier est *en capital dû* si `partage_dossiers_conjoint()` le range dans le groupe `capitaux_dus`, sans motif, et si son second décès n'est pas postérieur à la fin de la garantie. C'est le cas :
+- d'un `etat_dossier` `capital_du` : `second_deces` ou `fixation_capital` au dossier ;
+- d'un `etat_dossier` `ouvert` dont le second décès est lu ailleurs (`source_second_deces` renseignée : B6, § 3.4).
+
+| Dossier | En capital dû ? |
+|---|---|
+| groupe `en_cours`, décès simultané et dossier sans conjoint survivant compris | non |
+| groupe `capitaux_dus`, montant 0 parce que tout est payé, sans clôture | oui |
+| groupe `capitaux_dus`, à 0 par `second_deces_hors_garantie` | non : rien n'est dû. Il reste « non clos » **[H]**, prudent |
+| groupe `non_determine`, ou `capitaux_dus` avec un motif | sans objet : arrêt `parametre_non_determine` |
+| clos | non |
+
+**Règle.** *Un seul* dossier en capital dû : il porte le droit. *Les deux* : la règle ordinaire du porteur s'applique, IAD reconnue d'abord, décès sinon. Le dossier écarté vaut 0, avec la ligne `iad_suivie_deces` dans chacun de ses postes.
+
+| Dossier sur l'IAD | Dossier sur le décès | IAD reconnue, `ouvre` | IAD en cours, non reconnue ou sans dossier `iad`, `ouvre` | `n_ouvre_pas` |
+|---|---|---|---|---|
+| capital dû | ouvert | **IAD** | **IAD** (M1466) | décès |
+| ouvert | capital dû | **décès** (M1466) | décès | décès |
+| capital dû | capital dû | IAD | décès | décès |
+| aucun, ou clos sans capital versé | capital dû | décès | décès | décès |
+| capital dû | aucun, ou clos sans capital versé | IAD | IAD, r = 1 | 0 pour l'IAD ; le décès seul |
+| clos, capital versé | capital dû | 0 (M1467) | 0 | 0 |
+| capital dû | clos, capital versé | 0 (M1467) | 0 | 0 |
+
+Sans décès postérieur, un dossier de l'IAD en capital dû suit la ligne « ouvert » du premier tableau : p × son montant si l'IAD est en cours (§ 5.3, SN6).
+
+| E1, SN1 en `iad`, SN21, `ouvre` **[V]**, deux voies | DE1 (IAD) | DF21 (décès) | Option (b), *écartée* | ***Retenue*** |
 |---|---|---|---|---|
 | second décès du 2025-11-01 connu sur l'IAD ; IAD en cours ou non reconnue | 124 245,8323726027 | 5 047,3855802623 | 5 047,39 | 124 245,83 |
 | second décès du 2025-06-01, avant celui de l'assuré, connu sur l'IAD ; famille du décès à jour | 125 800,5989227397 | 0 (`sans_conjoint_survivant`) | **0** | 125 800,60 |
 | second décès du 2025-11-01 connu sur le décès ; IAD reconnue | 5 448,7871532991 | 121 797,6986301370 | 5 448,79 | 121 797,70 |
-| capital versé sur l'IAD ; second décès connu sur le décès | clos | 121 797,6986301370 | 0 | 0 |
-| capital versé sur le décès ; second décès connu sur l'IAD | 124 245,8323726027 | clos | 0 | 0 |
+| capital versé sur l'IAD ; second décès connu sur le décès | clos | 121 797,6986301370 | 121 797,70 | **0** |
+| capital versé sur le décès ; second décès connu sur l'IAD | 124 245,8323726027 | clos | 124 245,83 | **0** |
+
+*Annotation `0.1.7`, **second décès connu sur un événement sans dossier*** : ***ouvert*, Q-323**, à trancher avant le rang 4b. M1466 compare deux **dossiers**. Une **unité** peut aussi porter un second décès connu (§ 3.4), alors que l'autre événement garde un dossier ouvert. Exemple : IAD en cours, DE1 ouvert, SN21 sans dossier double effet, conjoint enregistré mort le 2025-11-01 dans la famille de SN21.
+- À la lettre (M1458) : DE1 porte le droit, 5 448,79, et l'unité est écartée.
+- Le capital est pourtant dû en entier : 121 797,6986301370, valeur du même sinistre avec un dossier (§ 3.1) **[V]**. DE1 ne voit pas ce décès : ses sources (B6, § 3.4) partent de la famille de son propre sinistre.
+- *Recommandé* : étendre M1466 aux unités. Un second décès connu porte le droit, avec ou sans dossier. Si les deux événements en ont un, ou aucun, la règle ordinaire s'applique.
 
 **Pourquoi rien n'est compté deux fois ni perdu.** *Exact, par énumération.*
 - Il y a au plus un porteur par contrat, et les contrats sont disjoints.
@@ -435,7 +464,7 @@ Entre deux dossiers ouverts, *sous `ouvre` (`0.1.6`)*, le dossier écarté porte
 | IAD non reconnue | clos | non | — | 6 273,38 | 0 |
 
 - **Lecture** : pour un décès, ou une IAD en cours, le total ne dépend pas du nombre de dossiers `deces` : c'est l'effet voulu de M1459. Pour une IAD reconnue ou refusée, il en dépend, parce que la reconnaissance se lit par contrat.
-- **Contrôle** (`table_cas.R`) : la règle du porteur et le tableau par contrat, écrits séparément, sont égaux sur leurs 72 cases ; *`0.1.6`* : et avec le tableau des deux dossiers, cas inverse compris, sur ses 64 cases ; 204 totaux produits, inchangés. Les totaux sont l'arithmétique de la règle sur des montants vérifiés ; ils restent à constater dans le moteur.
+- **Contrôle** (`table_cas.R`) : la règle du porteur et le tableau par contrat, écrits séparément, sont égaux sur leurs ~~72~~ 90 cases ; *`0.1.6`* : et avec le tableau des deux dossiers, cas inverse compris, sur ses ~~64~~ 120 cases ; *`0.1.7`* : dossiers en capital dû compris ; 204 totaux produits, inchangés. Les totaux sont l'arithmétique de la règle sur des montants vérifiés ; ils restent à constater dans le moteur.
 
 ## 6. Rattachement, frais, taux
 
@@ -617,15 +646,15 @@ taux$double_effet$tardifs$comptes_sociaux <- <réel> | "taux_tarif"
 | `dossier_fenetre_exclu` | DT | exclusions, et `cause=deces_simultane` |
 | `double_effet_limites` | DE1 | rang 4b : ajoute `iad_conjoint;deces_simultanes` ; rang 5b : retire `premiers_deces_tardifs` |
 
-**Lignes de l'IAD** (*`0.1.6`*). Forme de `contrat_resilie`, déjà dans le code (`R/engagement.R:8265`) : **une ligne par dossier et par poste** où il est une unité. Un dossier présent dans `engagements_en_cours` et `seconds_deces_non_connus` a donc deux lignes, chacune avec la part de son poste ; leur somme est le montant du dossier. Un dossier en capital dû a une ligne.
+**Lignes de l'IAD** (*`0.1.6`*). Forme de `contrat_resilie`, déjà dans le code (`R/engagement.R:8265`) : **une ligne par dossier et par poste** où il est une unité. Un dossier présent dans `engagements_en_cours` et `seconds_deces_non_connus` a donc deux lignes, chacune avec la part de son poste ; leur somme est le montant du dossier. Un dossier *du groupe `capitaux_dus` (`0.1.7`)* a une ligne, dans le poste `capitaux_dus`.
 
 Un dossier porte **une seule** de ces lignes par poste, la première qui s'applique :
 
 | Ordre | Code | Dossier | `valeur_retenue` | `depassement` | `detail` |
 |---|---|---|---|---|---|
-| 1 | `double_effet_deja_verse` | non clos, capital versé sur l'autre événement, quel que soit l'effet | montant écarté | vrai | `id_dossier=…;dossier_verse=…;motif_cloture=…` |
+| 1 | `double_effet_deja_verse` | non clos, *en capital dû compris (`0.1.7`, **M1467**)*, capital versé sur l'autre événement, quel que soit l'effet | montant écarté | vrai | `id_dossier=…;dossier_verse=…;motif_cloture=…` |
 | 2 | `iad_sans_effet` | de l'IAD, sous `n_ouvre_pas` | montant écarté | `NA` | `id_dossier=…` |
-| 3 | `iad_suivie_deces` | écarté au profit du dossier de l'autre événement, sous `ouvre` | montant écarté | `NA` | `id_dossier=…;dossier_retenu=…` |
+| 3 | `iad_suivie_deces` | écarté au profit du dossier de l'autre événement, sous `ouvre` ; *en capital dû ou non (`0.1.7`, **M1466**)* | montant écarté | `NA` | `id_dossier=…;dossier_retenu=…` |
 | 4 | `iad_non_reconnue` | de l'IAD non reconnue, gardé | montant restitué | vrai | `id_dossier=…` |
 | 5 | `iad_assimilee` | de l'IAD, gardé, tout autre cas | montant restitué, r compris | `NA` | `id_dossier=…` |
 
@@ -721,7 +750,7 @@ SN19 : homme de 41 ans, conjoint fictif né le 1980-04-24. K0 = 30 000 × (2 + 0
 - **#439** : § 8.2, zéro, une et deux versions restantes ; même cas en double effet (SN19) ; `.population_d03d()` inchangée ; tableau et **visa**.
 - **#443** : § 5.3 en dur ; IAD puis décès, une seule unité ; déclaration absente : refus ; déclaration superflue sans effet ; *`0.1.1`* : dossier ouvert sur une IAD en cours, puis décès (§ 5.2, ~~valeurs de l'option retenue à Q-315~~ *`0.1.2`, option (a), M1458* : 5 448,7871532991 sous E1, 5 700,89 sous E2, r = 1 quelle que soit la probabilité déclarée, ~~aucune unité `SN21|GE1`~~) ; *`0.1.3`* : **à ce rang, seule la part des dossiers ouverts se teste** : r, mise à 0, lignes, deux dossiers non clos (§ 5.6, α, p·α, δ) ; aucune arête `triangle` → `engagement` ; tardifs des rentes et du capital décès `identical()` ; 26 couples `identical()`. Les cas sans dossier se constatent au rang 4b ; *`0.1.3`* : l'absence de l'unité `SN21|GE1` aussi. D'ici là, `dossiers_potentiels` compte encore SN21 **[V]** : c'est attendu. À ce rang, le lien `double_effet` admet la seule entrée `iad` ; `probabilite_ouverture` y entre au rang 4b, qui la rend exigée.
 
-*Annotation `0.1.6`, cas d'essai du rang 3* (**M1458, M1461, M1465**). Base de E1 et de E2, plus : SN1 en `iad` ; décès SN21 de AN1, survenu le 2025-09-10, déclaré le 2025-09-30, instruit le 2025-10-15, famille de SN1 recopiée ; dossier double effet DF21 sur SN21, ouvert le 2025-10-15. IAD *en cours* : DD1 tel quel ; *reconnue* : DD1 clos `regle`, avec paiement ; *non reconnue* : DD1 clos `refus`. « Versé » : clôture `regle` et paiement du dossier.
+*Annotation `0.1.6`, cas d'essai du rang 3* (**M1458, M1461, M1465** ; *`0.1.7`* : **M1466, M1467**). Base de E1 et de E2, plus : SN1 en `iad` ; décès SN21 de AN1, survenu le 2025-09-10, déclaré le 2025-09-30, instruit le 2025-10-15, famille de SN1 recopiée ; dossier double effet DF21 sur SN21, ouvert le 2025-10-15. IAD *en cours* : DD1 tel quel ; *reconnue* : DD1 clos `regle`, avec paiement ; *non reconnue* : DD1 clos `refus`. « Versé » : clôture `regle` et paiement du dossier.
 
 Montant de chaque dossier à r = 1 **[V]**, deux voies (`table_cas.R`, `v2_rang3.R`) :
 
@@ -745,7 +774,32 @@ Montant de chaque dossier à r = 1 **[V]**, deux voies (`table_cas.R`, `v2_rang3
 - Les cas direct et inverse se testent aux probabilités 0,4 et 1 : mêmes valeurs.
 - Les totaux sont l'arithmétique de la règle sur des totaux mesurés avant elle (`v2_rang3.R`) ; ils restent à constater dans le moteur. Direct et inverse donnent le même total : celui de la base sans SN1.
 - Contre-épreuve : DE1 clos `sans_suite` au lieu de `regle`, DF21 garde sa valeur, sans ligne `double_effet_deja_verse`.
-- ***Ouverts*** : cas à capital dû du § 5.6, selon Q-321 et Q-322.
+- ~~***Ouverts*** : cas à capital dû du § 5.6, selon Q-321 et Q-322.~~
+
+*Annotation `0.1.7`, dossiers en capital dû* (**M1466, M1467**). Même base, plus un événement `second_deces` du 2025-11-01 sur le dossier en capital dû. Montant à r = 1, poste `capitaux_dus` **[V]**, deux voies :
+
+| Dossier | E1 | E2 (règlement à 30 jours) |
+|---|---|---|
+| DE1 | 124 245,8323726027 | 124 501,1320281629 |
+| DF21 | 121 797,6986301370 | 122 047,9678738975 |
+
+| DE1 | DF21 | Effet ; IAD | Gardé | Ligne du dossier écarté | Total E1 | Total E2 |
+|---|---|---|---|---|---|---|
+| capital dû | ouvert | `ouvre` ; les trois | DE1 | `iad_suivie_deces`, DF21, deux lignes | 784 075,3495521530 | 816 002,0466142492 |
+| capital dû | ouvert | `n_ouvre_pas` ; les trois | DF21 | `iad_sans_effet`, DE1, une ligne | 664 876,9027598125 | 696 796,4394996635 |
+| ouvert | capital dû | `ouvre` ; les trois | DF21 | `iad_suivie_deces`, DE1, deux lignes | 781 627,2158096872 | 813 548,8824599838 |
+| ouvert | capital dû | `n_ouvre_pas` ; les trois | DF21 | `iad_sans_effet`, DE1, deux lignes | 781 627,2158096872 | 813 548,8824599838 |
+| capital dû | capital dû | `ouvre` ; reconnue | DE1 | `iad_suivie_deces`, DF21, une ligne | 784 075,3495521530 | 816 002,0466142492 |
+| capital dû | capital dû | `ouvre` ; en cours, non reconnue | DF21 | `iad_suivie_deces`, DE1, une ligne | 781 627,2158096872 | 813 548,8824599838 |
+| capital dû | capital dû | `n_ouvre_pas` ; les trois | DF21 | `iad_sans_effet`, DE1, une ligne | 781 627,2158096872 | 813 548,8824599838 |
+| versé | capital dû | les deux ; les trois | aucun | `double_effet_deja_verse`, DF21, une ligne | 659 829,5171795502 | 691 500,9145860862 |
+| capital dû | versé | les deux ; les trois | aucun | `double_effet_deja_verse`, DE1, une ligne | 659 829,5171795502 | 691 500,9145860862 |
+
+- DE1 gardé porte aussi `iad_assimilee`, ou `iad_non_reconnue` si l'IAD n'est pas reconnue. `valeur_retenue` d'un dossier écarté : montants des tableaux à r = 1.
+- Second décès du 2025-06-01 sur DE1, conjoint enregistré mort à cette date dans la famille de SN21, `ouvre` : DE1 gardé, 125 800,5989227397 (E1), total 785 630,1161022900 ; DF21 à 0, ligne `sans_conjoint_survivant` de B6 et ligne `iad_suivie_deces` de montant 0.
+- Second décès de SN21 lu dans la seule famille (dossier `ouvert`, `source_second_deces` = `famille`) : DF21 est en capital dû, mêmes valeurs que la ligne « ouvert, capital dû ».
+- Capital dû hors garantie : à tester par appel direct ; il ne l'emporte pas sur un dossier ouvert.
+- Totaux : même statut que ci-dessus, à constater dans le moteur.
 
 ### 10.2 Rangs 4a à 5b
 - **4a** (sans ligne de catalogue) : valeurs du § 9.2 par appel direct ; `.second_deces_calcul()` et `suivi_conjoint_a_date()` reçoivent des unités ; `vap_rente()` et `valeur_actuelle_probable()` inchangées ; E1 et E2 `identical()`.
@@ -802,13 +856,13 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 | `env.R` | `564badc5ebcfee9f8eb3e3552233445ec1b491d7210666331c2d78ff6f207ead` |
 | `v1_precisions.R` (*`0.1.1`*) | `cd02942e4b1cebaeccf8b6f9c2ff40c5a03419f3e9e806c619f9290d95c68f8c` |
 | `v2_precisions.R` (*`0.1.1`*) | `6c64d2efcacb0d36839472e2df1de4a6c80d9030be2d0d815f4acd8342c8ca69` |
-| `table_cas.R` (*`0.1.3`* ; *corrigé en `0.1.6`*, cas direct et inverse à 0) | ~~`918ea0e1dc1a1ec0019b1f6fb09e4ca2757ae2b78d16ca8ddc7c960e5e6479a0`~~ `56377a887fbc7ef4866f4b62d1d3f7becbf282edd98634ffa8bea09afd8a1b94` |
+| `table_cas.R` (*`0.1.3`* ; *corrigé en `0.1.6`*, cas direct et inverse à 0 ; *complété en `0.1.7`*, capital dû) | ~~`918ea0e1dc1a1ec0019b1f6fb09e4ca2757ae2b78d16ca8ddc7c960e5e6479a0`~~ ~~`56377a887fbc7ef4866f4b62d1d3f7becbf282edd98634ffa8bea09afd8a1b94`~~ `0fccc5b7216850af1df0373796bc08b5cf5813fbfb1db4a3956c045b240d142c` |
 | `v2_table_cas.R` (*`0.1.3`*) | `4dd5603548b2316569045f4c58bfb99205aeb1b517f5596f712a36177df773b6` |
-| `v2_rang3.R` (*`0.1.6`*) | `adb75a9a89044a75609921dcb4c7243d106517543dc36b2c3261638e52d8d0fc` |
+| `v2_rang3.R` (*`0.1.6`* ; *complété en `0.1.7`*) | ~~`adb75a9a89044a75609921dcb4c7243d106517543dc36b2c3261638e52d8d0fc`~~ `70e7eff539166bf7fc511d6640e41b188fc96fc7d15ff54b53ee4e46ff6b893b` |
 
 *Compléments `0.1.1`* : valeurs du § 1.2, du § 2, du § 3.1, du § 5.2 et du § 7.6. Les deux voies sont égales à dix décimales pour les § 3.1 et § 5.2 (dossier DE1, décès seul) ; le décès instruit, les tardifs sous une IAD et les totaux sous E2 viennent de la voie 1 seule.
 
-*Compléments `0.1.6`* : montants du § 10.1 et du § 5.6 (capital dû), deux voies égales à dix décimales, au dernier chiffre près. `v2_table_cas.R`, `v2_precisions.R` et `v2_rang3.R` mesurent le moteur **avant** la règle de l'IAD : à partir du rang 3, ils ne se rejouent que sur une version antérieure.
+*Compléments `0.1.6` et `0.1.7`* : montants du § 10.1 et du § 5.6 (capital dû, E1 et E2), deux voies égales à dix décimales, au dernier chiffre près. `v2_table_cas.R`, `v2_precisions.R` et `v2_rang3.R` mesurent le moteur **avant** la règle de l'IAD : à partir du rang 3, ils ne se rejouent que sur une version antérieure.
 
 ## 12. Limites
 
@@ -820,6 +874,7 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 | *`0.1.1`* : tardifs : une IAD non reconnue compte entière | prudent | documentation |
 | *`0.1.6`* : tardifs sous `ouvre` : une IAD et le décès postérieur du même assuré comptent chacun dans le triangle, alors que le capital n'est dû qu'une fois | prudent | documentation |
 | *`0.1.6`* : « capital déjà versé » se lit au motif de clôture, sans exiger de prestation (D06) | non prudent si la clôture est fausse | `double_effet_deja_verse` |
+| *`0.1.7`* : deux dossiers en capital dû, dont l'un entièrement payé mais non clos : la règle ordinaire peut garder l'autre, impayé | prudent | documentation |
 | Unité non ouverte sur un second contrat : valorisée ou comptée, mais non signalée par D14, qui juge par sinistre | signalement manquant | documentation ; dictionnaire `1.7` |
 | D14 ou D13 sous `signalement` | non prudent, déclaré | `dossiers_potentiels` |
 | Sinistre instruit après A avec un capital déjà réglé : dans aucune situation (B4b, § 8) | non prudent | documentation |
@@ -868,12 +923,13 @@ Aucun constat de biais : la base est écrite à la main.
 | Q-319, *décidé* : **M1462** | capital double effet déjà versé sur ce contrat (dossier clos `regle` ou `depot_cdc`), puis décès | (a) aucune unité : 0 | (b) nouvelle unité pour le décès : γ, 14 665,67 dans l'exemple du § 5.6 |
 | Q-320 (*`0.1.5`*), *décidé* : **M1465** | capital double effet déjà versé sur ce contrat, autre dossier double effet encore ouvert | (a) dossier à 0, ligne `double_effet_deja_verse` | (b) le dossier garde sa valeur : δ, 5 047,39 dans l'exemple du § 5.6, avec la même ligne |
 
-*`0.1.6`, **à poser** avant le rang 3* ; valeurs au § 5.6 :
+*`0.1.6`, ~~à poser~~* *`0.1.7`* : posées et ***décidées*** le 26/12/2026, option (a) de chacune ; Q-323 est **à poser** avant le rang 4b ; valeurs au § 5.6 :
 
 | N° | Sujet | Recommandation | Sous l'autre option |
 |---|---|---|---|
-| Q-321, *ouverte* | deux dossiers double effet non clos sur un contrat, IAD puis décès, dont **un seul** en capital dû | (a) le dossier en capital dû porte le droit, sous `ouvre` | (b) la règle du porteur à la lettre : 5 047,39 au lieu de 124 245,83 |
-| Q-322, *ouverte* | capital déjà versé, l'autre dossier en **capital dû** | (a) 0, ligne `double_effet_deja_verse`, comme M1465 | (b) le capital dû est gardé : 121 797,70, avec la même ligne |
+| Q-321, ~~*ouverte*~~ *décidé* : **M1466** | deux dossiers double effet non clos sur un contrat, IAD puis décès, dont **un seul** en capital dû | (a) le dossier en capital dû porte le droit, sous `ouvre` | (b) la règle du porteur à la lettre : 5 047,39 au lieu de 124 245,83 |
+| Q-322, ~~*ouverte*~~ *décidé* : **M1467** | capital déjà versé, l'autre dossier en **capital dû** | (a) 0, ligne `double_effet_deja_verse`, comme M1465 | (b) le capital dû est gardé : 121 797,70, avec la même ligne |
+| Q-323 (*`0.1.7`*), *ouverte* | IAD puis décès : second décès connu sur l'événement **sans dossier**, l'autre n'en ayant aucun de connu | (a) il porte le droit, comme M1466 | (b) M1458 à la lettre : le dossier ouvert est gardé, 5 448,79 au lieu de 121 797,70 |
 
 **Choix techniques portés à la connaissance du mainteneur** : p de D13 multiplie π (§ 2) ; situation familiale déclarée non lue (§ 0.3) ; famille complète avant instruction, poids 1 (§ 1.3) ; majorations d'un dossier supposé ouvert (§ 3.3) ; D14 `signalement` vaut aussi pour un second décès connu (§ 1.3).
 
@@ -907,3 +963,4 @@ Le reste de la cellule est inchangé.
 | `0.1.4` | 26/12/2026 | Q-318 (a) et Q-319 (a) ***décidées*** (**M1461, M1462**), consignées par `architect` : § 5.2 (dossier gardé sur une IAD non reconnue ; capital déjà versé), § 5.6 (marques ‡ levées ; règle 4 et `n_ouvre_pas` alignés sur la précision « capital déjà versé » ; sens de « clos » dans les totaux), § 13 ; aucune valeur changée |
 | `0.1.5` | 26/12/2026 | Q-320 (a) ***décidée*** (**M1465**), consignée par `architect`, textes de l'avis d'`actuary` (`a95a439`) : § 5.6 (capital déjà versé : aucun porteur, dossier ouvert à 0 ; tableau des deux dossiers ; cas inverse ; sens de « clos » sous le titre des totaux), § 8.5 (code `double_effet_deja_verse`), § 13 ; aucune valeur du § 9 changée ; `table_cas.R` et son empreinte (§ 11) restent à corriger |
 | `0.1.6` | 26/12/2026 | points (15) à (17) de la feuille de route (`actuary-approfondi`) : § 5.2 aligné sur le § 5.6, précisions du rang 3 ; § 5.6 (phrase replacée ; capital dû : *ouverts*, Q-321 et Q-322) ; § 8.3 (deux colonnes lues) ; § 8.5 (forme des cinq lignes de l'IAD, `iad_suivie_deces`) ; § 10.1 (cas du rang 3) ; § 11 (`table_cas.R` corrigé, `v2_rang3.R` ajouté) ; § 12, § 13 ; aucune valeur du § 9 changée |
+| `0.1.7` | 26/12/2026 | Q-321 (a) et Q-322 (a) ***décidées*** (**M1466, M1467**), textes d'`actuary-approfondi` : § 5.2, § 5.6 (définition du capital dû, règle, tableau ; *ouvert*, Q-323), § 8.5, § 10.1 (cas à capital dû, E1 et E2), § 11 (`table_cas.R` et `v2_rang3.R` complétés), § 12, § 13 ; aucune valeur du § 9 changée |
