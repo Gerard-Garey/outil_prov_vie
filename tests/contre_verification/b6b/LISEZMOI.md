@@ -6,6 +6,7 @@ Scripts **hors CI** de la spécification `docs/specifications/b6b-double-effet-o
 - `v2.R` : voie 2, le moteur lui-même, sur des bases modifiées où l'unité sans dossier reçoit un dossier équivalent ; comparée à la sortie de `v1.R` ;
 - `h.R` : cas O1 à O6, recalculables à la main (§ 10.3) ;
 - `totaux.R` : totaux attendus de E1 et E2 (§ 9.3), sous les deux déclarations de D14 ;
+- `v1_precisions.R`, `v2_precisions.R` : compléments de la version `0.1.1` (§ 1.2, § 2, § 3.1, § 5.2, § 7.6), par les deux mêmes voies ;
 - `env.R` : environnement de la voie 2.
 
 À lancer depuis la racine du dépôt, `provie` installé (`R CMD INSTALL`) et `LC_ALL=C.UTF-8` :
@@ -15,6 +16,8 @@ V1B_RUN=1 Rscript tests/contre_verification/b6b/v1.R
 Rscript tests/contre_verification/b6b/v2.R
 Rscript tests/contre_verification/b6b/h.R
 Rscript tests/contre_verification/b6b/totaux.R
+Rscript tests/contre_verification/b6b/v1_precisions.R
+Rscript tests/contre_verification/b6b/v2_precisions.R
 ```
 
 `v1.R` écrit `b6b_v1.rds`, lu par `v2.R` et `totaux.R`, dans le dossier de la variable `B6B_SORTIES` (à défaut, le dossier temporaire du système), jamais dans le dépôt. `B6B_SCRIPTS` donne le dossier des scripts s'il diffère. Durée constatée de `v2.R` : deux à trois minutes, machine chargée.
