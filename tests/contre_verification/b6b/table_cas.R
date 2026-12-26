@@ -1,4 +1,4 @@
-# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.10, § 5.6). R de base, sans `provie`, depuis la
+# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.11, § 5.6). R de base, sans `provie`, depuis la
 # racine du dépôt. Deux écritures de la règle : l'algorithme du porteur, et les deux tables par contrat transcrites à la main ;
 # elles doivent être égales sur toutes les cases.
 Sys.setenv(V1B_RUN = "0"); source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "v1.R")); options(digits = 15)
@@ -97,6 +97,9 @@ cas0("cas direct, versé sur l'IAD, ouvert sur le décès", "verse", "ouvert"); 
 # Rang 3 (§ 10.1) : montants écartés ou gardés, part postérieure à l'arrêté (engagements_en_cours) et antérieure (seconds_deces_non_connus)
 cat("\n")
 for (pl in c("E1", "E2")) for (q in c("DE1", "DF21")) { u <- unite(if (q == "DE1") z1 else z21, get(pl)); cat(sprintf("%s %-4s après %.10f  avant %.10f  somme %.10f\n", pl, q, u$apres, u$avant, u$apres + u$avant)) }
+# Unités, r = 1 (rang 4b) : SN1|GE1 (beta) ; SN21|GE1 (gamma), instruction pendante, probabilité d'ouverture 0,6 sous les deux plans
+z1b <- cas$N1; z1b$D <- "2023-05-02"; z21p <- list(g = "CE1", S = "2025-09-10", D = "2025-09-10", c = "1976-07-14", sal = 40000, mj = c(1, 1.5), e = fictif("2025-09-10", 26))
+for (pl in c("E1", "E2")) for (q in c("SN1|GE1", "SN21|GE1")) { w <- if (q == "SN1|GE1") 1 else .6; u <- unite(if (w == 1) z1b else z21p, get(pl)); cat(sprintf("%s %-8s après %.10f  avant %.10f  somme %.10f\n", pl, q, w * u$apres, w * u$avant, w * (u$apres + u$avant))) }
 # Capital dû (second décès le 2025-11-01 ; 2025-06-01, avant le décès de l'assuré) ; E2 : règlement à 30 jours
 for (pl in c("E1", "E2")) { q <- function(S, t2) du1(S, t2, get(pl), if (pl == "E2") 30 else NA)
   cat(sprintf("%s capital dû : DE1 %.10f ; DF21 %.10f ; DE1, second décès le 2025-06-01 %.10f\n", pl, q(z1$S, "2025-11-01"), q(z21$S, "2025-11-01"), q(z1$S, "2025-06-01"))) }

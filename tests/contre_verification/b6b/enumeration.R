@@ -1,6 +1,6 @@
-# Énumération des états d'un contrat après une IAD (spécification de B6b 0.1.10, § 5.6) : règle du porteur (`porteur`, étapes du § 5.6),
-# écrite une seconde fois par correction de la règle de 0.1.8 (`generale`, M1469 et M1470 ; `lettre` : règle de 0.1.8), décisions M1448 à
-# M1470 (`decisions`) et contrôles de sens. R de base, sans donnée ni montant.
+# Énumération des états d'un contrat après une IAD (spécification de B6b 0.1.11, § 5.6) : règle du porteur (`porteur`, étapes du § 5.6),
+# écrite une seconde fois par correction de la règle de 0.1.8 (`generale`, M1469 à M1471 ; `lettre` : règle de 0.1.8), décisions M1448 à
+# M1471 (`decisions`) et contrôles de sens. R de base, sans donnée ni montant.
 # Un état : reconnaissance ; effet ; décès postérieur couvert ou non ; par événement, dossier double effet, ce que la famille dit du
 # conjoint, situation d'un événement sans dossier ; D13 et D14 au plan.
 #   dossier   : aucun ; ouvert ; nul (ouvert, sans droit ou hors garantie) ; du (capital dû) ; clos (sans capital) ; verse
@@ -47,15 +47,17 @@ regle <- function(A, B, C = A) {
   fait <- choix(si & sd, ordinaire, choix(si, paste("I D", r1), choix(sd, "M D 1", NA)))
   if (!A) fait <- choix(un_du & ouvre | (nc(ei) & ei != "D" & ed == "UD" & !cd & ouvre), choix(ei == "D", RI, RD), NA)
   ord <- choix(!ouvre, choix(g$x, RD, "0"), choix(!g$x, RI, ordinaire))
-  if (B) { perdu <- ouvre & g$x & ord %in% c("0", "compte"); ord <- choix(perdu & ei == "O", RI, choix(perdu & ed == "O", RD, ord)) }
+  if (B) { perdu <- ouvre & g$x & ord %in% c("0", "compte"); ord <- choix(perdu & ei == "O", RI, choix(perdu & ed == "O", RD, ord))
+    ord <- choix(perdu & rec & ed == "Z" & ei == "U" & !ci, RI, choix(perdu & !rec & ei == "Z" & ed == "U" & !cd, RD, ord)) }   # M1471
   choix(verse, "0", choix(!is.na(fait), fait, ord))
 }
 # Rien n'est provisionné, mais une unité est comptée sous D13 ou D14 : même trace pour les deux règles
 trace <- function(r) choix(r == "0" & !verse & ((ci & ouvre) | cd), "compte", r)
 generale <- trace(regle(TRUE, TRUE)); lettre <- trace(lettre)
 
-# Règle du porteur, étapes du § 5.6. `q326` : question ouverte Q-326, une unité valorisée face à un dossier ouvert sans droit ; FALSE : l'unité est écartée
-porteur <- function(q326 = FALSE) {
+# Règle du porteur, étapes du § 5.6. `q327` : question ouverte Q-327, l'événement retenu ne donne aucun droit et l'autre ferait une unité. "b" : rien, règles
+# visées ; "a" : IAD en cours, l'unité de l'IAD x p, que le décès ait un dossier ou non ; "c" : l'unité à r = 1, si l'événement retenu a un dossier sans droit
+porteur <- function(q327 = "b") {
   dossier <- cbind(I = ei %in% c("O", "D") & ouvre, M = ed %in% c("O", "D") & g$x)                                   # étape 2 : éléments qui peuvent porter
   unite <- cbind(I = ei %in% c("U", "UD") & !ci & ouvre, M = ed %in% c("U", "UD") & !cd & g$x)
   peut <- dossier | unite
@@ -64,11 +66,11 @@ porteur <- function(q326 = FALSE) {
   fait <- propre | lu
   garde <- peut & (rowSums(fait) != 1 | fait)                                                                        # étape 4 : un seul fait, il porte
   ret <- ifelse((rec & ouvre) | !g$x, 1L, 2L); n <- seq_len(nrow(g)); autre <- 3L - ret                              # étape 5 : ordre
-  sans_droit <- cbind(ei == "Z" & ouvre, ed == "Z" & g$x)
+  repli <- if (q327 == "c") ouvre & g$x & ifelse(ret == 1L, ei, ed) == "Z" else q327 == "a" & ouvre & ret == 2L & ed %in% c("Z", "N", "C")
   choisi <- ifelse((dossier & garde)[cbind(n, ret)], ret, ifelse((dossier & garde)[cbind(n, autre)], autre,
-            ifelse((unite & garde)[cbind(n, ret)] & (q326 | !sans_droit[cbind(n, autre)] | fait[cbind(n, ret)]), ret, ifelse((unite & fait & garde)[cbind(n, autre)], autre, NA))))
+            ifelse((unite & garde)[cbind(n, ret)], ret, ifelse((unite & garde)[cbind(n, autre)] & (fait[cbind(n, autre)] | repli), autre, NA))))
   k <- cbind(n, choisi)
-  trace(ifelse(verse | is.na(choisi), "0", paste(c("I", "M")[choisi], ifelse(fait[k], "D", ifelse(dossier[k], "O", "U")), r1)))   # étapes 1 et 6
+  trace(ifelse(verse | is.na(choisi), "0", paste(c("I", "M")[choisi], ifelse(fait[k], "D", ifelse(dossier[k], "O", "U")), ifelse(q327 == "a" & repli & !fait[k] & unite[k], "p", r1))))   # étapes 1 et 6
 }
 decidee <- porteur()
 
@@ -87,11 +89,10 @@ poser(propre_i & propre_d, ordinaire, "M1466, § 5.6")                          
 poser(propre_i & !propre_d, "I D 1", "M1469"); poser(propre_d & !propre_i, "M D 1", "M1469")
 poser(peut(ei, ci) & ouvre & g$x & g$fd != "inconnu", "I D 1", "M1469"); poser(peut(ed, cd) & g$x & g$fi == "apres" & g$fd == "inconnu", "M D 1", "M1469")
 poser(ouvre & g$x & ei == "O" & ed == "Z", "I O 1", "M1470"); poser(ouvre & g$x & ei == "Z" & ed == "O", "M O 1", "M1470")
+poser(ouvre & g$x & rec & ei == "U" & !ci & ed == "Z", "I U 1", "M1471"); poser(ouvre & g$x & !rec & ei == "Z" & ed == "U" & !cd, "M U 1", "M1471")
 poser(!(peut(ei, ci) & ouvre) & !(peut(ed, cd) & g$x), trace(rep("0", nrow(g))), "aucun élément n'a de valeur")
 poser(ouvre & g$x & ei == "O" & g$dd == "aucun" & !kd & g$rec != "reconnue", "I O 1", "M1458, M1461")
 poser(ouvre & ei != "Z" & ed != "Z", trace(ordinaire), "M1448, § 5.2 et § 5.6")                 # second décès inconnu partout
-
-poser(ouvre & g$x & ((rec & ei == "Z") | (!rec & ed == "Z")), trace(rep("0", nrow(g))), "M1448, § 5.2 et § 5.6")   # événement retenu : dossier sans droit, aucun autre dossier
 
 # Contrôles de sens, écrits sur l'état et non sur la règle
 vaut <- function(r) !(r %in% c("0", "compte")); entier <- function(r) grepl(" D ", r)
@@ -109,24 +110,39 @@ controles <- function(r) {
   c("capital versé : 0 (M1462, M1465, M1467)" = sum(verse & r != "0"),
     "sans effet : jamais l'IAD (M1448)" = sum(!ouvre & grepl("^I", r)),
     "dossier ouvert non nul : provision non nulle, hors capital versé (M1458, M1461)" = sum(!verse & (dossier_i | (dossier_d & g$x)) & !vaut(r)),
+    "unité de l'événement retenu face à un dossier sans droit : provision non nulle (M1471)" = sum(!verse & ouvre & ((!rec & ei == "Z" & peut_d) | (rec & ed == "Z" & peut_i)) & !vaut(r)),
     "second décès connu : capital entier (M1466, M1468)" = sum(!verse & (fait_i | fait_d) & !entier(r)),
     "second décès connu : capital entier, dossier ouvert ou non (M1468)" = sum(!verse & g$fd == "apres" & ouvrir_d$q & peut_d & entier(r) != entier(r[ouvrir_d$j]), na.rm = TRUE) +
       sum(!verse & g$fi != "inconnu" & ouvrir_i$q & peut_i & g$rec != "non_reconnue" & entier(r) != entier(r[ouvrir_i$j]), na.rm = TRUE),
     "apprendre un second décès postérieur ne baisse rien" = baisse(r, apprendre_d) + baisse(r, apprendre_i))
 }
-# Un élément qui a une valeur est écarté, et rien n'est provisionné : motif, ou NA
-ecarte <- function(r) !vaut(r) & !verse & (peut_i | peut_d)
-retenu_i <- rec | !g$x; ouvert_326 <- ouvre & !verse & ((retenu_i & peut_i & !fait_i & ei == "U" & ed == "Z") | (!retenu_i & peut_d & !fait_d & ed == "U" & ei == "Z"))
-motif <- ifelse(ouvert_326, "Q-326 : unité valorisée face à un dossier ouvert sans droit",
-         ifelse(ouvre & rec & peut_d, "M1448 : IAD reconnue, le décès n'ouvre rien", ifelse(ouvre & g$x & peut_i, "§ 5.2 : IAD en cours, le décès seul compte", NA)))
+o327 <- ouvre & g$x & !verse & ((rec & ei == "Z" & ed == "U" & !cd) | (!rec & ed == "Z" & ei == "U" & !ci & g$fd == "inconnu"))
 cat("états :", nrow(g), "\n\nétats en défaut à chaque contrôle : règle du porteur ; règle de 0.1.8\n")
 m <- cbind(controles(decidee), controles(lettre)); for (k in seq_len(nrow(m))) cat(sprintf("%6d %6d  %s\n", m[k, 1], m[k, 2], rownames(m)[k]))
-dit <- !is.na(decisions)
-cat("\nles deux écritures de la règle égales :", sum(decidee == generale), "\nétats visés par une décision :", sum(dit), "; contredits :", sum(dit & decidee != decisions), "; sans décision :", sum(!dit),
-    "\nétats changés depuis 0.1.8 :", sum(decidee != lettre), "\n\nrien de provisionné alors qu'un élément a une valeur, par motif :\n")
-for (z in unique(motif[ecarte(decidee)])) cat(sprintf("%6d  %s\n", sum(ecarte(decidee) & motif %in% z), z))
-q <- porteur(TRUE); cat("\nQ-326 (a), question ouverte : états changés :", sum(q != decidee), "\n"); print(table(avant = decidee[q != decidee], apres = q[q != decidee]))
-v19 <- ouvre & g$x & ei == "O" & ed == "UD" & cd & !verse & g$rec != "reconnue"
-cat("M1469 remplace M1458 et M1461 (second décès connu d'une unité seulement comptée) :", sum(v19), "états,", unique(decidee[v19]), "au lieu de I O 1\n")
-stopifnot(decidee == generale, controles(decidee) == 0, controles(q) == 0, decidee[dit] == decisions[dit], dit | ouvert_326, !is.na(motif[ecarte(decidee)]),
-          (q != decidee) == ouvert_326, v19 == (g$rec != "reconnue" & source_d == "M1469" & ed == "UD" & cd & ei == "O"))
+dit <- !is.na(decisions); v19 <- ouvre & g$x & ei == "O" & ed == "UD" & cd & !verse & g$rec != "reconnue"
+cat("\nles deux écritures de la règle égales :", sum(decidee == generale), "\nétats fixés par une décision ou une règle visée :", sum(dit), "; contredits :", sum(dit & decidee != decisions), "; ouverts (Q-327) :", sum(o327),
+    "\nétats changés depuis 0.1.8 :", sum(decidee != lettre), "\nM1469 remplace M1458 et M1461 (second décès connu d'une unité seulement comptée) :", sum(v19), "\nM1471 :", sum(source_d %in% "M1471"), "\n")
+for (z in c("a", "c")) {
+  q <- porteur(z); w <- q != decidee; cat("\nQ-327 (", z, "), ouverte : états changés ", sum(w), ", dont ", sum(w & o327), " où l'événement retenu a un dossier sans droit\n", sep = "")
+  t <- table(paste0(ifelse(rec[w], "IAD reconnue", "IAD en cours ou sans dossier `iad`"), " ; élément du décès : ", ed[w], " ; élément de l'IAD : ", ei[w], " ; porteur : ", q[w])); for (k in names(t)) cat(sprintf("%6d  %s\n", t[[k]], k))
+  stopifnot(controles(q) == 0, !vaut(decidee[w]))
+}
+
+# Tout ce qui vaut quelque chose et n'est pas provisionné. Un élément « vaudrait un montant » s'il était seul sur son événement : dossier ouvert ou en
+# capital dû ; unité, même seulement comptée, ou d'une IAD sans effet ou non reconnue ; dossier clos sans paiement à second décès connu. Premier motif.
+unite_i <- g$di == "aucun" & !(g$si == "sans_droit"); unite_d <- g$x & g$dd == "aucun" & ed %in% c("U", "UD")
+seul_i <- ei %in% c("O", "D") | unite_i | (ei == "C" & g$fi != "inconnu"); seul_d <- g$x & (ed %in% c("O", "D") | unite_d | (ed == "C" & g$fd == "apres"))
+zero <- !vaut(decidee) & (seul_i | seul_d)
+motifs <- list(
+  "capital déjà versé (M1462, M1465, M1467)" = verse,
+  "OUVERT, Q-327 : l'événement retenu a un dossier sans droit, l'autre fait une unité" = o327,
+  "`n_ouvre_pas` : l'IAD n'ouvre rien, et le décès n'a pas de valeur à lui (M1448)" = !ouvre & !seul_d,
+  "D13 ou D14 `signalement` : unité comptée, sans montant (§ 1.3)" = decidee == "compte",
+  "IAD non reconnue, sans dossier double effet : aucune unité (§ 5.2)" = ouvre & g$rec == "non_reconnue" & unite_i & !seul_d,
+  "IAD reconnue, close sans paiement ou instruite sans droit : le décès n'ouvre rien (M1448)" = ouvre & rec & peut_d,
+  "IAD en cours, décès clos sans paiement ou instruit sans droit : le décès seul compte (§ 5.2)" = ouvre & g$x & peut_i,
+  "dossier clos sans paiement, second décès connu, rien d'autre ne peut porter (B6, § 3.5)" = (ei == "C" & g$fi != "inconnu") | (ed == "C" & g$fd == "apres"))
+nom <- rep(NA_character_, nrow(g)); for (z in names(motifs)) nom[zero & is.na(nom) & motifs[[z]]] <- z
+cat("\ntotal nul alors qu'un élément, seul, vaudrait un montant :", sum(zero), "états\n"); for (z in names(motifs)) cat(sprintf("%6d  %s\n", sum(nom %in% z), z))
+cat("  dont, sous `signalement`, l'autre événement ferait une unité valorisée :", sum(grepl("signalement", nom) & (peut_i | peut_d)), "\n")
+stopifnot(decidee == generale, controles(decidee) == 0, decidee[dit] == decisions[dit], dit != o327, !is.na(nom[zero]), v19 == (g$rec != "reconnue" & source_d %in% "M1469" & ed == "UD" & cd & ei == "O"))
