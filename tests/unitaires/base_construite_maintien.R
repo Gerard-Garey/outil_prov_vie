@@ -50,11 +50,12 @@ verifier_egal("etat_sinistre_arret_vue() = colonne etat ; character(0) sans clé
               list(ns$etat_sinistre_arret_vue(vk, "engagement", c("ZZ", idk)), ns$etat_sinistre_arret_vue(vk, "engagement", character(0))),
               list(c(NA, ek$etat), character(0)))
 messagek <- function(v, famille) tryCatch(ns$etats_sinistres_arret_vue(v, famille, "SK1"), error = conditionMessage)
-verifier_egal("arguments : `vue` qui n'est pas une vue_provie, famille hors de FAMILLES_CALCUL : messages d'erreur",
-              list(messagek(bk, "engagement"), messagek(vk, "zzz")),
-              list("etats_sinistres_arret_vue() : `vue` doit être un objet vue_provie",
-                   paste0("erreur interne de provie : etats_sinistres_arret_vue() : `famille` doit être un code de FAMILLES_CALCUL (",
-                          paste(ns$FAMILLES_CALCUL, collapse = ", "), ")")))
+# les lettres accentuées des messages d'erreur sont lues par « .{1,8} » : sous une locale C, stop()
+# les rend en <U+00E9>
+verifier("arguments : `vue` qui n'est pas une vue_provie, famille hors de FAMILLES_CALCUL : messages d'erreur",
+         grepl("^etats_sinistres_arret_vue\\(\\) : `vue` doit .{1,8}tre un objet vue_provie$", messagek(bk, "engagement")) &&
+           grepl(paste0("^erreur interne de provie : etats_sinistres_arret_vue\\(\\) : `famille` doit .{1,8}tre un code de ",
+                        "FAMILLES_CALCUL \\(", paste(ns$FAMILLES_CALCUL, collapse = ", "), "\\)$"), messagek(vk, "zzz")))
 
 section("état de l'arrêt au grain du sinistre : avec ou sans dossier (spécification de B5c, § 3, critère 3)")
 verifier_egal("critère 3 : tous les dossiers d'arrêt retirés : même objet que sur la base entière",
@@ -324,13 +325,17 @@ section("maintien de la garantie décès : cas aux bornes par appel direct (spé
 # rang 1), même quand le terme est atteint
 erreurk <- function(expr) tryCatch({ expr; "aucune erreur" }, error = conditionMessage)
 avec <- function(u, ...) { l <- list(...); for (nm in names(l)) u[[nm]] <- l[[nm]]; u }
-verifier_egal("date d'entrée dans l'état NA (terme atteint ou non) ou postérieure à l'arrêté, naissance NA : erreur interne ; survenance NA au terme de l'arrêt : erreur interne",
-              list(erreurk(decesk(avec(um[1L, ], date_entree_etat = D(NA)))), erreurk(decesk(avec(u8, date_entree_etat = D(NA)))),
-                   erreurk(decesk(avec(um[1L, ], date_entree_etat = Ak + 1))), erreurk(decesk(avec(um[1L, ], date_naissance = D(NA)))),
-                   erreurk(ns$.terme_arret_deces(vk, "CT1", "ensemble", D(NA), 62L))),
-              { m <- "erreur interne de provie : .deces_arret_unite() : date d'entrée dans l'état inconnue ou postérieure à l'arrêté"
-                list(m, m, m, "erreur interne de provie : .deces_arret_unite() : date de naissance inconnue",
-                     "erreur interne de provie : .terme_arret_deces() : survenance inconnue") })
+messages_rang1k <- c(erreurk(decesk(avec(um[1L, ], date_entree_etat = D(NA)))), erreurk(decesk(avec(u8, date_entree_etat = D(NA)))),
+                     erreurk(decesk(avec(um[1L, ], date_entree_etat = Ak + 1))), erreurk(decesk(avec(um[1L, ], date_naissance = D(NA)))),
+                     erreurk(ns$.terme_arret_deces(vk, "CT1", "ensemble", D(NA), 62L)))
+# la dernière lettre accentuée est lue par « (.|<U\+00E9>) » : « .{1,8} » en fin de motif admettrait
+# jusqu'à 7 caractères de plus et affaiblirait l'ancre de fin
+motif_entreek <- paste0("^erreur interne de provie : \\.deces_arret_unite\\(\\) : date d'entr.{1,8}e dans l'.{1,8}tat ",
+                        "inconnue ou post.{1,8}rieure .{1,8} l'arr.{1,8}t(.|<U\\+00E9>)$")
+motifs_rang1k <- c(rep(motif_entreek, 3L), "^erreur interne de provie : \\.deces_arret_unite\\(\\) : date de naissance inconnue$",
+                   "^erreur interne de provie : \\.terme_arret_deces\\(\\) : survenance inconnue$")
+verifier("date d'entrée dans l'état NA (terme atteint ou non) ou postérieure à l'arrêté, naissance NA : erreur interne ; survenance NA au terme de l'arrêt : erreur interne",
+         length(messages_rang1k) == length(motifs_rang1k) && all(mapply(grepl, motifs_rang1k, messages_rang1k)))
 verifier_egal("entrée le jour de l'arrêté : calculée", nrow(decesk(avec(um[1L, ], date_entree_etat = Ak))[[1L]]$pas) > 0L, TRUE)
 # A = t_36 (entrée 2023-01-01) : chaîne du terme seule, soit une invalidité née à l'arrêté, de poids 0,5
 d36 <- decesk(avec(um[1L, ], date_entree_etat = D("2023-01-01")))[[1L]]
@@ -548,8 +553,9 @@ verifier_egal("D03c : salaire déclaré pour `tous` : capital 2,6 x 30 000, d03c
 section("règles extraites, une implémentation chacune (spécification de B5c, § 5.3, § 6.1 et § 7.2 ; #414)")
 verifier_egal("date_capital_pas() : fin_pas, milieu_pas (pas d'un jour : la fin ; de deux ou trois jours : le lendemain du début) ; règle inconnue : erreur interne",
               list(ns$date_capital_pas(c(10, 10), c(11, 41), "fin_pas"), ns$date_capital_pas(rep(10, 4L), c(11, 12, 13, 41), "milieu_pas"),
-                   erreurk(ns$date_capital_pas(1, 2, "zzz"))),
-              list(c(11, 41), c(11, 11, 11, 25), "erreur interne de provie : date_capital_pas() : règle zzz sans branche"))
+                   grepl("^erreur interne de provie : date_capital_pas\\(\\) : r.{1,8}gle zzz sans branche$",
+                         erreurk(ns$date_capital_pas(1, 2, "zzz")))),
+              list(c(11, 41), c(11, 11, 11, 25), TRUE))
 verifier_egal(".capital_structure_familiale() : 2,6 x l'assiette, une majoration absente vaut 0",
               ns$.capital_structure_familiale(c(1000, 1000), c(2, 2), c(0.5, NA), c(0.25, NA), g1k$structure_familiale), c(2600, 2000),
               tolerance = TOLK)
