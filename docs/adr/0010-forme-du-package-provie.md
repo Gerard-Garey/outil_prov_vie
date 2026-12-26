@@ -1224,3 +1224,11 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - hors des couples : temporaire décès et invalidité absolue et définitive (#423, M1418, M1420), rentes à constituer sans dossier `deces` (`13273ca`, M1427), enfant né après la survenance (#435, M1432, M1433).
 
 Issues : #423, #429, #430, #431, #435 ; PR #427. Décisions : M1418, M1420, M1421, M1425, M1427, M1429, M1430, M1432, M1433.
+
+## Annotation du 26 décembre 2026 (point d'étape de la quatre-vingt-quatrième série, après la fusion de B6) — point 24 : version 0.35.0
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 26 décembre 2026, branche `claude/double-effet-ouverture` (B6b, sur `73e5384`). Elle complète l'annotation de fin de branche du 25 décembre 2026, antérieure au relèvement de version ; elle **décrit** un fait, sans décision nouvelle (précédent : annotation du 23 décembre 2026).*
+
+- **Point 24 (version).** `DESCRIPTION` passe de `0.34.0` à **`0.35.0`** en fin de branche B6 (**`6426c59`**, `repo:`, *vérifié* par `git show 6426c59` et `DESCRIPTION` à `73e5384`), selon la règle du second chiffre (M241) ; branche fusionnée dans `main` par la PR #427, commit de fusion **`73e5384`**.
+
+**Effet sur les résultats** : aucun. **Contrats partagés touchés** : aucun par l'annotation. PR #427.
