@@ -1,41 +1,46 @@
-# Handoff — claude/double-effet (25 décembre 2026, fin de branche)
+# Handoff — claude/double-effet-ouverture (26 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `bee6b61`, version `0.35.0`, code, tests et données identiques à `6426c59` (`git diff` vide sur `R`, `tests`, `inst` et `DESCRIPTION`). Batteries sur `6426c59` : reproductibilité **276 OK**, 0 ECHEC, 1 ATTENDU ; concordance **45 OK**, relancée sur `bee6b61` ; batterie unitaire complète **laissée à la CI** (fichiers touchés en dernier : `engagement` 300 OK, `base_construite_double_effet` 172 OK, 0 ECHEC). Dernière CI verte complète : `c54e601` (unitaires **5 506 OK**, 0 ECHEC), avant les corrections de la revue de code. **CI de la tête : poussée avec ce handoff, à lire dans la PR #427.**
+> *Rédigé par la session principale (IA).* État mesuré : tête `a95a439`, version `0.35.0` ; depuis `main` (`73e5384`), la branche ne porte que de la documentation et des scripts hors CI (`tests/contre_verification/b6b/`), aucun code. CI de `e6128cb` verte : unitaires **5 513 OK**, 5 ATTENDU ; reproductibilité **276 OK**, 1 ATTENDU ; concordance **45 OK** ; 0 ECHEC. Batteries non relancées sur `a95a439`, qui n'ajoute qu'un fichier de `docs/recherche/`. CI de la tête : lancée par le push de ce handoff, à lire dans la PR #444.
 
 ## 1. Suite prévue
 
-Branche **B6** (double effet) terminée, PR **#427**. Reste au mainteneur : la **fusion** (commit de fusion).
+Branche **B6b**, PR brouillon **#444** : dossiers à ouvrir et premiers décès tardifs du double effet (#424, #439, #443, #445, #446). Plan décidé, spécification visée (`0.1.4`) ; **le code n'est pas commencé**. Dans l'ordre :
 
-Ensuite, à la session suivante :
-1. Vérifier que #325, #423, #429, #430, #431 et #435 sont fermées par la fusion.
-2. Demander au mainteneur quelle branche ouvrir (feuille de route, § 2 ; suites de B6 découpées en **B6b** et **B6c**). Le **point d'étape** d'`architect` en est le premier commit ; il range #432 à #434 et #436 à #443.
+1. **#433** : PR **#448** (`38f3bfa`), sortie du brouillon. Lire sa CI, premier passage complet de la batterie unitaire sur ce correctif ; le mainteneur fusionne.
+2. **#432** : correctif rapide, branche temporaire partie de `main` après la fusion de #448 ; `coder` puis `audit` (rubrique 5) ; arrêt et question si une comparaison resserrée échoue (M1442).
+3. **Fusion de `main` dans B6b**, avant son premier commit de tests, puis **rang 1** (#424), **rang 2** (#439, visa).
+4. **Avant le rang 3** : poser **Q-320** au mainteneur (rubrique 3).
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé hors des commits.
+- **Point (14), Q-320** : l'avis d'`actuary` est rendu et versé (`a95a439`), la décision ne l'est pas. Il contient les textes de remplacement du § 5.6 pour chaque option. Sous (a), `table_cas.R` et son empreinte au § 11 de la spécification sont à corriger.
+- **À consigner dans la feuille de route** (`architect`, à partir de **M1463**), non fait : deux décisions du mainteneur du 26/12/2026, en session, sans numéro Q. (i) #433 : arrêt explicite de la batterie hors UTF-8, au lieu de corriger les cinq vérifications restantes. (ii) #432 et la fin de #433 menées **sans** le workflow `circuit-technique`. La « Prochaine étape » du § 1.39 dit encore le workflow de #433 en cours : périmé.
+- **Pourquoi sans le workflow** : son étape de vérification lance la batterie unitaire complète, coupée ici à deux heures ; il finit en `arrete` quel que soit le correctif. La CI en juge.
+- **`v2.R`, `v2_precisions.R` et `v2_table_cas.R`** se rejouent sur le code d'avant les rangs 4b et 5b (`LISEZMOI.md`).
 
-- Une clause de `.lectures_second_deces()` (`id_dossier` refusé, `R/engagement.R`) n'est couverte par aucun test : `audit` n'a trouvé aucune entrée qui l'atteigne ; elle est laissée comme garde.
-- Le libellé `ip_renvoi_L932-23_incertain` est devenu une interprétation depuis les lectures 0r ; commun à d'autres postes, non renommé.
-- L'annotation de l'ADR 0011 dit E1 et E2 `a_produire` à `c54e601` : exact à cette date ; ils sont `produit` depuis `094bb0d`.
-
-**Conteneur** : `export LC_ALL=C.UTF-8` avant toute batterie, y compris dans les consignes aux agents. Un push annule le run de CI en cours (environ 1 h 45). Batterie unitaire en local : un processus `Rscript` par fichier de `tests/unitaires/` (sourcer `harnais.R`, `library(provie)`, `source()` du fichier), trois à la fois ; `donnees.R` prend à lui seul environ 40 min.
+**Conteneur** : la locale par défaut est POSIX ; `export LC_ALL=C.UTF-8` avant toute batterie, y compris dans les consignes aux agents (une fois #448 fusionnée, la batterie unitaire s'arrête sinon). Un push annule le run de CI en cours (environ 1 h 35 à 2 h) : grouper les commits. Pour travailler sur B6b et sur un correctif rapide à la fois, un `git worktree` par branche a bien fonctionné.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de #427.**
-- **Rangement** de #432 à #434 et de #436 à #443, au prochain point d'étape.
-- Aucun visa en attente : tous ceux de la branche sont donnés (M1418, M1420, M1427, M1429, M1430, M1432 à M1434, M1436).
+- **Fusion de #448**, une fois sa CI verte.
+- **Q-320** : le capital double effet a déjà été payé sur un contrat à la suite d'une invalidité absolue et définitive, mais un autre dossier double effet y est encore ouvert. Le provisionne-t-on ? (a) non, 0 avec un signalement (recommandé par `actuary`) ; (b) oui, 5 047,39 € dans l'exemple, avec un signalement. E1 et E2 inchangés.
+- **Locale des batteries** (réserve mineure d'`audit` sur #433) : `CLAUDE.md`, `README.md` et `BATTERIES` de `circuit-technique.js` donnent la commande sans `LC_ALL=C.UTF-8`. Deux voies : préfixer la commande, à l'identique dans `CLAUDE.md` et le workflow ; ou fixer la locale dans l'environnement des sessions. Aucune issue créée.
+- **Poste du mainteneur** : si R n'y est pas en UTF-8 (`Rscript -e "l10n_info()"`), la batterie unitaire s'y arrêtera ; comportement sous Windows non vérifié.
+- **Visas à venir** : rang 2 (#439), rang 4b et rang 5b (totaux mesurés de E1 et E2 ; attendus : 679 193,41 et 706 562,64).
 
 ## 4. Renvois
 
-- **Fiche et décisions** : `docs/feuille-de-route.md`, § 1.38 ; M1396 à M1437 (§ 4.13) ; prochain numéro **M1438**, prochaine question **Q-299**.
-- **Spécification** : `docs/specifications/b6-double-effet-v1.md`, `0.1.10` ; limites au § 10. **Contre-vérification** : `tests/contre_verification/b6/LISEZMOI.md`.
-- **Références** : `b91b1ed`, run 51806756275 sur `c54e601` ; visa en commentaire de #427 (8072074778).
-- **Commits de la session** : #430 `13273ca`, `9f8a88d` ; #431 `54fc3d2`, `bb4a9dc` ; #435 `8f6cdbc`, `fd89948` ; documentation `133ab58` à `3cdd19a` ; ADR `c6dd66c` ; version `6426c59`.
-- **Issues créées** : #435 (fermée par la PR) ; #436 à #443, hors de B6.
-- **Escalades, reprises et arrêts** : corps de #427 ; Fable 0/3.
-- **Handoff précédent** : `35a7a2d`.
+- **Fiche, plan et journal** : `docs/feuille-de-route.md`, § 1.39 ; décisions **M1438 à M1462** (§ 4.13) ; Q-299 à Q-319 soldées (§ 4.4) ; prochain numéro **M1463**, prochaine question **Q-320**.
+- **Spécification** : `docs/specifications/b6b-double-effet-ouverture-v1.md`, `0.1.4` ; table des cas au § 5.6, critères par rang au § 10.
+- **Lectures et avis** : `docs/recherche/2026-12-26-lectures-regulatory-b6b-0r.md` ; `docs/recherche/2026-12-26-avis-actuary-b6b-point-14.md`.
+- **Contre-vérification** : `tests/contre_verification/b6b/LISEZMOI.md`.
+- **ADR annotés** (rang 0) : 0005, 0007, 0010, 0013, 0014 (`e28a7ff`, `3e19add`).
+- **Issues** : créées #445, #446 (dans B6b), #447 (lot B6r) ; #442 fermée, doublon de #264. Lot **B6r**, à ouvrir juste après B6b : #436, #434, #440, #438, #447 ; #436 est un défaut non prudent présent dans `main`.
+- **Escalades et relances** : corps de #444 et de #448 ; Fable 0/3.
+- **Handoff précédent** : `6786527`.
 
 ## 5. Skills, agents et workflows suggérés
 
-`architect` (point d'étape, premier commit de la branche suivante), puis, selon la branche choisie, `actuary-approfondi` et `regulatory-approfondi` pour le recensement et les lectures.
+- **#432** : `coder` puis `audit` léger, par appels directs ; en local, fichiers touchés, reproductibilité et concordance ; batterie complète à la CI. Pas de workflow `circuit-technique` (décision du mainteneur).
+- **Consignation** : `architect`, routine.
+- **Rangs 1 à 5** : `coder-approfondi` d'office (circuit 1), puis `audit` et `actuary` ; `regulatory` en aval aux rangs 3, 4 et 5 (plan, P1).
