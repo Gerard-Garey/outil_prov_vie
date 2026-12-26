@@ -584,3 +584,18 @@ Issues : #281, #282 (forme) ; #279, #280, #107 (préalables) ; #100, #116, #266,
 - **Fin de charge d'un enfant, extraite de `.rentes_calcul()`** : `.limites_charge()` (limite) et `.date_limite_age()` (date), lues par les rentes et par le double effet. Rentes inchangées : *mesuré*, couples R1 à R5 sans écart à la référence.
 
 **Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #430, #431, #283 ; PR #427. Décisions : M1430.
+
+## Annotation du 26 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, rang 0) — point 31 : dossiers à ouvrir et tardifs du double effet, hors du noyau ; poids appliqué par l'adaptateur ; décisions M1447 et M1450
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 26 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`5ac7951`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.39), après le visa 0d (**M1447 à M1455**). Sources : spécification de B6b `0.1.0` visée (`docs/specifications/b6b-double-effet-ouverture-v1.md`), § 2, § 3, § 7.2 et § 8.3 ; plan 0a, P0 et P7 ; code lu à `5ac7951`. **Décrit une forme visée, pas encore du code** : matérialisation aux rangs 4a et 4b (#445), 5a et 5b (#446). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits ; aucun point décidé n'est remplacé.*
+
+- **Point 31 : B6b suit le chemin de B6.** Aucune rente : `vap_rente()` n'est ni appelé ni amendé. Les trois postes nouveaux remettent leurs flux à `valeur_actuelle_probable()`, par la chaîne qu'a décrite l'annotation du 25 décembre 2026 ; un second décès connu sans dossier suit la branche du capital décès, comme `capitaux_dus`. Critère : le corps des deux fonctions est inchangé sur la branche.
+- **Deux codes du tableau servent une seconde garantie ou un second calcul :**
+  - `vap_moyenne_ouverture` : la moyenne sur la fenêtre est commune ; l'élément moyenné est une rente (noyau) ou un capital de double effet (chaîne de B6), selon la garantie ;
+  - `ouverture_ponderee` reste propre aux rentes ; le double effet a `ouverture_ponderee_conjoint`, même principe, avec une famille supposée **ouverte** (ADR 0007, annotation du même jour).
+- **Probabilité d'ouverture : hors du noyau, comme en B4b.** L'adaptateur multiplie `probabilite` et `valeur_actuelle` de l'échéancier par le poids de l'unité, par l'aide commune des rentes ; `flux` ne change pas. La question que laissait ouverte la ligne `ouverture_ponderee` du tableau (en faire une colonne des tranches) ne se rouvre pas ici.
+- **Date de départ.** Famille connue : dernière information, comme un dossier ouvert. Famille inconnue et tardifs : le **premier décès**, seule date à laquelle le conjoint est supposé vivant.
+- **Point 18 : non atteint.** Une seule loi reste lue, la mortalité du conjoint. La loi de l'âge de l'enfant est une hypothèse discrète déclarée, non une loi de sortie.
+- **Ce qui rouvrirait cette annotation** : l'engagement à deux têtes d'une invalidité qui n'ouvre pas le droit (décès de l'assuré, puis du conjoint). Il compose deux lois et relève de B6c, comme le maintien (M1190).
+
+**Effet sur les résultats** : aucun (annotation). **Contrats partagés touchés par la branche, non par l'annotation** : catalogue, format du plan. Issues : #445, #446 ; PR #444. Décisions : M1190, M1447, M1450.

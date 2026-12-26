@@ -1224,3 +1224,32 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - hors des couples : temporaire décès et invalidité absolue et définitive (#423, M1418, M1420), rentes à constituer sans dossier `deces` (`13273ca`, M1427), enfant né après la survenance (#435, M1432, M1433).
 
 Issues : #423, #429, #430, #431, #435 ; PR #427. Décisions : M1418, M1420, M1421, M1425, M1427, M1429, M1430, M1432, M1433.
+
+## Annotation du 26 décembre 2026 (point d'étape de la quatre-vingt-quatrième série, après la fusion de B6) — point 24 : version 0.35.0
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 26 décembre 2026, branche `claude/double-effet-ouverture` (B6b, sur `73e5384`). Elle complète l'annotation de fin de branche du 25 décembre 2026, antérieure au relèvement de version ; elle **décrit** un fait, sans décision nouvelle (précédent : annotation du 23 décembre 2026).*
+
+- **Point 24 (version).** `DESCRIPTION` passe de `0.34.0` à **`0.35.0`** en fin de branche B6 (**`6426c59`**, `repo:`, *vérifié* par `git show 6426c59` et `DESCRIPTION` à `73e5384`), selon la règle du second chiffre (M241) ; branche fusionnée dans `main` par la PR #427, commit de fusion **`73e5384`**.
+
+**Effet sur les résultats** : aucun. **Contrats partagés touchés** : aucun par l'annotation. PR #427.
+
+## Annotation du 26 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, rang 0) — points 1, 6, 14, 16 et 17 : unité sans dossier (nature interne, clé), règle de l'invalidité absolue et définitive lue par trois populations, lignes du catalogue ; décisions M1447 à M1449
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 26 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`5ac7951`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.39), après le visa 0d (**M1447 à M1455**). Sources : spécification de B6b `0.1.0` visée (`docs/specifications/b6b-double-effet-ouverture-v1.md`), § 1, § 5.2, § 7.1, § 8.1 à § 8.5 ; plan 0a, P0 et P7 ; code lu à `5ac7951`. **Décrit une forme visée, pas encore du code** : matérialisation aux rangs 1 (#424), 2 (#439), 3 (#443), 4a et 4b (#445), 5a et 5b (#446). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits ; aucun point décidé n'est remplacé.*
+
+- **Point 6, nature de l'unité (#424).** Un identifiant de dossier peut être égal à la clé composite d'une unité sans dossier. L'appariement des segments et le décompte du total portent désormais sur (**nature**, identifiant), la nature valant `dossier` ou `composite`. Elle reste **interne** : ni champ, ni colonne restituée. Écarté : refuser à la lecture un identifiant égal à une clé, ce qui refuserait une base valable. *Limite* : dans `dossiers` et `donnees$segments`, seuls le poste ou la garantie distinguent les deux.
+- **Point 6, clé de l'unité (M1449).** `identifiant_composite()` de (`id_sinistre`, `id_garantie_souscrite`), forme du maintien de la garantie décès, et non (sinistre, garantie), forme des rentes à constituer, qui reste la leur. Motif : le capital est dû par contrat. Elle occupe la colonne `id_dossier` de `dossiers`.
+- **Point 6, indicateurs.** `dossiers_potentiels` passe d'`engagements_en_cours` à `dossiers_a_ouvrir` et ne compte plus que les unités non valorisées. Codes nouveaux : spécification, § 8.5.
+- **Point 14, une unité à la place d'un dossier.** `suivi_conjoint_a_date()` ne parcourt que les dossiers (`R/donnees.R:827`), et `.second_deces_calcul()` retrouve la version par le dossier (`R/engagement.R:7562`). Les deux reçoivent des **unités** (clé, sinistre, version, survenance), avec ou sans dossier. `etats_a_date()` ne change pas : une unité sans dossier n'a pas d'automate.
+- **Point 14, population.** `.situations_rente()` (`R/donnees.R:12503`) reste la seule implémentation. Pour cette garantie, elle rend une ligne par version ; elle écarte les versions exclues **avant** de les compter (#439). `.population_d03d()` ne change pas.
+  - *Ligne ajoutée le même jour par `architect`, avant tout code* (**M1459**, Q-316 (a) ; spécification `0.1.2`, § 1.2) : pour cette garantie seule, les versions trouvées sont la **réunion** de celles des dossiers `deces` et de celles de toute couverture certaine à la survenance ; la couverture n'est plus lue seulement à défaut de dossier `deces`. Les rentes et le contrôle D14 du bilan gardent leur recherche. E1 et E2 : aucun effet. Matérialisation au rang 4b (#445).
+- **Point 1, graphe inchangé : contrainte sur le lieu de la règle de l'invalidité absolue et définitive (M1448).** Trois populations la lisent, dont celle des tardifs, dans `triangle`. Or `issue_iad_contrats()`, seule règle de la reconnaissance, est dans `engagement`, et l'arête `triangle` → `engagement` est interdite (`tests/controles/graphe_modules.R:139` et `:627`). **Point à tenir au rang 3**, en deux lectures :
+  - l'**effet** déclaré se lit au plan par une fonction de `garanties`, accessible aux deux familles ; `triangle` n'a besoin que de lui, pour garder ou retirer les sinistres `iad` ;
+  - la **reconnaissance**, avec son poids et sa cause, reste dans `engagement`, qui valorise les dossiers ouverts et les unités.
+
+  Si le nombre des tardifs devait lire la reconnaissance, une arête ou un déplacement de fonction serait nécessaire : point de décision, arrêt.
+- **Point 16, catalogue.** Deux postes de famille `engagement`, unité `dossiers` ; un poste `combinaison`, unité `survenances`. Aucun type d'unité ni règle de combinaison nouveaux.
+  - `garantie_plusieurs_beneficiaires()` et `lien_ouverture_rente()` s'arrêtent pour une garantie sans flux `rente_periodique` (*mesuré*, plan 0a, P0.2) : la lecture du lien est rendue commune au rang 5a, sans nom de garantie (ADR 0013, annotation du même jour).
+- **Point 17, sections du plan.** Aucune section nouvelle. Le lien `double_effet` reçoit un contenu, et sa règle d'exigence change : ADR 0007, annotation du même jour.
+
+**Effet sur les résultats** : aucun (annotation). Résultats attendus, **visés comme attendus** (M1452), à viser de nouveau, mesurés : `double_effet` de E1, 665 278,30 → **679 193,41** ; de E2, 697 201,81 → **706 562,64** ; 24 autres couples `identical()`. **Contrats partagés touchés par la branche, non par l'annotation** : catalogue, format du plan, références (ADR 0011). Issues : #424, #439, #443, #445, #446 ; PR #444. Décisions : M1447, M1448, M1449, M1452.
