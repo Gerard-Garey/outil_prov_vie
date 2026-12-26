@@ -7,8 +7,8 @@ Scripts **hors CI** de la spécification `docs/specifications/b6b-double-effet-o
 - `h.R` : cas O1 à O6, recalculables à la main (§ 10.3) ;
 - `totaux.R` : totaux attendus de E1 et E2 (§ 9.3), sous les deux déclarations de D14 ;
 - `v1_precisions.R`, `v2_precisions.R` : compléments de la version `0.1.1` (§ 1.2, § 2, § 3.1, § 5.2, § 7.6), par les deux mêmes voies ;
-- `table_cas.R`, `v2_table_cas.R` : table des cas de la version `0.1.3` (§ 5.6) : règle écrite deux fois et comparée, totaux ; montants β et δ, puis β et γ sous E1 et E2, par le moteur ; `table_cas.R` corrigé en `0.1.6` (capital déjà versé : 0), complété en `0.1.7` (dossier en capital dû) et en `0.1.9` (second décès connu sans dossier, M1468), sous M1469 en `0.1.10` (`B6B_Q324=0` : règle de `0.1.8`) ;
-- `enumeration.R` : tous les états d'un contrat après une IAD (28 000), sans donnée ni montant : règle du porteur écrite deux fois, décisions M1448 à M1471, contrôles de sens (§ 5.6) ;
+- `table_cas.R`, `v2_table_cas.R` : table des cas de la version `0.1.3` (§ 5.6) : règle écrite deux fois et comparée, totaux ; montants β et δ, puis β et γ sous E1 et E2, par le moteur ; `table_cas.R` corrigé en `0.1.6` (capital déjà versé : 0), complété en `0.1.7` (dossier en capital dû) et en `0.1.9` (second décès connu sans dossier, M1468), sous M1469 en `0.1.10` (`B6B_Q324=0` : sans M1469), et en `0.1.12` (événement sans droit, M1470 à M1472) ;
+- `enumeration.R` : tous les états d'un contrat après une IAD (28 000), sans donnée ni montant : règle du porteur écrite deux fois, décisions M1448 à M1472, contrôles de sens (§ 5.6) ;
 - `v2_rang3.R` : cas d'essai du rang 3 (§ 10.1), capitaux dus compris (§ 5.6), par le moteur ; voie 1 en fin de `table_cas.R` ;
 - `env.R` : environnement de la voie 2.
 

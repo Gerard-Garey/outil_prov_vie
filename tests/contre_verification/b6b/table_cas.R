@@ -1,4 +1,4 @@
-# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.11, § 5.6). R de base, sans `provie`, depuis la
+# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.12, § 5.6). R de base, sans `provie`, depuis la
 # racine du dépôt. Deux écritures de la règle : l'algorithme du porteur, et les deux tables par contrat transcrites à la main ;
 # elles doivent être égales sur toutes les cases.
 Sys.setenv(V1B_RUN = "0"); source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "v1.R")); options(digits = 15)
@@ -14,11 +14,12 @@ cat(sprintf("alpha %.10f  beta %.10f  gamma %.10f  delta %.10f\n", alpha, beta, 
 
 # Écriture 1 : porteur du droit pour (assuré, contrat). ev : premier événement (deces, reconnue, en_cours, non_reconnue ;
 # sans_dossier : IAD sans dossier `iad` sur le contrat) ; de, dx : dossier double effet du premier événement, du décès
-# postérieur (aucun, connu : aucun, second décès connu par sa famille, unité valorisée ; ouvert, du : en capital dû, clos, verse : clos `regle` ou `depot_cdc`) ; x : décès postérieur couvert ; p : reconnaissance.
+# postérieur (aucun, connu : aucun, second décès connu par sa famille, unité valorisée ; ouvert, nul : ouvert, sans droit, du : en capital dû, clos, verse : clos `regle` ou `depot_cdc`) ; x : décès postérieur couvert ; p : reconnaissance.
 # Capital déjà versé sur l'un des deux événements : aucun porteur, quel que soit l'effet (M1462, M1465, M1467).
 # Deux dossiers non clos, un seul en capital dû : il porte le droit sous `ouvre` (M1466) ; de même le décès `connu` contre un dossier de l'IAD ouvert (M1468).
 # `q324` : second décès connu, fait du contrat (M1469 ; toujours postérieur au décès de l'assuré ici) ; FALSE : règle de 0.1.8.
-# Variable B6B_Q324 = 0 : tout le script sous la règle de 0.1.8.
+# Variable B6B_Q324 = 0 : tout le script sans M1469. Un dossier `nul` n'écarte ni un dossier (M1470) ni l'unité de l'événement retenu (M1471) ; IAD en
+# cours sans dossier et décès sans droit : l'unité de l'IAD x p (M1472).
 Q324 <- Sys.getenv("B6B_Q324") != "0"
 porteur <- function(ev, effet, de, x, dx = "aucun", p = .4, q324 = Q324) {
   rien <- list(qui = "aucun", r = 0)
@@ -33,6 +34,7 @@ porteur <- function(ev, effet, de, x, dx = "aucun", p = .4, q324 = Q324) {
   non_clos <- d %in% c("ouvert", "du"); if (all(non_clos) && sum(d == "du") == 1L) return(un("du", names(d)[d == "du"], 1))
   if (de == "ouvert" && dx == "connu") return(un(dx, "deces", 1))
   if (q324 && sum(d %in% c("du", "connu")) == 1L) return(un("du", names(d)[d %in% c("du", "connu")], 1))
+  if (de == "aucun" && dx %in% c("nul", "clos") && ev %in% c("en_cours", "sans_dossier")) return(un("aucun", "premier", p))
   if (non_clos[names(d) == porte] || !non_clos[names(d) == autre]) un(d[[porte]], porte, 1) else un(d[[autre]], autre, 1)
 }
 V <- c(aucun = 0, dossier_premier = alpha, unite_premier = beta, unite_deces = gamma, dossier_deces = delta, du_premier = du_i, du_deces = du_d)
@@ -78,6 +80,16 @@ for (l in connu) for (q in c(FALSE, TRUE)) for (j in 1:5) {
   if (!isTRUE(all.equal(unname(v), l[[if (q) 4 else 3]][c(1, 2, 2, 3, 4)[j]], tolerance = 1e-14))) stop("table « connu » : ", paste(l[[1]], l[[2]], ev, j, q), call. = FALSE); n3 <- n3 + 1L
 }
 cat("cases à second décès connu sans dossier, deux écritures égales :", n3, "\n")
+# Quatrième tableau : dossier sans droit (« nul ») ou clos sans paiement ; mêmes colonnes ; p = 0,4 puis 1
+a_ <- unname(alpha); n4 <- 0L
+nuls <- function(p) list(list("ouvert", "nul", c(a_, a_, a_, 0)), list("nul", "ouvert", c(e_, e_, e_, e_)), list("nul", "aucun", c(0, g_, g_, g_)), list("aucun", "nul", c(b_, p * b_, 0, 0)),
+  list("aucun", "clos", c(b_, p * b_, 0, 0)), list("clos", "aucun", c(0, g_, g_, g_)), list("nul", "nul", rep(0, 4)), list("nul", "clos", rep(0, 4)), list("clos", "nul", rep(0, 4)), list("nul", "-", rep(0, 4)))
+for (p in c(.4, 1)) for (l in nuls(p)) for (j in 1:5) {
+  ev <- c("reconnue", "en_cours", "sans_dossier", "non_reconnue", "en_cours")[j]; x <- l[[2]] != "-"; if (ev == "non_reconnue" && l[[1]] == "aucun") { stopifnot(l[[3]][3] == 0); n4 <- n4 + 1L; next }
+  v <- val(ev, if (j == 5) "n_ouvre_pas" else "ouvre", l[[1]], x, if (x) l[[2]] else "aucun", p)
+  if (!isTRUE(all.equal(unname(v), l[[3]][c(1, 2, 2, 3, 4)[j]], tolerance = 1e-14))) stop("table « nul » : ", paste(l[[1]], l[[2]], ev, j, p), call. = FALSE); n4 <- n4 + 1L
+}
+cat("cases à événement sans droit, deux écritures égales :", n4, "\n")
 
 # Totaux par sinistre couvert par deux contrats de mêmes clauses : c1 porte l'état du dossier double effet, c2 n'en a aucun.
 # Dossiers `deces` : 0 ; 1 (sur c1) ; 2. Un contrat sans dossier `iad` est `sans_dossier` : la reconnaissance se lit par contrat.
@@ -99,7 +111,8 @@ cat("\n")
 for (pl in c("E1", "E2")) for (q in c("DE1", "DF21")) { u <- unite(if (q == "DE1") z1 else z21, get(pl)); cat(sprintf("%s %-4s après %.10f  avant %.10f  somme %.10f\n", pl, q, u$apres, u$avant, u$apres + u$avant)) }
 # Unités, r = 1 (rang 4b) : SN1|GE1 (beta) ; SN21|GE1 (gamma), instruction pendante, probabilité d'ouverture 0,6 sous les deux plans
 z1b <- cas$N1; z1b$D <- "2023-05-02"; z21p <- list(g = "CE1", S = "2025-09-10", D = "2025-09-10", c = "1976-07-14", sal = 40000, mj = c(1, 1.5), e = fictif("2025-09-10", 26))
-for (pl in c("E1", "E2")) for (q in c("SN1|GE1", "SN21|GE1")) { w <- if (q == "SN1|GE1") 1 else .6; u <- unite(if (w == 1) z1b else z21p, get(pl)); cat(sprintf("%s %-8s après %.10f  avant %.10f  somme %.10f\n", pl, q, w * u$apres, w * u$avant, w * (u$apres + u$avant))) }
+for (pl in c("E1", "E2")) for (q in c("SN1|GE1", "SN21|GE1")) { w <- if (q == "SN1|GE1") 1 else .6; u <- unite(if (w == 1) z1b else z21p, get(pl)); cat(sprintf("%s %-8s après %.10f  avant %.10f  somme %.10f\n", pl, q, w * u$apres, w * u$avant, w * (u$apres + u$avant)))
+  if (w == 1) cat(sprintf("%s %-8s x 0,4 : après %.10f  avant %.10f  somme %.10f\n", pl, q, .4 * u$apres, .4 * u$avant, .4 * (u$apres + u$avant))) }
 # Capital dû (second décès le 2025-11-01 ; 2025-06-01, avant le décès de l'assuré) ; E2 : règlement à 30 jours
 for (pl in c("E1", "E2")) { q <- function(S, t2) du1(S, t2, get(pl), if (pl == "E2") 30 else NA)
   cat(sprintf("%s capital dû : DE1 %.10f ; DF21 %.10f ; DE1, second décès le 2025-06-01 %.10f\n", pl, q(z1$S, "2025-11-01"), q(z21$S, "2025-11-01"), q(z1$S, "2025-06-01"))) }
