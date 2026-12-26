@@ -1,6 +1,6 @@
-# Voie 2 des cas du rang 3 (spécification de B6b 0.1.6, § 5.6 et § 10.1) : montants que le moteur donne aux dossiers DE1 (IAD,
+# Voie 2 des cas du rang 3 (spécification de B6b 0.1.7, § 5.6 et § 10.1) : montants que le moteur donne aux dossiers DE1 (IAD,
 # SN1) et DF21 (décès SN21) avant la règle de l'IAD ; ce sont les montants gardés, ou écartés. Depuis la racine du dépôt,
-# `provie` installé (version antérieure au rang 3). Une minute.
+# `provie` installé (version antérieure au rang 3). Une à deux minutes.
 source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "env.R"))
 base21 <- function(e) {
   b <- e$base; x <- b$sinistres[b$sinistres$id_sinistre == "SN1", ]
@@ -27,8 +27,14 @@ for (cc in c("E1", "E2")) {
   sortie(paste(cc, "inverse : ouvert sur IAD, versé sur décès"), verser(base21(E(cc)), "DF21", "2025-12-01"))
 }
 # capital dû
-e <- ev(base21(E("E1")), "EVX", "DE1", "second_deces", "2025-11-01"); sortie("E1 capital dû sur l'IAD (second décès 2025-11-01), ouvert sur décès", e)
-e <- ev(base21(E("E1")), "EVX", "DF21", "second_deces", "2025-11-01"); sortie("E1 ouvert sur l'IAD, capital dû sur le décès", e)
+for (cc in c("E1", "E2")) {
+  e <- ev(base21(E(cc)), "EVX", "DE1", "second_deces", "2025-11-01"); sortie(paste(cc, "capital dû sur l'IAD (second décès 2025-11-01), ouvert sur décès"), e)
+  sortie(paste(cc, "deux capitaux dus"), ev(e, "EVY", "DF21", "second_deces", "2025-11-01"))
+  e <- ev(base21(E(cc)), "EVX", "DF21", "second_deces", "2025-11-01"); sortie(paste(cc, "ouvert sur l'IAD, capital dû sur le décès"), e)
+}
+# second décès connu par la seule famille du décès : DE1 reste un engagement en cours
+e <- base21(E("E1")); e$base$famille$date_deces[e$base$famille$id_membre == "MF1C"] <- D("2025-11-01"); sortie("E1 second décès lu dans la famille du décès", e)
+e <- ev(base21(E("E1")), "EVX", "DF21", "second_deces", "2025-11-01")
 sortie("E1 versé sur l'IAD, capital dû sur le décès", verser(e, "DE1", "2025-12-01"))
 e <- ev(base21(E("E1")), "EVX", "DE1", "second_deces", "2025-11-01"); sortie("E1 capital dû sur l'IAD, versé sur le décès", verser(e, "DF21", "2025-12-01"))
 # conjoint mort avant l'assuré, connu du seul dossier de l'IAD
