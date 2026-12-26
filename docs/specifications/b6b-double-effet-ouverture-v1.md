@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 26 décembre 2026, à l'étape 0b de la branche B6b `claude/double-effet-ouverture` (PR #444 ; lu sur `c4714b4`). Périmètre : #424, #439, #443, #445, #446. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` 0.35.0 installé hors dépôt depuis `git archive c4714b4` ; scripts au § 11 et au § 14.*
 >
-> *Statut : **`0.1.0`, proposée au visa 0d**. Écrite sous l'option recommandée de chaque question (§ 13) ; ce que changeraient les autres options y est dit. Les totaux de E1 et E2 seront à viser de nouveau, mesurés, aux rangs 4b et 5b.*
+> *Statut : **`0.1.0`, ~~proposée au visa 0d~~ visée (0d) par le mainteneur le 26/12/2026** : lettre de `8a7c6b5`, option (a) de Q-306 à Q-311, Q-312 à Q-314 confirmées (**M1447 à M1455**). Écrite sous l'option recommandée de chaque question (§ 13), donc sous l'option retenue ; ce que changeraient les autres options y est dit. **Le visa des totaux de E1 et E2 porte sur les valeurs attendues** : ils seront à viser de nouveau, mesurés, aux rangs 4b et 5b. Huit points à préciser, sans effet sur E1 ni E2 : feuille de route, § 1.39.*
 >
 > *Résultats modifiés : aucun (document). Prévu : totaux `double_effet` de E1 et E2, à la hausse (§ 9.3) ; 24 autres couples inchangés.*
 >
@@ -28,15 +28,15 @@ DO1 et DO2 sont deux postes parce qu'un poste du catalogue n'a qu'**une** provis
 
 | Sujet | Choix | § | Décision |
 |---|---|---|---|
-| Rattachement des dossiers à ouvrir | partage de M1410, famille connue ou non | 6 | Q-306 |
-| Effet d'une IAD | hypothèse déclarée, `ouvre` ou `n_ouvre_pas`, exigée si la base porte une IAD couverte | 5 | Q-307 |
-| Unité | (sinistre, version de garantie) | 1 | Q-308 |
-| Probabilité d'ouverture | par sexe et tranche d'âge, déclarée une fois au lien ; moyenne pour les tardifs | 4 | Q-309 |
-| Décès simultanés | hors de la probabilité et du coût ; limite signalée | 7.3 | Q-310 |
-| D14 | `regle` sous E1, `signalement` sous E2 | 9.1 | Q-311 |
-| Second décès connu, sans dossier | capital entier, en DO2 | 3.4 | Q-312 |
-| Tardifs | PSAP vie pour le montant entier | 6 | Q-313 |
-| Revalorisation légale d'un capital IAD | gardée, dite prudente et non légale | 5.4 | Q-314 |
+| Rattachement des dossiers à ouvrir | partage de M1410, famille connue ou non | 6 | Q-306, *décidé* (**M1447**) |
+| Effet d'une IAD | hypothèse déclarée, `ouvre` ou `n_ouvre_pas`, exigée si la base porte une IAD couverte | 5 | Q-307, *décidé* (**M1448**) |
+| Unité | (sinistre, version de garantie) | 1 | Q-308, *décidé* (**M1449**) |
+| Probabilité d'ouverture | par sexe et tranche d'âge, déclarée une fois au lien ; moyenne pour les tardifs | 4 | Q-309, *décidé* (**M1450**) |
+| Décès simultanés | hors de la probabilité et du coût ; limite signalée | 7.3 | Q-310, *décidé* (**M1451**) |
+| D14 | `regle` sous E1, `signalement` sous E2 | 9.1 | Q-311, *décidé* (**M1452**) |
+| Second décès connu, sans dossier | capital entier, en DO2 | 3.4 | Q-312, *décidé* (**M1453**) |
+| Tardifs | PSAP vie pour le montant entier | 6 | Q-313, *décidé* (**M1454**) |
+| Revalorisation légale d'un capital IAD | gardée, dite prudente et non légale | 5.4 | Q-314, *décidé* (**M1455**) |
 
 ### 0.3 Écarts au plan 0a
 
@@ -457,6 +457,8 @@ SN19 : homme de 41 ans, conjoint fictif né le 1980-04-24. K0 = 30 000 × (2 + 0
 
 ### 9.3 Totaux attendus
 
+*Visés comme attendus le 26/12/2026 (**M1452**) ; à viser de nouveau, mesurés, aux rangs 4b et 5b.*
+
 | | **E1** | **E2** |
 |---|---|---|
 | Total visé (M1429) | 665 278,3043328493 | 697 201,8091763243 |
@@ -530,7 +532,7 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 - **N14 en un seul calcul** : 1,9 × 10⁻⁷. La voie 2 traite les 18 âges un par un, donc avec d'autres coupures de pas, et date autrement le milieu du pas. L'écart disparaît quand la voie 1 fait de même **[V]**. La valeur de référence est celle d'un seul calcul, comme le moteur.
 - **Limite** : les deux voies partagent les choix de modèle. Leur accord valide le calcul, non π, m ni la transposition.
 - `lifecontingencies` n'est pas rejoué : la temporaire décès du conjoint est inchangée depuis B6 (§ 9). Aucune dépendance à Java.
-- Scripts à verser dans `tests/contre_verification/b6b/`, hors CI :
+- Scripts ~~à verser~~ *versés* (`5ac7951`, empreintes identiques) dans `tests/contre_verification/b6b/`, hors CI :
 
 | Script | SHA-256 |
 |---|---|
@@ -562,17 +564,19 @@ Aucun constat de biais : la base est écrite à la main.
 
 ## 13. Décisions demandées au visa 0d
 
+***Décidées*** par le mainteneur le 26/12/2026 : option (a) de Q-306 à Q-311 ; Q-312 à Q-314 confirmées. Le tableau garde les options telles que posées.
+
 | N° | Sujet | Recommandation | Sous une autre option |
 |---|---|---|---|
-| Q-306 | rattachement des dossiers à ouvrir | (a) partage de M1410 | (b) PSAP vie : un poste au lieu de deux, § 6 ; (c) selon la famille : DO1 pour la famille connue, DO2 sinon |
-| Q-307 | effet d'une IAD | (a) hypothèse déclarée, deux valeurs | (b) toujours `ouvre` : § 5.2 sans entrée ; (c) trois valeurs : décès postérieur retiré sous (B) |
-| Q-308 | unité | (a) (sinistre, version) | (b) (sinistre, garantie) : deux contrats arrêtent le total |
-| Q-309 | forme de π | (a) par case, moyenne pour les tardifs | (b) taux global : § 4.2 et § 4.3 réduits à un réel |
-| Q-310 | décès simultanés | (a) limite signalée | (b) dans le coût moyen : § 7.3, poste 3 988,16 sous E1 |
-| Q-311 | D14 et valeurs des plans ; totaux attendus | (a) § 9.1 et § 9.3 | (b) `signalement` partout : 674 794,59 et 706 562,64 ; méthode sans couple |
-| Q-312 | second décès connu, sans dossier | confirmation : capital entier, PSAP vie | — |
-| Q-313 | rattachement des tardifs | confirmation : PSAP vie en entier | partage : deux coûts, deux postes |
-| Q-314 | revalorisation légale d'un capital IAD | confirmation : gardée | réservée aux décès : code du capital décès, hors du périmètre |
+| Q-306, *décidé* : **M1447** | rattachement des dossiers à ouvrir | (a) partage de M1410 | (b) PSAP vie : un poste au lieu de deux, § 6 ; (c) selon la famille : DO1 pour la famille connue, DO2 sinon |
+| Q-307, *décidé* : **M1448** | effet d'une IAD | (a) hypothèse déclarée, deux valeurs | (b) toujours `ouvre` : § 5.2 sans entrée ; (c) trois valeurs : décès postérieur retiré sous (B) |
+| Q-308, *décidé* : **M1449** | unité | (a) (sinistre, version) | (b) (sinistre, garantie) : deux contrats arrêtent le total |
+| Q-309, *décidé* : **M1450** | forme de π | (a) par case, moyenne pour les tardifs | (b) taux global : § 4.2 et § 4.3 réduits à un réel |
+| Q-310, *décidé* : **M1451** | décès simultanés | (a) limite signalée | (b) dans le coût moyen : § 7.3, poste 3 988,16 sous E1 |
+| Q-311, *décidé* : **M1452** | D14 et valeurs des plans ; totaux attendus | (a) § 9.1 et § 9.3 | (b) `signalement` partout : 674 794,59 et 706 562,64 ; méthode sans couple |
+| Q-312, *décidé* : **M1453** | second décès connu, sans dossier | confirmation : capital entier, PSAP vie | — |
+| Q-313, *décidé* : **M1454** | rattachement des tardifs | confirmation : PSAP vie en entier | partage : deux coûts, deux postes |
+| Q-314, *décidé* : **M1455** | revalorisation légale d'un capital IAD | confirmation : gardée | réservée aux décès : code du capital décès, hors du périmètre |
 
 **Choix techniques portés à la connaissance du mainteneur** : p de D13 multiplie π (§ 2) ; situation familiale déclarée non lue (§ 0.3) ; famille complète avant instruction, poids 1 (§ 1.3) ; majorations d'un dossier supposé ouvert (§ 3.3) ; D14 `signalement` vaut aussi pour un second décès connu (§ 1.3).
 
@@ -580,7 +584,7 @@ Aucun constat de biais : la base est écrite à la main.
 
 **Surface documentaire** (`docwriter`, un passage) : section du double effet (postes, § 1 à § 8, limites) ; catalogue et décomptes ; plan de calcul (lien, postes, taux, frais) ; rentes à constituer (#439) ; triangle et tardifs des rentes (lien et fenêtre communs) ; orchestration (#424) ; capital décès (§ 5.4) ; références E1 et E2.
 
-**ADR à annoter** (`architect`, rang 0) : 0005 (point 2) ; 0007 (points 1 et 3 : lien, entrée conditionnelle `iad`) ; 0010 (point 6, nature et clé ; points 14, 16 et 17) ; 0013 (troisième poste combiné, lien) ; 0014 (point 31). Aucun ADR nouveau. **`CONTEXT.md`** : dossier à ouvrir ; probabilité d'ouverture ; effet d'une IAD sur le double effet.
+**ADR à annoter** (`architect`, rang 0 ; *fait le 26/12/2026*, avec le point 6 de 0007) : 0005 (point 2) ; 0007 (points 1 et 3 : lien, entrée conditionnelle `iad`) ; 0010 (point 6, nature et clé ; points 14, 16 et 17) ; 0013 (troisième poste combiné, lien) ; 0014 (point 31). Aucun ADR nouveau. **`CONTEXT.md`** : dossier à ouvrir ; probabilité d'ouverture ; effet d'une IAD sur le double effet.
 
 **Arrêts P8** : aucun atteint. (1) noyaux inchangés ; (2) aucun champ ni colonne nouveaux ; (3) 24 couples : à constater ; (4) 0r ne contredit ni M84 ni M1410 ; (5) dictionnaire `1.6` suffisant, deux régénérations ; (6) à suivre.
 
@@ -593,3 +597,4 @@ Aucun constat de biais : la base est écrite à la main.
 | Version | Date | Objet |
 |---|---|---|
 | `0.1.0` | 26/12/2026 | première version, proposée au visa 0d |
+| `0.1.0` | 26/12/2026 | visée (0d), **M1447 à M1455** : statut, mentions *décidé* (§ 0.2, § 9.3, § 13), mentions *versés* (§ 11) et *fait* (§ 14), historique seuls modifiés (`architect-approfondi`) ; aucune formule, règle ni valeur changée |
