@@ -7,7 +7,8 @@ Scripts **hors CI** de la spécification `docs/specifications/b6b-double-effet-o
 - `h.R` : cas O1 à O6, recalculables à la main (§ 10.3) ;
 - `totaux.R` : totaux attendus de E1 et E2 (§ 9.3), sous les deux déclarations de D14 ;
 - `v1_precisions.R`, `v2_precisions.R` : compléments de la version `0.1.1` (§ 1.2, § 2, § 3.1, § 5.2, § 7.6), par les deux mêmes voies ;
-- `table_cas.R`, `v2_table_cas.R` : table des cas de la version `0.1.3` (§ 5.6) : règle écrite deux fois et comparée, totaux ; montants β et δ par le moteur ;
+- `table_cas.R`, `v2_table_cas.R` : table des cas de la version `0.1.3` (§ 5.6) : règle écrite deux fois et comparée, totaux ; montants β et δ par le moteur ; `table_cas.R` corrigé en `0.1.6` (capital déjà versé : 0) ;
+- `v2_rang3.R` : cas d'essai du rang 3 (§ 10.1) et cas à capital dû (§ 5.6), par le moteur ; voie 1 en fin de `table_cas.R` ;
 - `env.R` : environnement de la voie 2.
 
 À lancer depuis la racine du dépôt, `provie` installé (`R CMD INSTALL`) et `LC_ALL=C.UTF-8` :
@@ -21,8 +22,9 @@ Rscript tests/contre_verification/b6b/v1_precisions.R
 Rscript tests/contre_verification/b6b/v2_precisions.R
 Rscript tests/contre_verification/b6b/table_cas.R
 Rscript tests/contre_verification/b6b/v2_table_cas.R
+Rscript tests/contre_verification/b6b/v2_rang3.R
 ```
 
 `v1.R` écrit `b6b_v1.rds`, lu par `v2.R` et `totaux.R`, dans le dossier de la variable `B6B_SORTIES` (à défaut, le dossier temporaire du système), jamais dans le dépôt. `B6B_SCRIPTS` donne le dossier des scripts s'il diffère. Durée constatée de `v2.R` : deux à trois minutes, machine chargée.
 
-Les valeurs ont été produites sur `c4714b4`, avant tout poste de B6b. Après les rangs 4b et 5b, la voie 2 se rejoue sur cette version : les postes ajoutés lisent les mêmes bases modifiées et pourraient arrêter le calcul.
+Les valeurs ont été produites sur `c4714b4`, avant tout poste de B6b. Après les rangs 3, 4b et 5b, la voie 2 se rejoue sur cette version : les postes ajoutés lisent les mêmes bases modifiées et pourraient arrêter le calcul.

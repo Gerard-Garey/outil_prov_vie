@@ -1,6 +1,6 @@
-# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.3, § 5.6). R de base, sans `provie`, depuis la
-# racine du dépôt. Deux écritures de la règle : l'algorithme du porteur, et la table par contrat transcrite à la main ;
-# elles doivent être égales sur toutes les cases.
+# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.6, § 5.6). R de base, sans `provie`, depuis la
+# racine du dépôt. Deux écritures de la règle : l'algorithme du porteur, et les deux tables par contrat transcrites à la main ;
+# elles doivent être égales sur toutes les cases. Dossiers ouverts ou clos ; un capital dû n'y est pas un état.
 Sys.setenv(V1B_RUN = "0"); source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "v1.R")); options(digits = 15)
 som <- function(z) { u <- unite(z, E1); u$apres + u$avant }
 z <- cas$N1; alpha <- som(z)                                       # dossier DE1 de SN1, dernière information 2025-02-15
@@ -12,15 +12,16 @@ cat(sprintf("alpha %.10f  beta %.10f  gamma %.10f  delta %.10f\n", alpha, beta, 
 # Écriture 1 : porteur du droit pour (assuré, contrat). ev : premier événement (deces, reconnue, en_cours, non_reconnue ;
 # sans_dossier : IAD sans dossier `iad` sur le contrat) ; de, dx : dossier double effet du premier événement, du décès
 # postérieur (aucun, ouvert, clos, verse : clos `regle` ou `depot_cdc`) ; x : décès postérieur couvert ; p : reconnaissance.
+# Capital déjà versé sur l'un des deux événements : aucun porteur, quel que soit l'effet (M1462, M1465).
 porteur <- function(ev, effet, de, x, dx = "aucun", p = .4) {
   rien <- list(qui = "aucun", r = 0)
-  un <- function(d, event, r, verse) if (d == "ouvert") list(qui = paste0("dossier_", event), r = r) else if (d == "aucun" && !verse) list(qui = paste0("unite_", event), r = r) else rien
-  if (ev == "deces") return(un(de, "premier", 1, FALSE))
-  verse <- "verse" %in% c(de, dx)
-  if (effet == "n_ouvre_pas") return(if (x) un(dx, "deces", 1, verse) else rien)
-  if (!x) return(if (ev == "non_reconnue") (if (de == "ouvert") list(qui = "dossier_premier", r = 1) else rien) else un(de, "premier", if (ev == "reconnue") 1 else p, verse))
+  un <- function(d, event, r) if (d == "ouvert") list(qui = paste0("dossier_", event), r = r) else if (d == "aucun") list(qui = paste0("unite_", event), r = r) else rien
+  if ("verse" %in% c(de, dx)) return(rien)
+  if (ev == "deces") return(un(de, "premier", 1))
+  if (effet == "n_ouvre_pas") return(if (x) un(dx, "deces", 1) else rien)
+  if (!x) return(if (ev == "non_reconnue") (if (de == "ouvert") list(qui = "dossier_premier", r = 1) else rien) else un(de, "premier", if (ev == "reconnue") 1 else p))
   porte <- if (ev == "reconnue") "premier" else "deces"; d <- c(premier = de, deces = dx); autre <- setdiff(names(d), porte)
-  if (d[[porte]] == "ouvert") list(qui = paste0("dossier_", porte), r = 1) else if (d[[autre]] == "ouvert") list(qui = paste0("dossier_", autre), r = 1) else un(d[[porte]], porte, 1, verse)
+  if (d[[porte]] == "ouvert") list(qui = paste0("dossier_", porte), r = 1) else if (d[[autre]] == "ouvert") list(qui = paste0("dossier_", autre), r = 1) else un(d[[porte]], porte, 1)
 }
 V <- c(aucun = 0, dossier_premier = alpha, unite_premier = beta, unite_deces = gamma, dossier_deces = delta)
 val <- function(...) { q <- porteur(...); q$r * V[[q$qui]] }
@@ -39,6 +40,13 @@ for (ev in c("deces", "reconnue", "en_cours", "sans_dossier", "non_reconnue")) f
   attendu <- main[if (ef == "n_ouvre_pas" && ev != "deces") "n_ouvre_pas" else ev, i + 4L * x]; stopifnot(isTRUE(all.equal(unname(val(ev, ef, D4[i], x)), unname(attendu), tolerance = 1e-14))); n <- n + 1L
 }
 cat("cases par contrat, deux écritures égales :", n, "\n")
+# Second tableau : le décès a son propre dossier double effet, ouvert ou clos avec capital versé (cas inverse)
+deux <- rbind(aucun = rep(delta, 3), clos = rep(delta, 3), verse = c(0, 0, 0), ouvert = c(alpha, delta, delta)); n2 <- 0L
+for (ev in c("reconnue", "en_cours", "sans_dossier", "non_reconnue")) for (de in D4) for (dx in c("ouvert", "verse")) for (ef in c("ouvre", "n_ouvre_pas")) {
+  attendu <- if (dx == "verse") 0 else deux[[de, if (ef == "n_ouvre_pas") 3 else if (ev == "reconnue") 1 else 2]]
+  for (p in c(.4, 1)) stopifnot(isTRUE(all.equal(unname(val(ev, ef, de, TRUE, dx, p)), attendu, tolerance = 1e-14))); n2 <- n2 + 1L
+}
+cat("cases à deux dossiers, deux écritures égales :", n2, "\n")
 
 # Totaux par sinistre couvert par deux contrats de mêmes clauses : c1 porte l'état du dossier double effet, c2 n'en a aucun.
 # Dossiers `deces` : 0 ; 1 (sur c1) ; 2. Un contrat sans dossier `iad` est `sans_dossier` : la reconnaissance se lit par contrat.
@@ -51,3 +59,13 @@ for (p in c(.4, 1)) { cat("\np =", p, "\n| Premier événement | Dossier double 
 cat("cases :", cases, "\n")
 cat("\ndeux dossiers double effet non clos, `ouvre`, par contrat :", paste(c("reconnue", "en_cours", "non_reconnue"), vapply(c("reconnue", "en_cours", "non_reconnue"), function(e) sprintf("%.4f", val(e, "ouvre", "ouvert", TRUE, "ouvert")), "")), "; n_ouvre_pas", sprintf("%.4f", val("en_cours", "n_ouvre_pas", "ouvert", TRUE, "ouvert")), "\n")
 cat("IAD reconnue sans dossier double effet, décès avec dossier ouvert :", sprintf("%.4f", val("reconnue", "ouvre", "aucun", TRUE, "ouvert")), "\n")
+ef2 <- c("ouvre", "n_ouvre_pas"); ev3 <- c("reconnue", "en_cours", "non_reconnue")
+cas0 <- function(nom, de, dx) cat(nom, ":", paste(ev3, vapply(ev3, function(e) paste(vapply(ef2, function(f) sprintf("%.4f", val(e, f, de, TRUE, dx)), ""), collapse = " / "), ""), collapse = " ; "), "(ouvre / n_ouvre_pas)\n")
+cas0("cas direct, versé sur l'IAD, ouvert sur le décès", "verse", "ouvert"); cas0("cas inverse, ouvert sur l'IAD, versé sur le décès", "ouvert", "verse")
+
+# Rang 3 (§ 10.1) : montants écartés ou gardés, part postérieure à l'arrêté (engagements_en_cours) et antérieure (seconds_deces_non_connus)
+z1 <- cas$N1; z21 <- z1; z21$S <- "2025-09-10"; z21$D <- "2025-10-15"; cat("\n")
+for (pl in c("E1", "E2")) for (q in c("DE1", "DF21")) { u <- unite(if (q == "DE1") z1 else z21, get(pl)); cat(sprintf("%s %-4s après %.10f  avant %.10f  somme %.10f\n", pl, q, u$apres, u$avant, u$apres + u$avant)) }
+# Un des deux dossiers en capital dû (second décès le 2025-11-01 ; 2025-06-01, avant le décès de l'assuré), plan E1 : montant du dossier
+du1 <- function(S, t2) due("CE1", S, t2, z1$sal, z1$mj, 1, g2 = .01)[["montant"]]
+cat(sprintf("E1 capital dû : DE1 %.10f ; DF21 %.10f ; DE1, second décès le 2025-06-01 %.10f\n", du1(z1$S, "2025-11-01"), du1(z21$S, "2025-11-01"), du1(z1$S, "2025-06-01")))
