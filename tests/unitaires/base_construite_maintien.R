@@ -763,12 +763,14 @@ for (n in names(rm12)) {
   d <- rm12[[n]]$dossiers
   verifier_egal(paste0("critères 2, 4 et 5, ", n, " : neuf unités (clé composite), SK6 (portabilité) et SK8 (à 0) comprises ; SK5B (écarté), SK7 (clause FALSE) et SK10 (décès) absents ; valeurs du § 11.4 (voie 1)"),
                 list(d$id_dossier[d$poste == POSTEM], d$montant[d$poste == POSTEM]), list(unitesm, valeursm[[tolower(n)]]), tolerance = TOLK)
+  m766 <- vapply(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs", POSTEM, "total"),
+                 function(p) celm(rm12[[n]], p)$montant, 0, USE.NAMES = FALSE)
   verifier_egal(paste0("critère 2, ", n, " : cellules du § 12 (P1, P2, P3, P4, maintien, total), nombre de dossiers distincts du total"),
-                list(vapply(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs", POSTEM, "total"),
-                            function(p) celm(rm12[[n]], p)$montant, 0, USE.NAMES = FALSE),
-                     celm(rm12[[n]])$nombre_dossiers, celm(rm12[[n]], "total")$nombre_dossiers),
-                list(c(93600 * (1 + 0.02 * 41 / 365) * 1.01, 0, 5653.15068493151, 0, totauxk[[tolower(n)]],
+                list(m766[-c(2L, 4L)], celm(rm12[[n]])$nombre_dossiers, celm(rm12[[n]], "total")$nombre_dossiers),
+                list(c(93600 * (1 + 0.02 * 41 / 365) * 1.01, 5653.15068493151, totauxk[[tolower(n)]],
                        93600 * (1 + 0.02 * 41 / 365) * 1.01 + 5653.15068493151 + totauxk[[tolower(n)]]), 9L, 10L), tolerance = TOLK)
+  # zéros exacts par construction (capitaux_non_reclames : aucun dossier ; tardifs : nombre nul, montant affecté à 0)
+  verifier_egal(paste0("critère 2, ", n, " : cellules capitaux_non_reclames et tardifs à 0 exact"), m766[c(2L, 4L)], c(0, 0))
 }
 verifier_egal("critères 2 et 3 : cellule du poste, provision lue au rattachement du plan, méthode et statuts",
               lapply(rm12, function(r) unlist(celm(r)[c("famille", "provision", "methode", "statut_methode", "statut_resultat", "statut_calcul")], use.names = FALSE)),
@@ -1296,8 +1298,10 @@ rc <- calculm(avec_table(planm$G1, tm0, "maintien_incapacite", ns$construire_tab
 ic <- indm(rc)
 kc <- ic$regle == "coherence_passage_maintien"
 verifier_egal("critère 7, c) loi épuisée à 45 ans dès le mois 21, passages publiés au-delà : quinze lignes (mois 21 à 35), valeur_regle 0 ; SK1 3 142,5836200932 ; aucun pas plafonné",
-              list(sub("^.*;mois=", "", ic$detail[kc]), unique(ic$valeur_regle[kc]), rc$dossiers$montant[rc$dossiers$id_dossier == "SK1|GD1"], any(ic$regle == "part_deces_plafonnee")),
-              list(as.character(21:35), 0, 3142.5836200932, FALSE), tolerance = TOLK)
+              list(sub("^.*;mois=", "", ic$detail[kc]), rc$dossiers$montant[rc$dossiers$id_dossier == "SK1|GD1"], any(ic$regle == "part_deces_plafonnee")),
+              list(as.character(21:35), 3142.5836200932, FALSE), tolerance = TOLK)
+# zéro exact par construction (sortie[epuise] <- 0 : loi épuisée)
+verifier_egal("critère 7, c) loi épuisée : valeur_regle 0 exacte aux quinze lignes", unique(ic$valeur_regle[kc]), 0)
 t50 <- ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_50", "fictive", PROVENANCE_LOIS_B5)
 k50 <- t50$axes$age <= 50
 t50$axes$age <- t50$axes$age[k50]
@@ -1313,7 +1317,9 @@ binv <- sans_sinistrek(bk, c("SK1", "SK3", "SK4", "SK5B", "SK6", "SK7", "SK11"))
 re_ <- lapply(list(b0m, binv), function(b) { r <- calculm(xb, b); list(celm(r)$montant, celm(r)$statut_resultat, sum(indm(r)$regle == "coherence_passage_maintien"),
                                                                        unique(r$dossiers$etat[r$dossiers$poste == POSTEM])) })
 verifier_egal("critère 7, e) aucune unité ne lit la loi de passage : une ligne pour un poste sans unité (0, exact) et pour une base réduite aux unités en invalidité",
-              re_, list(list(0, "exact", 1L, character(0)), list(sum(valeursm$g1[c(3L, 6L, 9L)]), "jugement_expert", 1L, "invalidite")), tolerance = TOLK)
+              re_[-1L], list(list(sum(valeursm$g1[c(3L, 6L, 9L)]), "jugement_expert", 1L, "invalidite")), tolerance = TOLK)
+# zéro exact par construction (poste sans unité : somme vide)
+verifier_egal("critère 7, e) poste sans unité : une ligne, montant 0 exact", re_[[1L]], list(0, "exact", 1L, character(0)))
 # deux garanties : appel direct de l'orchestration sur un plan canonique réduit
 cpf <- function(...) list(perimetre = list(garanties = names(list(...)), referentiels = "comptes_sociaux"), postes = list(...))
 decesf <- function(m) list(maintien_garantie_deces = list(methode = m, parametres = list(rattachement = "provision_mathematique_vie")))
@@ -1359,7 +1365,10 @@ verifier_egal("critère 1 : cellule du poste à 0, sans unité, exact ; lignes m
                    vapply(couplesm, function(r) sum(indm(r)$regle == "maintien_deces_presume"), 0L), vapply(couplesm, function(r) nrow(indm(r)), 0L)),
               { n <- c(J1 = 5L, J2 = 5L, J3 = 5L, J4 = 5L, C1 = 0L, C2 = 0L, C3 = 0L, C4 = 0L, V1 = 6L, V2 = 6L)
                 list(vapply(couplesm, function(r) "0 0 exact provision_mathematique_vie", ""), n, n) })
+t1362 <- vapply(couplesm, function(r) celm(r, "total")$montant, 0)
 verifier_egal("critère 1 : totaux deces du § 12 (mesurés avant le poste) ; C2 et C4 arrêtés sous le même motif",
-              list(vapply(couplesm, function(r) celm(r, "total")$montant, 0), vapply(couplesm[c("C2", "C4")], function(r) celm(r, "total")$motif_arret, "")),
-              list(c(J1 = 0, J2 = 183296.82, J3 = 0, J4 = 183296.82, C1 = 445437.945151857, C2 = NA, C3 = 469931.439569468, C4 = NA, V1 = 1697128.54091297,
+              list(t1362[!(names(t1362) %in% c("J1", "J3"))], vapply(couplesm[c("C2", "C4")], function(r) celm(r, "total")$motif_arret, "")),
+              list(c(J2 = 183296.82, J4 = 183296.82, C1 = 445437.945151857, C2 = NA, C3 = 469931.439569468, C4 = NA, V1 = 1697128.54091297,
                      V2 = 1253441.80020236), c(C2 = "poste_arrete:tardifs", C4 = "poste_arrete:tardifs")), tolerance = TOLK)
+# zéros exacts par construction (tous les postes de J1 et J3 sans dossier ni tardif)
+verifier_egal("critère 1 : totaux deces de J1 et J3 à 0 exact", t1362[c("J1", "J3")], c(J1 = 0, J3 = 0))

@@ -2412,11 +2412,14 @@ verifier_egal("#83, A = extraction : aucun parente_posterieure ; conserver : P1 
               list(vapply(r_ext, function(r) sum(r$donnees$controles$code == "parente_posterieure"), 0L),
                    r_ext$conserver$provisions$montant[r_ext$conserver$provisions$segmentation == "ensemble" &
                                                         r_ext$conserver$provisions$poste %in% c("sinistres_declares_non_regles", "capitaux_non_reclames")],
-                   r_ext$exclure$provisions$montant[r_ext$exclure$provisions$segmentation == "ensemble" &
-                                                      r_ext$exclure$provisions$poste %in% c("sinistres_declares_non_regles", "capitaux_non_reclames")],
                    motif_de(calculer_provisions(b_ge, plan_d10b(list(), E_ge, p_ext), tid))),
-              list(c(conserver = 0L, exclure = 0L), c(104551.07331506848, 339221.59765386011), c(0, 0), "declaration_manquante"),
+              list(c(conserver = 0L, exclure = 0L), c(104551.07331506848, 339221.59765386011), "declaration_manquante"),
               tolerance = EPS)
+# zéros exacts par construction (cellules sans dossier : somme vide)
+verifier_egal("#83, A = extraction : exclure : P1 et P2 à 0 exact",
+              r_ext$exclure$provisions$montant[r_ext$exclure$provisions$segmentation == "ensemble" &
+                                                 r_ext$exclure$provisions$poste %in% c("sinistres_declares_non_regles", "capitaux_non_reclames")],
+              c(0, 0))
 
 section("empreinte du code : constantes, fonctions, environnements exclus, en-tête (critères (4.2) et (4.3))")
 e0 <- ns$empreinte_code()
@@ -2475,21 +2478,32 @@ inc_174 <- within(b0_174, {
     periodicite_cotisation = "annuelle"))
   parametres <- rbind(parametres, b2_tab("parametres", id_garantie_souscrite = "GS2", parametre = "franchise_jours", valeur = 30))
 })
+c2478 <- c174(inc_174)
 verifier_egal("C174-1 : b0, garantie incapacite GS2 de CT1 de type_assiette refusé : ligne lue par aucune unité ; P1 94 555,8158688524, P2 = P3 = 0, postes_arretes NA (avant : P1 et P2 arrêtés hors_domaine sans identifiant)",
-              c174(inc_174), list(P1 = calc_174(94555.8158688524), P2 = calc_174(0), P3 = calc_174(0), postes_arretes = NA_character_),
+              c2478[c("P1", "postes_arretes")], list(P1 = calc_174(94555.8158688524), postes_arretes = NA_character_),
               tolerance = EPS)
+# zéros exacts par construction (postes sans dossier : somme vide)
+verifier_egal("C174-1 : P2 et P3 à 0 exact", c2478[c("P2", "P3")], list(P2 = calc_174(0), P3 = calc_174(0)))
+c2481 <- c174(within(bR_174, parametres$valeur[4L] <- -0.25))
 verifier_egal("C174-4 et C174-5 : majoration_enfant de GS1 négative (D09) : bR (DO1 ouvert, lit les paramètres de sa garantie) : P1 arrêté (D09, DO1), P2 = P3 = 0, postes_arretes P1 ; b0 (capital fixé, ne les lit pas) : P1 94 555,8158688524 (avant : trois postes arrêtés D09 sans identifiant)",
-              list(c174(within(bR_174, parametres$valeur[4L] <- -0.25)), c174(within(b0_174, parametres$valeur[4L] <- -0.25))[c("P1", "postes_arretes")]),
-              list(list(P1 = list(NA_real_, "D09", "DO1"), P2 = calc_174(0), P3 = calc_174(0), postes_arretes = "deces/sinistres_declares_non_regles"),
+              list(c2481[c("P1", "postes_arretes")], c174(within(b0_174, parametres$valeur[4L] <- -0.25))[c("P1", "postes_arretes")]),
+              list(list(P1 = list(NA_real_, "D09", "DO1"), postes_arretes = "deces/sinistres_declares_non_regles"),
                    list(P1 = calc_174(94555.8158688524), postes_arretes = NA_character_)), tolerance = EPS)
+# zéros exacts par construction (postes sans dossier : somme vide)
+verifier_egal("C174-4 : bR : P2 et P3 à 0 exact", c2481[c("P2", "P3")], list(P2 = calc_174(0), P3 = calc_174(0)))
+c2485 <- c174(within(bR_174, parametres$valeur[2L] <- -67))
 verifier_egal("C174-6 : bR, age_fin_garantie de GS1 négatif (nom non lu par P1 et P2 ; CT1 collectif sans cotisation, hors de la population de P3) : P1 86 604,672, P3 = 0, postes_arretes NA",
-              c174(within(bR_174, parametres$valeur[2L] <- -67))[c("P1", "P3", "postes_arretes")],
-              list(P1 = calc_174(86604.672), P3 = calc_174(0), postes_arretes = NA_character_), tolerance = EPS)
+              c2485[c("P1", "postes_arretes")], list(P1 = calc_174(86604.672), postes_arretes = NA_character_), tolerance = EPS)
+# zéro exact par construction (poste sans dossier : somme vide)
+verifier_egal("C174-6 : bR : P3 à 0 exact", c2485["P3"], list(P3 = calc_174(0)))
 bp3_174 <- b2_base_p3(periodicite = "annuelle", prime = 500)
 pp_174 <- within(bp3_174, parametres$valeur[parametres$parametre == "prime_periodique"] <- -500)
+c2490 <- c174(pp_174, pA_174)
 verifier_egal("C174-7 : prime_periodique de GS2 négative (D09) : recommandees (prime pure, non lue) P3 664,23886243874 ; alternatives (prime déclarée, lue) P3 arrêté (D09, CT2)",
-              list(c174(pp_174)$P3, c174(pp_174, pA_174)[c("P1", "P3")]),
-              list(calc_174(664.23886243874), list(P1 = calc_174(0), P3 = list(NA_real_, "D09", "CT2"))), tolerance = EPS)
+              list(c174(pp_174)$P3, c2490["P3"]),
+              list(calc_174(664.23886243874), list(P3 = list(NA_real_, "D09", "CT2"))), tolerance = EPS)
+# zéro exact par construction (poste sans dossier : somme vide)
+verifier_egal("C174-7 : alternatives : P1 à 0 exact", c2490["P1"], list(P1 = calc_174(0)))
 verifier_egal("C174-8 et C174-9 (inchangés) : parametres.parametre hors domaine : portée table, trois postes arrêtés hors_domaine ; extraction.type_organisme hors domaine : refus extraction_invalide",
               list(vapply(c174(within(bR_174, parametres$parametre[2L] <- "zzz"))[1:3], `[[`, "", 2L),
                    motif_de(calculer_provisions(within(b0_174, extraction$type_organisme <- "zzz"), p_c1, tid))),
@@ -2498,18 +2512,24 @@ p4_174 <- p_c1
 p4_174$donnees$seuils$d07b_mois <- 24L
 p4_174$conventions$limite_age <- list(regle = "atteinte", age = "revolu")
 b3c_174 <- b2_base_p3(cotisation = data.frame(debut = D("2025-07-01"), fin = D("2026-06-30"), montant = 1200))
+c2501 <- c174(within(b0_174, garanties_souscrites$code_garantie[1L] <- "Deces"), p4_174)
+b2501 <- c174(within(b3c_174, garanties_souscrites$code_garantie[2L] <- "Deces"), p4_174)
 verifier_egal("C174-10 et C174-10 bis : code_garantie refusé (Deces) : de GS1 (DO1, CT1 collectif sans cotisation) : P1 arrêté (hors_domaine, DO1), P2 = P3 = 0 ; de GS3 (CT3, cotisation admise) : P3 arrêté (hors_domaine, CT3), P1 = P2 = 0 ; contre-mesures interdites : P1 0 ; P3 3 046,43211955517 (témoin 3 611,74718804832)",
-              list(c174(within(b0_174, garanties_souscrites$code_garantie[1L] <- "Deces"), p4_174)[1:3],
-                   c174(within(b3c_174, garanties_souscrites$code_garantie[2L] <- "Deces"), p4_174)[1:3], c174(b3c_174, p4_174)$P3[[1L]]),
-              list(list(P1 = list(NA_real_, "hors_domaine", "DO1"), P2 = calc_174(0), P3 = calc_174(0)),
-                   list(P1 = calc_174(0), P2 = calc_174(0), P3 = list(NA_real_, "hors_domaine", "CT3")), 3611.74718804832), tolerance = EPS)
+              list(c2501["P1"], b2501["P3"], c174(b3c_174, p4_174)$P3[[1L]]),
+              list(list(P1 = list(NA_real_, "hors_domaine", "DO1")), list(P3 = list(NA_real_, "hors_domaine", "CT3")), 3611.74718804832),
+              tolerance = EPS)
+# zéros exacts par construction (postes sans dossier : somme vide)
+verifier_egal("C174-10 et C174-10 bis : postes non arrêtés à 0 exact", list(c2501[c("P2", "P3")], b2501[c("P1", "P2")]),
+              list(list(P2 = calc_174(0), P3 = calc_174(0)), list(P1 = calc_174(0), P2 = calc_174(0))))
 fin_174 <- function(b) within(b, { contrats$date_fin[contrats$id_contrat == "CT2"] <- D("2025-06-30")
   contrats$motif_fin[contrats$id_contrat == "CT2"] <- "resiliation_adherent"; contrats$date_saisie_fin[contrats$id_contrat == "CT2"] <- D("2025-07-01") })
 verifier_egal("C174-11 et C174-11 bis : date de naissance de AS2 hors bornes (D02c) : CT2 résilié le 2025-06-30 (voie observée, hors de la population) : P3 calculé, 0 sans cotisation, 565,315068493151 avec CO1 (avant : arrêté D02c, CT2) ; CT2 en cours : arrêté (D02c, CT2), inchangé",
-              list(c174(within(fin_174(bp3_174), assures$date_naissance[1L] <- D("1890-01-01")))$P3,
-                   c174(within(fin_174(b3c_174), assures$date_naissance[1L] <- D("1890-01-01")))$P3,
+              list(c174(within(fin_174(b3c_174), assures$date_naissance[1L] <- D("1890-01-01")))$P3,
                    c174(within(bp3_174, assures$date_naissance[1L] <- D("1890-01-01")))$P3),
-              list(calc_174(0), calc_174(565.315068493151), list(NA_real_, "D02c", "CT2")), tolerance = EPS)
+              list(calc_174(565.315068493151), list(NA_real_, "D02c", "CT2")), tolerance = EPS)
+# zéro exact par construction (aucun contrat dans la population : somme vide)
+verifier_egal("C174-11 : CT2 résilié, sans cotisation : P3 à 0 exact",
+              c174(within(fin_174(bp3_174), assures$date_naissance[1L] <- D("1890-01-01")))$P3, calc_174(0))
 pH_174 <- p_c1
 pH_174$donnees$hypotheses <- lapply(ns$REFERENTIELS, function(r) list(motif = "D02a", referentiel = r, poste = "tous", valeur = "regle"))
 pH_174$donnees$exclusions <- data.frame(motif = "D10b", famille = ns$FAMILLES_CALCUL, action = "conserver", stringsAsFactors = FALSE)
@@ -2518,10 +2538,13 @@ verifier_egal("C174-12 (S8, V3 (c)) : date_fin de GS1 antérieure à sa date d'e
                 q <- r$provisions[r$provisions$poste == P1_174 & r$provisions$segmentation == "ensemble", ]
                 list(q$montant, q$statut_resultat, r$dossiers$statut_resultat[r$dossiers$poste == P1_174]) },
               list(94555.8158688524, "exact", "exact"), tolerance = EPS)
+c2521 <- c174(within(b3c_174, parametres$valeur[parametres$id_garantie_souscrite == "GS2" & parametres$parametre == "age_fin_garantie"] <- -67))
 verifier_egal("C174-16 et C174-17 : date_terme de CT2 hors bornes (D02c) : P3 arrêté (D02c, CT2), inchangé ; age_fin_garantie de GS2 négatif (D09) : âge de fin inconnu, CT2 unité possible : P3 arrêté (D09, CT2), P1 = P2 = 0 (avant : trois postes arrêtés D09 sans identifiant ; contre-mesure interdite : P3 calculé sans CT2)",
               list(c174(within(b3c_174, contrats$date_terme[1L] <- D("1890-01-01")))$P3,
-                   c174(within(b3c_174, parametres$valeur[parametres$id_garantie_souscrite == "GS2" & parametres$parametre == "age_fin_garantie"] <- -67))[1:3]),
-              list(list(NA_real_, "D02c", "CT2"), list(P1 = calc_174(0), P2 = calc_174(0), P3 = list(NA_real_, "D09", "CT2"))), tolerance = EPS)
+                   c2521["P3"]),
+              list(list(NA_real_, "D02c", "CT2"), list(P3 = list(NA_real_, "D09", "CT2"))), tolerance = EPS)
+# zéros exacts par construction (postes sans dossier : somme vide)
+verifier_egal("C174-17 : P1 et P2 à 0 exact", c2521[c("P1", "P2")], list(P1 = calc_174(0), P2 = calc_174(0)))
 # C174-21 et C174-21 bis (avis d'actuary sur 2/2, correction 1) : b0, majoration_enfant de GS1
 # négative (D09), plus EV2 mise_a_jour de SI1 dont source_information manque
 # (manquant_obligatoire, portée ligne), colonne que l'automate du dossier ne lit pas : l'état de
@@ -2531,11 +2554,14 @@ verifier_egal("C174-16 et C174-17 : date_terme de CT2 hors bornes (D02c) : P3 ar
 ev2_174 <- function(dossier) within(within(b0_174, parametres$valeur[4L] <- -0.25), evenements <- rbind(evenements,
   b2_tab("evenements", id_evenement = "EV2", id_sinistre = "SI1", id_dossier = dossier, type_evenement = "mise_a_jour",
          date_effet = D("2024-09-20"), date_saisie = D("2024-09-20"), source_information = NA_character_)))
+c2534 <- lapply(c(NA_character_, "DO1"), function(d) c174(ev2_174(d)))
 verifier_egal("C174-21 et C174-21 bis : source_information d'une mise_a_jour refusée (colonne non lue par l'automate), majoration_enfant refusée : DO1 capital_du, paramètres non lus : P1 94 555,8158688524, P2 = P3 = 0, postes_arretes NA (lignes de parametres et d'evenements) ; EV2 de niveau sinistre puis de niveau dossier",
-              lapply(c(NA_character_, "DO1"), function(d) c174(ev2_174(d))),
-              rep(list(list(P1 = calc_174(94555.8158688524), P2 = calc_174(0), P3 = calc_174(0),
-                            postes_arretes = c(NA_character_, NA_character_))), 2L),
+              lapply(c2534, `[`, c("P1", "postes_arretes")),
+              rep(list(list(P1 = calc_174(94555.8158688524), postes_arretes = c(NA_character_, NA_character_))), 2L),
               tolerance = EPS)
+# zéros exacts par construction (postes sans dossier : somme vide)
+verifier_egal("C174-21 et C174-21 bis : P2 et P3 à 0 exact", lapply(c2534, `[`, c("P2", "P3")),
+              rep(list(list(P2 = calc_174(0), P3 = calc_174(0))), 2L))
 
 section("#175 : postes_arretes d'une ligne de portée ligne indépendant de la préséance des arrêts (spécification donnees v1.9, § 9.2, erratum 1.9.4, (iii) et (iv) ; spécification de B2, § 6.4, point 7, erratum v1.0.23)")
 # postes_arretes d'une ligne de portée ligne : postes qui lisent sa colonne et dont une unité
@@ -2722,12 +2748,15 @@ excl_175 <- function(m, action) { p <- p_c1; p$donnees$exclusions <- c(p$donnees
 b_t1_175 <- af_175(evr1b_175(base), "AFR1")
 b_t2_175 <- within(b_t1_175, evenements$montant[evenements$id_evenement == "EVR1B"] <- -1e5)
 r_175_t <- list(calculer_provisions(b_t1_175, excl_175("D01b", "exclure"), tid), calculer_provisions(b_t2_175, excl_175("D01b", "exclure"), tid))
+r2725 <- lapply(r_175_t, function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble" & r$provisions$poste != POSTE_MAINTIEN, ]
+  list(r$donnees$refus_tables$postes_arretes, x$statut_calcul, x$montant) })
 verifier_egal("#175 1.9.6 (i) T1 et T2 : événement exclu (D01b) : état déterminé, affiliations non lues : postes_arretes NA (affiliations ; evenements) ; P1 337 225,95910136978, P2 103 936, P3 4 275,98605048706, tardifs 0 (#259), total 445 437,94515185681, calculés",
-              lapply(r_175_t, function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble" & r$provisions$poste != POSTE_MAINTIEN, ]
-                list(r$donnees$refus_tables$postes_arretes, x$statut_calcul, x$montant) }),
-              list(list(NA_character_, rep("calcule", 5L), c(103936, 4275.98605048706, 337225.95910136978, 0, 445437.94515185681)),
+              lapply(r2725, function(z) { z[[3L]] <- z[[3L]][-4L]; z }),
+              list(list(NA_character_, rep("calcule", 5L), c(103936, 4275.98605048706, 337225.95910136978, 445437.94515185681)),
                    list(c(NA_character_, NA_character_), rep("calcule", 5L),
-                        c(103936, 4275.98605048706, 337225.95910136978, 0, 445437.94515185681))), tolerance = EPS)
+                        c(103936, 4275.98605048706, 337225.95910136978, 445437.94515185681))), tolerance = EPS)
+# zéros exacts par construction (tardifs : nombre nul, montant affecté à 0 par la règle produit)
+verifier_egal("#175 1.9.6 (i) T1 et T2 : tardifs à 0 exact", lapply(r2725, function(z) z[[3L]][4L]), rep(list(0), 2L))
 # (ii) cas (c), garantie GSC1 d'effet au 2026-03-01 (D10b conserver) : une unité dont la
 # garantie est hors de la vue ne lit ni garanties_souscrites ni parametres, et seulement les
 # affiliations de l'assuré de son sinistre. (a) capital_forfaitaire de GSI1 (contrat individuel)
@@ -2773,13 +2802,16 @@ d03i_175 <- c("capitaux_non_reclames arrete D03i", "provision_mathematique_tempo
 # donc indéterminée ; ce n'est pas la limite du § D.7, (i) (refus sur une colonne lue par cout_moyen
 # seule, sans unité valorisée) ; calculé (0) sous exclure
 d03i_tard_175 <- c(d03i_175, "tardifs arrete D03i")
+r2776 <- lapply(r_175_w, function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble" & !(r$provisions$poste %in% c("total", POSTE_MAINTIEN)), ]
+  list(r$donnees$refus_tables$postes_arretes, paste(x$poste, x$statut_calcul, x$motif_arret), x$montant) })
 verifier_egal("#175 1.9.6 (iii) W1 à W4 : AFR5A, AFR3, PRR3 refusées sous D03i conserver : P2 et P1, quatre postes arrêtés D03i (tardifs, #259 : règle générale du § D.7, (i), contrats.id_contrat de CTC1 lu par la composante nombre, population des survenances indéterminée) ; AFR5A sous exclure : NA, P1 = P2 = tardifs = 0, P3 3 710,67098199391",
-              lapply(r_175_w, function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble" & !(r$provisions$poste %in% c("total", POSTE_MAINTIEN)), ]
-                list(r$donnees$refus_tables$postes_arretes, paste(x$poste, x$statut_calcul, x$motif_arret), x$montant) }),
+              c(r2776[1:3], list(list(r2776[[4L]][[1L]], r2776[[4L]][[2L]], r2776[[4L]][[3L]][-c(1L, 3L, 4L)]))),
               c(lapply(c(m12_175, m12_175, p12_175), function(x) list(x, d03i_tard_175, rep(NA_real_, 4L))),
                 list(list(NA_character_, c("capitaux_non_reclames calcule NA", "provision_mathematique_temporaire_deces calcule NA",
                                            "sinistres_declares_non_regles calcule NA", "tardifs calcule NA"),
-                          c(0, 3710.67098199391, 0, 0)))), tolerance = EPS)
+                          3710.67098199391))), tolerance = EPS)
+# zéros exacts par construction (postes sans dossier : somme vide ; tardifs : nombre nul)
+verifier_egal("#175 1.9.6 (iii) W4 : AFR5A sous exclure : P2, P1 et tardifs à 0 exact", r2776[[4L]][[3L]][c(1L, 3L, 4L)], c(0, 0, 0))
 # D1 (audit, constat A ; actuary) : la ligne refusée masquée est reconnue par son statut de
 # visibilité (lignes_visibilite_nd_vue()), non par les identifiants publiés (dix au plus) : onze
 # affiliations de plus sous CTC1 (AFA01 à AFA11, seize lignes masquées), D03i conserver : AFR5A
@@ -3208,18 +3240,26 @@ att_t <- function(m, s, n = 0L) list(montant = m, statut_resultat = s, statut_ca
                                      nombre_dossiers = n)
 att_ar <- function(motif) list(montant = NA_real_, statut_resultat = NA_character_, statut_calcul = "arrete", motif_arret = motif,
                                nombre_dossiers = NA_integer_)
+r3211 <- lapply(couples_175, cel_t, "tardifs")
 verifier_egal("§ D.14 : cellule tardifs/ensemble des dix couples : 0 exact (J1, J3, C1, C3), 183 296,82 (J2, J4), 43 723,217710175486 (V1), 50 003,244507575735 (V2), approximation_numerique ; C2, C4 arrêtés diagonale_partielle ; nombre_dossiers 0 (Q16), NA arrêté (1e-10)",
-              lapply(couples_175, cel_t, "tardifs"),
-              list(J1 = att_t(0, "exact"), J2 = att_t(183296.81999999998, "approximation_numerique"), J3 = att_t(0, "exact"),
-                   J4 = att_t(183296.81999999998, "approximation_numerique"), C1 = att_t(0, "exact"), C2 = att_ar("diagonale_partielle"),
-                   C3 = att_t(0, "exact"), C4 = att_ar("diagonale_partielle"), V1 = att_t(43723.217710175486, "approximation_numerique"),
+              r3211[!(names(r3211) %in% c("J1", "J3", "C1", "C3"))],
+              list(J2 = att_t(183296.81999999998, "approximation_numerique"),
+                   J4 = att_t(183296.81999999998, "approximation_numerique"), C2 = att_ar("diagonale_partielle"),
+                   C4 = att_ar("diagonale_partielle"), V1 = att_t(43723.217710175486, "approximation_numerique"),
                    V2 = att_t(50003.244507575735, "approximation_numerique")), tolerance = 1e-10)
+# zéros exacts par construction (tardifs : nombre nul, montant affecté à 0 ; nombre_dossiers 0, Q16)
+verifier_egal("§ D.14 : cellule tardifs/ensemble de J1, J3, C1 et C3 : 0 exact", r3211[c("J1", "J3", "C1", "C3")],
+              list(J1 = att_t(0, "exact"), J3 = att_t(0, "exact"), C1 = att_t(0, "exact"), C3 = att_t(0, "exact")))
+r3217 <- lapply(couples_175, function(r) cel_t(r, "total")[c("montant", "statut_calcul", "motif_arret")])
+att3217 <- function(m) list(montant = as.double(m), statut_calcul = if (is.na(m)) "arrete" else "calcule",
+                            motif_arret = if (is.na(m)) "poste_arrete:tardifs" else NA_character_)
 verifier_egal("§ D.14 (visa M980) : provisions totales deces, comptes_sociaux, ensemble : J2, J4 183 296,81999999998 ; C1 445 437,94515185681 et C3 469 931,43956946838 inchangés ; C2, C4 arrêtés poste_arrete:tardifs ; V1 1 697 128,5409129704 ; V2 1 253 441,8002023592 (1e-10)",
-              lapply(couples_175, function(r) cel_t(r, "total")[c("montant", "statut_calcul", "motif_arret")]),
-              lapply(list(J1 = 0, J2 = 183296.81999999998, J3 = 0, J4 = 183296.81999999998, C1 = 445437.94515185681, C2 = NA,
+              r3217[!(names(r3217) %in% c("J1", "J3"))],
+              lapply(list(J2 = 183296.81999999998, J4 = 183296.81999999998, C1 = 445437.94515185681, C2 = NA,
                           C3 = 469931.43956946838, C4 = NA, V1 = 1697128.5409129704, V2 = 1253441.8002023592),
-                     function(m) list(montant = as.double(m), statut_calcul = if (is.na(m)) "arrete" else "calcule",
-                                      motif_arret = if (is.na(m)) "poste_arrete:tardifs" else NA_character_)), tolerance = 1e-10)
+                     att3217), tolerance = 1e-10)
+# zéros exacts par construction (aucun dossier ni tardif : somme vide)
+verifier_egal("§ D.14 : provisions totales deces de J1 et J3 : 0 exact", r3217[c("J1", "J3")], lapply(list(J1 = 0, J3 = 0), att3217))
 verifier_egal("§ D.14 : lignes de provisions (J, V : 6 ; C : 14 ; dont maintien_garantie_deces, #414) et du champ survenances (J1 8, J2 7, J3 8, J4 7, C1 9, C2 0, C3 9, C4 0, V1 10, V2 9)",
               list(vapply(couples_175, function(r) nrow(r$provisions), 0L), vapply(couples_175, function(r) nrow(r$survenances), 0L)),
               list(c(J1 = 6L, J2 = 6L, J3 = 6L, J4 = 6L, C1 = 14L, C2 = 14L, C3 = 14L, C4 = 14L, V1 = 6L, V2 = 6L),
@@ -3434,19 +3474,24 @@ s1_m89$unites[c(9L, 10L), c("variance_processus", "variance_estimation")] <- NA_
 s1_m89$unites$motif_variance[c(9L, 10L)] <- c("extrapolation_impossible", "variance_non_definie")
 s2_inf <- s2_v1
 s2_inf$unites$valeur <- 1e200   # v² déborde : msep non finie, montant N̂ x v fini
+d3437 <- sv_c(combiner(s1 = s1_m89))[9:10, ]
 verifier_egal("écart-type du produit (§ D.6) : n_f = 1 avec Mack déterminé : NA, variance_capitaux_non_definie ; N̂ = 0 avec P > 0 : NA, cout_non_demande ; motifs 8 et 9 de nombre : NA, sans arrêt ; msep non finie : NA, montant_non_fini, sans arrêt ; montants inchangés",
-              list(sv_c(combiner(s2 = s2_n1))[10L, ], sv_c(combiner(s1 = s1_cnd))[1L, ], sv_c(combiner(s1 = s1_m89))[9:10, ],
+              list(sv_c(combiner(s2 = s2_n1))[10L, ], d3437[names(d3437) != "montant"], d3437$montant[2L],
                    sv_c(combiner(s2 = s2_inf))[10L, ], combiner(s2 = s2_inf)$cellules$statut_calcul),
               list(data.frame(survenance = "2025", montant = 43723.217710175486, ecart_type = NA_real_,
                               motif_ecart_type = "variance_capitaux_non_definie", stringsAsFactors = FALSE, row.names = 10L),
-                   data.frame(survenance = "2016", montant = 0, ecart_type = NA_real_, motif_ecart_type = "cout_non_demande",
-                              stringsAsFactors = FALSE),
-                   data.frame(survenance = c("2024", "2025"), montant = c(0, 43723.217710175486), ecart_type = NA_real_,
+                   data.frame(survenance = c("2024", "2025"), ecart_type = NA_real_,
                               motif_ecart_type = c("extrapolation_impossible", "variance_non_definie"), stringsAsFactors = FALSE,
                               row.names = 9:10),
+                   43723.217710175486,
                    data.frame(survenance = "2025", montant = 0.43478260869565233 * 1e200, ecart_type = NA_real_,
                               motif_ecart_type = "montant_non_fini", stringsAsFactors = FALSE, row.names = 10L),
                    "calcule"), tolerance = 1e-10)
+# zéros exacts par construction (nombre nul : montant affecté à 0 par la règle produit)
+verifier_egal("écart-type du produit (§ D.6) : N̂ = 0 : montants 0 exacts (cout_non_demande avec P > 0 ; survenance 2024)",
+              list(sv_c(combiner(s1 = s1_cnd))[1L, ], d3437$montant[1L]),
+              list(data.frame(survenance = "2016", montant = 0, ecart_type = NA_real_, motif_ecart_type = "cout_non_demande",
+                              stringsAsFactors = FALSE), 0))
 # taux d'ouverture nul (#326, revue finale de B4c) : nombre de V1 aux parts de Mack NA (motifs 8 et
 # 9 sur 2024 et 2025, s1_m89) passé par .unites_ouverture() sous τ = 0, un ou plusieurs
 # bénéficiaires : parts 0, motif NA ; écart-type du poste combiné 0 sur toutes les unités, montant

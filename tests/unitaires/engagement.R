@@ -1419,13 +1419,18 @@ c158 <- function(b, plan, poste, mut = NULL, cle = NULL) {
 # critère beneficiaire_non_identifie : DO1 de bénéficiaire non identifié est de P2, hors de P1 ;
 # bénéficiaire de clé "" ou NA : non rattaché à DO1, DO1 reste de P1
 verifier_egal("#158 (6) critère beneficiaire_non_identifie, témoin renseigné : DO1 de P2 (103 936), P1 vide",
-              list(c158(non_reclame, p, P2), c158(non_reclame, p, P1)),
-              list(list(montant = 103936, nombre_dossiers = 1L), list(montant = 0, nombre_dossiers = 0L)), tolerance = TOL)
+              c158(non_reclame, p, P2), list(montant = 103936, nombre_dossiers = 1L), tolerance = TOL)
+# zéros exacts par construction (aucun dossier : somme vide)
+verifier_egal("#158 (6) critère beneficiaire_non_identifie, témoin renseigné : P1 vide (0 exact)",
+              c158(non_reclame, p, P1), list(montant = 0, nombre_dossiers = 0L))
 for (k in names(cles158)) {
   verifier_egal(paste0("#158 (6) critère beneficiaire_non_identifie, id_dossier du bénéficiaire ", k, " : DO1 non rattaché, hors de P2, de P1 (103 936)"),
-                list(c158(non_reclame, p, P2, function(b, c1) { b$beneficiaires$id_dossier <- c1; b }, cles158[[k]]),
-                     c158(non_reclame, p, P1, function(b, c1) { b$beneficiaires$id_dossier <- c1; b }, cles158[[k]])),
-                list(list(montant = 0, nombre_dossiers = 0L), list(montant = 103936, nombre_dossiers = 1L)), tolerance = TOL)
+                c158(non_reclame, p, P1, function(b, c1) { b$beneficiaires$id_dossier <- c1; b }, cles158[[k]]),
+                list(montant = 103936, nombre_dossiers = 1L), tolerance = TOL)
+  # zéros exacts par construction (aucun dossier : somme vide)
+  verifier_egal(paste0("#158 (6) critère beneficiaire_non_identifie, id_dossier du bénéficiaire ", k, " : P2 vide (0 exact)"),
+                c158(non_reclame, p, P2, function(b, c1) { b$beneficiaires$id_dossier <- c1; b }, cles158[[k]]),
+                list(montant = 0, nombre_dossiers = 0L))
 }
 # critère sans_evenement (12 mois) : un événement récent du dossier l'écarte de P2 ; événement
 # récent de clé de dossier "" ou NA : non rattaché, DO1 reste de P2
@@ -1481,9 +1486,12 @@ inc72 <- function(b, ij) within(b, {
     debut_periode = D("2024-03-01"), fin_periode = D("2024-03-31")))
 })
 verifier_egal("#72 (a) : indemnité journalière négative (D09) du dossier incapacite DO2 : la ligne n'est lue par aucune unité, P1 et P2 calculés, égaux au témoin (avant #72 : arrêtés D09) ; refus de portée ligne",
-              list(c72(eng(inc72(b72, -100), p)), c72(eng(inc72(b72, -100), p, P2)), b2_vue(inc72(b72, -100), A)$bilan$refus_tables$portee,
+              list(c72(eng(inc72(b72, -100), p)), b2_vue(inc72(b72, -100), A)$bilan$refus_tables$portee,
                    t72[[1L]], c72(eng(inc72(b72, 100), p))),
-              list(t72, list(0, NA_character_, NULL, NULL), "ligne", 93619.6196721311, t72), tolerance = TOL)
+              list(t72, "ligne", 93619.6196721311, t72), tolerance = TOL)
+# zéro exact par construction (aucun dossier à ce poste : somme vide)
+verifier_egal("#72 (a) : dossier incapacite DO2 négatif : P2 à 0 exact, sans arrêt",
+              c72(eng(inc72(b72, -100), p, P2)), list(0, NA_character_, NULL, NULL))
 verifier_egal("#72 (b) : paiement PR1 de DO1 négatif (D09) : P1 arrêté (D09, DO1, ligne 1 de refus_tables), P2 calculé (DO1 est de P1 : bénéficiaire identifié)",
               list(c72(eng(within(b72, prestations$montant[1L] <- -10000), p)),
                    c72(eng(within(b72, prestations$montant[1L] <- -10000), p, P2))),
@@ -1912,30 +1920,36 @@ r_v1t <- cm(x_v1, "2025", cm_plan(x_v1$plan, taux_sans_suite = 0.2))
 
 verifier_egal("composante cout_moyen : catalogue du package, 45 lignes de lectures de la composante cout_moyen du décès (§ C.13 ; les tardifs des rentes ont les leurs, #328)",
               sum(cat_t$lectures$code_garantie == "deces" & cat_t$lectures$poste == TARD & cat_t$lectures$composante == "cout_moyen"), 45L)
+# part_sans_suite_observee, nulle, se compare à part (après V2)
+sans_part <- function(x) x[names(x) != "part_sans_suite_observee"]
 verifier_egal("(C.15, 1) § C.14, J2 et J4 : 2024, t = 2024-07-01, n_f 1, c̄ 89 400, F 1,015, coût 91 648,41, variances NA (variance_capitaux_non_definie), approximation_numerique, sans suite 0, cv NA, max 89 400, reconstitués 0 ; sans arrêt",
-              list(c14(r_j2), c14(r_j4), r_j2$arret, r_j4$arret),
+              list(sans_part(c14(r_j2)), sans_part(c14(r_j4)), r_j2$arret, r_j4$arret),
               c(rep(list(list(survenance = "2024", date_deces_conventionnelle = D("2024-07-01"), dossiers_fenetre = 1L,
                               capital_moyen = 89400, facteur_revalorisation = 1.0149999999999999, valeur = 91648.409999999989,
                               variance_processus = NA_real_, variance_estimation = NA_real_,
                               motif_variance = "variance_capitaux_non_definie", statut_resultat = "approximation_numerique",
-                              part_sans_suite_observee = 0, cv_capitaux_fenetre = NA_real_, capital_max_fenetre = 89400,
+                              cv_capitaux_fenetre = NA_real_, capital_max_fenetre = 89400,
                               capitaux_reconstitues_fenetre = 0L)), 2L), list(NA, NA)), tolerance = TOL)
 verifier_egal("(C.15, 1) § C.14, V1 : 2025, t = 2025-07-01, n_f 13, c̄ 98 092,307692307688, F 1,015041095890411, coût 100 563,40073340359, variances 1 949 852 649,0194595 et 149 988 665,3091892, approximation_numerique, sans suite 0 (5 clos), cv 0,43909748036335017, max 200 000, reconstitués 5",
-              c14(r_v1),
+              sans_part(c14(r_v1)),
               list(survenance = "2025", date_deces_conventionnelle = D("2025-07-01"), dossiers_fenetre = 13L,
                    capital_moyen = 98092.307692307688, facteur_revalorisation = 1.015041095890411, valeur = 100563.40073340359,
                    variance_processus = 1949852649.0194595, variance_estimation = 149988665.3091892, motif_variance = NA_character_,
-                   statut_resultat = "approximation_numerique", part_sans_suite_observee = 0,
+                   statut_resultat = "approximation_numerique",
                    cv_capitaux_fenetre = 0.43909748036335017, capital_max_fenetre = 200000, capitaux_reconstitues_fenetre = 5L),
               tolerance = TOL)
 verifier_egal("(C.15, 1) § C.14, V2 : 2024, n_f 11, c̄ 87 797,727272727279, F 1,015, coût 90 005,840113636354, variances 814 589 549,52613783 et 74 053 595,411467075, approximation_numerique, sans suite 0 (4 clos), cv 0,31710181449752006, max 126 675, reconstitués 4",
-              c14(r_v2),
+              sans_part(c14(r_v2)),
               list(survenance = "2024", date_deces_conventionnelle = D("2024-07-01"), dossiers_fenetre = 11L,
                    capital_moyen = 87797.727272727279, facteur_revalorisation = 1.0149999999999999, valeur = 90005.840113636354,
                    variance_processus = 814589549.52613783, variance_estimation = 74053595.411467075, motif_variance = NA_character_,
-                   statut_resultat = "approximation_numerique", part_sans_suite_observee = 0,
+                   statut_resultat = "approximation_numerique",
                    cv_capitaux_fenetre = 0.31710181449752006, capital_max_fenetre = 126675, capitaux_reconstitues_fenetre = 4L),
               tolerance = TOL)
+# zéros exacts par construction (aucun motif de clôture sans suite : 0 / nombre de dossiers clos)
+verifier_egal("(C.15, 1) § C.14, J2, J4, V1 et V2 : part_sans_suite_observee 0 exacte",
+              c(c14(r_j2)$part_sans_suite_observee, c14(r_j4)$part_sans_suite_observee,
+                c14(r_v1)$part_sans_suite_observee, c14(r_v2)$part_sans_suite_observee), c(0, 0, 0, 0))
 verifier_egal("(C.15, 1) § C.14, C1 en appel direct : 2025, n_f 5, c̄ 92 100, F 1,0120328767123288, coût 94 140,310224657529, variances 124 905 502,32766789 et 24 981 100,465533577, jugement_expert (DOR5B, structure familiale), sans suite NA, cv 0,11871761413828572, max 100 000, reconstitués 2",
               c14(r_c1),
               list(survenance = "2025", date_deces_conventionnelle = D("2025-07-01"), dossiers_fenetre = 5L,
@@ -2448,10 +2462,12 @@ verifier_egal("#381 : rente à survie lue (unités dues en 2026), naissance manq
 # 1 200 / 365, échus ; fin A + 2 (jour dû A + 1, instant postérieur) : garde r4
 n381_f <- vr(tranche_r("NA3", NA, "2025-10-01", "2026-01-01", 1200, presence = "prorata_presence"), list(E = list(loi_r("m1", t_age1))))
 verifier_egal("#381, frontière en prorata_presence : fin A + 1 : 1 200 x 92 / 365 échus, aucun futur, exact ; fin A + 2 : erreur interne de la garde r4",
-              list(n381_f$rentes$valeur_echus, n381_f$rentes$valeur_futurs, n381_f$rentes$statut_resultat,
+              list(n381_f$rentes$valeur_echus, n381_f$rentes$statut_resultat,
                    garde_r4(vr(tranche_r("NA3", NA, "2025-10-01", "2026-01-02", 1200, presence = "prorata_presence"),
                                list(E = list(loi_r("m1", t_age1)))))),
-              list(1200 * 92 / 365, 0, "exact", c(TRUE, TRUE, TRUE)), tolerance = TOL)
+              list(1200 * 92 / 365, "exact", c(TRUE, TRUE, TRUE)), tolerance = TOL)
+# zéro exact par construction (somme vide : aucune ligne future)
+verifier_egal("#381, frontière en prorata_presence : fin A + 1 : futurs nuls exacts", n381_f$rentes$valeur_futurs, 0)
 verifier("aucun nom de garantie, de poste ni de référentiel dans vap_rente() et ses auxiliaires (ADR 0014, points 2 et 7)",
          !any(grepl("deces|rente_conjoint|rente_education|comptes_sociaux|solvabilite|rentes_en_service|arrerages_echus",
                     unlist(lapply(c("vap_rente", ".arrerages_rente", ".lire_loi_rente", ".table_loi", ".statut_lois_rente",
@@ -2620,10 +2636,12 @@ verifier_egal("M1071 (b) : née le 1953-02-01, tranche du 2026-01-01 au 2026-02-
 og <- lapply(c("uniforme", "force_constante"), function(r)
   vr(tranche_r("OG", "1953-01-01", "2025-12-01", NA, 1200, "mensuelle"), list(E = list(loi_r("m1", t_age1))),
      conventions = modifyList(conv_r, list(repartition_annee = r))))
+x2623 <- lapply(og, function(x) list(arrerages(x)$date, arrerages(x)$flux, arrerages(x)$probabilite, arrerages(x)$echu,
+                                    x$rentes$valeur_futurs, x$rentes$valeur_echus, x$rentes$arret))
 verifier_egal("origine à la dernière date de la grille (née le 1953-01-01, A = veille du 73e anniversaire, q72 = 1, tranche du 2025-12-01, mensuelle), uniforme puis force_constante : un terme (2025-12-31, 100, probabilité 1, échu), futurs 0, échus 100, sans arrêt ni erreur interne",
-              lapply(og, function(x) list(arrerages(x)$date, arrerages(x)$flux, arrerages(x)$probabilite, arrerages(x)$echu,
-                                          x$rentes$valeur_futurs, x$rentes$valeur_echus, x$rentes$arret)),
-              rep(list(list(D("2025-12-31"), 100, 1, TRUE, 0, 100, NA_character_)), 2L), tolerance = TOL)
+              lapply(x2623, `[`, -5L), rep(list(list(D("2025-12-31"), 100, 1, TRUE, 100, NA_character_)), 2L), tolerance = TOL)
+# zéros exacts par construction (somme vide : aucune ligne future)
+verifier_egal("origine à la dernière date de la grille : futurs nuls exacts (deux répartitions)", lapply(x2623, `[[`, 5L), rep(list(0), 2L))
 verifier_egal("vap_rente() : instant_date autre que fin_journee (absente, debut_journee) : erreur interne (grille des veilles, § B.25)",
               list(interne_r(vr(tranche_r("N1", "1955-01-01", "2026-01-01", NA, 1200), list(E = list(loi_r("m1", t_age1))),
                                 conventions = conv_r[setdiff(names(conv_r), "instant_date")])),
@@ -2981,14 +2999,19 @@ verifier_egal("rente arrêtée (C36, hors_axes sous refus) : moment2_futurs NA ;
 # service certain (S ≡ 1) : E[V²] = (Σ b)² = E[V]² ; variance lue par la règle du § 3.2
 # (.variance_rente(), τ = 1e-12, QB5f-2 (a)) : 0 exactement, malgré le bruit d'arrondi de la soustraction
 verifier_egal("service certain (N3, sans loi lue) : E[V²] = E[V]² (à 1e-15 relatif) ; variance 0 exactement par .variance_rente() (règle du § 3.2)",
-              list(n3_m2$rentes$moment2_futurs, ns$.variance_rente(n3_m2$rentes$moment2_futurs, n3_m2$rentes$valeur_futurs)),
-              list(n3_m2$rentes$valeur_futurs^2, 0), tolerance = 1e-15)
+              n3_m2$rentes$moment2_futurs, n3_m2$rentes$valeur_futurs^2, tolerance = 1e-15)
+# zéro exact par construction (.variance_rente() affecte 0 sous son seuil relatif)
+verifier_egal("service certain (N3) : variance 0 exacte par .variance_rente()",
+              ns$.variance_rente(n3_m2$rentes$moment2_futurs, n3_m2$rentes$valeur_futurs), 0)
+v2986 <- ns$.variance_rente(c(1e10 * (1 + 1e-13), 1e10 * (1 - 1e-13), NA, 104), c(1e5, 1e5, 1, 10))
 verifier_egal(".variance_rente() (spécification de B5f, § 3.2) : τ = 1e-12 ; écart relatif au plus τ en valeur absolue : 0 ; au-delà : la différence (DN11 : 7 936 755 450,61, écart-type 89 088,469796 de M5) ; NA rendu NA ; en dessous de -τ E[V²] : erreur interne",
               list(ns$.TOLERANCE_VARIANCE_RENTE,
-                   ns$.variance_rente(c(1e10 * (1 + 1e-13), 1e10 * (1 - 1e-13), NA, 104), c(1e5, 1e5, 1, 10)),
+                   v2986[-(1:2)],
                    ns$.variance_rente(dn11_m2$rentes$moment2_futurs, dn11_m2$rentes$valeur_futurs),
                    interne_r(ns$.variance_rente(1e10 * (1 - 2e-12), 1e5))),
-              list(1e-12, c(0, 0, NA, 4), dn11_m2$rentes$moment2_futurs - dn11_m2$rentes$valeur_futurs^2, TRUE), tolerance = 1e-15)
+              list(1e-12, c(NA, 4), dn11_m2$rentes$moment2_futurs - dn11_m2$rentes$valeur_futurs^2, TRUE), tolerance = 1e-15)
+# zéros exacts par construction (.variance_rente() affecte 0 sous son seuil relatif)
+verifier_egal(".variance_rente() : écart relatif au plus τ en valeur absolue, des deux côtés : 0 exact", v2986[1:2], c(0, 0))
 # moment ou espérance non finis (constat d'audit du rang 2b de B5f) : différence rendue telle quelle,
 # jamais remise à 0 (avant : seuil τ x Inf = Inf, variance 0 en silence) ni erreur interne ; lue par
 # .cout_moyen_rentes() comme montant_non_fini

@@ -1128,8 +1128,10 @@ verifier_egal("#423 (iv) sinistre iad sans dossier, puis de dossier au seul cont
                    res423(ev423(dos423(b423, gs = "GS3"), "fixation_capital", "2024-10-01", montant = -5))),
               rep(list(reste423), 4L), tolerance = TOL)
 verifier_egal("#423 (ii) dossier ouvert sans capital fixé : T1 x (1 - p), ligne iad_en_cours ; jugement_expert pour p = 0,4, exact pour p = 0 et p = 1",
-              list(res423(d423), res423(d423, 0), res423(d423, 1)),
-              list(cours423(0.4, "jugement_expert"), cours423(0, "exact"), cours423(1, "exact")), tolerance = TOL)
+              list(res423(d423), res423(d423, 0)),
+              list(cours423(0.4, "jugement_expert"), cours423(0, "exact")), tolerance = TOL)
+# zéro exact par construction (p = 1 : probabilités des flux multipliées par 1 - 1)
+verifier_egal("#423 (ii) dossier ouvert sans capital fixé, p = 1 : 0 exact", res423(d423, 1), cours423(1, "exact"))
 verifier_egal("#423 (i) capital fixé non clos ; clos regle ou depot_cdc, capital fixé ou non ; clos par refus puis rouvert, capital fixé : contrat hors du poste",
               c(list(res423(fixe423(d423))), lapply(c("regle", "depot_cdc"), function(m) res423(clos423(fixe423(d423), m))),
                 lapply(c("regle", "depot_cdc"), function(m) res423(clos423(d423, m))),
@@ -1248,9 +1250,11 @@ verifier_egal("#423 S2, contrat maintenu, jugement_expert : fixation cachée, si
               rep(list(h1_423), 4L), tolerance = TOL)
 b2h_423 <- fixe423(dos423(f423, "DI0"), dossier = "DI0")
 verifier_egal("#423 S2, retrait observé par un second dossier sans hypothèse ; hypothèse sur l'événement d'un dossier d'un autre contrat : aucune restitution, T1 exact",
-              list(s2_423(sans423(b2h_423, "evenements", "date_saisie"), "evenements", 0),
-                   s2_423(sans423(fixe423(dos423(b423, gs = "GS3")), "evenements", "date_saisie"), "evenements", 0)),
-              list(list(0, "exact", character(0)), list(v_t1, "exact", "CT2")), tolerance = TOL)
+              s2_423(sans423(fixe423(dos423(b423, gs = "GS3")), "evenements", "date_saisie"), "evenements", 0),
+              list(v_t1, "exact", "CT2"), tolerance = TOL)
+# zéro exact par construction (aucun contrat restitué : somme vide)
+verifier_egal("#423 S2, retrait observé par un second dossier sans hypothèse : 0 exact",
+              s2_423(sans423(b2h_423, "evenements", "date_saisie"), "evenements", 0), list(0, "exact", character(0)))
 # statique : colonnes qui décident de la sortie incluses dans celles que P3 lit ; une seule règle
 appelants_423 <- Filter(function(n) is.function(ns[[n]]) && "issue_iad_contrats" %in% all.names(body(ns[[n]])),
                         sort(ls(ns, all.names = TRUE), method = "radix"))
