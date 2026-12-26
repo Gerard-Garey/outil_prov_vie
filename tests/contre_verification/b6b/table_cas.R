@@ -1,4 +1,4 @@
-# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.7, § 5.6). R de base, sans `provie`, depuis la
+# Table des cas d'une IAD et d'un décès postérieur (spécification de B6b 0.1.9, § 5.6). R de base, sans `provie`, depuis la
 # racine du dépôt. Deux écritures de la règle : l'algorithme du porteur, et les deux tables par contrat transcrites à la main ;
 # elles doivent être égales sur toutes les cases.
 Sys.setenv(V1B_RUN = "0"); source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "v1.R")); options(digits = 15)
@@ -14,18 +14,25 @@ cat(sprintf("alpha %.10f  beta %.10f  gamma %.10f  delta %.10f\n", alpha, beta, 
 
 # Écriture 1 : porteur du droit pour (assuré, contrat). ev : premier événement (deces, reconnue, en_cours, non_reconnue ;
 # sans_dossier : IAD sans dossier `iad` sur le contrat) ; de, dx : dossier double effet du premier événement, du décès
-# postérieur (aucun, ouvert, du : en capital dû, clos, verse : clos `regle` ou `depot_cdc`) ; x : décès postérieur couvert ; p : reconnaissance.
+# postérieur (aucun, connu : aucun, second décès connu par sa famille, unité valorisée ; ouvert, du : en capital dû, clos, verse : clos `regle` ou `depot_cdc`) ; x : décès postérieur couvert ; p : reconnaissance.
 # Capital déjà versé sur l'un des deux événements : aucun porteur, quel que soit l'effet (M1462, M1465, M1467).
-# Deux dossiers non clos, un seul en capital dû : il porte le droit sous `ouvre` (M1466).
-porteur <- function(ev, effet, de, x, dx = "aucun", p = .4) {
+# Deux dossiers non clos, un seul en capital dû : il porte le droit sous `ouvre` (M1466) ; de même le décès `connu` contre un dossier de l'IAD ouvert (M1468).
+# `q324` : question ouverte Q-324, second décès connu du contrat (toujours postérieur au décès de l'assuré ici) ; FALSE : règle écrite.
+# Variable B6B_Q324 = 1 : tout le script sous l'option (a).
+Q324 <- Sys.getenv("B6B_Q324") == "1"
+porteur <- function(ev, effet, de, x, dx = "aucun", p = .4, q324 = Q324) {
   rien <- list(qui = "aucun", r = 0)
-  un <- function(d, event, r) if (d == "du") list(qui = paste0("du_", event), r = r) else if (d == "ouvert") list(qui = paste0("dossier_", event), r = r) else if (d == "aucun") list(qui = paste0("unite_", event), r = r) else rien
+  un <- function(d, event, r) if (d %in% c("du", "connu")) list(qui = paste0("du_", event), r = r) else if (d == "ouvert") list(qui = paste0("dossier_", event), r = r) else if (d == "aucun") list(qui = paste0("unite_", event), r = r) else rien
   if ("verse" %in% c(de, dx)) return(rien)
   if (ev == "deces") return(un(de, "premier", 1))
+  if (q324 && x && dx %in% c("aucun", "ouvert") && de %in% c("du", "connu") && (effet == "n_ouvre_pas" || (ev == "non_reconnue" && de == "connu"))) dx <- "du"
   if (effet == "n_ouvre_pas") return(if (x) un(dx, "deces", 1) else rien)
+  if (ev == "non_reconnue" && de == "connu") de <- "refuse"  # IAD non reconnue, sans dossier double effet : aucune unité
   if (!x) return(if (ev == "non_reconnue") (if (de %in% c("ouvert", "du")) un(de, "premier", 1) else rien) else un(de, "premier", if (ev == "reconnue") 1 else p))
   porte <- if (ev == "reconnue") "premier" else "deces"; d <- c(premier = de, deces = dx); autre <- setdiff(names(d), porte)
   non_clos <- d %in% c("ouvert", "du"); if (all(non_clos) && sum(d == "du") == 1L) return(un("du", names(d)[d == "du"], 1))
+  if (de == "ouvert" && dx == "connu") return(un(dx, "deces", 1))
+  if (q324 && sum(d %in% c("du", "connu")) == 1L) return(un("du", names(d)[d %in% c("du", "connu")], 1))
   if (non_clos[names(d) == porte] || !non_clos[names(d) == autre]) un(d[[porte]], porte, 1) else un(d[[autre]], autre, 1)
 }
 V <- c(aucun = 0, dossier_premier = alpha, unite_premier = beta, unite_deces = gamma, dossier_deces = delta, du_premier = du_i, du_deces = du_d)
@@ -45,19 +52,32 @@ for (ev in c("deces", "reconnue", "en_cours", "sans_dossier", "non_reconnue")) f
   attendu <- main[if (ef == "n_ouvre_pas" && ev != "deces") "n_ouvre_pas" else ev, i + 4L * x]; stopifnot(isTRUE(all.equal(unname(val(ev, ef, D4[i], x)), unname(attendu), tolerance = 1e-14))); n <- n + 1L
 }
 # Premier événement en capital dû : même tableau, colonne « ouvert », le capital dû à la place de alpha ; sans décès, avec décès
-main_du <- rbind(deces = c(du_i, NA), reconnue = c(du_i, du_i), en_cours = c(P * du_i, du_i), sans_dossier = c(P * du_i, du_i), non_reconnue = c(du_i, du_i), n_ouvre_pas = c(0, gamma))
+main_du <- rbind(deces = c(du_i, NA), reconnue = c(du_i, du_i), en_cours = c(P * du_i, du_i), sans_dossier = c(P * du_i, du_i), non_reconnue = c(du_i, du_i), n_ouvre_pas = c(0, if (Q324) du_d else gamma))
 for (ev in c("deces", "reconnue", "en_cours", "sans_dossier", "non_reconnue")) for (x in if (ev == "deces") FALSE else c(FALSE, TRUE)) for (ef in c("ouvre", "n_ouvre_pas")) {
   attendu <- main_du[[if (ef == "n_ouvre_pas" && ev != "deces") "n_ouvre_pas" else ev, 1L + x]]; stopifnot(isTRUE(all.equal(unname(val(ev, ef, "du", x)), attendu, tolerance = 1e-14))); n <- n + 1L
 }
 cat("cases par contrat, deux écritures égales :", n, "\n")
 # Second tableau : le décès a son propre dossier double effet, ouvert, en capital dû, ou clos avec capital versé (cas inverse)
-deux <- rbind(aucun = rep(delta, 3), clos = rep(delta, 3), verse = c(0, 0, 0), ouvert = c(alpha, delta, delta), du = c(du_i, du_i, delta)); n2 <- 0L
+deux <- rbind(aucun = rep(delta, 3), clos = rep(delta, 3), verse = c(0, 0, 0), ouvert = c(alpha, delta, delta), du = c(du_i, du_i, if (Q324) du_d else delta)); n2 <- 0L
 deux_du <- rbind(aucun = rep(du_d, 3), clos = rep(du_d, 3), verse = c(0, 0, 0), ouvert = rep(du_d, 3), du = c(du_i, du_d, du_d))  # décès en capital dû
 for (ev in c("reconnue", "en_cours", "sans_dossier", "non_reconnue")) for (de in c(D4, "du")) for (dx in c("ouvert", "du", "verse")) for (ef in c("ouvre", "n_ouvre_pas")) {
   attendu <- if (dx == "verse") 0 else (if (dx == "du") deux_du else deux)[[de, if (ef == "n_ouvre_pas") 3 else if (ev == "reconnue") 1 else 2]]
   for (p in c(.4, 1)) stopifnot(isTRUE(all.equal(unname(val(ev, ef, de, TRUE, dx, p)), attendu, tolerance = 1e-14))); n2 <- n2 + 1L
 }
 cat("cases à deux dossiers, deux écritures égales :", n2, "\n")
+# Troisième tableau : second décès connu sur un événement sans dossier (« connu ») ; IAD, décès (« - » : pas de décès), puis valeur sous
+# `ouvre` (IAD reconnue ; en cours ou sans dossier `iad` ; non reconnue) et `n_ouvre_pas` : règle écrite, M1468 compris ; sous Q-324 (a)
+di <- unname(du_i); dd <- unname(du_d); pdi <- P * di; g_ <- unname(gamma); b_ <- unname(beta); e_ <- unname(delta)
+connu <- list(list("connu", "-", c(di, pdi, 0, 0), c(di, pdi, 0, 0)), list("connu", "aucun", c(di, g_, g_, g_), c(di, di, dd, dd)), list("connu", "ouvert", c(e_, e_, e_, e_), c(di, di, dd, dd)),
+  list("connu", "du", c(dd, dd, dd, dd), c(dd, dd, dd, dd)), list("connu", "clos", c(di, 0, 0, 0), c(di, di, 0, 0)), list("connu", "verse", rep(0, 4), rep(0, 4)), list("connu", "connu", c(di, dd, dd, dd), c(di, dd, dd, dd)),
+  list("aucun", "connu", c(b_, dd, dd, dd), rep(dd, 4)), list("ouvert", "connu", rep(dd, 4), rep(dd, 4)), list("du", "connu", c(di, di, di, dd), c(di, di, di, dd)), list("clos", "connu", c(0, dd, dd, dd), rep(dd, 4)),
+  list("verse", "connu", rep(0, 4), rep(0, 4)), list("du", "aucun", c(di, di, di, g_), c(di, di, di, dd)), list("du", "ouvert", c(di, di, di, e_), c(di, di, di, dd))); n3 <- 0L
+for (l in connu) for (q in c(FALSE, TRUE)) for (j in 1:5) {
+  ev <- c("reconnue", "en_cours", "sans_dossier", "non_reconnue", "en_cours")[j]; x <- l[[2]] != "-"
+  v <- val(ev, if (j == 5) "n_ouvre_pas" else "ouvre", l[[1]], x, if (x) l[[2]] else "aucun", .4, q)
+  if (!isTRUE(all.equal(unname(v), l[[if (q) 4 else 3]][c(1, 2, 2, 3, 4)[j]], tolerance = 1e-14))) stop("table « connu » : ", paste(l[[1]], l[[2]], ev, j, q), call. = FALSE); n3 <- n3 + 1L
+}
+cat("cases à second décès connu sans dossier, deux écritures égales :", n3, "\n")
 
 # Totaux par sinistre couvert par deux contrats de mêmes clauses : c1 porte l'état du dossier double effet, c2 n'en a aucun.
 # Dossiers `deces` : 0 ; 1 (sur c1) ; 2. Un contrat sans dossier `iad` est `sans_dossier` : la reconnaissance se lit par contrat.
