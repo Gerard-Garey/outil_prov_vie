@@ -73,6 +73,10 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/engagement.R | .lire_loi_rente | \"anciennete\" %in% axes" =
     "metadonnee",
+  "R/engagement.R | .debut_lecture | dehors %in% garde" =
+    "indice",
+  "R/engagement.R | .lectures_second_deces | nom %in% noms" =
+    "code",
   "R/engagement.R | .controler_entrees_rente | tranches $ periodicite %in% names ( MOIS_PERIODE_COTISATION )" =
     "code",
   "R/engagement.R | .controler_entrees_rente | tranches $ etat %in% names ( lois )" =
@@ -97,9 +101,9 @@ LISTE_BLANCHE <- c(
     "code",
   "R/engagement.R | statut_methode_catalogue | methode %in% m" =
     "code",
-  "R/engagement.R | .engagement_capital | \"beneficiaire_non_identifie\" %in% p2 $ critere" =
+  "R/engagement.R | .population_capital_deces | \"beneficiaire_non_identifie\" %in% p2 $ critere" =
     "code",
-  "R/engagement.R | .engagement_capital | \"sans_evenement\" %in% p2 $ critere" =
+  "R/engagement.R | .population_capital_deces | \"sans_evenement\" %in% p2 $ critere" =
     "code",
   "R/engagement.R | .engagement_capital | as.character ( y ) %in% names ( rv $ taux_par_annee )" =
     "code",
@@ -151,7 +155,11 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/donnees.R | etats_a_date | code %in% garanties" =
     "code",
-  "R/donnees.R | etats_a_date | match ( type [ i ] , te $ type_evenement )" =
+  "R/donnees.R | .evenements_dossiers | type %in% types" =
+    "code",
+  "R/donnees.R | .evenements_dossiers | match ( type [ p $ i ] , te $ type_evenement )" =
+    "code",
+  "R/donnees.R | suivi_conjoint_a_date | f_lien [ l ] %in% liens" =
     "code",
   "R/donnees.R | .automate_arret | seq_len ( n ) %in% pinc $ j" =
     "indice",

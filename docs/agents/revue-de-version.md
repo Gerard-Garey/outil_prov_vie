@@ -171,9 +171,9 @@ Un terme technique s'explique à son premier emploi ; une décision se redit en 
 
 ## Seuil
 
-Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. **Au-delà de dix** (**À ADAPTER**), la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
+Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. **Au-delà de dix** (seuil confirmé par le mainteneur le 23 décembre 2026, M1399), la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
 
-**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix (**À ADAPTER**) sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
+**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix (seuil confirmé par le mainteneur le 23 décembre 2026, M1399) sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
 
 ## Plan de correction
 

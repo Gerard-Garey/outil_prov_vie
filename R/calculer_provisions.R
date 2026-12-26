@@ -56,14 +56,15 @@ POSTE_TOTAL <- "total"
 # (indicateurs R132_3_1 de P1 et P2, A132_1 de P3, spécification de B2, § 3.5) ; table de
 # mortalité du tarif par P3 individuel sous une méthode prospective (§ 2.3) ; série TME par le
 # poste des tardifs (indicateur R132_3_1 de sa composante cout_moyen, spécification de B3b,
-# § C.12 et § D.12). `methodes` vide : toute méthode du champ.
+# § C.12 et § D.12) et par le poste des capitaux dus au second décès (indicateur R132_3_1, spécification de
+# B6, § 7.3 ; #431). `methodes` vide : toute méthode du champ.
 .USAGES_POSTES <- data.frame(
-  garantie = c("deces", "deces", "deces", "deces", "deces", "deces"),
+  garantie = c("deces", "deces", "deces", "deces", "deces", "deces", "double_effet"),
   poste = c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces",
-            "provision_mathematique_temporaire_deces", "tardifs", "maintien_garantie_deces"),
-  champ = c("", "", "", "individuel", "", ""),
-  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree", "", ""),
-  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif", "serie_tme", "serie_tme"),
+            "provision_mathematique_temporaire_deces", "tardifs", "maintien_garantie_deces", "capitaux_dus"),
+  champ = c("", "", "", "individuel", "", "", ""),
+  methodes = c("", "", "", "prospective_prime_pure;prospective_prime_declaree", "", "", ""),
+  usage = c("serie_tme", "serie_tme", "serie_tme", "mortalite_tarif", "serie_tme", "serie_tme", "serie_tme"),
   stringsAsFactors = FALSE)
 # Colonnes des paramètres retenus fixées en (4) (spécification de B2, § 2.8 : « celles des cinq
 # autres sont fixées en (4) ») pour les deux qui n'ont pas de source dans le bilan en B2.
@@ -365,7 +366,9 @@ print.resultat_provie <- function(x, ...) {
 # `passage`, plus serie_tme (spécification de B5e, § 5.12). Poste dont la méthode est de
 # METHODES_MAINTIEN_DECES (.lit_maintien_deces()) : usages_maintien_deces() de `garanties`
 # (mortalité des assurés en arrêt de travail et, pour la méthode décomposée, lois des garanties liées ;
-# spécification de B5c, § 10.4), plus la série TME (.USAGES_POSTES).
+# spécification de B5c, § 10.4), plus la série TME (.USAGES_POSTES). Poste dont la méthode est de
+# METHODES_DECES_CONJOINT (.lit_deces_conjoint()) : mortalité du conjoint, par sexe si elle est déclarée
+# ainsi, et série TME (indicateurs A132_1 ou R132_3_1 ; spécification de B6, § 5.5 et § 7.3 ; #430).
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
@@ -382,13 +385,13 @@ print.resultat_provie <- function(x, ...) {
     lois <- unique(lois_garantie(catalogue, garantie)$usage)
     if (m == .METHODE_PASSAGE_CP) lois <- unique(c(lois, lois_garantie(catalogue, garantie_liee_passage(catalogue, garantie))$usage))
     for (us in lois) {
-      x <- cp$tables[[us]]
-      if (identical(x, .ABSENCE_LOI_CP)) next
-      res <- c(res, if (is.list(x) && identical(names(x), c("F", "M"))) paste0(us, c("/F", "/M")) else us)
+      if (identical(cp$tables[[us]], .ABSENCE_LOI_CP)) next
+      res <- c(res, .usages_par_sexe(cp, us))
     }
     if (m %in% c("vap_rente", .METHODE_IJ_CP, .METHODE_PASSAGE_CP)) res <- c(res, USAGE_SERIE_TME)
     return(.avec_parts(res, cp, garantie, poste, catalogue))
   }
+  if (.lit_deces_conjoint(cp, garantie, poste)) return(sort(c(.usages_par_sexe(cp, USAGE_MORTALITE_CONJOINT), USAGE_SERIE_TME), method = "radix"))
   u <- .USAGES_POSTES[.USAGES_POSTES$garantie == garantie & .USAGES_POSTES$poste == poste, , drop = FALSE]
   garde <- vapply(seq_len(nrow(u)), function(i) {
     if (!nzchar(u$methodes[i])) return(TRUE)
@@ -400,6 +403,17 @@ print.resultat_provie <- function(x, ...) {
   }
   .avec_parts(c(u$usage[garde], maintien), cp, garantie, poste, catalogue)
 }
+
+# Usages d'une table déclarée au plan canonique `cp` sous l'usage `usage` : « <usage>/F » et « <usage>/M »
+# pour une table par sexe, l'usage sinon.
+.usages_par_sexe <- function(cp, usage) {
+  x <- cp$tables[[usage]]
+  if (is.list(x) && identical(names(x), c("F", "M"))) paste0(usage, c("/F", "/M")) else usage
+}
+
+# Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
+# METHODES_DECES_CONJOINT de `garanties` : lecteur de la mortalité du conjoint survivant.
+.lit_deces_conjoint <- function(cp, garantie, poste) any(.methodes_du_poste(cp, garantie, poste) %in% METHODES_DECES_CONJOINT)
 
 # Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
 # METHODES_PART de `garanties` (méthode du poste, ou d'un de ses champs) : lecteur de la part.
@@ -466,9 +480,10 @@ print.resultat_provie <- function(x, ...) {
 # liée par le lien `passage` d'un poste passage_pondere (spécification de B5e, § 5.12), sans ligne de
 # usages_tables.csv pour la garantie du poste : ligne de la garantie liée (garantie, nature, axes,
 # pas de ses transitions) ; de même pour le lien maintien_garantie_deces (.garantie_usage() ;
-# spécification de B5c, § 10.1). Mortalité des assurés en arrêt de travail, qu'aucune transition ne
-# porte : pas annuel PAS_MORTALITE_ARRET de `garanties`, contrôlé par resoudre_tables() comme celui
-# d'une loi (spécification de B5c, § 10.2 ; ADR 0014, annotation du 22 décembre 2026 ; #413).
+# spécification de B5c, § 10.1). Usage qu'aucune transition ne porte
+# (mortalité des assurés en arrêt de travail, mortalité du conjoint dont le décès ouvre un capital) : pas
+# de PAS_USAGES_SANS_TRANSITION de `garanties`, contrôlé par resoudre_tables() comme celui d'une loi
+# (ADR 0014, point 13, annotations des 22 et 24 décembre 2026 ; #413, #430).
 .usages_exiges <- function(postes_plan, cp, catalogue) {
   lignes <- list()
   ut <- catalogue$usages_tables
@@ -484,9 +499,9 @@ print.resultat_provie <- function(x, ...) {
       nature <- if (u == USAGE_SERIE_TME) "taux" else ut$nature[j]
       axes <- if (u == USAGE_SERIE_TME) AXES_SERIE_TME else ut$axes[j]
       # pas de l'usage (transitions.csv ; M1266) : un seul par usage et par garantie, NA sans
-      # transition de la garantie, sauf la mortalité en arrêt de travail (pas déclaré)
+      # transition de la garantie, sauf un usage de PAS_USAGES_SANS_TRANSITION (pas déclaré)
       pas <- unique(c(lg$pas[lg$usage == base], pg$pas[pg$usage_part == base],
-                      if (base == USAGE_MORTALITE_ARRET) PAS_MORTALITE_ARRET))
+                      unname(PAS_USAGES_SANS_TRANSITION[names(PAS_USAGES_SANS_TRANSITION) == base])))
       if (length(pas) > 1L) {
         stop("erreur interne de provie : .usages_exiges() : usage ", base, " \u00e0 plusieurs pas (",
              g, ")", call. = FALSE)

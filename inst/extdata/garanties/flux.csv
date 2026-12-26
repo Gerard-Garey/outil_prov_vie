@@ -11,3 +11,5 @@ incapacite,indemnite,rente_periodique,incapacite,franchise_jours;taux_indemnite;
 incapacite,frais,frais,incapacite,
 invalidite,arrerage,rente_periodique,invalidite,taux_rente;age_fin_service
 invalidite,frais,frais,invalidite,
+double_effet,capital,capital_unique,conjoint_decede,taux_capital;age_limite;age_limite_etudes;duree_garantie_mois;age_limite_conjoint;taux_revalorisation
+double_effet,frais,frais,conjoint_decede,

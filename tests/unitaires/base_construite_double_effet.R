@@ -1,0 +1,1050 @@
+# Tests de la branche B6 (spécification docs/specifications/b6-double-effet-v1.md) sur la base construite
+# `construite-double-effet-01` (§ 8.1, tests/b6_bases.R) : état du dossier double effet, suivi du conjoint
+# et partage des dossiers entre les postes (§ 3 ; #429). Exécuté par tests/test_unitaires.R : le package
+# est installé et chargé, le harnais est sourcé, `racine` est défini. Valeurs en dur : § 3.8.
+
+source(file.path(racine, "tests", "b6_bases.R"))
+ns <- asNamespace("provie")
+b6 <- b6_base_construite_double_effet_01()
+A6 <- D("2025-12-31")
+conv6 <- list(age = "revolu", limite_age = list(regle = "atteinte", age = "revolu"))
+hyp6 <- function(motif, valeur) data.frame(motif = motif, referentiel = ns$REFERENTIELS, poste = "tous", valeur = valeur, stringsAsFactors = FALSE)
+decl6 <- list(hypotheses = rbind(hyp6("D03a", "regle"), hyp6("D03h", "0"), hyp6("D07c", "regle"), hyp6("D14", "signalement")))
+vue6 <- function(b = b6, decl = decl6, a = A6) ns$vue_a_date(b, a, decl, conv6)
+etats6 <- function(v, famille = "engagement") ns$etats_a_date(v, "double_effet", famille)
+suivi6 <- function(v, famille = "engagement") ns$suivi_conjoint_a_date(v, famille)
+partage6 <- function(v, famille = "engagement") ns$partage_dossiers_conjoint(v, famille)
+# modifications de la base
+avec6 <- function(f, b = b6) f(b)
+poser6 <- function(b, table, cle, id, colonne, valeur) { b[[table]][[colonne]][b[[table]][[cle]] == id] <- valeur; b }
+sans_ev6 <- function(b, k) { b$evenements <- b$evenements[!(b$evenements$id_dossier %in% paste0("DE", k)), ]; b }
+# événements ajoutés au dossier DEk ; `sinistre_seul` : sans dossier
+ev6 <- function(b, k, type, effet, saisie = D(effet) + 5, montant = NA, motif = NA, sinistre_seul = FALSE) {
+  n <- length(type)
+  b$evenements <- rbind(b$evenements, b2_tab("evenements", id_evenement = sprintf("EX%d_%02d", nrow(b$evenements), seq_len(n)),
+    id_sinistre = paste0("SN", k), id_dossier = if (sinistre_seul) NA_character_ else paste0("DE", k), type_evenement = type,
+    date_effet = D(effet), date_saisie = D(saisie), montant = montant, motif = motif,
+    source_information = ifelse(type %in% c("second_deces", "mise_a_jour"), "courrier", NA)))
+  b
+}
+# état, suivi et partage d'un dossier DEk, en une ligne de texte chacun
+et6 <- function(v, k, famille = "engagement") {
+  x <- etats6(v, famille); x <- x[x$id_dossier == paste0("DE", k), ]
+  paste(x$etat_dossier, format(x$date_etat_dossier), x$etat, format(x$date_entree_etat), x$montant_en_vigueur, x$motif_cloture)
+}
+t26 <- function(v, k, famille = "engagement") {
+  x <- suivi6(v, famille); x <- x[x$id_dossier == paste0("DE", k), ]
+  paste(x$id_membre, x$cause_conjoint, format(x$date_second_deces), x$source_second_deces, x$simultane)
+}
+d6 <- function(v, k, famille = "engagement") {
+  x <- suivi6(v, famille); x <- x[x$id_dossier == paste0("DE", k), ]
+  paste(format(x$date_derniere_information), x$source_derniere_information)
+}
+gr6 <- function(v, k, famille = "engagement") {
+  x <- partage6(v, famille); x <- x[x$id_dossier == paste0("DE", k), ]
+  paste(x$groupe, x$motif)
+}
+
+section("double effet : construite-double-effet-01, état et suivi (spécification de B6, § 3.8, premier tableau ; #429)")
+c6 <- controler_base(b6, A6, decl6, conv6)
+verifier_egal("construite-double-effet-01 : défauts D03a (2), D03h, D07c (DE3), D10c (DE15), D14 (SN18), aucune table refusée (§ 8.1)",
+              { x <- unique(c6$controles[order(c6$controles$code, method = "radix"), c("code", "identifiants")])
+                list(x$code, x$identifiants, nrow(c6$refus_tables)) },
+              list(c("D03a", "D03h", "D07c", "D10c", "D14"), c("MN142|2024-07-01;MN14C|2024-07-01", "GE2", "DE3", "DE15", "SN18"), 0L))
+v6 <- vue6()
+e6 <- etats6(v6)
+s6 <- suivi6(v6)
+dos6 <- paste0("DE", 1:17)
+du6 <- c(6, 7, 8, 11, 16)
+verifier_egal("TYPES_AUTOMATE_CONJOINT : TYPES_AUTOMATE et second_deces, dans l'ordre du dictionnaire",
+              list(ns$TYPES_AUTOMATE_CONJOINT, setdiff(ns$TYPES_AUTOMATE_CONJOINT, ns$TYPES_AUTOMATE)),
+              list(with(dictionnaire()$types_evenements, type_evenement[type_evenement %in% c(ns$TYPES_AUTOMATE, "second_deces")]), "second_deces"))
+verifier_egal("etats_a_date() : état des 17 dossiers (§ 3.8)", list(e6$id_dossier, e6$etat_dossier),
+              list(dos6, replace(replace(rep("ouvert", 17L), du6, "capital_du"), 9:10, "clos")))
+verifier_egal("etats_a_date() : état du conjoint et date d'entrée (survenance ; second décès du dossier ; NA pour DE8, capital fixé sans second_deces ; DE13, appris ailleurs, survivant pour l'automate)",
+              list(e6$etat, e6$date_entree_etat),
+              list(replace(rep("conjoint_survivant", 17L), c(du6, 10L), "conjoint_decede"),
+                   D(c("2023-03-10", "2024-06-15", "2021-05-04", "2024-02-20", "2022-11-08", "2025-03-20", "2025-02-01", NA, "2021-03-01",
+                       "2024-02-05", "2024-09-14", "2024-09-14", "2023-08-22", "2024-05-05", "2023-02-01", "2025-07-01", "2024-02-10"))))
+verifier_egal("etats_a_date() : montants fixés (DE7, DE8, DE10), motifs de clôture (DE9, DE10)",
+              list(e6$montant_en_vigueur, e6$motif_cloture),
+              list(replace(rep(NA_real_, 17L), c(7L, 8L, 10L), c(125000, 82500, 98000)),
+                   replace(rep(NA_character_, 17L), 9:10, c("extinction", "regle"))))
+verifier_egal("suivi_conjoint_a_date() : colonnes, dossiers dans l'ordre d'etats_a_date(), conjoint retenu partout",
+              list(names(s6), s6$id_dossier, s6$id_membre, s6$cause_conjoint),
+              list(c("id_sinistre", "id_dossier", "id_membre", "cause_conjoint", "date_second_deces", "source_second_deces", "simultane", "survenance_ecartee",
+                     "date_derniere_information", "source_derniere_information"), dos6, paste0("MN", 1:17, "C"), rep(NA_character_, 17L)))
+verifier_egal("second décès (§ 3.8) : date et source ; DE8 supposée, DE13 par le sinistre SN20 ; simultané : DE12 seul, sans date",
+              list(s6$date_second_deces, s6$source_second_deces, s6$id_dossier[s6$simultane]),
+              list(D(c(NA, NA, NA, NA, NA, "2025-03-20", "2025-02-01", "2024-06-03", NA, "2024-02-05", "2024-09-14", NA, "2025-08-11", NA, NA,
+                       "2025-07-01", NA)),
+                   c(rep(NA, 5L), "second_deces", "second_deces", "supposee", NA, "second_deces", "second_deces", NA, "sinistre", NA, NA,
+                     "second_deces", NA), "DE12"))
+k6 <- c(1:5, 12:15, 17)
+verifier_egal("dernière information (§ 3.8) des dossiers ouverts, et sa source",
+              list(s6$date_derniere_information[k6], s6$source_derniere_information[k6]),
+              list(D(c("2025-02-15", "2024-08-01", "2024-01-10", "2025-12-31", "2025-06-30", "2024-11-04", "2023-10-02", "2024-07-01",
+                       "2023-04-03", "2024-04-02")),
+                   c("mise_a_jour", "date_instruction", rep("mise_a_jour", 3L), rep("date_instruction", 5L))))
+
+section("double effet : automate, cas par appel direct (spécification de B6, § 3.1 et § 3.8, second tableau ; #429)")
+v_a <- vue6(ev6(sans_ev6(b6, 1), 1, c("fixation_capital", "cloture_dossier", "reouverture_dossier"), c("2025-04-01", "2025-05-01", "2025-06-01"),
+                montant = c(1000, NA, NA), motif = c(NA, "regle", NA)))
+verifier_egal("fixation, clôture `regle`, réouverture : capital dû au 2025-06-01", et6(v_a, 1), "capital_du 2025-06-01 conjoint_decede NA 1000 NA")
+v_b <- vue6(ev6(sans_ev6(b6, 1), 1, c("cloture_dossier", "reouverture_dossier"), c("2025-03-01", "2025-06-01"), motif = c("extinction", NA)))
+verifier_egal("clôture `extinction`, réouverture : ouvert au 2025-06-01", et6(v_b, 1), "ouvert 2025-06-01 conjoint_survivant 2023-03-10 NA NA")
+b_c <- ev6(sans_ev6(b6, 1), 1, c("second_deces", "cloture_dossier"), c("2024-10-01", "2025-03-01"), c("2025-07-01", "2025-03-05"),
+           motif = c(NA, "extinction"))
+verifier_egal("second_deces saisi après une clôture `extinction` d'effet postérieur : clos, T2 = 2024-10-01, hors population",
+              { v <- vue6(b_c); c(et6(v, 1), t26(v, 1), gr6(v, 1)) },
+              c("clos 2025-03-01 conjoint_decede 2024-10-01 NA extinction", "MN1C NA 2024-10-01 second_deces FALSE", "hors_population clos"))
+verifier_egal("même dossier réouvert : capital dû (second décès retenu, sans montant)",
+              et6(vue6(ev6(b_c, 1, "reouverture_dossier", "2025-08-01")), 1), "capital_du 2025-08-01 conjoint_decede 2024-10-01 NA NA")
+v_d <- vue6(ev6(sans_ev6(b6, 1), 1, c("cloture_dossier", "second_deces"), c("2024-05-01", "2024-10-01"), motif = c("extinction", NA)))
+verifier_egal("second_deces d'effet postérieur à la clôture : date gardée, reste clos", c(et6(v_d, 1), t26(v_d, 1)),
+              c("clos 2024-05-01 conjoint_decede 2024-10-01 NA extinction", "MN1C NA 2024-10-01 second_deces FALSE"))
+verifier_egal("capital dû : un second_deces postérieur est sans effet sur l'état ; la date la plus ancienne est gardée",
+              { v <- vue6(ev6(b6, 6, "second_deces", "2025-05-05")); c(et6(v, 6), t26(v, 6)) },
+              c("capital_du 2025-03-20 conjoint_decede 2025-03-20 NA NA", "MN6C NA 2025-03-20 second_deces FALSE"))
+v_e <- vue6(ev6(b6, 1, "second_deces", "2026-01-10", "2026-01-12"))
+verifier_egal("second_deces d'effet 2026-01-10, postérieur à l'arrêté : ignoré, dossier ouvert et en cours",
+              c(et6(v_e, 1), t26(v_e, 1), gr6(v_e, 1)),
+              c("ouvert 2023-05-02 conjoint_survivant 2023-03-10 NA NA", "MN1C NA NA NA FALSE", "en_cours NA"))
+# exclusion pour une seule famille : posée sur la vue (vue$exclu), que lisent les trois fonctions
+exclure6 <- function(v, table, ids, famille = "engagement") {
+  cle <- c(evenements = "id_evenement", famille = "id_membre", sinistres = "id_sinistre", dossiers = "id_dossier")[[table]]
+  v$exclu[[famille]][[table]][ns$valeurs_vue(v, table, cle) %in% ids] <- TRUE
+  v
+}
+v_f <- exclure6(v6, "evenements", "EV6")
+verifier_egal("second_deces exclu pour `engagement` : ignoré, dossier ouvert ; lu pour une autre famille",
+              c(et6(v_f, 6), t26(v_f, 6), gr6(v_f, 6), et6(v_f, 6, "triangle")),
+              c("ouvert 2022-12-01 conjoint_survivant 2022-10-01 NA NA", "MN6C NA NA NA FALSE", "en_cours NA",
+                "capital_du 2025-03-20 conjoint_decede 2025-03-20 NA NA"))
+verifier_egal("mise_a_jour d'effet 2026-01-15 : dernière information inchangée",
+              d6(vue6(ev6(b6, 1, "mise_a_jour", "2026-01-15", "2026-01-16")), 1), "2025-02-15 mise_a_jour")
+
+section("double effet : deces et arrêt de travail inchangés (spécification de B6, § 3.1 ; #429)")
+# second_deces placé sur un dossier deces, par la vue (l'automate ne lit que le type et la clé)
+# (le contexte d'une vue est un environnement : une vue neuve est modifiée, jamais v6)
+v_g <- vue6()
+v_g$ctx$base$evenements$id_dossier[v_g$ctx$base$evenements$id_evenement == "EV6"] <- "DD6"
+verifier_egal("un second_deces sur un dossier deces est sans effet ; témoin : l'événement est bien rattaché à DD6",
+              list(ns$etats_a_date(v_g, "deces", "engagement"), et6(v_g, 6)),
+              list(ns$etats_a_date(v6, "deces", "engagement"), "ouvert 2022-12-01 conjoint_survivant 2022-10-01 NA NA"))
+verifier_egal("deux garanties lues ensemble : les lignes de chacune, comme lues seules",
+              { x <- ns$etats_a_date(v6, c("deces", "double_effet"), "engagement"); k <- startsWith(x$id_dossier, "DE")
+                list(as.list(x[k, ]), as.list(x[!k, ])) },
+              list(as.list(e6), as.list(ns$etats_a_date(v6, "deces", "engagement"))))
+
+section("double effet : conjoint retenu (spécification de B6, § 3.3 ; #429)")
+lien6 <- function(lien) poser6(b6, "famille", "id_membre", "MN1C", "lien", lien)
+ajout6 <- function(lien, deces = NA, b = b6) avec6(b = b, f = function(b) {
+  x <- b$famille[b$famille$id_membre == "MN1C", ]; x$id_membre <- "MN1D"; x$lien <- lien; x$date_deces <- D(deces)
+  b$famille <- rbind(b$famille, x); b
+})
+verifier_egal("causes : lien d'enfant seulement, absent ; concubin hors de marie_pacs, non_vise ; deux conjoints, plusieurs ; décès avant la survenance, decede_avant",
+              vapply(list(avec6(function(b) { b$famille <- b$famille[b$famille$id_membre != "MN1C", ]; b }), lien6("concubin"),
+                          ajout6("partenaire_pacs"), poser6(b6, "famille", "id_membre", "MN1C", "date_deces", D("2023-03-09"))),
+                     function(b) { v <- vue6(b); paste(t26(v, 1), gr6(v, 1)) }, ""),
+              paste("NA", c("absent", "non_vise", "plusieurs", "decede_avant"), "NA NA FALSE en_cours NA"))
+verifier_egal("un second conjoint non visé, ou mort avant la survenance, n'empêche pas de retenir le premier",
+              vapply(list(ajout6("concubin"), ajout6("conjoint", "2020-01-01")), function(b) t26(vue6(b), 1), ""), rep("MN1C NA NA NA FALSE", 2L))
+verifier_egal("ligne de famille exclue pour `engagement` : absent", t26(exclure6(v6, "famille", "MN1C"), 1), "NA absent NA NA FALSE")
+v_h <- vue6()
+v_h$ctx$base$garanties_souscrites$conjoint_vise[v_h$ctx$base$garanties_souscrites$id_garantie_souscrite == "GE1"] <- NA
+verifier_egal("conjoint_vise inconnu : non_determine ; un capital fixé et un second_deces se lisent sans le conjoint",
+              c(t26(v_h, 1), t26(v_h, 7), gr6(v_h, 7), gr6(v_h, 6)),
+              c("NA non_determine NA NA FALSE", "NA non_determine 2025-02-01 second_deces FALSE", "capitaux_dus NA", "capitaux_dus NA"))
+
+section("double effet : second décès connu, quatre sources (spécification de B6, § 3.4 ; #429)")
+# rente de conjoint RT1 du sinistre SN1, au profit de `membre`, close par le décès du bénéficiaire
+rente6 <- function(b, membre, effet) {
+  g <- b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GE1", ]
+  g[c("id_garantie_souscrite", "code_garantie", "type_assiette")] <- c("GR1", "rente_conjoint", "salaire_reference")
+  g[c("versement_double_effet", "maintien_double_effet", "prolongation_handicap")] <- NA
+  g$type_rente_conjoint <- "viagere"; g$taux_technique_tarif <- 0
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, g)
+  b$parametres <- rbind(b$parametres, b2_tab("parametres", id_garantie_souscrite = "GR1", parametre = "taux_rente", valeur = 0.1))
+  b$dossiers <- rbind(b$dossiers, b2_tab("dossiers", id_dossier = "DR1", id_sinistre = "SN1", id_garantie_souscrite = "GR1", date_ouverture = D("2023-05-02")))
+  b$rentes <- b2_tab("rentes", id_rente = "RT1", id_dossier = "DR1", id_membre = membre, date_saisie = D("2023-05-02"))
+  b$evenements <- rbind(b$evenements, b2_tab("evenements", id_evenement = c("ER1", "ER2"), id_sinistre = "SN1", id_dossier = "DR1", id_rente = "RT1",
+    type_evenement = c("ouverture_service", "fin_service"), date_effet = D(c("2023-04-01", effet)), date_saisie = D(c("2023-05-02", effet)) + 3,
+    montant = c(100, NA), motif = c(NA, "deces_beneficiaire"), justificatif = c(NA, "acte_deces")))
+  b
+}
+# second dossier double effet DE1B du sinistre SN1, sur la garantie GE2 (marie ; GE1, celle de DE1 : marie_pacs) ;
+# `effet` : date de son second_deces, NULL sans événement
+frere6 <- function(b, effet = NULL) {
+  b$dossiers <- rbind(b$dossiers, b2_tab("dossiers", id_dossier = "DE1B", id_sinistre = "SN1", id_garantie_souscrite = "GE2", date_ouverture = D("2023-05-02")))
+  if (is.null(effet)) return(b)
+  b <- ev6(b, "1B", "second_deces", effet, "2025-06-10")
+  b$evenements$id_sinistre[b$evenements$id_sinistre %in% "SN1B"] <- "SN1"
+  b
+}
+# événement du dossier DE1B
+ajouter_1b6 <- function(b, type, effet, montant = NA) {
+  b <- ev6(b, "1B", type, effet, montant = montant)
+  b$evenements$id_sinistre[b$evenements$id_sinistre %in% "SN1B"] <- "SN1"
+  b
+}
+fam6 <- function(b, date) poser6(b, "famille", "id_membre", "MN1C", "date_deces", D(date))
+fam8_6 <- function(date) poser6(b6, "famille", "id_membre", "MN8C", "date_deces", D(date))
+sin6 <- function(b, date, assure = "AN20") {
+  b <- poser6(b, "famille", "id_membre", "MN1C", "id_assure_membre", assure)
+  poser6(b, "sinistres", "id_sinistre", "SN20", "date_survenance", D(date))
+}
+v_1 <- vue6(fam6(b6, "2025-03-03"))
+v_2 <- vue6(rente6(b6, "MN1C", "2025-04-04"))
+v_3 <- vue6(sin6(b6, "2025-05-05"))
+v_4 <- vue6(frere6(b6, "2025-06-06"))
+verifier_egal("chacune des quatre sources, seule : date et source ; dossier ouvert pour l'automate, capitaux dus pour le partage",
+              c(t26(v_1, 1), t26(v_2, 1), t26(v_3, 1), t26(v_4, 1), vapply(list(v_1, v_2, v_3, v_4), function(v) paste(gr6(v, 1), substr(et6(v, 1), 1, 6)), "")),
+              c(paste("MN1C NA", c("2025-03-03 famille", "2025-04-04 fin_service", "2025-05-05 sinistre", "2025-06-06 autre_dossier"), "FALSE"),
+                rep("capitaux_dus NA ouvert", 4L)))
+toutes6 <- function(f, r, s, a) frere6(sin6(rente6(fam6(b6, f), "MN1C", r), s), a)
+verifier_egal("la plus ancienne des quatre l'emporte ; à date égale, l'ordre du § 3.4 ; le second_deces du dossier est prioritaire, même plus récent",
+              c(t26(vue6(toutes6("2025-06-01", "2025-05-01", "2025-04-01", "2025-03-01")), 1),
+                t26(vue6(toutes6("2025-06-01", "2025-05-01", "2025-05-01", "2025-05-01")), 1),
+                t26(vue6(ev6(fam6(b6, "2025-03-03"), 1, "second_deces", "2025-07-07")), 1)),
+              paste("MN1C NA", c("2025-03-01 autre_dossier", "2025-05-01 fin_service", "2025-07-07 second_deces"), "FALSE"))
+verifier_egal("une autre personne : rente d'un ex-conjoint (MN2C), sinistre d'un autre assuré ; conjoint enregistré comme l'assuré du sinistre du dossier (AN1) : conjoint retenu, aucun second décès, en cours",
+              vapply(list(rente6(b6, "MN2C", "2025-04-04"), sin6(b6, "2025-05-05", NA), poser6(b6, "famille", "id_membre", "MN1C", "id_assure_membre", "AN1")),
+                     function(b) { v <- vue6(b); paste(t26(v, 1), gr6(v, 1)) }, ""),
+              rep("MN1C NA NA NA FALSE en_cours NA", 3L))
+# rapprochement d'un autre dossier sur la personne : il ne retient aucun conjoint
+v_c1 <- vue6(frere6(lien6("partenaire_pacs"), "2025-06-06"))
+verifier_egal("autre dossier sans conjoint retenu (DE1B, garantie marie, face à un partenaire de PACS), seul candidat du sinistre : même personne, date lue",
+              c(t26(v_c1, "1B"), t26(v_c1, 1), gr6(v_c1, 1)),
+              c("NA non_vise 2025-06-06 second_deces FALSE", "MN1C NA 2025-06-06 autre_dossier FALSE", "capitaux_dus NA"))
+# DE1 (marie_pacs) hésite entre MN1C et MN1D et porte un second_deces ; DE1B (marie) retient MN1C
+deux6 <- function(b = b6) ev6(ajout6("partenaire_pacs", b = frere6(b)), 1, "second_deces", "2025-06-06", "2025-06-10")
+v_d1 <- vue6(deux6())
+verifier_egal("autre dossier sans conjoint retenu, deux candidats : personne inconnue, non déterminé ; en dernier recours : une autre source, un décès simultané ou un capital fixé l'emportent",
+              c(t26(v_d1, 1), t26(v_d1, "1B"), gr6(v_d1, "1B"),
+                vapply(list(fam6(deux6(), "2025-03-03"), fam6(deux6(), "2023-03-10"),
+                            ajouter_1b6(deux6(), "fixation_capital", "2025-07-01", 90000)),
+                       function(b) { v <- vue6(b); paste(t26(v, "1B"), gr6(v, "1B")) }, "")),
+              c("NA plusieurs 2025-06-06 second_deces FALSE", "MN1C NA NA autre_dossier FALSE", "non_determine date_second_deces_inconnue",
+                "MN1C NA 2025-03-03 famille FALSE capitaux_dus NA", "MN1C NA NA NA TRUE en_cours NA",
+                "MN1C NA 2023-05-02 supposee FALSE capitaux_dus NA"))
+verifier_egal("listes de liens de .LIENS_CONJOINT_VISE emboîtées : deux dossiers d'un sinistre ne retiennent jamais deux conjoints différents",
+              vapply(1:2, function(i) all(ns$.LIENS_CONJOINT_VISE[[i]] %in% ns$.LIENS_CONJOINT_VISE[[i + 1L]]), NA), c(TRUE, TRUE))
+sans_date6 <- function(b) {
+  b$evenements$date_effet[b$evenements$id_dossier %in% "DE1B"] <- NA
+  vue6(b, a = D("2026-01-31"))
+}
+verifier_egal("second_deces de l'autre dossier sans date d'effet, rapproché par le conjoint retenu ou par le seul candidat : non déterminé",
+              vapply(list(frere6(b6, "2025-06-06"), frere6(lien6("partenaire_pacs"), "2025-06-06")),
+                     function(b) { v <- sans_date6(b); paste(t26(v, 1), gr6(v, 1)) }, ""),
+              rep("MN1C NA NA autre_dossier FALSE non_determine date_second_deces_inconnue", 2L))
+verifier_egal("faits postérieurs à l'arrêté, ou exclus pour `engagement` (fin_service, sinistre, second_deces de l'autre dossier) : ignorés",
+              c(t26(vue6(rente6(b6, "MN1C", "2026-01-05")), 1), t26(exclure6(v_2, "evenements", "ER2"), 1), t26(exclure6(v_3, "sinistres", "SN20"), 1),
+                t26(exclure6(v_4, "evenements", v_4$ctx$base$evenements$id_evenement[v_4$ctx$base$evenements$id_dossier %in% "DE1B"]), 1)),
+              rep("MN1C NA NA NA FALSE", 4L))
+
+section("double effet : cas particuliers et dernière information (spécification de B6, § 3.5 et § 3.6 ; #429)")
+verifier_egal("conjoint mort le jour de la survenance, appris par la famille, par son sinistre ou par un autre dossier : simultané, en cours ; second_deces du dossier : droit reconnu",
+              vapply(list(fam6(b6, "2023-03-10"), sin6(b6, "2023-03-10"), frere6(fam6(b6, "2023-03-10"), "2023-03-10"), frere6(b6, "2023-03-10"),
+                          ev6(fam6(b6, "2023-03-10"), 1, "second_deces", "2023-03-10", "2025-06-10")),
+                     function(b) { v <- vue6(b); paste(t26(v, 1), gr6(v, 1)) }, ""),
+              c(rep("MN1C NA NA NA TRUE en_cours NA", 4L), "MN1C NA 2023-03-10 second_deces FALSE capitaux_dus NA"))
+# dates discordantes (§ 3.4, M1421, M1425) : N13 (survenance 2023-08-22, sinistre SN20 du conjoint au 2025-08-11)
+disc6 <- function(sinistre, famille, b = b6) {
+  b <- poser6(b, "famille", "id_membre", "MN13C", "date_deces", D(famille))
+  poser6(b, "sinistres", "id_sinistre", "SN20", "date_survenance", D(sinistre))
+}
+# N3 (survenance 2021-05-04, garantie finie le 2025-02-09) : famille au jour S, sinistre SN20 au 2025-02-10
+b_n3 <- poser6(poser6(poser6(b6, "famille", "id_membre", "MN3C", "date_deces", D("2021-05-04")), "famille", "id_membre", "MN3C", "id_assure_membre", "AN20"),
+               "sinistres", "id_sinistre", "SN20", "date_survenance", D("2025-02-10"))
+b_n3 <- poser6(b_n3, "famille", "id_membre", "MN13C", "id_assure_membre", NA_character_)
+suite6 <- function(b, k) { v <- vue6(b); x <- suivi6(v); paste(t26(v, k), x$survenance_ecartee[x$id_dossier == paste0("DE", k)], gr6(v, k)) }
+verifier_egal("dates discordantes, une au jour de la survenance, l'autre postérieure : capital dû, à la plus ancienne date postérieure, source qui la porte ; toutes au jour de la survenance : simultané",
+              c(suite6(disc6("2025-08-11", "2023-08-22"), 13), suite6(disc6("2023-08-22", "2025-06-15"), 13), suite6(disc6("2023-08-22", "2023-08-22"), 13),
+                suite6(b_n3, 3), suite6(b6, 12), suite6(b6, 13)),
+              c("MN13C NA 2025-08-11 sinistre FALSE TRUE capitaux_dus NA", "MN13C NA 2025-06-15 famille FALSE TRUE capitaux_dus NA",
+                "MN13C NA NA NA TRUE FALSE en_cours NA", "MN3C NA 2025-02-10 sinistre FALSE TRUE capitaux_dus NA",
+                "MN12C NA NA NA TRUE FALSE en_cours NA", "MN13C NA 2025-08-11 sinistre FALSE FALSE capitaux_dus NA"))
+verifier_egal("quatre sources, dont deux au jour de la survenance : la plus ancienne des restantes ; à égalité, l'ordre des sources",
+              c(suite6(toutes6("2023-03-10", "2025-05-01", "2023-03-10", "2025-04-01"), 1), suite6(toutes6("2025-05-01", "2025-05-01", "2023-03-10", "2025-05-01"), 1)),
+              c("MN1C NA 2025-04-01 autre_dossier FALSE TRUE capitaux_dus NA", "MN1C NA 2025-05-01 famille FALSE TRUE capitaux_dus NA"))
+verifier_egal("inchangés : capital fixé, la plus ancienne date, survenance comprise ; date antérieure à la survenance, non déterminé ; second_deces du dossier prioritaire, même au jour de la survenance",
+              c(suite6(ev6(disc6("2025-08-11", "2023-08-22"), 13, "fixation_capital", "2025-09-01", montant = 90000), 13), suite6(disc6("2023-08-21", "2025-06-15"), 13),
+                suite6(ev6(disc6("2025-08-11", "2023-08-22"), 13, "second_deces", "2023-08-22", "2025-09-01"), 13)),
+              c("MN13C NA 2023-08-22 famille FALSE FALSE capitaux_dus NA", "MN13C NA 2023-08-21 sinistre FALSE FALSE non_determine second_deces_anterieur",
+                "MN13C NA 2023-08-22 second_deces FALSE FALSE capitaux_dus NA"))
+verifier_egal("une source au jour de la survenance, une autre de date inconnue : non déterminé",
+              { v <- vue6(poser6(rente6(fam6(b6, "2023-03-10"), "MN1C", "2025-04-04"), "evenements", "id_evenement", "ER2", "date_effet", D(NA)), a = D("2026-01-31")); paste(t26(v, 1), gr6(v, 1)) },
+              "MN1C NA NA fin_service FALSE non_determine date_second_deces_inconnue")
+verifier_egal("conjoint mort le jour de la survenance, capital fixé au dossier : T2 = survenance, capitaux dus",
+              { v <- vue6(fam8_6("2024-04-02")); c(t26(v, 8), gr6(v, 8)) }, c("MN8C NA 2024-04-02 famille FALSE", "capitaux_dus NA"))
+verifier_egal("capital fixé : date de la famille avant la date supposée ; supposée : plus récente information au plus égale à la première fixation",
+              c(t26(vue6(fam8_6("2025-07-07")), 8),
+                t26(vue6(ev6(b6, 8, rep("mise_a_jour", 2L), c("2025-08-31", "2025-09-02"))), 8),
+                t26(vue6(ev6(b6, 8, "fixation_capital", "2024-05-01", "2025-09-15", montant = 80000)), 8)),
+              paste("MN8C NA", c("2025-07-07 famille", "2025-08-31 supposee", "2024-04-02 supposee"), "FALSE"))
+verifier_egal("dernière information : mise à jour du sinistre sans dossier comptée ; demande_mise_a_jour, et mise à jour du dossier deces, sans effet",
+              c(d6(vue6(ev6(b6, 2, "mise_a_jour", "2025-01-01", sinistre_seul = TRUE)), 2), d6(vue6(ev6(b6, 2, "demande_mise_a_jour", "2025-01-01")), 2),
+                d6(vue6(avec6(function(b) { b <- ev6(b, 2, "mise_a_jour", "2025-01-01"); b$evenements$id_dossier[nrow(b$evenements)] <- "DD2"; b })), 2),
+                d6(exclure6(v6, "evenements", "EV1"), 1)),
+              c("2025-01-01 mise_a_jour", rep("2024-08-01 date_instruction", 2L), "2023-05-02 date_instruction"))
+# mise à jour datée avant la survenance (D02a) : sous H, sa date est substituée dans la vue (R13)
+decl_d02a <- decl6
+decl_d02a$hypotheses <- rbind(decl6$hypotheses, hyp6("D02a", "regle"))
+b_d02a <- poser6(ev6(b6, 1, "mise_a_jour", "2025-01-05"), "evenements", "id_evenement", "EV1", "date_effet", D("2020-01-01"))
+v_d02a <- exclure6(vue6(b_d02a, decl_d02a), "evenements", "EX14_01")
+verifier_egal("mise à jour de date rejetée par D02a sous H : ignorée ; témoin : la vue y substitue celle d'une mise à jour antérieure, exclue ici pour `engagement`",
+              list(d6(v_d02a, 1), ns$valeurs_vue(v_d02a, "evenements", "date_effet")[b_d02a$evenements$id_evenement == "EV1"]),
+              list("2023-05-02 date_instruction", D("2025-01-05")))
+
+section("double effet : partage des dossiers entre les postes (ADR 0010, point 14 ; spécification de B6, § 0.1, § 7.2 ; #429)")
+p6 <- partage6(v6)
+verifier_egal("construite-double-effet-01 : 9 dossiers en cours, 6 capitaux dus (DE13 compris, ouvert pour l'automate), 2 clos hors population (§ 8.3)",
+              list(names(p6), split(p6$id_dossier, p6$groupe), p6$motif),
+              list(c("id_sinistre", "id_dossier", "groupe", "motif"),
+                   list(capitaux_dus = paste0("DE", c(6, 7, 8, 11, 13, 16)), en_cours = paste0("DE", c(1:5, 12, 14, 15, 17)), hors_population = c("DE9", "DE10")),
+                   replace(rep(NA_character_, 17L), 9:10, "clos")))
+verifier_egal("dossier exclu, ou contrat exclu, pour `engagement` : hors population ; inchangé pour une autre famille",
+              { v <- exclure6(v6, "dossiers", c("DE1", "DE6")); w <- v6; w$exclu$engagement$contrats[ns$valeurs_vue(w, "contrats", "id_contrat") == "CE3"] <- TRUE
+                c(gr6(v, 1), gr6(v, 6), gr6(v, 1, "triangle"), gr6(w, 14)) },
+              c("hors_population exclu", "hors_population exclu", "en_cours NA", "hors_population exclu"))
+v_sd <- vue6(poser6(b6, "evenements", "id_evenement", "EV6", "date_effet", D("2022-09-01")))
+verifier_egal("second_deces antérieur à la survenance : capitaux dus, second_deces_anterieur ; antérieur et connu ailleurs : non déterminé",
+              c(gr6(v_sd, 6), gr6(vue6(sin6(b6, "2022-01-01")), 1)), c("capitaux_dus second_deces_anterieur", "non_determine second_deces_anterieur"))
+verifier_egal("arrêté à l'extraction (tout est visible) : second_deces, fixation ou clôture sans date d'effet : non déterminé ; mise à jour sans date : sans effet sur le partage, ignorée",
+              { sd <- function(id) vue6(poser6(b6, "evenements", "id_evenement", id, "date_effet", D(NA)), a = D("2026-01-31"))
+                c(gr6(sd("EV6"), 6), gr6(sd("EV8"), 8), gr6(sd("EV9"), 9), gr6(sd("EV1"), 1), d6(sd("EV1"), 1)) },
+              c(rep("non_determine evenement_non_determine", 3L), "en_cours NA", "2023-05-02 date_instruction"))
+verifier_egal("fin_service deces_beneficiaire sans date d'effet : décès connu de date inconnue, non déterminé",
+              { v <- vue6(poser6(rente6(b6, "MN1C", "2025-04-04"), "evenements", "id_evenement", "ER2", "date_effet", D(NA)), a = D("2026-01-31")); c(t26(v, 1), gr6(v, 1)) },
+              c("MN1C NA NA fin_service FALSE", "non_determine date_second_deces_inconnue"))
+verifier("un groupe de GROUPES_CONJOINT et un seul par dossier, sur chacune des vues ci-dessus ; causes et sources dans leurs listes",
+         all(vapply(list(v6, v_a, v_c <- vue6(b_c), v_f, v_h, v_1, v_2, v_3, v_4, v_sd), function(v) {
+           p <- partage6(v); s <- suivi6(v)
+           !anyDuplicated(p$id_dossier) && identical(p$id_dossier, etats6(v)$id_dossier) && all(p$groupe %in% ns$GROUPES_CONJOINT) &&
+             all(s$cause_conjoint %in% c(NA, ns$CAUSES_CONJOINT)) && all(s$source_second_deces %in% c(NA, ns$SOURCES_SECOND_DECES))
+         }, NA)))
+v_vide <- vue6(avec6(function(b) {
+  de <- startsWith(b$dossiers$id_dossier, "DE")
+  b$dossiers <- b$dossiers[!de, ]; b$evenements <- b$evenements[0L, ]; b$prestations <- b$prestations[0L, ]; b
+}))
+verifier_egal("sans dossier double effet : 0 ligne, mêmes colonnes et mêmes types",
+              list(vapply(suivi6(v_vide), class, ""), vapply(partage6(v_vide), class, ""), nrow(suivi6(v_vide)), nrow(partage6(v_vide))),
+              list(vapply(s6, class, ""), vapply(p6, class, ""), 0L, 0L))
+message6 <- function(expr) tryCatch(expr, error = conditionMessage)
+verifier_egal("arguments : `vue` qui n'est pas une vue_provie ; famille hors de FAMILLES_CALCUL",
+              list(message6(ns$suivi_conjoint_a_date(b6, "engagement")), message6(ns$partage_dossiers_conjoint(b6, "engagement")),
+                   grepl("FAMILLES_CALCUL", message6(suivi6(v6, "zzz"))), grepl("FAMILLES_CALCUL", message6(partage6(v6, "zzz")))),
+              list("suivi_conjoint_a_date() : `vue` doit être un objet vue_provie",
+                   "partage_dossiers_conjoint() : `vue` doit être un objet vue_provie", TRUE, TRUE))
+
+section("capital au second décès : cas recalculables à la main H1 à H4 (spécification de B6, § 8.4 ; #430)")
+# table du § 8.2 (fictive, sans source) : 18 à 110 ans, l_18 = 100 000
+q6 <- Q_CONJOINT_B6
+table6 <- b6_table_conjoint
+tab6 <- table6()
+verifier_egal("empreinte de la table fictive du § 8.2", tab6$origine$empreinte, "70257dbd29b3da44e30c456fbe85a49d")
+convd <- c(conv6, list(instant_date = "fin_journee", repartition_annee = "uniforme", fractionnement = "echeances_exactes", decompte_jours = "exact_exact"))
+legale6 <- list(taux_par_annee = c(`2021` = 0.01, `2022` = 0.01, `2023` = 0.0167, `2024` = 0.03, `2025` = 0.03), prorata = "simple")
+nulle6 <- list(taux_par_annee = legale6$taux_par_annee * 0, prorata = "simple")
+un6 <- function(naissance, depart, fins, survenance = depart, duree = NA_real_, age_limite = NA_real_, poids = 1) {
+  list(survenance = D(survenance), depart = D(depart), naissance = D(naissance), duree = duree, age_limite = age_limite,
+       enfants = data.frame(enfant = seq_along(fins), fin = as.numeric(D(fins)), poids = poids))
+}
+# capital 100 000, taux nul, frais et revalorisation contractuelle nuls, fin_pas : c(part antérieure, part postérieure)
+main6 <- function(u, kappa, legale = nulle6, taux = 0, conv = convd) {
+  x <- ns$.second_deces_unite(u, tab6, "refus", kappa, "fin_pas", conv, A6)
+  valeur <- function(pas, l, act) ns$.valoriser_second_deces("H", pas, 1e5, ns$.nombre_enfants_charge(u$enfants, pas$fin, "global"),
+                                                           u$survenance, 0, l, act, 0, conv, A6)$valeur
+  c(valeur(x$avant, legale, list(type = "aucune")), valeur(x$apres, NULL, list(type = "taux", taux = taux, origine = A6)))
+}
+TOL <- 1e-10
+h1 <- main6(un6("1976-01-01", "2025-12-31", "2026-12-31"), 1)
+h2 <- main6(un6("1976-01-01", "2025-12-31", "2027-12-31"), 1)
+h3 <- main6(un6("1982-01-01", "2025-12-31", "2037-12-31"), 1.5)
+h4 <- main6(un6("1982-01-01", "2022-12-31", "2034-12-31"), 1.5)
+verifier_egal("H1 à H3, dernière information à l'arrêté : 100 000 x 0,006 ; 100 000 x (1 - 0,994²) ; 100 000 x (1 - 0,99625⁶ x 0,991⁶)",
+              c(h1[2L], h2[2L], h3[2L]), c(600, 1196.4, 7391.2689680931), tolerance = TOL)
+verifier_egal("H1 à H3 : part antérieure nulle, aucun pas", c(h1[1L], h2[1L], h3[1L]), c(0, 0, 0))
+verifier_egal("H4 : part antérieure, 100 000 x (1 - 0,99625³) ; part postérieure ; somme égale à la valeur d'un bloc, 100 000 x (1 - L(f))",
+              c(h4, sum(h4)), c(1120.7865234375, 4790.8373511745, 5911.6238746120), tolerance = TOL)
+verifier_egal("H4 : la somme des deux parts est 100 000 x (1 - 0,99625⁹ x 0,991³)", sum(h4), 1e5 * (1 - 0.99625^9 * 0.991^3), tolerance = TOL)
+verifier_egal("H4 avec la revalorisation légale du § 8.2 : part antérieure ; part postérieure inchangée",
+              main6(un6("1982-01-01", "2022-12-31", "2034-12-31"), 1.5, legale6), c(1168.2851646882, 4790.8373511745), tolerance = TOL)
+# lifecontingencies 1.6.0, R 4.3.3 (tests/contre_verification/b6/lc.R) : Axn(x = 44, n = 12), taux 0
+verifier_egal("H3 : égal à lifecontingencies, Axn(x = 44, n = 12), taux 0", h3[2L], 7391.2689680931, tolerance = TOL)
+verifier_egal("H3 à 1 % : durées en jours réels (voie 1, h.R) ; Axn(k = 12) de lifecontingencies, 6 883,1564650092, à 1,6e-7 près en relatif",
+              main6(un6("1982-01-01", "2025-12-31", "2037-12-31"), 1.5, taux = 0.01)[2L], 6883.1553617506, tolerance = TOL)
+
+section("capital au second décès : fin de garantie, pas et nombre d'enfants (spécification de B6, § 5.1 à § 5.3 ; #430)")
+fin6 <- function(u, kappa = 1.5, table = tab6, conv = convd) {
+  x <- ns$.second_deces_unite(u, table, "refus", kappa, "fin_pas", conv, A6)
+  paste(x$arret, if (is.null(x$fin)) NA else format(x$fin), x$terme_non_borne)
+}
+b_u <- function(...) un6("1980-06-15", "2025-06-30", ...)
+verifier_egal("fin : le plus petit de la fin de charge, de la durée (jour anniversaire compris) et de la veille de l'âge limite du conjoint ; sans autre terme, fin de l'âge où la table vaut 1",
+              c(fin6(b_u("2034-04-11")), fin6(b_u("2034-04-11", survenance = "2024-02-10", duree = 120)), fin6(b_u("2034-04-11", age_limite = 50)),
+                fin6(modifyList(b_u("2034-04-11"), list(enfants = data.frame(enfant = 1L, fin = Inf, poids = 1))))),
+              c("NA 2034-04-11 FALSE", "NA 2034-02-10 FALSE", "NA 2030-06-14 FALSE", "NA 2091-06-14 TRUE"))
+verifier_egal("coefficient qui porte q à 1 avant la fin de la table : la garantie finit à cet âge (100 ans, 3 x 0,4) ; coefficient 0,5 ou 0 : le dernier âge ferme la table ; table qui n'atteint pas 1 : horizon non borné, sauf autre terme",
+              { u <- modifyList(b_u("2034-04-11"), list(enfants = data.frame(enfant = 1L, fin = Inf, poids = 1))); 
+                ouverte <- table6(c(q6[-length(q6)], 0.5), "mortalite_conjoint_ouverte_b6")
+                c(fin6(u, 3), fin6(u, 0.5), fin6(u, 0), fin6(u, table = ouverte), fin6(b_u("2034-04-11"), table = ouverte)) },
+              c("NA 2081-06-14 TRUE", "NA 2091-06-14 TRUE", "NA 2091-06-14 TRUE", "horizon_non_borne NA TRUE", "NA 2034-04-11 FALSE"))
+verifier_egal("règle `depassement` de conventions$limite_age : un an de plus pour l'âge limite du conjoint",
+              fin6(b_u("2034-04-11", age_limite = 50), conv = modifyList(convd, list(limite_age = list(regle = "depassement")))), "NA 2031-06-14 FALSE")
+verifier_egal("fin au plus à la dernière information : aucun pas, aucune loi lue",
+              { x <- ns$.second_deces_unite(b_u("2025-06-30"), tab6, "refus", 1.5, "fin_pas", convd, A6); list(nrow(x$avant), nrow(x$apres), x$lecture) },
+              list(0L, 0L, NULL))
+verifier_egal("conjoint plus jeune que la table : hors_axes sous `refus`", fin6(un6("2015-01-01", "2025-06-30", "2034-04-11")), "hors_axes NA FALSE")
+pas6 <- ns$.second_deces_unite(b_u(c("2026-01-15", "2026-03-10")), tab6, "refus", 1.5, "milieu_pas", convd, A6)
+verifier_egal("pas : mois depuis l'origine de chaque partie, coupes aux derniers jours à charge ; origine un 31 : quantième absent au 1er du mois suivant ; date au milieu du pas",
+              list(D(pas6$avant$fin), D(pas6$apres$fin), D(pas6$apres$date)),
+              list(D(c("2025-07-30", "2025-08-30", "2025-09-30", "2025-10-30", "2025-11-30", "2025-12-30", "2025-12-31")),
+                   D(c("2026-01-15", "2026-01-31", "2026-03-01", "2026-03-10")), D(c("2026-01-07", "2026-01-23", "2026-02-14", "2026-03-05"))))
+enf6 <- data.frame(enfant = c(1L, 2L, 2L, 3L), fin = c(10, 5, 20, 15), poids = c(1, 0.25, 0.75, 1))
+verifier_egal("nombre d'enfants : dernier jour compris ; somme par enfant, plus grande probabilité sous `global` ; aucune date : aucun nombre",
+              list(ns$.nombre_enfants_charge(enf6, c(5, 6, 10, 11, 15, 16, 21), "par_enfant"),
+                   ns$.nombre_enfants_charge(enf6, c(5, 6, 10, 11, 15, 16, 21), "global"), ns$.nombre_enfants_charge(enf6, numeric(0), "global")),
+              list(c(3, 2.75, 2.75, 1.75, 1.75, 0.75, 0), c(1, 1, 1, 1, 1, 0.75, 0), numeric(0)))
+dl6 <- function(...) data.frame(lien = "enfant", situation = NA_character_, date_naissance = D(NA), date_deces = D(NA), deces_inconnu = FALSE,
+                                exclue = FALSE, d03a = FALSE, stringsAsFactors = FALSE)[1L, ]
+charge6 <- function(..., conv = convd) {
+  e <- dl6()
+  for (x in names(list(...))) e[[x]] <- list(...)[[x]]
+  r <- ns$.enfants_charge(e, D("2024-02-10"), function(s) list(arret = FALSE, etat = ns$etat_fin_charge(s, TRUE), limite = if (s %in% "scolarise") 26 else 18),
+                          list(age = c(3L, 10L, 17L), probabilite = c(0.5, 0.25, 0.25)), conv, A6)
+  paste(r$arret, paste(if (is.null(r$enfants)) NA else ifelse(is.finite(r$enfants$fin), format(D(r$enfants$fin)), "Inf"), collapse = ","), r$d03a, r$substituee)
+}
+verifier_egal("enfant : veille de l'âge limite ; études ; handicap sans fin ; décès, au plus sa veille, même sous handicap ; à naître, ou né après l'arrêté : lendemain de l'arrêté",
+              c(charge6(date_naissance = D("2010-03-03")), charge6(date_naissance = D("2010-03-03"), situation = "scolarise"), charge6(situation = "handicape"),
+                charge6(date_naissance = D("2010-03-03"), date_deces = D("2025-05-05")), charge6(situation = "handicape", date_deces = D("2025-05-05")),
+                charge6(situation = "a_naitre"), charge6(date_naissance = D("2026-01-20")), charge6(situation = "a_naitre", date_naissance = D("2024-06-01"))),
+              c("NA 2028-03-02 FALSE FALSE", "NA 2036-03-02 FALSE FALSE", "NA Inf FALSE FALSE", "NA 2025-05-04 FALSE FALSE", "NA 2025-05-04 FALSE FALSE",
+                "NA 2043-12-31 FALSE TRUE", "NA 2043-12-31 FALSE TRUE", "NA 2042-05-31 FALSE FALSE"))
+verifier_egal("enfant sans naissance : loi des âges imputés sous D03a, non déterminé sans hypothèse ; décédé avant la survenance : naissance non lue ; ligne exclue, décès de date inconnue, aucun enfant : non déterminé",
+              c(charge6(d03a = TRUE), charge6(), charge6(date_deces = D("2023-01-01")), charge6(date_naissance = D("2010-03-03"), exclue = TRUE),
+                charge6(date_naissance = D("2010-03-03"), deces_inconnu = TRUE), charge6(lien = "conjoint")),
+              c("NA 2039-02-09,2032-02-09,2025-02-09 TRUE FALSE", "famille_non_determinee NA FALSE FALSE", "NA 2022-12-31 FALSE FALSE",
+                rep("famille_non_determinee NA FALSE FALSE", 3L)))
+
+section("capital au second décès : valeurs des dossiers de construite-double-effet-01 (spécification de B6, § 8.3 ; #430)")
+param6 <- list(paiement_capital = "milieu_pas", structure_familiale = list(taux_conjoint = 0.6, nombre_enfants = 1.2), age_limite_enfant_majoration = 26,
+               liens_conjoint_majoration = c("conjoint", "partenaire_pacs", "concubin"), ecart_age_conjoint = -4L,
+               loi_age_enfant = list(age = 0:17, probabilite = rep(1 / 18, 18L)))
+calcul6 <- function(v = vue6(decl = decl6), paiement = "milieu_pas", taux = "taux_tarif", kappa = 1.5, table = tab6, conv = convd, ids = NULL, p = param6, legale = legale6) {
+  g <- partage6(v)
+  k <- g$groupe == "en_cours" & (is.null(ids) | g$id_dossier %in% ids)
+  p$paiement_capital <- paiement
+  loi <- function(t) list(usage = "mortalite_conjoint_capital", table = t, hors_axes = "refus", surmortalite = list(conjoint_survivant = kappa))
+  ns$.second_deces_calcul(v, etats6(v)[k, ], suivi6(v)[k, ], "deces", if (inherits(table, "table_provie")) loi(table) else lapply(table, loi), p, taux, list(apres = 0.02, avant = 0.01), legale, conv, "engagements_en_cours")
+}
+e1 <- calcul6(v6)
+e2 <- calcul6(v6, "fin_pas", 0)
+d1 <- e1$dossiers
+verifier_egal("dossiers en cours, aucun arrêt ; DE12 (simultané) à 0 sans calcul ; part antérieure : 7 unités, DE4 (information à l'arrêté) et DE12 absents",
+              list(d1$id_dossier, d1$arret, d1$cause_nulle, d1$id_dossier[d1$unite_avant]),
+              list(paste0("DE", c(1:5, 12, 14, 15, 17)), rep(NA_character_, 9L), c(rep(NA, 5L), "simultane", rep(NA, 3L)), paste0("DE", c(1, 2, 3, 5, 14, 15, 17))))
+verifier_egal("capital d'un versement et dernier jour de garantie",
+              list(d1$capital, format(d1$fin)),
+              list(c(120000, 48750, 99000, 77000, 88000, NA, 80000, 45000, 46750),
+                   c("2034-04-11", "2033-01-07", "2025-02-09", "2040-06-05", "2086-10-09", NA, "2049-05-04", "2030-12-11", "2034-02-10")))
+verifier_egal("E1, part postérieure à l'arrêté : voie 1 (tests/contre_verification/b6/v1.R, R 4.3.3), DE1, DE2, DE4, DE5, DE14, DE15, DE17",
+              d1$valeur_apres[c(1, 2, 4, 5, 7, 8, 9)],
+              c(5037.9969196015, 2696.2480069833, 4880.2462340938, 92656.1067124880, 16517.1350138314, 1631.1017389354, 1990.2220316538), tolerance = TOL)
+verifier_egal("E1, part antérieure : DE1, DE2, DE3, DE5, DE14, DE15, DE17", d1$valeur_avant[c(1, 2, 3, 5, 7, 8, 9)],
+              c(410.7902336976, 737.3400422189, 949.1645303591, 284.2567630750, 470.4264179152, 682.0301193177, 316.9336602058), tolerance = TOL)
+verifier_egal("E2, part postérieure à l'arrêté (fin_pas, taux 0)", e2$dossiers$valeur_apres[c(1, 2, 4, 5, 7, 8, 9)],
+              c(5290.6058081945, 2696.2480069833, 5332.3567730953, 121867.3908417966, 17426.5490167412, 1631.1017389354, 1990.2220316538), tolerance = TOL)
+verifier_egal("E2, part antérieure", e2$dossiers$valeur_avant[c(1, 2, 3, 5, 7, 8, 9)],
+              c(410.2887820437, 736.4238092192, 948.7832676265, 283.9006289052, 470.3636357550, 681.3254984366, 316.5359505709), tolerance = TOL)
+verifier_egal("zéros exacts : DE3 (charge échue) et DE12 après l'arrêté, DE4 et DE12 avant",
+              c(d1$valeur_apres[c(3, 6)], d1$valeur_avant[c(4, 6)], e2$dossiers$valeur_apres[c(3, 6)], e2$dossiers$valeur_avant[c(4, 6)]), rep(0, 8L))
+verifier_egal("totaux des deux parts, E1 puis E2", c(sum(d1$valeur_apres), sum(d1$valeur_avant), sum(e2$dossiers$valeur_apres), sum(e2$dossiers$valeur_avant)),
+              c(125409.0566575872, 3850.9417667893, 156234.4742174001, 3847.6215725571), tolerance = TOL)
+verifier_egal("codes (naissances de DE14 ; taux du tarif de CE2 sous E1 seulement), naissance substituée (DE17), sans autre terme que la table (DE5)",
+              list(d1$codes, d1$codes_apres, e2$dossiers$codes_apres, d1$id_dossier[d1$substituee], d1$id_dossier[d1$terme_non_borne]),
+              list(replace(rep("", 9L), 7L, "D03a"), replace(rep("", 9L), c(2, 7, 8, 9), c("D03h", "D03a", "D03h", "D03h")), replace(rep("", 9L), 7L, "D03a"),
+                   "DE17", "DE5"))
+verifier_egal("statut de la part postérieure : jugement d'expert sous un coefficient autre que 1 ; sous 1, exact sauf décès simultané (DE12), hypothèse par défaut (DE14) et naissance substituée (DE17)",
+              list(d1$statut_apres, calcul6(v6, taux = 0, kappa = 1)$dossiers$statut_apres),
+              list(rep("jugement_expert", 9L), replace(rep("exact", 9L), c(6, 7, 9), "jugement_expert")))
+verifier_egal("DE5, sans autre terme que la table : part postérieure au centime sous les coefficients 0,5, 0,9 et 1 (actuary, plan E1)",
+              vapply(c(0.5, 0.9, 1), function(k) round(calcul6(v6, kappa = k, ids = "DE5")$dossiers$valeur_apres, 2), 0), c(92846.84, 92770.55, 92751.47))
+sens6 <- function(...) { d <- calcul6(v6, ...)$dossiers; round(c(sum(d$valeur_apres), sum(d$valeur_avant)), 2) }
+verifier_egal("sensibilités du § 8.3 au centime : coefficient 1, coefficient 2, fin_pas, taux 0",
+              c(sens6(kappa = 1), sens6(kappa = 2), sens6(paiement = "fin_pas"), sens6(taux = 0)),
+              c(115138.33, 2567.94, 135182.53, 5133.31, 125362.28, 3847.62, 156234.47, 3850.94))
+ech6 <- e1$echeanciers
+verifier("échéanciers : capital_unique et frais seuls, état conjoint_decede ; part antérieure au plus à l'arrêté, sans actualisation ; part postérieure après l'arrêté",
+         { av <- do.call(rbind, ech6$avant); ap <- do.call(rbind, ech6$apres)
+           all(c(av$etat, ap$etat) == "conjoint_decede") && setequal(c(av$type_flux, ap$type_flux), c("capital_unique", "frais")) &&
+             all(av$date <= A6) && all(av$actualisation == 1) && all(ap$date > A6) && identical(unique(ap$cle), d1$id_dossier[d1$valeur_apres > 0]) })
+# sans revalorisation légale et à taux nul, la date du décès dans le pas ne compte pas : les coupes d'un enfant ne changent pas les autres
+par_enfant6 <- function(membres) {
+  b <- b6
+  b$famille <- b$famille[!(b$famille$id_membre %in% paste0("M", setdiff(c("N21", "N22", "N23"), membres))), ]
+  x <- calcul6(vue6(b), ids = "DE2", legale = nulle6)$dossiers
+  c(x$valeur_apres, x$valeur_avant) / x$capital
+}
+verifier_egal("versement par enfant (DE2, sans revalorisation) : chaque part est la somme de celles des trois enfants pris seuls",
+              par_enfant6(c("N21", "N22", "N23")), par_enfant6("N21") + par_enfant6("N22") + par_enfant6("N23"), tolerance = 1e-12)
+
+section("capital au second décès : arrêts, hypothèses et refus rendus (spécification de B6, § 4, § 6.3 et § 7.1 ; #430)")
+dossier6 <- function(b, id, ..., decl = decl6) { d <- calcul6(vue6(b, decl), ..., ids = id)$dossiers; d }
+arret6 <- function(b, id = "DE1", ...) { d <- dossier6(b, id, ...); paste(d$arret, d$cause_nulle, d$valeur_apres, d$valeur_avant) }
+param_g6 <- function(b, g, nom, valeur) { k <- b$parametres$id_garantie_souscrite == g & b$parametres$parametre == nom; b$parametres$valeur[k] <- valeur; b }
+sans_param6 <- function(b, g, nom) { b$parametres <- b$parametres[!(b$parametres$id_garantie_souscrite == g & b$parametres$parametre == nom), ]; b }
+b_v <- b6
+b_v$garanties_souscrites$date_effet[b_v$garanties_souscrites$id_garantie_souscrite == "GD1"] <- D("2024-01-01")
+verifier_egal("version de la garantie décès non en vigueur au premier décès (DE1), en vigueur (DE4)",
+              c(arret6(b_v), is.na(dossier6(b_v, "DE4")$arret)), c("parametre_non_determine NA NA NA", "TRUE"))
+verifier_egal("aucun enfant rattaché ; deux conjoints ; aucun conjoint : famille non déterminée ; conjoint d'un lien non visé : 0",
+              c(arret6({ b <- b6; b$famille <- b$famille[!(b$famille$id_membre %in% c("MN11", "MN12")), ]; b }), arret6(ajout6("conjoint")),
+                arret6({ b <- b6; b$famille <- b$famille[b$famille$id_membre != "MN1C", ]; b }), arret6(lien6("concubin"))),
+              c(rep("famille_non_determinee NA NA NA", 3L), "NA non_vise 0 0"))
+verifier_egal("lien non visé : 0, exact sous un coefficient 1 (seul le décès simultané est un jugement)",
+              dossier6(lien6("concubin"), "DE1", kappa = 1, taux = 0)$statut_apres, "exact")
+b_ref <- list(param_g6(b6, "GE1", "age_limite", -1), param_g6(b6, "GE1", "age_limite_etudes", -1))
+verifier_egal("age_limite ou age_limite_etudes refusé (négatif) : paramètre non déterminé, sans erreur ; age_limite_etudes n'est lu que pour un enfant en études (DE4, non DE1)",
+              list(vapply(b_ref, function(b) ns$parametre_vue(vue6(b), "age_limite", "GE1")$refuse || ns$parametre_vue(vue6(b), "age_limite_etudes", "GE1")$refuse, NA),
+                   arret6(b_ref[[1L]]), arret6(b_ref[[2L]], "DE4"), dossier6(b_ref[[2L]], "DE1")$arret),
+              list(c(TRUE, TRUE), "parametre_non_determine NA NA NA", "parametre_non_determine NA NA NA", NA_character_))
+verifier_egal("priorité des motifs : paramètre avant famille",
+              { b <- b_v; b$famille <- b$famille[!(b$famille$id_membre %in% c("MN11", "MN12")), ]; arret6(b) }, "parametre_non_determine NA NA NA")
+verifier_egal("DE14 sans hypothèse D03a : famille non déterminée",
+              { d <- decl6; d$hypotheses <- d$hypotheses[d$hypotheses$motif != "D03a", ]; arret6(b6, "DE14", decl = d) }, "famille_non_determinee NA NA NA")
+verifier_egal("taux du tarif manquant sans hypothèse D03h : aucune valeur sous taux_tarif, aucun arrêt, signalé ; taux déclaré : valeur inchangée",
+              { d <- decl6; d$hypotheses <- d$hypotheses[d$hypotheses$motif != "D03h", ]; x <- dossier6(b6, "DE2", decl = d)
+                list(x$arret, x$valeur_apres, x$d03h_manquant, dossier6(b6, "DE2", decl = d, taux = 0)$valeur_apres) },
+              list(NA_character_, NA_real_, TRUE, e2$dossiers$valeur_apres[2L]))
+par_sexe6 <- list(F = tab6, M = table6(pmin(1, 2 * q6), "mortalite_conjoint_double_b6"))
+sexe6 <- b6$famille$sexe[match(paste0("MN", c(1, 2), "C"), b6$famille$id_membre)]
+verifier_egal("table par sexe du conjoint : DE1 et DE2, conjoints de sexes différents ; coefficient 1,5 sous F, 3 sous M (table double)",
+              { x <- calcul6(v6, table = par_sexe6, ids = c("DE1", "DE2"))$dossiers$valeur_apres
+                attendu <- c(F = 1.5, M = 3)[sexe6]
+                c(length(unique(sexe6)) == 2L, isTRUE(all.equal(x, c(calcul6(v6, kappa = attendu[[1L]], ids = "DE1")$dossiers$valeur_apres,
+                                                                    calcul6(v6, kappa = attendu[[2L]], ids = "DE2")$dossiers$valeur_apres), tolerance = 1e-12))) },
+              c(TRUE, TRUE))
+b_s <- poser6(b6, "famille", "id_membre", "MN1C", "sexe", NA_character_)
+verifier_egal("sexe du conjoint manquant : non lu sous une table unique ; sous une table par sexe, refus différé, ou D03b",
+              { x <- function(...) { d <- dossier6(b_s, "DE1", ...); paste(d$arret, d$refus_d03b, d$codes) }
+                d <- decl6; d$hypotheses <- rbind(d$hypotheses, hyp6("D03b", "conjoint=oppose_assure"))
+                c(x(), x(table = par_sexe6), x(table = par_sexe6, decl = d)) },
+              c("NA NA ", "NA declaration_manquante ", "NA NA D03b"))
+b_sal <- poser6(b6, "affiliations", "id_affiliation", "AF1", "salaire_reference", NA_real_)
+verifier_egal("salaire manquant : assiette non déterminée ; sous D03c, salaire du collège et code",
+              { d <- decl6; d$hypotheses <- rbind(d$hypotheses, hyp6("D03c", "ensemble=50000")); x <- dossier6(b_sal, "DE1", decl = d)
+                list(arret6(b_sal), x$arret, x$capital, x$codes) },
+              list("assiette_non_determinee NA NA NA", NA_character_, 150000, "D03c"))
+verifier_egal("dossier non instruit : structure familiale du plan dans le capital, jugement d'expert",
+              { x <- calcul6(vue6(poser6(b6, "sinistres", "id_sinistre", "SN1", "date_instruction", D(NA))), kappa = 1, ids = "DE1", taux = 0)$dossiers
+                list(x$capital, x$structure, x$statut_apres) },
+              list(104000, TRUE, "jugement_expert"), tolerance = TOL)
+verifier_egal("aucun dossier : zéro ligne, mêmes colonnes et mêmes types",
+              { x <- calcul6(v_vide); list(vapply(x$dossiers, class, ""), nrow(x$dossiers)) }, list(vapply(d1, class, ""), 0L))
+corps6 <- lapply(c(".capital_second_deces", ".enfants_charge", ".nombre_enfants_charge", ".mortalite_second_deces", ".pas_second_deces",
+                   ".second_deces_unite", ".valoriser_second_deces", ".second_deces_calcul", ".version_capital", ".engagement_conjoint",
+                   ".lectures_second_deces", ".indicateurs_second_deces", ".enfants_non_rattaches", ".indicateurs_dossiers_potentiels",
+                   ".unites_conjoint", ".population_capital_conjoint", ".fin_second_deces", ".fins_second_deces", ".capitaux_second_deces",
+                   ".indicateurs_capitaux_conjoint", ".famille_second_deces", ".naissance_second_deces", ".revalorisation_contrat"), function(f) body(get(f, envir = ns)))
+chaines6 <- function(x) if (is.character(x)) x else if (is.call(x) || is.pairlist(x)) unlist(lapply(as.list(x), chaines6))
+verifier("aucun nom de garantie dans la méthode ; vap_rente() et garantie_plusieurs_beneficiaires() non appelés ; valeur_actuelle_probable() une seule fois",
+         { noms <- unlist(lapply(corps6, all.names)); textes <- unlist(lapply(corps6, chaines6))
+           # « deces » : nature du sinistre du conjoint (.lectures_second_deces()), non la garantie
+           textes <- textes[-match("deces", textes)]
+           "conjoint_decede" %in% textes && !any(c("vap_rente", "garantie_plusieurs_beneficiaires") %in% noms) &&
+             sum(noms == "valeur_actuelle_probable") == 1L && !any(ns$catalogue_garanties()$garanties$code_garantie %in% textes) && !("double_effet" %in% textes) })
+
+section("double effet : postes de la garantie par calculer_provisions() (spécification de B6, § 6, § 7 et § 8 ; #430)")
+P1_6 <- "engagements_en_cours"
+P2_6 <- "seconds_deces_non_connus"
+P3_6 <- "capitaux_dus"
+tb6 <- b6_tables()
+par_id6 <- function(t) stats::setNames(unname(t), vapply(t, function(x) x$identifiant, ""))
+plan6 <- function(nom = "double_effet_construit") b6_plan_double_effet(nom, A6, tb6)
+# plan modifié par `f`, base `b`
+calc6 <- function(b = b6, f = identity, nom = "double_effet_construit", tables = tb6) calculer_provisions(b, f(plan6(nom)), par_id6(tables))
+cel6 <- function(r, poste, col = "montant") r$provisions[[col]][r$provisions$garantie == "double_effet" & r$provisions$poste == poste]
+dos_p6 <- function(r, poste) r$dossiers[r$dossiers$garantie == "double_effet" & r$dossiers$poste == poste, ]
+ind6 <- function(r, regle, poste = P1_6) { x <- r$indicateurs[r$indicateurs$regle == regle & r$indicateurs$poste == poste, ]; rownames(x) <- NULL; x }
+hyp_p6 <- function(motif, valeur) function(p) {
+  p$donnees$hypotheses <- c(Filter(function(h) h$motif != motif, p$donnees$hypotheses),
+                            if (!is.null(valeur)) lapply(ns$REFERENTIELS, function(r) list(motif = motif, referentiel = r, poste = "tous", valeur = valeur)))
+  p
+}
+refus6 <- function(expr) tryCatch({ expr; "aucun" }, refus_provie = function(e) c(e$motif, e$attendu, e$identifiants)[!is.na(c(e$motif, e$attendu, e$identifiants))],
+                                  error = function(e) conditionMessage(e))
+r1 <- calc6()
+r2 <- calc6(nom = "double_effet_construit_alternative")
+verifier_egal("E1 et E2 : montants des trois postes et total de la garantie (§ 8.3)",
+              c(vapply(c(P1_6, P2_6, P3_6, "total"), function(p) cel6(r1, p), 0, USE.NAMES = FALSE), vapply(c(P1_6, P2_6, P3_6, "total"), function(p) cel6(r2, p), 0, USE.NAMES = FALSE)),
+              c(125409.0566575872, 3850.9417667893, 536018.3059084730, 665278.3043328495, 156234.4742174001, 3847.6215725571, 537119.7133863671, 697201.8091763243), tolerance = TOL)
+verifier_egal("E1 : provisions, 9 et 7 unités, 15 dossiers distincts au total avec les 6 capitaux dus, statuts ; DE9 et DE10 absents, dossiers des capitaux dus absents",
+              list(cel6(r1, P1_6, "provision"), cel6(r1, P2_6, "provision"), c(cel6(r1, P1_6, "nombre_dossiers"), cel6(r1, P2_6, "nombre_dossiers"), cel6(r1, "total", "nombre_dossiers")),
+                   unique(r1$provisions$statut_resultat), dos_p6(r1, P1_6)$id_dossier, dos_p6(r1, P2_6)$id_dossier),
+              list("provision_mathematique_vie", "psap_vie", c(9L, 7L, 15L), "jugement_expert", paste0("DE", c(1, 12, 14, 15, 17, 2, 3, 4, 5)),
+                   paste0("DE", c(1, 14, 15, 17, 2, 3, 5))))
+verifier_egal("E1, par dossier : les deux postes rendent les deux parts de .second_deces_calcul()",
+              list(dos_p6(r1, P1_6)$montant, dos_p6(r1, P2_6)$montant),
+              list(d1$valeur_apres[match(dos_p6(r1, P1_6)$id_dossier, d1$id_dossier)], d1$valeur_avant[match(dos_p6(r1, P2_6)$id_dossier, d1$id_dossier)]))
+verifier_egal("hypothèses par défaut : D03h au premier poste seul, D03a, D07c (DE3, sous `regle`)",
+              lapply(c(P1_6, P2_6), function(p) { x <- dos_p6(r1, p); stats::setNames(x$hypotheses_defaut, x$id_dossier)[nzchar(x$hypotheses_defaut)] }),
+              list(c(DE14 = "D03a", DE15 = "D03h", DE17 = "D03h", DE2 = "D03h", DE3 = "D07c"), c(DE14 = "D03a", DE3 = "D07c")))
+verifier_egal("dossier échu DE3 : 0 au premier poste, conservé au second ; même montant sous D07c `signalement`, sans code",
+              { r <- calc6(f = hyp_p6("D07c", "signalement")); x <- dos_p6(r, P2_6)
+                list(dos_p6(r1, P1_6)$montant[7L], x$montant, x$hypotheses_defaut[x$id_dossier == "DE3"], cel6(r, P1_6)) },
+              list(0, dos_p6(r1, P2_6)$montant, "", cel6(r1, P1_6)))
+verifier_egal("échéanciers restitués : DE2, DE3 et DE15 ; DE3 au second poste seul", 
+              { x <- unique(r1$echeanciers[c("cle", "poste")]); x <- x[order(x$cle, x$poste, method = "radix"), ]; paste(x$cle, x$poste) },
+              c(paste("DE15", c(P1_6, P2_6)), paste("DE2", c(P1_6, P2_6)), paste("DE3", P2_6)))
+verifier_egal("fiche : tables lues par les deux postes",
+              { x <- r1$fiche$parametres_retenus$tables; paste(x$usage, x$garantie) }, c("mortalite_conjoint_capital double_effet", "serie_tme double_effet"))
+
+section("double effet : indicateurs des deux postes (spécification de B6, § 7.3 ; #430)")
+verifier_egal("E1 : lignes de chaque poste, dans l'ordre du § 7.3",
+              lapply(c(P1_6, P2_6), function(p) r1$indicateurs$regle[r1$indicateurs$poste == p]),
+              list(c(rep("tarif_vie", 3L), rep("A132_1", 6L), "mortalite_corrigee", rep("contrat_resilie", 3L), "terme_non_borne", "remariage_ignore",
+                     "deces_simultane_non_reconnu", rep("dossiers_potentiels", 2L), "double_effet_limites"), c(rep("R132_3_1", 3L), rep("contrat_resilie", 3L))))
+verifier_egal("contrat_resilie : N2, N15, N17 ; sommes du § 8.3 au centime dans les deux postes",
+              list(ind6(r1, "contrat_resilie")$detail, round(c(sum(ind6(r1, "contrat_resilie")$valeur_retenue), sum(ind6(r1, "contrat_resilie", P2_6)$valeur_retenue)), 2)),
+              list(paste0("id_dossier=DE", c(15, 17, 2), ";id_contrat=CE2;date_fin=2025-06-30"), c(6317.57, 1736.30)))
+verifier_egal("coefficient, terme non borné, remariage, décès simultané, dossiers potentiels, limites",
+              lapply(c("mortalite_corrigee", "terme_non_borne", "remariage_ignore", "deces_simultane_non_reconnu", "dossiers_potentiels", "double_effet_limites"),
+                     function(x) { l <- ind6(r1, x); list(round(l$valeur_retenue, 2), l$depassement, l$detail) }),
+              list(list(1.5, NA, "usage=mortalite_conjoint_capital;identifiant=mortalite_conjoint_fictive_b6"), list(92656.11, NA, "id_dossier=DE5"),
+                   list(4, NA, "remariage=ignore"), list(0, NA, "id_dossier=DE12"),
+                   list(c(1, 1), c(TRUE, TRUE), paste0("cause=", c("instruction_pendante", "dossier_non_ouvert"), ";non_valorises")),
+                   list(NA_real_, NA, "premiers_deces_tardifs;maintien;victimes_non_declarees;deces_enfant_ignore;clause_simultane_absente;clause_resiliation_absente")))
+verifier("R132_3_1 : 2023 à 2025, mention du départ au second décès pour une institution de prévoyance ; absente pour une société d'assurance ; A132_1 : mention pour une mutuelle",
+         { org <- function(o) calc6(poser6(b6, "extraction", "devise", "EUR", "type_organisme", o)); s <- org("societe_assurance"); m <- org("mutuelle")
+           mention <- ";depart_second_deces_par_interpretation"
+           x <- ind6(r1, "R132_3_1", P2_6)$detail
+           all(endsWith(x, mention)) && identical(substr(x, 1L, 10L), paste0("annee=", 2023:2025)) && !any(grepl(mention, ind6(s, "R132_3_1", P2_6)$detail, fixed = TRUE)) &&
+             all(endsWith(ind6(m, "R132_3_1", P2_6)$detail, mention)) && all(grepl("mutuelle_par_interpretation", ind6(m, "A132_1")$detail, fixed = TRUE)) })
+b_nd <- poser6(b6, "famille", "id_membre", "MN181", "date_naissance", D(NA))
+verifier_egal("dossiers_potentiels : enfant de SN18 sans naissance, verdict de D14 inconnu : cause dossier_non_ouvert_indetermine, en dernier, à la place de dossier_non_ouvert",
+              { x <- ind6(calc6(b_nd), "dossiers_potentiels"); list(x$valeur_retenue, x$depassement, x$detail) },
+              list(c(1, 1), c(TRUE, TRUE), paste0("cause=", c("instruction_pendante", "dossier_non_ouvert_indetermine"), ";non_valorises")))
+# décès non instruit sans dossier deces : aucune version à lire sur un dossier (listes de versions vides)
+r_19 <- calc6(avec6(function(b) { b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DD19", ]; b }))
+verifier_egal("SN19 sans dossier deces, seul sinistre d'instruction inconnue : montants inchangés, causes instruction_pendante et dossier_non_ouvert",
+              list(cel6(r_19, P1_6), cel6(r_19, P2_6), ind6(r_19, "dossiers_potentiels")$valeur_retenue, ind6(r_19, "dossiers_potentiels")$detail),
+              list(125409.0566575872, 3850.9417667893, c(1, 1), paste0("cause=", c("instruction_pendante", "dossier_non_ouvert"), ";non_valorises")),
+              tolerance = TOL)
+# SN18 (dossier non ouvert) sur un contrat propre CE1bis, exclu pour engagement par D02a : la version de la
+# garantie n'ouvre pas de dossier potentiel ; un dossier double effet reste un dossier du sinistre
+b_xv <- avec6(function(b) {
+  for (t in c("contrats", "garanties_souscrites", "parametres")) {
+    x <- b[[t]]
+    y <- x[if (t == "parametres") x$id_garantie_souscrite %in% c("GD1", "GE1") else x$id_contrat == "CE1", ]
+    for (c1 in intersect(c("id_contrat", "id_garantie_souscrite"), names(y))) y[[c1]] <- paste0(y[[c1]], "bis")
+    b[[t]] <- rbind(x, y)
+  }
+  b$affiliations$id_contrat[b$affiliations$id_assure == "AN18"] <- "CE1bis"
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == "DD18"] <- "GD1bis"
+  b
+})
+potentiels6 <- function(v) ns$.indicateurs_dossiers_potentiels(v, "double_effet", P1_6)$detail
+verdict18 <- function(v, ...) { x <- ns$verdict_dossier_rente_non_ouvert(v, "double_effet", ...); x$verdict[x$id_sinistre == "SN18"] }
+exclure_ct6 <- function(v, famille = "engagement") { v$exclu[[famille]]$contrats[ns$valeurs_vue(v, "contrats", "id_contrat") == "CE1bis"] <- TRUE; v }
+v_xv <- vue6(b_xv)
+verifier_egal("dossiers_potentiels : version à couverture exclue pour engagement écartée du verdict de D14 (SN18) ; exclue pour une autre famille : comptée ; verdict sans famille et vue d'origine inchangés",
+              list(potentiels6(v_xv), potentiels6(exclure_ct6(v_xv)), potentiels6(exclure_ct6(v_xv, "triangle")), verdict18(exclure_ct6(v_xv)),
+                   verdict18(exclure_ct6(v_xv), "engagement"), verdict18(v_xv, "engagement"), all(v_xv$ctx$retenu$garanties_souscrites)),
+              list(paste0("cause=", c("instruction_pendante", "dossier_non_ouvert"), ";non_valorises"), "cause=instruction_pendante;non_valorises",
+                   paste0("cause=", c("instruction_pendante", "dossier_non_ouvert"), ";non_valorises"), TRUE, FALSE, TRUE, TRUE))
+verifier_egal("dossiers_potentiels : enfant de SN18 sans naissance (verdict inconnu), version exclue pour engagement : aucune ligne dossier_non_ouvert_indetermine",
+              { v <- vue6(poser6(b_xv, "famille", "id_membre", "MN181", "date_naissance", D(NA))); list(potentiels6(v), potentiels6(exclure_ct6(v))) },
+              list(paste0("cause=", c("instruction_pendante", "dossier_non_ouvert_indetermine"), ";non_valorises"), "cause=instruction_pendante;non_valorises"))
+v_d02a <- vue6(poser6(poser6(b_xv, "contrats", "id_contrat", "CE1bis", "date_fin", D("2010-01-01")), "contrats", "id_contrat", "CE1bis",
+                      "date_saisie_fin", D("2025-01-01")),
+               c(decl6, list(exclusions = data.frame(motif = "D02a", famille = ns$FAMILLES_CALCUL, action = "exclure", stringsAsFactors = FALSE))))
+verifier_egal("même version, contrat exclu par la déclaration D02a `exclure` : SN18 non compté",
+              list(ns$garanties_couverture_exclue(v_d02a, "engagement"), verdict18(v_d02a), potentiels6(v_d02a)),
+              list(c("GD1bis", "GE1bis"), TRUE, "cause=instruction_pendante;non_valorises"))
+verifier_egal("situations sans dossier du double effet : situation de famille et nombre d'enfants déclarés de l'assuré non lus",
+              { b <- b6; b$assures$situation_familiale <- "marie"; b$assures$nombre_enfants_charge <- 2L
+                x <- ns$situations_rentes_a_constituer(vue6(b), "double_effet"); list(x$id_sinistre, x$conjoint_couvert, x$enfants) },
+              list("SN19", NA, NA_real_))
+b_mel <- lien6("concubin")
+b_mel$famille$date_deces[b_mel$famille$id_membre %in% c("MN41")] <- D("2024-01-01")
+nr6 <- function(id, assure, naissance, sinistre = NA_character_) {
+  l <- b6$famille[b6$famille$id_membre == "MN11", ]; l$id_membre <- id; l$id_assure <- assure; l$date_naissance <- D(naissance); l$id_sinistre <- sinistre; l
+}
+b_mel$famille <- rbind(b_mel$famille, nr6("MNX1", "AN2", "2014-01-01"), nr6("MNX2", "AN2", "2001-01-01"))
+r_mel <- calc6(b_mel)
+verifier_egal("conjoint d'un lien non visé (DE1), aucun enfant vivant au premier décès (DE4) : 0 sans arrêt, une ligne chacun ; enfant de AN2 non rattaché et sous sa limite : signalé, majeur : non",
+              list(dos_p6(r_mel, P1_6)$montant[c(1L, 8L)], ind6(r_mel, "sans_conjoint_survivant")$detail, ind6(r_mel, "sans_enfant_a_charge")$detail,
+                   ind6(r_mel, "enfant_non_rattache")[c("depassement", "detail")]),
+              list(c(0, 0), "id_dossier=DE1;cause=non_vise", "id_dossier=DE4",
+                   data.frame(depassement = TRUE, detail = "id_dossier=DE2;id_membre=MNX1", stringsAsFactors = FALSE)))
+r_vide <- calc6(avec6(function(b) { de <- startsWith(b$dossiers$id_dossier, "DE"); b$dossiers <- b$dossiers[!de, ]; b$evenements <- b$evenements[0L, ]; b$prestations <- b$prestations[0L, ]; b }))
+verifier_egal("aucun dossier double effet : postes à 0, exacts, sans unité ; dossiers potentiels et limites émis",
+              list(cel6(r_vide, P1_6), cel6(r_vide, P2_6), cel6(r_vide, P1_6, "nombre_dossiers"), cel6(r_vide, P1_6, "statut_resultat"),
+                   setdiff(r_vide$indicateurs$regle, "mortalite_corrigee")),
+              list(0, 0, 0L, "exact", c("dossiers_potentiels", "double_effet_limites")))
+kappa6 <- function(k) function(p) { p$tables$mortalite_conjoint_capital$surmortalite$conjoint_survivant <- k; p }
+r_k1 <- calc6(f = function(p) { p <- kappa6(1)(p); p$taux$double_effet$engagements_en_cours$comptes_sociaux <- 0; p })
+verifier_egal("coefficient 1 : aucune ligne mortalite_corrigee ; statut exact, sauf décès simultané, hypothèse par défaut ou naissance substituée ; second poste toujours jugement_expert",
+              { x <- dos_p6(r_k1, P1_6); list(nrow(ind6(r_k1, "mortalite_corrigee")), x$id_dossier[x$statut_resultat == "exact"], unique(dos_p6(r_k1, P2_6)$statut_resultat)) },
+              list(0L, paste0("DE", c(1, 15, 2, 4, 5)), "jugement_expert"))
+# table finissant à 46 ans sous derniere_valeur : le conjoint de DE3 a 49 et 50 ans dans sa seule part antérieure
+t46 <- ns$construire_table(data.frame(age = 18:46, lx = cumprod(c(100000, 1 - Q_CONJOINT_B6[1:28]))), "lx_age", "mortalite_conjoint_courte_b6",
+                           "fictive", "table fictive, sans source (tests B6)")
+b_de3 <- avec6(function(b) {
+  b$dossiers <- b$dossiers[!startsWith(b$dossiers$id_dossier, "DE") | b$dossiers$id_dossier == "DE3", ]
+  b$evenements <- b$evenements[b$evenements$id_dossier %in% "DE3", ]; b$prestations <- b$prestations[0L, ]; b
+})
+r_46 <- calc6(b_de3, function(p) {
+  e <- p$tables$mortalite_conjoint_capital
+  e$identifiant <- t46$identifiant; e$empreinte <- t46$origine$empreinte; e$hors_axes <- "derniere_valeur"
+  p$tables$mortalite_conjoint_capital <- e
+  p$taux$double_effet$engagements_en_cours$comptes_sociaux <- 0
+  hyp_p6("D07c", "signalement")(kappa6(1)(p))
+}, tables = list(t46, tb6$serie_tme))
+verifier_egal("dossier échu DE3 seul, table lue hors de ses axes par la seule part antérieure : premier poste à 0, exact, sans ligne hors_axes ; second poste, jugement_expert, une ligne",
+              list(cel6(r_46, P1_6) == 0, cel6(r_46, P1_6, "statut_resultat"), dos_p6(r_46, P1_6)$statut_resultat, nrow(ind6(r_46, "hors_axes_derniere_valeur")),
+                   cel6(r_46, P2_6), cel6(r_46, P2_6, "statut_resultat"), ind6(r_46, "hors_axes_derniere_valeur", P2_6)$detail),
+              list(TRUE, "exact", "exact", 0L, 291.4634724953553, "jugement_expert",
+                   "usage=mortalite_conjoint_capital;identifiant=mortalite_conjoint_courte_b6;id_dossier=DE3;axe=age;valeurs=49,50"), tolerance = TOL)
+b_g <- poser6(poser6(b6, "evenements", "id_evenement", "EV9", "date_saisie", D(NA)), "sinistres", "id_sinistre", "SN4", "date_saisie", D(NA))
+r_g <- calc6(b_g, function(p) {
+  p <- hyp_p6("D03g", "regle")(kappa6(1)(p))
+  p$donnees$seuils$d03g_delai_jours <- list(evenements = 0, sinistres = 0)
+  p
+})
+verifier_egal("hypothèse de la vue (S2, D03g) : sur le sinistre de DE4, statut abaissé et code ; sur la clôture de DE9, dossier clos restitué à 0 au premier poste seul",
+              { x <- dos_p6(r_g, P1_6); y <- x[x$id_dossier %in% c("DE4", "DE9"), ]; list(y$montant == 0, y$statut_resultat, y$hypotheses_defaut, "DE9" %in% dos_p6(r_g, P2_6)$id_dossier) },
+              list(c(FALSE, TRUE), rep("jugement_expert", 2L), rep("D03g", 2L), FALSE))
+
+section("double effet : arrêts et refus des deux postes (spécification de B6, § 6.3 et § 7.1 ; #430)")
+# motif et plus petit dossier publiés par la famille, pour les deux postes
+arrets6 <- function(b, f = identity) {
+  p <- canoniser_plan(f(plan6())); k <- catalogue_garanties()
+  v <- ns$vue_a_date(b, A6, p$donnees, p$conventions)
+  t <- list(mortalite_conjoint_capital = tb6$mortalite_conjoint_capital, serie_tme = tb6$serie_tme)
+  vapply(c(P1_6, P2_6), function(x) { c1 <- ns$calculer_engagement(v, p, t, k, "double_effet", x)$cellules; paste(c1$motif_arret, attr(c1, "identifiant_arret")) }, "", USE.NAMES = FALSE)
+}
+verifier_egal("age_limite refusé (GE1, négatif) : ligne refusée, avant tout calcul, plus petit dossier qui la lit",
+              { a <- arrets6(param_g6(b6, "GE1", "age_limite", -1)); r <- calc6(param_g6(b6, "GE1", "age_limite", -1))
+                list(a, cel6(r, P1_6, "motif_arret"), r$donnees$refus_tables$postes_arretes) },
+              list(rep("D09 DE1", 2L), "D09", paste0("double_effet/", c(P3_6, P1_6, P2_6), collapse = ";")))
+verifier_egal("arrêts par unité : plus petit dossier, son premier motif ; second_deces de date inconnue ; garantie du capital non en vigueur ; famille",
+              list(arrets6(b_v), arrets6({ b <- b_v; b$famille <- b$famille[b$famille$id_membre != "MN14C", ]; b }),
+                   arrets6({ b <- b6; b$famille <- b$famille[!(b$famille$id_membre %in% c("MN14C", "MN2C")), ]; b }),
+                   arrets6(sin6(b6, "2022-01-01"))),
+              list(rep("parametre_non_determine DE1", 2L), rep("parametre_non_determine DE1", 2L), rep("famille_non_determinee DE14", 2L),
+                   rep("parametre_non_determine DE1", 2L)))
+# dossier clos DE9 : seules les lignes qui décident de la clôture l'arrêtent (P1 fait de même)
+b_c9 <- list(lien = poser6(b6, "famille", "id_membre", "MN91", "lien", "zzz"), situation = poser6(b6, "famille", "id_membre", "MN91", "situation", "zzz"),
+             naissance = poser6(b6, "famille", "id_membre", "MN91", "date_naissance", D("2090-01-01")),
+             conjoint = poser6(b6, "famille", "id_membre", "MN9C", "date_deces", D("2090-01-01")))
+verifier_egal("ligne de famille refusée d'un dossier clos (DE9 : lien, situation, naissance, décès du conjoint) : sans effet ; du dossier en cours DE1 : arrêt",
+              list(lapply(b_c9, arrets6), arrets6(poser6(b6, "famille", "id_membre", "MN11", "lien", "zzz"))),
+              list(lapply(b_c9, function(b) rep("NA ", 2L)), rep("hors_domaine DE1", 2L)))
+verifier_egal("montants de E1 inchangés sous le lien ou la naissance refusés de DE9",
+              unlist(lapply(b_c9[c("lien", "naissance")], function(b) { r <- calc6(b); c(cel6(r, P1_6), cel6(r, P2_6)) }), use.names = FALSE),
+              rep(c(125409.0566575872, 3850.9417667893), 2L), tolerance = TOL)
+verifier_egal("témoin : la clôture de DE9 au motif refusé, ou à la date refusée (visibilité non déterminée, arrêt du bilan), arrête les deux postes",
+              list(arrets6(poser6(b6, "evenements", "id_evenement", "EV9", "motif", "zzz")), arrets6(poser6(b6, "evenements", "id_evenement", "EV9", "date_effet", D("1850-01-01")))),
+              list(rep("hors_domaine DE9", 2L), rep("D02c NA", 2L)))
+b_inv <- b6
+b_inv$garanties_souscrites$date_effet[b_inv$garanties_souscrites$id_garantie_souscrite == "GE3"] <- D("2026-01-10")
+verifier_egal("dossier d'une version invisible à l'arrêté : parametre_non_determine", arrets6(b_inv), rep("parametre_non_determine DE14", 2L))
+verifier_egal("table famille refusée (colonne lien de type incompatible) : postes arrêtés par le bilan, sans dossier, sans erreur",
+              { b <- b6; b$famille$lien <- seq_along(b$famille$lien); arrets6(b) }, rep("type_incompatible NA", 2L))
+verifier_egal("taux du tarif manquant sans D03h : declaration_manquante au premier poste, qui nomme GE2 ; le second poste ne le lit pas",
+              { p <- canoniser_plan(hyp_p6("D03h", NULL)(plan6())); v <- ns$vue_a_date(b6, A6, p$donnees, p$conventions); k <- catalogue_garanties()
+                f <- function(x) ns$calculer_engagement(v, p, tb6, k, "double_effet", x)$cellules$montant
+                list(refus6(f(P1_6)), f(P2_6)) },
+              list(c("declaration_manquante", "GE2"), cel6(r1, P2_6)))
+par_sexe_p6 <- function(m = tab6) list(tables = list(mortalite_conjoint_capital = tab6, serie_tme = tb6$serie_tme, m = m), f = function(p) {
+  e <- p$tables$mortalite_conjoint_capital
+  h <- e; h$identifiant <- m$identifiant; h$empreinte <- m$origine$empreinte
+  p$tables$mortalite_conjoint_capital <- list(F = e, M = h); p })
+avec_sexe6 <- function(b = b6, g = identity, m = tab6) { x <- par_sexe_p6(m); t <- x$tables; if (identical(m, tab6)) t$m <- NULL; calc6(b, function(p) g(x$f(p)), tables = t) }
+verifier_egal("table par sexe : deux fois la même table, montants égaux ; table des hommes doublée, sous un coefficient moitié : montants égaux tant que q reste sous 1/2 (DE1, DE2, DE4)",
+              { m2 <- table6(pmin(1, 2 * q6), "mortalite_conjoint_double_b6"); r <- avec_sexe6()
+                s <- avec_sexe6(m = m2, g = function(p) { p$tables$mortalite_conjoint_capital$M$surmortalite$conjoint_survivant <- 0.75; p })
+                k <- c(1L, 6L, 8L); list(dos_p6(r, P1_6)$montant, isTRUE(all.equal(dos_p6(s, P1_6)$montant[k], dos_p6(r1, P1_6)$montant[k], tolerance = 1e-12)),
+                                         nrow(ind6(s, "mortalite_corrigee"))) },
+              list(dos_p6(r1, P1_6)$montant, TRUE, 2L))
+verifier_egal("sexe du conjoint manquant : lu sous une table par sexe seulement ; clé absente de D03b : plan_incomplet",
+              list(identical(cel6(calc6(b_s, hyp_p6("D03b", "conjoint=F")), P1_6), cel6(r1, P1_6)), refus6(avec_sexe6(b_s, hyp_p6("D03b", "enfant=F")))),
+              list(TRUE, c("plan_incomplet", "MN1C")))
+verifier_egal("salaire manquant : hypothèse D03c du collège ; collège absent de la valeur : plan_incomplet ; débordement : refus R3",
+              list(dos_p6(calc6(b_sal, hyp_p6("D03c", "ensemble=40000")), P1_6)$montant[1L], refus6(calc6(b_sal, hyp_p6("D03c", "cadres=40000")))[1L],
+                   refus6(calc6(b_sal, hyp_p6("D03c", "ensemble=1e308")))[1L]),
+              list(dos_p6(r1, P1_6)$montant[1L], "plan_incomplet", refus6(ns$.refuser_debordement_d03c("DE1", TRUE, Inf, poste = P1_6))[1L]))
+verifier_egal("année de revalorisation légale absente entre la première date de décès possible et l'arrêté : plan_incomplet, qui la nomme",
+              refus6(calc6(f = function(p) { p$revalorisation$capital_deces$taux_par_annee <- c(`2024` = 0.03, `2025` = 0.03); p })),
+              c("plan_incomplet", "revalorisation$capital_deces$taux_par_annee$2023"))
+mois6 <- tab6
+mois6$pas <- "mois"
+verifier_egal("table du conjoint au pas `mois` : plan_invalide (PAS_USAGES_SANS_TRANSITION) ; identifiant sans table reçue : table_absente",
+              list(refus6(calc6(tables = list(mois6, tb6$serie_tme))), refus6(calc6(tables = tb6["serie_tme"]))[1L]),
+              list(c("plan_invalide", "tables$mortalite_conjoint_capital$identifiant"), "table_absente"))
+avec_table6 <- function(t, hors_axes, b = b6) calc6(b, function(p) {
+  e <- p$tables$mortalite_conjoint_capital
+  p$tables$mortalite_conjoint_capital <- c(list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = t$statut, hors_axes = hors_axes), e["surmortalite"])
+  p
+}, tables = list(t, tb6$serie_tme))
+r_c <- avec_table6(table6(c(q6[-length(q6)], 0.5), "mortalite_conjoint_ouverte_b6"), "refus")
+verifier_egal("table qui n'atteint pas 1, sans autre terme (DE5) : horizon_non_borne aux deux postes", c(cel6(r_c, P1_6, "motif_arret"), cel6(r_c, P2_6, "motif_arret")),
+              rep("horizon_non_borne", 2L))
+courte6 <- ns$construire_table(data.frame(age = 18:61, lx = cumprod(c(100000, 1 - q6[1:43]))), "lx_age", "mortalite_conjoint_courte_b6", "fictive", "table fictive, sans source (tests B6)")
+b_t <- poser6(b6, "famille", "id_membre", "MN51", "situation", NA_character_)
+r_ha <- avec_table6(courte6, "derniere_valeur", b_t)
+verifier_egal("table courte : hors_axes sous `refus` ; sous `derniere_valeur`, une ligne pour DE14 au premier poste, en dernier, aucune au second, dont les âges lus sont dans la table",
+              list(cel6(avec_table6(courte6, "refus", b_t), P1_6, "motif_arret"),
+                   lapply(c(P1_6, P2_6), function(p) sub(";axe=.*$", "", ind6(r_ha, "hors_axes_derniere_valeur", p)$detail)),
+                   utils::tail(r_ha$indicateurs$regle[r_ha$indicateurs$poste == P1_6], 1L)),
+              list("hors_axes", list("usage=mortalite_conjoint_capital;identifiant=mortalite_conjoint_courte_b6;id_dossier=DE14", character(0)), "hors_axes_derniere_valeur"))
+# conjoint de DE1 : 42 ans à la dernière information, 43 à l'arrêté, 51 au terme
+seul6 <- function(fin) {
+  t <- ns$construire_table(data.frame(age = 18:(fin + 1L), lx = cumprod(c(100000, 1 - q6[seq_len(fin - 17L)]))), "lx_age", paste0("mortalite_conjoint_", fin), "fictive",
+                           "table fictive, sans source (tests B6)")
+  r <- avec_table6(t, "derniere_valeur", avec6(function(b) { b$dossiers <- b$dossiers[!startsWith(b$dossiers$id_dossier, "DE") | b$dossiers$id_dossier == "DE1", ]
+    b$evenements <- b$evenements[b$evenements$id_dossier %in% "DE1", ]; b$prestations <- b$prestations[0L, ]; b }))
+  c(lapply(c(P1_6, P2_6), function(p) sub("^.*;axe=", "", ind6(r, "hors_axes_derniere_valeur", p)$detail)), list(dos_p6(r, P1_6)$statut_resultat))
+}
+verifier_egal("DE1 seul : table finissant à 46 ans, âges 47 à 51 lus par le premier poste, aucune ligne au second ; finissant à 42 ans, 43 ans lu par les deux",
+              list(seul6(46L), seul6(42L)),
+              list(list("age;valeurs=47,48,49,50,51", character(0), "jugement_expert"),
+                   list("age;valeurs=43,44,45,46,47,48,49,50,51", "age;valeurs=43", "jugement_expert")))
+homologuee6 <- ns$construire_table(data.frame(age = 18:111, lx = cumprod(c(100000, 1 - q6))), "lx_age", "mortalite_conjoint_homologuee_b6", "homologuee", "statut de test, table fictive (tests B6)")
+verifier_egal("mortalite_corrigee : dépassement pour une table de statut homologuee, NA pour tout autre", 
+              c(ind6(avec_table6(homologuee6, "refus"), "mortalite_corrigee")$depassement, ind6(r1, "mortalite_corrigee")$depassement), c(TRUE, NA))
+
+section("double effet : capitaux dus au second décès (spécification de B6, § 3.5, § 7 et § 8 ; #431)")
+# poste seul, par la famille : cellule (motif, identifiant en cause), dossiers, indicateurs
+du6p <- function(b = b6, f = identity, nom = "double_effet_construit", poste = P3_6) {
+  p <- canoniser_plan(f(plan6(nom)))
+  ns$calculer_engagement(ns$vue_a_date(b, A6, p$donnees, p$conventions), p, tb6, catalogue_garanties(), "double_effet", poste)
+}
+arret_du6 <- function(...) { x <- du6p(...)$cellules; paste(x$motif_arret, attr(x, "identifiant_arret")) }
+montant_du6 <- function(x, k) { d <- x$dossiers; d$montant[match(paste0("DE", k), d$id_dossier)] }
+lignes_du6 <- function(x, regle) x$indicateurs$detail[x$indicateurs$regle == regle]
+d_1 <- dos_p6(r1, P3_6)
+d_2 <- dos_p6(r2, P3_6)
+k_du <- match(paste0("DE", c(6, 7, 8, 11, 13, 16)), d_1$id_dossier)
+verifier_egal("E1, par dossier (§ 8.3, voie 1) : DE6, DE7, DE8, DE11, DE13, DE16 (après la fin de charge, à 0)", d_1$montant[k_du],
+              c(159759.7997489589, 78827.7328767123, 87309.0960860656, 89733.0377213115, 120388.6394754247, 0), tolerance = TOL)
+verifier_egal("E2, par dossier : règlement à 30 jours, taux_futur 0,025", d_2$montant[k_du],
+              c(160088.0733100869, 78989.7076702946, 87488.4983382972, 89917.4206755333, 120636.0133921550, 0), tolerance = TOL)
+verifier_egal("poste : PSAP vie, 6 unités ; état conjoint_decede, daté du second décès ; statut exact pour le seul capital fixé de date connue sous capital_dossier (DE7)",
+              list(cel6(r1, P3_6, "provision"), cel6(r1, P3_6, "nombre_dossiers"), unique(d_1$etat), format(d_1$date_entree_etat[k_du]), d_1$statut_resultat[k_du], unique(d_2$statut_resultat)),
+              list("psap_vie", 6L, "conjoint_decede", c("2025-03-20", "2025-02-01", "2024-06-03", "2024-09-14", "2025-08-11", "2025-07-01"),
+                   replace(rep("jugement_expert", 6L), 2L, "exact"), "jugement_expert"))
+verifier_egal("aucun dossier commun aux capitaux dus et aux deux autres postes (E1, E2)",
+              lapply(list(r1, r2), function(r) intersect(dos_p6(r, P3_6)$id_dossier, c(dos_p6(r, P1_6)$id_dossier, dos_p6(r, P2_6)$id_dossier))), list(character(0), character(0)))
+verifier_egal("indicateurs de E1, dans l'ordre du § 7.3 ; années de la revalorisation légale depuis le second décès",
+              { x <- r1$indicateurs[r1$indicateurs$poste == P3_6, ]; list(x$regle, x$detail[-(1:2)], round(x$valeur_retenue[-(1:2)], 2), substr(x$detail[1:2], 1L, 10L),
+                                                                         all(endsWith(x$detail[1:2], ";depart_second_deces_par_interpretation"))) },
+              list(c(rep("R132_3_1", 2L), "second_deces_connu_ailleurs", "date_second_deces_supposee", "second_deces_hors_garantie"),
+                   c("id_dossier=DE13;source=sinistre;date_second_deces=2025-08-11", "id_dossier=DE8;date_second_deces=2024-06-03",
+                     "id_dossier=DE16;date_second_deces=2025-07-01;fin_garantie=2024-01-30"), c(120388.64, 87309.10, 0), paste0("annee=", 2024:2025), TRUE))
+# valeurs recalculées à la main : capital x (1 + 0,03 x jours / 365) x 1,01
+x_a <- du6p(disc6("2025-08-11", "2023-08-22"))
+x_b <- du6p(disc6("2023-08-22", "2025-06-15"))
+x_c <- du6p(b_n3)
+verifier_egal("dates discordantes : DE13 depuis le 2025-08-11, sans la majoration du conjoint mort le jour de la survenance selon la famille (M1426) ; depuis le 2025-06-15, avec elle ; DE3, un jour après la fin de la garantie : 0",
+              list(montant_du6(x_a, 13), montant_du6(x_b, 13), montant_du6(x_c, 3)), list(98499.7959344384, 120946.1452261233, 0), tolerance = TOL)
+verifier_egal("dates discordantes : détail complété de `survenance_ecartee` ; DE3 aussi hors garantie",
+              list(lignes_du6(x_a, "second_deces_connu_ailleurs"), lignes_du6(x_c, "second_deces_connu_ailleurs")[1L], lignes_du6(x_c, "second_deces_hors_garantie")),
+              list("id_dossier=DE13;source=sinistre;date_second_deces=2025-08-11;survenance_ecartee", "id_dossier=DE3;source=sinistre;date_second_deces=2025-02-10;survenance_ecartee",
+                   c("id_dossier=DE16;date_second_deces=2025-07-01;fin_garantie=2024-01-30", "id_dossier=DE3;date_second_deces=2025-02-10;fin_garantie=2025-02-09")))
+verifier_egal("toutes les dates au jour de la survenance : DE13 absent des capitaux dus, à 0 au premier poste ; date antérieure : les trois postes arrêtés",
+              list(montant_du6(du6p(disc6("2023-08-22", "2023-08-22")), 13), montant_du6(du6p(disc6("2023-08-22", "2023-08-22"), poste = P1_6), 13),
+                   vapply(c(P1_6, P2_6, P3_6), function(p) arret_du6(disc6("2023-08-21", "2025-06-15"), poste = p), "", USE.NAMES = FALSE)),
+              list(NA_real_, 0, rep("parametre_non_determine DE13", 3L)))
+sd6 <- function(k, effet, b = b6) ev6(b, k, "second_deces", effet, "2025-12-01")
+x_d <- du6p(sd6(2, "2025-10-01"))
+verifier_egal("versement par enfant (DE2) : deux enfants à charge au second décès, trois avant la sortie du premier ; contrat résilié signalé, montant compris",
+              list(montant_du6(x_d, 2), montant_du6(du6p(sd6(2, "2025-06-15")), 2), lignes_du6(x_d, "contrat_resilie"), x_d$indicateurs$valeur_retenue[x_d$indicateurs$regle == "contrat_resilie"]),
+              list(99211.5390410959, 150128.5099315069, "id_dossier=DE2;id_contrat=CE2;date_fin=2025-06-30;date_second_deces=2025-10-01", 99211.5390410959), tolerance = TOL)
+# enfant né après le premier décès et enregistré comme né : compté comme à naître à cette date (M1422, #435)
+ne6 <- function(membre, date) poser6(b6, "famille", "id_membre", membre, "date_naissance", D(date))
+b_n2p <- ne6("MN23", "2024-09-01")
+verifier_egal("enfant né après le premier décès (#435) : DE6 (MN62 né le 2023-01-15), capital et montant dû ; DE2 (MN23 né le 2024-09-01), montant dû pour un second décès le 2025-10-01",
+              { b <- ne6("MN62", "2023-01-15"); v <- vue6(b); x <- etats6(v); k <- x$id_dossier == "DE6"
+                c(ns$.capitaux_second_deces(v, x[k, ], suivi6(v)[k, ], "deces", param6, convd, P3_6)$capital, montant_du6(du6p(b), 6),
+                  montant_du6(du6p(sd6(2, "2025-10-01", b_n2p)), 2)) },
+              c(154545.15, 159759.7997489589, 99211.5390410959), tolerance = TOL)
+verifier_egal("enfant né après le premier décès (#435), sans second décès : DE2, engagement en cours et second décès non connu ; DE4 (MN41 né le 2024-05-20, sans situation), dernier jour de garantie lu sur la naissance réelle",
+              { x <- calcul6(vue6(b_n2p), ids = "DE2")$dossiers; y <- calcul6(vue6(poser6(ne6("MN41", "2024-05-20"), "famille", "id_membre", "MN41", "situation", NA)), ids = "DE4")$dossiers
+                list(c(x$valeur_apres, x$valeur_avant, y$valeur_apres), format(y$fin)) },
+              list(c(2696.2480069833, 737.3400422189, 6189.3928791993), "2042-05-19"), tolerance = TOL)
+verifier_egal("fin de la garantie par la durée, dernier jour compris (12 mois depuis le 2024-06-15), et par l'âge limite du conjoint (54 ans le 2025-06-16) : dû le 2025-06-15, 0 le lendemain",
+              { b_du <- param_g6(b6, "GE2", "duree_garantie_mois", 12); b_ag <- poser6(b6, "famille", "id_membre", "MN2C", "date_naissance", D("1971-06-16"))
+                vapply(list(sd6(2, "2025-06-15", b_du), sd6(2, "2025-06-16", b_du), sd6(2, "2025-06-15", b_ag), sd6(2, "2025-06-16", b_ag)), function(b) montant_du6(du6p(b), 2), 0) },
+              c(150128.5099315069, 0, 150128.5099315069, 0), tolerance = TOL)
+verifier_egal("montant fixé : un total, ni multiplié par les enfants (DE2, trois enfants), ni mis à 0 après la fin de charge (DE16) ; aucune lecture de la fin de garantie",
+              { b <- ev6(ev6(sd6(2, "2025-06-15"), 2, "fixation_capital", "2025-07-01", montant = 40000), 16, "fixation_capital", "2025-08-01", montant = 24000); x <- du6p(b)
+                list(montant_du6(x, c(2, 16)), lignes_du6(x, "second_deces_hors_garantie")) },
+              list(c(40000 * (1 + 0.03 * 199 / 365), 24000 * (1 + 0.03 * 183 / 365)) * 1.01, character(0)), tolerance = TOL)
+verifier_egal("règlement au-delà du capital (DE7, 200 000) : unité gardée, à 0",
+              { b <- b6; b$prestations$montant[b$prestations$id_dossier == "DE7"] <- 200000; x <- du6p(b); c(montant_du6(x, 7), x$cellules$nombre_dossiers) }, c(0, 6))
+clore6 <- function(k, motif, b = b6, effet = "2025-11-01") ev6(b, k, "cloture_dossier", effet, motif = motif)
+x_e <- du6p(clore6(6, "depot_cdc"))
+verifier_egal("dépôt à la Caisse des dépôts (DE6 clos) : hors du poste, 5 unités, total diminué de son montant, aucune ligne ; clos `extinction` : une ligne, dépassement",
+              { y <- du6p(clore6(6, "extinction")); i <- y$indicateurs[y$indicateurs$regle == "second_deces_dossier_clos", ]
+                list(x_e$cellules$nombre_dossiers, x_e$cellules$montant, lignes_du6(x_e, "second_deces_dossier_clos"), y$cellules$montant, i$detail, i$depassement) },
+              list(5L, 536018.3059084730 - 159759.7997489589, character(0), 536018.3059084730 - 159759.7997489589,
+                   "id_dossier=DE6;source=second_deces;date_second_deces=2025-03-20;motif_cloture=extinction", TRUE), tolerance = TOL)
+verifier_egal("clos `extinction`, second décès après la fin de la garantie (DE16) : aucune ligne ; famille illisible (situation, naissance) : ligne gardée, sans erreur",
+              list(lignes_du6(du6p(clore6(16, "extinction")), "second_deces_dossier_clos"),
+                   length(lignes_du6(du6p(poser6(clore6(6, "extinction"), "famille", "id_membre", "MN61", "situation", "zzz")), "second_deces_dossier_clos")),
+                   length(lignes_du6(du6p(poser6(clore6(6, "extinction"), "famille", "id_membre", "MN61", "date_naissance", D(NA))), "second_deces_dossier_clos"))),
+              list(character(0), 1L, 1L))
+verifier_egal("clôture lue sous une hypothèse de la vue (D03g) : DE10, second décès connu, à 0 aux capitaux dus seuls",
+              { f <- function(p) { p <- hyp_p6("D03g", "regle")(p); p$donnees$seuils$d03g_delai_jours <- list(evenements = 0); p }
+                b <- b6; b$evenements$date_saisie[b$evenements$id_dossier %in% "DE10" & b$evenements$type_evenement == "cloture_dossier"] <- D(NA)
+                x <- lapply(c(P3_6, P1_6), function(p) { d <- du6p(b, f, poste = p)$dossiers; d[d$id_dossier == "DE10", c("montant", "statut_resultat", "hypotheses_defaut")] })
+                list(unlist(x[[1L]], use.names = FALSE), nrow(x[[2L]])) },
+              list(c("0", "jugement_expert", "D03g"), 0L))
+# événement d'un sinistre SNk rattaché au dossier `dossier` (NA : sans dossier)
+ev_dos6 <- function(k, dossier, type = "cloture_dossier", motif = "regle") {
+  b <- ev6(b6, k, type, "2025-01-10", motif = motif)
+  b$evenements$id_dossier[nrow(b$evenements)] <- dossier
+  b
+}
+trois6 <- function(b, f = identity) vapply(c(P1_6, P2_6, P3_6), function(p) arret_du6(b, f, poste = p), "", USE.NAMES = FALSE)
+verifier_egal("clôture au motif refusé d'un dossier deces du sinistre (DD1, DD6), ou d'un dossier absent de la base : non lue par le double effet, aucun arrêt (#430)",
+              c(trois6(ev_dos6(1, "DD1", motif = "zzz")), trois6(ev_dos6(6, "DD6", motif = "zzz")), trois6(ev_dos6(1, "DXX", motif = "zzz"))), rep("NA ", 9L))
+verifier_egal("événement refusé lu par l'automate : du dossier lui-même, sans dossier (type refusé), d'un autre dossier double effet du sinistre : arrêt",
+              list(trois6(ev_dos6(1, "DE1", motif = "zzz")), trois6(ev_dos6(1, NA, "zzz", NA)),
+                   trois6({ b <- frere6(b6); b$evenements <- ev_dos6(1, "DE1B", motif = "zzz")$evenements; b })[1:2]),
+              list(rep("hors_domaine DE1", 3L), c(rep("hors_domaine DE1", 2L), "NA "), rep("hors_domaine DE1", 2L)))
+verifier_egal("clôture à la saisie manquante sous D03g `regle` : d'un dossier deces du sinistre (DD1, DD6), aucun code au dossier double effet ; du dossier lui-même (DE1), code",
+              { f <- function(p) { p <- hyp_p6("D03g", "regle")(p); p$donnees$seuils$d03g_delai_jours <- list(evenements = 0); p }
+                g <- function(k, dossier, type, motif, poste) {
+                  b <- ev_dos6(k, dossier, type, motif); b$evenements$date_saisie[nrow(b$evenements)] <- D(NA)
+                  d <- du6p(b, f, poste = poste)$dossiers; d$hypotheses_defaut[d$id_dossier == paste0("DE", k)] }
+                c(g(1, "DD1", "cloture_dossier", "regle", P1_6), g(6, "DD6", "cloture_dossier", "regle", P3_6), g(1, "DE1", "mise_a_jour", NA, P1_6)) },
+              c("", "", "D03g"))
+# limites d'âge au-delà d'AGE_MAXIMUM, admises par le dictionnaire (« années », sans borne)
+age6 <- function(g, nom, valeur, b = b6) {
+  b <- sans_param6(b, g, nom)
+  b$parametres <- rbind(b$parametres, b2_tab("parametres", id_garantie_souscrite = g, parametre = nom, valeur = valeur))
+  b
+}
+depasse6 <- function(p) { p$conventions$limite_age$regle <- "depassement"; p }
+verifier_egal("limite d'âge supérieure à AGE_MAXIMUM : parametre_non_determine, sans erreur ; conjoint (GE2, GE1), enfant (GE1), études (DE4 seul scolarisé), limite effective de 201 sous `depassement` ; 200 sous `atteinte` : calculé",
+              list(trois6(age6("GE2", "age_limite_conjoint", 999)), trois6(age6("GE1", "age_limite_conjoint", 999)), trois6(age6("GE1", "age_limite", 999)),
+                   trois6(age6("GE1", "age_limite_etudes", 999)), trois6(age6("GE1", "age_limite", 200), depasse6), trois6(age6("GE1", "age_limite", 200))),
+              list(c(rep("parametre_non_determine DE15", 2L), "NA "), c(rep("parametre_non_determine DE1", 2L), "parametre_non_determine DE11"),
+                   c(rep("parametre_non_determine DE1", 2L), "parametre_non_determine DE11"), c(rep("parametre_non_determine DE4", 2L), "NA "),
+                   c(rep("parametre_non_determine DE1", 2L), "parametre_non_determine DE11"), rep("NA ", 3L)))
+verifier_egal("enfant non rattaché scolarisé (MN42), limite d'études de 999 ans : ligne enfant_non_rattache, sans erreur",
+              { b <- age6("GE1", "age_limite_etudes", 999); x <- b$famille[b$famille$id_membre == "MN41", ]; x$id_membre <- "MN42"; x$id_sinistre <- NA
+                b$famille$situation[b$famille$id_membre == "MN41"] <- NA; b$famille <- rbind(b$famille, x)
+                lignes_du6(du6p(b, poste = P1_6), "enfant_non_rattache") }, "id_dossier=DE4;id_membre=MN42")
+verifier_egal("table du conjoint non fermée, prolongée par sa dernière valeur jusqu'au-delà d'AGE_MAXIMUM (enfants à charge jusqu'à 200 ans) : horizon_non_borne, sans erreur",
+              { t <- table6(replace(q6, length(q6), 0.4), "mortalite_conjoint_ouverte_b6")
+                p <- plan6(); e <- p$tables$mortalite_conjoint_capital
+                p$tables$mortalite_conjoint_capital <- replace(e, c("identifiant", "empreinte", "hors_axes"), list(t$identifiant, t$origine$empreinte, "derniere_valeur"))
+                p <- canoniser_plan(p); v <- ns$vue_a_date(age6("GE1", "age_limite", 200), A6, p$donnees, p$conventions)
+                x <- ns$calculer_engagement(v, p, replace(tb6, "mortalite_conjoint_capital", list(t)), catalogue_garanties(), "double_effet", P1_6)$cellules
+                paste(x$motif_arret, attr(x, "identifiant_arret")) }, "horizon_non_borne DE1")
+# DE1 : 40 000 x (2 + 0,5 + 2 x 0,25) = 120 000, deux 1ers janvier à 1 %, 271 jours à 3 %
+D10F_DE1 <- 120000 * 1.01^2 * (1 + 0.03 * 271 / 365) * 1.01
+verifier_egal("second décès lu sur la rente du conjoint (DE1) : code D10f sous `regle`, sans lui sous `signalement`, même montant",
+              { x <- lapply(c("regle", "signalement"), function(v) { d <- du6p(rente6(b6, "MN1C", "2025-04-04"), hyp_p6("D10f", v))$dossiers; d[d$id_dossier == "DE1", ] })
+                list(x[[1L]]$hypotheses_defaut, x[[2L]]$hypotheses_defaut, x[[1L]]$montant, x[[2L]]$montant, x[[1L]]$statut_resultat) },
+              list("D10f", "", D10F_DE1, D10F_DE1, "jugement_expert"), tolerance = TOL)
+verifier_egal("date du second décès inconnue ou antérieure, survenance inconnue : poste arrêté, plus petit dossier, les deux autres calculés",
+              { b <- poser6(b6, "evenements", "id_evenement", "EV6", "date_effet", D("2022-09-01")); c(arret_du6(b), arret_du6(b, poste = P1_6), arret_du6(b, poste = P2_6)) },
+              c("parametre_non_determine DE6", "NA ", "NA "))
+verifier_egal("plus petit dossier en cause, tous motifs réunis : DE11 (famille) avant DE6 (date antérieure) ; dossier d'un autre poste (DE1) : sans effet",
+              { b <- poser6(b6, "evenements", "id_evenement", "EV6", "date_effet", D("2022-09-01"))
+                c(arret_du6({ b$famille <- b$famille[b$famille$id_membre != "MN111", ]; b }), arret_du6({ b <- b6; b$famille <- b$famille[!(b$famille$id_membre %in% c("MN11", "MN12")), ]; b })) },
+              c("famille_non_determinee DE11", "NA "))
+verifier_egal("lien refusé d'un membre : arrêt pour un capital à reconstituer (DE6) ; sans effet pour un capital fixé de second décès propre (DE7)",
+              vapply(c("MN61", "MN71"), function(m) arret_du6(poser6(b6, "famille", "id_membre", m, "lien", "zzz")), "", USE.NAMES = FALSE), c("hors_domaine DE6", "NA "))
+# DE7 (capital fixé, second_deces propre), seul dossier d'un contrat CE1bis, copie de CE1 et de ses garanties
+b_f7 <- avec6(function(b) {
+  for (t in c("contrats", "garanties_souscrites", "parametres")) {
+    x <- b[[t]]
+    y <- x[if (t == "parametres") x$id_garantie_souscrite %in% c("GD1", "GE1") else x$id_contrat == "CE1", ]
+    for (c1 in intersect(c("id_contrat", "id_garantie_souscrite"), names(y))) y[[c1]] <- paste0(y[[c1]], "bis")
+    b[[t]] <- rbind(x, y)
+  }
+  b$affiliations$id_contrat[b$affiliations$id_assure == "AN7"] <- "CE1bis"
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == "DE7"] <- "GE1bis"
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == "DD7"] <- "GD1bis"
+  b
+})
+verifier_egal("capital fixé (DE7) : paramètre refusé de sa version, version deces refusée (type d'assiette) de son contrat, sans effet ; les mêmes refus sur les versions des capitaux à reconstituer : arrêt",
+              c(arret_du6(param_g6(b_f7, "GE1bis", "age_limite", -1)), arret_du6(poser6(b_f7, "garanties_souscrites", "id_garantie_souscrite", "GD1bis", "type_assiette", "zzz")),
+                arret_du6(param_g6(b_f7, "GE1", "age_limite", -1)), arret_du6(poser6(b_f7, "garanties_souscrites", "id_garantie_souscrite", "GD1", "type_assiette", "zzz"))),
+              c("NA ", "NA ", "D09 DE11", "hors_domaine DE11"))
+# conjoint de DE6, puis de DE8, assuré AN20, dont le sinistre SN20 est de nature refusée ; celui de DE13 ne l'est plus
+sn20_6 <- function(membre) {
+  b <- poser6(poser6(b6, "famille", "id_membre", "MN13C", "id_assure_membre", NA_character_), "famille", "id_membre", membre, "id_assure_membre", "AN20")
+  poser6(b, "sinistres", "id_sinistre", "SN20", "nature_sinistre", "zzz")
+}
+verifier_egal("sinistre refusé du conjoint assuré : sans effet sous un second_deces propre (DE6) ; arrêt sans lui (DE8)",
+              c(arret_du6(sn20_6("MN6C")), arret_du6(sn20_6("MN8C"))), c("NA ", "hors_domaine DE8"))
+fam_de8 <- function(membre, colonne, valeur) arret_du6(poser6(b6, "famille", "id_membre", membre, colonne, valeur))
+verifier_egal("capital fixé sans second_deces propre (DE8) : naissance ou situation refusée de l'enfant, sans effet ; ligne du conjoint refusée, ou lien refusé : arrêt",
+              c(fam_de8("MN81", "date_naissance", D("1700-01-01")), fam_de8("MN81", "situation", "zzz"), fam_de8("MN8C", "date_naissance", D("1700-01-01")), fam_de8("MN81", "lien", "zzz")),
+              c("NA ", "NA ", "D02c DE8", "hors_domaine DE8"))
+verifier_egal("capital fixé sans second_deces propre (DE8) : date de décès refusée du conjoint, marié, partenaire de PACS ou concubin : arrêt",
+              vapply(c("conjoint", "partenaire_pacs", "concubin"), function(l)
+                arret_du6(poser6(poser6(b6, "famille", "id_membre", "MN8C", "lien", l), "famille", "id_membre", "MN8C", "date_deces", D("1700-01-01"))), "", USE.NAMES = FALSE),
+              rep("D02c DE8", 3L))
+# DE14 (capital forfaitaire, 80 000) : la famille n'est lue que pour la fin de la garantie ; 1er janvier 2025 à 2 %, 213 jours à 3 %
+verifier_egal("naissance d'un enfant imputée pour la seule fin de la garantie (DE14, capital forfaitaire) : code D03a",
+              { d <- du6p(sd6(14, "2025-06-01"))$dossiers; d <- d[d$id_dossier == "DE14", ]; list(d$hypotheses_defaut, d$montant) },
+              list("D03a", 80000 * 1.02 * (1 + 0.03 * 213 / 365) * 1.01), tolerance = TOL)
+verifier_egal("capital de la garantie décès non déterminé ; conjoint lu sous un âge limite seulement : DE2 sans conjoint, famille non déterminée, DE6 non",
+              c(arret_du6(b_v), arret_du6({ b <- sd6(2, "2025-10-01"); b$famille <- b$famille[b$famille$id_membre != "MN2C", ]; b }),
+                arret_du6({ b <- b6; b$famille <- b$famille[b$famille$id_membre != "MN6C", ]; b })),
+              c("parametre_non_determine DE13", "famille_non_determinee DE2", "NA "))
+verifier_egal("tables refusées, version invisible, code de garantie refusé : poste arrêté, sans erreur",
+              c(arret_du6({ b <- b6; b$famille$lien <- seq_along(b$famille$lien); b }), arret_du6(b_inv),
+                arret_du6(poser6(b6, "garanties_souscrites", "id_garantie_souscrite", "GE2", "code_garantie", "zzz"))),
+              c("type_incompatible NA", "parametre_non_determine DE14", "hors_domaine DE15"))
+verifier_egal("salaire manquant de N6 : assiette non déterminée ; hypothèse D03c du poste des engagements en cours : montant et code ; débordement : refus R3",
+              { b <- poser6(b6, "affiliations", "id_affiliation", "AF6", "salaire_reference", NA_real_); d <- du6p(b, hyp_p6("D03c", "ensemble=50000"))$dossiers; d <- d[d$id_dossier == "DE6", ]
+                list(arret_du6(b), d$montant, d$hypotheses_defaut, refus6(du6p(b, hyp_p6("D03c", "ensemble=1e308")))[1L]) },
+              list("assiette_non_determinee DE6", 159759.7997489589, "D03c", refus6(ns$.refuser_debordement_d03c("DE1", TRUE, Inf, poste = P1_6))[1L]), tolerance = TOL)
+b_inf <- poser6(b6, "evenements", "id_evenement", "EV8", "montant", 1.79e308)
+verifier_egal("montant fixé qui déborde : montant_non_fini, sans identifiant, sous un chargement PSAP positif ou nul",
+              c(arret_du6(b_inf), arret_du6(b_inf, function(p) { p$frais$double_effet$capitaux_dus$comptes_sociaux$taux_chargement_psap <- 0; p })),
+              rep("montant_non_fini NA", 2L))
+verifier_egal("aucun dossier double effet : poste à 0, exact, sans unité ni ligne",
+              list(cel6(r_vide, P3_6), cel6(r_vide, P3_6, "nombre_dossiers"), cel6(r_vide, P3_6, "statut_resultat"), sum(r_vide$indicateurs$poste == P3_6)), list(0, 0L, "exact", 0L))
+verifier("une seule implémentation : capital_deces_dossier() lue par .engagement_capital() seule, .engagement_capital() par calculer_engagement() seule",
+         { appelants <- function(f) Filter(function(n) is.function(ns[[n]]) && f %in% all.names(body(ns[[n]])), ls(ns, all.names = TRUE))
+           identical(appelants("capital_deces_dossier"), ".engagement_capital") && identical(appelants(".engagement_capital"), "calculer_engagement") })
+
+section("double effet : périmètre commun avec la garantie décès (spécification de B6, § 6.2, § 11.1 ; #430)")
+deces6 <- function(p) {
+  q <- b5c6_plan
+  p$perimetre$garanties <- c("deces", "double_effet")
+  for (x in c("taux", "frais", "postes")) p[[x]]$deces <- q[[x]]$deces
+  p$tables <- c(p$tables, q$tables[setdiff(names(q$tables), names(p$tables))])
+  p$revalorisation$maintien_garantie_deces <- q$revalorisation$maintien_garantie_deces
+  p$liens <- c(q$liens, list(double_effet = list(deces = list(double_effet = list()))))
+  # mêmes paramètres de reconstitution que P1 (Q9), loi de l'âge commune (QB4b-5)
+  for (y in c("sinistres_declares_non_regles", "capitaux_non_reclames")) p$postes$deces[[y]]$parametres[names(commun6)] <- commun6
+  p$postes$deces$tardifs$cout_moyen$parametres[names(commun6)] <- commun6
+  p$postes$deces$maintien_garantie_deces$parametres$structure_familiale <- commun6$structure_familiale
+  p
+}
+commun6 <- plan6()$postes$double_effet$engagements_en_cours$parametres[c("structure_familiale", "age_limite_enfant_majoration", "liens_conjoint_majoration", "loi_age_enfant")]
+source(file.path(racine, "tests", "b5c_bases.R"))
+tb_v1 <- b2_tables_v1_03()
+b5c6_plan <- b5c_plan_maintien("maintien_construite", A6, tb_v1)
+tables_d6 <- c(tb6, tb_v1[!duplicated(vapply(tb_v1, function(t) t$identifiant, "")) & vapply(tb_v1, function(t) t$identifiant, "") != tb6$serie_tme$identifiant])
+r_d <- calc6(f = deces6, tables = tables_d6)
+r_s <- calc6(f = function(p) { p <- deces6(p); p$perimetre$garanties <- "deces"; p }, tables = tables_d6)
+prov6 <- function(r, g) { x <- r$provisions[r$provisions$garantie == g, ]; rownames(x) <- NULL; x }
+verifier("deces et double_effet : provisions de deces identical() à celles de deces seule, celles de double_effet à celles de E1 ; montant de deces non nul",
+         identical(prov6(r_d, "deces"), prov6(r_s, "deces")) && identical(prov6(r_d, "double_effet"), prov6(r1, "double_effet")) &&
+           sum(prov6(r_d, "deces")$montant, na.rm = TRUE) > 0)
+verifier_egal("lien double_effet absent : lien_non_declare", refus6(calc6(f = function(p) { p <- deces6(p); p$liens$double_effet <- NULL; p }, tables = tables_d6))[1L],
+              "lien_non_declare")

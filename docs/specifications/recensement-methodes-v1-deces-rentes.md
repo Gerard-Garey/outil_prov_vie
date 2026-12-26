@@ -56,7 +56,7 @@ Il propose aussi les lignes du catalogue des configurations de garanties de la v
 
 **Hors du présent recensement**, sauf pour signaler un double compte possible ou une ligne du tableau de passage :
 - le maintien de la garantie décès (B5 ; rattachement : M82) ;
-- le double effet (B6 ; méthodes M1 à M9 du guide de `docu_actu`) ;
+- le double effet (B6 ; méthodes M1 à M9 du guide de `docu_actu` : `recensement-methodes-v1-double-effet.md`) ;
 - le risque en cours dans les limites du contrat (B6) ;
 - la provision pour égalisation du risque décès (R343-3, 8° ; B7).
 
@@ -506,7 +506,7 @@ La table unique de A132-18-1 est une faculté de **tarif** pour les contrats de 
 | Méthode | Statut | Ce qu'elle calcule | Conditions d'usage | Statut ; incertitude |
 |---|---|---|---|---|
 | `vap_rente_reconstituee` | **recommandée** (situations 1 et 2, famille instruite) | `vap_rente` au montant reconstitué (`taux_rente` × `salaire_reference`, palier), droits ouverts à la date contractuelle (hypothèse déclarée), arrérages échus depuis compris, frais alignés sur la provision mathématique (D1). | Famille instruite. | **Exact** sous les hypothèses ; sensibilités. |
-| `ouverture_ponderee` | **recommandée** (situation 3 ; situation 2 sans famille) | Probabilité d'ouverture × valeur actuelle probable sous la structure familiale par défaut (E2.20), à l'âge et au salaire du décédé ; taux mesurés par diagnostic sur les sinistres instruits (constat empirique). Même structure que le double effet (une seule hypothèse du plan). | Situation familiale déclarée si récente (seuil déclaré), sinon structure par défaut. Lien `ouverture_rente` (Q8 décidée). | **Jugement d'expert** ; sensibilité. |
+| `ouverture_ponderee` | **recommandée** (situation 3 ; situation 2 sans famille) | Probabilité d'ouverture × valeur actuelle probable sous la structure familiale par défaut (E2.20), à l'âge et au salaire du décédé ; taux mesurés par diagnostic sur les sinistres instruits (constat empirique). Même structure que le double effet (une seule hypothèse du plan ; pour l'écart d'âge du conjoint, voir Q-289, `recensement-methodes-v1-double-effet.md`, § 6.4). | Situation familiale déclarée si récente (seuil déclaré), sinon structure par défaut. Lien `ouverture_rente` (Q8 décidée). | **Jugement d'expert** ; sensibilité. |
 | `approche_par_tete` | **alternative**, implémentée en B6 (Q9 décidée) | Probabilité d'ouverture propre au décédé, tirée de l'information de famille des vivants (T19, T20, situation déclarée). | Conditions de P18. | Jugement d'expert ; erreur d'estimation du calibrage. |
 
 **Frontières.** Avec P7 : un décès non déclaré relève de P7, un décès déclaré non instruit de P6. Avec le double effet (B6) : dossiers distincts d'un même sinistre, même structure familiale par défaut.

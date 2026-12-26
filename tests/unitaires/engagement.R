@@ -109,6 +109,22 @@ verifier_egal("(3.7) une seule définition de valeur_actuelle_probable(), de fac
               c(definitions("valeur_actuelle_probable"), definitions("facteur_revalorisation"), definitions(".parts_annuelles")),
               c(1L, 1L, 1L))
 
+section("engagement : naissance_imputee_conjoint() (#325 ; spécification de B6, § 1)")
+
+# huit cas en dur, un par ligne : écart nul à la survenance (conservé) puis postérieur d'un jour ;
+# assuré né un 29 février (écarts 3, 4, -4, -3) ; naissance manquante ; survenance manquante
+nc_assure <- D(c("2000-01-01", "2000-01-01", "1980-02-29", "1980-02-29", "1980-02-29", "1980-02-29", NA, "1990-05-31"))
+nc_ecart <- c(20L, 20L, 3L, 4L, -4L, -3L, 3L, 1L)
+nc_surv <- D(c("2020-01-01", "2019-12-31", "2024-05-05", "2024-05-05", "2024-05-05", "2024-05-05", "2024-05-05", NA))
+nc_attendu <- as.numeric(D(c("2020-01-01", NA, "1983-03-01", "1984-02-29", "1976-02-29", "1977-03-01", NA, NA)))
+verifier_egal("#325 : naissance_imputee_conjoint() : huit cas en un appel vectorisé (jours)",
+              ns$naissance_imputee_conjoint(nc_assure, nc_ecart, nc_surv), nc_attendu)
+verifier_egal("#325 : naissance_imputee_conjoint() : huit cas un par un ; dates en nombres de jours ; assuré et survenance de longueur 1, écarts vectorisés",
+              list(vapply(seq_along(nc_ecart), function(i) ns$naissance_imputee_conjoint(nc_assure[i], nc_ecart[i], nc_surv[i]), 0),
+                   ns$naissance_imputee_conjoint(as.numeric(nc_assure), nc_ecart, as.numeric(nc_surv)),
+                   ns$naissance_imputee_conjoint(D("1980-02-29"), c(3L, 4L, -4L, -3L), D("2024-05-05"))),
+              list(nc_attendu, nc_attendu, nc_attendu[3:6]))
+
 section("engagement : P1 et P2, cas R1 à R7 (critère 3.6), recoupement (3.13), plan mixte (3.12)")
 
 r1 <- eng(b2_base_capital(), p)
@@ -423,17 +439,30 @@ cel <- function(r) list(r$cellules$montant, r$cellules$nombre_dossiers, r$cellul
 arret_fam <- list(NA_real_, NA_integer_, NA_character_, "famille_non_determinee", "DO1")
 calcule <- function(montant, statut) list(montant, 1L, statut, NA_character_, NULL)
 me2_sans_date <- local({ b <- b2_base_capital(capital = NA); b$famille$date_naissance[2L] <- NA; b })
-# ME2 exclu pour engagement avec une date connue : D02a (né le 2024-08-01, après la survenance)
-me2_d02a <- local({ b <- b2_base_capital(capital = NA); b$famille$date_naissance[2L] <- D("2024-08-01"); b })
-verifier_egal("famille_non_determinee (arrêt, DO1) : (1) ME2 sans date, D03a conserver ; (2) D03a exclure ; (3) ME2 exclu pour engagement (D02a, exclure), date connue ; (4) sans déclaration de D03a (D03a dans declarations_requises) ; (11) ME3 (27 ans) seul d'âge inconnu",
+verifier_egal("famille_non_determinee (arrêt, DO1) : (1) ME2 sans date, D03a conserver ; (2) D03a exclure ; (4) sans déclaration de D03a (D03a dans declarations_requises) ; (11) ME3 (27 ans) seul d'âge inconnu",
               list(cel(eng(me2_sans_date, pB, declarations = excl_fam("D03a", character(0), F3))),
                    cel(eng(me2_sans_date, pB, declarations = excl_fam("D03a", "engagement", F3))),
-                   cel(eng(me2_d02a, pB, declarations = excl_fam("D02a", "engagement"))),
                    cel(eng(me2_sans_date, pB)),
                    "D03a" %in% b2_vue(me2_sans_date, A)$bilan$declarations_requises$motif,
                    cel(eng(local({ b <- b2_base_capital(capital = NA); b$famille$date_naissance[3L] <- NA; b }), pB,
                            declarations = excl_fam("D03a", character(0), F3)))),
-              list(arret_fam, arret_fam, arret_fam, arret_fam, TRUE, arret_fam))
+              list(arret_fam, arret_fam, arret_fam, TRUE, arret_fam))
+# enfant né après la survenance (2024-07-01) et enregistré comme né : compté comme à naître (M1422, #435)
+me2_posthume <- function(naissance = "2024-08-01", deces = NA) {
+  b <- b2_base_capital(capital = NA)
+  b$famille$date_naissance[2L] <- D(naissance)
+  b$famille$date_deces[2L] <- D(deces)
+  b
+}
+verifier_egal("#435 (DO1) : ME2 né le 2024-08-01, après la survenance : (3) 85 747,20 exact, même sous D02a exclure pour engagement, qui ne vise pas la famille (M662) ; même décédé le 2024-08-03 ; né le 2025-10-01, sans borne de délai",
+              list(cel(eng(me2_posthume(), pB)), cel(eng(me2_posthume(), pB, declarations = excl_fam("D02a", "engagement"))),
+                   cel(eng(me2_posthume(deces = "2024-08-03"), pB)), cel(eng(me2_posthume("2025-10-01"), pB))),
+              rep(list(calcule(85747.2, "exact")), 4L), tolerance = TOL)
+verifier_egal("#435 : ME2 né le 2024-08-01, décès antérieur à sa naissance (2024-07-11) : dates incohérentes, famille non déterminée ; handicape, compté par sa situation ; décédé le jour de sa naissance, compté ; décédé le jour de la survenance, non compté",
+              list(cel(eng(me2_posthume(deces = "2024-07-11"), pB)),
+                   cel(eng(local({ b <- me2_posthume(deces = "2024-07-11"); b$famille$situation[2L] <- "handicape"; b }), pB)),
+                   cel(eng(me2_posthume(deces = "2024-08-01"), pB)), cel(eng(me2_posthume(deces = "2024-07-01"), pB))),
+              list(arret_fam, calcule(85747.2, "exact"), calcule(85747.2, "exact"), calcule(77952, "exact")), tolerance = TOL)
 verifier_egal("famille connue : (5) ME2 sans date, handicape ; (6) ME2 a_naitre sans date ; (7) conjoint sans date de naissance (non lue) : 85 747,20 exact ; (8) non instruit, même famille incomplète : 81 070,08 jugement_expert ; (9) capital fixé (R1), ME2 sans date : 103 936 exact",
               list(cel(eng(local({ b <- me2_sans_date; b$famille$situation[2L] <- "handicape"; b }), pB,
                            declarations = excl_fam("D03a", character(0), F3))),
@@ -1521,12 +1550,13 @@ appelants_174 <- function(f) {
 appels_174 <- function(f, g) sum(all.names(body(ns[[g]])) == f)
 avant_retour_174 <- function(f, g) {
   d <- deparse(body(ns[[g]]), width.cutoff = 500L)
-  length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE))
+  length(grep(paste0(f, "("), d, fixed = TRUE)) == 1L && grep(paste0(f, "("), d, fixed = TRUE) < min(grep("return(", d, fixed = TRUE), Inf)
 }
 famille_p3_174 <- c("calculer_risque_en_cours", "provisions_collectives", "provisions_individuelles")
-verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316), la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) et la provision d'invalidité en attente .engagement_passage() (#391, versions candidates de la garantie liée) et .lectures_maintien() (maintien de la garantie décès, #414) seules ; .lectures_dossiers() par la branche du capital de calculer_engagement() (.engagement_capital()), .cout_moyen_capital() (#258), la branche des indemnités journalières (.engagement_indemnites(), #345) et celle de la provision d'invalidité en attente (.engagement_passage(), #391) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .engagement_capital(), .cout_moyen_capital() (#258) et .capital_maintien_deces() (#414)",
-              list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".engagement_capital"),
-                   avant_retour_174(".lectures_dossiers", ".engagement_capital"),
+verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_contrats(), .lectures_dossiers(), l'exception .lignes_sous_hypothese(), la branche des rentes .rentes_calcul() (#281), celle des rentes à constituer .rentes_constituer_calcul() (#316), la composante cout_moyen des tardifs des rentes .cout_moyen_rentes() (#327) et la provision d'invalidité en attente .engagement_passage() (#391, versions candidates de la garantie liée) et .lectures_maintien() (maintien de la garantie décès, #414), .lectures_second_deces() et .engagement_conjoint() (capital dû au second décès, #430) seules ; .lectures_dossiers() par la population de P1 et P2 (.population_capital_deces(), appelée par .engagement_capital()), .cout_moyen_capital() (#258), la branche des indemnités journalières (.engagement_indemnites(), #345) et celle de la provision d'invalidité en attente (.engagement_passage(), #391) seules, une fois chacune, avant tout retour ; .lectures_contrats() et .population_p3() par les trois fonctions de P3, une fois chacune, avant tout retour de calculer_risque_en_cours() ; .voie_capital() par .reconstituer_capital(), .population_capital_deces(), .cout_moyen_capital() (#258), .capital_maintien_deces() (#414) et .lectures_second_deces() (#430)",
+              list(appelants_174("lecture_unites"), appelants_174(".lectures_dossiers"), appels_174(".lectures_dossiers", ".population_capital_deces"),
+                   avant_retour_174(".lectures_dossiers", ".population_capital_deces"),
+                   avant_retour_174(".population_capital_deces", ".engagement_capital"),
                    appels_174(".lectures_dossiers", ".cout_moyen_capital"), avant_retour_174(".lectures_dossiers", ".cout_moyen_capital"),
                    appels_174(".lectures_dossiers", ".engagement_indemnites"),
                    avant_retour_174(".lectures_dossiers", ".engagement_indemnites"),
@@ -1534,13 +1564,14 @@ verifier_egal("#174 (1/2) suppression : lecture_unites() appelée par .lectures_
                    appelants_174(".lectures_contrats"), vapply(famille_p3_174, function(g) appels_174(".lectures_contrats", g), 0L),
                    appelants_174(".population_p3"), vapply(famille_p3_174, function(g) appels_174(".population_p3", g), 0L),
                    avant_retour_174(".lectures_contrats", "calculer_risque_en_cours"), appelants_174(".voie_capital")),
-              list(c(".cout_moyen_rentes", ".engagement_passage", ".lectures_contrats", ".lectures_dossiers", ".lectures_maintien",
+              list(c(".cout_moyen_rentes", ".engagement_conjoint", ".engagement_passage", ".lectures_contrats", ".lectures_dossiers", ".lectures_maintien",
+                     ".lectures_second_deces",
                      ".lignes_sous_hypothese", ".rentes_calcul", ".rentes_constituer_calcul"),
-                   c(".cout_moyen_capital", ".engagement_capital", ".engagement_indemnites", ".engagement_passage"), 1L, TRUE, 1L, TRUE,
+                   c(".cout_moyen_capital", ".engagement_indemnites", ".engagement_passage", ".population_capital_deces"), 1L, TRUE, TRUE, 1L, TRUE,
                    1L, TRUE, 1L, TRUE,
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174),
                    famille_p3_174, stats::setNames(rep(1L, 3L), famille_p3_174), TRUE,
-                   c(".capital_maintien_deces", ".cout_moyen_capital", ".engagement_capital", ".reconstituer_capital")))
+                   c(".capital_maintien_deces", ".cout_moyen_capital", ".lectures_second_deces", ".population_capital_deces", ".reconstituer_capital")))
 # (2) une ligne rattache la même unité pour S2 et pour l'arrêt par unité (une seule liste, lue par
 # hypotheses_vue_unites() et par refus_ligne_unites()) : base R1 de (4.7) (EV1 de SI1 et DO1, date
 # de saisie manquante, D03g sous H, délai 0 : ligne placée, visible), plus un dossier DO0 (sinistre
@@ -2214,12 +2245,12 @@ verifier_egal("composante_engagement() : méthode hors des deux branches, compos
 appelants_cm <- function(f) {
   Filter(function(n) is.function(ns[[n]]) && f %in% all.names(body(ns[[n]])), sort(ls(ns, all.names = TRUE), method = "radix"))
 }
-verifier_egal("(C.15, 3 et 4) .reconstituer_capital() appelée par .capital_dossiers() seule ; .capital_dossiers() par capital_deces_dossier() et .cout_moyen_capital() ; .cout_moyen_capital() lit facteur_revalorisation() et duree_annees(), ni capital_deces_dossier() ni .reconstituer_capital(), ni fonction du module triangle ; composante_engagement() appelle .cout_moyen_capital()",
+verifier_egal("(C.15, 3 et 4) .reconstituer_capital() appelée par .capital_dossiers() et, pour le capital au second décès (#430), .capital_second_deces() seules ; .capital_dossiers() par capital_deces_dossier() et .cout_moyen_capital() ; .cout_moyen_capital() lit facteur_revalorisation() et duree_annees(), ni capital_deces_dossier() ni .reconstituer_capital(), ni fonction du module triangle ; composante_engagement() appelle .cout_moyen_capital()",
               list(appelants_cm(".reconstituer_capital"), appelants_cm(".capital_dossiers"),
                    c("facteur_revalorisation", "duree_annees", "capital_deces_dossier", ".reconstituer_capital", "reconstituer_triangles",
                      "chain_ladder", "diagnostiquer_triangle") %in% all.names(body(ns$.cout_moyen_capital)),
                    appelants_cm(".cout_moyen_capital")),
-              list(".capital_dossiers", c(".cout_moyen_capital", "capital_deces_dossier"),
+              list(c(".capital_dossiers", ".capital_second_deces"), c(".cout_moyen_capital", "capital_deces_dossier"),
                    c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE), "composante_engagement"))
 
 section("engagement : noyau vap_rente() (#281, rang 4a ; ADR 0014 ; spécification de B4, § B.4, § B.10, § B.13)")

@@ -1020,7 +1020,7 @@ verifier_egal("(4.1) (c) GSC1 exclue pour engagement (D02a), D10b conserver part
               list(cel_x(r_c, P1)$montant, cel_x(r_c, P2)$montant, egal_mixte(cel_x(r_c, P3)$montant, 4275.9860504871),
                    unique(r_c$donnees$exclusions$action[r_c$donnees$exclusions$motif == "D10b"])),
               list(0, 0, TRUE, "conserver"))
-verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() définie une fois, dans R/donnees.R ; appelée par la branche du capital de calculer_engagement() (.engagement_capital()), par la branche des rentes (.rentes_calcul(), #281) et, pour P3, une seule fois, dans .gs_deces_p3() (seule sélection des garanties souscrites deces de P3, audit de #72, m1), elle-même appelée par provisions_individuelles(), provisions_collectives() et calculer_risque_en_cours()",
+verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() définie une fois, dans R/donnees.R ; appelée par la population de P1 et P2 (.population_capital_deces(), lue par .engagement_capital()), par la branche des rentes (.rentes_calcul(), #281) et, pour P3, une seule fois, dans .gs_deces_p3() (seule sélection des garanties souscrites deces de P3, audit de #72, m1), elle-même appelée par provisions_individuelles(), provisions_collectives() et calculer_risque_en_cours()",
          local({
            defs <- unlist(lapply(list.files(file.path(racine, "R"), pattern = "\\.R$", full.names = TRUE), function(f) {
              l <- readLines(f, warn = FALSE)
@@ -1031,7 +1031,7 @@ verifier("(4.1) (d) une seule implémentation : garanties_couverture_exclue() d�
              sum(x > 0L)
            }
            p3 <- c("provisions_individuelles", "provisions_collectives", "calculer_risque_en_cours")
-           identical(defs, "donnees.R") && appels(ns$.engagement_capital, "garanties_couverture_exclue") >= 1L &&
+           identical(defs, "donnees.R") && appels(ns$.population_capital_deces, "garanties_couverture_exclue") >= 1L && appels(ns$.engagement_capital, ".population_capital_deces") == 1L &&
              appels(ns$.rentes_calcul, "garanties_couverture_exclue") >= 1L &&
              appels(ns$.gs_deces_p3, "garanties_couverture_exclue") == 1L &&
              all(vapply(p3, function(f) appels(ns[[f]], ".gs_deces_p3") == 1L &&
@@ -2062,7 +2062,7 @@ verifier_egal("#112 et #171 C112-8 (statique) : .LUES_SINISTRE_P3 et partie de f
                    names(l1_112), l1_112[["contrats"]],
                    all(unlist(Map(function(t, x) identical(x, lit_112(P1, t)), names(l1_112), l1_112))),
                    all(unlist(Map(function(t, x) identical(x, lit_112(P2, t)), names(l2_112), l2_112)))),
-              list(TRUE, TRUE, c("contrats", "assures", "sinistres", "cotisations"), TRUE,
+              list(TRUE, TRUE, c("contrats", "assures", "sinistres", "dossiers", "dossiers", "evenements", "cotisations"), TRUE,
                    c("dossiers", "sinistres", "evenements", "evenements", "prestations", "beneficiaires", "contrats",
                      "affiliations", "famille"),
                    c("id_contrat", "nature_contrat"), TRUE, TRUE))
@@ -2070,11 +2070,11 @@ verifier_egal("#112 et #171 C112-8 (statique) : .LUES_SINISTRE_P3 et partie de f
 # en silence toute hypothèse de la ligne) ; depuis #171, aucun élément S2 de P1 ni de P2 ne vaut
 # NULL (avant, 008ec3f : un seul non NULL, contrats, pour chacun).
 non_vide_112 <- function(l) all(vapply(Filter(Negate(is.null), l), function(x) length(x) > 0L, NA))
-verifier_egal("#112 et #171 C112-8 : `lues` non vide pour tout élément S2 qui le porte ; aucun élément S2 NULL (P3 : 4 ; P1 et P2 : 9)",
+verifier_egal("#112 et #171 C112-8 : `lues` non vide pour tout élément S2 qui le porte ; aucun élément S2 NULL (P3 : 7, dont dossiers et evenements des sinistres iad, #423 ; P1 et P2 : 9)",
               list(non_vide_112(l3_112), length(Filter(Negate(is.null), l3_112)), non_vide_112(l1_112),
                    length(Filter(Negate(is.null), l1_112)), non_vide_112(l2_112), length(Filter(Negate(is.null), l2_112)),
                    any(vapply(c(l1_112, l2_112), is.null, NA))),
-              list(TRUE, 4L, TRUE, 9L, TRUE, 9L, FALSE))
+              list(TRUE, 7L, TRUE, 9L, TRUE, 9L, FALSE))
 verifier_egal("#112 C112-8 (statique) : catalogue$lectures lu par .valider_catalogue(), colonnes_lues() et postes_a_arreter() seules (seule dérivation des colonnes lues par un poste), et par la seconde dérivation par famille lectrice (.familles_lectures(), colonnes_lues_famille() ; ADR 0013, point 21, #259)",
               lisent_lectures_112, c(".familles_lectures", ".valider_catalogue", "colonnes_lues", "colonnes_lues_famille",
                                      "postes_a_arreter"))
@@ -3780,7 +3780,9 @@ lisible_par <- function(catalogue) {
   # seul lecteur avant #391, par probabilite() sous refus, aux âges et anciennetés de la loi de passage
   usages_part <- unique(catalogue$transitions$usage_part[nzchar(catalogue$transitions$usage_part)])
   # mortalité des assurés en arrêt de travail (mortalite_arret_travail, #413, #414) : les deux formes
-  # sont lues par .lire_mortalite_arret(), seule lecture de l'usage par les deux méthodes du maintien
+  # sont lues par .lire_mortalite_arret(), seule lecture de l'usage par les deux méthodes du maintien ;
+  # mortalité du conjoint survivant (mortalite_conjoint_capital, #430) : par .mortalite_second_deces(), aux
+  # âges 70 à 72
   u <- catalogue$usages_tables
   unlist(lapply(seq_len(nrow(u)), function(i) {
     vapply(strsplit(u$axes[i], "|", fixed = TRUE)[[1L]], function(forme) {
@@ -3789,6 +3791,10 @@ lisible_par <- function(catalogue) {
       v <- tryCatch(
         if (u$usage[i] %in% usages_rente) ns$.lire_loi_rente(t, 70:72, 1950, "refus")$valeurs else
           if (u$usage[i] == ns$USAGE_MORTALITE_ARRET) ns$.lire_mortalite_arret(t, 70:72, D("1950-06-15"), "refus")$valeurs else
+          if (u$usage[i] == ns$USAGE_MORTALITE_CONJOINT) {
+            ns$.mortalite_second_deces(t, as.numeric(D("1950-06-15")), as.numeric(D("2020-12-31")), as.numeric(D("2022-12-31")), 1, "refus",
+                                       list(age = "revolu"))$lecture$valeurs
+          } else
           if (u$usage[i] %in% usages_ij) ns$.lire_loi_rente(t, rep(40, 3L), 1985, "refus", 0:2)$valeurs else
           if (u$usage[i] %in% usages_p3) ns$.lire_mortalite_tarif(t, 70:72, "refus") else
           if (u$usage[i] %in% usages_part) ns$probabilite(t, age = rep(40, 3L), anciennete = 0:2, hors_axes = "refus") else
@@ -3799,8 +3805,8 @@ lisible_par <- function(catalogue) {
   }))
 }
 k_294 <- catalogue_garanties()
-verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (11 formes, 8 usages ; maintien_incapacite, #345 ; maintien_invalidite, #377 ; passage_invalidite, #390 ; mortalite_arret_travail, #413) est lue par la méthode qui consomme l'usage",
-              lisible_par(k_294), rep("lisible", 11L))
+verifier_egal("témoin « forme admise lisible » : chaque forme de chaque usage du catalogue (13 formes, 9 usages ; maintien_incapacite, #345 ; maintien_invalidite, #377 ; passage_invalidite, #390 ; mortalite_arret_travail, #413 ; mortalite_conjoint_capital, #430) est lue par la méthode qui consomme l'usage",
+              lisible_par(k_294), rep("lisible", 13L))
 k_mut <- k_294
 k_mut$usages_tables$axes[k_mut$usages_tables$usage == "mortalite_tarif"] <- "age|age;generation"
 verifier("témoin « forme admise lisible » : une forme age;generation admise pour mortalite_tarif (que P3 ne lit pas) le fait échouer",

@@ -12,6 +12,7 @@ source(file.path(racine, "tests", "b5b_bases.R"))
 source(file.path(racine, "tests", "b5e_bases.R"))
 source(file.path(racine, "tests", "b5f_bases.R"))
 source(file.path(racine, "tests", "b5c_bases.R"))
+source(file.path(racine, "tests", "b6_bases.R"))
 
 # --- Couples de référence (ADR 0011, point 11 ; M257, M258) ---------------------------------
 
@@ -53,23 +54,29 @@ source(file.path(racine, "tests", "b5c_bases.R"))
 # (`maintien_construite_alternative` : temporaire_deces_arret, psap_arret_travail) sur
 # construite-maintien-01 au 2025-12-31, échéanciers restitués pour la liste courte ECHEANCIERS_MAINTIEN
 # (K2, K3, K9), déclarés `a_produire` au rang 3c de B5c, produits par la CI au rang 3d après visa (86715bf).
+# Double effet (spécification de B6, § 8.2 ; M1407 ; #430, #431) : couples E1 (plan `double_effet_construit` :
+# taux du tarif, milieu de pas) et E2 (`double_effet_construit_alternative` : taux nul, fin de pas) sur
+# construite-double-effet-01 au 2025-12-31, échéanciers restitués pour la liste courte
+# ECHEANCIERS_DOUBLE_EFFET (N2, N3, N15), déclarés `a_produire` au rang 4b, produits par la CI après le rang 5 (b91b1ed) ; poste
+# capitaux_dus ajouté au rang 5 (`capital_dossier` sous E1, `capital_dossier_reglement` à 30 jours sous E2).
 COUPLES_REFERENCE <- data.frame(
   couple = c("J1", "J2", "J3", "J4", "C1", "C2", "C3", "C4", "V1", "V2", "R1", "R2", "R3", "R4", "R5", "I1", "I2", "I3", "I4",
-             "I5", "I6", "I7", "G1", "G2"),
+             "I5", "I6", "I7", "G1", "G2", "E1", "E2"),
   donnees = c("v1-modeste-04", "v1-modeste-04", "v1-modeste-07", "v1-modeste-07", rep("construite-deces-02", 4L),
               "v1-modeste-06", "v1-modeste-06", "v1-modeste-08", "v1-modeste-08", "construite-rentes-01", "construite-rentes-02",
               "construite-rentes-03", "v1-modeste-08", "v1-modeste-08", "construite-arret-01", "v1-modeste-08",
               "construite-invalidite-01", "construite-attente-01", "construite-invalidite-02", "construite-maintien-01",
-              "construite-maintien-01"),
+              "construite-maintien-01", "construite-double-effet-01", "construite-double-effet-01"),
   plan = c(rep("recommandees", 6L), "alternatives", "alternatives", rep("recommandees", 7L), "incapacite", "incapacite",
            "incapacite_construite", "invalidite", "invalidite_construite", "incapacite_attente_construite",
-           "invalidite_constituer_construite", "maintien_construite", "maintien_construite_alternative"),
+           "invalidite_constituer_construite", "maintien_construite", "maintien_construite_alternative",
+           "double_effet_construit", "double_effet_construit_alternative"),
   arrete = c("2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-01-01", "2025-12-31",
              "2025-01-01", "2025-12-31", "2024-12-31", "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
              "2025-12-31", "2024-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31", "2025-12-31",
-             "2025-12-31"),
-  etat = rep("produit", 24L),
-  issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L), "#377", "#377", "#391", "#392", "#414", "#414"),
+             "2025-12-31", "2025-12-31", "2025-12-31"),
+  etat = rep("produit", 26L),
+  issue = c(rep("#67", 10L), rep("#281", 3L), "#316", "#299", rep("#345", 3L), "#377", "#377", "#391", "#392", "#414", "#414", "#430", "#430"),
   stringsAsFactors = FALSE)
 ETATS_COUPLE <- c("a_produire", "produit")
 # Les dix couples du capital décès (B2, B3b), seuls parcourus par les tests qui portent sur eux.
@@ -85,6 +92,8 @@ ECHEANCIERS_I6 <- c("DIA1", "DIA3", "DIA4", "DIA5", "DIA6", "DIA7")
 COUPLES_INVALIDITE <- c("I4", "I5", "I7")
 # Couples du maintien de la garantie décès (spécification de B5c, § 11.3).
 COUPLES_MAINTIEN <- c("G1", "G2")
+# Couples du double effet (spécification de B6, § 8.2).
+COUPLES_DOUBLE_EFFET <- c("E1", "E2")
 BASES_CONSTRUITES <- c("construite-deces-02", "construite-rentes-01", "construite-rentes-02", "construite-rentes-03")
 DOSSIER_REFERENCES <- file.path(racine, "tests", "reference")
 VERSION_REFERENCES <- 1L
@@ -256,6 +265,12 @@ entrees_couple <- function(i) {
     # G1, G2 : plans et déclarations de tests/b5c_bases.R (b5c_plan_maintien())
     tables <- b2_tables_v1_03()
     return(list(base = b5c_base_construite_maintien_01(), plan = b5c_plan_maintien(nom_plan, arrete, tables),
+                tables = par_identifiant(tables)))
+  }
+  if (COUPLES_REFERENCE$couple[i] %in% COUPLES_DOUBLE_EFFET) {
+    # E1, E2 : plans, déclarations et table fictive de tests/b6_bases.R (b6_plan_double_effet())
+    tables <- b6_tables()
+    return(list(base = b6_base_construite_double_effet_01(), plan = b6_plan_double_effet(nom_plan, arrete, tables),
                 tables = par_identifiant(tables)))
   }
   tables <- tables_reference(donnees)

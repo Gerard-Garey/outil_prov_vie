@@ -7509,15 +7509,16 @@ verifier_egal("vue_a_date()$exclu : exclusion déclarée (D02a, exclure pour eng
               list(1L, 1:2, 1L, 4:6, 2:3, 1L, FALSE))
 
 # (3.8) postes_a_arreter(), règle (iii) : dossiers.date_ouverture de DO1 refusée à A0 (critère
-# 1 de #33 ; D02c depuis le dictionnaire 1.6, la date manquante relevant de D03g) : P1 et P2
-# arrêtés (D02c), postes_arretes sur la ligne dossiers date_ouverture D02c ; P3 non arrêté
+# 1 de #33 ; D02c depuis le dictionnaire 1.6, la date manquante relevant de D03g) : P1, P2
+# et, lecteur de dossiers depuis #423 (issue du sinistre iad), P3 arrêtés (D02c), postes_arretes sur
+# la ligne dossiers date_ouverture D02c. Avant #423 : P3 non arrêté
 postes_b2 <- list(deces = list(capitaux_non_reclames = list(), provision_mathematique_temporaire_deces = list(),
                                sinistres_declares_non_regles = list()))
 pa33 <- ns$postes_a_arreter(catalogue_garanties(), r33$date_ouverture, postes_b2, ns$parties_ligne())
-verifier_egal("(3.8) postes_a_arreter(), règle (iii) (#33, critère 1) : P1 et P2 arrêtés (D02c ; manquant_obligatoire avant le dictionnaire 1.6), P3 non ; postes_arretes porté par la ligne dossiers date_ouverture D02c",
+verifier_egal("(3.8) postes_a_arreter(), règle (iii) (#33, critère 1) : P1, P2 et P3 (#423) arrêtés (D02c ; manquant_obligatoire avant le dictionnaire 1.6) ; postes_arretes porté par la ligne dossiers date_ouverture D02c",
               list(pa33$postes$motif_arret, pa33$refus_tables$postes_arretes[pa33$refus_tables$table == "dossiers"]),
-              list(c("D02c", NA, "D02c"),
-                   "deces/capitaux_non_reclames;deces/sinistres_declares_non_regles"))
+              list(rep("D02c", 3L),
+                   "deces/capitaux_non_reclames;deces/provision_mathematique_temporaire_deces;deces/sinistres_declares_non_regles"))
 
 # (3.8) postes_a_arreter(), règle (iii) étendue à D03i (spécification `donnees`, § 6, règle 3,
 # annotée v1.9 ; § 9.6 ; S-3 (a), M686) : contrats.date_effet de CT1 manquante à A0, ligne non
@@ -12400,9 +12401,9 @@ verifier_egal("#315, recherche des appelants : .verdict_d14_k() (D14 et rentes :
               list(appelants_315(".verdict_d14_k"), appelants_315(".verdict_ne_d14"), appelants_315(".verdict_garanties_d14")),
               list(c(".verdict_garanties_d14", "verdict_dossier_rente_non_ouvert"), c(".regle_v_dossier_non_ouvert", "verdict_dossier_rente_non_ouvert"),
                    c(".regle_v_dossier_non_ouvert", ".verdict_ne_d14")))
-verifier_egal("#315, prédicat : verdict par sinistre retenu (SI1 vrai pour rente_conjoint, faux pour rente_education : DO2 ouvert ; SI2 arrêt de travail, faux) ; refus d'une garantie hors des rentes et d'une vue qui n'en est pas une",
+verifier_egal("#315, prédicat : verdict par sinistre retenu (SI1 vrai pour rente_conjoint, faux pour rente_education : DO2 ouvert ; SI2 arrêt de travail, faux) ; refus d'une garantie hors de la liste (rentes et double_effet, #430) et d'une vue qui n'en est pas une",
               list(ns$verdict_dossier_rente_non_ouvert(vue_315, "rente_conjoint"), ns$verdict_dossier_rente_non_ouvert(vue_315, "rente_education"),
-                   inherits(tryCatch(ns$verdict_dossier_rente_non_ouvert(vue_315, "double_effet"), error = function(e) e), "error"),
+                   inherits(tryCatch(ns$verdict_dossier_rente_non_ouvert(vue_315, "deces"), error = function(e) e), "error"),
                    inherits(tryCatch(ns$verdict_dossier_rente_non_ouvert(list(), "rente_conjoint"), error = function(e) e), "error")),
               list(data.frame(id_sinistre = c("SI1", "SI2"), verdict = c(TRUE, FALSE), stringsAsFactors = FALSE),
                    data.frame(id_sinistre = c("SI1", "SI2"), verdict = c(FALSE, FALSE), stringsAsFactors = FALSE), TRUE, TRUE))

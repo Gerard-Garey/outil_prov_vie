@@ -1172,3 +1172,55 @@ Issues : #244, #246, #247, #248, #250, #251 ; PR #245. Décisions : M735, M875, 
 - **Résultats de la branche** (**M1392**) : total `deces` de G1, 216 500,19 €, et de G2, 389 847,78 € (*mesurés*) ; dix couples du décès à total inchangé, avec une cellule nouvelle à 0 (*rapporté*, message de `b5bcedc`).
 
 **Effet sur les résultats** : aucun (annotation). Contrats partagés touchés par la branche : catalogue, format du plan (ADR 0007), objet retourné (émetteur d'indicateurs), références (ADR 0011). Issues : #106, #166, #316, #413, #414 ; PR #412. Décisions : M1389, M1392, M1393.
+
+## Annotation du 23 décembre 2026 (point d'étape de la quatre-vingt-troisième série, après la fusion de B5c) — point 24 : version 0.34.0
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 23 décembre 2026, branche `claude/double-effet` (B6, sur `3813671`). Elle complète l'annotation de fin de branche du même jour, qui ne mentionnait pas la version ; elle **décrit** un fait, sans décision nouvelle (précédent : annotation du 19 décembre 2026).*
+
+- **Point 24 (version).** `DESCRIPTION` passe de `0.33.0` à **`0.34.0`** en fin de branche B5c (**`2835927`**, `repo:`, *vérifié* par `git show 2835927` et `DESCRIPTION` à `3813671`), selon la règle du second chiffre (M241) ; branche fusionnée dans `main` par la PR #412, commit de fusion **`3813671`**.
+
+**Effet sur les résultats** : aucun. **Contrats partagés touchés** : aucun par l'annotation. PR #412.
+
+## Annotation du 24 décembre 2026 (branche `claude/double-effet`, B6, rang 0) — points 14, 16 et 17 : état d'un dossier double effet et suivi du conjoint, lignes du catalogue, lien `double_effet` ; points 1 et 6 inchangés ; décisions M1410, M1415 et M1417
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 24 décembre 2026, branche `claude/double-effet` (B6, PR brouillon #427, tête **`1904f27`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.38), après le visa 0d-2 (**M1415 à M1417**). Sources : spécification de B6 `0.1.0` visée (`docs/specifications/b6-double-effet-v1.md`), § 2.2, § 3, § 6 et § 7 ; plan 0a, P7 ; code lu à `1904f27`. **Décrit une forme visée, pas encore du code** : matérialisation aux rangs 2 (#423), 3 (#429), 4b (#430) et 5 (#431). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits ; aucun point décidé n'est remplacé.*
+
+- **Point 14, `etats_a_date()` : domaine étendu, interface inchangée.** `.GARANTIES_ETATS` (`R/donnees.R:509`) reçoit `double_effet` ; signature et colonnes restent. Une seconde liste, `TYPES_AUTOMATE_CONJOINT`, ajoute `second_deces` aux types de `TYPES_AUTOMATE`, dans la même boucle : l'automate du décès ne change pas.
+  - *Lecture de `etat`* : le texte d'origine parle de la trajectoire d'un **sinistre** ; pour cette garantie, `etat` est celui du **conjoint** (`conjoint_survivant` ou `conjoint_decede`), dont la suite des états fait naître le droit. Le sinistre, premier décès, n'a plus d'état à suivre.
+  - *`date_entree_etat`* : survenance pour `conjoint_survivant` ; date du second décès pour `conjoint_decede`, `NA` si elle est inconnue. La revalorisation légale d'un capital dû part du second décès (M1411), connu ou supposé, que rend la fonction ci-dessous ; jamais de la survenance.
+- **Point 14, `suivi_conjoint_a_date(vue, famille)` : fonction nouvelle de `donnees`, non exportée.** Elle rend, par dossier et dans l'ordre d'`etats_a_date()`, le conjoint retenu, le second décès connu et sa source, la dernière information. Motif d'une fonction à part : `etats_a_date()` est un contrat partagé, lu par toutes les garanties ; ces colonnes n'en serviraient qu'une.
+  - **Point à tenir au rang 3.** L'automate ne lit que les événements du dossier : un dossier dont le second décès est appris ailleurs reste `ouvert` pour lui (cas N13), alors qu'il appartient à `capitaux_dus`. Le partage des dossiers entre les postes dépend donc des deux fonctions. **Il s'écrit une fois**, et les trois postes le lisent : deux écritures pourraient compter un dossier deux fois, ou l'oublier.
+- **Point 16, catalogue.**
+  - *Lien* : `double_effet`, nom du texte d'origine, déjà dans `.LIENS` (`R/garanties.R:158`) : une ligne, de `double_effet` vers `deces`.
+  - *Flux* : `capital` et `frais`, état payeur **`conjoint_decede`**. Cet état est absorbant : la dérivation des lois rend zéro ligne (*mesuré*). Payer depuis `conjoint_survivant` ferait exiger les lois de la rente de conjoint : *mesuré*, `lois_garantie()` s'arrête (« usage mortalite_conjoint_cs sans ligne de usages_tables.csv pour double_effet »).
+  - *Postes* : les deux premiers au rang 4b, `capitaux_dus` au rang 5, chacun avec son lecteur. Entre les deux rangs, le total est incomplet : aucune référence n'est produite.
+  - *Rang 2* : `lectures.csv` de la temporaire décès reçoit `dossiers` et `evenements` (spécification, § 2.2).
+  - **Deux vigilances au rang 4b.** `garantie_plusieurs_beneficiaires()` (`R/garanties.R:554`) s'arrête pour une garantie sans flux `rente_periodique` (*mesuré*) : ne pas l'appeler pour celle-ci. Les six codes de garantie du dictionnaire seront au catalogue : le test « garantie hors du catalogue », qui emploie `double_effet` (`tests/unitaires/plan.R:268`), doit prendre un code étranger au dictionnaire.
+- **Point 17, sections du plan.** Aucune section de premier niveau nouvelle. `liens$double_effet$deces$double_effet = list()` est exigé quand les deux garanties sont au périmètre : la règle générale de `.v_liens()` (`R/plan.R:1534`) suffit, sans branche propre. Sous un périmètre réduit à `double_effet`, les postes lisent la version `deces` sans déclaration au plan (même lecture que pour le maintien, annotation du 22 décembre 2026). Entrées des postes : ADR 0007, annotation du même jour.
+- **Point 6 : inchangé** (*hypothèse*, à constater au rang 4b). Ni champ, ni colonne, ni type d'unité. L'unité est un dossier réel de la base : la collision constatée le 23 décembre 2026 (#424) n'est pas atteinte. Codes d'indicateur nouveaux et leur ordre : spécification, § 7.3, dont `deces_simultane_non_reconnu` (M1415).
+- **Point 1 : inchangé.** Aucun module, aucune arête. La règle commune à l'invalidité absolue et définitive (`issue_iad_contrats()`) est dans `engagement`, que `risque_en_cours` appelle déjà.
+
+**Effet sur les résultats** : aucun (annotation). Résultats attendus : 24 couples `identical()` ; deux couples nouveaux, E1 et E2, dont les totaux restent **à viser** au rang 5 (M1417). **Contrats partagés touchés par la branche, non par l'annotation** : domaine d'`etats_a_date()`, catalogue, format du plan (ADR 0007), références (ADR 0011). Issues : #423, #429, #430, #431 ; #424 ; PR #427. Décisions : M1410, M1411, M1415, M1417.
+
+## Annotation du 25 décembre 2026 (branche `claude/double-effet`, B6, fin de branche) — points 6, 14, 16 et 17 : suivi du conjoint et partage des dossiers matérialisés, dates discordantes, argument `famille` du verdict du dossier non ouvert
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 25 décembre 2026, branche `claude/double-effet` (B6, PR brouillon #427, tête **`c54e601`**), en fin de branche (`docs/feuille-de-route.md`, § 1.38 ; spécification de B6 `0.1.8`). Vérifie l'annotation de rang 0 du 24 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 14, `suivi_conjoint_a_date(vue, famille)`** (`R/donnees.R:827`). Aux colonnes du rang 0 s'ajoutent :
+  - `cause_conjoint` : pourquoi aucun conjoint n'est retenu (`CAUSES_CONJOINT`) ;
+  - `simultane` : toutes les dates connues du décès sont celle de la survenance, sans `second_deces` du dossier ni capital fixé (M1421) ;
+  - `survenance_ecartee` : une date égale à la survenance a été écartée au profit d'une date postérieure ; la date du second décès est alors la plus ancienne des dates restantes (M1425). La ligne `second_deces_connu_ailleurs` le mentionne.
+- **Point 14, partage écrit une fois : tenu.** `partage_dossiers_conjoint(vue, famille)` (`R/donnees.R:985`), non exportée, rend un groupe par dossier (`GROUPES_CONJOINT`). Les trois postes la lisent à travers `.unites_conjoint()` (`engagement`).
+- **Point 14, `verdict_dossier_rente_non_ouvert(vue, garantie, famille = NULL)`** (`R/donnees.R:12869`).
+  - *Argument nouveau* : avec `famille`, les versions à couverture exclue pour cette famille sont écartées de la recherche de la version. Sans lui, le comportement est celui d'avant ; le poste des rentes à constituer l'appelle ainsi.
+  - *Domaine* : `garantie` admet aussi `double_effet` (verdict de D14), comme dans `situations_rentes_a_constituer()`. Le seul lecteur est le décompte `dossiers_potentiels`, qui ne valorise rien.
+- **Point 16, catalogue : tenu.** Les trois postes déclarent les mêmes 74 lignes de `lectures.csv`. Limite : une valeur refusée d'une colonne inutile à `capitaux_dus` peut arrêter ce poste (spécification, § 10).
+- **Point 6 : hypothèse confirmée.** *Mesuré* : E1 et G1 ont les mêmes champs et les mêmes colonnes. Deux codes ajoutés à la liste visée en 0d-2, visés depuis (M1430) : l'indicateur `sans_enfant_a_charge` et la cause `dossier_non_ouvert_indetermine`.
+- **Point 1 : inchangé.** Aucun module nouveau ; `NAMESPACE` inchangé.
+
+**Effet sur les résultats** : aucun (annotation). Résultats de la branche, visés :
+- E1 et E2, totaux `double_effet`, comptes sociaux : **665 278,30** et **697 201,81** (M1429 ; *remesurés* à la tête) ;
+- 24 couples existants : *mesuré*, aucun écart à la référence ;
+- hors des couples : temporaire décès et invalidité absolue et définitive (#423, M1418, M1420), rentes à constituer sans dossier `deces` (`13273ca`, M1427), enfant né après la survenance (#435, M1432, M1433).
+
+Issues : #423, #429, #430, #431, #435 ; PR #427. Décisions : M1418, M1420, M1421, M1425, M1427, M1429, M1430, M1432, M1433.

@@ -284,3 +284,75 @@ b_100c$famille$date_naissance[b_100c$famille$id_membre == "MER5A3"] <- as.Date("
 d_100c <- calculer_provisions(b_100c, plan_100(list(age = 28L, probabilite = 1)), tid)$dossiers
 verifier("#100, P1, censure : sœur connue de 20 ans, loi dégénérée à 28 ans : âge censuré à 20 < 26, majoration comptée, DOR5A 94 477,824 = 86 604,672 + (86 604,672 - 78 731,52)",
          egal_mixte(d_100c$montant[d_100c$id_dossier == "DOR5A" & d_100c$poste == P1], 86604.672 + (86604.672 - 78731.52)))
+
+section("#423 : sinistre iad d'un assuré de contrat individuel, tableau avant / après (spécification de B6, § 2.3)")
+# Base de C1, sinistre iad SIIAD de ASI1 (contrat CTI1, 3 046,4321195552) survenu le 2025-03-01 ; P1, P3 et
+# total de la garantie. Avant #423 : P3 à 1 229,5539309319 sous tout sinistre iad.
+evt_423 <- function(b, type, date, montant = NA_real_, motif = NA_character_, dossier = "DOIAD", sinistre = "SIIAD") {
+  b$evenements <- rbind(b$evenements, b2_tab("evenements", id_evenement = paste0("EV", dossier, type), id_sinistre = sinistre, id_dossier = dossier,
+                                             type_evenement = type, date_effet = D(date), date_saisie = D(date) + 1, montant = montant, motif = motif))
+  b
+}
+iad_423 <- function(b, sinistre = "SIIAD", survenance = "2025-03-01", dossier = "DOIAD") {
+  b$sinistres <- rbind(b$sinistres, b2_tab("sinistres", id_sinistre = sinistre, id_assure = "ASI1", nature_sinistre = "iad",
+                                           date_survenance = D(survenance), date_declaration = D(survenance) + 19,
+                                           date_instruction = D(survenance) + 31, canal_declaration = "assure", gestionnaire = "interne",
+                                           date_saisie = D(survenance) + 20))
+  if (!is.na(dossier)) b$dossiers <- rbind(b$dossiers, b2_tab("dossiers", id_dossier = dossier, id_sinistre = sinistre, id_garantie_souscrite = "GSI1",
+                                                              date_ouverture = D(survenance) + 21))
+  b
+}
+tot_423 <- function(b, p = 1) {
+  q <- plan_c("C1")
+  for (po in c(P1, P2)) q$postes$deces[[po]]$parametres$probabilite_reconnaissance_iad <- p
+  # une clôture regle ou depot_cdc sans prestation est signalée (D06)
+  q$donnees$hypotheses <- c(q$donnees$hypotheses, lapply(ns$REFERENTIELS, function(r) {
+    list(motif = "D06", referentiel = r, poste = "tous", valeur = "signalement")
+  }))
+  x <- calculer_provisions(b, q, tid)$provisions
+  x <- x[x$segmentation == "ensemble" & x$referentiel == "comptes_sociaux", ]
+  c(x$montant[x$poste == P1], x$montant[x$poste == P3], x$montant[x$poste == "total"][1L])
+}
+ouvert_423 <- iad_423(base)
+fixe_423 <- evt_423(ouvert_423, "fixation_capital", "2025-05-01", montant = 100000)
+second_423 <- iad_423(evt_423(ouvert_423, "cloture_dossier", "2025-06-01", motif = "refus"), "SIIAE", "2025-02-15", "DOIAE")
+CAS_423 <- list(
+  list("sans iad (C1)", base, 1, c(337225.9591013698, 4275.9860504871, 445437.9451518568)),
+  list("clos refus", evt_423(ouvert_423, "cloture_dossier", "2025-06-01", motif = "refus"), 1,
+       c(337225.9591013698, 4275.9860504871, 445437.9451518568)),
+  list("sans dossier", iad_423(base, dossier = NA), 1, c(337225.9591013698, 4275.9860504871, 445437.9451518568)),
+  list("ouvert, probabilité 1", ouvert_423, 1, c(440251.4933479452, 1229.5539309319, 545417.0472788770)),
+  list("ouvert, probabilité 0,4", ouvert_423, 0.4, c(378436.1727999999, 3057.4132026650, 485429.5860026649)),
+  list("capital fixé 100 000", fixe_423, 1, c(440251.4933479452, 1229.5539309319, 545417.0472788770)),
+  list("capital fixé, clos depot_cdc", evt_423(fixe_423, "cloture_dossier", "2025-06-01", motif = "depot_cdc"), 1,
+       c(337225.9591013698, 1229.5539309319, 442391.5130323017)),
+  list("deux dossiers, refus et ouvert, probabilité 0,4", second_423, 0.4,
+       c(378473.3629369863, 3057.4132026650, 485466.7761396513)),
+  list("deux dossiers, refus et capital fixé", evt_423(second_423, "fixation_capital", "2025-05-02", montant = 100000,
+                                                       dossier = "DOIAE", sinistre = "SIIAE"), 0.4,
+       c(440344.4686904109, 1229.5539309319, 545510.0226213428)))
+for (x in CAS_423) {
+  verifier(paste0("#423 ", x[[1L]], " : P1, P3 et total ", paste(sprintf("%.2f", x[[4L]]), collapse = " ; ")),
+           egal_mixte(tot_423(x[[2L]], x[[3L]]), x[[4L]]))
+}
+# Dossier iad à capital fixé 100 000 sur une version de CTI1 invisible à l'arrêté (GSI1 close au 2026-01-14,
+# GSI1B d'effet au 2026-01-15), D10b exclu pour engagement et triangle, conservé pour les deux autres
+# familles : l'issue de l'IAD est inconnue pour P3 (dictionnaire 1.6, § 6, règle 1)
+invisible_423 <- function(b) {
+  g <- transform(b$garanties_souscrites[b$garanties_souscrites$id_garantie_souscrite == "GSI1", ],
+                 id_garantie_souscrite = "GSI1B", date_effet = D("2026-01-15"))
+  b$garanties_souscrites$date_fin[b$garanties_souscrites$id_garantie_souscrite == "GSI1"] <- D("2026-01-14")
+  b$garanties_souscrites <- rbind(b$garanties_souscrites, g)
+  b$parametres <- rbind(b$parametres, transform(b$parametres[b$parametres$id_garantie_souscrite == "GSI1", ], id_garantie_souscrite = "GSI1B"))
+  b$dossiers$id_garantie_souscrite[b$dossiers$id_dossier == "DOIAD"] <- "GSI1B"
+  b
+}
+q_423 <- plan_c("C1")
+q_423$donnees$exclusions <- c(q_423$donnees$exclusions, Map(function(f, a) list(motif = "D10b", famille = f, action = a),
+                                                            c("engagement", "triangle", "risque_en_cours", "regle_comptable"),
+                                                            c("exclure", "exclure", "conserver", "conserver"), USE.NAMES = FALSE))
+x_423 <- calculer_provisions(invisible_423(fixe_423), q_423, tid)$provisions
+x_423 <- x_423[x_423$segmentation == "ensemble" & x_423$referentiel == "comptes_sociaux", ]
+verifier_egal("#423 dossier iad sur une version invisible, exclu pour engagement et conservé pour risque_en_cours : P3 arrêté (parametre_non_determine), total arrêté",
+              list(x_423$montant[x_423$poste == P3], x_423$motif_arret[x_423$poste == P3], x_423$montant[x_423$poste == "total"][1L]),
+              list(NA_real_, "parametre_non_determine", NA_real_))

@@ -7,3 +7,4 @@ incapacite,maintien_incapacite,maintien,age;anciennete,FALSE
 invalidite,maintien_invalidite,maintien,age;anciennete,FALSE
 incapacite,passage_invalidite,passage,age;anciennete,FALSE
 deces,mortalite_arret_travail,mortalite,age|age;generation,FALSE
+double_effet,mortalite_conjoint_capital,mortalite,age|age;generation,FALSE
