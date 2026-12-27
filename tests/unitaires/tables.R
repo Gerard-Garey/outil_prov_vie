@@ -613,7 +613,9 @@ cat("    mesure : plafonds =", sprintf("%.17g", m4$plafond), "; branches =", m4$
 verifier_egal("plafond_anc_143_12() : M des huit cas du tableau M4 (v1_03 aux 2025-12-31, 2024-12-31, 2023-06-30 ; b2 aux 2025-12-31, 2024-06-30 ; b4 ; 7 % ; -0,4 %)",
               m4$moyenne_24_mois, c(0.03, 0.03, 0.0191666666666667, 0.0298333333333333, NA, 0.02, 0.07, -0.004), tolerance = 1e-15)
 verifier_egal("plafond_anc_143_12() : plafonds des huit cas du tableau M4 (0,0225 ; 0,0225 ; 0,014375 ; 0,022375 ; NA ; 0,015 ; 0,045 ; 0)",
-              m4$plafond, c(0.0225, 0.0225, 0.014375, 0.022375, NA, 0.015, 0.045, 0), tolerance = 1e-15)
+              m4$plafond[-8L], c(0.0225, 0.0225, 0.014375, 0.022375, NA, 0.015, 0.045), tolerance = 1e-15)
+# zéro exact par construction (moyenne négative : plafond affecté à 0)
+verifier_egal("plafond_anc_143_12() : plafond 0 exact sous une moyenne négative (huitième cas de M4)", m4$plafond[8L], 0)
 verifier("plafond_anc_143_12() : branches et mention plafond_4_5 (NA sur la fenêtre incomplète ; TRUE à 7 % seulement)",
          identical(m4$branche, c(rep("positive", 4L), NA, "positive", "positive", "negative")) &&
            identical(m4$plafond_4_5, c(FALSE, FALSE, FALSE, FALSE, NA, FALSE, TRUE, FALSE)))

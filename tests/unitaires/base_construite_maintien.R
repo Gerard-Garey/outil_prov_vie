@@ -50,11 +50,12 @@ verifier_egal("etat_sinistre_arret_vue() = colonne etat ; character(0) sans clé
               list(ns$etat_sinistre_arret_vue(vk, "engagement", c("ZZ", idk)), ns$etat_sinistre_arret_vue(vk, "engagement", character(0))),
               list(c(NA, ek$etat), character(0)))
 messagek <- function(v, famille) tryCatch(ns$etats_sinistres_arret_vue(v, famille, "SK1"), error = conditionMessage)
-verifier_egal("arguments : `vue` qui n'est pas une vue_provie, famille hors de FAMILLES_CALCUL : messages d'erreur",
-              list(messagek(bk, "engagement"), messagek(vk, "zzz")),
-              list("etats_sinistres_arret_vue() : `vue` doit être un objet vue_provie",
-                   paste0("erreur interne de provie : etats_sinistres_arret_vue() : `famille` doit être un code de FAMILLES_CALCUL (",
-                          paste(ns$FAMILLES_CALCUL, collapse = ", "), ")")))
+# les lettres accentuées des messages d'erreur sont lues par « .{1,8} » : sous une locale C, stop()
+# les rend en <U+00E9>
+verifier("arguments : `vue` qui n'est pas une vue_provie, famille hors de FAMILLES_CALCUL : messages d'erreur",
+         grepl("^etats_sinistres_arret_vue\\(\\) : `vue` doit .{1,8}tre un objet vue_provie$", messagek(bk, "engagement")) &&
+           grepl(paste0("^erreur interne de provie : etats_sinistres_arret_vue\\(\\) : `famille` doit .{1,8}tre un code de ",
+                        "FAMILLES_CALCUL \\(", paste(ns$FAMILLES_CALCUL, collapse = ", "), "\\)$"), messagek(vk, "zzz")))
 
 section("état de l'arrêt au grain du sinistre : avec ou sans dossier (spécification de B5c, § 3, critère 3)")
 verifier_egal("critère 3 : tous les dossiers d'arrêt retirés : même objet que sur la base entière",
@@ -324,13 +325,17 @@ section("maintien de la garantie décès : cas aux bornes par appel direct (spé
 # rang 1), même quand le terme est atteint
 erreurk <- function(expr) tryCatch({ expr; "aucune erreur" }, error = conditionMessage)
 avec <- function(u, ...) { l <- list(...); for (nm in names(l)) u[[nm]] <- l[[nm]]; u }
-verifier_egal("date d'entrée dans l'état NA (terme atteint ou non) ou postérieure à l'arrêté, naissance NA : erreur interne ; survenance NA au terme de l'arrêt : erreur interne",
-              list(erreurk(decesk(avec(um[1L, ], date_entree_etat = D(NA)))), erreurk(decesk(avec(u8, date_entree_etat = D(NA)))),
-                   erreurk(decesk(avec(um[1L, ], date_entree_etat = Ak + 1))), erreurk(decesk(avec(um[1L, ], date_naissance = D(NA)))),
-                   erreurk(ns$.terme_arret_deces(vk, "CT1", "ensemble", D(NA), 62L))),
-              { m <- "erreur interne de provie : .deces_arret_unite() : date d'entrée dans l'état inconnue ou postérieure à l'arrêté"
-                list(m, m, m, "erreur interne de provie : .deces_arret_unite() : date de naissance inconnue",
-                     "erreur interne de provie : .terme_arret_deces() : survenance inconnue") })
+messages_rang1k <- c(erreurk(decesk(avec(um[1L, ], date_entree_etat = D(NA)))), erreurk(decesk(avec(u8, date_entree_etat = D(NA)))),
+                     erreurk(decesk(avec(um[1L, ], date_entree_etat = Ak + 1))), erreurk(decesk(avec(um[1L, ], date_naissance = D(NA)))),
+                     erreurk(ns$.terme_arret_deces(vk, "CT1", "ensemble", D(NA), 62L)))
+# la dernière lettre accentuée est lue par « (.|<U\+00E9>) » : « .{1,8} » en fin de motif admettrait
+# jusqu'à 7 caractères de plus et affaiblirait l'ancre de fin
+motif_entreek <- paste0("^erreur interne de provie : \\.deces_arret_unite\\(\\) : date d'entr.{1,8}e dans l'.{1,8}tat ",
+                        "inconnue ou post.{1,8}rieure .{1,8} l'arr.{1,8}t(.|<U\\+00E9>)$")
+motifs_rang1k <- c(rep(motif_entreek, 3L), "^erreur interne de provie : \\.deces_arret_unite\\(\\) : date de naissance inconnue$",
+                   "^erreur interne de provie : \\.terme_arret_deces\\(\\) : survenance inconnue$")
+verifier("date d'entrée dans l'état NA (terme atteint ou non) ou postérieure à l'arrêté, naissance NA : erreur interne ; survenance NA au terme de l'arrêt : erreur interne",
+         length(messages_rang1k) == length(motifs_rang1k) && all(mapply(grepl, motifs_rang1k, messages_rang1k)))
 verifier_egal("entrée le jour de l'arrêté : calculée", nrow(decesk(avec(um[1L, ], date_entree_etat = Ak))[[1L]]$pas) > 0L, TRUE)
 # A = t_36 (entrée 2023-01-01) : chaîne du terme seule, soit une invalidité née à l'arrêté, de poids 0,5
 d36 <- decesk(avec(um[1L, ], date_entree_etat = D("2023-01-01")))[[1L]]
@@ -548,8 +553,9 @@ verifier_egal("D03c : salaire déclaré pour `tous` : capital 2,6 x 30 000, d03c
 section("règles extraites, une implémentation chacune (spécification de B5c, § 5.3, § 6.1 et § 7.2 ; #414)")
 verifier_egal("date_capital_pas() : fin_pas, milieu_pas (pas d'un jour : la fin ; de deux ou trois jours : le lendemain du début) ; règle inconnue : erreur interne",
               list(ns$date_capital_pas(c(10, 10), c(11, 41), "fin_pas"), ns$date_capital_pas(rep(10, 4L), c(11, 12, 13, 41), "milieu_pas"),
-                   erreurk(ns$date_capital_pas(1, 2, "zzz"))),
-              list(c(11, 41), c(11, 11, 11, 25), "erreur interne de provie : date_capital_pas() : règle zzz sans branche"))
+                   grepl("^erreur interne de provie : date_capital_pas\\(\\) : r.{1,8}gle zzz sans branche$",
+                         erreurk(ns$date_capital_pas(1, 2, "zzz")))),
+              list(c(11, 41), c(11, 11, 11, 25), TRUE))
 verifier_egal(".capital_structure_familiale() : 2,6 x l'assiette, une majoration absente vaut 0",
               ns$.capital_structure_familiale(c(1000, 1000), c(2, 2), c(0.5, NA), c(0.25, NA), g1k$structure_familiale), c(2600, 2000),
               tolerance = TOLK)
@@ -757,12 +763,14 @@ for (n in names(rm12)) {
   d <- rm12[[n]]$dossiers
   verifier_egal(paste0("critères 2, 4 et 5, ", n, " : neuf unités (clé composite), SK6 (portabilité) et SK8 (à 0) comprises ; SK5B (écarté), SK7 (clause FALSE) et SK10 (décès) absents ; valeurs du § 11.4 (voie 1)"),
                 list(d$id_dossier[d$poste == POSTEM], d$montant[d$poste == POSTEM]), list(unitesm, valeursm[[tolower(n)]]), tolerance = TOLK)
+  m766 <- vapply(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs", POSTEM, "total"),
+                 function(p) celm(rm12[[n]], p)$montant, 0, USE.NAMES = FALSE)
   verifier_egal(paste0("critère 2, ", n, " : cellules du § 12 (P1, P2, P3, P4, maintien, total), nombre de dossiers distincts du total"),
-                list(vapply(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs", POSTEM, "total"),
-                            function(p) celm(rm12[[n]], p)$montant, 0, USE.NAMES = FALSE),
-                     celm(rm12[[n]])$nombre_dossiers, celm(rm12[[n]], "total")$nombre_dossiers),
-                list(c(93600 * (1 + 0.02 * 41 / 365) * 1.01, 0, 5653.15068493151, 0, totauxk[[tolower(n)]],
+                list(m766[-c(2L, 4L)], celm(rm12[[n]])$nombre_dossiers, celm(rm12[[n]], "total")$nombre_dossiers),
+                list(c(93600 * (1 + 0.02 * 41 / 365) * 1.01, 5653.15068493151, totauxk[[tolower(n)]],
                        93600 * (1 + 0.02 * 41 / 365) * 1.01 + 5653.15068493151 + totauxk[[tolower(n)]]), 9L, 10L), tolerance = TOLK)
+  # zéros exacts par construction (capitaux_non_reclames : aucun dossier ; tardifs : nombre nul, montant affecté à 0)
+  verifier_egal(paste0("critère 2, ", n, " : cellules capitaux_non_reclames et tardifs à 0 exact"), m766[c(2L, 4L)], c(0, 0))
 }
 verifier_egal("critères 2 et 3 : cellule du poste, provision lue au rattachement du plan, méthode et statuts",
               lapply(rm12, function(r) unlist(celm(r)[c("famille", "provision", "methode", "statut_methode", "statut_resultat", "statut_calcul")], use.names = FALSE)),
@@ -1290,8 +1298,10 @@ rc <- calculm(avec_table(planm$G1, tm0, "maintien_incapacite", ns$construire_tab
 ic <- indm(rc)
 kc <- ic$regle == "coherence_passage_maintien"
 verifier_egal("critère 7, c) loi épuisée à 45 ans dès le mois 21, passages publiés au-delà : quinze lignes (mois 21 à 35), valeur_regle 0 ; SK1 3 142,5836200932 ; aucun pas plafonné",
-              list(sub("^.*;mois=", "", ic$detail[kc]), unique(ic$valeur_regle[kc]), rc$dossiers$montant[rc$dossiers$id_dossier == "SK1|GD1"], any(ic$regle == "part_deces_plafonnee")),
-              list(as.character(21:35), 0, 3142.5836200932, FALSE), tolerance = TOLK)
+              list(sub("^.*;mois=", "", ic$detail[kc]), rc$dossiers$montant[rc$dossiers$id_dossier == "SK1|GD1"], any(ic$regle == "part_deces_plafonnee")),
+              list(as.character(21:35), 3142.5836200932, FALSE), tolerance = TOLK)
+# zéro exact par construction (sortie[epuise] <- 0 : loi épuisée)
+verifier_egal("critère 7, c) loi épuisée : valeur_regle 0 exacte aux quinze lignes", unique(ic$valeur_regle[kc]), 0)
 t50 <- ns$construire_table(b5_maintien_fictif(), "anc_600_3", "maintien_50", "fictive", PROVENANCE_LOIS_B5)
 k50 <- t50$axes$age <= 50
 t50$axes$age <- t50$axes$age[k50]
@@ -1307,7 +1317,9 @@ binv <- sans_sinistrek(bk, c("SK1", "SK3", "SK4", "SK5B", "SK6", "SK7", "SK11"))
 re_ <- lapply(list(b0m, binv), function(b) { r <- calculm(xb, b); list(celm(r)$montant, celm(r)$statut_resultat, sum(indm(r)$regle == "coherence_passage_maintien"),
                                                                        unique(r$dossiers$etat[r$dossiers$poste == POSTEM])) })
 verifier_egal("critère 7, e) aucune unité ne lit la loi de passage : une ligne pour un poste sans unité (0, exact) et pour une base réduite aux unités en invalidité",
-              re_, list(list(0, "exact", 1L, character(0)), list(sum(valeursm$g1[c(3L, 6L, 9L)]), "jugement_expert", 1L, "invalidite")), tolerance = TOLK)
+              re_[-1L], list(list(sum(valeursm$g1[c(3L, 6L, 9L)]), "jugement_expert", 1L, "invalidite")), tolerance = TOLK)
+# zéro exact par construction (poste sans unité : somme vide)
+verifier_egal("critère 7, e) poste sans unité : une ligne, montant 0 exact", re_[[1L]], list(0, "exact", 1L, character(0)))
 # deux garanties : appel direct de l'orchestration sur un plan canonique réduit
 cpf <- function(...) list(perimetre = list(garanties = names(list(...)), referentiels = "comptes_sociaux"), postes = list(...))
 decesf <- function(m) list(maintien_garantie_deces = list(methode = m, parametres = list(rattachement = "provision_mathematique_vie")))
@@ -1353,7 +1365,10 @@ verifier_egal("critère 1 : cellule du poste à 0, sans unité, exact ; lignes m
                    vapply(couplesm, function(r) sum(indm(r)$regle == "maintien_deces_presume"), 0L), vapply(couplesm, function(r) nrow(indm(r)), 0L)),
               { n <- c(J1 = 5L, J2 = 5L, J3 = 5L, J4 = 5L, C1 = 0L, C2 = 0L, C3 = 0L, C4 = 0L, V1 = 6L, V2 = 6L)
                 list(vapply(couplesm, function(r) "0 0 exact provision_mathematique_vie", ""), n, n) })
+t1362 <- vapply(couplesm, function(r) celm(r, "total")$montant, 0)
 verifier_egal("critère 1 : totaux deces du § 12 (mesurés avant le poste) ; C2 et C4 arrêtés sous le même motif",
-              list(vapply(couplesm, function(r) celm(r, "total")$montant, 0), vapply(couplesm[c("C2", "C4")], function(r) celm(r, "total")$motif_arret, "")),
-              list(c(J1 = 0, J2 = 183296.82, J3 = 0, J4 = 183296.82, C1 = 445437.945151857, C2 = NA, C3 = 469931.439569468, C4 = NA, V1 = 1697128.54091297,
+              list(t1362[!(names(t1362) %in% c("J1", "J3"))], vapply(couplesm[c("C2", "C4")], function(r) celm(r, "total")$motif_arret, "")),
+              list(c(J2 = 183296.82, J4 = 183296.82, C1 = 445437.945151857, C2 = NA, C3 = 469931.439569468, C4 = NA, V1 = 1697128.54091297,
                      V2 = 1253441.80020236), c(C2 = "poste_arrete:tardifs", C4 = "poste_arrete:tardifs")), tolerance = TOLK)
+# zéros exacts par construction (tous les postes de J1 et J3 sans dossier ni tardif)
+verifier_egal("critère 1 : totaux deces de J1 et J3 à 0 exact", t1362[c("J1", "J3")], c(J1 = 0, J3 = 0))

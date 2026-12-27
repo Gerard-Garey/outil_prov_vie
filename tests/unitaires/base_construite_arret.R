@@ -1069,22 +1069,28 @@ verifier_egal("#368, ligne d'indicateur (maintien) : regle contrat_individuel_te
 # noyau, unité valorisée 0, ligne d'indicateur maintenue)
 rf_368 <- lapply(c("2026-06-30", "2025-12-14", "2025-11-15"), function(df) calc_ij(k1_368(df = df), cit_ij(p_ij, "fin_contrat")))
 rt_368 <- lapply(c("2026-06-30", "2025-12-14", "2025-11-15"), temoin_368)
+u368 <- lapply(seq_along(rf_368), function(j) {
+  r <- rf_368[[j]]
+  k <- r$dossiers$id_dossier == "DI1"
+  x <- r$echeanciers[r$echeanciers$cle == "DI1" & r$echeanciers$type_flux == "rente_periodique", ]
+  list(r$provisions$statut_calcul[1L], r$dossiers$statut_resultat[k], r$dossiers$hypotheses_defaut[k], sum(x$date > A5),
+       sum(x$flux[x$date <= A5]), if (nrow(x)) format(max(x$date)) else "aucun", sum(r$echeanciers$cle == "DI1"), ind_368(r)$detail)
+})
 verifier_egal("#368, fin_contrat : DI1 aux date_fin 2026-06-30, 2025-12-14 et 2025-11-15 : jugement_expert sans code ; termes futurs 6, 0, 0 ; échus nominaux 1 550, 700, 0 ; dernier terme 2026-06-30, 2025-12-31, aucun (aucune ligne d'échéancier) ; une ligne d'indicateur hypothese=fin_contrat",
-              lapply(seq_along(rf_368), function(j) {
-                r <- rf_368[[j]]
-                k <- r$dossiers$id_dossier == "DI1"
-                x <- r$echeanciers[r$echeanciers$cle == "DI1" & r$echeanciers$type_flux == "rente_periodique", ]
-                list(r$provisions$statut_calcul[1L], r$dossiers$statut_resultat[k], r$dossiers$hypotheses_defaut[k], sum(x$date > A5),
-                     sum(x$flux[x$date <= A5]), if (nrow(x)) format(max(x$date)) else "aucun", sum(r$echeanciers$cle == "DI1"), ind_368(r)$detail)
-              }),
+              list(u368[[1L]], u368[[2L]], u368[[3L]][-5L]),
               list(list("calcule", "jugement_expert", "", 6L, 1550, "2026-06-30", 14L,
                         "id_dossier=DI1;id_contrat=CT91;date_fin=2026-06-30;hypothese=fin_contrat"),
                    list("calcule", "jugement_expert", "", 0L, 700, "2025-12-31", 2L,
                         "id_dossier=DI1;id_contrat=CT91;date_fin=2025-12-14;hypothese=fin_contrat"),
-                   list("calcule", "jugement_expert", "", 0L, 0, "aucun", 0L,
+                   list("calcule", "jugement_expert", "", 0L, "aucun", 0L,
                         "id_dossier=DI1;id_contrat=CT91;date_fin=2025-11-15;hypothese=fin_contrat")), tolerance = 1e-12)
+# zéro exact par construction (somme vide : aucune ligne d'échéancier), à part et à tolérance nulle
+verifier_egal("#368, fin_contrat, date_fin 2025-11-15 : échus nominaux de DI1 nuls exacts", u368[[3L]][[5L]], 0)
+m368 <- vapply(rf_368, function(r) r$dossiers$montant[r$dossiers$id_dossier == "DI1"], 0)
 verifier_egal("#368, fin_contrat : montant de DI1 : 9 250,5916291366 ; 707 ; 0",
-              vapply(rf_368, function(r) r$dossiers$montant[r$dossiers$id_dossier == "DI1"], 0), c(9250.5916291366, 707, 0), tolerance = 1e-10)
+              m368[-3L], c(9250.5916291366, 707), tolerance = 1e-10)
+# zéro exact par construction (somme vide : aucune ligne d'échéancier)
+verifier_egal("#368, fin_contrat, date_fin 2025-11-15 : montant de DI1 nul exact", m368[3L], 0)
 verifier_egal("#368, fin_contrat : échéanciers, montants des dossiers et total identical() à ceux du témoin (contrat collectif, fin_service de DI1 au lendemain de date_fin), aux trois date_fin",
               lapply(seq_along(rf_368), function(j) list(identical(rf_368[[j]]$echeanciers, rt_368[[j]]$echeanciers),
                                                          identical(rf_368[[j]]$dossiers$montant, rt_368[[j]]$dossiers$montant),
@@ -1437,16 +1443,20 @@ d_att <- poste_att(r_att, "dossiers")
 i_att <- poste_att(r_att, "indicateurs")
 verifier_egal("§ 5.4 à § 5.11 : base réduite (SI5, SI10, SI11, SI17, SI17B) : unités DI10, DI11, DI17B (DI5 hors population) ; statut jugement_expert ; DI11 (67 ans) : 0, aucune rente fictive construite ni ligne d'échéancier (aucun terme dû, lois non lues) ; DI17B : D08 (survenance du sinistre initial) ; montants mesurés",
               list(poste_att(r_att)$montant, poste_att(r_att)$nombre_dossiers, poste_att(r_att)$statut_resultat, d_att$id_dossier,
-                   d_att$montant, d_att$statut_resultat, d_att$hypotheses_defaut, sum(poste_att(r_att, "echeanciers")$cle == "DI11")),
-              list(14878.708071071396, 3L, "jugement_expert", c("DI10", "DI11", "DI17B"), c(118.52162392452215, 0, 14760.186447146874), rep("jugement_expert", 3L),
+                   d_att$montant[-2L], d_att$statut_resultat, d_att$hypotheses_defaut, sum(poste_att(r_att, "echeanciers")$cle == "DI11")),
+              list(14878.708071071396, 3L, "jugement_expert", c("DI10", "DI11", "DI17B"), c(118.52162392452215, 14760.186447146874), rep("jugement_expert", 3L),
                    c("", "", "D08"), 0L), tolerance = 1e-10)
+# zéro exact par construction (somme vide : aucun terme dû, aucune ligne d'échéancier)
+verifier_egal("§ 5.4 à § 5.11 : base réduite : montant de DI11 nul exact", d_att$montant[2L], 0)
 verifier_egal("§ 5.4 : poste des indemnités inchangé par le poste nouveau (provisions, dossiers, échéanciers et indicateurs du poste identiques au plan sans le poste) ; total = indemnités + attente",
               list(identical(sans_att(r_att, "dossiers"), r_ij_att$dossiers), identical(sans_att(r_att, "echeanciers"), r_ij_att$echeanciers),
                    identical(r_att$provisions[r_att$provisions$poste == "indemnites_journalieres_en_cours", ],
-                             r_ij_att$provisions[r_ij_att$provisions$poste == "indemnites_journalieres_en_cours", ]),
-                   r_att$provisions$montant[r_att$provisions$poste == "total"] -
-                     sum(r_att$provisions$montant[r_att$provisions$poste != "total"])),
-              list(TRUE, TRUE, TRUE, 0), tolerance = 1e-9)
+                             r_ij_att$provisions[r_ij_att$provisions$poste == "indemnites_journalieres_en_cours", ])),
+              list(TRUE, TRUE, TRUE))
+# zero_compense : total (environ 50 109) moins la somme flottante des deux postes (environ 35 231 et 14 879)
+verifier_egal("§ 5.4 : total = indemnités + attente (zéro de compensation)",
+              r_att$provisions$montant[r_att$provisions$poste == "total"] -
+                sum(r_att$provisions$montant[r_att$provisions$poste != "total"]), 0, tolerance = 1e-9)
 verifier_egal("§ 5.11 : indicateurs du poste, dans l'ordre : ANC_143_12, borne_loi_maintien (GS2, 62), garantie_liee_absente (DI5), entree_hors_domaine_maintien (DI10, 61 ans : mois 4 à 8 sous survie_certaine ; mois 9 et suivants et terme : passage après 62 ans, sans terme dû, non construits)",
               list(i_att$regle, i_att$detail[-1L]),
               list(c("ANC_143_12", "borne_loi_maintien", "garantie_liee_absente", rep("entree_hors_domaine_maintien", 5L)),
@@ -1510,8 +1520,9 @@ verifier_egal("Q-255 (a) (Q2) : A > t_T (entrée 2022-12-31, t_36 = 2025-12-30) 
               list("arrete", "hors_axes", "DI11", "calcule", 45444.284883925757, 44911.20586840398), tolerance = 1e-10)
 r_q3 <- lapply(c(0.4, 1), function(x) calc_att(b_ss, plan_att(pss = x)))
 verifier_egal("Q3 (avis d'actuary) : déduction par catégorie, au plus tôt 0 par catégorie : part 0,4 : 36 500 x (0,3 x 0 + 0,65 x 0,1 + 0,05 x 0,1) = 2 555 sur 16 060 (et non 16 060 - 14 600) ; part 1 : poste nul",
-              list(poste_att(r_q3[[1L]])$montant / poste_att(r_att)$montant, poste_att(r_q3[[2L]])$montant),
-              list(2555 / 16060, 0), tolerance = 1e-12)
+              poste_att(r_q3[[1L]])$montant / poste_att(r_att)$montant, 2555 / 16060, tolerance = 1e-12)
+# zéro exact par construction (flux écrêtés à 0 par pmax() : la déduction atteint ou dépasse le taux de chaque catégorie)
+verifier_egal("Q3 (avis d'actuary) : part 1 : poste nul exact", poste_att(r_q3[[2L]])$montant, 0)
 verifier_egal("Q3 : .montant_rente_reconstitue() avec déduction : 36 500 x (0,4 x max(0, 0,3 - 0,4) + 0,6 x (0,5 - 0,4)) = 2 190",
               ns$.montant_rente_reconstitue(36500, c(0.3, 0.5), c(0.4, 0.6), 0.4), 2190, tolerance = 1e-9)
 r_q4 <- calc_att(gs2_att(b_att, "age_fin_service", 62.5))
@@ -1525,10 +1536,12 @@ b_q5$sinistres <- rbind(b_q5$sinistres, transform(b5$sinistres[b5$sinistres$id_s
 r_q5 <- calc_att(b_q5, plan_att(hyp_ij(p_ij, "D07a", "regle")))
 d_q5 <- poste_att(r_q5, "dossiers")
 verifier_egal("Q-257 (a) : D07a sous regle : décès de AS10 connu le 2025-12-20 (au plus l'arrêté) : DI10 à 0, aucune ligne d'échéancier, code D07a, jugement_expert ; DI17B inchangée",
-              list(d_q5$montant[d_q5$id_dossier == "DI10"], d_q5$hypotheses_defaut[d_q5$id_dossier == "DI10"],
+              list(d_q5$hypotheses_defaut[d_q5$id_dossier == "DI10"],
                    d_q5$statut_resultat[d_q5$id_dossier == "DI10"], sum(poste_att(r_q5, "echeanciers")$cle == "DI10"),
                    d_q5$montant[d_q5$id_dossier == "DI17B"]),
-              list(0, "D07a", "jugement_expert", 0L, 14760.186447146874), tolerance = 1e-10)
+              list("D07a", "jugement_expert", 0L, 14760.186447146874), tolerance = 1e-10)
+# zéro exact par construction (somme vide : aucune ligne d'échéancier)
+verifier_egal("Q-257 (a) : D07a sous regle : montant de DI10 nul exact", d_q5$montant[d_q5$id_dossier == "DI10"], 0)
 verifier_egal("Q5 (conforme) : D08 sous regle lu par le poste, S3 comprise (DI17B : ancienneté depuis la survenance du sinistre initial SI17, code D08), date d'entrée restituée celle rattachée",
               list(d_att$hypotheses_defaut[d_att$id_dossier == "DI17B"], format(d_att$date_entree_etat[d_att$id_dossier == "DI17B"])),
               list("D08", "2025-01-05"))
