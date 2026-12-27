@@ -1054,3 +1054,51 @@ verifier("deces et double_effet : provisions de deces identical() à celles de d
            sum(prov6(r_d, "deces")$montant, na.rm = TRUE) > 0)
 verifier_egal("lien double_effet absent : lien_non_declare", refus6(calc6(f = function(p) { p <- deces6(p); p$liens$double_effet <- NULL; p }, tables = tables_d6))[1L],
               "lien_non_declare")
+
+section("double effet : dossier d'identifiant égal à une clé composite (#424 ; spécification de B6b, § 8.1)")
+an_424 <- function(p) { p$perimetre$segmentations <- list(an = list(regle = "annee_survenance")); p }
+renommer_424 <- function(b, id) {
+  for (t in names(b)) if ("id_dossier" %in% names(b[[t]])) b[[t]]$id_dossier[b[[t]]$id_dossier %in% "DE1"] <- id
+  b
+}
+r_424 <- lapply(list(b6, renommer_424(b6, "SN19|double_effet")), calc6, f = an_424)
+verifier_egal("#424, témoin (juste aussi avant la correction, E1 n'ayant encore aucune unité composite) : E1, DE1 renommé SN19|double_effet : provisions de la base non renommée, 15 unités au total",
+              list(identical(r_424[[2L]]$provisions, r_424[[1L]]$provisions),
+                   r_424[[2L]]$provisions$nombre_dossiers[r_424[[2L]]$provisions$poste == "total" & r_424[[2L]]$provisions$segment == "ensemble"]),
+              list(TRUE, 15L))
+# unité sans dossier de SN19 (survenance 2025, contrat CE1), de clé composite (sinistre, version de
+# garantie) ou (sinistre, garantie), jointe aux sorties de E1 dans deux postes supplémentaires, et DE1
+# (survenance 2023) renommé de cette clé : segments par segments_vue(), cellules par .agreger()
+assembler_424 <- function(cle, id) {
+  b <- renommer_424(b6, id)
+  r <- calc6(b)
+  uc <- data.frame(cle = cle, id_sinistre = "SN19", id_garantie_souscrite = "GE1", stringsAsFactors = FALSE)
+  so <- lapply(c(P1_6, P2_6, P3_6), function(p) {
+    x <- r$provisions[r$provisions$poste == p, ]
+    rownames(x) <- NULL
+    list(cellules = x, dossiers = dos_p6(r, p))
+  })
+  for (k in 1:2) {
+    x <- so[[1L]]
+    x$cellules$poste <- paste0("ouvrir_", k)
+    x$cellules$montant <- 1000 * k
+    x$cellules$nombre_dossiers <- 1L
+    x$dossiers <- x$dossiers[1L, ]
+    x$dossiers[c("id_dossier", "id_sinistre")] <- c(cle, "SN19")
+    x$dossiers$montant <- 1000 * k
+    so[[3L + k]] <- c(x, list(unites_sans_dossier = uc))
+  }
+  pp <- data.frame(garantie = "double_effet", referentiel = "comptes_sociaux", poste = vapply(so, function(x) x$cellules$poste, ""),
+                   famille = "engagement", unite = "dossiers", provision = "psap_vie", stringsAsFactors = FALSE)
+  seg <- ns$segments_vue(vue6(b), list(an = list(regle = "annee_survenance")), pp[c("garantie", "famille", "unite")], rbind(uc, uc))
+  list(seg = seg, prov = ns$.agreger(pp, so, seg, "an", list(postes = list()), catalogue_garanties()))
+}
+for (cle in c("SN19|GE1", "SN19|double_effet")) {
+  a_424 <- assembler_424(cle, "DE1")
+  x_424 <- assembler_424(cle, cle)
+  t_424 <- x_424$prov[x_424$prov$poste == "total", ]
+  verifier_egal(paste0("#424 : E1 et une unité sans dossier ", cle, " dans deux postes, DE1 renommé ", cle, " : provisions de la base non renommée, 16 unités au total (15 avant), segment 2025 : 3 000 et 1 unité ; l'unité donnée deux fois est rangée une fois"),
+                list(identical(x_424$prov, a_424$prov), t_424$nombre_dossiers[t_424$segment == "ensemble"], t_424$montant[t_424$segment == "2025"],
+                     t_424$nombre_dossiers[t_424$segment == "2025"], x_424$seg$segment[x_424$seg$id_dossier %in% cle]),
+                list(TRUE, 16L, 3000, 1L, c("2023", "2025")))
+}

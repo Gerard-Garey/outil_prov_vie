@@ -201,7 +201,7 @@ calculer_provisions <- function(donnees, plan, tables = list(), provenance = NUL
   bilan <- vue$bilan
   bilan$refus_tables <- arrets$refus_tables
   bilan$enjeu <- .enjeu_par_poste(bilan$enjeu, postes_plan, catalogue, arrets$refus_tables)
-  bilan$segments <- segments
+  bilan$segments <- segments[setdiff(names(segments), "nature")]
   dossiers <- do.call(rbind, c(list(.dossiers_vides_cp()), lapply(sorties, function(s) s$dossiers)))
   dossiers <- dossiers[order(dossiers$garantie, dossiers$referentiel, dossiers$poste, dossiers$id_dossier,
                              method = "radix"), COLONNES_DOSSIERS, drop = FALSE]
@@ -721,13 +721,22 @@ print.resultat_provie <- function(x, ...) {
   res
 }
 
+# Clé d'appariement d'unités de type `dossiers`, de natures `nature` (`dossier` ou `composite`,
+# segments_vue()) et d'identifiants `id` (#424 ; ADR 0010, point 6, annotation du 26 décembre 2026) :
+# un dossier de la base peut porter un identifiant égal à la clé composite d'une unité sans dossier ;
+# segments et décomptes s'apparient donc sur (nature, identifiant), par cette fonction seule. NA sans
+# identifiant (contrat, unité `survenances`).
+.cle_unite <- function(nature, id) ifelse(is.na(id), NA_character_, paste(nature, id, sep = "\r"))
+
 # Unités de calcul d'une sortie de famille, du type `unite` déclaré par le catalogue (colonne
 # `unite` de postes.csv, spécification de B2, § 4.1 et § 6.4, point 1, erratum v1.0.26) :
-# data.frame (id_dossier, id_contrat, champ, montant, statut_resultat, segment_maille,
-# survenance), une ligne par ligne de l'élément de même nom de la sortie ; `dossiers` :
-# id_contrat lu dans les segments ; `contrats` : id_dossier NA ; `survenances` (ADR 0013,
-# point 11) : id_dossier et id_contrat NA, champ "", clé (segment de la maille, période de
-# survenance), attribut `segments` (élément `segments` de la sortie, lu par .segment_unites()) ;
+# data.frame (id_dossier, nature, id_contrat, champ, montant, statut_resultat, segment_maille,
+# survenance), une ligne par ligne de l'élément de même nom de la sortie ; `dossiers` : nature
+# (#424) `composite` pour les clés de l'élément unites_sans_dossier de la sortie, `dossier` sinon
+# (une clé est unique dans un poste, contrôle (iii) d'.agreger()), id_contrat lu dans les segments
+# par .cle_unite() ; nature NA pour les autres types ; `contrats` : id_dossier NA ;
+# `survenances` (ADR 0013, point 11) : id_dossier et id_contrat NA, champ "", clé (segment de la
+# maille, période de survenance), attribut `segments` (élément `segments` de la sortie, lu par .segment_unites()) ;
 # segment_maille et survenance NA pour les deux autres types. Un élément absent de la sortie ou un
 # type hors de la liste du catalogue est une erreur de programmation (le catalogue est validé à
 # la lecture).
@@ -740,21 +749,23 @@ print.resultat_provie <- function(x, ...) {
   switch(unite,
     dossiers = {
       lignes_d <- segments[!is.na(segments$id_dossier), , drop = FALSE]
-      data.frame(id_dossier = x$id_dossier, id_contrat = lignes_d$id_contrat[match(x$id_dossier, lignes_d$id_dossier)],
+      nature <- ifelse(x$id_dossier %in% sortie$unites_sans_dossier$cle, "composite", "dossier")
+      j <- match(.cle_unite(nature, x$id_dossier), .cle_unite(lignes_d$nature, lignes_d$id_dossier))
+      data.frame(id_dossier = x$id_dossier, nature = as.character(nature), id_contrat = lignes_d$id_contrat[j],
                  champ = rep("", nrow(x)), montant = x$montant, statut_resultat = x$statut_resultat,
                  segment_maille = sans_cle, survenance = sans_cle, stringsAsFactors = FALSE)
     },
-    contrats = data.frame(id_dossier = sans_cle, id_contrat = x$id_contrat, champ = x$champ,
+    contrats = data.frame(id_dossier = sans_cle, nature = sans_cle, id_contrat = x$id_contrat, champ = x$champ,
                           montant = x$montant, statut_resultat = x$statut_resultat, segment_maille = sans_cle,
                           survenance = sans_cle, stringsAsFactors = FALSE),
-    survenances = structure(data.frame(id_dossier = sans_cle, id_contrat = sans_cle, champ = rep("", nrow(x)),
+    survenances = structure(data.frame(id_dossier = sans_cle, nature = sans_cle, id_contrat = sans_cle, champ = rep("", nrow(x)),
                                        montant = x$montant, statut_resultat = x$statut_resultat, segment_maille = x$segment,
                                        survenance = x$survenance, stringsAsFactors = FALSE),
                             segments = sortie$segments),
     stop("erreur interne de provie : type d'unit\u00e9 inconnu (", unite, ")", call. = FALSE))
 }
 
-# Segment de chaque unité pour la segmentation `nom` : dossier par id_dossier, contrat par
+# Segment de chaque unité pour la segmentation `nom` : dossier par .cle_unite() (#424), contrat par
 # id_contrat (lignes de contrat des segments, id_dossier NA), unité `survenances` par sa clé
 # (segment de la maille, survenance) dans l'attribut `segments` de .unites(). Un segment indéterminé d'une
 # unité valorisée est une erreur de programmation : unité absente des segments (la population
@@ -766,7 +777,7 @@ print.resultat_provie <- function(x, ...) {
   sd <- s[!is.na(s$id_dossier), , drop = FALSE]
   sc <- s[is.na(s$id_dossier), , drop = FALSE]
   res <- ifelse(is.na(unites$id_dossier), sc$segment[match(unites$id_contrat, sc$id_contrat)],
-                sd$segment[match(unites$id_dossier, sd$id_dossier)])
+                sd$segment[match(.cle_unite(unites$nature, unites$id_dossier), .cle_unite(sd$nature, sd$id_dossier))])
   # unités `survenances` : segment lu dans l'attribut `segments` de .unites() (règle U2, écrite
   # dans `triangle` seule ; ADR 0013, point 12)
   sv <- !is.na(unites$survenance)
@@ -964,9 +975,9 @@ print.resultat_provie <- function(x, ...) {
     calc <- tout[tout$garantie == g & tout$referentiel == r & tout$niveau == "calcul", , drop = FALSE]
     # nombre de dossiers d'une cellule `total` (ADR 0014, point 25 ; Q-A2 (b), M1020, M1062) :
     # un dossier présent dans plusieurs postes d'unité `dossiers` de la garantie et du
-    # référentiel y est compté une fois (dossiers distincts des unités de ces postes dans le
-    # segment) ; les postes d'autres unités y contribuent par leur nombre de dossiers, comme
-    # avant. `nom` : segmentation (`ensemble` : toutes les unités), `s` : segment.
+    # référentiel y est compté une fois (dossiers distincts, au sens de .cle_unite(), des unités
+    # de ces postes dans le segment ; #424) ; les postes d'autres unités y contribuent par leur
+    # nombre de dossiers, comme avant. `nom` : segmentation (`ensemble` : toutes les unités), `s` : segment.
     nombre_total <- function(c1, nom, s) {
       unite <- postes_plan$unite[idx][match(c1$poste, postes_plan$poste[idx])]
       ids <- character(0)
@@ -974,7 +985,7 @@ print.resultat_provie <- function(x, ...) {
         if (arretes[j] || postes_plan$unite[idx[j]] != "dossiers" || is.null(unites_poste[[j]])) next
         uj <- unites_poste[[j]]
         if (nom != "ensemble" && nrow(uj) > 0L) uj <- uj[.segment_unites(uj, segments, nom) == s, , drop = FALSE]
-        ids <- c(ids, uj$id_dossier)
+        ids <- c(ids, .cle_unite(uj$nature, uj$id_dossier))
       }
       as.integer(length(unique(ids)) + sum(c1$nombre_dossiers[unite != "dossiers"]))
     }

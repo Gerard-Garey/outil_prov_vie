@@ -2983,7 +2983,7 @@ sortie_s190 <- list(cellules = cel_s190,
                                              garantie = "deces", valeur_regle = NA_real_, valeur_retenue = NA_real_,
                                              depassement = c(TRUE, FALSE), detail = c("plan", "annee=2025"), stringsAsFactors = FALSE))
 seg_s190 <- data.frame(id_dossier = c("D1", "D2", "D3"), id_sinistre = NA_character_, id_contrat = c("C1", "C1", "C2"),
-                       segmentation = "ct", segment = c("C1", "C1", "C2"), stringsAsFactors = FALSE)
+                       segmentation = "ct", segment = c("C1", "C1", "C2"), nature = "dossier", stringsAsFactors = FALSE)
 a_s190 <- tryCatch(ns$.arreter_segments_non_finis(pp_190, list(sortie_s190), seg_s190, "ct")[[1L]], error = function(e) conditionMessage(e))
 verifier_egal("C190-6 (forme) : .arreter_segments_non_finis(), segment C1 non fini (1e308 + 1e308), poste fini : cellule arrete montant_non_fini, montant, nombre et statut NA, identifiant NA, refus_ligne gardé ; dossiers et échéanciers vides ; indicateurs : la seule ligne du plan methode_revalorisation_mixte (poste ensemble) ; sans segmentation : sortie inchangée (avant, 50c170d : fonction absente)",
               if (is.character(a_s190)) a_s190 else
@@ -3752,13 +3752,34 @@ so_syn <- list(list(cellules = cel_syn("A", 30, 2L), dossiers = dos_syn(c("D1", 
                list(cellules = cel_syn("C", 7, 0L), contrats = data.frame(id_contrat = "K1", champ = "", montant = 7,
                                                                          statut_resultat = "exact", stringsAsFactors = FALSE)))
 seg_syn <- data.frame(id_dossier = c("D1", "D2", NA), id_sinistre = c("D1", "D2", NA), id_contrat = c("K1", "K1", "K1"),
-                      segmentation = "s", segment = c("x", "y", "x"), stringsAsFactors = FALSE)
+                      segmentation = "s", segment = c("x", "y", "x"), nature = c("dossier", "dossier", NA), stringsAsFactors = FALSE)
 ag_syn <- ns$.agreger(pp_syn, so_syn, seg_syn, "s", list(postes = list()), catalogue_garanties())
 tot_syn <- ag_syn[ag_syn$poste == "total", c("segmentation", "segment", "montant", "nombre_dossiers")]
 rownames(tot_syn) <- NULL
 verifier_egal("M1062, critère (iii) : total de g : ensemble 2 dossiers (D2 dans A et B, compté une fois ; C : 0), segment x 1, segment y 1 ; montants inchangés (somme des postes)",
               tot_syn, data.frame(segmentation = c("ensemble", "s", "s"), segment = c("ensemble", "x", "y"), montant = c(42, 17, 25),
                                   nombre_dossiers = c(2L, 1L, 1L), stringsAsFactors = FALSE))
+# #424 : unité sans dossier (clé composite) d'identifiant égal à celui d'un dossier de la même
+# garantie. Postes A (dossiers K|G et D2), B (dossier K|G) et E, F (unité composite K|G) : trois
+# unités distinctes, le dossier K|G (A, B) et l'unité composite K|G (E, F) comptés une fois chacun
+uc_syn <- data.frame(cle = "K|G", id_sinistre = "K", id_garantie_souscrite = "G", stringsAsFactors = FALSE)
+pp_424 <- pp_syn[c(1L, 2L, 2L, 2L), ]
+pp_424$poste <- c("A", "B", "E", "F")
+so_424 <- list(list(cellules = cel_syn("A", 30, 2L), dossiers = dos_syn(c("K|G", "D2"), c(10, 20))),
+               list(cellules = cel_syn("B", 5, 1L), dossiers = dos_syn("K|G", 5)),
+               list(cellules = cel_syn("E", 100, 1L), dossiers = dos_syn("K|G", 100), unites_sans_dossier = uc_syn),
+               list(cellules = cel_syn("F", 1000, 1L), dossiers = dos_syn("K|G", 1000), unites_sans_dossier = uc_syn))
+seg_424 <- data.frame(id_dossier = c("D2", "K|G", "K|G"), id_sinistre = c("D2", "D1", "K"), id_contrat = c("K1", "K1", "K2"),
+                      segmentation = "s", segment = c("y", "x", "y"), nature = c("dossier", "dossier", "composite"),
+                      stringsAsFactors = FALSE)
+ag_424 <- ns$.agreger(pp_424, so_424, seg_424, "s", list(postes = list()), catalogue_garanties())
+verifier_egal("#424 : dossier et unité composite de même identifiant : total de 3 unités (2 avant), segment x 1 unité et 15, segment y 2 unités et 1 120 (avant : x 1 115)",
+              as.list(ag_424[ag_424$poste == "total", c("segment", "montant", "nombre_dossiers")]),
+              list(segment = c("ensemble", "x", "y"), montant = c(1135, 15, 1120), nombre_dossiers = c(3L, 1L, 2L)))
+verifier_egal("#424 : .unites() : nature et contrat des unités de A et de E, de même identifiant (avant : contrat K1 pour les deux)",
+              lapply(so_424[c(1L, 3L)], function(x) as.list(ns$.unites(x, "dossiers", seg_424)[c("id_dossier", "nature", "id_contrat")])),
+              list(list(id_dossier = c("K|G", "D2"), nature = c("dossier", "dossier"), id_contrat = c("K1", "K1")),
+                   list(id_dossier = "K|G", nature = "composite", id_contrat = "K2")))
 
 section("calculer_provisions : refus nommé d'une table aux axes non admis et témoin « forme admise lisible » (#294 ; ADR 0014, point 15, annotation du rang 0 de B4r ; spécification de B4, § B.25)")
 # Corps de #294 : sur C1, la table lx_generation rentes_fictive_b4_f (tests/b4_bases.R) déclarée

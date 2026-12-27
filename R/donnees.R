@@ -1802,15 +1802,18 @@ REGLES_SEGMENTATION <- unique(LECTURES_SEGMENTATION$regle)
 # libellé (M904 ; ADR 0013, point 13), dont les unités gardent leur clé brute. Les règles sont celles de REGLES_SEGMENTATION, contrôlées par valider_plan() à
 # l'étape `plan` de calculer_provisions() : une autre règle ici est une erreur de
 # programmation. Rend le data.frame `segments` du bilan (id_dossier, id_sinistre, id_contrat,
-# segmentation, segment), trié par segmentation, id_contrat, id_dossier (sort radix, NA en
-# tête). `sans_dossier` (NULL ou data.frame cle, id_sinistre, id_garantie_souscrite ; #316) : unités
-# `dossiers` sans dossier de la base (rentes à constituer, situations S3a et S3b, clé composite),
+# segmentation, segment) et la colonne interne `nature` de l'unité (`dossier` : dossier de la
+# base ; `composite` : unité sans dossier, désignée par une clé composite ; NA pour un contrat ;
+# #424), lue par l'orchestration, qui la retire de l'objet retourné, trié par segmentation,
+# id_contrat, id_dossier (sort radix, NA en tête). `sans_dossier` (NULL ou data.frame cle,
+# id_sinistre, id_garantie_souscrite ; #316) : unités `dossiers` sans dossier de la base (rentes à constituer, situations S3a et S3b, clé composite),
 # rangées comme le dossier qu'elles désignent (G19) : sinistre de l'unité, garantie souscrite et
-# contrat de sa version. Sans point : appelée par l'orchestration, non exportée.
+# contrat de sa version ; une unité donnée par plusieurs postes ou référentiels y est rangée une
+# fois. Sans point : appelée par l'orchestration, non exportée.
 segments_vue <- function(vue, segmentations, unites, sans_dossier = NULL) {
   if (!inherits(vue, "vue_provie")) stop("segments_vue() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   vide <- data.frame(id_dossier = character(0), id_sinistre = character(0), id_contrat = character(0),
-                     segmentation = character(0), segment = character(0), stringsAsFactors = FALSE)
+                     segmentation = character(0), segment = character(0), nature = character(0), stringsAsFactors = FALSE)
   if (length(segmentations) == 0L) return(vide)
   regles <- vapply(segmentations, function(s) s$regle, "")
   if (!all(regles %in% REGLES_SEGMENTATION)) {
@@ -1855,9 +1858,11 @@ segments_vue <- function(vue, segmentations, unites, sans_dossier = NULL) {
   i_gs <- i_gs[!is.na(i_gs)]
   d_id <- as.character(vv("dossiers", "id_dossier"))[k]
   d_sin <- as.character(vv("dossiers", "id_sinistre"))[k]
+  d_nature <- rep("dossier", length(d_id))
   # unités sans dossier (rentes à constituer, S3 : clé composite (sinistre, garantie), #316) :
   # rangées comme le dossier à ouvrir, sinistre de l'unité et garantie souscrite de sa version
   if (!is.null(sans_dossier) && nrow(sans_dossier)) {
+    sans_dossier <- unique(sans_dossier)
     i_x <- apparier_cles(sans_dossier$id_garantie_souscrite, gs_id)
     i_x[!is.na(i_x)][exclue_d[i_x[!is.na(i_x)]]] <- NA_integer_
     if (anyNA(i_x)) {
@@ -1866,11 +1871,13 @@ segments_vue <- function(vue, segmentations, unites, sans_dossier = NULL) {
     }
     d_id <- c(d_id, as.character(sans_dossier$cle))
     d_sin <- c(d_sin, as.character(sans_dossier$id_sinistre))
+    d_nature <- c(d_nature, rep("composite", nrow(sans_dossier)))
     i_gs <- c(i_gs, i_x)
   }
   contrats_u <- sort(unique(gs_contrat[!exclue_c & !is.na(apparier_cles(gs_contrat, ct_id[ctx$retenu$contrats]))]),
                      method = "radix")
   u_dossier <- c(d_id, rep(NA_character_, length(contrats_u)))
+  u_nature <- c(d_nature, rep(NA_character_, length(contrats_u)))
   u_sinistre <- c(d_sin, rep(NA_character_, length(contrats_u)))
   u_contrat <- c(gs_contrat[i_gs], contrats_u)
   # codes de garantie par contrat : un seul appariement de gs_contrat aux contrats d'unité (rang dans
@@ -1959,7 +1966,8 @@ segments_vue <- function(vue, segmentations, unites, sans_dossier = NULL) {
       })
     if (!(s$regle %in% .REGLES_SEGMENT_DESIGNE)) collision(nom, s, segment)
     data.frame(id_dossier = u_dossier, id_sinistre = u_sinistre, id_contrat = u_contrat,
-               segmentation = rep(nom, length(u_contrat)), segment = as.character(segment), stringsAsFactors = FALSE)
+               segmentation = rep(nom, length(u_contrat)), segment = as.character(segment), nature = u_nature,
+               stringsAsFactors = FALSE)
   })
   res <- do.call(rbind, lignes)
   res <- res[order(res$segmentation, res$id_contrat, res$id_dossier, method = "radix", na.last = FALSE), , drop = FALSE]

@@ -1633,6 +1633,14 @@ verifier_egal("#316 (A1) : R4 sous la segmentation nature_contrat : cellules col
               list(rep("collectif_obligatoire", 2L), c(1682542.9926622724, 596581.7526627033), c(6L, 4L),
                    c("SI5|rente_conjoint", "SI5|rente_education", "SI6|rente_conjoint", "SI6|rente_education", "SI7|rente_conjoint",
                      "SI7|rente_education"), "CT1"), tolerance = 1e-10)
+# #424 : dossier d'une autre garantie d'identifiant égal à la clé composite d'une rente à constituer
+an_424 <- function(p) { p$perimetre$segmentations <- list(an = list(regle = "annee_survenance")); p }
+r_424 <- lapply(list(identity, function(b) {
+  for (t in names(b)) if ("id_dossier" %in% names(b[[t]])) b[[t]]$id_dossier[b[[t]]$id_dossier %in% "DE11"] <- "SI5|rente_conjoint"
+  b
+}), var_base_316, an_424)
+verifier_egal("#424 : R4, DE11 (rente_education) renommé SI5|rente_conjoint, segmentation annee_survenance : provisions de la base non renommée (avant : 319 031,40 € de SI5 passaient du segment 2025 au segment 2019)",
+              r_424[[2L]]$provisions, r_424[[1L]]$provisions)
 # ouverture programmée (avis d'actuary, Q1 ; audit C3) : ouverture_service n'est pas programmable ;
 # variante extraction = arrêté = 2025-12-31, K10 retiré, EV1 saisi le 2025-12-20 (effet 2026-01-01) :
 # date d'effet postérieure à l'extraction, D02c (ligne refusée) : postes de rente_conjoint arrêtés
