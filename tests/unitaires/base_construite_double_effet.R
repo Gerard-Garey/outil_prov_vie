@@ -829,10 +829,12 @@ lignes_du6 <- function(x, regle) x$indicateurs$detail[x$indicateurs$regle == reg
 d_1 <- dos_p6(r1, P3_6)
 d_2 <- dos_p6(r2, P3_6)
 k_du <- match(paste0("DE", c(6, 7, 8, 11, 13, 16)), d_1$id_dossier)
-verifier_egal("E1, par dossier (§ 8.3, voie 1) : DE6, DE7, DE8, DE11, DE13, DE16 (après la fin de charge, à 0)", d_1$montant[k_du],
-              c(159759.7997489589, 78827.7328767123, 87309.0960860656, 89733.0377213115, 120388.6394754247, 0), tolerance = TOL)
-verifier_egal("E2, par dossier : règlement à 30 jours, taux_futur 0,025", d_2$montant[k_du],
-              c(160088.0733100869, 78989.7076702946, 87488.4983382972, 89917.4206755333, 120636.0133921550, 0), tolerance = TOL)
+verifier_egal("E1, par dossier (§ 8.3, voie 1) : DE6, DE7, DE8, DE11, DE13, DE16 (après la fin de charge, à 0)", d_1$montant[k_du][-6L],
+              c(159759.7997489589, 78827.7328767123, 87309.0960860656, 89733.0377213115, 120388.6394754247), tolerance = TOL)
+verifier_egal("E2, par dossier : règlement à 30 jours, taux_futur 0,025", d_2$montant[k_du][-6L],
+              c(160088.0733100869, 78989.7076702946, 87488.4983382972, 89917.4206755333, 120636.0133921550), tolerance = TOL)
+# zéros exacts par construction (somme vide : aucune ligne d'échéancier après la fin de charge)
+verifier_egal("E1 et E2 : DE16 (après la fin de charge) nul exact", c(d_1$montant[k_du][6L], d_2$montant[k_du][6L]), c(0, 0))
 verifier_egal("poste : PSAP vie, 6 unités ; état conjoint_decede, daté du second décès ; statut exact pour le seul capital fixé de date connue sous capital_dossier (DE7)",
               list(cel6(r1, P3_6, "provision"), cel6(r1, P3_6, "nombre_dossiers"), unique(d_1$etat), format(d_1$date_entree_etat[k_du]), d_1$statut_resultat[k_du], unique(d_2$statut_resultat)),
               list("psap_vie", 6L, "conjoint_decede", c("2025-03-20", "2025-02-01", "2024-06-03", "2024-09-14", "2025-08-11", "2025-07-01"),
@@ -850,7 +852,9 @@ x_a <- du6p(disc6("2025-08-11", "2023-08-22"))
 x_b <- du6p(disc6("2023-08-22", "2025-06-15"))
 x_c <- du6p(b_n3)
 verifier_egal("dates discordantes : DE13 depuis le 2025-08-11, sans la majoration du conjoint mort le jour de la survenance selon la famille (M1426) ; depuis le 2025-06-15, avec elle ; DE3, un jour après la fin de la garantie : 0",
-              list(montant_du6(x_a, 13), montant_du6(x_b, 13), montant_du6(x_c, 3)), list(98499.7959344384, 120946.1452261233, 0), tolerance = TOL)
+              list(montant_du6(x_a, 13), montant_du6(x_b, 13)), list(98499.7959344384, 120946.1452261233), tolerance = TOL)
+# zéro exact par construction (flux = capital x nombre d'enfants à charge, nul)
+verifier_egal("dates discordantes : DE3, un jour après la fin de la garantie : 0 exact", montant_du6(x_c, 3), 0)
 verifier_egal("dates discordantes : détail complété de `survenance_ecartee` ; DE3 aussi hors garantie",
               list(lignes_du6(x_a, "second_deces_connu_ailleurs"), lignes_du6(x_c, "second_deces_connu_ailleurs")[1L], lignes_du6(x_c, "second_deces_hors_garantie")),
               list("id_dossier=DE13;source=sinistre;date_second_deces=2025-08-11;survenance_ecartee", "id_dossier=DE3;source=sinistre;date_second_deces=2025-02-10;survenance_ecartee",
@@ -876,10 +880,12 @@ verifier_egal("enfant né après le premier décès (#435), sans second décès 
               { x <- calcul6(vue6(b_n2p), ids = "DE2")$dossiers; y <- calcul6(vue6(poser6(ne6("MN41", "2024-05-20"), "famille", "id_membre", "MN41", "situation", NA)), ids = "DE4")$dossiers
                 list(c(x$valeur_apres, x$valeur_avant, y$valeur_apres), format(y$fin)) },
               list(c(2696.2480069833, 737.3400422189, 6189.3928791993), "2042-05-19"), tolerance = TOL)
+m879 <- { b_du <- param_g6(b6, "GE2", "duree_garantie_mois", 12); b_ag <- poser6(b6, "famille", "id_membre", "MN2C", "date_naissance", D("1971-06-16"))
+  vapply(list(sd6(2, "2025-06-15", b_du), sd6(2, "2025-06-16", b_du), sd6(2, "2025-06-15", b_ag), sd6(2, "2025-06-16", b_ag)), function(b) montant_du6(du6p(b), 2), 0) }
 verifier_egal("fin de la garantie par la durée, dernier jour compris (12 mois depuis le 2024-06-15), et par l'âge limite du conjoint (54 ans le 2025-06-16) : dû le 2025-06-15, 0 le lendemain",
-              { b_du <- param_g6(b6, "GE2", "duree_garantie_mois", 12); b_ag <- poser6(b6, "famille", "id_membre", "MN2C", "date_naissance", D("1971-06-16"))
-                vapply(list(sd6(2, "2025-06-15", b_du), sd6(2, "2025-06-16", b_du), sd6(2, "2025-06-15", b_ag), sd6(2, "2025-06-16", b_ag)), function(b) montant_du6(du6p(b), 2), 0) },
-              c(150128.5099315069, 0, 150128.5099315069, 0), tolerance = TOL)
+              m879[c(1L, 3L)], c(150128.5099315069, 150128.5099315069), tolerance = TOL)
+# zéros exacts par construction (flux = capital x nombre d'enfants à charge, nul)
+verifier_egal("fin de la garantie par la durée et par l'âge limite : 0 exact le lendemain", m879[c(2L, 4L)], c(0, 0))
 verifier_egal("montant fixé : un total, ni multiplié par les enfants (DE2, trois enfants), ni mis à 0 après la fin de charge (DE16) ; aucune lecture de la fin de garantie",
               { b <- ev6(ev6(sd6(2, "2025-06-15"), 2, "fixation_capital", "2025-07-01", montant = 40000), 16, "fixation_capital", "2025-08-01", montant = 24000); x <- du6p(b)
                 list(montant_du6(x, c(2, 16)), lignes_du6(x, "second_deces_hors_garantie")) },

@@ -1467,8 +1467,11 @@ section("triangle, B3b rang 4a : valeurs en dur sous retirer, J2, V1, V2, J1, C1
 
 x <- cl_r(tri("J2", "an"))
 verifier_egal("J2 (retirer) : provision 2024 = 2, autres 0 ; f₀ = 3 ; σ²_{3-4} = 0 ; total 2 (1e-10)",
-              list(unname(x$provision), x$facteurs_retenus[["0-1"]], x$sigma2[["3-4"]], x$provision_totale),
-              list(c(0, 0, 0, 0, 0, 0, 2), 3, 0, 2), tolerance = 1e-10)
+              list(unname(x$provision)[7L], x$facteurs_retenus[["0-1"]], x$provision_totale),
+              list(2, 3, 2), tolerance = 1e-10)
+# zéros exacts par construction (diagonale nulle, tête retirée ou facteurs égaux à 1 ; σ² extrapolé de σ² nuls)
+verifier_egal("J2 (retirer) : provisions 2018 à 2023 et σ²_{3-4} à 0 exact",
+              list(unname(x$provision)[-7L], x$sigma2[["3-4"]]), list(rep(0, 6L), 0))
 verifier_egal("J2 (retirer) : origine de σ²_{3-4} extrapole ; motifs : somme_colonne_nulle des colonnes 4-5 et 5-6 (§ D.1, point 3 (b)), puis le motif 7 seul (hypothese_mack_contredite, cellule 2020/0-1) ; écarts-types NA, lignes retirées comprises (e) ; tete_retiree = 2018;2019",
               list(x$origine_sigma2[["3-4"]], motifs_cl(x), all(is.na(c(x$ecart_type, x$ecart_type_total))),
                    x$signalements),
@@ -1551,11 +1554,14 @@ verifier_egal("(e) et (f) : lignes retirées à ultime et provision 0, écarts-t
                    list(TRUE, 0, TRUE, TRUE, TRUE), list(TRUE, 0, TRUE, TRUE, TRUE)))
 x <- cl_r(triangle_matrice(mat(list(c(0, 0, 0), c(0, 0), 4)), c("a", "b", "c")), list(facteur = 1.02, ecart_type_estimation = 0.01, sigma = 0.2))
 verifier_egal("n' = 1 (seule la dernière survenance porte une unité, 4 ; queue 1,02 ; 0,01 ; 0,2) : ultimes 0, 0, 4,08 ; provision totale 0,08 ; écart-type total √(4 × 0,04 + 16 × 0,0001) = √0,1616 ; facteurs et σ² NA, somme_colonne_nulle 0-1;1-2 ; tete_retiree a;b (1e-10)",
-              list(unname(x$ultimes), x$provision_totale, x$ecart_type_total, unname(x$ecart_type),
+              list(unname(x$ultimes)[3L], x$provision_totale, x$ecart_type_total, unname(x$ecart_type)[3L],
                    all(is.na(c(x$facteurs_retenus, x$sigma2))), motifs_cl(x), x$signalements$elements[x$signalements$signalement == "tete_retiree"]),
-              list(c(0, 0, 4.08), 0.08, sqrt(0.1616), c(0, 0, sqrt(0.1616)), TRUE,
+              list(4.08, 0.08, sqrt(0.1616), sqrt(0.1616), TRUE,
                    c("somme_colonne_nulle | facteurs_retenus | colonne | 0-1;1-2", "somme_colonne_nulle | sigma2 | colonne | 0-1;1-2"), "a;b"),
               tolerance = 1e-10)
+# zéros exacts par construction (survenances retirées de la tête : affectées à 0)
+verifier_egal("n' = 1 : ultimes et écarts-types des survenances retirées à 0 exact",
+              list(unname(x$ultimes)[-3L], unname(x$ecart_type)[-3L]), list(c(0, 0), c(0, 0)))
 t1 <- tri("J2", "an")
 a1 <- ns$chain_ladder(t1, q1, "retirer")
 verifier_egal("diagnostics (§ D.1, point 5) : chain_ladder() sous retirer n'ajoute que methodes ; diagnostiquer_triangle() n'a que l'argument triangle",
@@ -1595,11 +1601,13 @@ verifier_egal("V1 : sortie list(unites, arret, refus_ligne, indicateurs, populat
                    c("segment", "survenance", "debut", "fin", "valeur", "statut_resultat", "variance_processus", "variance_estimation",
                      "motif_variance", "diagonale", "ultime", "retiree"), NA, integer(0), 0L))
 verifier_egal("V1 : dix survenances 2016 à 2025, bornes civiles ; N̂_2025 = 0,43478260869565233, autres 0 ; P et E de 2025 = 0,47101449275362334 et 0,10239445494643984 (carrés des parts de Mack, § D.17, rang 4a, critère 3) ; statut exact ; 2016 retirée (tête sans unité) ; 30 dossiers de population (1e-10)",
-              list(u_v1$survenance, u_v1$debut, u_v1$fin, u_v1$valeur, u_v1$variance_processus[10L], u_v1$variance_estimation[10L],
+              list(u_v1$survenance, u_v1$debut, u_v1$fin, u_v1$valeur[10L], u_v1$variance_processus[10L], u_v1$variance_estimation[10L],
                    unique(u_v1$statut_resultat), u_v1$retiree, nrow(c_v1$population)),
               list(as.character(2016:2025), as.Date(sprintf("%d-01-01", 2016:2025)), as.Date(sprintf("%d-12-31", 2016:2025)),
-                   c(rep(0, 9L), 0.43478260869565233), 0.47101449275362334, 0.10239445494643984, "exact",
+                   0.43478260869565233, 0.47101449275362334, 0.10239445494643984, "exact",
                    c(TRUE, rep(FALSE, 9L)), 30L), tolerance = 1e-10)
+# zéros exacts par construction (tête retirée, puis ultime égal à la diagonale sous des facteurs égaux à 1)
+verifier_egal("V1 : N̂ de 2016 à 2024 à 0 exact", u_v1$valeur[-10L], rep(0, 9L))
 verifier("V1 : valeur identical() à ultime - diagonale ; valeur, ultime et parts identiques à chain_ladder() sous retirer ; triangle restitué identical() à celui de la méthode ; population = unités du triangle",
          identical(u_v1$valeur, u_v1$ultime - u_v1$diagonale) &&
            identical(u_v1$valeur, unname(t_v1$methodes$chain_ladder$provision)) &&
@@ -1729,22 +1737,30 @@ u_rc4 <- c_rc4$unites
 u_re4 <- c_re4$unites
 nhat <- c(rep(0, 9L), 6 / 7)
 verifier_egal("rente_conjoint (τ = 0,6) : colonnes du § D.4 puis deces et taux_ouverture ; N̂ = 6/7 en 2025, 0 ailleurs ; valeur = 0,6 N̂ ; statut exact si N̂ = 0, jugement_expert sinon ; parts τ² P + N̂ τ (1 - τ) et τ² E (P = 17/35, E = 34/245 en 2025 ; 0 ailleurs) ; aucun motif ; population : 12 dossiers deces de CT1 (1e-12)",
-              list(names(u_rc4), u_rc4$deces, u_rc4$valeur, u_rc4$statut_resultat, u_rc4$variance_processus, u_rc4$variance_estimation,
+              list(names(u_rc4), u_rc4$deces[10L], u_rc4$valeur[10L], u_rc4$statut_resultat, u_rc4$variance_processus[10L],
+                   u_rc4$variance_estimation[10L],
                    u_rc4$motif_variance, c_rc4$arret, sort(c_rc4$population$id_dossier, method = "radix")),
               list(c("segment", "survenance", "debut", "fin", "valeur", "statut_resultat", "variance_processus", "variance_estimation",
                      "motif_variance", "diagonale", "ultime", "retiree", "deces", "taux_ouverture"),
-                   nhat, 0.6 * nhat, c(rep("exact", 9L), "jugement_expert"),
-                   c(rep(0, 9L), 0.36 * 17 / 35 + 6 / 7 * 0.6 * 0.4), c(rep(0, 9L), 0.36 * 34 / 245), rep(NA_character_, 10L), NA,
+                   nhat[10L], 0.6 * nhat[10L], c(rep("exact", 9L), "jugement_expert"),
+                   0.36 * 17 / 35 + 6 / 7 * 0.6 * 0.4, 0.36 * 34 / 245, rep(NA_character_, 10L), NA,
                    sort(paste0("DD", c(1:9, 16:18)), method = "radix")), tolerance = 1e-12)
+# zéros exacts par construction (diagonale nulle ou facteurs égaux à 1 : N̂ nul, parts nulles)
+verifier_egal("rente_conjoint (τ = 0,6) : deces, valeur et parts de 2016 à 2024 à 0 exact",
+              list(u_rc4$deces[-10L], u_rc4$valeur[-10L], u_rc4$variance_processus[-10L], u_rc4$variance_estimation[-10L]),
+              rep(list(rep(0, 9L)), 4L))
 verifier("rente_conjoint et rente_education : valeur identical() à deces * taux_ouverture ; deces identical() à ultime - diagonale ; taux_ouverture constant (τ du plan)",
          identical(u_rc4$valeur, u_rc4$deces * u_rc4$taux_ouverture) && identical(u_rc4$deces, u_rc4$ultime - u_rc4$diagonale) &&
            identical(u_re4$valeur, u_re4$deces * u_re4$taux_ouverture) && identical(u_re4$deces, u_re4$ultime - u_re4$diagonale) &&
            identical(u_rc4$taux_ouverture, rep(0.6, 10L)) && identical(u_re4$taux_ouverture, rep(1.2, 10L)))
 verifier_egal("rente_education (τ = 1,2, plusieurs bénéficiaires) : valeur = 1,2 N̂ ; de 2016 à 2024 (N̂ = 0) parts τ² P = τ² E = 0, motif NA ; en 2025 (N̂ ≠ 0) parts NA, motif variance_ouverture_non_definie (erratum du § 3.5) ; poste non arrêté (M905) (1e-12)",
-              list(u_re4$valeur, u_re4$statut_resultat, u_re4$variance_processus, u_re4$variance_estimation, u_re4$motif_variance,
+              list(u_re4$valeur[10L], u_re4$statut_resultat, u_re4$variance_processus[10L], u_re4$variance_estimation[10L], u_re4$motif_variance,
                    c_re4$arret),
-              list(1.2 * nhat, c(rep("exact", 9L), "jugement_expert"), c(rep(0, 9L), NA), c(rep(0, 9L), NA),
+              list(1.2 * nhat[10L], c(rep("exact", 9L), "jugement_expert"), NA_real_, NA_real_,
                    c(rep(NA_character_, 9L), "variance_ouverture_non_definie"), NA), tolerance = 1e-12)
+# zéros exacts par construction (N̂ nul de 2016 à 2024 : valeur et parts nulles)
+verifier_egal("rente_education (τ = 1,2) : valeur et parts de 2016 à 2024 à 0 exact",
+              list(u_re4$valeur[-10L], u_re4$variance_processus[-10L], u_re4$variance_estimation[-10L]), rep(list(rep(0, 9L)), 3L))
 verifier_egal("mutant de la restriction (restriction ignorée) : le triangle entier donne N̂ 2025 = 3/2, non 6/7 (1e-12)",
               list(unname(ns$chain_ladder(ns$diagnostiquer_triangle(rec_r4(NULL)$triangles[[1L]]), q1, "retirer")$methodes$chain_ladder$provision[10L]),
                    u_rc4$deces[10L]),

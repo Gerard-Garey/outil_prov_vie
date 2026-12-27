@@ -42,8 +42,10 @@ verifier_egal("§ 5.10 bis, rentes_en_service au plan I5 : N1 109 222,091026930 
                 DN7 = 36450.3516677502, DN8 = 90626.4603880213, DN9 = 47311.1050644555), tolerance = TOL_inv)
 verifier_egal("§ 5.10 bis, arrerages_echus au plan I5 : N1 1 565,50 (échu de décembre, 31 x 50 x 1,01) ; N9 3 151,20 (premier terme trimestriel de 52 jours) ; N6 restituée à 0 (code D03a, § B.7) ; aucune autre unité",
               list(r_n$dossiers$id_dossier[r_n$dossiers$poste == "arrerages_echus"],
-                   r_n$dossiers$montant[r_n$dossiers$poste == "arrerages_echus"]),
-              list(c("DN1", "DN6", "DN9"), c(1565.50, 0, 3151.20)), tolerance = TOL_inv)
+                   r_n$dossiers$montant[r_n$dossiers$poste == "arrerages_echus"][-2L]),
+              list(c("DN1", "DN6", "DN9"), c(1565.50, 3151.20)), tolerance = TOL_inv)
+# zéro exact par construction (somme vide : aucune ligne d'échéancier échue de DN6)
+verifier_egal("§ 5.10 bis : arrerages_echus de N6 nul exact", r_n$dossiers$montant[r_n$dossiers$poste == "arrerages_echus"][2L], 0)
 verifier_egal("§ 5.6 : statut des unités : exact, sauf N6 (jugement_expert, code D03a, aux deux postes) et N7 (jugement_expert sans code, contrat individuel terminé sous maintien, #368)",
               list(r_n$dossiers$statut_resultat[r_n$dossiers$poste == "rentes_en_service"],
                    r_n$dossiers$hypotheses_defaut[r_n$dossiers$poste == "rentes_en_service"],
@@ -300,16 +302,18 @@ p_ssm$donnees$hypotheses <- c(p_ssm$donnees$hypotheses, lapply(c("comptes_sociau
   list(motif = "D05", referentiel = r, poste = "tous", valeur = "signalement")))
 r_ssm <- calc_n(b_ssm, p_ssm)
 verifier_egal("M1269 : sortie sans motif de SN9 le 2025-12-15 : DN9 rentes_en_service 0, arrerages_echus 35 x 60 x 1,01 = 2 121, jugement_expert aux deux postes, sans code ; etat NA (non déterminé par l'automate), date d'entrée 2025-12-15 ; une ligne sortie_sans_motif (SN9) ; aucune ligne d'échéancier future de DN9 ; autres unités identical() au couple I5",
-              list(mt_n(r_ssm, "rentes_en_service", "DN9"), mt_n(r_ssm, "arrerages_echus", "DN9"),
+              list(mt_n(r_ssm, "arrerages_echus", "DN9"),
                    r_ssm$dossiers$statut_resultat[r_ssm$dossiers$id_dossier == "DN9"], r_ssm$dossiers$hypotheses_defaut[r_ssm$dossiers$id_dossier == "DN9"],
                    unique(r_ssm$dossiers$etat[r_ssm$dossiers$id_dossier == "DN9"]),
                    unique(format(r_ssm$dossiers$date_entree_etat[r_ssm$dossiers$id_dossier == "DN9"])),
                    ind_n(r_ssm, "sortie_sans_motif")[c("poste", "valeur_regle", "valeur_retenue", "depassement", "detail")],
                    sum(r_ssm$echeanciers$cle == "DN9" & r_ssm$echeanciers$date > A_inv),
                    identical(r_ssm$dossiers[r_ssm$dossiers$id_dossier != "DN9", ], r_n$dossiers[r_n$dossiers$id_dossier != "DN9", ])),
-              list(0, 2121, rep("jugement_expert", 2L), c("", ""), NA_character_, "2025-12-15",
+              list(2121, rep("jugement_expert", 2L), c("", ""), NA_character_, "2025-12-15",
                    data.frame(poste = "rentes_en_service", valeur_regle = NA_real_, valeur_retenue = NA_real_, depassement = NA,
                               detail = "id_sinistre=SN9;date_sortie=2025-12-15", stringsAsFactors = FALSE), 0L, TRUE), tolerance = TOL_inv)
+# zéro exact par construction (somme vide : aucune ligne d'échéancier de DN9 à ce poste)
+verifier_egal("M1269 : sortie sans motif de SN9 : DN9 rentes_en_service nul exact", mt_n(r_ssm, "rentes_en_service", "DN9"), 0)
 # erratum 0.1.5 (b) : rente non ouverte (ouverture_service de RN1 retirée) ; rente éteinte
 # (fin_service de RN1, motif autre) alors que l'automate rend invalidite. Depuis le rang 3b de B5f
 # (spécification de B5f, § 4.12, QB5f-16) : la rente non ouverte est valorisée par le poste
@@ -521,18 +525,22 @@ dcl_d07a <- b5b_declarations_construite()
 dcl_d07a$hypotheses <- c(dcl_d07a$hypotheses, list(h_c3("D07a", "comptes_sociaux", "regle"), h_c3("D07a", "solvabilite_2", "signalement")))
 cp_d07a <- cp_c3()
 cp_d07a$donnees <- canoniser_plan(b5b_plan_invalidite("invalidite_construite", A_inv, tb_n, dcl_d07a, "tous"))$donnees
+r524 <- lapply(list(constituer_c3(deces_c3(b0_c3, "2025-11-20")), constituer_c3(deces_c3(b0_c3, "2025-11-20"), cp_d07a),
+                    constituer_c3(deces_c3(s1_c3(b0_c3), "2025-11-20"))),
+               function(x) list(x$calc$rentes$valeur_futurs, x$calc$rentes$valeur_echus, x$calc$rentes$statut,
+                                x$calc$rentes$codes_futurs, x$calc$rentes$codes_echus, x$unites$codes))
 verifier_egal("§ 4.7, E12 : décès de AN11 le 2025-11-20 : échus du 2025-10-01 au 2025-11-19, 50 j x 50 x 1,01 = 2 525,00, aucun terme futur, exact, sans code (avant : 128 616,2590902102) ; même valeur sous D07a regle déclarée, et en S1 (RN11 saisie le 2025-10-05)",
-              lapply(list(constituer_c3(deces_c3(b0_c3, "2025-11-20")), constituer_c3(deces_c3(b0_c3, "2025-11-20"), cp_d07a),
-                          constituer_c3(deces_c3(s1_c3(b0_c3), "2025-11-20"))),
-                     function(x) list(x$calc$rentes$valeur_futurs, x$calc$rentes$valeur_echus, x$calc$rentes$statut,
-                                      x$calc$rentes$codes_futurs, x$calc$rentes$codes_echus, x$unites$codes)),
-              rep(list(list(0, 2525, "exact", "", "", "")), 3L), tolerance = TOL_inv)
+              lapply(r524, `[`, -1L), rep(list(list(2525, "exact", "", "", "")), 3L), tolerance = TOL_inv)
+# zéros exacts par construction (somme vide : aucune ligne d'échéancier future)
+verifier_egal("§ 4.7, E12 : décès de AN11 le 2025-11-20 : aucun terme futur (0 exact)", lapply(r524, `[[`, 1L), rep(list(0), 3L))
+r530 <- lapply(c("2025-10-01", "2025-09-15", "2025-12-31", "2026-01-15"), function(d) {
+  x <- constituer_c3(deces_c3(b0_c3, d))
+  list(x$unites$cle, x$calc$rentes$valeur_futurs + x$calc$rentes$valeur_echus)
+})
 verifier_egal("§ 4.7, E12, variantes : décès le 2025-10-01 (= entrée) ou le 2025-09-15 : 0, unité gardée ; le 2025-12-31 (= A) : 91 j, 4 595,50 ; le 2026-01-15 (après A) : non lu, 128 616,2590902102",
-              lapply(c("2025-10-01", "2025-09-15", "2025-12-31", "2026-01-15"), function(d) {
-                x <- constituer_c3(deces_c3(b0_c3, d))
-                list(x$unites$cle, x$calc$rentes$valeur_futurs + x$calc$rentes$valeur_echus)
-              }),
-              list(list("DN11", 0), list("DN11", 0), list("DN11", 4595.50), list("DN11", 128616.2590902101)), tolerance = TOL_inv)
+              r530[-(1:2)], list(list("DN11", 4595.50), list("DN11", 128616.2590902101)), tolerance = TOL_inv)
+# zéros exacts par construction (aucun échéancier), unité gardée
+verifier_egal("§ 4.7, E12 : décès à l'entrée ou avant : DN11 à 0 exact", r530[1:2], rep(list(list("DN11", 0)), 2L))
 b_dnd <- deces_c3(b0_c3, "2025-11-20", "1800-01-01")
 v_dnd <- ns$vue_a_date(b_dnd, A_inv, cp_c3()$donnees, cp_c3()$conventions)
 dd_dnd <- ns$indemnites_a_date(v_dnd, "engagement")$dossiers
@@ -761,13 +769,15 @@ verifier_egal("ADR 0014, point 27 : montant de chaque unité de I7 identical() �
 # 3b), cellule nouvelle ; I4 : aucune unité, total inchangé (193 178,620181383332, valeur de la
 # référence)
 verifier_egal("§ 5.6, couple I4 : cellule rentes_a_constituer 0, aucun dossier, exact, calculée ; total 193 178,620181383332 inchangé ; une ligne ANC_143_12 du poste (taux 1,5 %, plafond 2,25 %), aucune autre ligne du poste",
-              list(cel_n(r_i4, "rentes_a_constituer")[c("montant", "nombre_dossiers", "statut_calcul", "statut_resultat")],
-                   cel_n(r_i4, "total")$montant, ind_n(r_i4, c("ANC_143_12", "borne_loi_maintien", "invalidite_sans_rente_en_service"))$poste,
+              list(cel_n(r_i4, "total")$montant, ind_n(r_i4, c("ANC_143_12", "borne_loi_maintien", "invalidite_sans_rente_en_service"))$poste,
                    ind_n(r_i4, "ANC_143_12")$valeur_retenue),
-              list(data.frame(montant = 0, nombre_dossiers = 0L, statut_calcul = "calcule", statut_resultat = "exact", stringsAsFactors = FALSE,
-                              row.names = 2L),
-                   193178.620181383332, c("rentes_en_service", "rentes_en_service", "rentes_a_constituer"), c(0.015, 0.015)),
+              list(193178.620181383332, c("rentes_en_service", "rentes_en_service", "rentes_a_constituer"), c(0.015, 0.015)),
               tolerance = 1e-12)
+# zéros exacts par construction (cellule sans dossier : somme vide)
+verifier_egal("§ 5.6, couple I4 : cellule rentes_a_constituer à 0 exact, aucun dossier, exact, calculée",
+              cel_n(r_i4, "rentes_a_constituer")[c("montant", "nombre_dossiers", "statut_calcul", "statut_resultat")],
+              data.frame(montant = 0, nombre_dossiers = 0L, statut_calcul = "calcule", statut_resultat = "exact", stringsAsFactors = FALSE,
+                         row.names = 2L))
 verifier_egal("§ 5.6, couple I5 : poste rentes_a_constituer, une unité DN11 (S2a), 394 lignes d'échéancier ; nombre_dossiers du total 8 (DN11 compté une fois)",
               list(r_n$dossiers$id_dossier[r_n$dossiers$poste == "rentes_a_constituer"], sum(r_n$echeanciers$poste == "rentes_a_constituer"),
                    cel_n(r_n, "total")$nombre_dossiers),

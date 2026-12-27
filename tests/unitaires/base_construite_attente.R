@@ -66,10 +66,12 @@ verifier_egal("construite-attente-01 : types conformes ; seule détection D02c (
 r_a6 <- calc_a6()
 verifier_egal("§ 5.16 bis, couple I6 : poste invalidite_en_attente 107 714,5783418225 (M10 ; unités A1 à A5, A7, A8), calculé, jugement_expert, sept unités ; total incapacite = indemnités + attente, huit dossiers",
               list(att_a6(r_a6)$montant, att_a6(r_a6)$statut_calcul, att_a6(r_a6)$statut_resultat, att_a6(r_a6)$nombre_dossiers,
-                   r_a6$provisions$montant[r_a6$provisions$poste == "total"] -
-                     sum(r_a6$provisions$montant[r_a6$provisions$poste != "total"]),
                    r_a6$provisions$nombre_dossiers[r_a6$provisions$poste == "total"]),
-              list(107714.5783418225, "calcule", "jugement_expert", 7L, 0, 8L), tolerance = TOL_att)
+              list(107714.5783418225, "calcule", "jugement_expert", 7L, 8L), tolerance = TOL_att)
+# zero_compense : total (environ 312 141) moins la somme flottante des deux postes (environ 204 427 et 107 715)
+verifier_egal("§ 5.16 bis, couple I6 : total incapacite = indemnités + attente (zéro de compensation)",
+              r_a6$provisions$montant[r_a6$provisions$poste == "total"] -
+                sum(r_a6$provisions$montant[r_a6$provisions$poste != "total"]), 0, tolerance = TOL_att)
 verifier_egal("§ 5.16 bis, valeurs des unités (M10) : A1 16 804,7283939612 ; A2 8 827,9964937407 ; A3 37 247,8077033758 ; A4 3 652,9381134240 ; A5 1 192,7337682796 ; A7 16 990,5224702737 ; A8 (20 ans) 22 997,8513987675 ; A6 (CT2) hors population",
               vapply(paste0("DIA", c(1:5, 7:8)), function(d) mt_a6(r_a6, d), 0),
               c(DIA1 = 16804.7283939612, DIA2 = 8827.9964937407, DIA3 = 37247.8077033758, DIA4 = 3652.9381134240,
