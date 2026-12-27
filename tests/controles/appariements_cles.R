@@ -159,6 +159,16 @@ LISTE_BLANCHE <- c(
     "code",
   "R/donnees.R | .evenements_dossiers | match ( type [ p $ i ] , te $ type_evenement )" =
     "code",
+  "R/donnees.R | .faits_deces_conjoint | match ( rang , p $ i )" =
+    "indice",
+  "R/engagement.R | .lectures_porteur | texte ( gs , \"code_garantie\" ) [ i_g ] %in% c ( garantie , garantie_capital )" =
+    "code",
+  "R/engagement.R | .unites_conjoint | partage $ groupe %in% setdiff ( c ( \"en_cours\" , \"capitaux_dus\" ) , poste_u )" =
+    "code",
+  "R/engagement.R | .regle_porteur | k %in% l [ ! is.na ( fait $ date ) ]" =
+    "indice",
+  "R/engagement.R | .lignes_iad | iad $ regle [ k ] %in% .REGLES_IAD [ 1 : 3 ]" =
+    "code",
   "R/donnees.R | suivi_conjoint_a_date | f_lien [ l ] %in% liens" =
     "code",
   "R/donnees.R | .automate_arret | seq_len ( n ) %in% pinc $ j" =

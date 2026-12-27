@@ -771,8 +771,10 @@ CAUSES_CONJOINT <- c("absent", "plusieurs", "non_vise", "decede_avant", "non_det
 # Sources de la date du second décès (suivi_conjoint_a_date(), source_second_deces ; spécification de
 # B6, § 3.4 et § 3.5) : événement du dossier ; famille.date_deces ; fin_service deces_beneficiaire d'une
 # rente du conjoint (D10f) ; sinistre deces du conjoint assuré (D07a) ; second_deces d'un autre dossier
-# du sinistre ; date supposée d'un capital fixé. À date égale, la première l'emporte.
-SOURCES_SECOND_DECES <- c("second_deces", "famille", "fin_service", "sinistre", "autre_dossier", "supposee")
+# du sinistre ; date supposée d'un capital fixé. À date égale, la première l'emporte. `autre_evenement` :
+# date lue d'un autre sinistre de l'assuré (second_deces_autre_sinistre()), posée par `engagement` seul,
+# jamais rendue par suivi_conjoint_a_date() (spécification de B6b, § 5.6 ; #443).
+SOURCES_SECOND_DECES <- c("second_deces", "famille", "fin_service", "sinistre", "autre_dossier", "supposee", "autre_evenement")
 # Groupes de partage_dossiers_conjoint() : engagements en cours et seconds décès non connus ;
 # capitaux dus ; hors des trois postes ; état non déterminé.
 GROUPES_CONJOINT <- c("en_cours", "capitaux_dus", "hors_population", "non_determine")
@@ -790,6 +792,42 @@ GROUPES_CONJOINT <- c("en_cours", "capitaux_dus", "hors_population", "non_determ
 # Survenance (jours) des sinistres de clés `id_sinistre`, NA si elle est inconnue.
 .survenance_cles <- function(vue, id_sinistre) {
   .date_connue_vue(vue, "sinistres", "date_survenance")[apparier_cles(id_sinistre, .valeurs_vue(vue$ctx, "sinistres", "id_sinistre"))]
+}
+
+# Extrême (`f` : min ou max) des valeurs `x` par rang `j` parmi `n`, NA sans valeur.
+.extreme_rangs <- function(x, j, n, f) {
+  garde <- !is.na(x)
+  res <- rep(NA_real_, n)
+  m <- vapply(split(x[garde], j[garde]), f, 0)
+  res[as.integer(names(m))] <- m
+  res
+}
+
+# Décès connus au plus l'arrêté des membres des lignes `ligne` de famille (NA : aucun), pour la famille de
+# calcul `famille` (spécification de B6, § 3.4, sources 1 à 3) : famille.date_deces ; fin_service de motif
+# deces_beneficiaire d'une rente du membre ; sinistre deces de l'assuré `membre_assure` (id_assure_membre du
+# membre, NA : non lu). Rend list(famille, fin_service, sinistre), chacun list(date (jours, la plus ancienne,
+# NA), inconnue : un décès de date inconnue), alignés sur `ligne`. Seule écriture de ces trois sources, lue
+# par suivi_conjoint_a_date() et .faits_deces_conjoint().
+.deces_membres <- function(vue, famille, ligne, membre_assure) {
+  vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
+  exclu <- vue$exclu[[famille]]
+  a <- as.numeric(vue$ctx$arrete)
+  n <- length(ligne)
+  par_source <- function(cle, cle_fait, date, inconnue) {
+    p <- .paires(cle, ifelse(inconnue | (date <= a) %in% TRUE, as.character(cle_fait), NA))
+    list(date = .extreme_rangs(date[p$j], p$i, n, min), inconnue = tabulate(p$i[inconnue[p$j]], n) > 0L)
+  }
+  f_deces <- .date_connue_vue(vue, "famille", "date_deces")
+  fin <- vv("evenements", "type_evenement") %in% "fin_service" & vv("evenements", "motif") %in% "deces_beneficiaire" & !exclu$evenements
+  membre_fin <- vv("rentes", "id_membre")[apparier_cles(ifelse(fin, vv("evenements", "id_rente"), NA), vv("rentes", "id_rente"))]
+  assure_deces <- ifelse(vv("sinistres", "nature_sinistre") %in% "deces" & !exclu$sinistres, vv("sinistres", "id_assure"), NA)
+  list(famille = list(date = ifelse((f_deces[ligne] <= a) %in% TRUE, f_deces[ligne], NA_real_),
+                      inconnue = .date_inconnue_vue(vue, "famille", "date_deces")[ligne] %in% TRUE),
+       fin_service = par_source(as.character(vv("famille", "id_membre"))[ligne], membre_fin, .date_connue_vue(vue, "evenements", "date_effet"),
+                                .date_inconnue_vue(vue, "evenements", "date_effet")),
+       sinistre = par_source(membre_assure, assure_deces, .date_connue_vue(vue, "sinistres", "date_survenance"),
+                             .date_inconnue_vue(vue, "sinistres", "date_survenance")))
 }
 
 # Suivi du conjoint survivant des dossiers double_effet de la vue `vue` pour la famille `famille`
@@ -836,13 +874,7 @@ suivi_conjoint_a_date <- function(vue, famille) {
   id_s <- etats$id_sinistre
   surv <- .survenance_cles(vue, id_s)
   # extrême des valeurs `x` par dossier (rangs `j`), NA sans valeur
-  extreme <- function(x, j, f) {
-    garde <- !is.na(x)
-    res <- rep(NA_real_, n)
-    m <- vapply(split(x[garde], j[garde]), f, 0)
-    res[as.integer(names(m))] <- m
-    res
-  }
+  extreme <- function(x, j, f) .extreme_rangs(x, j, n, f)
 
   # conjoint retenu (`id_membre`) ; `ligne` : seule ligne possible, même de décès de date inconnue
   gs <- "garanties_souscrites"
@@ -874,10 +906,6 @@ suivi_conjoint_a_date <- function(vue, famille) {
   membre <- as.character(vv("famille", "id_membre"))[ligne]
 
   # second décès : date et caractère inconnu par source, sur les faits du conjoint au plus l'arrêté
-  par_source <- function(cle, cle_fait, date, inconnue) {
-    p <- .paires(cle, ifelse(inconnue | (date <= a) %in% TRUE, as.character(cle_fait), NA))
-    list(date = extreme(date[p$j], p$i, min), inconnue = tabulate(p$i[inconnue[p$j]], n) > 0L)
-  }
   type <- vv("evenements", "type_evenement")
   effet <- .date_connue_vue(vue, "evenements", "date_effet")
   effet_inconnu <- .date_inconnue_vue(vue, "evenements", "date_effet")
@@ -886,9 +914,6 @@ suivi_conjoint_a_date <- function(vue, famille) {
   du_type <- function(t) { q <- p[type[p$i] == t, , drop = FALSE]; extreme(brut[q$i], q$j, min) }
   propre <- du_type("second_deces")
   fixation <- du_type("fixation_capital")
-  fin <- type %in% "fin_service" & vv("evenements", "motif") %in% "deces_beneficiaire" & !exclu$evenements
-  membre_fin <- vv("rentes", "id_membre")[apparier_cles(ifelse(fin, vv("evenements", "id_rente"), NA), vv("rentes", "id_rente"))]
-  assure_deces <- ifelse(vv("sinistres", "nature_sinistre") %in% "deces" & !exclu$sinistres, vv("sinistres", "id_assure"), NA)
   # conjoint enregistré comme l'assuré du sinistre du dossier : erreur de saisie, ce sinistre est le premier décès
   membre_assure <- as.character(vv("famille", "id_assure_membre"))[ligne]
   assure_dossier <- as.character(vv("sinistres", "id_assure"))[apparier_cles(id_s, vv("sinistres", "id_sinistre"))]
@@ -901,12 +926,8 @@ suivi_conjoint_a_date <- function(vue, famille) {
   sans_conjoint <- is.na(membre[pa$j])
   personne_inconnue <- tabulate(pa$i[sans_conjoint & candidats[pa$i] > 1L], n) > 0L
   pa <- pa[(membre[pa$i] == membre[pa$j]) %in% TRUE | (sans_conjoint & candidats[pa$i] == 1L), , drop = FALSE]
-  sources <- list(
-    famille = list(date = ifelse((f_deces[ligne] <= a) %in% TRUE, f_deces[ligne], NA_real_), inconnue = f_inconnue[ligne] %in% TRUE),
-    fin_service = par_source(membre, membre_fin, effet, effet_inconnu),
-    sinistre = par_source(membre_assure, assure_deces, .date_connue_vue(vue, "sinistres", "date_survenance"),
-                          .date_inconnue_vue(vue, "sinistres", "date_survenance")),
-    autre_dossier = list(date = extreme(propre[pa$j], pa$i, min), inconnue = tabulate(pa$i[propre_inconnu[pa$j]], n) > 0L))
+  sources <- c(.deces_membres(vue, famille, ligne, membre_assure), list(
+    autre_dossier = list(date = extreme(propre[pa$j], pa$i, min), inconnue = tabulate(pa$i[propre_inconnu[pa$j]], n) > 0L)))
   date <- propre
   origine <- ifelse(is.na(propre), NA_character_, "second_deces")
   simultane <- ecartee <- rep(FALSE, n)
@@ -1022,6 +1043,154 @@ partage_dossiers_conjoint <- function(vue, famille) {
   vue$ctx$retenu$evenements & !vue$exclu[[famille]]$evenements &
     (((lu | refuse("type_evenement")) & Reduce(`|`, lapply(colonnes, refuse))) |
        (lu & dates_inconnues_vue(vue, "evenements", "date_effet")))
+}
+
+# --- Double effet : invalidité absolue et définitive (IAD) et décès d'un même assuré ---
+
+# Événements du double effet des couples (assuré, contrat) qui portent une IAD couverte, pour la famille
+# `famille` (spécification de B6b, § 5.2 et § 5.6 ; M1448, M1459 ; #443) : sinistres iad et deces retenus, non
+# exclus, survenus au plus à l'arrêté, qui ont sur ce contrat un dossier double_effet non exclu (ni par sa
+# couverture), clos compris, ou dont une version trouvée par .versions_couvertes() (recherche élargie,
+# versions exclues écartées) est de ce contrat. Un décès ne se compare pas à la date de l'IAD. Un sinistre
+# iad ou deces de survenance inconnue est rendu, `survenance` NA, sur chaque contrat où l'assuré a un dossier
+# double_effet : sa couverture ne se détermine pas, l'appelant arrête. Rend data.frame (id_sinistre, ligne (de
+# sinistres), nature, survenance (jours), assure, contrat), une ligne par (événement, contrat) ; vide sans
+# sinistre iad. Seul prédicat « une IAD couverte existe dans la vue », lu par `engagement`. Sans point ; non
+# exportée.
+evenements_iad_conjoint <- function(vue, famille) {
+  if (!inherits(vue, "vue_provie")) stop("evenements_iad_conjoint() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  ctx <- vue$ctx
+  vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
+  vide <- data.frame(id_sinistre = character(0), ligne = integer(0), nature = character(0), survenance = numeric(0),
+                     assure = character(0), contrat = character(0), stringsAsFactors = FALSE)
+  if (NROW(ctx$base$sinistres) == 0L || NROW(ctx$base$garanties_souscrites) == 0L) return(vide)
+  nature <- vv("sinistres", "nature_sinistre")
+  assure <- as.character(vv("sinistres", "id_assure"))
+  surv <- .date_connue_vue(vue, "sinistres", "date_survenance")
+  lu <- ctx$retenu$sinistres & !vue$exclu[[famille]]$sinistres & nature %in% c("deces", "iad") & cle_renseignee(assure) &
+    (is.na(surv) | surv <= as.numeric(ctx$arrete))
+  s <- which(lu & !is.na(apparier_cles(assure, assure[lu & nature %in% "iad"])))
+  if (length(s) == 0L) return(vide)
+  gs <- "garanties_souscrites"
+  id_c <- as.character(vv(gs, "id_contrat"))
+  connus <- s[!is.na(surv[s])]
+  versions <- .versions_couvertes(ctx, .GARANTIE_CONJOINT, connus, garanties_couverture_exclue(vue, famille), TRUE)
+  # dossiers double_effet non exclus, de contrat connu
+  partage <- partage_dossiers_conjoint(vue, famille)
+  rang <- apparier_cles(partage$id_sinistre, vv("sinistres", "id_sinistre")[s])
+  d <- which(!is.na(rang) & !(partage$motif %in% "exclu"))
+  ligne_d <- s[rang[d]]
+  contrat_d <- id_c[apparier_cles(vv("dossiers", "id_garantie_souscrite")[apparier_cles(partage$id_dossier[d], vv("dossiers", "id_dossier"))],
+                                  vv(gs, "id_garantie_souscrite"))]
+  # survenance inconnue : tout contrat où l'assuré a un dossier double_effet
+  inconnus <- .paires(assure[s[is.na(surv[s])]], assure[ligne_d])
+  res <- data.frame(ligne = c(rep(connus, lengths(versions)), ligne_d, s[is.na(surv[s])][inconnus$i]),
+                    contrat = c(id_c[as.integer(unlist(versions))], contrat_d, contrat_d[inconnus$j]), stringsAsFactors = FALSE)
+  res <- unique(res[cle_renseignee(res$contrat), , drop = FALSE])
+  res <- data.frame(id_sinistre = as.character(vv("sinistres", "id_sinistre"))[res$ligne], ligne = res$ligne, nature = nature[res$ligne],
+                    survenance = surv[res$ligne], assure = assure[res$ligne], contrat = res$contrat, stringsAsFactors = FALSE)
+  cle <- paste(res$assure, res$contrat, sep = "\r")
+  res <- res[!is.na(apparier_cles(cle, cle[res$nature == "iad"])), , drop = FALSE]
+  rownames(res) <- NULL
+  res
+}
+
+# Deux conjoints constatés sur deux sinistres sont-ils la même personne (spécification de B6b, § 5.6, « Fait lu
+# d'un autre sinistre » ; #443) ? `x` et `y`, listes de vecteurs alignés (assure : id_assure_membre ;
+# naissance, jours ; sexe), valeurs de la base, jamais imputées. Le premier test qui conclut l'emporte :
+# id_assure_membre connus des deux côtés ; naissances, ou sexes, connus et différents : FALSE ; naissances et
+# sexes connus et égaux : TRUE ; sinon NA (identité non vérifiée).
+.meme_personne <- function(x, y) {
+  naissance <- as.numeric(x$naissance) == as.numeric(y$naissance)
+  sexe <- x$sexe == y$sexe
+  par_etat_civil <- ifelse((naissance %in% FALSE) | (sexe %in% FALSE), FALSE, ifelse((naissance & sexe) %in% TRUE, TRUE, NA))
+  ifelse(cle_renseignee(x$assure) & cle_renseignee(y$assure), x$assure == y$assure, par_etat_civil)
+}
+
+# Décès de conjoints enregistrés sur les sinistres de lignes `s` (spécification de B6b, § 5.6, « Où » ; #443), pour
+# la famille `famille`, lignes et dossiers exclus écartés : (1) lignes de famille de lien de conjoint, visées ou
+# non (.deces_membres()) ; (2) dossiers double_effet, sur tout contrat, clos compris : leur propre second_deces, ou
+# la date supposée d'un capital fixé (`suivi`), dont la personne est le conjoint retenu, à défaut la seule
+# ligne de conjoint du sinistre, à défaut inconnue. Rend data.frame (ligne : de sinistres ; date (jours, NA
+# si inconnue) ; assure, naissance, sexe de la personne), une ligne par fait.
+.faits_deces_conjoint <- function(vue, famille, s, suivi, partage) {
+  vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
+  id_s <- as.character(vv("sinistres", "id_sinistre"))
+  assure_s <- as.character(vv("sinistres", "id_assure"))
+  f_assure <- as.character(vv("famille", "id_assure_membre"))
+  conjoints <- vue$ctx$retenu$famille & !vue$exclu[[famille]]$famille & vv("famille", "lien") %in% LIENS_CONJOINTS
+  p <- .paires(id_s[s], ifelse(conjoints, as.character(vv("famille", "id_sinistre")), NA))
+  # l'assuré lui-même, enregistré comme son conjoint, n'est pas un identifiant du conjoint (#436)
+  autre_que <- function(membre, assure) { membre[(membre == assure) %in% TRUE] <- NA; membre }
+  sources <- .deces_membres(vue, famille, p$j, autre_que(f_assure[p$j], assure_s[s[p$i]]))
+  faits <- do.call(rbind, lapply(sources, function(x) {
+    k <- which(x$inconnue | !is.na(x$date))
+    data.frame(ligne = s[p$i[k]], date = ifelse(x$inconnue[k], NA_real_, x$date[k]), f = p$j[k])
+  }))
+  d <- which(suivi$source_second_deces %in% c("second_deces", "supposee") & !(partage$motif %in% "exclu"))
+  rang <- apparier_cles(suivi$id_sinistre[d], id_s[s])
+  d <- d[!is.na(rang)]
+  rang <- rang[!is.na(rang)]
+  seule <- p$j[match(rang, p$i)]
+  seule[tabulate(p$i, length(s))[rang] != 1L] <- NA
+  retenu <- apparier_cles(suivi$id_membre[d], vv("famille", "id_membre"))
+  faits <- rbind(faits, data.frame(ligne = s[rang], date = as.numeric(suivi$date_second_deces[d]), f = ifelse(is.na(retenu), seule, retenu)))
+  naissance <- .date_connue_vue(vue, "famille", "date_naissance")
+  data.frame(ligne = faits$ligne, date = faits$date, assure = as.character(autre_que(f_assure[faits$f], assure_s[faits$ligne])),
+             naissance = naissance[faits$f], sexe = as.character(vv("famille", "sexe")[faits$f]), stringsAsFactors = FALSE)
+}
+
+# Second décès de chaque dossier de `lecteurs` lu d'un autre sinistre iad ou deces du même assuré (spécification
+# de B6b, § 5.6, « Fait lu d'un autre sinistre » ; M1469 ; #443), retenu, non exclu, survenu au plus à l'arrêté,
+# couvert ou non par le contrat du dossier. `lecteurs`, data.frame (id_sinistre, id_membre : conjoint retenu ;
+# fin : dernier jour de la garantie, Inf admis) ; `suivi`, `partage` : suivi_conjoint_a_date() et
+# partage_dossiers_conjoint(). Date lue : postérieure à la survenance du sinistre du dossier, au plus à l'arrêté
+# et à `fin`. Les faits de la même personne (.meme_personne()) passent avant ceux d'identité non vérifiée ;
+# ceux d'une autre personne ne sont pas lus. Rend data.frame aligné : date (jours, NA : rien n'est lu),
+# id_sinistre où elle est lue (à date égale, le plus petit), verifiee (identité) ; inconnue : décès lu de
+# date inconnue, l'appelant arrête ; date_autre, id_sinistre_autre : plus ancienne date qui aurait été lue,
+# d'une autre personne. Sans conjoint retenu : rien. Sans point : lue par `engagement` ; non exportée.
+second_deces_autre_sinistre <- function(vue, famille, lecteurs, suivi, partage) {
+  vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
+  n <- nrow(lecteurs)
+  res <- data.frame(date = rep(NA_real_, n), id_sinistre = rep(NA_character_, n), verifiee = rep(NA, n), inconnue = rep(FALSE, n),
+                    date_autre = rep(NA_real_, n), id_sinistre_autre = rep(NA_character_, n), stringsAsFactors = FALSE)
+  f <- apparier_cles(lecteurs$id_membre, vv("famille", "id_membre"))
+  if (all(is.na(f))) return(res)
+  id_s <- as.character(vv("sinistres", "id_sinistre"))
+  assure <- as.character(vv("sinistres", "id_assure"))
+  surv <- .date_connue_vue(vue, "sinistres", "date_survenance")
+  a <- as.numeric(vue$ctx$arrete)
+  i_s <- apparier_cles(lecteurs$id_sinistre, id_s)
+  s <- which(vue$ctx$retenu$sinistres & !vue$exclu[[famille]]$sinistres & vv("sinistres", "nature_sinistre") %in% c("deces", "iad") &
+               (surv <= a) %in% TRUE & !is.na(apparier_cles(assure, assure[i_s])))
+  faits <- .faits_deces_conjoint(vue, famille, s, suivi, partage)
+  naissance <- .date_connue_vue(vue, "famille", "date_naissance")
+  for (k in which(!is.na(f) & !is.na(i_s))) {
+    x <- faits[assure[faits$ligne] == assure[i_s[k]] & faits$ligne != i_s[k] &
+                 (is.na(faits$date) | (faits$date > surv[i_s[k]] & faits$date <= min(a, lecteurs$fin[k]))), , drop = FALSE]
+    membre <- as.character(vv("famille", "id_assure_membre"))[f[k]]
+    if ((membre == assure[i_s[k]]) %in% TRUE) membre <- NA_character_
+    meme <- .meme_personne(list(assure = rep(membre, nrow(x)), naissance = rep(naissance[f[k]], nrow(x)),
+                                sexe = rep(as.character(vv("famille", "sexe"))[f[k]], nrow(x))), x)
+    # plus ancienne date, puis plus petit sinistre (octets)
+    premier <- function(j) j[order(x$date[j], id_s[x$ligne[j]], method = "radix")[1L]]
+    lus <- if (any(meme %in% TRUE)) which(meme) else which(is.na(meme))
+    if (length(lus)) {
+      if (anyNA(x$date[lus])) { res$inconnue[k] <- TRUE; next }
+      j <- premier(lus)
+      res$date[k] <- x$date[j]
+      res$id_sinistre[k] <- id_s[x$ligne[j]]
+      res$verifiee[k] <- meme[j] %in% TRUE
+    }
+    autres <- which(meme %in% FALSE & !is.na(x$date))
+    if (length(autres)) {
+      j <- premier(autres)
+      res$date_autre[k] <- x$date[j]
+      res$id_sinistre_autre[k] <- id_s[x$ligne[j]]
+    }
+  }
+  res
 }
 
 # Automate du sinistre d'arrêt de travail (spécification de B5, § 4.2 et § 4.3 ; #170), pour les
@@ -12473,8 +12642,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # du sinistre ; (ii) contrat qui couvre l'assuré à la survenance avec certitude (.couverture3() :
 # affiliation, même (id_contrat, college) ; contrat individuel, même contrat). `elargie` FALSE : la voie
 # (ii) n'est lue qu'à défaut de tout dossier `deces` retenu (recherche de D14) ; TRUE : réunion des deux
-# voies (spécification de B6b, § 1.2 ; M1459 ; #443), sans lecteur à ce stade (étape 3a de #443).
-# Seule écriture de cette recherche, lue par .situations_rente() sous `elargie` FALSE. La nature du
+# voies (spécification de B6b, § 1.2 ; M1459 ; #443). Seule écriture de cette recherche, lue par
+# .situations_rente() sous `elargie` FALSE et par evenements_iad_conjoint() sous TRUE. La nature du
 # sinistre n'est pas lue.
 .versions_couvertes <- function(ctx, garantie, lignes, exclues = character(0), elargie = FALSE) {
   if (length(lignes) == 0L) return(list())

@@ -461,6 +461,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     echeanciers = .v_echeanciers(),
     triangles = .v_chaine(c("aucun", "postes"))))(x[["restitution"]], "restitution")
   res$liens <- .v_liens(catalogue, garanties)(x[["liens"]], "liens")
+  .v_reconnaissance_iad(res, catalogue)
   res$graine <- .v_entier()(x[["graine"]], "graine")
   res
 }
@@ -1648,7 +1649,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # bénéficiaire), réel >= 0 sinon (plusieurs enfants ; exigence tirée du catalogue, sans nom de
 # garantie). Exigée dès que la garantie de la ligne est au périmètre, même sans la garantie liée ;
 # une autre ligne de liens.csv (passage, maintien_garantie_deces, double_effet) l'est quand les deux garanties sont
-# au périmètre, sans forme fixée (list()). Entrée exigée absente : refus lien_non_declare (premier lien
+# au périmètre, sans forme fixée (list()) ; le lien double_effet admet l'entrée facultative `iad`
+# (.v_iad_conjoint()). Entrée exigée absente : refus lien_non_declare (premier lien
 # manquant dans l'ordre du catalogue) ; entrée inconnue ou mal formée : plan_invalide. Entrées
 # canonisées triées (clés libres). Lien des taux d'ouverture : LIEN_OUVERTURE_RENTE (`garanties`,
 # seule constante du lien ; spécification de B4c, § 3.4 ; Q-201 (a), M1156).
@@ -1662,6 +1664,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
   lien <- function(i) {
     if (l$lien[i] == LIEN_OUVERTURE_RENTE) return(taux(l$garantie[i]))
+    if (l$lien[i] == LIEN_DOUBLE_EFFET) return(.v_noeud(list(iad = .v_iad_conjoint), character(0)))
     .v_vide(paste0("forme du lien ", l$lien[i], " non fix\u00e9e"))
   }
   function(x, chemin) {
@@ -1682,6 +1685,40 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       })
     })(x, chemin)
   }
+}
+
+# Entrée `iad` du lien double_effet (spécification de B6b, § 5.2 ; M1448 ; #443) : effet d'une invalidité absolue et
+# définitive, un code de EFFETS_IAD, et probabilité de reconnaissance, par référentiel, réel de [0 ; 1], exigée sous
+# `ouvre`, contrôlée et sans effet sous `n_ouvre_pas`. Facultative ici : `engagement` l'exige à la lecture, si
+# la vue porte une IAD couverte (ADR 0007, point 1, annotation du 26 décembre 2026).
+.v_iad_conjoint <- function(x, chemin) {
+  ouvre <- .liste_nommee(x) && identical(x[["effet"]], EFFETS_IAD[1L])
+  .v_noeud(list(effet = .v_chaine(EFFETS_IAD), probabilite_reconnaissance = .v_noeud(list(comptes_sociaux = .v_reel(0, 1)))),
+           c("effet", if (ouvre) "probabilite_reconnaissance"))(x, chemin)
+}
+
+# Probabilité de reconnaissance d'une IAD, grandeur unique d'un plan (spécification de B6b, § 5.2 ; #443) : sous
+# `ouvre`, celle du lien double_effet égale le paramètre probabilite_reconnaissance_iad de tout poste de la
+# garantie liée au périmètre qui le porte ; sinon plan_invalide. `valeurs` réunit chaque déclaration sous son
+# chemin : un lecteur de plus y ajoute la sienne, sans autre contrôle.
+.v_reconnaissance_iad <- function(res, catalogue) {
+  l <- catalogue$liens[catalogue$liens$lien == LIEN_DOUBLE_EFFET & catalogue$liens$garantie %in% res$perimetre$garanties, , drop = FALSE]
+  for (i in seq_len(nrow(l))) {
+    x <- effet_iad_conjoint(catalogue, res, l$garantie[i], "comptes_sociaux")
+    if (is.null(x) || x$effet != EFFETS_IAD[1L]) next
+    liee <- if (l$garantie_liee[i] %in% res$perimetre$garanties) l$garantie_liee[i]
+    valeurs <- unlist(lapply(liee, function(g) {
+      v <- lapply(res$postes[[g]], function(p) p$parametres$probabilite_reconnaissance_iad)
+      names(v) <- paste0("postes$", g, "$", names(v), "$parametres$probabilite_reconnaissance_iad")
+      unlist(v)
+    }))
+    autre <- names(valeurs)[valeurs != x$probabilite]
+    if (length(autre)) {
+      .refus_invalide(paste0(chemin_iad_conjoint(catalogue, l$garantie[i]), "$probabilite_reconnaissance$comptes_sociaux"),
+                      paste0("valeur diff\u00e9rente de celle de ", autre[1L]))
+    }
+  }
+  invisible(NULL)
 }
 
 # --- Fonctions du plan -------------------------------------------------------------------

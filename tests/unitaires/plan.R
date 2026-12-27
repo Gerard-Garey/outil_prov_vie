@@ -1536,6 +1536,21 @@ deux430 <- local({
 verifier("deces et double_effet au périmètre, lien déclaré : admis", inherits(valider_plan(deux430), "plan_calcul"))
 verifier_egal("lien absent : lien_non_declare ; non exigé sans deces au périmètre",
               list(refus_de(valider_plan(avec(deux430, "liens", list())))$motif, inherits(valider_plan(p430()), "plan_calcul")), list("lien_non_declare", TRUE))
+# entrée `iad` du lien double_effet (#443 ; spécification de B6b, § 5.2)
+IAD443 <- "liens$double_effet$deces$double_effet$iad"
+iad443 <- function(x, p = deux430) avec(p, "liens", replace(p$liens, "double_effet", list(list(deces = list(double_effet = list(iad = x))))))
+p1_443 <- deux430$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad
+ouvre443 <- function(p) list(effet = "ouvre", probabilite_reconnaissance = list(comptes_sociaux = p))
+verifier("entrée iad : ouvre, probabilité de P1 ; n_ouvre_pas, sans probabilité ou d'une autre valeur que P1 (sans effet) ; sans deces au périmètre, toute probabilité ; aller-retour lire_plan(ecrire_plan())",
+         all(vapply(list(iad443(ouvre443(p1_443)), iad443(list(effet = "n_ouvre_pas")), iad443(list(effet = "n_ouvre_pas", probabilite_reconnaissance = list(comptes_sociaux = abs(p1_443 - 0.5)))),
+                         iad443(ouvre443(0.123), p430())), function(p) identical(lire_plan(ecrire_plan(p)), canoniser_plan(p)), NA)))
+incomplet430("entrée iad sans effet", iad443(list(probabilite_reconnaissance = list(comptes_sociaux = 1))), paste0(IAD443, "$effet"))
+incomplet430("ouvre sans probabilité", iad443(list(effet = "ouvre")), paste0(IAD443, "$probabilite_reconnaissance"))
+invalide("effet hors de la liste", iad443(list(effet = "eteint")), paste0(IAD443, "$effet"))
+invalide("probabilité hors de [0 ; 1], sous n_ouvre_pas aussi", iad443(list(effet = "n_ouvre_pas", probabilite_reconnaissance = list(comptes_sociaux = 1.2))), paste0(IAD443, "$probabilite_reconnaissance$comptes_sociaux"))
+invalide("probabilité différente de celle de P1, deces au périmètre", iad443(ouvre443(abs(p1_443 - 0.5))), paste0(IAD443, "$probabilite_reconnaissance$comptes_sociaux"))
+invalide("autre entrée du lien : inconnue à ce rang", avec(deux430, "liens", replace(deux430$liens, "double_effet", list(list(deces = list(double_effet = list(probabilite_ouverture = list())))))),
+         "liens$double_effet$deces$double_effet$probabilite_ouverture")
 for (x in list(list("structure_familiale", list(taux_conjoint = 0.1, nombre_enfants = 0.1)), list("age_limite_enfant_majoration", 3L), list("liens_conjoint_majoration", "conjoint"))) {
   invalide(paste0("paramètre de reconstitution différent de celui de P1 (Q9) : ", x[[1L]]), avec(deux430, c(DE430, "parametres", x[[1L]]), x[[2L]]), paste0(PAR430, x[[1L]]))
 }

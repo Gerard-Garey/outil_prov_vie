@@ -1273,6 +1273,6 @@ verifier_egal("#443, issue non_determine : dossier de garantie invisible (DI1), 
 # statique : colonnes qui décident de la sortie incluses dans celles que P3 lit ; une seule règle
 appelants_423 <- Filter(function(n) is.function(ns[[n]]) && "issue_iad_contrats" %in% all.names(body(ns[[n]])),
                         sort(ls(ns, all.names = TRUE), method = "radix"))
-verifier_egal("#423 (statique) : .LUES_DOSSIER_IAD_P3 et .LUES_EVENEMENT_IAD_P3 = colonnes de dossiers et d'evenements lues par P3 ; issue_iad_contrats() lue par le maintien et par .issue_iad_p3() seuls",
+verifier_egal("#423 (statique) : .LUES_DOSSIER_IAD_P3 et .LUES_EVENEMENT_IAD_P3 = colonnes de dossiers et d'evenements lues par P3 ; issue_iad_contrats() lue par le maintien, par .issue_iad_p3() et par la règle du porteur du double effet (#443) seuls",
               list(ns$.lues_p3(cat_g)("dossiers"), ns$.lues_p3(cat_g)("evenements"), appelants_423),
-              list(ns$.LUES_DOSSIER_IAD_P3, ns$.LUES_EVENEMENT_IAD_P3, c(".issue_iad_p3", ".population_maintien")))
+              list(ns$.LUES_DOSSIER_IAD_P3, ns$.LUES_EVENEMENT_IAD_P3, c(".issue_iad_p3", ".population_maintien", ".reconnaissances_iad")))

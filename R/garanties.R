@@ -574,6 +574,24 @@ garantie_capital_conjoint <- function(catalogue, garantie) {
   liee
 }
 
+# Effet d'une invalidité absolue et définitive (IAD) sur la garantie `garantie` dont le capital est dû au
+# second décès (spécification de B6b, § 5.2 ; M1448 ; #443) : entrée `iad` du lien LIEN_DOUBLE_EFFET du plan
+# canonique `plan`. Rend list(effet (un code de EFFETS_IAD), probabilite : de reconnaissance pour le référentiel
+# `referentiel`, NA si elle n'est pas déclarée), ou NULL si l'entrée est absente (exigée par ses lecteurs
+# quand la vue porte une IAD couverte, evenements_iad_conjoint() de `donnees`). Sans
+# point : seule lecture de l'entrée, lue par `engagement` ; non exportée.
+EFFETS_IAD <- c("ouvre", "n_ouvre_pas")
+effet_iad_conjoint <- function(catalogue, plan, garantie, referentiel) {
+  x <- plan$liens[[garantie]][[garantie_capital_conjoint(catalogue, garantie)]][[LIEN_DOUBLE_EFFET]]$iad
+  if (is.null(x)) return(NULL)
+  p <- x$probabilite_reconnaissance[[referentiel]]
+  list(effet = x$effet, probabilite = if (is.null(p)) NA_real_ else p)
+}
+# Chemin de cette entrée dans le plan.
+chemin_iad_conjoint <- function(catalogue, garantie) {
+  paste("liens", garantie, garantie_capital_conjoint(catalogue, garantie), LIEN_DOUBLE_EFFET, "iad", sep = "$")
+}
+
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;
 # spécification de B4c, § 3.5) : vrai si les paramètres de son flux rente_periodique (flux.csv,
 # colonne `parametres`, champs joints par « ; », valeur vide ou NA : aucun) comprennent

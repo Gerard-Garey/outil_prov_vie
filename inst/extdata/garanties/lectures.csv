@@ -1202,6 +1202,8 @@ invalidite,rentes_a_constituer,,prestations,date_saisie
 double_effet,engagements_en_cours,,extraction,type_organisme
 double_effet,engagements_en_cours,,contrats,id_contrat
 double_effet,engagements_en_cours,,contrats,nature_contrat
+double_effet,engagements_en_cours,,contrats,id_assure
+double_effet,engagements_en_cours,,contrats,date_effet
 double_effet,engagements_en_cours,,contrats,date_terme
 double_effet,engagements_en_cours,,contrats,date_fin
 double_effet,engagements_en_cours,,contrats,motif_fin
@@ -1276,6 +1278,8 @@ double_effet,engagements_en_cours,,prestations,date_saisie
 double_effet,seconds_deces_non_connus,,extraction,type_organisme
 double_effet,seconds_deces_non_connus,,contrats,id_contrat
 double_effet,seconds_deces_non_connus,,contrats,nature_contrat
+double_effet,seconds_deces_non_connus,,contrats,id_assure
+double_effet,seconds_deces_non_connus,,contrats,date_effet
 double_effet,seconds_deces_non_connus,,contrats,date_terme
 double_effet,seconds_deces_non_connus,,contrats,date_fin
 double_effet,seconds_deces_non_connus,,contrats,motif_fin
@@ -1350,6 +1354,8 @@ double_effet,seconds_deces_non_connus,,prestations,date_saisie
 double_effet,capitaux_dus,,extraction,type_organisme
 double_effet,capitaux_dus,,contrats,id_contrat
 double_effet,capitaux_dus,,contrats,nature_contrat
+double_effet,capitaux_dus,,contrats,id_assure
+double_effet,capitaux_dus,,contrats,date_effet
 double_effet,capitaux_dus,,contrats,date_terme
 double_effet,capitaux_dus,,contrats,date_fin
 double_effet,capitaux_dus,,contrats,motif_fin
