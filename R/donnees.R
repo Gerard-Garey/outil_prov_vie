@@ -1587,7 +1587,7 @@ dossiers_garantie_invisible <- function(vue, famille) {
 # (objet vue_a_date()) (spécification de B4c, § 3.2 ; QB4c-1 (a), M1159 ; spécification de B5c,
 # § 4.1, #414) : `contrat`, `college`, `survenance` (numérique ou Date, NA pour une date inconnue),
 # un élément par unité, de même longueur ; aucun dossier n'est lu. Prédicat de .gev_brut() (première
-# recherche de S3 de .situations_rente(), D14), seule écriture de la couverture d'une date :
+# recherche de S3, .versions_couvertes(), D14), seule écriture de la couverture d'une date :
 # version de `code` de même (id_contrat, college) (valeurs de la vue ; une composante manquante ou
 # vide ne s'apparie à rien), d'effet au plus la survenance et de fin
 # manquante ou au moins la survenance. Verdict à trois valeurs par unité : TRUE si une version
@@ -12467,6 +12467,47 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   pop & ctx$retenu$sinistres
 }
 
+# Versions de la garantie `garantie` en vigueur à la survenance (.gev_brut()) des sinistres de lignes
+# `lignes`, liste alignée de lignes de garanties_souscrites, triées, chacune une fois, sans celles
+# d'identifiant dans `exclues`. Deux voies : (i) même (id_contrat, college) qu'un dossier retenu `deces`
+# du sinistre ; (ii) contrat qui couvre l'assuré à la survenance avec certitude (.couverture3() :
+# affiliation, même (id_contrat, college) ; contrat individuel, même contrat). `elargie` FALSE : la voie
+# (ii) n'est lue qu'à défaut de tout dossier `deces` retenu (recherche de D14) ; TRUE : réunion des deux
+# voies (spécification de B6b, § 1.2 ; M1459 ; #443), sans lecteur à ce stade (étape 3a de #443).
+# Seule écriture de cette recherche, lue par .situations_rente() sous `elargie` FALSE. La nature du
+# sinistre n'est pas lue.
+.versions_couvertes <- function(ctx, garantie, lignes, exclues = character(0), elargie = FALSE) {
+  if (length(lignes) == 0L) return(list())
+  vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
+  gs <- "garanties_souscrites"
+  gs_id <- as.character(vv(gs, "id_garantie_souscrite"))
+  surv <- as.numeric(vv("sinistres", "date_survenance"))[lignes]
+  i_gs_d <- apparier_cles(as.character(vv("dossiers", "id_garantie_souscrite")), gs_id)
+  dos_r <- if (NROW(ctx$base$dossiers) == 0L) logical(0) else ctx$retenu$dossiers
+  deces_d <- dos_r & vv(gs, "code_garantie")[i_gs_d] %in% "deces"
+  p <- .paires(as.character(vv("sinistres", "id_sinistre"))[lignes], ifelse(deces_d, as.character(vv("dossiers", "id_sinistre")), NA))
+  gev <- .gev_brut(ctx, garantie, list(contrat = as.character(vv(gs, "id_contrat"))[i_gs_d[p$j]],
+                                       college = as.character(vv(gs, "college"))[i_gs_d[p$j]]),
+                   surv[p$i], rep(TRUE, nrow(p)), TRUE)
+  # as.integer() : sans version trouvée par un dossier deces, unlist() rend NULL, que split() refuse
+  versions <- unname(split(as.integer(unlist(gev$versions)), factor(rep(p$i, lengths(gev$versions)), levels = seq_along(lignes))))
+  sans <- if (elargie) seq_along(lignes) else which(tabulate(p$i, length(lignes)) == 0L)
+  if (length(sans)) {
+    cv <- .couverture3(ctx, vv("sinistres", "id_assure")[lignes[sans]], surv[sans])
+    cv <- cv[cv$certain, , drop = FALSE]
+    if (nrow(cv)) {
+      g_a <- .gev_brut(ctx, garantie, list(contrat = cv$contrat, college = cv$college), surv[sans][cv$i], cv$affiliation, TRUE)
+      g_c <- .gev_brut(ctx, garantie, list(contrat = cv$contrat), surv[sans][cv$i], !cv$affiliation, FALSE)
+      v_cv <- Map(function(k, x, y) if (k) x else y, cv$affiliation, g_a$versions, g_c$versions)
+      for (z in seq_len(nrow(cv))) versions[[sans[cv$i[z]]]] <- c(versions[[sans[cv$i[z]]]], v_cv[[z]])
+    }
+  }
+  lapply(versions, function(x) {
+    x <- sort(unique(as.integer(x)), method = "radix")
+    x[is.na(apparier_cles(gs_id[x], exclues))]
+  })
+}
+
 # Situations du poste rentes_a_constituer de la garantie `garantie` (spécification de B4b, § 1.1
 # et § 4.2 : S2a, S3a, S3b ; S1 se lit sur rentes_a_date(), classe non_ouvert), sur les lignes
 # retenues de la vue (lecture à deux valeurs : une ligne de visibilité non déterminée n'y entre
@@ -12493,10 +12534,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 #     n'est d'aucune situation. Version de la garantie en vigueur à la survenance (.gev_brut(),
 #     recherche de D14 et du contrôle dossier_rente_non_ouvert) : de même (id_contrat, college)
 #     qu'un dossier retenu `deces` du sinistre, à défaut (aucun) d'un contrat qui couvre la
-#     survenance avec certitude (.couverture3() : affiliation, même (id_contrat, college) ;
-#     contrat individuel, même contrat) ; un sinistre sans version n'est d'aucune situation. Les
-#     versions d'identifiant dans `exclues` (couverture exclue pour une famille de calcul) sont
-#     écartées avant le décompte des versions (#439) ; un dossier sur une telle version reste un
+#     survenance avec certitude (.versions_couvertes(), seule écriture de cette recherche) ;
+#     un sinistre sans version n'est d'aucune situation. Les versions d'identifiant dans `exclues`
+#     (couverture exclue pour une famille de calcul) sont écartées avant le décompte des versions
+#     (#439) ; un dossier sur une telle version reste un
 #     dossier du sinistre, et S2a n'est pas filtrée (dossiers possibles de l'appelant).
 #     `cle` : identifiant composite (id_sinistre, garantie) (identifiant_composite(), écriture des
 #     identifiants composites du bilan ; feuille de route, § 1.30, « Forme retenue pour
@@ -12583,27 +12624,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   ks <- ks[!(capital[ks] & !is.na(instr[ks]))]
   s3 <- NULL
   if (length(ks)) {
-    p <- .paires(id_s[ks], ifelse(deces_d, dos_sin, NA))
-    gev <- .gev_brut(ctx, garantie, list(contrat = as.character(vv(gs, "id_contrat"))[i_gs_d[p$j]],
-                                         college = as.character(vv(gs, "college"))[i_gs_d[p$j]]),
-                     surv[ks][p$i], rep(TRUE, nrow(p)), TRUE)
-    # as.integer() : sans version trouvée par un dossier deces, unlist() rend NULL, que split() refuse
-    versions <- split(as.integer(unlist(gev$versions)), factor(rep(p$i, lengths(gev$versions)), levels = seq_along(ks)))
-    sans <- which(tabulate(p$i, length(ks)) == 0L)
-    if (length(sans)) {
-      cv <- .couverture3(ctx, vv("sinistres", "id_assure")[ks[sans]], surv[ks[sans]])
-      cv <- cv[cv$certain, , drop = FALSE]
-      if (nrow(cv)) {
-        g_a <- .gev_brut(ctx, garantie, list(contrat = cv$contrat, college = cv$college), surv[ks[sans]][cv$i], cv$affiliation, TRUE)
-        g_c <- .gev_brut(ctx, garantie, list(contrat = cv$contrat), surv[ks[sans]][cv$i], !cv$affiliation, FALSE)
-        v_cv <- Map(function(k, x, y) if (k) x else y, cv$affiliation, g_a$versions, g_c$versions)
-        for (z in seq_len(nrow(cv))) versions[[sans[cv$i[z]]]] <- c(versions[[sans[cv$i[z]]]], v_cv[[z]])
-      }
-    }
-    versions <- lapply(versions, function(x) {
-      x <- sort(unique(as.integer(x)), method = "radix")
-      x[is.na(apparier_cles(gs_id[x], exclues))]
-    })
+    versions <- .versions_couvertes(ctx, garantie, ks, exclues)
     nv <- lengths(versions)
     garde <- nv > 0L
     version <- vapply(versions[garde], function(x) if (length(x) == 1L) x else NA_integer_, 0L)

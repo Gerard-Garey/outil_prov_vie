@@ -6495,14 +6495,18 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 #   en_cours : un dossier ouvert sans capital fixé ; `dossier` : le plus petit (tri radix), un seul
 #     facteur 1 - probabilite_reconnaissance_iad quel que soit leur nombre ;
 #   aucune : dossiers clos d'un autre motif ou de motif manquant, capital fixé ou non, ou aucun dossier.
-# Rend data.frame(issue, dossier : celui d'une issue en_cours ; sous non_determine, le plus petit (tri radix)
+# Rend data.frame(issue ; dossier : celui d'une issue en_cours ; sous non_determine, le plus petit (tri radix)
 # des dossiers iad de l'assuré à garantie souscrite non lisible, NA pour un état non déterminé sur une
-# version lisible ; NA sinon). Sans point : seule règle, lue par le maintien de la
-# garantie décès (.population_maintien(), famille engagement) et par la temporaire décès
-# (`risque_en_cours`) ; non exportée.
+# version lisible ; NA sinon ; dossier_lu : un dossier iad de l'assuré au moins est lu sur ce contrat, qui
+# sépare, sous l'issue `aucune`, l'IAD refusée de l'IAD sans dossier (spécification de B6b, § 5.2 ; #443),
+# colonne sans lecteur à ce stade (étape 3a de #443) ;
+# un dossier de garantie souscrite non lisible, de contrat inconnu, n'est pas lu). Sans point : seule
+# règle, lue par le maintien de la garantie décès (.population_maintien(), famille engagement) et par la
+# temporaire décès (`risque_en_cours`) ; non exportée.
 issue_iad_contrats <- function(vue, garantie, famille, assure, contrat, sinistres = NULL, dossiers = NULL) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
-  res <- data.frame(issue = rep("aucune", length(contrat)), dossier = rep(NA_character_, length(contrat)), stringsAsFactors = FALSE)
+  res <- data.frame(issue = rep("aucune", length(contrat)), dossier = rep(NA_character_, length(contrat)),
+                    dossier_lu = rep(FALSE, length(contrat)), stringsAsFactors = FALSE)
   ia <- etats_a_date(vue, garantie, famille)
   i_d <- apparier_cles(ia$id_dossier, vv("dossiers", "id_dossier"))
   i_s <- apparier_cles(ia$id_sinistre, vv("sinistres", "id_sinistre"))
@@ -6531,9 +6535,11 @@ issue_iad_contrats <- function(vue, garantie, famille, assure, contrat, sinistre
     !is.na(apparier_cles(ia$id_dossier, vv("evenements", "id_dossier")[.evenements_deces_nd(vue, famille)]))
   # capital versé, ou encore dû (P1 ou P2 le porte)
   retrait <- ifelse(ia$etat_dossier == "clos", ia$motif_cloture %in% .MOTIFS_CAPITAL_VERSE, !is.na(ia$montant_en_vigueur))
-  for (i in which(res$issue == "aucune" & !is.na(apparier_cles(contrat, ct_ia)) & !is.na(apparier_cles(assure, as_ia)))) {
+  for (i in which(!is.na(apparier_cles(contrat, ct_ia)) & !is.na(apparier_cles(assure, as_ia)))) {
     m <- which(!is.na(apparier_cles(ct_ia, contrat[i])) & !is.na(apparier_cles(as_ia, assure[i])))
     if (length(m) == 0L) next
+    res$dossier_lu[i] <- TRUE
+    if (res$issue[i] != "aucune") next
     ouverts <- m[ia$etat_dossier[m] %in% "ouvert"]
     if (any(nd[m])) {
       res$issue[i] <- "non_determine"

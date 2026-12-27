@@ -702,6 +702,26 @@ verifier_egal("#439 : versions de SN19 : 2 (identifiant NA), 1 (GE1), aucune sit
               list(lapply(list(character(0), "CE8", c("CE1", "CE8")), function(x) versions_439(b_439(c("CE1", "CE8")), x)),
                    versions_439(b_439(c("CE1", "CE8"), dossier = TRUE), "CE1")),
               list(list("SN19 2 NA", "SN19 1 GE1", character(0)), character(0)))
+# recherche de couverture (#443 ; spécification de B6b, § 1.2, M1459) : versions de SN19, par défaut et élargie ; `dossier` : DD19 sur CE1
+couverture_443 <- function(elargie, exclues = character(0), dossier = TRUE, contrats = c("CE1", "CE8"), date_saisie = D("2015-01-05")) {
+  b <- b_439(contrats, dossier = dossier)
+  b$affiliations$date_saisie[b$affiliations$id_affiliation == "AF19_CE8"] <- date_saisie
+  v <- vue6(b)
+  x <- ns$.versions_couvertes(v$ctx, "double_effet", which(ns$valeurs_vue(v, "sinistres", "id_sinistre") %in% "SN19"), exclues, elargie)
+  ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite")[x[[1L]]]
+}
+verifier_egal("#443, SN19 couvert par CE1 et CE8 : sans dossier deces, deux versions sous les deux recherches ; DD19 sur CE1 : GE1 seule par défaut, les deux sous la recherche élargie, une version trouvée deux fois comptant une fois",
+              list(couverture_443(FALSE, dossier = FALSE), couverture_443(TRUE, dossier = FALSE), couverture_443(FALSE), couverture_443(TRUE),
+                   couverture_443(TRUE, contrats = "CE1")),
+              list(c("GE1", "GE1_CE8"), c("GE1", "GE1_CE8"), "GE1", c("GE1", "GE1_CE8"), "GE1"))
+verifier_egal("#443, DD19 sur CE1 exclu, CE8 non exclu : aucune version par défaut, celle de CE8 sous la recherche élargie ; les deux exclus : aucune ; affiliation à CE8 saisie après l'arrêté : couverture non retenue",
+              list(couverture_443(FALSE, "GE1"), couverture_443(TRUE, "GE1"), couverture_443(TRUE, c("GE1", "GE1_CE8")), couverture_443(TRUE, date_saisie = D("2026-01-15"))),
+              list(character(0), "GE1_CE8", character(0), "GE1"))
+verifier_egal("#443 : une seule implémentation de la recherche, lue par .situations_rente(), qui n'appelle plus ni .gev_brut() ni .couverture3() ; aucune ligne : liste vide",
+              list(Filter(function(n) is.function(ns[[n]]) && ".versions_couvertes" %in% all.names(body(ns[[n]])), ls(ns, all.names = TRUE)),
+                   intersect(c(".gev_brut", ".couverture3"), all.names(body(ns$.situations_rente))),
+                   ns$.versions_couvertes(v6$ctx, "double_effet", integer(0))),
+              list(".situations_rente", character(0), list()))
 verifier_egal("situations sans dossier du double effet : situation de famille et nombre d'enfants déclarés de l'assuré non lus",
               { b <- b6; b$assures$situation_familiale <- "marie"; b$assures$nombre_enfants_charge <- 2L
                 x <- ns$situations_rentes_a_constituer(vue6(b), "double_effet"); list(x$id_sinistre, x$conjoint_couvert, x$enfants) },

@@ -1255,6 +1255,21 @@ verifier_egal("#423 S2, retrait observé par un second dossier sans hypothèse ;
 # zéro exact par construction (aucun contrat restitué : somme vide)
 verifier_egal("#423 S2, retrait observé par un second dossier sans hypothèse : 0 exact",
               s2_423(sans423(b2h_423, "evenements", "date_saisie"), "evenements", 0), list(0, "exact", character(0)))
+# colonne dossier_lu (#443 ; spécification de B6b, § 5.2) : IAD refusée distincte d'une IAD sans dossier, issue `aucune` toutes deux
+lu_443 <- function(b, contrat = "CT2", f = identity, ...) {
+  x <- ns$issue_iad_contrats(f(b2_vue(b, D("2025-01-01"))), "deces", "engagement", rep("AS2", length(contrat)), contrat, ...)
+  paste(x$issue, x$dossier, x$dossier_lu)
+}
+exclu_443 <- function(v) { v$exclu$engagement$dossiers[ns$valeurs_vue(v, "dossiers", "id_dossier") %in% "DI1"] <- TRUE; v }
+sin_443 <- function(b) rep(FALSE, nrow(b$sinistres))
+verifier_egal("#443, issue_iad_contrats() : aucun dossier iad lu (aucun dossier ; dossier d'un autre contrat, exclu, ou d'un sinistre hors de `sinistres`) : FALSE ; clos par refus, ouvert, capital fixé : TRUE",
+              list(lu_443(b423), lu_443(dos423(b423, gs = "GS3"), c("CT2", "CT3")), lu_443(d423, f = exclu_443), lu_443(d423, sinistres = sin_443(d423)),
+                   lu_443(clos423(d423, "refus")), lu_443(d423), lu_443(f423)),
+              list("aucune NA FALSE", c("aucune NA FALSE", "en_cours DI1 TRUE"), "aucune NA FALSE", "aucune NA FALSE",
+                   "aucune NA TRUE", "en_cours DI1 TRUE", "retrait NA TRUE"))
+verifier_egal("#443, issue non_determine : dossier de garantie invisible (DI1), contrat inconnu, FALSE ; un dossier lu en plus (DI0) : TRUE ; dossier lu d'état non déterminé : TRUE",
+              list(lu_443(i423), lu_443(dos423(i423, "DI0")), lu_443(f423, f = nd423(1L))),
+              list("non_determine DI1 FALSE", "non_determine DI1 TRUE", "non_determine NA TRUE"))
 # statique : colonnes qui décident de la sortie incluses dans celles que P3 lit ; une seule règle
 appelants_423 <- Filter(function(n) is.function(ns[[n]]) && "issue_iad_contrats" %in% all.names(body(ns[[n]])),
                         sort(ls(ns, all.names = TRUE), method = "radix"))
