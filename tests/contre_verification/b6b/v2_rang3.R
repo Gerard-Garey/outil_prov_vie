@@ -1,4 +1,4 @@
-# Voie 2 des cas du rang 3 (spécification de B6b 0.1.10, § 5.6 et § 10.1) : montants que le moteur donne aux dossiers DE1 (IAD,
+# Voie 2 des cas du rang 3 (spécification de B6b 0.1.14, § 5.6 et § 10.1) : montants que le moteur donne aux dossiers DE1 (IAD,
 # SN1) et DF21 (décès SN21) avant la règle de l'IAD ; ce sont les montants gardés, ou écartés. Depuis la racine du dépôt,
 # `provie` installé (version antérieure au rang 3). Deux minutes.
 source(file.path(Sys.getenv("B6B_SCRIPTS", "tests/contre_verification/b6b"), "env.R"))
@@ -39,9 +39,10 @@ sortie("E1 versé sur l'IAD, capital dû sur le décès", verser(e, "DE1", "2025
 e <- ev(base21(E("E1")), "EVX", "DE1", "second_deces", "2025-11-01"); sortie("E1 capital dû sur l'IAD, versé sur le décès", verser(e, "DF21", "2025-12-01"))
 # conjoint mort avant l'assuré, connu du seul dossier de l'IAD
 e <- ev(base21(E("E1")), "EVX", "DE1", "second_deces", "2025-06-01"); e$base$famille$date_deces[e$base$famille$id_membre == "MF1C"] <- D("2025-06-01"); sortie("E1 second décès 2025-06-01 sur l'IAD, famille du décès à jour", e)
-# contrat fini avant le décès : le décès n'est pas couvert ; DE1 inchangé avant la règle
-e <- base21(E("E1")); b <- e$base; b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DF21", ]; k <- b$contrats$id_contrat == "CE1"
-b$contrats$date_fin[k] <- D("2025-08-31"); b$contrats$motif_fin[k] <- "resiliation_adherent"; b$contrats$date_saisie_fin[k] <- D("2025-08-15"); e$base <- b; sortie("E1 CE1 fini le 2025-08-31, décès non couvert, sans dossier sur le décès", e)
+# affiliation à CE1 finie avant le décès : le décès n'est pas couvert (D11a, déclaré `conserver`) ; DE1 inchangé avant la règle
+e <- base21(E("E1")); b <- e$base; b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DF21", ]; k <- b$affiliations$id_affiliation == "AF1"
+b$affiliations$date_fin[k] <- D("2025-08-31"); b$affiliations$motif_fin[k] <- "resiliation_contrat"; b$affiliations$date_saisie_fin[k] <- D("2025-08-31"); e$base <- b
+e$plan$donnees$exclusions <- lapply(ns$FAMILLES_CALCUL, function(f) list(motif = "D11a", famille = f, action = "conserver")); sortie("E1 affiliation AF1 finie le 2025-08-31, décès non couvert, sans dossier sur le décès", e)
 # M1469 et M1470 : montants de DE1 et de DF21 quand la famille d'un seul sinistre donne le second décès, ou quand DF21 est sans droit
 membre <- function(e, id, colonne, v) { e$base$famille[[colonne]][e$base$famille$id_membre == id] <- v; e }
 for (cc in c("E1", "E2")) {
@@ -50,3 +51,5 @@ for (cc in c("E1", "E2")) {
   sortie(paste(cc, "conjoint du décès non visé : DF21 sans droit"), membre(base21(E(cc)), "MF1C", "lien", "concubin"))
   sortie(paste(cc, "conjoint de l'IAD non visé : DE1 sans droit"), membre(base21(E(cc)), "MN1C", "lien", "concubin"))
 }
+# remariage entre l'IAD et le décès : conjoint de SN21 né le 1990-03-03, personne différente de celui de SN1
+for (cc in c("E1", "E2")) sortie(paste(cc, "conjoint du décès né le 1990-03-03"), membre(base21(E(cc)), "MF1C", "date_naissance", D("1990-03-03")))
