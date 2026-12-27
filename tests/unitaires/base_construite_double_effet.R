@@ -663,6 +663,45 @@ v_d02a <- vue6(poser6(poser6(b_xv, "contrats", "id_contrat", "CE1bis", "date_fin
 verifier_egal("même version, contrat exclu par la déclaration D02a `exclure` : SN18 non compté",
               list(ns$garanties_couverture_exclue(v_d02a, "engagement"), verdict18(v_d02a), potentiels6(v_d02a)),
               list(c("GD1bis", "GE1bis"), TRUE, "cause=instruction_pendante;non_valorises"))
+# SN19 (non instruit) couvert par CE1 et sa copie CE8, ou par deux copies de CE1 (#439 ; spécification de B6b, § 8.2) :
+# versions de couverture exclue écartées avant le décompte ; `dossier` : DD19 gardé (version lue sur le dossier deces)
+b_439 <- function(contrats, fin = character(0), dossier = FALSE) avec6(function(b) {
+  for (ct in setdiff(contrats, "CE1")) {
+    for (t in c("contrats", "garanties_souscrites", "parametres")) {
+      x <- b[[t]]
+      y <- x[if (t == "parametres") x$id_garantie_souscrite %in% c("GD1", "GE1") else x$id_contrat == "CE1", ]
+      if (t != "parametres") y$id_contrat <- ct
+      if (t != "contrats") y$id_garantie_souscrite <- paste(y$id_garantie_souscrite, ct, sep = "_")
+      if (t == "contrats" && ct %in% fin) y[, c("date_fin", "motif_fin", "date_saisie_fin")] <- list(D("2010-01-01"), "resiliation_adherent", D("2025-01-01"))
+      b[[t]] <- rbind(x, y)
+    }
+  }
+  k <- which(b$affiliations$id_assure == "AN19")
+  x <- b$affiliations[rep(k, length(contrats)), ]
+  x$id_contrat <- contrats
+  x$id_affiliation <- paste(x$id_affiliation, contrats, sep = "_")
+  b$affiliations <- rbind(b$affiliations[-k, ], x)
+  if (!dossier) b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DD19", ]
+  b
+})
+d02a_439 <- function(p) { p$donnees$exclusions <- c(p$donnees$exclusions, lapply(ns$FAMILLES_CALCUL, function(f) list(motif = "D02a", famille = f, action = "exclure"))); p }
+r_439 <- list(deux = calc6(b_439(c("CE1", "CE8"))), une = calc6(b_439(c("CE1", "CE8"), "CE8"), d02a_439), zero = calc6(b_439(c("CE8", "CE9"), c("CE8", "CE9")), d02a_439))
+verifier_egal("#439, E1, SN19 couvert par deux contrats : compté une fois en instruction_pendante avec deux ou une version restante, hors population sans version restante ; montants des deux postes inchangés",
+              lapply(r_439, function(r) { x <- ind6(r, "dossiers_potentiels"); list(x$valeur_retenue, x$detail, cel6(r, P1_6), cel6(r, P2_6)) }),
+              { pend <- "cause=instruction_pendante;non_valorises"; non_ouvert <- "cause=dossier_non_ouvert;non_valorises"
+                e1 <- list(125409.0566575872, 3850.9417667893)
+                list(deux = c(list(c(1, 1), c(pend, non_ouvert)), e1), une = c(list(c(1, 1), c(pend, non_ouvert)), e1), zero = c(list(1, non_ouvert), e1)) },
+              tolerance = TOL)
+versions_439 <- function(b, exclus) {
+  v <- vue6(b)
+  v$exclu$engagement$contrats[ns$valeurs_vue(v, "contrats", "id_contrat") %in% exclus] <- TRUE
+  x <- ns$situations_rentes_a_constituer(v, "double_effet", "engagement")
+  paste(x$id_sinistre, x$versions, x$id_garantie_souscrite)
+}
+verifier_egal("#439 : versions de SN19 : 2 (identifiant NA), 1 (GE1), aucune situation ; DD19 sur CE1 exclu : aucun repli sur l'affiliation à CE8, non exclu",
+              list(lapply(list(character(0), "CE8", c("CE1", "CE8")), function(x) versions_439(b_439(c("CE1", "CE8")), x)),
+                   versions_439(b_439(c("CE1", "CE8"), dossier = TRUE), "CE1")),
+              list(list("SN19 2 NA", "SN19 1 GE1", character(0)), character(0)))
 verifier_egal("situations sans dossier du double effet : situation de famille et nombre d'enfants déclarés de l'assuré non lus",
               { b <- b6; b$assures$situation_familiale <- "marie"; b$assures$nombre_enfants_charge <- 2L
                 x <- ns$situations_rentes_a_constituer(vue6(b), "double_effet"); list(x$id_sinistre, x$conjoint_couvert, x$enfants) },

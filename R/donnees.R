@@ -12494,7 +12494,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 #     recherche de D14 et du contrôle dossier_rente_non_ouvert) : de même (id_contrat, college)
 #     qu'un dossier retenu `deces` du sinistre, à défaut (aucun) d'un contrat qui couvre la
 #     survenance avec certitude (.couverture3() : affiliation, même (id_contrat, college) ;
-#     contrat individuel, même contrat) ; un sinistre sans version n'est d'aucune situation.
+#     contrat individuel, même contrat) ; un sinistre sans version n'est d'aucune situation. Les
+#     versions d'identifiant dans `exclues` (couverture exclue pour une famille de calcul) sont
+#     écartées avant le décompte des versions (#439) ; un dossier sur une telle version reste un
+#     dossier du sinistre, et S2a n'est pas filtrée (dossiers possibles de l'appelant).
 #     `cle` : identifiant composite (id_sinistre, garantie) (identifiant_composite(), écriture des
 #     identifiants composites du bilan ; feuille de route, § 1.30, « Forme retenue pour
 #     QB4b-11 », point 1).
@@ -12508,7 +12511,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # versions trouvées ; sans_famille ; membres ; cle : identifiant du dossier, ou composite pour S3 ;
 # conjoint_couvert ; enfants).
 .LIEN_SITUATION_FAMILIALE <- c(marie = "conjoint", pacse = "partenaire_pacs", concubin = "concubin")
-.situations_rente <- function(ctx, garantie) {
+.situations_rente <- function(ctx, garantie, exclues = character(0)) {
   vide <- data.frame(sinistre = integer(0), dossier = integer(0), situation = character(0), version = integer(0),
                      versions = integer(0), sans_famille = logical(0), membres = character(0), cle = character(0),
                      conjoint_couvert = logical(0), enfants = numeric(0), stringsAsFactors = FALSE)
@@ -12597,7 +12600,10 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
         for (z in seq_len(nrow(cv))) versions[[sans[cv$i[z]]]] <- c(versions[[sans[cv$i[z]]]], v_cv[[z]])
       }
     }
-    versions <- lapply(versions, function(x) sort(unique(as.integer(x)), method = "radix"))
+    versions <- lapply(versions, function(x) {
+      x <- sort(unique(as.integer(x)), method = "radix")
+      x[is.na(apparier_cles(gs_id[x], exclues))]
+    })
     nv <- lengths(versions)
     garde <- nv > 0L
     version <- vapply(versions[garde], function(x) if (length(x) == 1L) x else NA_integer_, 0L)
@@ -12638,9 +12644,12 @@ identifiant_composite <- function(valeurs) {
 # implémentation, lue aussi par la population de D03d), identifiants en clair. Rend data.frame
 # (id_sinistre, id_dossier (NA pour S3), situation (dossier_sans_rente, instruction_pendante,
 # instruction_absente), id_garantie_souscrite (NA si plusieurs versions), versions, sans_famille,
-# membres (identifiants joints par « ; »), cle, ligne_sinistre, conjoint_couvert, enfants). Sans point : lue par `engagement`
-# (poste rentes_a_constituer, dossiers potentiels du double effet) ; non exportée.
-situations_rentes_a_constituer <- function(vue, garantie) {
+# membres (identifiants joints par « ; »), cle, ligne_sinistre, conjoint_couvert, enfants). `famille` (code de
+# FAMILLES_CALCUL ; NULL : aucune), comme verdict_dossier_rente_non_ouvert() : les versions à couverture exclue pour
+# cette famille (garanties_couverture_exclue()) sont écartées avant le décompte des versions d'un sinistre sans
+# dossier (#439) ; la population de D03d, établie avant les exclusions, ne les écarte pas. Sans point : lue par
+# `engagement` (poste rentes_a_constituer, dossiers potentiels du double effet) ; non exportée.
+situations_rentes_a_constituer <- function(vue, garantie, famille = NULL) {
   if (!inherits(vue, "vue_provie")) {
     stop("situations_rentes_a_constituer() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
@@ -12649,7 +12658,7 @@ situations_rentes_a_constituer <- function(vue, garantie) {
          call. = FALSE)
   }
   ctx <- vue$ctx
-  x <- .situations_rente(ctx, garantie)
+  x <- .situations_rente(ctx, garantie, if (is.null(famille)) character(0) else garanties_couverture_exclue(vue, famille))
   vv <- function(t, c1) as.character(.valeurs_vue(ctx, t, c1))
   data.frame(id_sinistre = vv("sinistres", "id_sinistre")[x$sinistre], id_dossier = vv("dossiers", "id_dossier")[x$dossier],
              situation = x$situation, id_garantie_souscrite = vv("garanties_souscrites", "id_garantie_souscrite")[x$version],

@@ -1725,18 +1725,90 @@ verifier_egal("SI7 (CT1), SI2 (CT2, sans rente d'éducation) et SI7 sans affilia
                    list("SI2|rente_conjoint instruction_pendante GS4", character(0)), list(character(0), character(0))))
 # plan de R3 et D03d déclaré (AS7 sans situation de famille) ; rentes à constituer recalculées par un second chemin
 # (actuary, hors du dépôt), totaux visés par le mainteneur le 25 décembre 2026
-r_ni <- calc_r3(non_instruit_01("SI7"), plan_r3({
+plan_ni <- function(exclure = character(0)) plan_r3({
   d <- b4_declarations_rentes()
   d$seuils$d03d_mois <- 24L
   d$hypotheses <- c(d$hypotheses, lapply(c("comptes_sociaux", "solvabilite_2"), function(r) list(motif = "D03d", referentiel = r, poste = "tous", valeur = "regle")))
+  # familles pour lesquelles D02a est déclaré `exclure` (aucune : D02a non déclaré)
+  if (length(exclure)) d$exclusions <- lapply(b2_ns$FAMILLES_CALCUL, function(f) list(motif = "D02a", famille = f, action = if (f %in% exclure) "exclure" else "conserver"))
   d
-}, garanties = GAR_RENTES))
+}, garanties = GAR_RENTES)
+r_ni <- calc_r3(non_instruit_01("SI7"), plan_ni())
 verifier_egal("SI7 non instruit : rentes à constituer et totaux des deux garanties, une unité de plus chacune ; rentes en service de R3 inchangées",
               { p <- r_ni$provisions; p <- p[p$segmentation == "ensemble", ]
                 f <- function(poste, c1 = "montant") p[[c1]][match(paste(GAR_RENTES, poste), paste(p$garantie, p$poste))]
                 list(f("rentes_a_constituer"), f("rentes_en_service"), f("total"), f("rentes_a_constituer", "nombre_dossiers")) },
               list(c(163911.2283394524, 142193.3780481503), c(1295855.2827524482, 863930.2784785992), c(1479272.1360919008, 1012486.6565267495), c(1L, 1L)),
               tolerance = TOL4)
+
+section("rentes à constituer : versions de couverture exclue écartées avant le décompte des versions (#439 ; spécification de B6b, § 8.2)")
+# SI7 non instruit, AS7 affilié à plusieurs contrats, copies CT8 et CT9 de CT1 ; `fin` : copies à date de fin
+# antérieure à l'effet (D02a, `exclure` déclaré : contrat, donc versions, de couverture exclue)
+affilier_439 <- function(contrats, fin = character(0), assure = "AS7", b = non_instruit_01("SI7")) {
+  for (ct in setdiff(contrats, "CT1")) {
+    x <- b$contrats[b$contrats$id_contrat == "CT1", ]
+    x$id_contrat <- ct
+    if (ct %in% fin) x[, c("date_fin", "motif_fin", "date_saisie_fin")] <- list(D("2009-06-30"), "resiliation_adherent", D("2010-01-10"))
+    b$contrats <- rbind(b$contrats, x)
+    for (t in c("garanties_souscrites", "parametres")) {
+      x <- b[[t]][b[[t]]$id_garantie_souscrite %in% c("GS2", "GS3"), ]
+      x$id_garantie_souscrite <- paste(x$id_garantie_souscrite, ct, sep = "_")
+      if (t == "garanties_souscrites") x$id_contrat <- ct
+      b[[t]] <- rbind(b[[t]], x)
+    }
+  }
+  k <- which(b$affiliations$id_assure == assure)
+  x <- b$affiliations[rep(k, length(contrats)), ]
+  x$id_contrat <- contrats
+  x$id_affiliation <- paste(x$id_affiliation, contrats, sep = "_")
+  b$affiliations <- rbind(b$affiliations[-k, ], x)
+  b
+}
+b_439 <- list(deux = affilier_439(c("CT1", "CT9")), une = affilier_439(c("CT1", "CT9"), "CT9"), zero = affilier_439(c("CT8", "CT9"), c("CT8", "CT9")))
+toutes_439 <- b2_ns$FAMILLES_CALCUL
+r_439 <- list(deux = calc_r3(b_439$deux, plan_ni()), autre_famille = calc_r3(b_439$une, plan_ni("triangle")), une = calc_r3(b_439$une, plan_ni(toutes_439)),
+              zero = calc_r3(b_439$zero, plan_ni(toutes_439)))
+cel_439 <- function(r, c1) {
+  p <- r$provisions[r$provisions$segmentation == "ensemble", ]
+  p[[c1]][match(outer(GAR_RENTES, c("rentes_a_constituer", "total"), paste), paste(p$garantie, p$poste))]
+}
+arret_439 <- rep(c("parametre_non_determine", "poste_arrete:rentes_a_constituer"), each = 2L)
+verifier_egal("#439 : deux versions restantes (aucune exclue, ou une exclue pour `triangle` seulement) : rentes à constituer et totaux des deux garanties arrêtés",
+              lapply(r_439[c("deux", "autre_famille")], function(r) list(cel_439(r, "montant"), cel_439(r, "motif_arret"))),
+              list(deux = list(rep(NA_real_, 4L), arret_439), autre_famille = list(rep(NA_real_, 4L), arret_439)))
+verifier_egal("#439 : une version restante, l'autre exclue pour `engagement` (D02a `exclure`) : SI7 valorisé, valeurs en dur (rente_conjoint 163 911,23, total 1 479 272,14 ; rente_education 142 193,38, total 1 012 486,66)",
+              list(cel_439(r_439$une, "montant"), cel_439(r_439$une, "motif_arret"), cel_439(r_439$une, "nombre_dossiers")),
+              list(c(163911.2283394524, 142193.3780481503, 1479272.1360919008, 1012486.6565267495), rep(NA_character_, 4L), c(1L, 1L, 8L, 3L)), tolerance = TOL4)
+verifier("#439 : une version restante : provisions, dossiers, échéanciers et indicateurs identical() à ceux de la base sans le contrat exclu",
+         all(vapply(c("provisions", "dossiers", "echeanciers", "indicateurs"), function(x) identical(r_439$une[[x]], r_ni[[x]]), NA)))
+verifier_egal("#439 : aucune version restante (deux exclues) : SI7 hors population, rentes à constituer à 0 (aucune unité), totaux en dur 1 315 360,91 et 870 293,28",
+              list(cel_439(r_439$zero, "montant"), cel_439(r_439$zero, "motif_arret"), cel_439(r_439$zero, "nombre_dossiers")),
+              list(c(0, 0, 1315360.9077524482, 870293.2784785992), rep(NA_character_, 4L), c(0L, 0L, 7L, 2L)), tolerance = TOL4)
+# vue du plan, lecteurs de famille compris ; situations sans la famille (lecture de D03d) et pour `engagement`
+vue_439 <- function(b, exclure) {
+  p <- canoniser_plan(plan_ni(exclure))
+  b2_ns$vue_a_date(b, A4, p$donnees, p$conventions, GAR_RENTES)
+}
+v_439 <- list(deux = vue_439(b_439$deux, character(0)), une = vue_439(b_439$une, toutes_439), zero = vue_439(b_439$zero, toutes_439))
+versions_439 <- function(v, ...) {
+  x <- b2_ns$situations_rentes_a_constituer(v, "rente_conjoint", ...)
+  paste(x$cle, x$versions, x$id_garantie_souscrite)
+}
+verifier_egal("#439 : décompte des versions de SI7 : 2, 1 et aucune situation pour `engagement` ; 2 sans famille ou pour une famille sans exclusion",
+              list(lapply(v_439, versions_439, "engagement"), lapply(v_439, versions_439), versions_439(vue_439(b_439$une, "triangle"), "engagement")),
+              list(list(deux = "SI7|rente_conjoint 2 NA", une = "SI7|rente_conjoint 1 GS2", zero = character(0)),
+                   list(deux = "SI7|rente_conjoint 2 NA", une = "SI7|rente_conjoint 2 NA", zero = "SI7|rente_conjoint 2 NA"), "SI7|rente_conjoint 2 NA"))
+verifier_egal("#439 : population de D03d établie avant les exclusions : SI7 dans les trois cas, AS7 détecté au bilan de chaque calcul",
+              list(lapply(v_439, function(v) as.character(b2_ns$valeurs_vue(v, "sinistres", "id_sinistre"))[b2_ns$.population_d03d(v$ctx)]),
+                   lapply(r_439, function(r) r$donnees$controles$identifiants[r$donnees$controles$code == "D03d"])),
+              list(list(deux = "SI7", une = "SI7", zero = "SI7"), list(deux = "AS7", autre_famille = "AS7", une = "AS7", zero = "AS7")))
+# SI1, dossiers DC1 et DE1 sur CT1 : non instruit, CT1 exclu, AS1 affilié aussi à CT9, non exclu
+b_439d <- affilier_439(c("CT1", "CT9"), assure = "AS1", b = b4_base_construite_rentes_01())
+b_439d$sinistres$date_instruction[b_439d$sinistres$id_sinistre == "SI1"] <- D(NA)
+v_439d <- vue_439(b_439d, character(0))
+v_439d$exclu$engagement$contrats[b2_ns$valeurs_vue(v_439d, "contrats", "id_contrat") == "CT1"] <- TRUE
+verifier_egal("#439 : un dossier de la garantie sur une version exclue reste un dossier du sinistre : SI1 d'aucune situation, malgré la version de CT9",
+              list(b2_ns$garanties_couverture_exclue(v_439d, "engagement"), versions_439(v_439d, "engagement")), list(c("GS2", "GS3"), character(0)))
 
 section("rentes à constituer : enfant posthume ou né après l'arrêté (#299, rang 5 de B4b ; spécification de B4b, § 5 (erratum 1.0.7) et § 6.2, lignes K8, K12 et K13)")
 # Base construite construite-rentes-03 (= construite-rentes-02 + K8, K12 et K13, M1139, M1142 à

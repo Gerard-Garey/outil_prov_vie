@@ -4373,13 +4373,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                                              ";cause=", cause_ind[k_i]))
   }
   saisie_s1 <- as.numeric(vv("rentes", "date_saisie"))[s1$ligne]
-  # S2a, S3 : situations de `donnees` ; S2a des dossiers possibles ; S3 de sinistre non exclu et
-  # de version de couverture non exclue ; S3b sous H de D13 seulement
+  # S2a, S3 : situations de `donnees` ; S2a des dossiers possibles ; S3 de sinistre non exclu, les
+  # versions de couverture exclue étant écartées avant leur décompte (#439) ; S3b sous H de D13 seulement
   if (!assure_payeur) {
-    st <- situations_rentes_a_constituer(vue, garantie)
+    st <- situations_rentes_a_constituer(vue, garantie, "engagement")
     st <- st[(st$situation == "dossier_sans_rente" & !is.na(apparier_cles(st$id_dossier, dos_id[k_g]))) |
-               (st$situation != "dossier_sans_rente" & !exclu$sinistres[st$ligne_sinistre] &
-                  is.na(apparier_cles(st$id_garantie_souscrite, couverture))), , drop = FALSE]
+               (st$situation != "dossier_sans_rente" & !exclu$sinistres[st$ligne_sinistre]), , drop = FALSE]
   }
   # S3b sans hypothèse D13 du poste ou de `tous` : sous S (aucune hypothèse placée), hors du poste ;
   # avec une hypothèse D13 de comptes_sociaux appliquée à la ligne pour un autre poste seulement,
@@ -8321,9 +8320,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # puis .CAUSE_NON_OUVERT_INDETERMINE (verdict inconnu, comptée à part). Sinistres et versions exclus
 # pour engagement écartés des quatre causes.
 .indicateurs_dossiers_potentiels <- function(vue, garantie, poste) {
-  st <- situations_rentes_a_constituer(vue, garantie)
-  st <- st[!vue$exclu$engagement$sinistres[st$ligne_sinistre] &
-             is.na(apparier_cles(st$id_garantie_souscrite, garanties_couverture_exclue(vue, "engagement"))), , drop = FALSE]
+  st <- situations_rentes_a_constituer(vue, garantie, "engagement")
+  st <- st[!vue$exclu$engagement$sinistres[st$ligne_sinistre], , drop = FALSE]
   v <- verdict_dossier_rente_non_ouvert(vue, garantie, "engagement")
   v <- v$verdict[!(vue$exclu$engagement$sinistres[apparier_cles(v$id_sinistre, valeurs_vue(vue, "sinistres", "id_sinistre"))] %in% TRUE)]
   nombre <- c(instruction_pendante = sum(st$situation == "instruction_pendante"),
