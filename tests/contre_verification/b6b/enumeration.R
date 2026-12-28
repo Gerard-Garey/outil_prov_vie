@@ -1,4 +1,4 @@
-# Énumération des états d'un contrat après une IAD (spécification de B6b 0.1.16, § 5.6) : règle du porteur (`porteur`, étapes du § 5.6),
+# Énumération des états d'un contrat après une IAD (spécification de B6b 0.1.21, § 5.6) : règle du porteur (`porteur`, étapes du § 5.6),
 # écrite une seconde fois par correction de la règle de 0.1.8 (`generale`, M1469 à M1472 ; `lettre` : règle de 0.1.8), décisions M1448 à
 # M1472 (`decisions`) et contrôles de sens. R de base, sans donnée ni montant.
 # Un état : reconnaissance ; effet ; décès postérieur couvert ou non ; par événement, dossier double effet, ce que la famille dit du
@@ -7,6 +7,8 @@
 #   famille   : inconnu ; avant (conjoint mort avant l'assuré, après l'IAD) ; jour (le même jour) ; apres
 #   Dossier `du` et famille `inconnu` : second décès connu du seul dossier (événement), après le décès de l'assuré ; `apres_i` le lit, comme la
 #   famille (corrigé en 0.1.16 : la famille seule était lue). Un dossier `clos` qui porte cet événement est l'état `clos`, famille `apres`.
+#   `muet_d` (0.1.21, M1482) : la famille du décès ne dit rien, ou dit le conjoint mort avant l'assuré, ce qui n'est pas probant avant
+#   l'instruction ; l'unité lit alors le second décès enregistré sur l'IAD.
 #   situation : pendante ; d13 ; d14 (instruit, dossier non ouvert) ; sans_droit (instruit, hors population)
 dos <- c("aucun", "ouvert", "nul", "du", "clos", "verse"); sit <- c("pendante", "d13", "d14", "sans_droit")
 evenement <- function(fam) { x <- expand.grid(d = dos, f = fam, s = sit, stringsAsFactors = FALSE); x[x$d == "aucun" | x$s == "pendante", ] } # la situation ne sert que sans dossier
@@ -17,6 +19,7 @@ g <- merge(paires, expand.grid(rec = c("reconnue", "en_cours", "sans_dossier", "
                                p14 = c("regle", "signalement"), stringsAsFactors = FALSE))
 g <- cbind(g, setNames(i[g$ki, ], c("di", "fi", "si")), setNames(d[g$kd, ], c("dd", "fd", "sd"))); rownames(g) <- NULL
 apres_i <- g$fi == "apres" | (g$di == "du" & g$fi == "inconnu")
+muet_d <- g$fd == "inconnu" | (g$x & g$dd == "aucun" & g$sd %in% c("pendante", "d13") & g$fd == "avant")
 g$dd[!g$x] <- "aucun"; g$fd[!g$x] <- "inconnu"; g$sd[!g$x] <- "sans_droit"
 
 # Élément de chaque événement : O ouvert ; Z ouvert à 0 ; D capital dû ; C ; V ; U unité ; UD unité à second décès connu ; UZ unité à 0 ;
@@ -45,7 +48,7 @@ peut <- function(e, c0) e %in% c("O", "D", "U", "UD") & !c0
 regle <- function(A, B, C = A) {
   pi <- peut(ei, ci) & ouvre; pd <- peut(ed, cd) & g$x
   si <- pi & ei %in% c("D", "UD"); sd <- pd & ed %in% c("D", "UD"); aucun <- !si & !sd
-  xi <- C & aucun & pi & g$fd != "inconnu" & g$x; xd <- C & aucun & pd & apres_i & g$fd == "inconnu"
+  xi <- C & aucun & pi & g$fd != "inconnu" & g$x; xd <- C & aucun & pd & apres_i & muet_d
   si <- si | xi; sd <- sd | xd
   fait <- choix(si & sd, ordinaire, choix(si, paste("I D", r1), choix(sd, "M D 1", NA)))
   if (!A) fait <- choix(un_du & ouvre | (nc(ei) & ei != "D" & ed == "UD" & !cd & ouvre), choix(ei == "D", RI, RD), NA)
@@ -65,7 +68,7 @@ porteur <- function() {
   unite <- cbind(I = ei %in% c("U", "UD") & !ci & ouvre, M = ed %in% c("U", "UD") & !cd & g$x)
   peut <- dossier | unite
   propre <- cbind(I = ei %in% c("D", "UD"), M = ed %in% c("D", "UD")) & peut                                         # étape 3 : fait propre, puis fait lu de l'autre
-  lu <- cbind(I = g$fd != "inconnu", M = apres_i & g$fd == "inconnu") & peut & rowSums(propre) == 0
+  lu <- cbind(I = g$fd != "inconnu", M = apres_i & muet_d) & peut & rowSums(propre) == 0
   fait <- propre | lu
   garde <- peut & (rowSums(fait) != 1 | fait)                                                                        # étape 4 : un seul fait, il porte
   ret <- ifelse((rec & ouvre) | !g$x, 1L, 2L); n <- seq_len(nrow(g)); autre <- 3L - ret                              # étape 5 : ordre
@@ -80,7 +83,7 @@ decidee <- porteur()
 # Décisions, transcrites une à une ; NA : aucune ne vise l'état. `connu` : la famille ou le dossier de l'événement donne le second décès
 decisions <- rep(NA_character_, nrow(g)); source_d <- decisions
 poser <- function(test, valeur, nom) { k <- test & is.na(decisions); decisions[k] <<- (if (length(valeur) == 1L) rep(valeur, length(k)) else valeur)[k]; source_d[k] <<- nom }
-ki <- ei %in% c("D", "UD") | g$fi != "inconnu"; kd <- g$fd != "inconnu" | ed %in% c("D", "UD")
+ki <- ei %in% c("D", "UD") | g$fi != "inconnu"; kd <- !muet_d | ed %in% c("D", "UD")
 poser(verse, "0", "M1462, M1465, M1467")
 poser(!ouvre & !g$x, "0", "M1448")
 poser(!ouvre & !(apres_i & !kd), trace(RD), "M1448")                                        # le décès seul, comme tout décès
@@ -90,7 +93,7 @@ poser(ouvre & ei == "O" & ed == "UD" & !cd, "M D 1", "M1468")
 propre_i <- peut(ei, ci) & ouvre & ei %in% c("D", "UD"); propre_d <- peut(ed, cd) & g$x & ed %in% c("D", "UD")
 poser(propre_i & propre_d, ordinaire, "M1466, § 5.6")                                       # connu des deux côtés
 poser(propre_i & !propre_d, "I D 1", "M1469"); poser(propre_d & !propre_i, "M D 1", "M1469")
-poser(peut(ei, ci) & ouvre & g$x & g$fd != "inconnu", "I D 1", "M1469"); poser(peut(ed, cd) & g$x & apres_i & g$fd == "inconnu", "M D 1", "M1469")
+poser(peut(ei, ci) & ouvre & g$x & g$fd != "inconnu", "I D 1", "M1469"); poser(peut(ed, cd) & g$x & apres_i & muet_d, "M D 1", "M1469")
 poser(ouvre & g$x & ei == "O" & ed == "Z", "I O 1", "M1470"); poser(ouvre & g$x & ei == "Z" & ed == "O", "M O 1", "M1470")
 poser(ouvre & g$x & rec & ei == "U" & !ci & ed == "Z", "I U 1", "M1471"); poser(ouvre & g$x & !rec & ei == "Z" & ed == "U" & !cd, "M U 1", "M1471")
 poser(ouvre & g$x & !rec & ei == "U" & !ci & ed %in% c("Z", "N", "C"), "I U p", "M1472"); poser(ouvre & g$x & rec & ei == "Z" & ed == "U" & !cd, "0", "M1472")
@@ -102,7 +105,7 @@ poser(ouvre & ei != "Z" & ed != "Z", trace(ordinaire), "M1448, § 5.2 et § 5.6"
 vaut <- function(r) !(r %in% c("0", "compte")); entier <- function(r) grepl(" D ", r)
 dossier_i <- ei %in% c("O", "D") & ouvre; dossier_d <- ed %in% c("O", "D")
 peut_i <- peut(ei, ci) & ouvre; peut_d <- peut(ed, cd) & g$x
-fait_i <- peut_i & (ki | (g$x & g$fd != "inconnu")); fait_d <- peut_d & ((apres_i & g$fd == "inconnu") | ed %in% c("D", "UD"))
+fait_i <- peut_i & (ki | (g$x & g$fd != "inconnu")); fait_d <- peut_d & ((apres_i & muet_d) | ed %in% c("D", "UD"))
 cle <- function(...) do.call(paste, c(list(...), sep = "\r"))
 baisse <- function(r, j) sum(!is.na(j) & ((entier(r) & !entier(r[j])) | (vaut(r) & !vaut(r[j]))))
 controles <- function(r) {
