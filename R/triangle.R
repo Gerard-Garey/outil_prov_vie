@@ -62,7 +62,7 @@ COLONNES_MOTIFS_TRIANGLE <- c("motif", "table", "colonne", "segment", "nombre", 
 # de B3b, § D.1, point 4) : code de méthode du catalogue, estimateur (fonction du module) et
 # grandeur du triangle. La clé de l'objet reste methodes$<estimateur>.
 # Colonne ouverture_rente (spécification de B4c, § 3.3 ; #326) : vrai si la méthode reconstitue le
-# triangle de la garantie liée du lien ouverture_rente (lien_ouverture_rente() de `garanties`),
+# triangle de la garantie liée du lien ouverture_rente (lien_ouverture() de `garanties`),
 # restreint aux sinistres couverts par la garantie de rente du poste (§ 3.2), et multiplie le
 # nombre estimé par le taux d'ouverture (§ 3.1) ; faux sinon (triangle de la garantie du poste).
 METHODES_TRIANGLE <- data.frame(code = c("chain_ladder_nombres", "deces_tardifs_taux_ouverture"),
@@ -1342,7 +1342,7 @@ diagnostiquer_triangle <- function(triangle) {
 #   - triangles, motifs : valeur de la reconstitution, triangles complétés de leurs diagnostics et
 #     de leur méthode (source de la restitution, rang 5a).
 # Méthode de colonne ouverture_rente vraie (deces_tardifs_taux_ouverture ; spécification de B4c,
-# § 3 ; #326) : garantie liée et taux d'ouverture τ lus par lien_ouverture_rente() (`garanties`,
+# § 3 ; #326) : garantie liée et taux d'ouverture τ lus par lien_ouverture() (`garanties`,
 # référentiel .REFERENTIEL_OUVERTURE_TRIANGLE) ; triangle de la garantie liée, population
 # restreinte à la garantie `garantie` (reconstituer_triangles(), `restriction`), exposition de
 # même ; par unité, deces = N̂ (provision de la méthode, identique à ultime - diagonale),
@@ -1372,7 +1372,7 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
   garantie_rec <- garantie
   restriction <- NULL
   if (mt$ouverture_rente) {
-    lien <- lien_ouverture_rente(catalogue, plan, garantie, .REFERENTIEL_OUVERTURE_TRIANGLE)
+    lien <- lien_ouverture(catalogue, plan, garantie, .REFERENTIEL_OUVERTURE_TRIANGLE)
     garantie_rec <- lien$garantie_liee
     restriction <- garantie
   }
@@ -1448,47 +1448,48 @@ composante_triangle <- function(vue, plan, tables, catalogue, garantie, poste, c
 
 # Unités de la méthode deces_tardifs_taux_ouverture (spécification de B4c, § 3.1, § 3.3 et § 3.5)
 # à partir des unités `unites` de l'estimateur sur le triangle restreint (.unites_nombre()) et du
-# lien `lien` (lien_ouverture_rente()) : colonnes du § D.4, puis deces (N̂) et taux_ouverture (τ).
+# lien `lien` (lien_ouverture()) : colonnes du § D.4, puis deces (N̂) et taux_ouverture (τ).
+# lien$taux_ouverture : un taux pour toutes les unités, ou un par unité, dans leur ordre ; toute autre longueur
+# est une erreur interne (aucun recyclage).
 # τ = 0 (#326) : parts de variance 0 et motif NA dans les deux branches (R = 0 presque sûrement) là
 # où N̂ n'est pas NA (parts NA sinon) ;
 # types des colonnes conservés sur une sortie de zéro ligne.
 .unites_ouverture <- function(unites, lien) {
   tau <- lien$taux_ouverture
+  if (!(length(tau) %in% c(1L, nrow(unites)))) {
+    stop("erreur interne de provie : .unites_ouverture() : ", length(tau), " taux d'ouverture pour ", nrow(unites), " unit\u00e9(s)",
+         call. = FALSE)
+  }
+  tau <- rep(tau, length.out = nrow(unites))
   n_d <- unites$valeur
-  p <- unites$variance_processus
-  e <- unites$variance_estimation
   unites$valeur <- n_d * tau
   # écriture typée (#326) : ifelse() rendrait des colonnes logical sur une sortie de zéro ligne
   statut <- rep(NA_character_, nrow(unites))
   statut[!is.na(n_d) & n_d == 0] <- "exact"
   statut[!is.na(n_d) & n_d != 0] <- "jugement_expert"
   unites$statut_resultat <- statut
-  if (isTRUE(tau == 0)) {
-    # τ = 0, dans les deux branches (#326) : E[B] = τ = 0 et B >= 0, donc R = 0 presque sûrement et
-    # Var(R) = 0 (résultat exact), même si les parts de Mack de N̂ sont NA (motif de Mack retiré)
-    # (défensif : là où N̂ est NA, parts NA, motif inchangé)
-    connu <- !is.na(n_d)
-    nul <- rep(NA_real_, nrow(unites))
-    nul[connu] <- 0
-    unites$variance_processus <- nul
-    unites$variance_estimation <- nul
-    unites$motif_variance[connu] <- NA_character_
-  } else if (lien$un_beneficiaire) {
-    unites$variance_processus <- tau^2 * p + n_d * (tau * (1 - tau))
-    unites$variance_estimation <- tau^2 * e
+  vp <- tau^2 * unites$variance_processus
+  ve <- tau^2 * unites$variance_estimation
+  if (lien$un_beneficiaire) {
+    vp <- vp + n_d * (tau * (1 - tau))
   } else {
     # Var(B) non définie : sans effet où N̂ = 0 (Var(R) = τ² Var(N), erratum du § 3.5)
     nz <- !is.na(n_d) & n_d != 0
-    vp <- tau^2 * p
-    ve <- tau^2 * e
     vp[nz | is.na(n_d)] <- NA_real_
     ve[nz | is.na(n_d)] <- NA_real_
-    unites$variance_processus <- vp
-    unites$variance_estimation <- ve
     unites$motif_variance[nz & is.na(unites$motif_variance)] <- .MOTIF_VARIANCE_OUVERTURE
   }
+  # τ = 0, dans les deux branches (#326) : E[B] = τ = 0 et B >= 0, donc R = 0 presque sûrement et
+  # Var(R) = 0 (résultat exact), même si les parts de Mack de N̂ sont NA (motif de Mack retiré)
+  # (défensif : là où N̂ est NA, parts NA, motif inchangé)
+  nul <- tau == 0
+  vp[nul] <- ifelse(is.na(n_d[nul]), NA_real_, 0)
+  ve[nul] <- ifelse(is.na(n_d[nul]), NA_real_, 0)
+  unites$motif_variance[nul & !is.na(n_d)] <- NA_character_
+  unites$variance_processus <- vp
+  unites$variance_estimation <- ve
   unites$deces <- n_d
-  unites$taux_ouverture <- rep(tau, nrow(unites))
+  unites$taux_ouverture <- tau
   unites
 }
 

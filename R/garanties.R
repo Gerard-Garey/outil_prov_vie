@@ -158,7 +158,7 @@ USAGE_SERIE_TME <- "serie_tme"
 # Liens entre garanties (liens.csv) : ouverture_rente, nombre moyen de rentes ouvertes par décès
 # couvert, déclaré au plan (section `liens`, spécification de B4b, § 4.3 ; Q-191 (a), M1127).
 # LIEN_OUVERTURE_RENTE : seule constante du lien des taux d'ouverture (spécification de B4c,
-# § 3.4 ; Q-201 (a), M1156), lue par lien_ouverture_rente() et par la validation de la section
+# § 3.4 ; Q-201 (a), M1156), lue par lien_ouverture() et par la validation de la section
 # `liens` du plan (.v_liens()). Sans point ; non exportée.
 LIEN_OUVERTURE_RENTE <- "ouverture_rente"
 # Paramètre de fin de charge d'une rente à plusieurs bénéficiaires (spécification de B4, § B.6 :
@@ -178,7 +178,8 @@ LIEN_PASSAGE <- "passage"
 LIEN_MAINTIEN_DECES <- "maintien_garantie_deces"
 # LIEN_DOUBLE_EFFET : lien de la garantie dont le capital est dû au second décès vers celle dont le
 # capital est repris (liens.csv ; spécification de B6, § 4 et § 6.1) : seule constante du lien, lue par
-# garantie_capital_conjoint(). Sans point ; non exportée.
+# garantie_capital_conjoint(), lien_ouverture(), effet_iad_conjoint(), chemin_iad_conjoint() et par la
+# validation du plan. Sans point ; non exportée.
 LIEN_DOUBLE_EFFET <- "double_effet"
 .LIENS <- c(LIEN_MAINTIEN_DECES, LIEN_PASSAGE, LIEN_DOUBLE_EFFET, LIEN_OUVERTURE_RENTE)
 
@@ -511,27 +512,31 @@ methodes_poste <- function(x, poste, colonne, composantes) {
 
 # --- Taux d'ouverture (spécification de B4c, § 3.4 ; Q-201 (a), M1156) ---------------------
 
-# Lien ouverture_rente de la garantie de rente `garantie` (seule lecture du taux d'ouverture ;
-# spécification de B4b, § 4.3 ; M1127) : garantie liée, lue au catalogue (liens.csv, lien
-# LIEN_OUVERTURE_RENTE de la garantie), et taux d'ouverture déclaré au plan canonique `plan`
-# pour le référentiel `referentiel` (plan$liens[[garantie]][[garantie_liee]][[lien]]
-# $taux_ouverture[[referentiel]] : nombre moyen de rentes de la garantie ouvertes par décès
-# couvert), et `un_beneficiaire` : négation de garantie_plusieurs_beneficiaires() (même règle que
-# le domaine du taux, [0 ; 1], de .v_liens() : rentes ouvertes par décès de loi de Bernoulli,
-# spécification de B4c, § 3.5 ; plusieurs bénéficiaires : seule l'espérance est déclarée). Rend
-# list(garantie_liee, taux_ouverture, un_beneficiaire). Un lien absent ou multiple au catalogue, un
-# taux absent d'un plan validé sont des erreurs internes (la validation du plan exige le lien,
-# lien_non_declare). Sans point : lue par les rentes à constituer de `engagement`
-# (ouverture_ponderee) et par la composante nombre de `triangle` (deces_tardifs_taux_ouverture) ;
-# non exportée.
-lien_ouverture_rente <- function(catalogue, plan, garantie, referentiel) {
-  interne <- function(...) stop("erreur interne de provie : lien_ouverture_rente() : ", ..., call. = FALSE)
-  l <- catalogue$liens
-  liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_OUVERTURE_RENTE]
-  if (length(liee) != 1L) interne("un lien ", LIEN_OUVERTURE_RENTE, " attendu au catalogue (", garantie, ")")
-  tau <- plan$liens[[garantie]][[liee]][[LIEN_OUVERTURE_RENTE]]$taux_ouverture[[referentiel]]
-  if (is.null(tau)) interne("taux d'ouverture absent (plan valid\u00e9)")
-  list(garantie_liee = liee, taux_ouverture = tau, un_beneficiaire = !garantie_plusieurs_beneficiaires(catalogue, garantie))
+# Lien d'ouverture de la garantie `garantie` : seule lecture de ce qu'un décès couvert ouvre, commune aux rentes
+# (spécification de B4b, § 4.3 ; M1127) et au capital dû au second décès (spécification de B6b, § 4 et § 7.1 ;
+# M1450 ; #446). Part du lien du catalogue (liens.csv) : le seul lien de la garantie qui soit dans
+# .ENTREES_OUVERTURE, dont la valeur nomme l'entrée lue au plan canonique `plan`, pour le référentiel `referentiel`
+# (plan$liens[[garantie]][[garantie_liee]][[lien]][[entrée]][[referentiel]]). Rend une liste :
+#   garantie_liee ;
+#   l'entrée, sous son nom : taux_ouverture (nombre moyen de rentes de la garantie ouvertes par décès couvert), ou
+#     probabilite_ouverture (list(age_min, F, M), que probabilite_ouverture_conjoint() de `donnees` lit à l'âge et au
+#     sexe de l'assuré décédé) ;
+#   un_beneficiaire : vrai si un décès ouvre une unité au plus (loi de Bernoulli, spécification de B4c, § 3.5) ;
+#     probabilité : toujours ; rente : négation de garantie_plusieurs_beneficiaires() (même règle que le domaine du
+#     taux, [0 ; 1], de .v_liens() ; plusieurs bénéficiaires : seule l'espérance est déclarée).
+# Un lien absent ou multiple au catalogue, une entrée absente d'un plan validé sont des erreurs internes (la
+# validation du plan exige le lien, lien_non_declare). Sans point : lue par `engagement` (rentes à constituer,
+# dossiers à ouvrir) et par la composante nombre de `triangle` ; non exportée.
+.ENTREES_OUVERTURE <- stats::setNames(c("taux_ouverture", "probabilite_ouverture"), c(LIEN_OUVERTURE_RENTE, LIEN_DOUBLE_EFFET))
+lien_ouverture <- function(catalogue, plan, garantie, referentiel) {
+  interne <- function(...) stop("erreur interne de provie : lien_ouverture() : ", ..., call. = FALSE)
+  l <- catalogue$liens[catalogue$liens$garantie == garantie & catalogue$liens$lien %in% names(.ENTREES_OUVERTURE), , drop = FALSE]
+  if (nrow(l) != 1L) interne("un lien d'ouverture attendu au catalogue (", garantie, ")")
+  entree <- .ENTREES_OUVERTURE[[l$lien]]
+  x <- plan$liens[[garantie]][[l$garantie_liee]][[l$lien]][[entree]][[referentiel]]
+  if (is.null(x)) interne("entr\u00e9e ", entree, " absente (plan valid\u00e9)")
+  un <- l$lien != LIEN_OUVERTURE_RENTE || !garantie_plusieurs_beneficiaires(catalogue, garantie)
+  stats::setNames(list(l$garantie_liee, x, un), c("garantie_liee", entree, "un_beneficiaire"))
 }
 
 # Garantie liée par le lien `passage` à la garantie `garantie` (liens.csv ; spécification de B5e,
@@ -571,8 +576,9 @@ garanties_liees_maintien <- function(catalogue, garantie) {
 
 # Garantie dont le capital est repris au second décès par la garantie `garantie` (liens.csv, lien
 # LIEN_DOUBLE_EFFET ; spécification de B6, § 4 et § 6.1 ; #430), lue au catalogue, jamais nommée dans le
-# code. Rend son code ; un lien absent ou multiple est une erreur interne. Sans point : seule lecture du
-# lien, lue par `engagement` ; non exportée.
+# code. Rend son code ; un lien absent ou multiple est une erreur interne. La probabilité d'ouverture que
+# porte le même lien se lit par lien_ouverture(). Sans point : lue par `engagement` et par les fonctions de
+# l'entrée `iad` ci-dessous ; non exportée.
 garantie_capital_conjoint <- function(catalogue, garantie) {
   l <- catalogue$liens
   liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_DOUBLE_EFFET]
@@ -601,26 +607,13 @@ chemin_iad_conjoint <- function(catalogue, garantie) {
   paste("liens", garantie, garantie_capital_conjoint(catalogue, garantie), LIEN_DOUBLE_EFFET, "iad", sep = "$")
 }
 
-# Probabilité qu'un décès couvert ouvre un dossier de la garantie `garantie` dont le capital est dû au second décès
-# (spécification de B6b, § 4 ; M1450 ; #445) : entrée `probabilite_ouverture` du lien LIEN_DOUBLE_EFFET du plan
-# canonique `plan`, pour le référentiel `referentiel`, list(age_min, F, M) ; probabilite_ouverture_conjoint() de
-# `donnees` la lit à l'âge et au sexe de l'assuré décédé. Absente d'un plan validé : erreur interne. Sans point : seule
-# lecture de l'entrée ; non exportée.
-tableau_ouverture_conjoint <- function(catalogue, plan, garantie, referentiel) {
-  x <- plan$liens[[garantie]][[garantie_capital_conjoint(catalogue, garantie)]][[LIEN_DOUBLE_EFFET]]$probabilite_ouverture[[referentiel]]
-  if (is.null(x)) {
-    stop("erreur interne de provie : tableau_ouverture_conjoint() : probabilit\u00e9 d'ouverture absente (plan valid\u00e9)", call. = FALSE)
-  }
-  x
-}
-
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;
 # spécification de B4c, § 3.5) : vrai si les paramètres de son flux rente_periodique (flux.csv,
 # colonne `parametres`, champs joints par « ; », valeur vide ou NA : aucun) comprennent
 # PARAMETRE_FIN_CHARGE, faux sinon. Un nombre de flux rente_periodique de la garantie autre que un
 # est une erreur interne (le flux configure l'arrérage unique de la rente). Sans point : lue par
 # `plan` (domaine du taux d'ouverture, loi de l'âge de l'enfant), par `engagement` (rentes en
-# service et à constituer) et par lien_ouverture_rente() ; non exportée.
+# service et à constituer) et par lien_ouverture() ; non exportée.
 garantie_plusieurs_beneficiaires <- function(catalogue, g) {
   params <- catalogue$flux$parametres[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique"]
   if (length(params) != 1L) {

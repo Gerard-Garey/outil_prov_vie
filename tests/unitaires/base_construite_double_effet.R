@@ -2057,3 +2057,44 @@ verifier_egal("fait de date inconnue : arrêt des trois postes sous DF21 ; ligne
               list(arrets_443(postes_443(b_ch, list(plan_443()), function(v) { v$ctx$d02a$famille$date_deces <- list(masque = ns$valeurs_vue(v, "famille", "id_membre") %in% "MN1C", valeur = NULL); v })[[1L]]),
                    arrets_443(postes_443(membre_443(b_ch, "MN1C", "lien", "zzz"), list(plan_443()))[[1L]])),
               list(rep("parametre_non_determine DF21", 3L), rep("hors_domaine DF21", 3L)))
+
+section("dossiers de la fenêtre du coût moyen, communs aux rentes et au double effet (#446 ; spécification de B6b, § 7.2 et § 7.4)")
+# Base de E1, triangle trimestriel des décès restreint au double effet, K = 8 : sept dossiers (les cinq de la moyenne du
+# § 7.4, et DE11, DE12, décès simultanés que la valeur d'un élément écartera) ; SN18, SN19 et SN20 sans dossier.
+v_446 <- vue6(decl = b6_plan_double_effet("double_effet_construit", A6, b6_tables())$donnees)
+# `doubles` : sinistres ajoutés une seconde fois à la population, par un second dossier `deces`
+fenetre_446 <- function(v, k, doubles = character(0)) {
+  t <- ns$reconstituer_triangles(v, "deces", "nombres", "trimestre", "ensemble", "double_effet")$triangles[[1L]]
+  n <- length(t$survenance)
+  debut <- rev(seq(D("2025-10-01"), by = "-3 months", length.out = n))
+  u <- data.frame(segment = "ensemble", survenance = t$survenance, debut = debut, fin = c(debut[-1L], D("2026-01-01")) - 1,
+                  a_valoriser = seq_len(n) == n, stringsAsFactors = FALSE)
+  pop <- data.frame(segment = "ensemble", t$unites[c("survenance", "id_dossier", "id_sinistre")], stringsAsFactors = FALSE)
+  pop <- rbind(pop, transform(pop[pop$id_sinistre %in% doubles, ], id_dossier = paste0(id_dossier, "B", recycle0 = TRUE)))
+  ns$.dossiers_fenetre(v, "double_effet", pop, ns$.controler_entrees_cout(u, pop, stop), ns$.fenetres_cout(u, k))
+}
+verifier_egal("K = 8 : DE2, DE4, DE8, DE11, DE12, DE14, DE17, aucun exclu, trois sinistres sans dossier ; K = 5 : aucun dossier",
+              { x <- fenetre_446(v_446, 8L); list(x$dossiers$id_dossier, any(x$dossiers$exclu), x$sans_dossier, nrow(fenetre_446(v_446, 5L)$dossiers)) },
+              list(paste0("DE", c(11, 12, 14, 17, 2, 4, 8)), FALSE, rep("ensemble", 3L), 0L))
+verifier_egal("DE4 exclu pour engagement : gardé, marqué exclu ; son sinistre n'est pas compté sans dossier",
+              { v <- v_446; v$exclu$engagement$dossiers[ns$valeurs_vue(v, "dossiers", "id_dossier") == "DE4"] <- TRUE; x <- fenetre_446(v, 8L)
+                list(x$dossiers$id_dossier[x$dossiers$exclu], nrow(x$dossiers), length(x$sans_dossier)) }, list("DE4", 7L, 3L))
+verifier_egal("couverture de GE2 exclue pour engagement : DE2 et DE17 exclus ; DE4 hors de la vue : absent, son sinistre sans dossier",
+              { v <- v_446; v$exclu$engagement$garanties_souscrites[ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite") == "GE2"] <- TRUE
+                w <- v_446; w$retenu$dossiers[ns$valeurs_vue(w, "dossiers", "id_dossier") == "DE4"] <- FALSE
+                x <- fenetre_446(v, 8L)$dossiers; y <- fenetre_446(w, 8L)
+                list(x$id_dossier[x$exclu], y$dossiers$id_dossier, length(y$sans_dossier), "DE4" %in% y$possibles) },
+              list(c("DE17", "DE2"), paste0("DE", c(11, 12, 14, 17, 2, 8)), 4L, FALSE))
+verifier_egal("deux dossiers deces d'un sinistre (SN4, SN18) : dossiers et sinistres sans dossier comptés une fois ; dossiers possibles de toute garantie",
+              { x <- fenetre_446(v_446, 8L, c("SN4", "SN18")); list(x$dossiers$id_dossier, length(x$sans_dossier), sort(x$possibles, method = "radix")) },
+              list(paste0("DE", c(11, 12, 14, 17, 2, 4, 8)), 3L, sort(c(paste0("DD", c(2, 4, 8, 11, 12, 14, 17:20)), paste0("DE", c(2, 4, 8, 11, 12, 14, 17))), method = "radix")))
+verifier_egal(".arret_fenetre(), causes simultanées retirées une à une : fenêtre incomplète, segment sans élément, garantie invisible (GD3 : DD14), ligne refusée, aucun arrêt",
+              { v <- v_446; v$ctx$retenu$garanties_souscrites[ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite") == "GD3"] <- FALSE
+                f <- function(incomplete, effectifs, possibles, lignes) {
+                  a <- ns$.arret_fenetre(v, list(segments = c("a", "b"), incomplete = c(FALSE, incomplete)), effectifs, possibles,
+                                         list(lignes = lignes, motif = "hors_domaine", identifiant = "DE1"))
+                  if (is.null(a)) "aucun" else paste(a$motif, a$identifiant)
+                }
+                c(f(TRUE, c(0L, 3L), c("DE14", "DD14"), 1L), f(FALSE, c(0L, 3L), c("DE14", "DD14"), 1L), f(FALSE, c(2L, 3L), c("DE14", "DD14"), 1L),
+                  f(FALSE, c(2L, 3L), "DE14", 1L), f(FALSE, c(2L, 3L), "DE14", integer(0))) },
+              c("fenetre_cout_incomplete b", "cout_moyen_non_determine a", "parametre_non_determine DD14", "hors_domaine DE1", "aucun"))

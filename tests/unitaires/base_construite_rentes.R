@@ -2166,7 +2166,7 @@ verifier_egal("C3 : ME12 né à l'arrêté (2025-12-31) : DE12 110 157,585568551
               tolerance = 1e-10)
 # CR4 : deux flux rente_periodique pour rente_conjoint au catalogue : erreur interne, avant tout
 # calcul (depuis #326 : levée par garantie_plusieurs_beneficiaires(), règle unique lue par
-# .rentes_constituer_calcul() à travers lien_ouverture_rente())
+# .rentes_constituer_calcul() à travers lien_ouverture())
 k_cr4 <- k316
 k_cr4$flux <- rbind(k_cr4$flux, k_cr4$flux[k_cr4$flux$code_garantie == "rente_conjoint" & k_cr4$flux$type_flux == "rente_periodique", ,
                                            drop = FALSE])
@@ -2648,6 +2648,19 @@ verifier_egal("#327, § 4.6, critère 1 : .fenetres_cout() et .date_deces_conven
                    appelants_327("vap_rente")),
               list(c(".cout_moyen_capital", ".cout_moyen_rentes"), c(".cout_moyen_capital", ".cout_moyen_rentes"), "composante_engagement",
                    c(TRUE, TRUE, TRUE, FALSE, FALSE), c(".engagement_indemnites", ".engagement_passage", ".rentes_calcul")))
+# services communs aux rentes et au capital au second décès (#446 ; spécification de B6b, § 7.2). À la main : x = 3, 5 et
+# 10, moyenne 6, s2 = (9 + 1 + 16) / 2 = 13, moyenne des variances 2 : processus 15, estimation 13 / 3, cv = racine(13) / 6
+elt_446 <- function(futurs, echus, variance) list(futurs = futurs, echus = echus, variance = variance)
+verifier_egal("#446 : .moyenne_fenetre() à la main ; un seul élément : parts et cv NA, motif de l'appelant ; variance non finie : NA, montant_non_fini ; valeur non finie : NULL",
+              list(as.list(b2_ns$.moyenne_fenetre(list(elt_446(c(2, 4, 9), c(1, 1, 1), c(1, 2, 3)), elt_446(7, 0, 4), elt_446(c(1, 3), c(0, 0), c(Inf, 0))), "motif_essai")),
+                   b2_ns$.moyenne_fenetre(list(elt_446(c(Inf, 1), c(0, 0), c(0, 0))), "motif_essai")),
+              list(list(valeur = c(6, 7, 2), futurs = c(5, 7, 2), echus = c(1, 0, 0), nombre = c(3L, 1L, 2L), variance_processus = c(15, NA, NA),
+                        variance_estimation = c(13 / 3, NA, NA), motif_variance = c(NA, "motif_essai", "montant_non_fini"),
+                        cv = c(sqrt(13) / 6, NA, sqrt(2) / 2), max = c(10, 7, 3)), NULL), tolerance = 1e-14)
+verifier_egal("#446 : .indicateurs_fenetre_exclu() : tri par segment, dossier, précision ; aucune exclusion : zéro ligne, mêmes types",
+              { x <- data.frame(segment = c("b", "a", "a"), id_dossier = c("D1", "D3", "D2"), precision = c("", ";id_rente=R1", ""), stringsAsFactors = FALSE)
+                list(b2_ns$.indicateurs_fenetre_exclu(x, "tardifs", "g")$detail, b2_ns$.indicateurs_fenetre_exclu(x[0L, ], "tardifs", "g")) },
+              list(c("id_dossier=D2;segment=a", "id_dossier=D3;id_rente=R1;segment=a", "id_dossier=D1;segment=b"), b2_ns$.indicateurs_vides()))
 # enfant posthume transposé (#327, reprise, avis d'actuary) : (b) ME7B née le 2024-08-01, entre sa
 # survenance (2023-12-15) et A : naissance décalée de 564 jours (unité 2025) postérieure à A, tenue
 # au 2026-01-01 et substituée (statut jugement_expert de #299, sans code dans hypotheses_defaut,

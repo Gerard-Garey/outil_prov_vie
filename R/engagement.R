@@ -4303,12 +4303,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # ouverture_rente ni bénéficiaire fictif
   etats_rp <- etats_payeurs(catalogue, garantie, "rente_periodique")
   assure_payeur <- any(catalogue$etats$individu[match(etats_rp, catalogue$etats$etat)] %in% "assure")
-  # taux d'ouverture du lien ouverture_rente : seule lecture, lien_ouverture_rente() de `garanties`
+  # taux d'ouverture du lien ouverture_rente : seule lecture, lien_ouverture() de `garanties`
   # (spécification de B4c, § 3.4 ; Q-201 (a), M1156)
   # et règle des plusieurs bénéficiaires (garantie_plusieurs_beneficiaires(), qui exige un seul flux
   # rente_periodique, comme .rentes_calcul())
   if (!assure_payeur) {
-    lien <- lien_ouverture_rente(catalogue, plan, garantie, .REFERENTIEL_RENTE)
+    lien <- lien_ouverture(catalogue, plan, garantie, .REFERENTIEL_RENTE)
     tau <- lien$taux_ouverture
     plusieurs <- !lien$un_beneficiaire
   }
@@ -9106,7 +9106,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   # poids hors de la règle du porteur : famille inconnue, probabilité d'ouverture et valeur de D13
   inconnue <- o$famille_inconnue[k_c]
   p_ouverture <- probabilite_ouverture_conjoint(vue, o$id_sinistre[k_c], o$survenance[k_c],
-                                                tableau_ouverture_conjoint(catalogue, plan, garantie, .REFERENTIEL_RENTE), conv$age)
+                                                lien_ouverture(catalogue, plan, garantie, .REFERENTIEL_RENTE)$probabilite_ouverture, conv$age)
   p_d13 <- rep(1, length(k_c))
   d13 <- o$motif[k_c] == "D13"
   p_d13[d13] <- as.numeric(o$traitement[k_c[d13]])
@@ -9595,6 +9595,101 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
   list(unites = sortie[names(.unites_cout_moyen_vides())], arret = NA, refus_ligne = expose, indicateurs = indicateurs)
 }
 
+# --- Services communs du coût moyen d'un dossier ouvert (vap_moyenne_ouverture) -----------
+# Fenêtre, tri, exclusions, moyenne et parts de variance (spécification de B4c, § 4 ; spécification de B6b, § 7.2 ;
+# #446) : seule la valeur d'un élément, rente ou dossier, est propre à la garantie. Aucun nom de garantie.
+
+# Dossiers de la fenêtre `fen` (.fenetres_cout()) de la garantie `garantie` ; `population` et ses clés `cles`
+# (.controler_entrees_cout()) : population du nombre. Rend une liste :
+#   dossiers : dossiers retenus des sinistres de la fenêtre, de la garantie ou d'un code de garantie refusé (lecture de
+#     Kleene, comme P6), un par (segment, dossier), triés par segment puis dossier (tri radix) : segment, ligne (de la
+#     table dossiers), id_dossier, exclu (dossier exclu pour engagement, ou garantie souscrite de couverture exclue) ;
+#   sans_dossier : segment de chaque sinistre de la fenêtre sans dossier retenu de la garantie (un dossier exclu compte
+#     parmi les exclusions, non ici) ;
+#   possibles : dossiers retenus de ces sinistres, de toute garantie, où se cherche une garantie invisible ;
+#   refuses : garanties souscrites de code refusé.
+.dossiers_fenetre <- function(vue, garantie, population, cles, fen) {
+  vv <- function(t, c1) valeurs_vue(vue, t, c1)
+  # sinistres de la fenêtre : une ligne par (segment, sinistre) de la population
+  pf <- population[!is.na(apparier_cles(cles$population, cles$unites[unlist(fen$fenetres)])), , drop = FALSE]
+  pf <- data.frame(segment = pf$segment, id_sinistre = as.character(pf$id_sinistre), stringsAsFactors = FALSE)
+  pf <- pf[cle_renseignee(pf$id_sinistre) & !duplicated(paste(pf$segment, pf$id_sinistre, sep = "\r")), , drop = FALSE]
+  dos_id <- as.character(vv("dossiers", "id_dossier"))
+  dos_gs <- vv("dossiers", "id_garantie_souscrite")
+  dos_sin <- as.character(vv("dossiers", "id_sinistre"))
+  gs_id <- vv("garanties_souscrites", "id_garantie_souscrite")
+  code_d <- vv("garanties_souscrites", "code_garantie")[apparier_cles(dos_gs, gs_id)]
+  refuses <- gs_id[garanties_code_refuse(vue, "engagement")]
+  dans_fenetre <- vue$retenu$dossiers & cle_renseignee(dos_id) & cle_renseignee(dos_sin) &
+    !is.na(apparier_cles(dos_sin, pf$id_sinistre))
+  k_d <- which(dans_fenetre & ((code_d == garantie) %in% TRUE | !is.na(apparier_cles(dos_gs, refuses))))
+  paires <- lapply(k_d, function(k) which(pf$id_sinistre == dos_sin[k]))
+  fd <- data.frame(segment = pf$segment[unlist(paires)], ligne = rep(k_d, lengths(paires)),
+                   id_dossier = dos_id[rep(k_d, lengths(paires))], stringsAsFactors = FALSE)
+  fd$exclu <- vue$exclu$engagement$dossiers[fd$ligne] |
+    !is.na(apparier_cles(dos_gs[fd$ligne], garanties_couverture_exclue(vue, "engagement")))
+  fd <- fd[order(fd$segment, fd$id_dossier, method = "radix"), , drop = FALSE]
+  rownames(fd) <- NULL
+  sans_dossier <- pf$segment[is.na(apparier_cles(paste(pf$segment, pf$id_sinistre, sep = "\r"),
+                                                 paste(fd$segment, dos_sin[fd$ligne], sep = "\r")))]
+  list(dossiers = fd, sans_dossier = sans_dossier, possibles = dos_id[dans_fenetre], refuses = refuses)
+}
+
+# Premiers arrêts d'une composante, dans l'ordre du § 4.5 de la spécification de B4c : fenêtre `fen` incomplète ;
+# segment sans élément (`effectifs` : nombre d'éléments par segment de `fen`) ; garantie invisible de l'un des dossiers
+# `possibles` (.dossiers_fenetre()) ; ligne refusée lue (`ar`, arret_refus_ligne()). Rend list(motif, identifiant), ou
+# NULL sans arrêt.
+.arret_fenetre <- function(vue, fen, effectifs, possibles, ar) {
+  arret <- function(motif, identifiant) list(motif = motif, identifiant = identifiant)
+  if (any(fen$incomplete)) return(arret("fenetre_cout_incomplete", fen$segments[fen$incomplete][1L]))
+  if (any(effectifs == 0L)) return(arret("cout_moyen_non_determine", fen$segments[effectifs == 0L][1L]))
+  invisibles <- intersect(dossiers_garantie_invisible(vue, "engagement"), possibles)
+  if (length(invisibles)) return(arret("parametre_non_determine", sort(invisibles, method = "radix")[1L]))
+  if (length(ar$lignes)) return(arret(ar$motif, ar$identifiant))
+  NULL
+}
+
+# Coût moyen par unité (spécification de B4c, § 4.1 et § 4.3 ; spécification de B5f, § 3.4). `elements` : une liste par
+# unité, de vecteurs alignés sur ses éléments, un au moins : futurs, echus (les deux parts de la valeur), variance (de
+# la valeur des flux futurs de l'élément). x = somme_montants(futurs, echus) ; valeur = somme_montants(x) / n, futurs et
+# echus de même ; s2 = somme triée des (x - valeur)^2 / (n - 1) ; variance_processus = s2 + moyenne des variances (loi de
+# la variance totale), variance_estimation = s2 / n seule : NA si n < 2, motif `motif_effectif` ; NA, motif
+# montant_non_fini, sans arrêt, si l'une n'est pas finie. cv : de s2 seule, NA s'il n'est pas fini. Rend un data.frame,
+# une ligne par unité (valeur, futurs, echus, nombre, variance_processus, variance_estimation, motif_variance, cv, max),
+# ou NULL si une valeur, une part ou un maximum n'est pas fini : l'appelant arrête, montant_non_fini, sans identifiant,
+# en dernier (§ 4.5 ; règle du § C.11, point 8, de la spécification de B3b).
+.moyenne_fenetre <- function(elements, motif_effectif) {
+  moyenne <- function(v) somme_montants(v)$montant / length(v)
+  par_unite <- lapply(elements, function(u) {
+    x <- vapply(seq_along(u$futurs), function(m) somme_montants(c(u$futurs[m], u$echus[m]))$montant, 0)
+    n <- length(x)
+    v <- moyenne(x)
+    s2 <- if (n >= 2L) sum(sort((x - v)^2)) / (n - 1) else NA_real_
+    v_bar <- moyenne(u$variance)
+    data.frame(valeur = v, futurs = moyenne(u$futurs), echus = moyenne(u$echus), nombre = n,
+               variance_processus = if (n >= 2L) s2 + v_bar else NA_real_,
+               variance_estimation = if (n >= 2L) s2 / n else NA_real_, motif_variance = NA_character_,
+               cv = if (n >= 2L && is.finite(v) && v != 0) sqrt(s2) / v else NA_real_, max = max(x), stringsAsFactors = FALSE)
+  })
+  m <- do.call(rbind, par_unite)
+  if (!all(is.finite(c(m$valeur, m$futurs, m$echus, m$max)))) return(NULL)
+  deborde <- m$nombre >= 2L & !(is.finite(m$variance_processus) & is.finite(m$variance_estimation))
+  m$variance_processus[deborde] <- NA_real_
+  m$variance_estimation[deborde] <- NA_real_
+  m$cv[!is.finite(m$cv)] <- NA_real_
+  m$motif_variance <- ifelse(m$nombre < 2L, motif_effectif, ifelse(deborde, "montant_non_fini", NA_character_))
+  m
+}
+
+# Indicateurs dossier_fenetre_exclu d'une composante : une ligne par élément écarté de la moyenne, `exclus` (segment,
+# id_dossier, precision : complément du détail, « ;champ=valeur », ou chaîne vide pour le dossier entier), triés par
+# segment, dossier, précision (tri radix). Sans exclusion : .indicateurs_vides().
+.indicateurs_fenetre_exclu <- function(exclus, poste, garantie) {
+  if (nrow(exclus) == 0L) return(.indicateurs_vides())
+  exclus <- exclus[order(paste(exclus$segment, exclus$id_dossier, exclus$precision, sep = "\r"), method = "radix"), , drop = FALSE]
+  .lignes_fenetre_exclu(paste0("id_dossier=", exclus$id_dossier, exclus$precision, ";segment=", exclus$segment), poste, garantie)
+}
+
 # --- Composante `cout_moyen` des tardifs des rentes (vap_moyenne_ouverture) -----------------
 
 # Sortie `unites` vide de la composante cout_moyen vap_moyenne_ouverture (spécification de B4c,
@@ -9613,7 +9708,8 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
 
 # Coût d'une rente tardive par unité (segment de la maille, période de survenance) des garanties
 # de rente (méthode vap_moyenne_ouverture ; spécification de B4c, § 4 ; QB4c-3, QB4c-4) :
-# adaptateur du noyau vap_rente() (ADR 0014, point 31, ligne B4c), par le chemin du champ
+# valeur d'un élément, la rente, les services communs faisant le reste (.dossiers_fenetre(), .arret_fenetre(),
+# .moyenne_fenetre(), .indicateurs_fenetre_exclu() ; #446) ; adaptateur du noyau vap_rente() (ADR 0014, point 31, ligne B4c), par le chemin du champ
 # famille_connue des rentes à constituer (.rentes_calcul(), argument `constituer` ; spécification
 # de B4b, § 4.4). Fenêtre W_s (.fenetres_cout(), règle de P4) ; rentes de la fenêtre : rentes
 # retenues de rentes_a_date() (toutes classes) des dossiers retenus de la garantie `garantie` dont
@@ -9671,27 +9767,14 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
   cles <- .controler_entrees_cout(unites, population, interne)
   fen <- .fenetres_cout(unites, parametres$survenances_cout)
   segments <- fen$segments
-  # sinistres de la fenêtre : une ligne par (segment, sinistre) de la population, triées
-  pf <- population[!is.na(apparier_cles(cles$population, cles$unites[unlist(fen$fenetres)])), , drop = FALSE]
-  pf <- data.frame(segment = pf$segment, id_sinistre = as.character(pf$id_sinistre), stringsAsFactors = FALSE)
-  pf <- pf[cle_renseignee(pf$id_sinistre) & !duplicated(paste(pf$segment, pf$id_sinistre, sep = "\r")), , drop = FALSE]
-  # dossiers retenus des sinistres de la fenêtre, de la garantie ou d'un code de garantie refusé
-  # (lecture de Kleene, comme P6), un par (segment, dossier), triés par segment puis dossier
+  # dossiers de la fenêtre, exclus compris (.dossiers_fenetre())
+  df <- .dossiers_fenetre(vue, garantie, population, cles, fen)
+  fd <- df$dossiers
+  refuses <- df$refuses
   dos_id <- as.character(vv("dossiers", "id_dossier"))
   dos_gs <- vv("dossiers", "id_garantie_souscrite")
   dos_sin <- as.character(vv("dossiers", "id_sinistre"))
   gs_id <- vv("garanties_souscrites", "id_garantie_souscrite")
-  code_d <- vv("garanties_souscrites", "code_garantie")[apparier_cles(dos_gs, gs_id)]
-  refuses <- gs_id[garanties_code_refuse(vue, "engagement")]
-  dans_fenetre <- vue$retenu$dossiers & cle_renseignee(dos_id) & cle_renseignee(dos_sin) &
-    !is.na(apparier_cles(dos_sin, pf$id_sinistre))
-  k_d <- which(dans_fenetre & ((code_d == garantie) %in% TRUE | !is.na(apparier_cles(dos_gs, refuses))))
-  paires <- lapply(k_d, function(k) which(pf$id_sinistre == dos_sin[k]))
-  fd <- data.frame(segment = pf$segment[unlist(paires)], ligne = rep(k_d, lengths(paires)),
-                   id_dossier = dos_id[rep(k_d, lengths(paires))], stringsAsFactors = FALSE)
-  fd$exclu <- exclu$dossiers[fd$ligne] | !is.na(apparier_cles(dos_gs[fd$ligne], garanties_couverture_exclue(vue, "engagement")))
-  fd <- fd[order(fd$segment, fd$id_dossier, method = "radix"), , drop = FALSE]
-  rownames(fd) <- NULL
   # rentes retenues des dossiers non exclus (rentes_a_date(), toutes classes), triées par segment,
   # dossier puis rente ; une rente exclue sort de la moyenne
   ra <- rentes_a_date(vue, "engagement")
@@ -9741,11 +9824,8 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
          indicateurs = .indicateurs_vides())
   }
   # arrêts et refus dans l'ordre du § 4.5
-  if (any(fen$incomplete)) return(arreter("fenetre_cout_incomplete", segments[fen$incomplete][1L]))
-  if (any(n_seg == 0L)) return(arreter("cout_moyen_non_determine", segments[n_seg == 0L][1L]))
-  invisibles <- intersect(dossiers_garantie_invisible(vue, "engagement"), dos_id[dans_fenetre])
-  if (length(invisibles)) return(arreter("parametre_non_determine", sort(invisibles, method = "radix")[1L]))
-  if (length(ar$lignes)) return(arreter(ar$motif, ar$identifiant))
+  premier <- .arret_fenetre(vue, fen, n_seg, df$possibles, ar)
+  if (!is.null(premier)) return(arreter(premier$motif, premier$identifiant))
   if (!all(is.na(apparier_cles(dos_gs[rf$ligne_dossier], refuses)))) {
     interne("dossier de code de garantie refus\u00e9 non arr\u00eat\u00e9")
   }
@@ -9825,37 +9905,9 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
     for (f in refus_calc) f("R1")
     interne("refus de lecture diff\u00e9r\u00e9 non lev\u00e9")
   }
-  # coût par unité (§ 4.1, § 4.3) et diagnostics de la fenêtre (§ 4.5)
-  moyenne <- function(v) somme_montants(v)$montant / length(v)
-  par_unite <- lapply(seq_len(nu), function(i) {
-    x <- vapply(seq_along(res[[i]]$futurs), function(m) somme_montants(c(res[[i]]$futurs[m], res[[i]]$echus[m]))$montant, 0)
-    n <- length(x)
-    v <- moyenne(x)
-    s2 <- if (n >= 2L) sum(sort((x - v)^2)) / (n - 1) else NA_real_
-    # part de processus (§ 3.4, loi de la variance totale) : s2 entre rentes plus v̄, moyenne des
-    # variances par rente ; part d'estimation : s2 / n_u seule
-    v_bar <- moyenne(res[[i]]$variance)
-    list(valeur = v, futurs = moyenne(res[[i]]$futurs), echus = moyenne(res[[i]]$echus), n = n,
-         variance_processus = if (n >= 2L) s2 + v_bar else NA_real_, variance_estimation = if (n >= 2L) s2 / n else NA_real_,
-         cv = if (n >= 2L && is.finite(v) && v != 0) sqrt(s2) / v else NA_real_, max = max(x))
-  })
-  champ <- function(nom, type) vapply(par_unite, function(x) x[[nom]], type)
-  valeur <- champ("valeur", 0)
-  futurs <- champ("futurs", 0)
-  echus <- champ("echus", 0)
-  valeur_max <- champ("max", 0)
-  n_u <- champ("n", 0L)
-  # en dernier, montant_non_fini, sans identifiant (§ 4.5 ; règle du § C.11, point 8, de la
-  # spécification de B3b) ; parts de variance non finies : NA, motif montant_non_fini, sans arrêt
-  if (!all(is.finite(c(valeur, futurs, echus, valeur_max)))) return(arreter("montant_non_fini", NA_character_))
-  variance_processus <- champ("variance_processus", 0)
-  variance_estimation <- champ("variance_estimation", 0)
-  cv <- champ("cv", 0)
-  deborde <- n_u >= 2L & !(is.finite(variance_processus) & is.finite(variance_estimation))
-  variance_processus[deborde] <- NA_real_
-  variance_estimation[deborde] <- NA_real_
-  cv[!is.finite(cv)] <- NA_real_
-  motif_variance <- ifelse(n_u < 2L, "variance_rentes_non_definie", ifelse(deborde, "montant_non_fini", NA_character_))
+  # coût par unité (§ 4.1, § 4.3) et diagnostics de la fenêtre (§ 4.5) ; en dernier, montant_non_fini
+  m <- .moyenne_fenetre(res, "variance_rentes_non_definie")
+  if (is.null(m)) return(arreter("montant_non_fini", NA_character_))
   hypotheses <- vapply(res, function(x) x$codes, "")
   statut <- vapply(seq_len(nu), function(i) {
     jugement <- e != 0 || nzchar(hypotheses[i]) || res[[i]]$hors_axes
@@ -9863,30 +9915,19 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
   }, "")
   compte <- function(x) vapply(uv$segment, function(s) sum(x == s), 0L, USE.NAMES = FALSE)
   sans_rente <- fn$segment[is.na(apparier_cles(paste(fn$segment, fn$id_dossier, sep = "\r"), avec_rente))]
-  exclus_seg <- c(fd$segment[fd$exclu], exclues$segment)
-  # sinistres de la fenêtre sans dossier retenu de la garantie (un dossier exclu compte parmi les
-  # exclusions, non ici)
-  sans_dossier <- pf$segment[is.na(apparier_cles(paste(pf$segment, pf$id_sinistre, sep = "\r"),
-                                                 paste(fd$segment, dos_sin[fd$ligne], sep = "\r")))]
-  sortie <- data.frame(segment = uv$segment, survenance = uv$survenance, valeur = valeur, valeur_futurs = futurs,
-                       valeur_echus = echus, date_deces_conventionnelle = date_deces,
-                       dossiers_fenetre = vapply(res, function(x) x$dossiers, 0L), rentes_fenetre = n_u,
-                       variance_processus = variance_processus, variance_estimation = variance_estimation,
-                       motif_variance = motif_variance, statut_resultat = statut, hypotheses_defaut = hypotheses,
-                       cv_valeurs_fenetre = cv, valeur_max_fenetre = valeur_max, exclus_engagement_fenetre = compte(exclus_seg),
-                       dossiers_sans_rente_fenetre = compte(sans_rente), sinistres_sans_dossier_fenetre = compte(sans_dossier),
-                       stringsAsFactors = FALSE)
-  # indicateurs : une ligne dossier_fenetre_exclu par dossier exclu, puis par rente exclue d'un
-  # dossier retenu (segment, dossier, rente ; tri radix)
+  # dossiers exclus, puis rentes exclues d'un dossier retenu
   fx <- fd[fd$exclu, , drop = FALSE]
-  detail <- c(if (nrow(fx)) paste0("id_dossier=", fx$id_dossier, ";segment=", fx$segment),
-              if (nrow(exclues)) paste0("id_dossier=", exclues$id_dossier, ";id_rente=", exclues$id_rente, ";segment=", exclues$segment))
-  cle_i <- c(if (nrow(fx)) paste(fx$segment, fx$id_dossier, "", sep = "\r"),
-             if (nrow(exclues)) paste(exclues$segment, exclues$id_dossier, exclues$id_rente, sep = "\r"))
-  indicateurs <- .indicateurs_vides()
-  if (length(detail)) {
-    indicateurs <- rbind(indicateurs, .lignes_fenetre_exclu(detail[order(cle_i, method = "radix")], poste, garantie))
-  }
-  rownames(indicateurs) <- NULL
-  list(unites = sortie[names(.unites_vap_moyenne_vides())], arret = NA, refus_ligne = expose, indicateurs = indicateurs)
+  exclus <- data.frame(segment = c(fx$segment, exclues$segment), id_dossier = c(fx$id_dossier, exclues$id_dossier),
+                       precision = c(rep("", nrow(fx)), paste0(";id_rente=", exclues$id_rente, recycle0 = TRUE)),
+                       stringsAsFactors = FALSE)
+  sortie <- data.frame(segment = uv$segment, survenance = uv$survenance, valeur = m$valeur, valeur_futurs = m$futurs,
+                       valeur_echus = m$echus, date_deces_conventionnelle = date_deces,
+                       dossiers_fenetre = vapply(res, function(x) x$dossiers, 0L), rentes_fenetre = m$nombre,
+                       variance_processus = m$variance_processus, variance_estimation = m$variance_estimation,
+                       motif_variance = m$motif_variance, statut_resultat = statut, hypotheses_defaut = hypotheses,
+                       cv_valeurs_fenetre = m$cv, valeur_max_fenetre = m$max, exclus_engagement_fenetre = compte(exclus$segment),
+                       dossiers_sans_rente_fenetre = compte(sans_rente), sinistres_sans_dossier_fenetre = compte(df$sans_dossier),
+                       stringsAsFactors = FALSE)
+  list(unites = sortie[names(.unites_vap_moyenne_vides())], arret = NA, refus_ligne = expose,
+       indicateurs = .indicateurs_fenetre_exclu(exclus, poste, garantie))
 }
