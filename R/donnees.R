@@ -861,25 +861,32 @@ GROUPES_CONJOINT <- c("en_cours", "capitaux_dus", "hors_population", "non_determ
 #   date_derniere_information, source_derniere_information : plus récente, au plus l'arrêté, des dates
 #     mise_a_jour (événement du dossier, ou du sinistre sans dossier ; date inconnue ignorée, même
 #     substituée par D02a sous H), date_instruction, survenance ; à date égale, dans cet ordre.
+# `unites` (NULL : aucune) : unités sans dossier, data.frame (id_dossier : clé de l'unité, qui tient la place
+# d'un identifiant de dossier et n'est appariée à aucun ; id_sinistre ; version : garantie souscrite ;
+# survenance, Date) (spécification de B6b, § 1.1 ; #445) : une ligne chacune, à la suite des dossiers, sous les
+# mêmes règles ; aucun événement de dossier n'est le leur, et elles ne changent aucune ligne des dossiers.
 # Sans point : lue par la famille engagement ; non exportée.
-suivi_conjoint_a_date <- function(vue, famille) {
+suivi_conjoint_a_date <- function(vue, famille, unites = NULL) {
   if (!inherits(vue, "vue_provie")) stop("suivi_conjoint_a_date() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   etats <- etats_a_date(vue, .GARANTIE_CONJOINT, famille)
   ctx <- vue$ctx
   vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
   exclu <- vue$exclu[[famille]]
   a <- as.numeric(ctx$arrete)
-  n <- nrow(etats)
-  id_d <- etats$id_dossier
-  id_s <- etats$id_sinistre
-  surv <- .survenance_cles(vue, id_s)
+  n <- nrow(etats) + NROW(unites)
+  # `id_d` : dossier de l'unité, NA sans dossier ; `cle` : identifiant rendu
+  id_d <- c(etats$id_dossier, rep(NA_character_, NROW(unites)))
+  cle <- c(etats$id_dossier, as.character(unites$id_dossier))
+  id_s <- c(etats$id_sinistre, as.character(unites$id_sinistre))
+  version <- c(as.character(vv("dossiers", "id_garantie_souscrite"))[apparier_cles(etats$id_dossier, vv("dossiers", "id_dossier"))],
+               as.character(unites$version))
+  surv <- c(.survenance_cles(vue, etats$id_sinistre), as.numeric(unites$survenance))
   # extrême des valeurs `x` par dossier (rangs `j`), NA sans valeur
   extreme <- function(x, j, f) .extreme_rangs(x, j, n, f)
 
   # conjoint retenu (`id_membre`) ; `ligne` : seule ligne possible, même de décès de date inconnue
   gs <- "garanties_souscrites"
-  vise <- as.character(vv(gs, "conjoint_vise"))[apparier_cles(vv("dossiers", "id_garantie_souscrite")[
-    apparier_cles(id_d, vv("dossiers", "id_dossier"))], vv(gs, "id_garantie_souscrite"))]
+  vise <- as.character(vv(gs, "conjoint_vise"))[apparier_cles(version, vv(gs, "id_garantie_souscrite"))]
   f_lien <- vv("famille", "lien")
   f_deces <- .date_connue_vue(vue, "famille", "date_deces")
   f_inconnue <- .date_inconnue_vue(vue, "famille", "date_deces")
@@ -975,10 +982,29 @@ suivi_conjoint_a_date <- function(vue, famille) {
   for (s in rev(names(info))) source_info[(info[[s]] == derniere) %in% TRUE] <- s
 
   jour <- function(x) structure(as.numeric(x), class = "Date")
-  data.frame(id_sinistre = id_s, id_dossier = id_d, id_membre = as.character(ifelse(is.na(cause), membre, NA)), cause_conjoint = cause,
+  data.frame(id_sinistre = id_s, id_dossier = cle, id_membre = as.character(ifelse(is.na(cause), membre, NA)), cause_conjoint = cause,
              date_second_deces = jour(date), source_second_deces = as.character(origine), simultane = simultane,
              survenance_ecartee = ecartee, date_derniere_information = jour(derniere), source_derniere_information = source_info,
              stringsAsFactors = FALSE)
+}
+
+# Probabilité d'ouverture d'un dossier double_effet par les premiers décès de sinistres `id_sinistre` survenus le
+# `survenance` (Date), vecteurs alignés (spécification de B6b, § 4 ; #445) : `tableau`, list(age_min (entiers
+# croissants, le premier 0), F, M (réels de [0 ; 1], un par tranche)), lue à l'âge de l'assuré décédé, sous la
+# convention `convention`, et à son sexe. Le sexe n'est lu que si les deux colonnes diffèrent, l'âge que si l'une
+# d'elles varie : un taux global ne lit ni l'un ni l'autre. NA si une donnée lue est inconnue (sexe ; naissance, ou
+# survenance, inconnue ; naissance postérieure à la survenance) : l'appelant arrête, famille_non_determinee.
+# Sans point : à lire par `engagement` et par `triangle` ; non exportée.
+probabilite_ouverture_conjoint <- function(vue, id_sinistre, survenance, tableau, convention) {
+  vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
+  n <- length(id_sinistre)
+  i_as <- apparier_cles(vv("sinistres", "id_assure")[apparier_cles(id_sinistre, vv("sinistres", "id_sinistre"))], vv("assures", "id_assure"))
+  par_sexe <- any(tableau$F != tableau$M)
+  par_age <- any(c(tableau$F != tableau$F[1L], tableau$M != tableau$M[1L]))
+  sexe <- if (par_sexe) as.character(vv("assures", "sexe"))[i_as] else rep("F", n)
+  naissance <- structure(.date_connue_vue(vue, "assures", "date_naissance")[i_as], class = "Date")
+  tranche <- if (par_age) findInterval(calculer_age(naissance, survenance, convention), tableau$age_min) else rep(1L, n)
+  as.double(ifelse(sexe == "F", tableau$F[tranche], ifelse(sexe == "M", tableau$M[tranche], NA)))
 }
 
 # Partage des dossiers double_effet de la vue `vue` entre les postes de la garantie, pour la famille

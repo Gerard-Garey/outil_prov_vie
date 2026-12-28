@@ -437,7 +437,7 @@ calcul6 <- function(v = vue6(decl = decl6), paiement = "milieu_pas", taux = "tau
   k <- g$groupe == "en_cours" & (is.null(ids) | g$id_dossier %in% ids)
   p$paiement_capital <- paiement
   loi <- function(t) list(usage = "mortalite_conjoint_capital", table = t, hors_axes = "refus", surmortalite = list(conjoint_survivant = kappa))
-  ns$.second_deces_calcul(v, etats6(v)[k, ], suivi6(v)[k, ], "deces", if (inherits(table, "table_provie")) loi(table) else lapply(table, loi), p, taux, list(apres = 0.02, avant = 0.01), legale, conv, "engagements_en_cours")
+  ns$.second_deces_calcul(v, ns$.unites_dossiers_conjoint(v, etats6(v)[k, ]), suivi6(v)[k, ], "deces", if (inherits(table, "table_provie")) loi(table) else lapply(table, loi), p, taux, list(apres = 0.02, avant = 0.01), legale, conv, "engagements_en_cours")
 }
 e1 <- calcul6(v6)
 e2 <- calcul6(v6, "fin_pas", 0)
@@ -547,7 +547,8 @@ corps6 <- lapply(c(".capital_second_deces", ".enfants_charge", ".nombre_enfants_
                    ".second_deces_unite", ".valoriser_second_deces", ".second_deces_calcul", ".version_capital", ".engagement_conjoint",
                    ".lectures_second_deces", ".indicateurs_second_deces", ".enfants_non_rattaches", ".indicateurs_dossiers_potentiels",
                    ".unites_conjoint", ".population_capital_conjoint", ".fin_second_deces", ".fins_second_deces", ".capitaux_second_deces",
-                   ".indicateurs_capitaux_conjoint", ".famille_second_deces", ".naissance_second_deces", ".revalorisation_contrat"), function(f) body(get(f, envir = ns)))
+                   ".indicateurs_capitaux_conjoint", ".famille_second_deces", ".naissance_second_deces", ".revalorisation_contrat",
+                   ".unites_dossiers_conjoint", "probabilite_ouverture_conjoint"), function(f) body(get(f, envir = ns)))
 chaines6 <- function(x) if (is.character(x)) x else if (is.call(x) || is.pairlist(x)) unlist(lapply(as.list(x), chaines6))
 verifier("aucun nom de garantie dans la méthode ; vap_rente() et garantie_plusieurs_beneficiaires() non appelés ; valeur_actuelle_probable() une seule fois",
          { noms <- unlist(lapply(corps6, all.names)); textes <- unlist(lapply(corps6, chaines6))
@@ -555,6 +556,135 @@ verifier("aucun nom de garantie dans la méthode ; vap_rente() et garantie_plusi
            textes <- textes[-match("deces", textes)]
            "conjoint_decede" %in% textes && !any(c("vap_rente", "garantie_plusieurs_beneficiaires") %in% noms) &&
              sum(noms == "valeur_actuelle_probable") == 1L && !any(ns$catalogue_garanties()$garanties$code_garantie %in% textes) && !("double_effet" %in% textes) })
+
+section("capital au second décès : unités sans dossier (spécification de B6b, § 3, § 4, § 9.2 et § 10.3 ; #445)")
+# Une seule base : DE18, dossier ouvert sur SN18 à l'instruction ; CE4, copie de CE2 en cours, second contrat ; famille
+# complète de SN19, non instruit ; CE9, contrat d'essai du § 10.3 (100 000, 24 mois, 18 ans), et SN21, décès à l'arrêté
+# de AN21, de sexe inconnu, sans famille ; naissance de AN12 inconnue.
+b_445 <- local({
+  b <- b6
+  copier <- function(b, de, vers) {
+    x <- b$contrats[b$contrats$id_contrat == paste0("CE", de), ]
+    x$id_contrat <- paste0("CE", vers); x$date_fin <- x$date_saisie_fin <- D(NA); x$motif_fin <- NA_character_
+    b$contrats <- rbind(b$contrats, x)
+    for (g in c("GD", "GE")) for (t in c("garanties_souscrites", "parametres")) {
+      y <- b[[t]][b[[t]]$id_garantie_souscrite == paste0(g, de), ]
+      y$id_garantie_souscrite <- paste0(g, vers)
+      if (t == "garanties_souscrites") y$id_contrat <- x$id_contrat
+      b[[t]] <- rbind(b[[t]], y)
+    }
+    b
+  }
+  b <- copier(copier(b, 2, 4), 1, 9)
+  b$parametres <- rbind(b$parametres[!(b$parametres$id_garantie_souscrite %in% c("GD9", "GE9")), ],
+                        b2_tab("parametres", id_garantie_souscrite = c("GD9", rep("GE9", 4L)),
+                               parametre = c("capital_forfaitaire", "taux_capital", "age_limite", "duree_garantie_mois", "taux_revalorisation"),
+                               valeur = c(100000, 1, 18, 24, 0)))
+  b$assures$date_naissance[b$assures$id_assure == "AN12"] <- D(NA)
+  b$assures <- rbind(b$assures, b2_tab("assures", id_assure = "AN21", sexe = NA_character_, date_naissance = D("1984-01-01")))
+  x <- b$affiliations[b$affiliations$id_assure == "AN19", ]
+  b$affiliations <- rbind(b$affiliations, transform(x, id_affiliation = "AFX19", id_contrat = "CE4"),
+                          transform(x, id_affiliation = "AF21", id_assure = "AN21", id_contrat = "CE9"))
+  x <- b$sinistres[b$sinistres$id_sinistre == "SN19", ]
+  x$id_sinistre <- "SN21"; x$id_assure <- "AN21"; x$date_survenance <- x$date_declaration <- x$date_saisie <- A6
+  b$sinistres <- rbind(b$sinistres, x)
+  x <- b$dossiers[b$dossiers$id_dossier == "DE1", ]
+  b$dossiers <- rbind(b$dossiers, transform(x, id_dossier = "DE18", id_sinistre = "SN18", date_ouverture = D("2025-05-05")))
+  x <- b$famille[b$famille$id_membre %in% c("MN18C", "MN181"), ]
+  x$id_membre <- sub("MN18", "MN19", x$id_membre); x$id_assure <- "AN19"; x$id_sinistre <- "SN19"
+  x$date_naissance <- D(c("1980-04-24", "2015-01-01"))[match(x$lien, c("conjoint", "enfant"))]; x$date_saisie <- D("2025-12-20")
+  b$famille <- rbind(b$famille, x)
+  b
+})
+v_445 <- vue6(b_445)
+# unités `sinistre` sous la version `version` : clé composite, survenance du sinistre
+u_445 <- function(sinistre, version = "GE1", inconnue = TRUE, instruit = !inconnue, cle = ns$identifiant_composite(list(sinistre, version))) {
+  data.frame(id_dossier = cle, id_sinistre = sinistre, instruit = instruit, version = version,
+             survenance = b_445$sinistres$date_survenance[match(sinistre, b_445$sinistres$id_sinistre)], famille_inconnue = inconnue, stringsAsFactors = FALSE)
+}
+ouverture_445 <- function(m = 1.5, situation = "scolarise", sexe = "oppose_assure") list(nombre_enfants = m, situation_enfant = situation, sexe_conjoint = sexe)
+suivi_445 <- function(u) { s <- ns$suivi_conjoint_a_date(v_445, "engagement", u); utils::tail(s, nrow(u)) }
+val_445 <- function(u, ouverture = ouverture_445(), paiement = "milieu_pas", taux = "taux_tarif", kappa = 1.5, table = tab6, p = param6, frais = c(0.02, 0.01), suivi = suivi_445(u)) {
+  p$paiement_capital <- paiement
+  loi <- function(t) list(usage = "mortalite_conjoint_capital", table = t, hors_axes = "refus", surmortalite = list(conjoint_survivant = kappa))
+  ns$.second_deces_calcul(v_445, u, suivi, "deces", if (inherits(table, "table_provie")) loi(table) else lapply(table, loi), p, taux,
+                          list(apres = frais[1L], avant = frais[2L]), legale6, convd, "engagements_en_cours", ouverture)
+}
+deux_445 <- function(...) { d <- val_445(...)$dossiers; c(d$valeur_apres, d$valeur_avant) }
+pi1_445 <- list(age_min = c(0L, 40L, 50L, 60L), F = c(0.30, 0.55, 0.35, 0.05), M = c(0.30, 0.60, 0.45, 0.10))
+pi2_445 <- list(age_min = 0L, F = 0.6, M = 0.6)
+pi_445 <- function(sinistre, probabilite = pi1_445) {
+  ns$probabilite_ouverture_conjoint(v_445, sinistre, b_445$sinistres$date_survenance[match(sinistre, b_445$sinistres$id_sinistre)], probabilite, "revolu")
+}
+u3_445 <- rbind(u_445("SN18", inconnue = FALSE), u_445("SN19"), u_445("SN19", "GE4"))
+x1_445 <- val_445(u3_445)$dossiers
+x2_445 <- val_445(u3_445, paiement = "fin_pas", taux = 0)$dossiers
+verifier_egal("unités SN18|GE1 (famille connue), SN19|GE1 et SN19|GE4 (famille inconnue, second contrat) : clé, aucun arrêt, capital, fin de garantie (§ 9.2)",
+              list(x1_445$id_dossier, x1_445$arret, x1_445$capital, format(x1_445$fin), x1_445$codes, x1_445$structure),
+              list(c("SN18|GE1", "SN19|GE1", "SN19|GE4"), rep(NA_character_, 3L), c(82500, 86250, 43125), c("2036-08-07", "2051-10-19", "2034-04-23"), rep("", 3L),
+                   c(FALSE, TRUE, TRUE)))
+verifier_egal("E1, parts postérieure et antérieure, avant poids : voie 1 (tests/contre_verification/b6b/v1.R, R 4.3.3 ; § 9.2)",
+              list(x1_445$valeur_apres, x1_445$valeur_avant),
+              list(c(4191.2022760377, 13756.1042363990, 2485.8487489797), c(207.6187775764, 64.7513439343, 48.5635079507)), tolerance = TOL)
+verifier_egal("E2, parts postérieure et antérieure, avant poids (même voie)", list(x2_445$valeur_apres, x2_445$valeur_avant),
+              list(c(4459.3261328257, 15536.7106886786, 2485.8487489797), c(207.3602422581, 64.6767623380, 48.5075717535)), tolerance = TOL)
+verifier_egal("E1, mêmes unités en ordre inverse, famille connue en dernier, SN19 tenu pour instruit : mêmes capitaux et mêmes parts (§ 9.2)",
+              { d <- val_445(transform(u3_445[3:1, ], instruit = TRUE))$dossiers; list(d$id_dossier, d$capital, d$valeur_apres, d$valeur_avant) },
+              list(c("SN19|GE4", "SN19|GE1", "SN18|GE1"), c(43125, 86250, 82500), c(2485.8487489797, 13756.1042363990, 4191.2022760377),
+                   c(48.5635079507, 64.7513439343, 207.6187775764)), tolerance = TOL)
+verifier_egal("poids 0,60 de SN19 (homme de 41 ans ; taux global sous E2) x parts (§ 9.2) ; second contrat, somme",
+              c(pi_445("SN19") * c(x1_445$valeur_apres[2L], x1_445$valeur_avant[2L]), pi_445("SN19", pi2_445) * c(x2_445$valeur_apres[2L], x2_445$valeur_avant[2L]),
+                pi_445("SN19") * (x1_445$valeur_apres[3L] + x1_445$valeur_avant[3L])),
+              c(8253.6625418394, 38.8508063606, 9322.0264132071, 38.8060574028, 1520.6473541582), tolerance = TOL)
+verifier_egal("SN18 : l'unité vaut le dossier DE18 ouvert à l'instruction, toutes colonnes, E1 et E2 ; somme des deux parts, 4 398,82 et 4 666,69",
+              { s <- suivi6(v_445); k <- s$id_dossier == "DE18"
+                d <- ns$.unites_dossiers_conjoint(v_445, etats6(v_445)[k, ])
+                y <- list(val_445(d, NULL, suivi = s[k, ])$dossiers, val_445(d, NULL, "fin_pas", 0, suivi = s[k, ])$dossiers)
+                sans_cle <- function(x) { x$id_dossier <- NULL; rownames(x) <- NULL; x }
+                list(identical(lapply(y, sans_cle), lapply(list(x1_445[1L, ], x2_445[1L, ]), sans_cle)), vapply(y, function(x) round(x$valeur_apres + x$valeur_avant, 2), 0)) },
+              list(TRUE, c(4398.82, 4666.69)))
+verifier_egal("échéancier d'une unité : clé composite, somme des valeurs actuelles égale à la part",
+              { e <- val_445(u3_445[2L, ])$echeanciers; list(unique(c(e$apres[[1L]]$cle, e$avant[[1L]]$cle)), c(sum(e$apres[[1L]]$valeur_actuelle), sum(e$avant[[1L]]$valeur_actuelle))) },
+              list("SN19|GE1", c(13756.1042363990, 64.7513439343)), tolerance = TOL)
+verifier_egal("famille complète avant l'instruction (SN19) : majorations de la famille réelle (§ 3.1)",
+              { d <- val_445(u_445("SN19", inconnue = FALSE))$dossiers; c(d$capital, d$valeur_apres, d$valeur_avant) }, c(82500, 3353.9233711253, 61.9360681110), tolerance = TOL)
+verifier_egal("sensibilités de SN19 au centime, E1 (§ 9.3) : enfant non scolarisé ; 1 et 2 enfants",
+              round(0.6 * vapply(list(ouverture_445(situation = "autre"), ouverture_445(1), ouverture_445(2)), function(o) sum(deux_445(u_445("SN19"), o)), 0), 2),
+              c(3446.31, 7931.97, 8653.06))
+o_445 <- function(ages, poids) {
+  0.6 * deux_445(u_445("SN21", "GE9"), ouverture_445(situation = "autre"), "fin_pas", 0, frais = c(0, 0), p = modifyList(param6, list(loi_age_enfant = list(age = ages, probabilite = poids))))
+}
+verifier_egal("O1, enfant de 0 an ; O2, enfant de 0 ou 17 ans : recalculés à la main (§ 10.3) ; part antérieure nulle, décès à l'arrêté",
+              c(o_445(0L, 1), o_445(c(0L, 17L), c(0.5, 0.5))),
+              c(0.6 * 1e5 * (1 - 0.99625^2), 0, 0.6 * 1e5 * (0.5 * 0.00375 * 364 / 365 + 0.5 * (1 - 0.99625^2)), 0), tolerance = TOL)
+verifier_egal("famille inconnue : ni la dernière information, ni la cause, ni le décès simultané du suivi ne sont lus (une famille partielle n'est pas probante)",
+              { s <- suivi_445(u_445("SN19"))
+                c(deux_445(u_445("SN19"), suivi = transform(s, date_derniere_information = D("2025-12-01"), cause_conjoint = "non_vise", simultane = TRUE)),
+                  deux_445(u_445("SN19"), suivi = transform(s, cause_conjoint = "non_determine"))) },
+              rep(c(13756.1042363990, 64.7513439343), 2L), tolerance = TOL)
+verifier_egal("statut sous un coefficient 1 et un taux 0 : exact pour une famille connue, jugement d'expert pour une famille inconnue, capital forfaitaire compris (SN21)",
+              { d <- val_445(rbind(u3_445, u_445("SN21", "GE9")), kappa = 1, taux = 0)$dossiers; list(d$statut_apres, d$structure[4L]) },
+              list(c("exact", rep("jugement_expert", 3L)), FALSE))
+verifier_egal("table par sexe : conjoint fictif de sexe opposé (F, coefficient 1,5), identique ou déclaré M (table double, coefficient 3)",
+              vapply(c("oppose_assure", "F", "identique_assure", "M"), function(s) deux_445(u_445("SN19"), ouverture_445(sexe = s), table = par_sexe6)[1L], 0, USE.NAMES = FALSE),
+              rep(c(13756.1042363990, deux_445(u_445("SN19"), kappa = 3)[1L]), each = 2L), tolerance = TOL)
+verifier_egal("famille inconnue, arrêts : naissance de l'assuré inconnue ; conjoint fictif né après la survenance ; sexe de l'assuré lu et inconnu. Famille tenue pour connue, sans ligne : non déterminée",
+              c(val_445(u_445("SN12"))$dossiers$arret, val_445(u_445("SN19"), p = modifyList(param6, list(ecart_age_conjoint = 60L)))$dossiers$arret,
+                val_445(u_445("SN21", "GE9"), table = par_sexe6)$dossiers$arret, val_445(u_445("SN21", "GE9", inconnue = FALSE))$dossiers$arret),
+              rep("famille_non_determinee", 4L))
+verifier_egal("suivi : les unités suivent les dossiers, dont aucune ligne ne change",
+              { u <- rbind(u3_445, u_445(c("SN6", "SN1"), "GE4")); s <- ns$suivi_conjoint_a_date(v_445, "engagement", u); n <- nrow(s) - nrow(u)
+                list(identical(s[seq_len(n), ], suivi6(v_445)), s$id_dossier[-seq_len(n)]) }, list(TRUE, c(u3_445$id_dossier, "SN6|GE4", "SN1|GE4")))
+verifier_egal("suivi d'une unité : instruction (SN18) ; second décès lu du dossier d'un autre contrat (SN6) ; mise à jour propre à un autre dossier non lue (SN1) ; clé égale à l'identifiant d'un dossier (DE6), sans effet",
+              { s <- suivi_445(rbind(u_445("SN18"), u_445(c("SN6", "SN1"), "GE4"), u_445("SN18", cle = "DE6")))
+                paste(s$id_dossier, s$id_membre, format(s$date_derniere_information), s$source_derniere_information, format(s$date_second_deces), s$source_second_deces) },
+              c("SN18|GE1 MN18C 2025-05-05 date_instruction NA NA", "SN6|GE4 MN6C 2022-12-01 date_instruction 2025-03-20 autre_dossier",
+                "SN1|GE4 MN1C 2023-05-02 date_instruction NA NA", "DE6 MN18C 2025-05-05 date_instruction NA NA"))
+verifier_egal("probabilité d'ouverture : âge et sexe de l'assuré décédé, borne de tranche comprise ; sexe ou naissance inconnus : NA, sauf taux global",
+              list(pi_445(c("SN1", "SN2", "SN5", "SN4", "SN12", "SN21")), pi_445(c("SN2", "SN12", "SN21"), pi2_445),
+                   ns$probabilite_ouverture_conjoint(v_445, rep("SN19", 2L), D(c("2024-04-23", "2024-04-24")), pi1_445, "revolu"),
+                   ns$probabilite_ouverture_conjoint(v_445, character(0), D(character(0)), pi1_445, "revolu")),
+              list(c(0.60, 0.55, 0.45, 0.30, NA, NA), rep(0.6, 3L), c(0.30, 0.60), numeric(0)))
 
 section("double effet : postes de la garantie par calculer_provisions() (spécification de B6, § 6, § 7 et § 8 ; #430)")
 P1_6 <- "engagements_en_cours"
