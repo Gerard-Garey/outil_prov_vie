@@ -1077,9 +1077,10 @@ partage_dossiers_conjoint <- function(vue, famille) {
 # `famille` (spécification de B6b, § 5.2 et § 5.6 ; M1448, M1459 ; #443) : sinistres iad et deces retenus, non
 # exclus, survenus au plus à l'arrêté, qui ont sur ce contrat un dossier double_effet non exclu (ni par sa
 # couverture), clos compris, ou dont une version trouvée par .versions_couvertes() (recherche élargie,
-# versions exclues écartées) est de ce contrat. Un décès ne se compare pas à la date de l'IAD. Un sinistre
-# iad ou deces de survenance inconnue est rendu, `survenance` NA, sur chaque contrat où l'assuré a un dossier
-# double_effet : sa couverture ne se détermine pas, l'appelant arrête. Rend data.frame (id_sinistre, ligne (de
+# versions et affiliations exclues écartées) est de ce contrat. Un décès ne se compare pas à la date de l'IAD. Un
+# sinistre iad ou deces de survenance inconnue est rendu, `survenance` NA, sur chaque contrat où l'assuré a un dossier
+# double_effet, ou qui couvre un autre de ces sinistres (unité sans dossier, #445) : sa couverture ne se détermine
+# pas, l'appelant arrête. Rend data.frame (id_sinistre, ligne (de
 # sinistres), nature, survenance (jours), assure, contrat), une ligne par (événement, contrat) ; vide sans
 # sinistre iad. Seul prédicat « une IAD couverte existe dans la vue », lu par `engagement`. Sans point ; non
 # exportée.
@@ -1100,7 +1101,8 @@ evenements_iad_conjoint <- function(vue, famille) {
   gs <- "garanties_souscrites"
   id_c <- as.character(vv(gs, "id_contrat"))
   connus <- s[!is.na(surv[s])]
-  versions <- .versions_couvertes(ctx, .GARANTIE_CONJOINT, connus, garanties_couverture_exclue(vue, famille), TRUE)
+  versions <- .versions_couvertes(ctx, .GARANTIE_CONJOINT, connus, garanties_couverture_exclue(vue, famille), TRUE,
+                                   vue$exclu[[famille]]$affiliations)
   # dossiers double_effet non exclus, de contrat connu
   partage <- partage_dossiers_conjoint(vue, famille)
   rang <- apparier_cles(partage$id_sinistre, vv("sinistres", "id_sinistre")[s])
@@ -1108,10 +1110,11 @@ evenements_iad_conjoint <- function(vue, famille) {
   ligne_d <- s[rang[d]]
   contrat_d <- id_c[apparier_cles(vv("dossiers", "id_garantie_souscrite")[apparier_cles(partage$id_dossier[d], vv("dossiers", "id_dossier"))],
                                   vv(gs, "id_garantie_souscrite"))]
-  # survenance inconnue : tout contrat où l'assuré a un dossier double_effet
-  inconnus <- .paires(assure[s[is.na(surv[s])]], assure[ligne_d])
-  res <- data.frame(ligne = c(rep(connus, lengths(versions)), ligne_d, s[is.na(surv[s])][inconnus$i]),
-                    contrat = c(id_c[as.integer(unlist(versions))], contrat_d, contrat_d[inconnus$j]), stringsAsFactors = FALSE)
+  # survenance inconnue : tout contrat d'un dossier double_effet de l'assuré, ou qui couvre un autre de ses sinistres
+  ligne_c <- c(rep(connus, lengths(versions)), ligne_d)
+  contrat_c <- c(id_c[as.integer(unlist(versions))], contrat_d)
+  inconnus <- .paires(assure[s[is.na(surv[s])]], assure[ligne_c])
+  res <- data.frame(ligne = c(ligne_c, s[is.na(surv[s])][inconnus$i]), contrat = c(contrat_c, contrat_c[inconnus$j]), stringsAsFactors = FALSE)
   res <- unique(res[cle_renseignee(res$contrat), , drop = FALSE])
   res <- data.frame(id_sinistre = as.character(vv("sinistres", "id_sinistre"))[res$ligne], ligne = res$ligne, nature = nature[res$ligne],
                     survenance = surv[res$ligne], assure = assure[res$ligne], contrat = res$contrat, stringsAsFactors = FALSE)
@@ -1166,39 +1169,43 @@ evenements_iad_conjoint <- function(vue, famille) {
              naissance = naissance[faits$f], sexe = as.character(vv("famille", "sexe")[faits$f]), stringsAsFactors = FALSE)
 }
 
-# Second décès de chaque dossier de `lecteurs` lu d'un autre sinistre iad ou deces du même assuré (spécification
+# Second décès de chaque dossier, ou unité sans dossier, de `lecteurs` lu d'un autre sinistre du même assuré, de nature
+# `natures` (iad ou deces ; iad seul sur un contrat sans IAD couverte, § 5.6, « Champ », `0.1.18`) (spécification
 # de B6b, § 5.6, « Fait lu d'un autre sinistre » ; M1469 ; #443), retenu, non exclu, survenu au plus à l'arrêté,
 # couvert ou non par le contrat du dossier. `lecteurs`, data.frame (id_sinistre, id_membre : conjoint retenu ;
-# fin : dernier jour de la garantie, Inf admis) ; `suivi`, `partage` : suivi_conjoint_a_date() et
+# sans_conjoint, logique ; fin : dernier jour de la garantie, Inf admis) ; `suivi`, `partage` : suivi_conjoint_a_date() et
 # partage_dossiers_conjoint(). Date lue : postérieure à la survenance du sinistre du dossier, au plus à l'arrêté
 # et à `fin`. Les faits de la même personne (.meme_personne()) passent avant ceux d'identité non vérifiée ;
 # ceux d'une autre personne ne sont pas lus. Rend data.frame aligné : date (jours, NA : rien n'est lu),
 # id_sinistre où elle est lue (à date égale, le plus petit), verifiee (identité) ; inconnue : décès lu de
 # date inconnue, l'appelant arrête ; date_autre, id_sinistre_autre : plus ancienne date qui aurait été lue,
-# d'une autre personne. Sans conjoint retenu : rien. Sans point : lue par `engagement` ; non exportée.
-second_deces_autre_sinistre <- function(vue, famille, lecteurs, suivi, partage) {
+# d'une autre personne. Sans conjoint retenu : rien, sauf un lecteur `sans_conjoint` vrai (unité non instruite, § 5.6,
+# « Qui lit », `0.1.19`), qui lit tout fait d'identité non vérifiée. Sans point : lue par `engagement` ; non exportée.
+second_deces_autre_sinistre <- function(vue, famille, lecteurs, suivi, partage, natures = c("deces", "iad")) {
   vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
   n <- nrow(lecteurs)
   res <- data.frame(date = rep(NA_real_, n), id_sinistre = rep(NA_character_, n), verifiee = rep(NA, n), inconnue = rep(FALSE, n),
                     date_autre = rep(NA_real_, n), id_sinistre_autre = rep(NA_character_, n), stringsAsFactors = FALSE)
   f <- apparier_cles(lecteurs$id_membre, vv("famille", "id_membre"))
-  if (all(is.na(f))) return(res)
+  lit <- !is.na(f) | lecteurs$sans_conjoint
+  if (!any(lit)) return(res)
   id_s <- as.character(vv("sinistres", "id_sinistre"))
   assure <- as.character(vv("sinistres", "id_assure"))
   surv <- .date_connue_vue(vue, "sinistres", "date_survenance")
   a <- as.numeric(vue$ctx$arrete)
   i_s <- apparier_cles(lecteurs$id_sinistre, id_s)
-  s <- which(vue$ctx$retenu$sinistres & !vue$exclu[[famille]]$sinistres & vv("sinistres", "nature_sinistre") %in% c("deces", "iad") &
+  s <- which(vue$ctx$retenu$sinistres & !vue$exclu[[famille]]$sinistres & vv("sinistres", "nature_sinistre") %in% natures &
                (surv <= a) %in% TRUE & !is.na(apparier_cles(assure, assure[i_s])))
   faits <- .faits_deces_conjoint(vue, famille, s, suivi, partage)
   naissance <- .date_connue_vue(vue, "famille", "date_naissance")
-  for (k in which(!is.na(f) & !is.na(i_s))) {
+  for (k in which(lit & !is.na(i_s))) {
     x <- faits[assure[faits$ligne] == assure[i_s[k]] & faits$ligne != i_s[k] &
                  (is.na(faits$date) | (faits$date > surv[i_s[k]] & faits$date <= min(a, lecteurs$fin[k]))), , drop = FALSE]
     membre <- as.character(vv("famille", "id_assure_membre"))[f[k]]
     if ((membre == assure[i_s[k]]) %in% TRUE) membre <- NA_character_
     meme <- .meme_personne(list(assure = rep(membre, nrow(x)), naissance = rep(naissance[f[k]], nrow(x)),
                                 sexe = rep(as.character(vv("famille", "sexe"))[f[k]], nrow(x))), x)
+    # sans conjoint retenu : ni naissance ni sexe à comparer, identité non vérifiée (NA)
     # plus ancienne date, puis plus petit sinistre (octets)
     premier <- function(j) j[order(x$date[j], id_s[x$ligne[j]], method = "radix")[1L]]
     lus <- if (any(meme %in% TRUE)) which(meme) else which(is.na(meme))
@@ -12664,15 +12671,18 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 
 # Versions de la garantie `garantie` en vigueur à la survenance (.gev_brut()) des sinistres de lignes
 # `lignes`, liste alignée de lignes de garanties_souscrites, triées, chacune une fois, sans celles
-# d'identifiant dans `exclues`. Deux voies : (i) même (id_contrat, college) qu'un dossier retenu `deces`
+# d'identifiant dans `exclues`. `affiliations` (NULL : aucune ; logique sur les lignes d'affiliations) : affiliations
+# exclues, qui ne couvrent pas (voie (ii) seule ; spécification de B6b, § 1.2, `0.1.17` ; #445). Deux voies : (i)
+# même (id_contrat, college) qu'un dossier retenu `deces`
 # du sinistre ; (ii) contrat qui couvre l'assuré à la survenance avec certitude (.couverture3() :
 # affiliation, même (id_contrat, college) ; contrat individuel, même contrat). `elargie` FALSE : la voie
 # (ii) n'est lue qu'à défaut de tout dossier `deces` retenu (recherche de D14) ; TRUE : réunion des deux
-# voies (spécification de B6b, § 1.2 ; M1459 ; #443). Seule écriture de cette recherche, lue par
-# .situations_rente() sous `elargie` FALSE et par evenements_iad_conjoint() sous TRUE. La nature du
+# voies, et versions de code refusé, tenues pour admises (spécification de B6b, § 1.2 ; M1459 ; `0.1.19` ; #443, #445). Seule écriture de cette recherche, lue par
+# .situations_rente() (`elargie` TRUE pour le double effet seul) et par evenements_iad_conjoint() (TRUE). La nature du
 # sinistre n'est pas lue.
-.versions_couvertes <- function(ctx, garantie, lignes, exclues = character(0), elargie = FALSE) {
+.versions_couvertes <- function(ctx, garantie, lignes, exclues = character(0), elargie = FALSE, affiliations = NULL) {
   if (length(lignes) == 0L) return(list())
+  if (elargie) garantie <- .codes_possibles(ctx, garantie)
   vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
   gs <- "garanties_souscrites"
   gs_id <- as.character(vv(gs, "id_garantie_souscrite"))
@@ -12689,7 +12699,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   sans <- if (elargie) seq_along(lignes) else which(tabulate(p$i, length(lignes)) == 0L)
   if (length(sans)) {
     cv <- .couverture3(ctx, vv("sinistres", "id_assure")[lignes[sans]], surv[sans])
-    cv <- cv[cv$certain, , drop = FALSE]
+    cv <- cv[cv$certain & !(cv$affiliation & cv$ligne %in% which(affiliations %in% TRUE)), , drop = FALSE]
     if (nrow(cv)) {
       g_a <- .gev_brut(ctx, garantie, list(contrat = cv$contrat, college = cv$college), surv[sans][cv$i], cv$affiliation, TRUE)
       g_c <- .gev_brut(ctx, garantie, list(contrat = cv$contrat), surv[sans][cv$i], !cv$affiliation, FALSE)
@@ -12700,6 +12710,42 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   lapply(versions, function(x) {
     x <- sort(unique(as.integer(x)), method = "radix")
     x[is.na(apparier_cles(gs_id[x], exclues))]
+  })
+}
+
+# Code `garantie`, et valeurs refusées de portée ligne de garanties_souscrites.code_garantie, que les recherches
+# élargies tiennent pour lui (spécification de B6b, § 1.2, `0.1.19`) : une valeur refusée n'est jamais un code admis.
+.codes_possibles <- function(ctx, garantie) {
+  gs <- "garanties_souscrites"
+  c(garantie, unique(as.character(.valeurs_vue(ctx, gs, "code_garantie"))[.lignes_refus_ligne(ctx, gs, "code_garantie")]))
+}
+
+# Versions de la garantie `garantie` qui peuvent couvrir des sinistres de lignes `lignes`, de survenance inconnue
+# (spécification de B6b, § 1.2, `0.1.19` ; #445), liste alignée de lignes de garanties_souscrites, sans celles d'identifiant
+# dans `exclues` : même (id_contrat, college) qu'un dossier retenu `deces` du sinistre, ou qu'une affiliation retenue de
+# l'assuré, non exclue (`affiliations` : comme .versions_couvertes()) ; même contrat individuel de l'assuré. Aucune
+# date n'est lue. Sans dossier ni affiliation : liste vide.
+.versions_sans_date <- function(ctx, garantie, lignes, exclues = character(0), affiliations = NULL) {
+  vv <- function(t, c1) as.character(.valeurs_vue(ctx, t, c1))
+  ret <- function(t) if (NROW(ctx$base[[t]]) == 0L) logical(0) else ctx$retenu[[t]]
+  gs <- "garanties_souscrites"
+  id_gs <- vv(gs, "id_garantie_souscrite")
+  i_d <- apparier_cles(vv("dossiers", "id_garantie_souscrite"), id_gs)
+  deces <- ret("dossiers") & vv(gs, "code_garantie")[i_d] %in% "deces"
+  af <- ret("affiliations")
+  if (!is.null(affiliations)) af <- af & !affiliations
+  ci <- ret("contrats") & vv("contrats", "nature_contrat") %in% "individuel"
+  admises <- which(ret(gs) & vv(gs, "code_garantie") %in% .codes_possibles(ctx, garantie) & is.na(apparier_cles(id_gs, exclues)))
+  contrat <- vv(gs, "id_contrat")
+  college <- vv(gs, "college")
+  cle <- function(contrat, college) ifelse(cle_renseignee(contrat) & cle_renseignee(college), paste(contrat, college, sep = "\r"), NA_character_)
+  lapply(lignes, function(s) {
+    des_dossiers <- i_d[deces & !is.na(apparier_cles(vv("dossiers", "id_sinistre"), vv("sinistres", "id_sinistre")[s]))]
+    assure <- vv("sinistres", "id_assure")[s]
+    k <- af & !is.na(apparier_cles(vv("affiliations", "id_assure"), assure))
+    cles <- c(cle(contrat[des_dossiers], college[des_dossiers]), cle(vv("affiliations", "id_contrat")[k], vv("affiliations", "college")[k]))
+    individuels <- vv("contrats", "id_contrat")[ci & !is.na(apparier_cles(vv("contrats", "id_assure"), assure))]
+    admises[!is.na(apparier_cles(cle(contrat, college)[admises], cles)) | !is.na(apparier_cles(contrat[admises], individuels))]
   })
 }
 
@@ -12742,12 +12788,20 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 #     en un lien (.LIEN_SITUATION_FAMILIALE : marie, conjoint ; pacse, partenaire_pacs ; concubin,
 #     concubin) couvert par conjoint_vise de la version (NA si la situation manque ou si la version
 #     n'est pas unique) ; `enfants`, nombre_enfants_charge (NA s'il manque).
+#   - double effet (spécification de B6b, § 1 ; M1449, M1459 ; #445), une ligne par (sinistre, version), sinistres
+#     deces et iad survenus au plus à l'arrêté : recherche élargie (.versions_couvertes(), sans les affiliations exclues
+#     `affiliations`) ; sans les versions dont le contrat et le collège portent un dossier retenu de la garantie pour ce
+#     sinistre, clos ou exclu compris ; S3a, S3b, et `instruit` pour un sinistre instruit à l'arrêté, dont
+#     unites_a_ouvrir() lit la famille ; `versions` : nombre de ses versions de même contrat et de même collège ;
+#     `cle` : identifiant composite (id_sinistre, id_garantie_souscrite). `sans_date` (logique sur les sinistres) :
+#     survenance inconnue, l'événement existe : versions de .versions_sans_date() (§ 1.2, `0.1.19`). Une nature ou un
+#     code de garantie refusés sont tenus pour admis : l'unité existe, et sa ligne refusée arrête les postes qui la lisent.
 # Rend data.frame (sinistre, dossier : lignes de sinistres et de dossiers, NA pour S3 ;
 # situation ; version : ligne de garanties_souscrites, NA si plusieurs ; versions : nombre de
 # versions trouvées ; sans_famille ; membres ; cle : identifiant du dossier, ou composite pour S3 ;
 # conjoint_couvert ; enfants).
 .LIEN_SITUATION_FAMILIALE <- c(marie = "conjoint", pacse = "partenaire_pacs", concubin = "concubin")
-.situations_rente <- function(ctx, garantie, exclues = character(0)) {
+.situations_rente <- function(ctx, garantie, exclues = character(0), affiliations = NULL, sans_date = FALSE) {
   vide <- data.frame(sinistre = integer(0), dossier = integer(0), situation = character(0), version = integer(0),
                      versions = integer(0), sans_famille = logical(0), membres = character(0), cle = character(0),
                      conjoint_couvert = logical(0), enfants = numeric(0), stringsAsFactors = FALSE)
@@ -12809,23 +12863,46 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   # S3a, S3b : sinistres deces retenus d'instruction inconnue à l'arrêté, sans dossier de la garantie
   instr <- as.numeric(vv("sinistres", "date_instruction"))
   avec_g <- dos_sin[dos_r & code_d %in% garantie]
-  ks <- which(ret("sinistres") & vv("sinistres", "nature_sinistre") %in% "deces" & !is.na(surv) & (is.na(instr) | instr > a) &
-                is.na(apparier_cles(id_s, avec_g)))
+  ks <- which(ret("sinistres") & if (rente) {
+    !is.na(surv) & vv("sinistres", "nature_sinistre") %in% "deces" & (is.na(instr) | instr > a) & is.na(apparier_cles(id_s, avec_g))
+  } else {
+    (vv("sinistres", "nature_sinistre") %in% c("deces", "iad") | .lignes_refus_ligne(ctx, "sinistres", "nature_sinistre")) &
+      (sans_date | (surv <= a) %in% TRUE)
+  })
   deces_d <- dos_r & code_d %in% "deces"
   p_r <- ret("prestations")
   p_dos <- as.character(vv("prestations", "id_dossier"))[p_r & vv("prestations", "type_prestation") %in% "capital"]
   sin_capital <- dos_sin[deces_d & !is.na(apparier_cles(dos_id, p_dos))]
   capital <- !is.na(apparier_cles(id_s, sin_capital))
-  ks <- ks[!(capital[ks] & !is.na(instr[ks]))]
+  ks <- ks[!(capital[ks] & !is.na(instr[ks]) & (rente | (instr[ks] > a) %in% TRUE))]
   s3 <- NULL
-  if (length(ks)) {
+  if (length(ks) && !rente) {
+    sans <- rep_len(sans_date, length(id_s))[ks]
+    versions <- vector("list", length(ks))
+    versions[!sans] <- .versions_couvertes(ctx, garantie, ks[!sans], exclues, TRUE, affiliations)
+    versions[sans] <- .versions_sans_date(ctx, garantie, ks[sans], exclues, affiliations)
+    x <- data.frame(k = rep(ks, lengths(versions)), version = as.integer(unlist(versions)))
+    contrat <- as.character(vv(gs, "id_contrat"))
+    college <- as.character(vv(gs, "college"))
+    groupe <- function(k, version) paste(id_s[k], contrat[version], college[version], sep = "\r")
+    kd <- which(dos_r & code_d %in% garantie)
+    x <- x[is.na(apparier_cles(groupe(x$k, x$version), groupe(apparier_cles(dos_sin[kd], id_s), i_gs_d[kd]))), , drop = FALSE]
+    if (nrow(x)) {
+      g <- groupe(x$k, x$version)
+      s3 <- data.frame(sinistre = x$k, dossier = NA_integer_,
+                       situation = ifelse((instr[x$k] <= a) %in% TRUE, "instruit", ifelse(capital[x$k], "instruction_absente", "instruction_pendante")),
+                       version = x$version, versions = as.integer(table(g)[g]), sans_famille = NA, membres = "",
+                       cle = identifiant_composite(list(id_s[x$k], gs_id[x$version])), conjoint_couvert = NA, enfants = NA_real_,
+                       stringsAsFactors = FALSE)
+    }
+  } else if (length(ks)) {
     versions <- .versions_couvertes(ctx, garantie, ks, exclues)
     nv <- lengths(versions)
     garde <- nv > 0L
     version <- vapply(versions[garde], function(x) if (length(x) == 1L) x else NA_integer_, 0L)
     k3 <- ks[garde]
     ia <- apparier_cles(as.character(vv("sinistres", "id_assure"))[k3], as.character(vv("assures", "id_assure")))
-    sit <- if (rente) vv("assures", "situation_familiale")[ia] else rep(NA_character_, length(k3))
+    sit <- vv("assures", "situation_familiale")[ia]
     lien_sit <- unname(.LIEN_SITUATION_FAMILIALE[sit])
     vise <- .LIENS_CONJOINT_VISE[as.character(vv(gs, "conjoint_vise")[version])]
     couvert <- vapply(seq_along(k3), function(z) if (is.na(sit[z]) || is.na(version[z])) NA else lien_sit[z] %in% vise[[z]], NA)
@@ -12835,7 +12912,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
                        situation = ifelse(capital[k3], "instruction_absente", "instruction_pendante"),
                        version = version, versions = nv[garde], sans_famille = NA, membres = "",
                        cle = identifiant_composite(list(id_s[k3], rep(garantie, length(k3)))), conjoint_couvert = couvert,
-                       enfants = if (rente) as.numeric(vv("assures", "nombre_enfants_charge")[ia]) else NA_real_, stringsAsFactors = FALSE)
+                       enfants = as.numeric(vv("assures", "nombre_enfants_charge")[ia]), stringsAsFactors = FALSE)
     }
   }
   res <- do.call(rbind, c(list(vide), s2, list(s3)))
@@ -12856,15 +12933,16 @@ identifiant_composite <- function(valeurs) {
 }
 
 # Situations du poste rentes_a_constituer de la garantie `garantie` (rente_conjoint ou
-# rente_education ; double_effet : situations sans dossier seules, S3a et S3b, #430) pour la vue `vue` (objet vue_a_date()) : .situations_rente() (seule
+# rente_education ; double_effet : situations sans dossier seules, une ligne par version, #445) pour la vue `vue` (objet vue_a_date()) : .situations_rente() (seule
 # implémentation, lue aussi par la population de D03d), identifiants en clair. Rend data.frame
 # (id_sinistre, id_dossier (NA pour S3), situation (dossier_sans_rente, instruction_pendante,
 # instruction_absente), id_garantie_souscrite (NA si plusieurs versions), versions, sans_famille,
 # membres (identifiants joints par « ; »), cle, ligne_sinistre, conjoint_couvert, enfants). `famille` (code de
 # FAMILLES_CALCUL ; NULL : aucune), comme verdict_dossier_rente_non_ouvert() : les versions à couverture exclue pour
 # cette famille (garanties_couverture_exclue()) sont écartées avant le décompte des versions d'un sinistre sans
-# dossier (#439) ; la population de D03d, établie avant les exclusions, ne les écarte pas. Sans point : lue par
-# `engagement` (poste rentes_a_constituer, dossiers potentiels du double effet) ; non exportée.
+# dossier (#439), et, pour le double effet, ses affiliations exclues ne couvrent pas ; la population de D03d, établie
+# avant les exclusions, ne les écarte pas. Sans point : lue par
+# `engagement` (poste rentes_a_constituer) et par unites_a_ouvrir() ; non exportée.
 situations_rentes_a_constituer <- function(vue, garantie, famille = NULL) {
   if (!inherits(vue, "vue_provie")) {
     stop("situations_rentes_a_constituer() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
@@ -12874,12 +12952,61 @@ situations_rentes_a_constituer <- function(vue, garantie, famille = NULL) {
          call. = FALSE)
   }
   ctx <- vue$ctx
-  x <- .situations_rente(ctx, garantie, if (is.null(famille)) character(0) else garanties_couverture_exclue(vue, famille))
+  x <- .situations_rente(ctx, garantie, if (is.null(famille)) character(0) else garanties_couverture_exclue(vue, famille),
+                         if (!is.null(famille) && garantie %in% .GARANTIE_CONJOINT) vue$exclu[[famille]]$affiliations,
+                         garantie %in% .GARANTIE_CONJOINT & .date_inconnue_vue(vue, "sinistres", "date_survenance"))
   vv <- function(t, c1) as.character(.valeurs_vue(ctx, t, c1))
   data.frame(id_sinistre = vv("sinistres", "id_sinistre")[x$sinistre], id_dossier = vv("dossiers", "id_dossier")[x$dossier],
              situation = x$situation, id_garantie_souscrite = vv("garanties_souscrites", "id_garantie_souscrite")[x$version],
              versions = x$versions, sans_famille = x$sans_famille, membres = x$membres, cle = x$cle,
              ligne_sinistre = x$sinistre, conjoint_couvert = x$conjoint_couvert, enfants = x$enfants, stringsAsFactors = FALSE)
+}
+
+# Unités sans dossier du double effet de la vue `vue` pour la famille `famille` (spécification de B6b, § 1 ; M1449,
+# M1459 ; #445) : lignes de situations_rentes_a_constituer(), sinistres exclus pour la famille écartés, et réunies à la
+# condition de famille de D14 lue pour la version de l'unité (verdict_dossier_rente_non_ouvert(), argument `unites`).
+# Rend data.frame :
+#   id_dossier : clé de l'unité, qui tient la place d'un identifiant de dossier et n'en apparie aucun ; id_sinistre,
+#   ligne (de sinistres), nature, survenance (Date, NA si elle est inconnue), assure ; version (garantie souscrite), contrat, college, versions
+#   (nombre de versions du sinistre de même contrat et de même collège) ;
+#   situation : instruction_pendante, instruction_absente, dossier_non_ouvert, ou sans_droit (sinistre instruit dont la
+#     famille ne remplit pas la condition : hors population, lu par la règle du porteur) ;
+#   verdict : condition de famille remplie (NA : inconnu) ; enfants : le sinistre a une ligne d'enfant dans la vue ;
+#   dossier_deces : le sinistre a un dossier de code deces sur ce contrat ;
+#   date_entree : déclaration, ou instruction pour dossier_non_ouvert (Date).
+# `assures` (NULL : tous) : seules les unités de ces assurés. Sans point : lue par `engagement` ; non exportée.
+unites_a_ouvrir <- function(vue, famille, assures = NULL) {
+  ctx <- vue$ctx
+  vv <- function(t, c1) .valeurs_vue(ctx, t, c1)
+  jour <- function(x) structure(as.numeric(x), class = "Date")
+  gs <- "garanties_souscrites"
+  x <- situations_rentes_a_constituer(vue, .GARANTIE_CONJOINT, famille)
+  k <- x$ligne_sinistre
+  garde <- !vue$exclu[[famille]]$sinistres[k] & (is.null(assures) | !is.na(apparier_cles(vv("sinistres", "id_assure")[k], assures)))
+  x <- x[garde, , drop = FALSE]
+  k <- k[garde]
+  ig <- apparier_cles(x$id_garantie_souscrite, vv(gs, "id_garantie_souscrite"))
+  survenance <- jour(.date_connue_vue(vue, "sinistres", "date_survenance")[k])
+  # survenance inconnue : la condition de famille ne se juge pas
+  verdict <- rep(NA, length(k))
+  datee <- !is.na(survenance)
+  verdict[datee] <- verdict_dossier_rente_non_ouvert(vue, .GARANTIE_CONJOINT, unites = data.frame(sinistre = k, version = ig)[datee, , drop = FALSE])
+  contrat <- as.character(vv(gs, "id_contrat"))
+  i_gd <- apparier_cles(vv("dossiers", "id_garantie_souscrite"), vv(gs, "id_garantie_souscrite"))
+  deces <- ctx$retenu$dossiers & vv(gs, "code_garantie")[i_gd] %in% "deces"
+  paire <- function(sinistre, contrat) paste(sinistre, contrat, sep = "\r")
+  situation <- ifelse(x$situation == "instruit", ifelse(verdict %in% FALSE, "sans_droit", "dossier_non_ouvert"), x$situation)
+  enfant <- ctx$retenu$famille & vv("famille", "lien") %in% "enfant"
+  data.frame(id_dossier = x$cle, id_sinistre = x$id_sinistre, ligne = k, nature = as.character(vv("sinistres", "nature_sinistre"))[k],
+             survenance = survenance, assure = as.character(vv("sinistres", "id_assure"))[k],
+             version = x$id_garantie_souscrite, contrat = contrat[ig], college = as.character(vv(gs, "college"))[ig], versions = x$versions,
+             situation = situation, verdict = verdict,
+             enfants = !is.na(apparier_cles(x$id_sinistre, vv("famille", "id_sinistre")[enfant])),
+             dossier_deces = !is.na(apparier_cles(paire(x$id_sinistre, contrat[ig]),
+                                                  paire(as.character(vv("dossiers", "id_sinistre"))[deces], contrat[i_gd[deces]]))),
+             date_entree = jour(ifelse(x$situation == "instruit", as.numeric(vv("sinistres", "date_instruction"))[k],
+                                       as.numeric(vv("sinistres", "date_declaration"))[k])),
+             row.names = NULL, stringsAsFactors = FALSE)
 }
 
 # Verdict à trois valeurs de D03d sur les lignes de assures (.regle_v_d03d()) : `population`,
@@ -13044,10 +13171,10 @@ situations_rentes_a_constituer <- function(vue, garantie, famille = NULL) {
 # cellules pertinentes réunies sur les verdicts inconnus) ; `ecart` : sinistres dont le verdict
 # diffère selon `ne` (personne née sans date de naissance qui décide) ; `non_defini` et
 # `non_defini_s` (par sinistre) : limite non déterminable qui peut décider. Lu par la règle V et par
-# verdict_dossier_rente_non_ouvert() (une seule combinaison).
-.verdict_ne_d14 <- function(ctx, la, garanties) {
-  x1 <- .verdict_garanties_d14(ctx, la, TRUE, garanties)
-  x0 <- .verdict_garanties_d14(ctx, la, FALSE, garanties)
+# verdict_dossier_rente_non_ouvert() (une seule combinaison). `unites` : comme .verdict_d14().
+.verdict_ne_d14 <- function(ctx, la, garanties, unites = NULL) {
+  x1 <- .verdict_garanties_d14(ctx, la, TRUE, garanties, unites)
+  x0 <- .verdict_garanties_d14(ctx, la, FALSE, garanties, unites)
   list(v = ifelse(x1$v %in% TRUE | x0$v %in% TRUE, TRUE, ifelse(is.na(x1$v) | is.na(x0$v), NA, FALSE)),
        pert = Map(function(p1, p0, v1, v0) unique(c(if (is.na(v1)) p1, if (is.na(v0)) p0)), x1$pert, x0$pert, x1$v, x0$v),
        ecart = !.egal3(x1$v, x0$v), non_defini = x1$non_defini || x0$non_defini,
@@ -13058,8 +13185,8 @@ situations_rentes_a_constituer <- function(vue, garantie, famille = NULL) {
 # `garanties` (.verdict_d14_k(), argument `code`) : vrai si l'un est vrai, inconnu si l'un est inconnu
 # et aucun vrai (cellules pertinentes réunies sur les verdicts inconnus), faux sinon ; `non_defini`
 # et `non_defini_s` réunis. Une seule garantie : son verdict, inchangé.
-.verdict_garanties_d14 <- function(ctx, la, ne, garanties) {
-  xs <- lapply(garanties, function(g) .verdict_d14_k(ctx, la, ne, code = g))
+.verdict_garanties_d14 <- function(ctx, la, ne, garanties, unites = NULL) {
+  xs <- lapply(garanties, function(g) .verdict_d14_k(ctx, la, ne, code = g, unites = unites))
   if (length(xs) == 1L) return(xs[[1L]])
   vs <- lapply(xs, `[[`, "v")
   vrai <- Reduce(`|`, lapply(vs, function(v) v %in% TRUE))
@@ -13098,8 +13225,11 @@ situations_rentes_a_constituer <- function(vue, garantie, famille = NULL) {
 # par sinistre retenu, dans l'ordre de la base. `famille` (code de FAMILLES_CALCUL ; NULL : aucune) :
 # les versions à couverture exclue pour cette famille (garanties_couverture_exclue()) sont écartées de
 # la recherche de la version ; un dossier de la garantie sur une telle version reste un dossier du
-# sinistre. Sans point : lue par `engagement` (rang 4 de B4b) ; non exportée.
-verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
+# sinistre. `unites` (NULL : aucune ; spécification de B6b, § 1.3 ; #445), data.frame (sinistre, version : lignes de
+# sinistres et de garanties_souscrites) : la condition de famille seule, pour ces couples ; ni la nature, ni
+# l'instruction, ni la recherche de la version, ni les dossiers ne sont lus ; rend alors un logique aligné. Sans point :
+# lue par `engagement` (rang 4 de B4b) et par unites_a_ouvrir() ; non exportée.
+verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL, unites = NULL) {
   if (!inherits(vue, "vue_provie")) {
     stop("verdict_dossier_rente_non_ouvert() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   }
@@ -13115,26 +13245,38 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
     ctx$retenu$garanties_souscrites <- ctx$retenu$garanties_souscrites &
       is.na(apparier_cles(.valeurs(ctx, "garanties_souscrites", "id_garantie_souscrite"), exclues))
   }
+  if (!is.null(unites)) {
+    # une version par sinistre à chaque lecture
+    v <- rep(NA, nrow(unites))
+    tour <- stats::ave(seq_len(nrow(unites)), unites$sinistre, FUN = seq_along)
+    for (t in unique(tour)) v[tour == t] <- .verdict_non_ouvert(ctx, garantie, unites[tour == t, , drop = FALSE])[unites$sinistre[tour == t]]
+    return(v)
+  }
   ret <- if (is.null(ctx$retenu$sinistres)) logical(0) else ctx$retenu$sinistres
   ids <- as.character(.valeurs(ctx, "sinistres", "id_sinistre"))
   if (!any(ret)) return(data.frame(id_sinistre = character(0), verdict = logical(0), stringsAsFactors = FALSE))
+  data.frame(id_sinistre = ids[ret], verdict = .verdict_non_ouvert(ctx, garantie)[ret], stringsAsFactors = FALSE)
+}
+
+# Corps de verdict_dossier_rente_non_ouvert() : verdict par ligne de sinistres ; `unites` : comme .verdict_d14().
+.verdict_non_ouvert <- function(ctx, garantie, unites = NULL) {
   lectures <- .lectures_dossier_non_ouvert(ctx, if (garantie %in% .GARANTIE_CONJOINT) garantie else .GARANTIES_DOSSIER_RENTE)
   if (!is.null(.cause_hors_valeur(ctx, c(lectures$lit, lectures$vue)))) {
-    v <- rep(NA, length(ret))
+    v <- rep(NA, NROW(ctx$base$sinistres))
   } else {
     la <- ctx$conventions$limite_age
     if (is.null(la)) {
-      x1 <- .verdict_d14_k(ctx, NULL, TRUE, code = garantie)
-      x0 <- .verdict_d14_k(ctx, NULL, FALSE, code = garantie)
+      x1 <- .verdict_d14_k(ctx, NULL, TRUE, code = garantie, unites = unites)
+      x0 <- .verdict_d14_k(ctx, NULL, FALSE, code = garantie, unites = unites)
       v <- x0$v
       v[!.egal3(x1$v, x0$v)] <- NA
     } else {
-      x <- .verdict_ne_d14(ctx, la, garantie)
+      x <- .verdict_ne_d14(ctx, la, garantie, unites)
       v <- x$v
       v[x$ecart | (x$non_defini_s & !(v %in% TRUE))] <- NA
     }
   }
-  data.frame(id_sinistre = ids[ret], verdict = v[ret], stringsAsFactors = FALSE)
+  v
 }
 
 # Verdict de D14 sur les lignes de sinistres (.regle_v_double_effet()) : verdict à trois valeurs
@@ -13157,8 +13299,9 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
 # (aucun dossier `deces` du sinistre dans la vue), contrats qui couvrent la survenance
 # (.couverture3(), seule implémentation) : affiliation, de même (id_contrat, college) ; contrat
 # individuel, de même contrat (même clé que D10 (d)) ; une couverture incertaine rend inconnu un
-# atome vrai.
-.verdict_d14 <- function(ctx, la, ne, simples = rep(TRUE, NROW(ctx$base$sinistres)), code = "double_effet") {
+# atome vrai. `unites` (NULL : recherche ci-dessus ; #445), data.frame (sinistre, version : lignes ; un sinistre au plus
+# une fois) : versions données, condition (b) seule, sur ces sinistres.
+.verdict_d14 <- function(ctx, la, ne, simples = rep(TRUE, NROW(ctx$base$sinistres)), code = "double_effet", unites = NULL) {
   v <- function(t, c1) .valeurs(ctx, t, c1)
   a <- as.numeric(ctx$arrete)
   ns <- nrow(ctx$base$sinistres)
@@ -13166,16 +13309,18 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
   surv_d <- v("sinistres", "date_survenance")
   surv <- as.numeric(surv_d)
   instruit <- as.numeric(v("sinistres", "date_instruction")) <= a
-  base_ok <- v("sinistres", "nature_sinistre") %in% "deces" & !is.na(surv) & instruit %in% TRUE
+  base_ok <- if (!is.null(unites)) seq_len(ns) %in% unites$sinistre else
+    v("sinistres", "nature_sinistre") %in% "deces" & !is.na(surv) & instruit %in% TRUE
   joindre_gs <- function(c1, gs) .joindre(ctx, "garanties_souscrites", "id_garantie_souscrite", c1, gs)
   gs_d <- v("dossiers", "id_garantie_souscrite")
   code_d <- joindre_gs("code_garantie", gs_d)
   # (c) dossier de la garantie `code` du sinistre dans la vue
-  de3 <- .k3_entree(.existe_vue3(ctx, "dossiers", id_s, v("dossiers", "id_sinistre"), code_d %in% code))
+  de3 <- if (!is.null(unites)) .k3(rep(FALSE, ns)) else
+    .k3_entree(.existe_vue3(ctx, "dossiers", id_s, v("dossiers", "id_sinistre"), code_d %in% code))
   # (a) sources de la version : paires (sinistre, dossier deces retenu ou non déterminé), puis, à
   # défaut, contrats qui couvrent la survenance ; versions de `code` en vigueur à la survenance
   nd_d <- .nd_vue(ctx, "dossiers")
-  p <- .paires(ifelse(base_ok, id_s, NA),
+  p <- .paires(ifelse(base_ok & is.null(unites), id_s, NA),
                ifelse((ctx$retenu$dossiers | nd_d) & code_d %in% "deces", as.character(v("dossiers", "id_sinistre")), NA))
   cle_d <- list(contrat = joindre_gs("id_contrat", gs_d)[p$j], college = joindre_gs("college", gs_d)[p$j])
   g <- .gev_brut(ctx, code, cle_d, surv[p$i], rep(TRUE, nrow(p)), TRUE)
@@ -13185,7 +13330,7 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
   src_nd <- !ctx$retenu$dossiers[p$j]
   src_tc <- rep("dossiers", nrow(p))
   src_l <- p$j
-  sans <- which(base_ok & tabulate(p$i, ns) == 0L)
+  sans <- if (is.null(unites)) which(base_ok & tabulate(p$i, ns) == 0L) else integer(0)
   if (length(sans) > 0L) {
     cv <- .couverture3(ctx, v("sinistres", "id_assure")[sans], surv[sans])
     if (nrow(cv) > 0L) {
@@ -13209,6 +13354,7 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
                     w = as.integer(c(unlist(src_v), unlist(src_vnd))), w_nd = rep(c(FALSE, TRUE), c(sum(nv), sum(nn))))
   tri$i <- src_i[tri$q]
   tri$d_nd <- src_nd[tri$q]
+  if (!is.null(unites)) tri <- data.frame(q = seq_len(nrow(unites)), w = unites$version, w_nd = FALSE, i = unites$sinistre, d_nd = FALSE)
   nt <- nrow(tri)
   # (b) membres de la famille rattachée au sinistre : versions retenues ou en jeu
   fam_r <- ctx$retenu$famille
@@ -13330,7 +13476,8 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
 # vue présent de code `deces` ET OU, sur les contrats qui couvrent la survenance (.couverture3() à
 # trois valeurs), de « couvre ET version en vigueur (même (id_contrat, college) pour une affiliation,
 # même contrat pour un contrat individuel) ET atome » ».
-.verdict_d14_3 <- function(ctx, la, ne, complexes = rep(TRUE, NROW(ctx$base$sinistres)), code = "double_effet") {
+# `unites` : comme .verdict_d14().
+.verdict_d14_3 <- function(ctx, la, ne, complexes = rep(TRUE, NROW(ctx$base$sinistres)), code = "double_effet", unites = NULL) {
   v <- function(t, c1) .valeurs(ctx, t, c1)
   gs <- "garanties_souscrites"
   a0 <- as.numeric(ctx$arrete)
@@ -13354,6 +13501,7 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
   abs_s <- !.obligatoire3(ctx, "sinistres", "date_survenance")
   base_possible <- complexes & (ctx$retenu$sinistres | .nd_vue(ctx, "sinistres")) & (!is.na(nat_id) | nature %in% "deces") & (!is.na(s_id) | !is.na(surv)) &
     (!is.na(in_id) | (instr <= a0) %in% TRUE)
+  if (!is.null(unites)) base_possible <- complexes & sl %in% unites$sinistre
   id_s <- .cle_manquante(as.character(v("sinistres", "id_sinistre")))
   # dossiers du sinistre dans la vue, code de leur garantie
   nd_d <- .nd_vue(ctx, "dossiers") & !ctx$retenu$dossiers
@@ -13367,14 +13515,14 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
     fc <- feuille_enum(code_d_id[d], code_d[d], dom_code, function(x) x %in% code)
     if (nd_d[d]) .noeud3("et", list(pres_f(paste0("dossiers\r", d)), fc)) else fc
   }
-  p <- .paires(ifelse(base_possible, id_s, NA), ifelse(dans_d & (!is.na(code_d_id) | code_d %in% "deces"), sin_d, NA))
+  p <- .paires(ifelse(base_possible & is.null(unites), id_s, NA), ifelse(dans_d & (!is.na(code_d_id) | code_d %in% "deces"), sin_d, NA))
   igp <- ig[p$j]
   g <- .garantie_en_vigueur3(ctx, code, list(contrat = v(gs, "id_contrat")[igp], college = v(gs, "college")[igp]),
                              surv[p$i], inconnues = list(survenance = s_id[p$i], college = cel(gs, "college", igp)))
   # repli de la recherche de la version : sinistres sans dossier retenu de code `deces` connu,
   # contrats qui couvrent la survenance (.couverture3() à trois valeurs, comme D10 (d))
   deces_sur <- ctx$retenu$dossiers & is.na(code_d_id) & code_d %in% "deces"
-  sans <- which(base_possible & !(!is.na(id_s) & id_s %in% sin_d[deces_sur & !is.na(sin_d)]))
+  sans <- which(base_possible & is.null(unites) & !(!is.na(id_s) & id_s %in% sin_d[deces_sur & !is.na(sin_d)]))
   cv_s <- vector("list", ns)
   if (length(sans) > 0L) {
     cv <- .couverture3(ctx, v("sinistres", "id_assure")[sans], surv[sans], inconnues = list(date = s_id[sans]))
@@ -13620,9 +13768,11 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
         for (w in z$g$candidates[[z$k]]) ajouter_triplet(.noeud3("et", list(absent, z$fe)), z$g$feuille(z$k, w), w)
       }
     }
-    autres <- which(dans_d & !is.na(sin_d) & sin_d %in% id_s[i])
+    # unité donnée : sa version, sans condition sur les dossiers ni sur le sinistre
+    for (w in unites$version[unites$sinistre == i]) ajouter_triplet(.constante3(TRUE), .constante3(TRUE), w)
+    autres <- which(is.null(unites) & dans_d & !is.na(sin_d) & sin_d %in% id_s[i])
     de3 <- if (length(autres) > 0L) .noeud3("ou", lapply(autres, terme_dossier, code)) else .constante3(FALSE)
-    arbre <- .noeud3("et", list(base_feuille(i), if (length(triplets) > 0L) .noeud3("ou", triplets) else .constante3(FALSE),
+    arbre <- .noeud3("et", list(if (is.null(unites)) base_feuille(i) else .constante3(TRUE), if (length(triplets) > 0L) .noeud3("ou", triplets) else .constante3(FALSE),
                                 .noeud3("non", list(de3))))
     ordre <- c("sinistres.date_survenance", "parametres.valeur")
     x <- .arbre3(arbre, ordre)
@@ -13732,8 +13882,9 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
 # type_rente_conjoint refusé est aussi une inconnue de version ; repli de la recherche de la
 # version (sinistre sans dossier retenu de code `deces` connu) : affiliation ou contrat de l'assuré
 # qui lit une cellule inconnue ou est non déterminé (comme D10 (d)). `non_defini_s` : par sinistre,
-# lecture brute sur les sinistres simples, .verdict_d14_3() sur les autres.
-.verdict_d14_k <- function(ctx, la, ne, forcer = FALSE, code = "double_effet") {
+# lecture brute sur les sinistres simples, .verdict_d14_3() sur les autres. `unites` : comme .verdict_d14() ; une unité
+# dont le contrat de la version lit une cellule inconnue n'est pas simple.
+.verdict_d14_k <- function(ctx, la, ne, forcer = FALSE, code = "double_effet", unites = NULL) {
   gs <- "garanties_souscrites"
   ns <- NROW(ctx$base$sinistres)
   u <- function(t, c1) .inconnu(ctx, t, c1)
@@ -13774,12 +13925,15 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL) {
   complexes <- forcer | u("sinistres", "nature_sinistre") | u("sinistres", "date_survenance") | u("sinistres", "date_instruction") |
     (!is.na(id_s) & id_s %in% sin_inc[!is.na(sin_inc)]) | repli_inc
   complexes <- rep_len(complexes, ns)
-  b <- .verdict_d14(ctx, la, ne, !complexes, code)
+  if (!is.null(unites)) {
+    complexes[unites$sinistre[!is.na(apparier_cles(.valeurs(ctx, gs, "id_contrat")[unites$version], inc_v$contrats))]] <- TRUE
+  }
+  b <- .verdict_d14(ctx, la, ne, !complexes, code, unites)
   # garde du chemin rapide : hors des lignes complexes, la lecture brute est déterminée
   if (any((ctx$retenu$sinistres | .nd_vue(ctx, "sinistres")) & !complexes & is.na(b$v))) {
     stop("erreur interne de provie : D14 : lecture brute ind\u00e9termin\u00e9e hors du chemin \u00e0 trois valeurs", call. = FALSE)
   }
-  x <- .verdict_d14_3(ctx, la, ne, complexes, code)
+  x <- .verdict_d14_3(ctx, la, ne, complexes, code, unites)
   v <- b$v
   v[complexes] <- x$v[complexes]
   nd_s <- ifelse(complexes, x$non_defini_s, b$non_defini_s)

@@ -367,7 +367,7 @@ print.resultat_provie <- function(x, ...) {
 # METHODES_MAINTIEN_DECES (.lit_maintien_deces()) : usages_maintien_deces() de `garanties`
 # (mortalité des assurés en arrêt de travail et, pour la méthode décomposée, lois des garanties liées ;
 # spécification de B5c, § 10.4), plus la série TME (.USAGES_POSTES). Poste dont la méthode est de
-# METHODES_DECES_CONJOINT (.lit_deces_conjoint()) : mortalité du conjoint, par sexe si elle est déclarée
+# METHODES_DECES_CONJOINT ou de METHODES_OUVERTURE_CONJOINT (.lit_deces_conjoint()) : mortalité du conjoint, par sexe si elle est déclarée
 # ainsi, et série TME (indicateurs A132_1 ou R132_3_1 ; spécification de B6, § 5.5 et § 7.3 ; #430).
 .usages_poste <- function(cp, garantie, poste, catalogue) {
   m <- cp$postes[[garantie]][[poste]]$methode
@@ -412,8 +412,11 @@ print.resultat_provie <- function(x, ...) {
 }
 
 # Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
-# METHODES_DECES_CONJOINT de `garanties` : lecteur de la mortalité du conjoint survivant.
-.lit_deces_conjoint <- function(cp, garantie, poste) any(.methodes_du_poste(cp, garantie, poste) %in% METHODES_DECES_CONJOINT)
+# METHODES_DECES_CONJOINT ou de METHODES_OUVERTURE_CONJOINT de `garanties` (méthode du poste, ou d'un de ses champs) :
+# lecteur de la mortalité du conjoint survivant.
+.lit_deces_conjoint <- function(cp, garantie, poste) {
+  any(.methodes_du_poste(cp, garantie, poste) %in% c(METHODES_DECES_CONJOINT, METHODES_OUVERTURE_CONJOINT))
+}
 
 # Le poste `poste` de la garantie `garantie` déclare au plan canonique `cp` une méthode de
 # METHODES_PART de `garanties` (méthode du poste, ou d'un de ses champs) : lecteur de la part.

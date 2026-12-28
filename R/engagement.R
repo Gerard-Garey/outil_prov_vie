@@ -2306,7 +2306,8 @@ statut_methode_catalogue <- function(catalogue, garantie, poste, champ, methode)
 # attente (.engagement_passage(), passage_pondere ; spécification de B5e, § 5), méthodes du maintien de
 # la garantie décès pendant l'arrêt de travail (.engagement_maintien(), maintien_deces_decompose et
 # temporaire_deces_arret ; spécification de B5c), méthodes du capital dû au second décès
-# (.engagement_conjoint(), temporaire_deces_conjoint et deces_conjoint_non_connus ; spécification de B6) ; toute autre méthode est une erreur interne
+# (.engagement_conjoint(), temporaire_deces_conjoint et deces_conjoint_non_connus ; spécification de B6), de ses dossiers à ouvrir
+# (.engagement_a_ouvrir(), METHODES_OUVERTURE_CONJOINT, poste à champs puis poste sans champ ; spécification de B6b) ; toute autre méthode est une erreur interne
 # (« méthode sans branche »).
 calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   methode <- plan$postes[[garantie]][[poste]]$methode
@@ -2322,6 +2323,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     passage_pondere = .engagement_passage(vue, plan, tables, catalogue, garantie, poste),
     maintien_deces_decompose = , temporaire_deces_arret = .engagement_maintien(vue, plan, tables, catalogue, garantie, poste),
     temporaire_deces_conjoint = , deces_conjoint_non_connus = .engagement_conjoint(vue, plan, tables, catalogue, garantie, poste),
+    temporaire_deces_conjoint_a_ouvrir = , seconds_deces_a_ouvrir = .engagement_a_ouvrir(vue, plan, tables, catalogue, garantie, poste),
     stop("erreur interne de provie : calculer_engagement() : m\u00e9thode sans branche (garantie ", garantie, ", poste ",
          poste, ")", call. = FALSE))
 }
@@ -2480,7 +2482,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   a <- vue$bilan$vue$date_arrete
   tables_population <- if (conjoint) .TABLES_POPULATION_CONJOINT else .TABLES_POPULATION_ENGAGEMENT
   pop <- if (conjoint) {
-    .population_capital_conjoint(vue, catalogue, garantie, lues, arret_bilan &&
+    .population_capital_conjoint(vue, plan, catalogue, garantie, lues, arret_bilan &&
                                    arret_bilan_population(catalogue, vue$bilan, plan$postes, garantie, poste, tables_population))
   } else {
     .population_capital_deces(vue, plan, garantie, poste, lues)
@@ -2646,13 +2648,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   nv <- length(valorise)
   # dossier clos restitué : les deux lignes de capital_dossier, de flux 0, probabilité 1, au
   # lendemain de l'arrêté (§ 5.3 ; erratum v1.0.18, réserve R2)
-  ech <- data.frame(cle = rep(c(cc$id_dossier, clos$id_dossier), each = 2L),
-                    date = structure(c(rep(as.numeric(cc$date_flux), each = 2L), rep(as.numeric(a) + 1, 2L * nc)),
-                                     class = "Date"),
-                    etat = rep(c(et$etat, clos$etat), each = 2L),
-                    type_flux = rep(c("capital_unique", "frais"), nv + nc),
-                    flux = c(as.vector(rbind(cc$montant, frais * cc$montant)), rep(0, 2L * nc)),
-                    probabilite = c(rep(cc$issue, each = 2L), rep(1, 2L * nc)), stringsAsFactors = FALSE)
+  ech <- .lignes_capital(c(cc$id_dossier, clos$id_dossier), c(as.numeric(cc$date_flux), rep(as.numeric(a) + 1, nc)), c(et$etat, clos$etat),
+                         c(cc$montant, rep(0, nc)), frais, c(cc$issue, rep(1, nc)))
   vap <- valeur_actuelle_probable(ech, list(type = "aucune"), plan$conventions)
   montant <- vap$valeurs$valeur_actuelle[apparier_cles(cc$id_dossier, vap$valeurs$cle)]
   # poids de la règle du porteur, `plein` : montant sans elle
@@ -2726,6 +2723,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                   statut_methode, statut_le_plus_faible(c(statut, rep("jugement_expert", nc))), NA_character_)
   if (length(expose)) attr(cel, "refus_ligne") <- expose
   list(cellules = cel, dossiers = dossiers, echeanciers = echeanciers, indicateurs = indicateurs)
+}
+
+# Échéancier d'un capital payé en une fois : par clé `cle`, une ligne capital_unique de flux `montant` et une ligne de
+# frais, `frais` fois ce montant, à la date `date` (jours), d'état `etat` et de probabilité `probabilite`. Lu par
+# .engagement_capital() et, pour un second décès connu sans dossier, par .engagement_a_ouvrir().
+.lignes_capital <- function(cle, date, etat, montant, frais, probabilite) {
+  data.frame(cle = rep(cle, each = 2L), date = structure(rep(as.numeric(date), each = 2L), class = "Date"), etat = rep(etat, each = 2L),
+             type_flux = rep(c("capital_unique", "frais"), length(cle)), flux = as.vector(rbind(montant, frais * montant)),
+             probabilite = rep(probabilite, each = 2L), stringsAsFactors = FALSE)
 }
 
 # Section revalorisation$capital_deces du plan, `taux_par_annee` lu en double nommé par année :
@@ -4723,6 +4729,15 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   res
 }
 
+# Méthode et statut de la cellule d'un poste à champs : « champ:méthode » de chaque champ de `champs`, joints par « ; »
+# (`methode_champ` : méthode d'un champ ; champ "" : sans préfixe) ; `recommandee` si toutes le sont.
+.methode_cellule <- function(catalogue, garantie, poste, champs, methode_champ) {
+  m <- vapply(champs, methode_champ, "", USE.NAMES = FALSE)
+  st <- vapply(seq_along(champs), function(k) statut_methode_catalogue(catalogue, garantie, poste, champs[k], m[k]), "")
+  list(methode = paste(ifelse(nzchar(champs), paste0(champs, ":", m), m), collapse = ";"),
+       statut = if (all(st == "recommandee")) "recommandee" else "alternative")
+}
+
 # Branche du poste des rentes à constituer (ADR 0014, points 10 et 31 ; spécification de B4b,
 # § 4.1, § 4.4 à § 4.8) : méthodes vap_rente_reconstituee (champ famille_connue) et
 # ouverture_ponderee (champ famille_inconnue), qui se partagent la population
@@ -4753,12 +4768,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   champs_cat <- unique(methodes_poste(ligne_cat$methodes, poste, "methodes", ligne_cat$composantes)$champ)
   # méthode d'un champ ; champ "" : méthode sans champ, noeud du poste (règle de .v_poste() de `plan`)
   methode_champ <- function(ch) if (nzchar(ch)) dc[[ch]]$methode else dc$methode
-  methode_cellule <- function(champs) {
-    m <- vapply(champs, methode_champ, "", USE.NAMES = FALSE)
-    st <- vapply(seq_along(champs), function(k) statut_methode_catalogue(catalogue, garantie, poste, champs[k], m[k]), "")
-    list(methode = paste(ifelse(nzchar(champs), paste0(champs, ":", m), m), collapse = ";"),
-         statut = if (all(st == "recommandee")) "recommandee" else "alternative")
-  }
+  methode_cellule <- function(champs) .methode_cellule(catalogue, garantie, poste, champs, methode_champ)
   # ligne ANC_143_12 du poste d'une garantie d'une famille de FAMILLES_ANC_143_12 (spécification de
   # B5f, § 4.10 ; règle de .engagement_rentes()), rendue aussi par un poste arrêté
   ind_anc <- .indicateurs_vides()
@@ -7569,7 +7579,40 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
              version = as.character(vv("dossiers", "id_garantie_souscrite"))[apparier_cles(etats$id_dossier, vv("dossiers", "id_dossier"))],
              survenance = structure(as.numeric(vv("sinistres", "date_survenance"))[apparier_cles(etats$id_sinistre, vv("sinistres", "id_sinistre"))],
                                     class = "Date"),
-             famille_inconnue = rep(FALSE, nrow(etats)), stringsAsFactors = FALSE)
+             famille_inconnue = rep(FALSE, nrow(etats)), enfant_suppose = rep(FALSE, nrow(etats)),
+             sans_conjoint = rep(FALSE, nrow(etats)), stringsAsFactors = FALSE)
+}
+
+# Enfant d'un dossier que l'on suppose ouvert (spécification de B6b, § 3.3), à la forme de .famille_second_deces() : sans
+# naissance, d'âge selon loi_age_enfant, de situation situation_enfant de `famille_ouverture` (NULL : aucune unité n'en lit).
+.enfant_fictif <- function(famille_ouverture) {
+  jour <- structure(NA_real_, class = "Date")
+  data.frame(lien = "enfant", situation = as.character(c(famille_ouverture$situation_enfant, NA))[1L], date_naissance = jour, date_deces = jour,
+             deces_inconnu = FALSE, exclue = FALSE, d03a = TRUE, stringsAsFactors = FALSE)
+}
+
+# Naissance (jours) du conjoint d'un dossier que l'on suppose ouvert (§ 3.3) : celle de l'assuré du sinistre `id_sinistre`,
+# plus `ecart` ans ; NA si elle est inconnue, ou postérieure à `survenance`.
+.naissance_conjoint_suppose <- function(vue, id_sinistre, survenance, ecart) {
+  if (is.null(ecart)) .interne_second_deces("famille inconnue sans ecart_age_conjoint (plan valid\u00e9)")
+  vv <- function(t, c1) valeurs_vue(vue, t, c1)
+  assure <- vv("sinistres", "id_assure")[apparier_cles(id_sinistre, vv("sinistres", "id_sinistre"))]
+  naissance_imputee_conjoint(vv("assures", "date_naissance")[apparier_cles(assure, vv("assures", "id_assure"))], ecart, survenance)
+}
+
+# Capital des unités `unites` (.capital_second_deces()) ; `supposees` (logique) : famille d'un dossier que l'on suppose
+# ouvert, majoration du conjoint entière et nombre moyen d'enfants de `famille_ouverture` (spécification de B6b, § 3.3
+# et § 3.4) ; les autres selon `instruit`.
+.capital_unites_conjoint <- function(vue, unites, supposees, garantie_capital, parametres, famille_ouverture, conventions, poste) {
+  unites$instruit[supposees] <- FALSE
+  p_ouvert <- parametres
+  p_ouvert$structure_familiale <- list(taux_conjoint = 1, nombre_enfants = famille_ouverture$nombre_enfants)
+  capital_de <- function(k, p) {
+    .capital_second_deces(vue, unites[k, , drop = FALSE], unites$version[k], unites$survenance[k], garantie_capital, p, conventions, poste)
+  }
+  k <- which(!supposees)
+  j <- which(supposees)
+  rbind(capital_de(k, parametres), if (length(j)) capital_de(j, p_ouvert))[order(c(k, j)), , drop = FALSE]
 }
 
 # Valeurs des unités `unites` et `suivi` (lignes alignées de suivi_conjoint_a_date()), avec ou sans dossier
@@ -7652,25 +7695,14 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
                        (suivi$cause_conjoint %in% "non_determine" & !inconnue)[calcules]]) arreter(k, "parametre_non_determine")
   for (k in calcules[(suivi$cause_conjoint %in% c("absent", "plusieurs") & !inconnue)[calcules]]) arreter(k, "famille_non_determinee")
   # capital (§ 4) ; famille inconnue : dossier supposé ouvert, donc conjoint certain et nombre moyen d'enfants d'un tel dossier
-  capital_de <- function(k, p) {
-    .capital_second_deces(vue, unites[k, , drop = FALSE], version[k], survenance[k], garantie_capital, p, conventions, poste)
-  }
-  connues <- calcules[!inconnue[calcules]]
-  supposees <- which(inconnue)
-  rang <- rep(NA_integer_, n)
-  rang[c(connues, supposees)] <- seq_len(length(connues) + length(supposees))
-  p_ouvert <- parametres
-  p_ouvert$structure_familiale <- list(taux_conjoint = 1, nombre_enfants = famille_ouverture$nombre_enfants)
-  unites$instruit[supposees] <- FALSE
-  capital <- rbind(capital_de(connues, parametres), if (length(supposees)) capital_de(supposees, p_ouvert))[rang, , drop = FALSE]
+  capital <- .capital_unites_conjoint(vue, unites[calcules, , drop = FALSE], inconnue[calcules], garantie_capital, parametres, famille_ouverture,
+                                      conventions, poste)[match(seq_len(n), calcules), , drop = FALSE]
   for (k in calcules[!is.na(capital$arret[calcules])]) arreter(k, capital$arret[k])
   # famille
   fv <- function(c1) vv("famille", c1)
   famille <- .famille_second_deces(vue, poste)
   rang_f <- apparier_cles(fv("id_sinistre"), unites$id_sinistre[calcules])
-  # famille inconnue : enfant fictif, sans naissance, d'âge selon loi_age_enfant ; assuré décédé
-  enfant_fictif <- data.frame(lien = "enfant", situation = as.character(c(famille_ouverture$situation_enfant, NA))[1L], date_naissance = jour(NA),
-                              date_deces = jour(NA), deces_inconnu = FALSE, exclue = FALSE, d03a = TRUE, stringsAsFactors = FALSE)
+  enfant_fictif <- .enfant_fictif(famille_ouverture)
   i_as <- apparier_cles(vv("sinistres", "id_assure")[apparier_cles(unites$id_sinistre, vv("sinistres", "id_sinistre"))], vv("assures", "id_assure"))
   i_conjoint <- apparier_cles(suivi$id_membre, fv("id_membre"))
   par_sexe <- is.null(loi$usage)
@@ -7703,8 +7735,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     nc <- if (!inconnue[k]) {
       .naissance_second_deces(vue, famille, f, survenance[k], parametres$ecart_age_conjoint)
     } else {
-      if (is.null(parametres$ecart_age_conjoint)) .interne_second_deces("famille inconnue sans ecart_age_conjoint (plan valid\u00e9)")
-      list(naissance = naissance_imputee_conjoint(vv("assures", "date_naissance")[i_as[k]], parametres$ecart_age_conjoint, survenance[k]), d03a = FALSE)
+      list(naissance = .naissance_conjoint_suppose(vue, unites$id_sinistre[k], survenance[k], parametres$ecart_age_conjoint), d03a = FALSE)
     }
     naissance <- nc$naissance
     if (nc$d03a) ajouter(k, "D03a")
@@ -7790,6 +7821,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # Tables qui décident de la population et du suivi du conjoint (suivi_conjoint_a_date()) : refusées par le
 # bilan, elles ne sont pas lues, le poste est rendu arrêté avant toute lecture des unités.
 .TABLES_POPULATION_CONJOINT <- c("dossiers", "garanties_souscrites", "sinistres", "evenements", "famille", "rentes")
+# De même pour les dossiers à ouvrir, dont la population lit aussi la couverture de l'assuré et le capital réglé.
+.TABLES_POPULATION_OUVERTURE <- c(.TABLES_POPULATION_CONJOINT, "contrats", "affiliations", "prestations")
 # Codes de `regle` des indicateurs du poste (spécification de B6, § 7.3) ; .REGLE_REMARIAGE_IGNORE compte
 # les dossiers calculés, échus compris ; .REGLE_SANS_ENFANT (aucun enfant vivant au premier décès) : ligne
 # ajoutée à la liste visée (#430), parallèle à .REGLE_SANS_CONJOINT.
@@ -7812,7 +7845,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 .CAUSE_NON_OUVERT_INDETERMINE <- "dossier_non_ouvert_indetermine"
 .REGLE_LIMITES_SECOND_DECES <- "double_effet_limites"
 .LIMITES_SECOND_DECES <- paste0("premiers_deces_tardifs;maintien;victimes_non_declarees;deces_enfant_ignore;",
-                                "clause_simultane_absente;clause_resiliation_absente")
+                                "clause_simultane_absente;clause_resiliation_absente;iad_conjoint;deces_simultanes")
 
 # Lignes lues pour chaque unité (dossier) du poste (lecture_unites() ; arrêt par unité et détection S2 ;
 # spécification de B6, § 6.1, § 7.1) : `u`, data.frame (id_dossier, id_sinistre, version, assure, contrat,
@@ -7820,7 +7853,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # calcul, clos ; fixe : capital fixé, dont ni la reconstitution ni les paramètres ne sont lus ; propre : second
 # décès du dossier lui-même, qui dispense de lire les autres sources ; naissance_lue : naissance du conjoint
 # lue) ; `garantie_capital` ; `noms` : paramètres lus de la version du dossier ; `sexe_lu` : mortalité
-# déclarée par sexe ; `lues` : colonnes lues par le poste dans une table. Dossier, sinistre et ses
+# déclarée par sexe ; `lues` : colonnes lues par le poste dans une table. Unité sans dossier (#445 ; `dossier` NA, `ouvrir`
+# vrai) : mêmes lignes, sans dossier propre, et celles de .lectures_ouverture(). Dossier, sinistre et ses
 # événements sans dossier, ou de dossier refusé (.evenements_conjoint_nd()) ; dossiers du sinistre de la
 # garantie ou de code refusé et leurs événements, jamais ceux d'un dossier d'une autre garantie ; rentes du
 # conjoint et leurs événements ; sinistres du conjoint assuré ; famille du sinistre (capital fixé sans second
@@ -7830,8 +7864,9 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # sexe quand il est lu ; prestations du dossier. Un paramètre de nom refusé est lu. Dossier clos (`clos`) :
 # seules les lignes qui décident de la clôture, le dossier, son sinistre et ses événements ; une ligne
 # refusée de famille ou de contrat ne le concerne plus, comme pour P1. Dossier non clos d'un assuré qui a un
-# sinistre iad dans la vue (`iad`) : aussi les lignes de la règle du porteur (.lectures_porteur()).
-.lectures_second_deces <- function(vue, u, garantie, garantie_capital, noms, sexe_lu, lues) {
+# sinistre iad dans la vue (`iad`) : aussi les lignes de la règle du porteur (.lectures_porteur()), et celles des unités
+# sans dossier `o` (.unites_sans_dossier()) du même assuré, qu'elle lit aussi.
+.lectures_second_deces <- function(vue, u, garantie, garantie_capital, noms, sexe_lu, lues, o) {
   texte <- function(t, c1) as.character(valeurs_vue(vue, t, c1))
   refusee <- function(t, c1) lignes_refus_ligne_vue(vue, t, c1)
   n <- nrow(u)
@@ -7871,8 +7906,14 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   type <- texte("evenements", "type_evenement")
   type_lu <- type %in% TYPES_AUTOMATE_CONJOINT | type %in% "mise_a_jour" | type_nd
   # dossiers du sinistre : le dossier lui-même seul pour un dossier clos, ou de second décès propre
-  lit_dos <- ailleurs[dos$unite] | dos$valeur == u$id_dossier[dos$unite]
-  c(.lectures_porteur(vue, u, garantie, garantie_capital, lues), list(lecture_unites("dossiers", "id_dossier", u$id_dossier, lues = lues("dossiers")),
+  lit_dos <- ailleurs[dos$unite] | (dos$valeur == u$dossier[dos$unite]) %in% TRUE
+  # unités sans dossier : la sienne ; pour un dossier que lit la règle du porteur, celles de son assuré
+  p_o <- lapply(seq_len(n), function(i) {
+    if (u$ouvrir[i]) which(o$id_dossier == u$id_dossier[i]) else if (u$iad[i]) which(!is.na(apparier_cles(o$assure, u$assure[i])))
+  })
+  c(.lectures_porteur(vue, u, garantie, garantie_capital, lues),
+    .lectures_ouverture(vue, rep(seq_len(n), lengths(p_o)), o[as.integer(unlist(p_o)), , drop = FALSE], garantie_capital, noms, lues),
+    list(lecture_unites("dossiers", "id_dossier", u$dossier, lues = lues("dossiers")),
        lecture_unites("dossiers", "id_dossier", dos$valeur, unite = dos$unite, garde = lit_dos, lues = lues("dossiers")),
        lecture_unites("sinistres", "id_sinistre", u$id_sinistre, lues = lues("sinistres")),
        lecture_unites("sinistres", "id_assure", as_m, garde = ailleurs, lues = lues("sinistres"),
@@ -7887,7 +7928,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
        lecture_unites("famille", "id_sinistre", u$id_sinistre, garde = ouvert & !u$fixe, lues = lues("famille")),
        lecture_unites("famille", "id_sinistre", u$id_sinistre, garde = ailleurs & u$fixe, lues = lues("famille"),
                       admises = texte("famille", "lien") %in% LIENS_CONJOINTS | refusee("famille", "lien")),
-       lecture_unites("prestations", "id_dossier", u$id_dossier, garde = ouvert, lues = lues("prestations")),
+       lecture_unites("prestations", "id_dossier", u$dossier, garde = ouvert, lues = lues("prestations")),
        lecture_unites("contrats", "id_contrat", u$contrat, garde = ouvert, lues = lues("contrats")),
        lecture_unites("assures", "id_assure", u$assure, garde = lit_assure, lues = lues("assures")),
        lecture_unites("affiliations", c("id_assure", "id_contrat"), cle_af, garde = reconstitue, lues = lues("affiliations")),
@@ -7897,6 +7938,36 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
        lecture_unites("parametres", "id_garantie_souscrite", u$version, garde = calcule, s2 = FALSE, admises = nom %in% noms | nom_nd),
        lecture_unites("parametres", "id_garantie_souscrite", u$liee, garde = calcule, s2 = FALSE,
                       admises = nom %in% .PARAMETRES_CAPITAL | nom_nd)))
+}
+
+# Lignes qui décident d'une unité sans dossier et de sa valeur (spécification de B6b, § 1.2, § 1.3, § 4 et § 5.6 ; #445),
+# hors de celles qu'elle partage avec un dossier : `unite` : rang de l'unité, ou du dossier que la règle du porteur
+# compare à elle, et `o`, ligne alignée de .unites_sans_dossier() : sinistre et ses événements sans dossier ; dossiers du
+# sinistre sur la garantie du capital, ou de code refusé, et leurs prestations (instruction absente) ; famille du
+# sinistre ; assuré (âge et sexe de la probabilité d'ouverture, conjoint supposé), ses affiliations et ses contrats
+# individuels (couverture) ; paramètres `noms` de la version.
+.lectures_ouverture <- function(vue, unite, o, garantie_capital, noms, lues) {
+  if (length(unite) == 0L) return(list())
+  texte <- function(t, c1) as.character(valeurs_vue(vue, t, c1))
+  refusee <- function(t, c1) lignes_refus_ligne_vue(vue, t, c1)
+  gs <- "garanties_souscrites"
+  i_g <- apparier_cles(texte("dossiers", "id_garantie_souscrite"), texte(gs, "id_garantie_souscrite"))
+  admis <- which((texte(gs, "code_garantie")[i_g] == garantie_capital) %in% TRUE | refusee(gs, "code_garantie")[i_g] %in% TRUE)
+  dos <- lapply(o$id_sinistre, function(s) texte("dossiers", "id_dossier")[admis][!is.na(apparier_cles(texte("dossiers", "id_sinistre")[admis], s))])
+  rang <- rep(unite, lengths(dos))
+  dos <- as.character(unlist(dos))
+  type <- texte("evenements", "type_evenement") %in% "mise_a_jour" | refusee("evenements", "type_evenement")
+  nom <- texte("parametres", "parametre") %in% noms | refusee("parametres", "parametre")
+  lire <- function(table, colonne, cles, rangs = unite, admises = NULL, s2 = TRUE) {
+    lecture_unites(table, colonne, cles, unite = rangs, admises = admises, lues = if (s2) lues(table), s2 = s2)
+  }
+  list(lire("sinistres", "id_sinistre", o$id_sinistre),
+       lire("evenements", "id_sinistre", o$id_sinistre, admises = type & !cle_renseignee(texte("evenements", "id_dossier"))),
+       lire("dossiers", "id_dossier", dos, rang), lire("prestations", "id_dossier", dos, rang),
+       lire("famille", "id_sinistre", o$id_sinistre), lire("assures", "id_assure", o$assure),
+       lire("affiliations", "id_assure", o$assure),
+       lire("contrats", "id_assure", o$assure, admises = texte("contrats", "nature_contrat") %in% "individuel" | refusee("contrats", "nature_contrat")),
+       lire("parametres", "id_garantie_souscrite", o$version, admises = nom, s2 = FALSE))
 }
 
 # Lignes lues par la règle du porteur (.regle_porteur() ; spécification de B6b, § 5.2, « Lignes lues par unité » ;
@@ -7948,12 +8019,16 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # relèvent des capitaux dus si un second décès est connu ou un capital fixé, des deux autres sinon ;
 # dossiers d'une garantie de code refusé (garanties_code_refuse(), lecture de Kleene comme P1), qui arrêtent
 # le poste ; dossiers non clos des autres postes d'un assuré qui a un sinistre iad dans la vue (`autre`) : la
-# règle du porteur (.regle_porteur()) lit ensemble tous ceux d'un contrat, et peut en changer le poste. `par_sexe` : sexe du conjoint lu ; `lues` : colonnes lues par le poste dans une table. Rend
+# règle du porteur (.regle_porteur()) lit ensemble tous ceux d'un contrat, et peut en changer le poste. `a_ouvrir` vrai :
+# postes des dossiers à ouvrir (#445), dont les unités n'ont pas de dossier ; des dossiers, seuls les non clos d'un
+# tel assuré, que lit la règle du porteur. `par_sexe` : sexe du conjoint lu ; `lues` : colonnes lues par le poste dans une table. Rend
 # list(unites : `u` de .lectures_second_deces() ; groupe : en_cours, capitaux_dus, non_determine (motif du
 # partage sur un capital dû compris), clos ou code_refuse ; etats, suivi : lignes d'etats_a_date() et de
 # suivi_conjoint_a_date(), NA hors des clés pour un code refusé ; lignes_lues), alignés sur les unités ; autre :
-# logique, de même ; base : list(etats, suivi, partage) de tous les dossiers de la garantie.
-.unites_conjoint <- function(vue, catalogue, garantie, capitaux, par_sexe, lues) {
+# logique, de même ; base : list(etats, suivi, partage) de tous les dossiers de la garantie ; ouvrir et suivi_ouvrir :
+# unités sans dossier (.unites_sans_dossier()) et leur suivi, celles d'un assuré qui a un sinistre iad seules, sauf
+# `a_ouvrir` ; ids : identifiants des lignes_lues, dossiers puis, sous `a_ouvrir`, unités non seulement comptées.
+.unites_conjoint <- function(vue, plan, catalogue, garantie, capitaux, par_sexe, lues, a_ouvrir = FALSE) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
   garantie_capital <- garantie_capital_conjoint(catalogue, garantie)
   etats <- etats_a_date(vue, garantie, "engagement")
@@ -7966,14 +8041,15 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   clos <- partage$motif %in% "clos" & du == capitaux
   groupe <- ifelse(clos, "clos", ifelse(partage$groupe %in% "capitaux_dus" & !is.na(partage$motif), "non_determine", partage$groupe))
   poste_u <- if (capitaux) "capitaux_dus" else "en_cours"
-  # assurés qui ont un sinistre iad dans la vue
+  # assurés qui ont un sinistre iad dans la vue, ou de nature refusée, qui peut en être un (spécification de B6b, § 5.2, `0.1.19`)
   assure_s <- as.character(vv("sinistres", "id_assure"))
-  iad_s <- vue$retenu$sinistres & vv("sinistres", "nature_sinistre") %in% "iad"
+  iad_s <- vue$retenu$sinistres & (vv("sinistres", "nature_sinistre") %in% "iad" | lignes_refus_ligne_vue(vue, "sinistres", "nature_sinistre"))
   de_iad <- !is.na(apparier_cles(assure_s[apparier_cles(etats$id_sinistre, vv("sinistres", "id_sinistre"))], assure_s[iad_s]))
   autre <- de_iad & partage$groupe %in% setdiff(c("en_cours", "capitaux_dus"), poste_u)
-  k <- which(partage$groupe == poste_u | partage$groupe == "non_determine" | clos | autre)
+  k <- which(if (a_ouvrir) de_iad & partage$groupe %in% c("en_cours", "capitaux_dus", "non_determine") else
+    partage$groupe == poste_u | partage$groupe == "non_determine" | clos | autre)
   base <- list(etats = etats, suivi = suivi, partage = partage)
-  refuses <- which(vue$retenu$dossiers & !vue$exclu$engagement$dossiers & cle_renseignee(dos_id) &
+  refuses <- which(!a_ouvrir & vue$retenu$dossiers & !vue$exclu$engagement$dossiers & cle_renseignee(dos_id) &
                      !is.na(apparier_cles(dos_gs, gs_id[garanties_code_refuse(vue, "engagement")])))
   nc <- length(refuses)
   k_n <- c(k, rep(NA_integer_, nc))
@@ -7992,18 +8068,26 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   capitaux <- capitaux != autre
   fixe <- capitaux & !is.na(etats$montant_en_vigueur)
   nulle <- ifelse(capitaux, fixe, (suivi$simultane | suivi$cause_conjoint %in% c("non_vise", "decede_avant")) %in% TRUE)
-  u <- data.frame(id_dossier = etats$id_dossier, id_sinistre = id_s, version = version,
+  u <- data.frame(id_dossier = etats$id_dossier, dossier = etats$id_dossier, id_sinistre = id_s, version = version,
                   assure = as.character(vv("sinistres", "id_assure"))[i_s], contrat = as.character(vv("garanties_souscrites", "id_contrat"))[ig],
                   college = as.character(vv("garanties_souscrites", "college"))[ig], membre = suivi$id_membre,
                   liee = .version_capital(vue, version, vv("sinistres", "date_survenance")[i_s], garantie_capital),
                   nulle = nulle | groupe == "clos", clos = groupe == "clos", fixe = fixe,
                   propre = capitaux & suivi$source_second_deces %in% "second_deces",
                   naissance_lue = !capitaux | !is.na(parametre_vue(vue, "age_limite_conjoint", version, "engagement")$valeur),
-                  iad = c(de_iad[k], rep(FALSE, nc)) & groupe != "clos",
-                  stringsAsFactors = FALSE)
+                  iad = c(de_iad[k], rep(FALSE, nc)) & groupe != "clos", ouvrir = rep(FALSE, length(groupe)), stringsAsFactors = FALSE)
+  # unités sans dossier : toutes, ou celles que lit la règle du porteur
+  x_o <- .unites_sans_dossier(vue, plan, catalogue, garantie, if (!a_ouvrir) as.character(unique(assure_s[iad_s])))
+  o <- x_o$unites
+  m <- nrow(o)
+  u_o <- data.frame(id_dossier = o$id_dossier, dossier = rep(NA_character_, m), o[c("id_sinistre", "version", "assure", "contrat", "college")],
+                    membre = x_o$suivi$id_membre, liee = .version_capital(vue, o$version, o$survenance, garantie_capital), nulle = rep(FALSE, m),
+                    clos = rep(FALSE, m), fixe = rep(FALSE, m), propre = rep(FALSE, m), naissance_lue = rep(TRUE, m),
+                    iad = !is.na(apparier_cles(o$assure, assure_s[iad_s])), ouvrir = rep(TRUE, m), stringsAsFactors = FALSE)
+  u_l <- rbind(u, if (a_ouvrir) u_o[!(o$groupe %in% c("comptee", "sans_droit")), , drop = FALSE])
   noms <- unique(unlist(lapply(catalogue$flux$parametres[catalogue$flux$code_garantie == garantie], eclater_champ), use.names = FALSE))
-  list(unites = u, groupe = groupe, etats = etats, suivi = suivi, autre = autre, base = base,
-       lignes_lues = .lectures_second_deces(vue, u, garantie, garantie_capital, noms, par_sexe, lues))
+  list(unites = u, groupe = groupe, etats = etats, suivi = suivi, autre = autre, base = base, ouvrir = o, suivi_ouvrir = x_o$suivi,
+       lignes_lues = .lectures_second_deces(vue, u_l, garantie, garantie_capital, noms, par_sexe, lues, o), ids = u_l$id_dossier)
 }
 
 # --- Invalidité absolue et définitive (IAD) et décès d'un même assuré : règle du porteur ----------
@@ -8035,123 +8119,234 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 }
 
 # Événement porteur d'un contrat (§ 5.6, étapes 2 à 4) : `ev`, ses événements (id_sinistre, survenance,
-# reconnaissance) ; `elements`, ce qui peut provisionner le capital (id_sinistre ; candidat : peut porter ;
-# renseigne : second décès connu). Dans l'ordre des événements (reconnaissance, survenance, identifiant en
-# octets), le premier dont un élément est candidat et renseigné ; à défaut, le premier dont un élément est
-# candidat (étape 4, (i) et (ii)) ; NA si aucun ne l'est. Les éléments sont ici les dossiers ; une unité sans
-# dossier (#445) s'y ajoute comme une ligne, avec sa place dans l'ordre (étape 4, (iii) et (iv)).
+# reconnaissance, sans_droit : décès sans droit), sans ceux que l'effet déclaré écarte ; `elements`, ce qui peut
+# provisionner le capital (id_sinistre ; unite : sans dossier ; candidat : peut porter ; renseigne : second décès connu).
+# Dans l'ordre des événements (reconnaissance, survenance, identifiant en octets), le premier qui a un élément candidat
+# et renseigné, dossier avant unité. À défaut : le premier qui a un dossier candidat (étape 4, (i) et (ii)) ; puis une
+# unité candidate, (iii) de l'événement retenu, le premier, ou d'un autre de même reconnaissance (plusieurs décès,
+# plusieurs IAD), ou (iv), M1472, d'une IAD en cours si l'événement retenu est un décès et qu'aucun décès n'ouvre de droit.
+# NA sinon.
 .evenement_porteur <- function(ev, elements) {
-  ordre <- ev$id_sinistre[order(match(ev$reconnaissance, .RECONNAISSANCES), ev$survenance, ev$id_sinistre, method = "radix")]
-  for (admis in list(elements$candidat & elements$renseigne, elements$candidat)) {
-    j <- ordre[!is.na(apparier_cles(ordre, elements$id_sinistre[admis]))]
-    if (length(j)) return(j[1L])
+  ev <- ev[order(match(ev$reconnaissance, .RECONNAISSANCES), ev$survenance, ev$id_sinistre, method = "radix"), , drop = FALSE]
+  premier <- function(admis, parmi = TRUE) ev$id_sinistre[parmi & !is.na(apparier_cles(ev$id_sinistre, elements$id_sinistre[admis]))][1L]
+  fait <- elements$candidat & elements$renseigne
+  if (any(fait)) {
+    j <- premier(fait & !elements$unite)
+    return(if (is.na(j)) premier(fait & elements$unite) else j)
   }
-  NA_character_
+  unite <- elements$candidat & elements$unite
+  j <- premier(elements$candidat & !elements$unite)
+  if (is.na(j)) j <- premier(unite, ev$reconnaissance %in% ev$reconnaissance[1L])
+  deces <- ev$reconnaissance %in% "deces"
+  if (is.na(j) && deces[1L] %in% TRUE && all(ev$sans_droit[deces])) j <- premier(unite, ev$reconnaissance %in% "en_cours")
+  j
 }
 
 # Règle du porteur appliquée aux unités `x` d'un poste (.unites_conjoint()), une fois ses arrêts du bilan écartés :
 # le capital n'est dû qu'une fois par (assuré, contrat), règle du projet (M1458 à M1472) et clause
-# usuelle, qu'aucun texte ne fixe. Seule écriture, lue par les trois postes, qui
-# trouvent le même porteur : aucune table de mortalité n'est lue (fin de la garantie : .fins_second_deces()).
-# `parametres`, `poste` : du poste des engagements en cours. Rend `x`, où groupe et suivi d'un dossier
-# gardé dont le second décès est lu d'un autre sinistre sont ceux d'un capital dû (source
+# usuelle, qu'aucun texte ne fixe. Seule écriture, lue par les cinq postes, qui trouvent le même porteur : aucune table de
+# mortalité n'est lue (fin de la garantie : .fins_second_deces()). Éléments : dossiers non clos et unités sans dossier
+# valorisées (#445). `parametres`, `poste` : du poste des engagements en cours. Rend `x`, où groupe et suivi d'un
+# élément gardé dont le second décès est lu d'un autre sinistre sont ceux d'un capital dû (source
 # .SOURCE_AUTRE_EVENEMENT), plus :
-#   iad, data.frame aligné sur les unités : arret (premier motif de .ARRETS_SECOND_DECES, ou NA) ; poids (r, 1
+#   iad, data.frame aligné sur les dossiers : arret (premier motif de .ARRETS_SECOND_DECES, ou NA) ; poids (r, 1
 #     hors de la règle ; il multiplie probabilité et valeur actuelle) ; regle (.REGLES_IAD, NA) ; valeur_regle,
 #     depassement, detail de sa ligne ; suite, non_verifiee : fin de détail et dépassement de la ligne
 #     second_deces_connu_ailleurs ; autre : fin de détail de la ligne .REGLE_AUTRE_PERSONNE, NA sans elle ;
+#   iad_ouvrir : de même, aligné sur les unités sans dossier `ouvrir`, dont le groupe devient `ecartee` (droit porté
+#     ailleurs : l'unité n'existe pas) ou `aucune` (IAD sans effet déclaré, ou non reconnue) ;
+#   arrets_unites, arrets_dossiers, data.frame (id, motif) : arrêts des unités sans dossier d'un contrat où un dossier est
+#     lu, qui arrêtent aussi les postes des dossiers, et inversement ;
 #   exigee : l'entrée `iad` du plan manque alors que la vue porte une IAD couverte (.refuser_iad_absente()) ;
 #     la règle n'est pas appliquée, ses arrêts le sont.
+# Contrat qui ne couvre aucune IAD d'un assuré qui en a une : .lecture_sans_iad_couverte(), seule addition.
 .regle_porteur <- function(vue, plan, catalogue, garantie, x, parametres, poste) {
-  n <- nrow(x$unites)
-  u <- x$unites
+  nd <- nrow(x$unites)
+  o <- x$ouvrir
+  n <- nd + nrow(o)
+  unite <- seq_len(n) > nd
+  # valeurs des unités sans dossier, à la suite d'une même valeur des dossiers
+  des_unites <- function(valeurs, dossiers) c(rep(dossiers, nd), valeurs)
+  colonnes <- c("id_dossier", "id_sinistre", "assure", "contrat")
+  u <- rbind(x$unites[colonnes], o[colonnes])
+  s <- rbind(x$suivi, x$suivi_ouvrir)
+  groupe <- c(x$groupe, o$groupe)
   res <- data.frame(arret = rep(NA_character_, n), poids = rep(1, n), regle = rep(NA_character_, n), valeur_regle = rep(NA_real_, n),
                     depassement = rep(NA, n), detail = rep("", n), suite = rep("", n), non_verifiee = rep(FALSE, n),
                     autre = rep(NA_character_, n), stringsAsFactors = FALSE)
   ev <- evenements_iad_conjoint(vue, "engagement")
   declare <- effet_iad_conjoint(catalogue, plan, garantie, .REFERENTIEL_RENTE)
+  ouvre <- identical(declare$effet, EFFETS_IAD[1L])
   x$exigee <- is.null(declare) && any(ev$nature == "iad" & !is.na(ev$survenance))
-  x$iad <- res
   # clé (assuré, contrat), NA si une composante manque : elle ne s'apparie à rien
   cle <- function(assure, contrat) ifelse(cle_renseignee(assure) & cle_renseignee(contrat), paste(assure, contrat, sep = "\r"), NA_character_)
   ev_cle <- cle(ev$assure, ev$contrat)
-  # dossiers non clos d'un événement du contrat
-  j <- which(x$groupe %in% c("en_cours", "capitaux_dus", "non_determine") & !is.na(apparier_cles(cle(u$assure, u$contrat), ev_cle)))
-  if (length(j) == 0L) return(x)
+  u_cle <- cle(u$assure, u$contrat)
+  ev$reconnaissance <- .reconnaissances_iad(vue, ev, garantie_capital_conjoint(catalogue, garantie))
+  # unité d'une IAD : aucune si l'IAD n'ouvre rien, ou n'est pas reconnue
+  rec_u <- ev$reconnaissance[apparier_cles(paste(u$id_sinistre, u_cle, sep = "\r"), paste(ev$id_sinistre, ev_cle, sep = "\r"))]
+  groupe[des_unites(o$nature %in% "iad", FALSE) & ((!is.null(declare) & !ouvre) | rec_u %in% "non_reconnue")] <- "aucune"
   arreter <- function(k, motif) {
     for (i in k) res$arret[i] <<- .ARRETS_SECOND_DECES[min(match(c(res$arret[i], motif), .ARRETS_SECOND_DECES), na.rm = TRUE)]
   }
-  arreter(j[x$groupe[j] == "non_determine"], "parametre_non_determine")
-  # survenance inconnue, ou reconnaissance non déterminée, d'un événement : plus petit dossier non clos du contrat
-  ev$reconnaissance <- .reconnaissances_iad(vue, ev, garantie_capital_conjoint(catalogue, garantie))
-  ouvre <- identical(declare$effet, EFFETS_IAD[1L])
   petit <- function(k) k[order(u$id_dossier[k], method = "radix")[1L]]
-  par_contrat <- split(j, cle(u$assure, u$contrat)[j])
-  nd <- unique(ev_cle[is.na(ev$survenance) | (ouvre & is.na(ev$reconnaissance))])
-  for (co in intersect(names(par_contrat), nd)) {
+  # unité dont un second décès lu ailleurs suppose un droit entier : aucune ligne d'enfant, ou aucun conjoint retenu
+  suppose <- !o$enfants | o$sans_conjoint
+  # fait `i` de second_deces_autre_sinistre(), lu par l'élément `m`
+  fait_lu <- function(m, fait, i) {
+    if (!is.na(fait$date[i])) {
+      groupe[m] <<- "capitaux_dus"
+      s$date_second_deces[m] <<- structure(fait$date[i], class = "Date")
+      s$source_second_deces[m] <<- .SOURCE_AUTRE_EVENEMENT
+      res$suite[m] <<- paste0(";id_sinistre=", fait$id_sinistre[i], if (!fait$verifiee[i]) ";identite=non_verifiee")
+      res$non_verifiee[m] <<- !fait$verifiee[i]
+      if (unite[m]) {
+        o$connu[m - nd] <<- TRUE
+        o$famille_inconnue[m - nd] <<- FALSE
+        o$enfant_suppose[m - nd] <<- suppose[m - nd]
+        o$instruit[m - nd] <<- !suppose[m - nd]
+      }
+    } else if (!is.na(fait$date_autre[i])) {
+      res$autre[m] <<- paste0(";id_sinistre=", fait$id_sinistre_autre[i], ";date_second_deces=",
+                              format(structure(fait$date_autre[i], class = "Date")))
+    }
+  }
+  rendre <- function() {
+    arrets <- function(k) data.frame(id = as.character(u$id_dossier[k]), motif = as.character(res$arret[k]), stringsAsFactors = FALSE)
+    actif <- groupe %in% c("en_cours", "capitaux_dus", "non_determine") & !is.na(apparier_cles(u_cle, ev_cle))
+    arretes <- function(ceux, autres) which(actif & ceux & !is.na(res$arret) & !is.na(apparier_cles(u_cle, u_cle[actif & autres])))
+    o$groupe <- groupe[unite]
+    x$arrets_unites <- arrets(arretes(unite, !unite))
+    x$arrets_dossiers <- arrets(arretes(!unite, unite))
+    x$groupe <- groupe[!unite]
+    x$suivi <- s[!unite, , drop = FALSE]
+    x$iad <- res[!unite, , drop = FALSE]
+    x$ouvrir <- o
+    x$suivi_ouvrir <- s[unite, , drop = FALSE]
+    x$iad_ouvrir <- res[unite, , drop = FALSE]
+    x
+  }
+  # droit des éléments `k` par leurs seules données : fin de la garantie, second décès connu ; `lecture` : fin
+  # opposable à un second décès lu ailleurs, d'après la famille réelle (droit entier supposé sans ligne d'enfant)
+  inconnue <- des_unites(o$famille_inconnue, FALSE)
+  sans_conjoint <- des_unites(o$sans_conjoint, FALSE)
+  fixe <- c(!is.na(x$etats$montant_en_vigueur), rep(FALSE, nrow(o)))
+  cours <- groupe == "en_cours"
+  nulle <- (s$simultane | s$cause_conjoint %in% c("non_vise", "decede_avant")) %in% TRUE & !inconnue
+  depart <- ifelse(inconnue, des_unites(as.numeric(o$survenance), NA_real_), as.numeric(s$date_derniere_information))
+  colonnes_u <- c("id_dossier", "id_sinistre", "instruit", "version", "survenance", "famille_inconnue", "enfant_suppose", "sans_conjoint")
+  lignes_u <- rbind(.unites_dossiers_conjoint(vue, x$etats)[colonnes_u], o[colonnes_u])
+  ouverture <- .famille_ouverture_plan(plan, catalogue, garantie)
+  fins_de <- function(k, lignes) .fins_second_deces(vue, lignes[k, , drop = FALSE], s[k, , drop = FALSE], parametres, plan$conventions, poste, ouverture)
+  droits <- function(k) {
+    k <- k[(cours[k] & !nulle[k]) | (!cours[k] & !fixe[k])]
+    fin <- rep(NA_real_, n)
+    arret <- rep(NA_character_, n)
+    if (length(k)) {
+      g <- fins_de(k, lignes_u)
+      fin[k] <- g$fin
+      arret[k] <- g$arret
+    }
+    lecture <- fin
+    k <- k[inconnue[k] | sans_conjoint[k]]
+    if (length(k)) {
+      reelle <- lignes_u
+      reelle$famille_inconnue <- FALSE
+      reelle$enfant_suppose <- des_unites(suppose, FALSE)
+      g <- fins_de(k, reelle)
+      # famille réelle sans fin déterminée : le capital dû, s'il est lu, s'arrête sous son propre motif
+      lecture[k] <- ifelse(is.na(g$arret), g$fin, Inf)
+    }
+    list(fin = fin, lecture = lecture, arret = arret,
+         sans_droit = ifelse(cours, nulle | (fin <= depart) %in% TRUE, (as.numeric(s$date_second_deces) > fin) %in% TRUE))
+  }
+  lire <- function(k, lecture, natures) {
+    second_deces_autre_sinistre(vue, "engagement", data.frame(id_sinistre = u$id_sinistre[k], id_membre = s$id_membre[k], sans_conjoint = sans_conjoint[k],
+                                                              fin = lecture[k], stringsAsFactors = FALSE), x$base$suivi, x$base$partage, natures)
+  }
+  # dossiers clos, non exclus, de chaque contrat : capital versé, ou sans paiement
+  clos <- which(x$base$partage$motif %in% "clos")
+  i_g <- apparier_cles(valeurs_vue(vue, "dossiers", "id_garantie_souscrite")[apparier_cles(x$base$etats$id_dossier[clos], valeurs_vue(vue, "dossiers", "id_dossier"))],
+                       valeurs_vue(vue, "garanties_souscrites", "id_garantie_souscrite"))
+  clos_s <- as.character(x$base$etats$id_sinistre[clos])
+  clos_cle <- cle(valeurs_vue(vue, "sinistres", "id_assure")[apparier_cles(clos_s, valeurs_vue(vue, "sinistres", "id_sinistre"))],
+                  valeurs_vue(vue, "garanties_souscrites", "id_contrat")[i_g])
+  verse <- x$base$etats$motif_cloture[clos] %in% .MOTIFS_CAPITAL_VERSE
+  actif <- groupe %in% c("en_cours", "capitaux_dus", "non_determine")
+  .lecture_sans_iad_couverte(vue, which(actif & !is.na(u_cle) & is.na(apparier_cles(u_cle, ev_cle))), u, u_cle, unite, cours,
+                             data.frame(cle = clos_cle, id_sinistre = clos_s, stringsAsFactors = FALSE)[verse, , drop = FALSE], droits, lire,
+                             fait_lu, arreter)
+  # éléments d'un événement du contrat
+  j <- which(actif & !is.na(apparier_cles(u_cle, ev_cle)))
+  if (length(j) == 0L) return(rendre())
+  arreter(j[groupe[j] == "non_determine"], "parametre_non_determine")
+  # survenance inconnue, ou reconnaissance non déterminée, d'un événement : plus petit élément du contrat
+  par_contrat <- split(j, u_cle[j])
+  indetermine <- unique(ev_cle[is.na(ev$survenance) | (ouvre & is.na(ev$reconnaissance))])
+  for (co in intersect(names(par_contrat), indetermine)) {
     k <- par_contrat[[co]]
-    # dossier en cause : celui du sinistre dont l'état manque, à défaut le plus petit du contrat
+    # élément en cause : celui du sinistre dont l'état manque, à défaut le plus petit du contrat
     cause <- k[!is.na(apparier_cles(u$id_sinistre[k], ev$id_sinistre[ev_cle == co & (is.na(ev$survenance) | is.na(ev$reconnaissance))]))]
     arreter(petit(if (length(cause)) cause else k), "parametre_non_determine")
   }
-  # droit de chaque dossier par ses seules données : fin de la garantie, second décès connu
-  s <- x$suivi
-  cours <- x$groupe == "en_cours"
-  nulle <- (s$simultane | s$cause_conjoint %in% c("non_vise", "decede_avant")) %in% TRUE
-  for (k in j[cours[j] & s$cause_conjoint[j] %in% c("absent", "plusieurs")]) arreter(k, "famille_non_determinee")
-  for (k in j[cours[j] & s$cause_conjoint[j] %in% "non_determine"]) arreter(k, "parametre_non_determine")
-  k_f <- j[is.na(res$arret[j]) & ((cours[j] & !nulle[j]) | (!cours[j] & is.na(x$etats$montant_en_vigueur[j])))]
-  fin <- rep(NA_real_, n)
-  if (length(k_f)) {
-    g <- .fins_second_deces(vue, x$etats[k_f, , drop = FALSE], s[k_f, , drop = FALSE], parametres, plan$conventions, poste)
-    fin[k_f] <- g$fin
-    for (i in which(!is.na(g$arret))) arreter(k_f[i], g$arret[i])
-  }
-  x$iad <- res
-  if (is.null(declare)) return(x)
-  sans_droit <- ifelse(cours, nulle | (fin <= as.numeric(s$date_derniere_information)) %in% TRUE, (as.numeric(s$date_second_deces) > fin) %in% TRUE)
+  connue <- cours & !inconnue
+  # une unité non instruite à plusieurs conjoints n'arrête qu'une fois établi qu'aucun second décès n'est lu
+  arreter(j[connue[j] & !sans_conjoint[j] & s$cause_conjoint[j] %in% c("absent", "plusieurs")], "famille_non_determinee")
+  arreter(j[connue[j] & s$cause_conjoint[j] %in% "non_determine"], "parametre_non_determine")
+  dr <- droits(j[is.na(res$arret[j])])
+  for (i in which(!is.na(dr$arret))) arreter(i, dr$arret[i])
+  if (is.null(declare)) return(rendre())
+  sans_droit <- dr$sans_droit
   de_iad <- !is.na(apparier_cles(u$id_sinistre, ev$id_sinistre[ev$nature == "iad"]))
   candidat <- !sans_droit & (ouvre | !de_iad)
   propre <- !cours & !sans_droit
-  # capital versé : dossiers clos par un paiement, non exclus, de chaque contrat
-  clos <- which(x$base$partage$motif %in% "clos" & x$base$etats$motif_cloture %in% .MOTIFS_CAPITAL_VERSE)
-  i_s <- apparier_cles(x$base$etats$id_sinistre[clos], valeurs_vue(vue, "sinistres", "id_sinistre"))
-  i_g <- apparier_cles(valeurs_vue(vue, "dossiers", "id_garantie_souscrite")[apparier_cles(x$base$etats$id_dossier[clos], valeurs_vue(vue, "dossiers", "id_dossier"))],
-                       valeurs_vue(vue, "garanties_souscrites", "id_garantie_souscrite"))
-  clos_cle <- cle(valeurs_vue(vue, "sinistres", "id_assure")[i_s], valeurs_vue(vue, "garanties_souscrites", "id_contrat")[i_g])
   for (co in names(par_contrat)) {
     k <- par_contrat[[co]]
     if (any(!is.na(res$arret[k]))) next
     e <- ev[ev_cle == co, , drop = FALSE]
-    verses <- x$base$etats[clos[which(clos_cle == co & !is.na(apparier_cles(x$base$etats$id_sinistre[clos], e$id_sinistre)))], , drop = FALSE]
+    verses <- x$base$etats[clos[which(verse & clos_cle == co & !is.na(apparier_cles(clos_s, e$id_sinistre)))], , drop = FALSE]
     if (nrow(verses)) {
       v <- order(verses$id_dossier, method = "radix")[1L]
+      groupe[k[unite[k]]] <- "ecartee"
+      k <- k[!unite[k]]
       res$regle[k] <- .REGLES_IAD[1L]
       res$poids[k] <- 0
       res$depassement[k] <- TRUE
-      res$detail[k] <- paste0(";dossier_verse=", verses$id_dossier[v], ";motif_cloture=", verses$motif_cloture[v])
+      res$detail[k] <- paste0(";dossier_verse=", verses$id_dossier[v], ";motif_cloture=", verses$motif_cloture[v], recycle0 = TRUE)
       next
     }
     renseigne <- propre[k]
     fait <- NULL
     if (!any(candidat[k] & renseigne)) {
-      # étape 3 : faits lus d'un autre sinistre, par les dossiers candidats non renseignés
+      # étape 3 : faits lus d'un autre sinistre, par les éléments candidats non renseignés
       l <- k[candidat[k]]
-      fait <- second_deces_autre_sinistre(vue, "engagement", data.frame(id_sinistre = u$id_sinistre[l], id_membre = s$id_membre[l], fin = fin[l],
-                                                                        stringsAsFactors = FALSE), x$base$suivi, x$base$partage)
+      fait <- lire(l, dr$lecture, c("deces", "iad"))
       arreter(l[fait$inconnue], "parametre_non_determine")
-      if (any(fait$inconnue)) next
+      if (all(is.na(fait$date))) arreter(l[connue[l] & sans_conjoint[l]], "famille_non_determinee")
+      if (any(!is.na(res$arret[l]))) next
       renseigne <- k %in% l[!is.na(fait$date)]
     }
-    porteur <- .evenement_porteur(e, data.frame(id_sinistre = u$id_sinistre[k], candidat = candidat[k], renseigne = renseigne,
-                                                stringsAsFactors = FALSE))
-    garde <- if (is.na(porteur)) rep(TRUE, length(k)) else u$id_sinistre[k] == porteur
-    # étape 5 : poids d'un dossier de l'IAD ; une IAD reconnue, ou un décès couvert, rend le capital certain
+    # décès sans droit : dossier sans droit, ou clos sans paiement ; unité à 0 ; sinistre instruit dont la famille n'ouvre
+    # aucun droit. Une unité seulement comptée ne l'est pas
+    au_contrat <- unite & (u_cle == co) %in% TRUE
+    nul <- c(u$id_sinistre[k[sans_droit[k]]], u$id_sinistre[au_contrat & groupe == "sans_droit"], clos_s[which(!verse & clos_cle == co)])
+    vif <- c(u$id_sinistre[k[!sans_droit[k]]], u$id_sinistre[au_contrat & groupe %in% c("comptee", "non_declaree")])
+    e$sans_droit <- !is.na(apparier_cles(e$id_sinistre, nul)) & is.na(apparier_cles(e$id_sinistre, vif))
+    porteur <- .evenement_porteur(e[ouvre | e$nature != "iad", , drop = FALSE],
+                                  data.frame(id_sinistre = u$id_sinistre[k], unite = unite[k], candidat = candidat[k], renseigne = renseigne,
+                                             stringsAsFactors = FALSE))
+    # sans porteur, un élément sans droit garde sa ligne à 0 ; une unité qui aurait une valeur est écartée
+    garde <- if (is.na(porteur)) !(unite[k] & candidat[k]) else u$id_sinistre[k] == porteur
+    # étape 5 : poids d'un élément de l'IAD ; une IAD reconnue, ou un décès couvert, rend le capital certain, sauf pour
+    # l'unité d'une IAD en cours face à des décès sans droit (étape 4, (iv)), M1472
     certain <- any(e$reconnaissance %in% c("reconnue", "deces"))
+    repli <- !any(e$reconnaissance %in% "reconnue") & !any(renseigne)
     for (i in seq_along(k)) {
       m <- k[i]
       reconnaissance <- e$reconnaissance[apparier_cles(u$id_sinistre[m], e$id_sinistre)]
-      if (de_iad[m] && !ouvre) {
+      if (unite[m] && !garde[i]) {
+        groupe[m] <- "ecartee"
+      } else if (de_iad[m] && !ouvre) {
         res$regle[m] <- .REGLES_IAD[2L]
         res$poids[m] <- 0
       } else if (!garde[i]) {
@@ -8163,26 +8358,47 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
         res$depassement[m] <- TRUE
       } else if (de_iad[m]) {
         res$regle[m] <- .REGLES_IAD[5L]
-        res$poids[m] <- res$valeur_regle[m] <- if (certain) 1 else declare$probabilite
+        res$poids[m] <- res$valeur_regle[m] <- if (certain && !(unite[m] && repli)) 1 else declare$probabilite
       }
     }
     if (is.null(fait) || is.na(porteur)) next
-    for (i in which(u$id_sinistre[l] == porteur)) {
-      m <- l[i]
-      if (!is.na(fait$date[i])) {
-        x$groupe[m] <- "capitaux_dus"
-        x$suivi$date_second_deces[m] <- structure(fait$date[i], class = "Date")
-        x$suivi$source_second_deces[m] <- .SOURCE_AUTRE_EVENEMENT
-        res$suite[m] <- paste0(";id_sinistre=", fait$id_sinistre[i], if (!fait$verifiee[i]) ";identite=non_verifiee")
-        res$non_verifiee[m] <- !fait$verifiee[i]
-      } else if (!is.na(fait$date_autre[i])) {
-        res$autre[m] <- paste0(";id_sinistre=", fait$id_sinistre_autre[i], ";date_second_deces=",
-                               format(structure(fait$date_autre[i], class = "Date")))
-      }
+    for (i in which(u$id_sinistre[l] == porteur)) fait_lu(l[i], fait, i)
+  }
+  rendre()
+}
+
+# Contrats sans IAD couverte d'un assuré qui a une IAD (spécification de B6b, § 5.6, « Champ », `0.1.18`, application de
+# M1469 ; #445) : seule addition aux règles des dossiers et des unités, un dossier non clos d'un décès, ni sans droit ni
+# renseigné, ou l'unité valorisée d'un décès, lit le second décès des sinistres iad de l'assuré, et d'eux seuls, aux
+# conditions de la règle du porteur. Par contrat, un seul sinistre deces lit, tous ses dossiers compris : le premier qui
+# trouve une date, ou un décès de date inconnue, dossiers avant unités, puis survenance et identifiant (octets) ; aucun, si
+# un autre y porte un second décès connu par ses propres données, ou un dossier clos par un paiement (`verses`,
+# data.frame (cle, id_sinistre)). Ni porteur, ni poids, ni ligne de l'IAD, dont l'effet déclaré n'est ni lu ni exigé.
+# `k` : éléments de ces contrats, rangs de `u`, `cle` (assuré, contrat), `unite` et `cours` ; `droits`, `lire`, `fait_lu`,
+# `arreter` : fonctions de .regle_porteur(), qui l'appelle seule et dont elles changent l'état.
+.lecture_sans_iad_couverte <- function(vue, k, u, cle, unite, cours, verses, droits, lire, fait_lu, arreter) {
+  vv <- function(c1) valeurs_vue(vue, "sinistres", c1)
+  iad <- vue$retenu$sinistres & !vue$exclu$engagement$sinistres & vv("nature_sinistre") %in% "iad" &
+    (as.numeric(vv("date_survenance")) <= as.numeric(vue$bilan$vue$date_arrete)) %in% TRUE & !dates_inconnues_vue(vue, "sinistres", "date_survenance")
+  k <- k[!is.na(apparier_cles(u$assure[k], vv("id_assure")[iad]))]
+  if (length(k) == 0L) return(invisible(NULL))
+  dr <- droits(k)
+  survenance <- as.numeric(vv("date_survenance"))[apparier_cles(u$id_sinistre, vv("id_sinistre"))]
+  for (kc in split(k, cle[k])) {
+    connus <- c(u$id_sinistre[kc[!cours[kc] & !dr$sans_droit[kc]]], verses$id_sinistre[!is.na(apparier_cles(verses$cle, cle[kc[1L]]))])
+    l <- kc[cours[kc] & !dr$sans_droit[kc] & is.na(dr$arret[kc])]
+    l <- l[vapply(l, function(i) all(connus == u$id_sinistre[i]), NA)]
+    if (length(l) == 0L) next
+    fait <- lire(l, dr$lecture, "iad")
+    trouve <- !is.na(fait$date) | fait$inconnue
+    t <- l[trouve]
+    lecteur <- u$id_sinistre[t[order(unite[t], survenance[t], u$id_sinistre[t], method = "radix")[1L]]]
+    for (i in seq_along(l)) {
+      if (trouve[i] && u$id_sinistre[l[i]] != lecteur) next
+      if (fait$inconnue[i]) arreter(l[i], "parametre_non_determine") else fait_lu(l[i], fait, i)
     }
   }
-  x$iad <- res
-  x
+  invisible(NULL)
 }
 
 # Refus de lecture R1 (spécification de B6b, § 5.2 ; ADR 0007, point 1) : la vue porte une IAD couverte par la garantie
@@ -8216,13 +8432,13 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # pas ; en plus : suivi ; conjoint : .unites_conjoint(), sur laquelle .population_capital_porteur() applique la
 # règle du porteur, une fois les arrêts du bilan écartés ; `illisible` : le bilan refuse une table qui décide de
 # la population, aucune unité n'est lue.
-.population_capital_conjoint <- function(vue, catalogue, garantie, lues, illisible) {
+.population_capital_conjoint <- function(vue, plan, catalogue, garantie, lues, illisible) {
   if (illisible) {
     return(list(etats = NULL, non_reclame = logical(0), unites = NULL, ids_code_refuse = character(0), sans_identifiant = FALSE,
                 lignes_lues = list(), exposition = list(), possibles = character(0), invisibles = character(0), differees = character(0),
                 indetermines = character(0)))
   }
-  x <- .unites_conjoint(vue, catalogue, garantie, TRUE, FALSE, lues)
+  x <- .unites_conjoint(vue, plan, catalogue, garantie, TRUE, FALSE, lues)
   c(.etats_capital_conjoint(x),
     list(unites = x$etats, ids_code_refuse = x$etats$id_dossier[x$groupe == "code_refuse"], sans_identifiant = FALSE,
          lignes_lues = x$lignes_lues, exposition = x$lignes_lues, possibles = x$etats$id_dossier,
@@ -8242,12 +8458,12 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 }
 
 # Population `pop` après la règle du porteur (.regle_porteur()) : dossiers dont le second décès est lu d'un autre
-# sinistre compris, ceux des autres postes retirés ; `arrets` : list(ids, motifs) de la règle ; iad : ses lignes,
+# sinistre compris, ceux des autres postes retirés ; `arrets` : list(ids, motifs) de la règle, unités sans dossier comprises ; iad : ses lignes,
 # alignées sur suivi ; exigee ; `hors_poste` : nombre de dossiers retirés, dont les lignes restent lues.
 .population_capital_porteur <- function(pop, vue, plan, catalogue, garantie, parametres, poste) {
   x <- .regle_porteur(vue, plan, catalogue, garantie, pop$conjoint, parametres, poste)
   arrets <- which(!is.na(x$iad$arret))
-  arrets <- list(ids = x$etats$id_dossier[arrets], motifs = x$iad$arret[arrets])
+  arrets <- list(ids = c(x$etats$id_dossier[arrets], x$arrets_unites$id), motifs = c(x$iad$arret[arrets], x$arrets_unites$motif))
   garde <- x$groupe != "en_cours"
   for (champ in c("etats", "suivi", "iad")) x[[champ]] <- x[[champ]][garde, , drop = FALSE]
   rownames(x$etats) <- rownames(x$suivi) <- rownames(x$iad) <- NULL
@@ -8257,23 +8473,24 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   c(pop, list(arrets = arrets, iad = x$iad, exigee = x$exigee, hors_poste = sum(!garde)))
 }
 
-# Fin de la garantie des dossiers `etats` et `suivi` (lignes alignées d'etats_a_date() et de
-# suivi_conjoint_a_date()), hors de la fin de la table (spécification de B6, § 5.1 et § 3.3) : le conjoint
-# n'est lu que si age_limite_conjoint est renseigné. Rend list(arret : premier motif de
+# Fin de la garantie des unités `unites` (.unites_dossiers_conjoint(), ou unités sans dossier, .unites_sans_dossier()) et
+# `suivi` (lignes alignées de suivi_conjoint_a_date()), hors de la fin de la table (spécification de B6, § 5.1 et
+# § 3.3) : le conjoint n'est lu que si age_limite_conjoint est renseigné. Famille inconnue : conjoint et enfant d'un
+# dossier que l'on suppose ouvert, `famille_ouverture` (spécification de B6b, § 3.3) ; enfant_suppose : aucune ligne
+# d'enfant, un droit entier et sans terme est supposé (§ 3.4) ; sans_conjoint : unité non instruite sans conjoint
+# retenu, à laquelle age_limite_conjoint n'est pas opposé (§ 5.6, « Qui lit », `0.1.19`). Rend list(arret : premier motif de
 # .ARRETS_SECOND_DECES, NA ; fin (jours) ; enfants : .enfants_charge(), NULL sous un arrêt ; d03a : naissance
-# d'un enfant ou du conjoint imputée ; taux_contrat, versement : de la version du dossier).
-.fins_second_deces <- function(vue, etats, suivi, parametres, conventions, poste) {
+# d'un enfant ou du conjoint imputée ; taux_contrat, versement : de la version de l'unité).
+.fins_second_deces <- function(vue, unites, suivi, parametres, conventions, poste, famille_ouverture = NULL) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
   gs <- "garanties_souscrites"
-  n <- nrow(etats)
-  version <- vv("dossiers", "id_garantie_souscrite")[apparier_cles(etats$id_dossier, vv("dossiers", "id_dossier"))]
-  ig <- apparier_cles(version, vv(gs, "id_garantie_souscrite"))
-  survenance <- structure(as.numeric(vv("sinistres", "date_survenance"))[apparier_cles(etats$id_sinistre, vv("sinistres", "id_sinistre"))],
-                          class = "Date")
+  n <- nrow(unites)
+  ig <- apparier_cles(unites$version, vv(gs, "id_garantie_souscrite"))
+  survenance <- unites$survenance
   versement <- vv(gs, "versement_double_effet")[ig]
   prolongation <- vv(gs, "prolongation_handicap")[ig]
   p <- lapply(c(duree = "duree_garantie_mois", age_limite = "age_limite_conjoint", taux = "taux_revalorisation"),
-              function(nom) parametre_vue(vue, nom, version, "engagement"))
+              function(nom) parametre_vue(vue, nom, unites$version, "engagement"))
   mauvais <- Reduce(`|`, lapply(p, function(x) x$ambigu | x$exclu | x$refuse)) | is.na(p$taux$valeur) | is.na(ig) | is.na(survenance) |
     is.na(versement) | .limite_age_excessive(p$age_limite$valeur, conventions)
   famille <- .famille_second_deces(vue, poste)
@@ -8287,13 +8504,21 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     motifs <- if (mauvais[k]) "parametre_non_determine"
     naissance <- NA_real_
     if (!is.na(survenance[k])) {
-      lignes <- which(!is.na(apparier_cles(id_s, etats$id_sinistre[k])))
-      enf <- .enfants_charge(famille[lignes, , drop = FALSE], survenance[k],
-                             function(situation) .limites_charge(vue, version[k], situation, prolongation[k], TRUE),
-                             parametres$loi_age_enfant, conventions, vue$bilan$vue$date_arrete)
+      lignes <- if (unites$famille_inconnue[k]) .enfant_fictif(famille_ouverture) else {
+        famille[which(!is.na(apparier_cles(id_s, unites$id_sinistre[k]))), , drop = FALSE]
+      }
+      enf <- if (unites$enfant_suppose[k]) {
+        list(enfants = data.frame(enfant = 1L, fin = Inf, poids = 1), arret = NA_character_, d03a = FALSE)
+      } else {
+        .enfants_charge(lignes, survenance[k], function(situation) .limites_charge(vue, unites$version[k], situation, prolongation[k], TRUE),
+                        parametres$loi_age_enfant, conventions, vue$bilan$vue$date_arrete)
+      }
       motifs <- c(motifs, enf$arret)
-      d03a[k] <- enf$d03a
-      if (!is.na(p$age_limite$valeur[k])) {
+      d03a[k] <- enf$d03a && !unites$famille_inconnue[k]
+      if (!is.na(p$age_limite$valeur[k]) && unites$famille_inconnue[k]) {
+        naissance <- .naissance_conjoint_suppose(vue, unites$id_sinistre[k], survenance[k], parametres$ecart_age_conjoint)
+        if (is.na(naissance)) motifs <- c(motifs, "famille_non_determinee")
+      } else if (!is.na(p$age_limite$valeur[k]) && !unites$sans_conjoint[k]) {
         if (suivi$cause_conjoint[k] %in% "non_determine") motifs <- c(motifs, "parametre_non_determine")
         if (!is.na(i_conjoint[k])) {
           nc <- .naissance_second_deces(vue, famille, i_conjoint[k], survenance[k], parametres$ecart_age_conjoint)
@@ -8306,11 +8531,11 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     motifs <- motifs[!is.na(motifs)]
     if (length(motifs)) { arret[k] <- .ARRETS_SECOND_DECES[min(match(motifs, .ARRETS_SECOND_DECES))]; next }
     enfants[[k]] <- enf$enfants
-    fin[k] <- .fin_second_deces(enf$enfants, survenance[k], p$duree$valeur[k], structure(naissance, class = "Date"), p$age_limite$valeur[k],
+    fin[k] <- .fin_second_deces(enf$enfants, survenance[k], p$duree$valeur[k], structure(naissance, class = "Date"),
+                                if (unites$sans_conjoint[k] && !unites$famille_inconnue[k]) NA_real_ else p$age_limite$valeur[k],
                                 conventions)
   }
-  list(arret = arret, fin = fin, enfants = enfants, d03a = d03a, taux_contrat = p$taux$valeur, versement = versement, version = version,
-       survenance = survenance)
+  list(arret = arret, fin = fin, enfants = enfants, d03a = d03a, taux_contrat = p$taux$valeur, versement = versement)
 }
 
 # Capital dû des dossiers `etats` (population de .population_capital_conjoint(), date_entree_etat : second
@@ -8320,8 +8545,10 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # si T2 est postérieure à la fin de la garantie. Rend les colonnes de .capital_dossiers(), plus
 # hors_garantie ; fin (Date, NA pour un montant fixé) ; expert : capital non fixé, ou second décès lu hors du
 # dossier ou supposé (§ 5.4) ; codes : D07c du dossier, et D10f si la date vient d'une fin de service de rente,
-# sous `regle` (§ 3.4, § 3.7).
-.capitaux_second_deces <- function(vue, etats, suivi, garantie_capital, parametres, conventions, poste) {
+# sous `regle` (§ 3.4, § 3.7). `unites` (NULL : dossiers) : unités sans dossier alignées (.unites_sans_dossier() ;
+# spécification de B6b, § 3.4 ; #445), sans montant fixé ; sans ligne d'enfant (enfant_suppose), un droit entier est
+# supposé : majorations et, sous `par_enfant`, versements du nombre moyen d'enfants de `famille_ouverture`.
+.capitaux_second_deces <- function(vue, etats, suivi, garantie_capital, parametres, conventions, poste, unites = NULL, famille_ouverture = NULL) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
   n <- nrow(etats)
   res <- data.frame(capital = etats$montant_en_vigueur, structure = rep(FALSE, n), d03c = rep(FALSE, n), reconstitue = rep(FALSE, n),
@@ -8334,13 +8561,15 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
                          hypothese_vue(vue, "D10f", .REFERENTIEL_RENTE, "evenements", seq_along(vv("evenements", "id_evenement")), poste) %in% "regle")
   membres <- vv("rentes", "id_membre")[apparier_cles(vv("evenements", "id_rente")[fin_service], vv("rentes", "id_rente"))]
   d10f <- suivi$source_second_deces %in% "fin_service" & !is.na(apparier_cles(suivi$id_membre, membres))
-  d07c <- hypothese_vue(vue, "D07c", .REFERENTIEL_RENTE, "dossiers", apparier_cles(etats$id_dossier, vv("dossiers", "id_dossier")), poste) %in% "regle"
+  d07c <- is.null(unites) &
+    hypothese_vue(vue, "D07c", .REFERENTIEL_RENTE, "dossiers", apparier_cles(etats$id_dossier, vv("dossiers", "id_dossier")), poste) %in% "regle"
   res$codes <- joindre_codes(ifelse(d07c, "D07c", ""), ifelse(d10f, "D10f", ""))
   r <- which(is.na(etats$montant_en_vigueur))
   if (length(r) == 0L) return(res)
   e <- etats[r, , drop = FALSE]
-  g <- .fins_second_deces(vue, e, suivi[r, , drop = FALSE], parametres, conventions, poste)
-  cap <- .capital_second_deces(vue, e, g$version, g$survenance, garantie_capital, parametres, conventions, poste)
+  u <- if (is.null(unites)) .unites_dossiers_conjoint(vue, e) else unites[r, , drop = FALSE]
+  g <- .fins_second_deces(vue, u, suivi[r, , drop = FALSE], parametres, conventions, poste, famille_ouverture)
+  cap <- .capital_unites_conjoint(vue, u, u$enfant_suppose, garantie_capital, parametres, famille_ouverture, conventions, poste)
   for (i in seq_along(r)) {
     motifs <- c(g$arret[i], cap$arret[i])
     motifs <- motifs[!is.na(motifs)]
@@ -8348,7 +8577,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     t2 <- e$date_entree_etat[i]
     res$hors_garantie[r[i]] <- as.numeric(t2) > g$fin[i]
     nombre <- if (res$hors_garantie[r[i]]) 0 else .nombre_enfants_charge(g$enfants[[i]], as.numeric(t2), g$versement[i])
-    cap$capital[i] <- cap$capital[i] * .revalorisation_contrat(g$survenance[i], t2, g$taux_contrat[i], conventions, vue$bilan$vue$date_arrete) * nombre
+    if (u$enfant_suppose[i] && g$versement[i] == "par_enfant") nombre <- nombre * famille_ouverture$nombre_enfants
+    cap$capital[i] <- cap$capital[i] * .revalorisation_contrat(u$survenance[i], t2, g$taux_contrat[i], conventions, vue$bilan$vue$date_arrete) * nombre
   }
   cap$d03a <- cap$d03a | g$d03a
   for (x in names(cap)) res[[x]][r] <- cap[[x]]
@@ -8373,49 +8603,55 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   }
   calcules <- pop$etats$id_dossier[!(pop$etats$etat_dossier %in% "clos")]
   j <- apparier_cles(calcules, dossiers$id_dossier)
-  o <- order(calcules, method = "radix")
   rang <- apparier_cles(calcules, pop$suivi$id_dossier)
-  s <- pop$suivi[rang, , drop = FALSE]
   iad <- pop$iad[rang, , drop = FALSE]
   montant <- dossiers$montant[j]
-  date <- paste0(";date_second_deces=", format(s$date_second_deces))
-  lignes <- function(test, regle, detail, depassement = rep(NA, length(calcules))) {
-    k <- o[test[o] %in% TRUE]
-    ligne(length(k), regle, montant[k], depassement[k], paste0("id_dossier=", calcules[k], detail[k]))
-  }
-  resilies <- .contrats_resilies(vue, calcules)
-  origine <- s$source_second_deces
   # dossiers clos, exclus de la population
   k <- which(pop$etats$etat_dossier %in% "clos" & !(pop$etats$motif_cloture %in% .MOTIFS_CLOS_REGLES) & !is.na(pop$suivi$source_second_deces))
   k <- k[order(pop$etats$id_dossier[k], method = "radix")]
   t2 <- pop$suivi$date_second_deces[k]
   if (length(k)) {
-    apres <- as.numeric(t2) > .fins_second_deces(vue, pop$etats[k, , drop = FALSE], pop$suivi[k, , drop = FALSE], parametres, conventions, poste_h)$fin
+    apres <- as.numeric(t2) > .fins_second_deces(vue, .unites_dossiers_conjoint(vue, pop$etats[k, , drop = FALSE]), pop$suivi[k, , drop = FALSE], parametres, conventions, poste_h)$fin
     t2 <- t2[!(apres %in% TRUE)]
     k <- k[!(apres %in% TRUE)]
   }
-  rbind(lignes(resilies$resilie, .REGLE_CONTRAT_RESILIE, paste0(resilies$detail, date)),
-        lignes(!(origine %in% c("second_deces", "supposee")), .REGLE_SECOND_DECES_AILLEURS,
-               paste0(";source=", origine, date, ifelse(s$survenance_ecartee & origine != .SOURCE_AUTRE_EVENEMENT, ";survenance_ecartee", ""), iad$suite),
-               ifelse(iad$non_verifiee, TRUE, NA)),
-        lignes(origine %in% "supposee", .REGLE_SECOND_DECES_SUPPOSEE, date),
-        lignes(capitaux$hors_garantie, .REGLE_SECOND_DECES_HORS_GARANTIE, paste0(date, ";fin_garantie=", format(capitaux$fin))),
+  rbind(.lignes_second_deces_connu(vue, .unites_dossiers_conjoint(vue, pop$etats[apparier_cles(calcules, pop$etats$id_dossier), , drop = FALSE]),
+                                   pop$suivi[rang, , drop = FALSE], iad, capitaux, montant, garantie, poste),
         .lignes_iad(calcules, iad, plein, montant, garantie, poste),
         ligne(length(k), .REGLE_SECOND_DECES_CLOS, NA_real_, TRUE,
               paste0("id_dossier=", pop$etats$id_dossier[k], ";source=", pop$suivi$source_second_deces[k], ";date_second_deces=", format(t2),
                      ";motif_cloture=", pop$etats$motif_cloture[k])))
 }
 
-# Contrat collectif des dossiers `ids` fini entre le premier décès et l'arrêté (spécification de B6, § 7.3 ;
-# M1412) : list(resilie (logique), detail : contrat et date de fin).
-.contrats_resilies <- function(vue, ids) {
+# Lignes communes aux seconds décès connus, avec ou sans dossier (spécification de B6, § 7.3 ; spécification de B6b,
+# § 8.5) : `unites` (.unites_dossiers_conjoint(), ou unités sans dossier), `s` leur suivi, `iad` leurs lignes de
+# .regle_porteur(), `capitaux` (.capitaux_second_deces()) et `montant` alignés ; ordre des identifiants (octets).
+.lignes_second_deces_connu <- function(vue, unites, s, iad, capitaux, montant, garantie, poste) {
+  ids <- unites$id_dossier
+  o <- order(ids, method = "radix")
+  date <- paste0(";date_second_deces=", format(s$date_second_deces))
+  lignes <- function(test, regle, detail, depassement = rep(NA, length(ids))) {
+    k <- o[test[o] %in% TRUE]
+    .lignes_indicateurs_engagement(length(k), regle, poste, garantie, NA_real_, montant[k], depassement[k], paste0("id_dossier=", ids[k], detail[k]))
+  }
+  resilies <- .contrats_resilies(vue, unites$id_sinistre, unites$version)
+  origine <- s$source_second_deces
+  rbind(lignes(resilies$resilie, .REGLE_CONTRAT_RESILIE, paste0(resilies$detail, date)),
+        lignes(!(origine %in% c("second_deces", "supposee")), .REGLE_SECOND_DECES_AILLEURS,
+               paste0(";source=", origine, date, ifelse(s$survenance_ecartee & origine != .SOURCE_AUTRE_EVENEMENT, ";survenance_ecartee", ""), iad$suite),
+               ifelse(iad$non_verifiee, TRUE, NA)),
+        lignes(origine %in% "supposee", .REGLE_SECOND_DECES_SUPPOSEE, date),
+        lignes(capitaux$hors_garantie, .REGLE_SECOND_DECES_HORS_GARANTIE, paste0(date, ";fin_garantie=", format(capitaux$fin))))
+}
+
+# Contrat collectif des versions `version` (identifiants) fini entre le premier décès, sinistre `id_sinistre`, et
+# l'arrêté (spécification de B6, § 7.3 ; M1412) : list(resilie (logique), detail : contrat et date de fin).
+.contrats_resilies <- function(vue, id_sinistre, version) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
-  i_d <- apparier_cles(ids, vv("dossiers", "id_dossier"))
-  contrat <- vv("garanties_souscrites", "id_contrat")[apparier_cles(vv("dossiers", "id_garantie_souscrite")[i_d],
-                                                                    vv("garanties_souscrites", "id_garantie_souscrite"))]
+  contrat <- vv("garanties_souscrites", "id_contrat")[apparier_cles(version, vv("garanties_souscrites", "id_garantie_souscrite"))]
   ic <- apparier_cles(contrat, vv("contrats", "id_contrat"))
   fin <- as.numeric(vv("contrats", "date_fin"))[ic]
-  survenance <- as.numeric(vv("sinistres", "date_survenance"))[apparier_cles(vv("dossiers", "id_sinistre")[i_d], vv("sinistres", "id_sinistre"))]
+  survenance <- as.numeric(vv("sinistres", "date_survenance"))[apparier_cles(id_sinistre, vv("sinistres", "id_sinistre"))]
   list(resilie = (startsWith(as.character(vv("contrats", "nature_contrat"))[ic], "collectif") & fin >= survenance &
                     fin <= as.numeric(vue$bilan$vue$date_arrete)) %in% TRUE,
        detail = paste0(";id_contrat=", contrat, ";date_fin=", format(structure(fin, class = "Date"))))
@@ -8428,6 +8664,25 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     lignes$detail <- paste0(lignes$detail, ";depart_second_deces_par_interpretation")
   }
   lignes
+}
+
+# Loi du conjoint déclarée au plan, aux tables résolues `tables` : list(usage, table, hors_axes, surmortalite), ou une
+# par sexe, list(F, M), si elle est déclarée ainsi.
+.loi_conjoint <- function(plan, tables) {
+  entree <- plan$tables[[USAGE_MORTALITE_CONJOINT]]
+  loi_de <- function(suffixe, x) {
+    list(usage = USAGE_MORTALITE_CONJOINT, table = tables[[paste0(USAGE_MORTALITE_CONJOINT, suffixe)]], hors_axes = x$hors_axes,
+         surmortalite = x$surmortalite)
+  }
+  if (identical(names(entree), c("F", "M"))) list(F = loi_de("/F", entree$F), M = loi_de("/M", entree$M)) else loi_de("", entree)
+}
+
+# Arrêt publié (spécification de B6, § 7.1) parmi des arrêts d'identifiants `ids` et de motifs `motifs` : plus petit
+# identifiant (octets), son premier motif de .ARRETS_SECOND_DECES ; NULL sans arrêt.
+.premier_arret <- function(ids, motifs) {
+  if (length(ids) == 0L) return(NULL)
+  j <- order(ids, match(motifs, .ARRETS_SECOND_DECES), method = "radix")[1L]
+  list(id = ids[j], motif = motifs[j])
 }
 
 .engagement_conjoint <- function(vue, plan, tables, catalogue, garantie, poste) {
@@ -8465,19 +8720,14 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   entree <- plan$tables[[USAGE_MORTALITE_CONJOINT]]
   par_sexe <- identical(names(entree), c("F", "M"))
   lues <- function(t) colonnes_lues(catalogue, garantie, poste, t, parties_ligne())
-  x_u <- .unites_conjoint(vue, catalogue, garantie, FALSE, par_sexe, lues)
+  x_u <- .unites_conjoint(vue, plan, catalogue, garantie, FALSE, par_sexe, lues)
   u <- x_u$unites
   etats <- x_u$etats
   groupe <- x_u$groupe
   lectures <- x_u$lignes_lues
   dos_id <- vv("dossiers", "id_dossier")
   n <- nrow(u)
-  # loi du conjoint, par sexe si elle est déclarée ainsi
-  loi_de <- function(suffixe, x) {
-    list(usage = USAGE_MORTALITE_CONJOINT, table = tables[[paste0(USAGE_MORTALITE_CONJOINT, suffixe)]], hors_axes = x$hors_axes,
-         surmortalite = x$surmortalite)
-  }
-  loi <- if (par_sexe) list(F = loi_de("/F", entree$F), M = loi_de("/M", entree$M)) else loi_de("", entree)
+  loi <- .loi_conjoint(plan, tables)
   # arrêts du bilan, garantie invisible, lignes refusées lues par une unité (§ 7.1, point 1)
   listees <- unique(vapply(lectures, `[[`, "", "table"))
   expose <- .exposition_refus_ligne(vue, catalogue, plan, pa_tout, garantie, poste, u$id_dossier, lectures, listees)
@@ -8504,10 +8754,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   arret <- ifelse(groupe == "non_determine", "parametre_non_determine", iad$arret)
   arret[k_c] <- .ARRETS_SECOND_DECES[pmin(match(x$arret, .ARRETS_SECOND_DECES), match(iad$arret[k_c], .ARRETS_SECOND_DECES), na.rm = TRUE)]
   j <- which(!is.na(arret))
-  if (length(j)) {
-    j <- j[order(u$id_dossier[j], method = "radix")[1L]]
-    return(arreter(arret[j], u$id_dossier[j]))
-  }
+  premier <- .premier_arret(c(u$id_dossier[j], x_u$arrets_unites$id), c(arret[j], x_u$arrets_unites$motif))
+  if (!is.null(premier)) return(arreter(premier$motif, premier$id))
   # refus de lecture différés (§ 7.1, point 3), puis R3 de D03c
   .refuser_lecture_d03c(x, p1)
   membre <- u$membre[k_c]
@@ -8567,7 +8815,11 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
                               valeur_actuelle = ech$valeur_actuelle, stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
   }
   indicateurs <- .indicateurs_second_deces(vue, plan, tables, garantie, poste, en_cours, u[k_c, , drop = FALSE], x, valeur, loi,
-                                           calc$lois_lues, ech, iad[k_c, , drop = FALSE], plein)
+                                           calc$lois_lues, ech, iad[k_c, , drop = FALSE], plein, plan$taux[[garantie]][[p1]][[.REFERENTIEL_RENTE]],
+                                           if (en_cours) {
+                                             .lignes_indicateurs_engagement(1L, .REGLE_LIMITES_SECOND_DECES, poste, garantie, NA_real_, NA_real_, NA,
+                                                                            .LIMITES_SECOND_DECES)
+                                           })
   cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, somme$montant, nu, methode, statut_methode,
                   statut_le_plus_faible(dossiers$statut_resultat), NA_character_)
   if (length(expose)) attr(cel, "refus_ligne") <- expose
@@ -8580,14 +8832,17 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # part du poste ; `loi` : loi du conjoint, ou une par sexe ; `lois_lues` ; `ech` : échéancier de la part.
 # Engagements en cours (`en_cours`) : tarif_vie et A132_1 par version valorisée (.indicateurs_tarif_maintien()),
 # mortalite_corrigee par table si le coefficient diffère de 1 (dépassement si la table est homologuée :
-# corrigée, elle ne l'est plus à la lettre ; NA pour tout autre statut), puis lignes par dossier et dossiers potentiels ; seconds décès
+# corrigée, elle ne l'est plus à la lettre ; NA pour tout autre statut), puis lignes par dossier ; seconds décès
 # non connus : R132_3_1 par année de la revalorisation légale employée. Les deux : contrat_resilie (contrat
 # collectif fini entre le premier décès et l'arrêté), hors_axes_derniere_valeur (aux
-# âges que lit la part du poste). Avant dossiers_potentiels, les lignes de l'IAD (.lignes_iad() ; `iad` : lignes de
+# âges que lit la part du poste). Avant `suite`, les lignes de l'IAD (.lignes_iad() ; `iad` : lignes de
 # .regle_porteur() ; `plein` : part du poste sans la règle du porteur) et, engagements en cours, les dossiers
 # gardés dont un autre sinistre date le décès d'une autre personne (spécification de B6b, § 8.5). Les lignes
-# dossiers_potentiels et double_effet_limites sont émises même sans unité.
-.indicateurs_second_deces <- function(vue, plan, tables, garantie, poste, en_cours, u, x, valeur, loi, lois_lues, ech, iad, plein) {
+# de `suite` (data.frame, NULL : aucune), propres au poste, les suivent, même sans unité. `taux` : taux déclaré des deux
+# premiers postes ; `annees` : autres années de la revalorisation légale employées (R132_3_1). Lue aussi par les
+# dossiers à ouvrir (.engagement_a_ouvrir() ; spécification de B6b, § 8.5) : `en_cours`, leur premier poste.
+.indicateurs_second_deces <- function(vue, plan, tables, garantie, poste, en_cours, u, x, valeur, loi, lois_lues, ech, iad, plein, taux, suite = NULL,
+                                      annees = integer(0)) {
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
   a <- vue$bilan$vue$date_arrete
   gs <- "garanties_souscrites"
@@ -8605,7 +8860,6 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     j <- concerne(calcule)
     vers <- j[!duplicated(u$version[j])]
     vers <- vers[order(u$version[vers], method = "radix")]
-    taux <- plan$taux[[garantie]][[poste]][[.REFERENTIEL_RENTE]]
     if (length(vers)) {
       retenu <- if (identical(taux, "taux_tarif")) x$tarif[vers] else rep(as.double(taux), length(vers))
       ind <- c(ind, list(.indicateurs_tarif_maintien(vue, plan, tables, garantie, poste,
@@ -8623,10 +8877,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   } else {
     d <- as.numeric(ech$date)
     rv <- .revalorisation_plan(plan)$taux_par_annee
-    annees <- if (length(d)) {
-      p <- .parts_annuelles(structure(min(d), class = "Date"), a, "exact_exact")
-      sort(intersect(p$annee, as.integer(names(rv))))
-    }
+    if (length(d)) annees <- c(annees, .parts_annuelles(structure(min(d), class = "Date"), a, "exact_exact")$annee)
+    annees <- sort(intersect(annees, as.integer(names(rv))))
     if (length(annees)) {
       r <- indicateur_r132_3_1(tables$serie_tme, annees, plan$tables$serie_tme$decalage_publication_mois,
                                unname(rv[as.character(annees)]), poste, garantie, organisme)
@@ -8634,7 +8886,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     }
   }
   # contrat collectif fini entre le premier décès et l'arrêté (M1412)
-  resilies <- .contrats_resilies(vue, u$id_dossier)
+  resilies <- .contrats_resilies(vue, u$id_sinistre, u$version)
   dans_poste <- if (en_cours) rep(TRUE, nrow(u)) else x$unite_avant
   fini <- concerne(dans_poste & resilies$resilie)
   ind <- c(ind, list(ligne(fini, .REGLE_CONTRAT_RESILIE, NA_real_, valeur[fini], NA, paste0(unite(fini), resilies$detail[fini]))))
@@ -8658,10 +8910,9 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
       ligne(sans_enfant, .REGLE_SANS_ENFANT, NA_real_, 0, NA, unite(sans_enfant)),
       ligne(nr$k, .REGLE_ENFANT_NON_RATTACHE, NA_real_, NA_real_, TRUE, paste0(unite(nr$k), ";id_membre=", nr$membre)),
       lignes_iad,
-      ligne(personne, .REGLE_AUTRE_PERSONNE, NA_real_, valeur[personne], TRUE, paste0(unite(personne), iad$autre[personne])),
-      .indicateurs_dossiers_potentiels(vue, garantie, poste),
-      ligne(1L, .REGLE_LIMITES_SECOND_DECES, NA_real_, NA_real_, NA, .LIMITES_SECOND_DECES)))
+      ligne(personne, .REGLE_AUTRE_PERSONNE, NA_real_, valeur[personne], TRUE, paste0(unite(personne), iad$autre[personne]))))
   }
+  ind <- c(ind, list(suite))
   for (k in o[dans_poste[o]]) {
     l <- lois_lues[[k]]
     l <- if (en_cours) l$apres else l$avant
@@ -8695,23 +8946,277 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   list(k = rep(k, lengths(res)), membre = as.character(unlist(res)))
 }
 
-# Lignes dossiers_potentiels (spécification de B6, § 3.7 et § 7.3) : sinistres qui peuvent ouvrir un dossier
-# de la garantie sans en avoir, comptés, non valorisés, quelle que soit la déclaration de D13 et de D14 ;
-# une ligne par cause non nulle, dans cet ordre : instruction_pendante, instruction_absente
-# (situations_rentes_a_constituer() de `donnees`), dossier_non_ouvert (verdict de D14 vrai),
-# puis .CAUSE_NON_OUVERT_INDETERMINE (verdict inconnu, comptée à part). Sinistres et versions exclus
-# pour engagement écartés des quatre causes.
-.indicateurs_dossiers_potentiels <- function(vue, garantie, poste) {
-  st <- situations_rentes_a_constituer(vue, garantie, "engagement")
-  st <- st[!vue$exclu$engagement$sinistres[st$ligne_sinistre], , drop = FALSE]
-  v <- verdict_dossier_rente_non_ouvert(vue, garantie, "engagement")
-  v <- v$verdict[!(vue$exclu$engagement$sinistres[apparier_cles(v$id_sinistre, valeurs_vue(vue, "sinistres", "id_sinistre"))] %in% TRUE)]
-  nombre <- c(instruction_pendante = sum(st$situation == "instruction_pendante"),
-              instruction_absente = sum(st$situation == "instruction_absente"), dossier_non_ouvert = sum(v %in% TRUE))
-  nombre[[.CAUSE_NON_OUVERT_INDETERMINE]] <- sum(is.na(v))
+# --- Dossiers à ouvrir du capital dû au second décès (spécification de B6b, § 1 à § 6 et § 8.5 ; #445) ---
+
+# Causes des lignes dossiers_potentiels, en plus de celles de .MOTIFS_OUVERTURE et de .CAUSE_NON_OUVERT_INDETERMINE.
+.CAUSE_SECOND_DECES_CONNU <- "second_deces_connu"
+.CAUSE_DROIT_AILLEURS <- "droit_porte_ailleurs"
+.REGLE_SANS_DOSSIER_DECES <- "ouverture_sans_dossier_deces"
+# Défaut dont le traitement déclaré décide de la valorisation d'une unité, par situation (§ 1.3).
+.MOTIFS_OUVERTURE <- c(instruction_absente = "D13", dossier_non_ouvert = "D14")
+
+# Famille d'un dossier que l'on suppose ouvert (§ 3.3) : paramètre famille_ouverture du champ famille_inconnue.
+.famille_ouverture_plan <- function(plan, catalogue, garantie) {
+  p <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["famille_inconnue"]])
+  plan$postes[[garantie]][[p]]$famille_inconnue$parametres$famille_ouverture
+}
+
+# Unités sans dossier de la garantie (§ 1), avant la règle du porteur : unites_a_ouvrir() de `donnees` (seules celles des
+# assurés `assures`, NULL : toutes), plus :
+#   sans_conjoint : unité non instruite sans conjoint retenu, qui lit un second décès d'un autre sinistre (§ 5.6, « Qui
+#     lit », `0.1.19`) ; connu : second décès connu (sources de suivi_conjoint_a_date()) ; famille_inconnue : instruction pendante ou absente,
+#     et famille qui ne remplit pas la condition de D14 ; enfant_suppose : second décès connu, aucune ligne d'enfant ;
+#     instruit : majorations du capital selon la famille réelle ;
+#   motif : D13 ou D14, "" ; traitement : valeur déclarée au plan pour le poste, ou `tous`, en comptes sociaux ;
+#   groupe : sans_droit (hors population) ; comptee (`signalement`) ; non_declaree (refus différé) ; non_determine
+#     (deux versions en vigueur du même contrat et du même collège : garde défensive, le bilan refusant la table des
+#     garanties souscrites pour chevauchement ; survenance inconnue ; second décès de date inconnue ou antérieure au
+#     premier) ; capitaux_dus (second décès connu) ; en_cours.
+# Rend list(unites, suivi : lignes alignées de suivi_conjoint_a_date()).
+.unites_sans_dossier <- function(vue, plan, catalogue, garantie, assures = NULL) {
+  o <- unites_a_ouvrir(vue, "engagement", assures)
+  s <- suivi_conjoint_a_date(vue, "engagement", o)
+  s <- s[nrow(s) - nrow(o) + seq_len(nrow(o)), , drop = FALSE]
+  poste <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
+  # valeur déclarée pour le poste, à défaut pour `tous`
+  declare <- function(m) {
+    lue <- function(p) unlist(lapply(plan$donnees$hypotheses, function(h) if (h$motif == m && h$referentiel == .REFERENTIEL_RENTE && h$poste == p) h$valeur))
+    c(lue(poste), lue("tous"), NA_character_)[1L]
+  }
+  o$motif <- unname(.MOTIFS_OUVERTURE[o$situation])
+  o$motif[is.na(o$motif)] <- ""
+  o$traitement <- vapply(o$motif, declare, "", USE.NAMES = FALSE)
+  # survenance inconnue : ni second décès ni famille ne se jugent, l'unité arrête
+  o$connu <- !is.na(s$source_second_deces) & !is.na(o$survenance)
+  o$famille_inconnue <- !o$connu & o$situation %in% c("instruction_pendante", "instruction_absente") & !(o$verdict %in% TRUE)
+  o$enfant_suppose <- o$connu & !o$enfants
+  o$instruit <- !(o$famille_inconnue | o$enfant_suppose)
+  o$sans_conjoint <- !o$connu & o$situation %in% c("instruction_pendante", "instruction_absente") & is.na(s$id_membre)
+  o$groupe <- .groupes_ouverture(o, as.numeric(s$date_second_deces))
+  list(unites = o, suivi = s)
+}
+
+# Groupe de chaque unité `o` de .unites_sans_dossier(), de second décès `t2` (jours, NA) ; le dernier qui s'applique.
+.groupes_ouverture <- function(o, t2) {
+  groupe <- rep("en_cours", nrow(o))
+  groupe[o$connu] <- "capitaux_dus"
+  groupe[o$versions > 1L | is.na(o$survenance) | (o$connu & !((t2 >= as.numeric(o$survenance)) %in% TRUE))] <- "non_determine"
+  groupe[nzchar(o$motif) & is.na(o$traitement)] <- "non_declaree"
+  groupe[o$traitement %in% "signalement"] <- "comptee"
+  groupe[o$situation == "sans_droit"] <- "sans_droit"
+  groupe
+}
+
+# Lignes dossiers_potentiels du premier poste (§ 8.5) : unités `o` de .unites_sans_dossier(), après la règle du porteur, que
+# le poste ne valorise pas ; une ligne par cause non nulle, dans cet ordre : instruction_absente, dossier_non_ouvert,
+# .CAUSE_NON_OUVERT_INDETERMINE (famille non déterminée), .CAUSE_SECOND_DECES_CONNU, comptées sous `signalement` ;
+# .CAUSE_DROIT_AILLEURS, écartées par la règle du porteur. Puis .REGLE_SANS_DOSSIER_DECES : nombre d'unités valorisées
+# dont le contrat n'a pas de dossier de la garantie du capital (recouvrement avec les tardifs, § 8.6), s'il n'est pas nul.
+.indicateurs_dossiers_potentiels <- function(o, garantie, poste) {
+  cause <- ifelse(o$groupe == "ecartee", .CAUSE_DROIT_AILLEURS, ifelse(o$connu, .CAUSE_SECOND_DECES_CONNU,
+    ifelse(o$situation == "dossier_non_ouvert" & is.na(o$verdict), .CAUSE_NON_OUVERT_INDETERMINE, o$situation)))
+  causes <- c(names(.MOTIFS_OUVERTURE), .CAUSE_NON_OUVERT_INDETERMINE, .CAUSE_SECOND_DECES_CONNU, .CAUSE_DROIT_AILLEURS)
+  nombre <- vapply(causes, function(x) sum(cause == x & o$groupe %in% c("comptee", "ecartee")), 0L)
   nombre <- nombre[nombre > 0L]
-  .lignes_indicateurs_engagement(length(nombre), .REGLE_DOSSIERS_POTENTIELS, poste, garantie, NA_real_, nombre, TRUE,
-                                 paste0("cause=", names(nombre), ";non_valorises"))
+  sans <- sum(o$groupe %in% c("en_cours", "capitaux_dus") & !o$dossier_deces)
+  un <- as.integer(sans > 0L)
+  rbind(.lignes_indicateurs_engagement(length(nombre), .REGLE_DOSSIERS_POTENTIELS, poste, garantie, NA_real_, nombre, TRUE,
+                                       paste0("cause=", names(nombre), ";non_valorises", recycle0 = TRUE)),
+        .lignes_indicateurs_engagement(un, .REGLE_SANS_DOSSIER_DECES, poste, garantie, NA_real_, rep(sans, un), NA,
+                                       "contrat_sans_dossier_deces"))
+}
+
+# Branche des méthodes de METHODES_OUVERTURE_CONJOINT (spécification de B6b ; #445 ; ADR 0014, point 31) : décès couverts
+# sans dossier de la garantie, un poste à champs (engagements : second décès postérieur à l'arrêté) et un poste sans champ
+# (second décès survenu, connu ou non), deux parts d'un seul calcul, celui des dossiers : .second_deces_calcul() et, pour
+# un second décès connu, .capitaux_second_deces() et capital_deces_dossier() sous la méthode du poste des capitaux dus.
+# Paramètres, hypothèses et taux du poste des engagements en cours ; chargement de gestion du premier poste, chargement
+# PSAP du second. Population : .unites_sans_dossier(), puis .regle_porteur(). Poids d'une unité : r (règle du porteur), et,
+# famille inconnue, x probabilité d'ouverture (probabilite_ouverture_conjoint()) x valeur déclarée de D13. Ordre des arrêts
+# et des refus : .engagement_conjoint() ; une unité à second décès connu n'arrête que le second poste, sauf par la
+# règle du porteur ; puis R2 de D13 et de D14 non déclarés. Unités du premier poste : toutes celles sans second décès
+# connu, à 0 compris ; du second : celles dont la dernière information précède la plus proche de l'arrêté et de la fin
+# de la garantie, et les seconds décès connus. Statut : jugement_expert, sauf une famille connue du premier poste sans
+# hypothèse, de statut celui du calcul. Rend list(cellules, dossiers, echeanciers, indicateurs, unites_sans_dossier : clés
+# de toutes les unités valorisées, les mêmes dans les deux postes).
+.engagement_a_ouvrir <- function(vue, plan, tables, catalogue, garantie, poste) {
+  if (!inherits(vue, "vue_provie")) stop("calculer_engagement() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
+  po1 <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
+  po2 <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["seconds_deces"]])
+  premier_poste <- identical(poste, po1)
+  p1 <- .poste_methode(catalogue, garantie, METHODES_DECES_CONJOINT[1L])
+  p3 <- .poste_methode(catalogue, garantie, "capital_dossier")
+  par <- plan$postes[[garantie]][[p1]]$parametres
+  ouverture <- .famille_ouverture_plan(plan, catalogue, garantie)
+  garantie_capital <- garantie_capital_conjoint(catalogue, garantie)
+  dc <- plan$postes[[garantie]][[poste]]
+  champs_cat <- if (premier_poste) setdiff(names(METHODES_OUVERTURE_CONJOINT), "seconds_deces") else ""
+  methode_champ <- function(ch) if (nzchar(ch)) dc[[ch]]$methode else dc$methode
+  ligne_cat <- catalogue$postes[catalogue$postes$code_garantie == garantie & catalogue$postes$poste == poste, , drop = FALSE]
+  a <- vue$bilan$vue$date_arrete
+  conv <- plan$conventions
+  expose <- integer(0)
+  arreter <- function(motif, identifiant) {
+    mc <- .methode_cellule(catalogue, garantie, poste, champs_cat, methode_champ)
+    cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, NA_real_, NA_integer_, mc$methode, mc$statut,
+                    NA_character_, motif)
+    attr(cel, "identifiant_arret") <- identifiant
+    if (length(expose)) attr(cel, "refus_ligne") <- expose
+    list(cellules = cel, dossiers = .dossiers_vides(), echeanciers = .echeancier_vide(), indicateurs = .indicateurs_vides())
+  }
+  # arrêts du bilan, garantie invisible, lignes refusées lues par une unité : ordre d'.engagement_conjoint()
+  cle_poste <- paste(garantie, poste, sep = "/")
+  pa_tout <- postes_a_arreter(catalogue, vue$bilan, plan$postes, parties_ligne())
+  motif_bilan <- pa_tout$postes$motif_arret[pa_tout$postes$garantie == garantie & pa_tout$postes$poste == poste]
+  arret_bilan <- length(motif_bilan) == 1L && !is.na(motif_bilan)
+  if (arret_bilan && arret_bilan_population(catalogue, vue$bilan, plan$postes, garantie, poste, .TABLES_POPULATION_OUVERTURE)) {
+    expose <- which(vapply(pa_tout$candidats, function(x) any(x == cle_poste), NA))
+    return(arreter(motif_bilan, NA_character_))
+  }
+  loi <- .loi_conjoint(plan, tables)
+  lues <- function(t) colonnes_lues(catalogue, garantie, poste, t, parties_ligne())
+  x_u <- .unites_conjoint(vue, plan, catalogue, garantie, FALSE, is.null(loi$usage), lues, TRUE)
+  lectures <- x_u$lignes_lues
+  ids <- x_u$ids
+  listees <- unique(vapply(lectures, `[[`, "", "table"))
+  expose <- .exposition_refus_ligne(vue, catalogue, plan, pa_tout, garantie, poste, ids, lectures, listees, .TABLES_POPULATION_OUVERTURE)
+  if (arret_bilan) return(arreter(motif_bilan, NA_character_))
+  invisibles <- dossiers_garantie_invisible(vue, "engagement")
+  if (length(invisibles)) return(arreter("parametre_non_determine", invisibles[1L]))
+  ar <- arret_refus_ligne(vue, pa_tout, cle_poste, "engagement", length(ids), lectures, ids, listees)
+  if (length(ar$lignes)) return(arreter(ar$motif, ar$identifiant))
+  # codes S2 des unités, dont les lignes lues suivent celles des dossiers
+  s2 <- hypotheses_vue_unites(vue, .REFERENTIEL_RENTE, p1, "engagement", length(ids), lectures)
+  nd <- nrow(x_u$unites)
+  s2 <- s2[nd + apparier_cles(x_u$ouvrir$id_dossier, ids[seq_along(ids) > nd])]
+  s2[is.na(s2)] <- ""
+  # règle du porteur, puis unités valorisées : sans second décès connu (k_c), à second décès connu (k_s)
+  x_u <- .regle_porteur(vue, plan, catalogue, garantie, x_u, par, p1)
+  o <- x_u$ouvrir
+  suivi <- x_u$suivi_ouvrir
+  iad <- x_u$iad_ouvrir
+  k_c <- which(o$groupe == "en_cours")
+  k_s <- if (premier_poste) integer(0) else which(o$groupe == "capitaux_dus")
+  frais <- lapply(plan$frais[[garantie]], `[[`, .REFERENTIEL_RENTE)
+  taux <- plan$taux[[garantie]][[p1]][[.REFERENTIEL_RENTE]]
+  psap <- frais[[po2]]$taux_chargement_psap
+  calc <- .second_deces_calcul(vue, o[k_c, , drop = FALSE], suivi[k_c, , drop = FALSE], garantie_capital, loi, par, taux,
+                               list(apres = frais[[po1]]$taux_chargement_gestion, avant = psap), .revalorisation_plan(plan), conv, p1, ouverture)
+  x <- calc$dossiers
+  # poids hors de la règle du porteur : famille inconnue, probabilité d'ouverture et valeur de D13
+  inconnue <- o$famille_inconnue[k_c]
+  p_ouverture <- probabilite_ouverture_conjoint(vue, o$id_sinistre[k_c], o$survenance[k_c],
+                                                tableau_ouverture_conjoint(catalogue, plan, garantie, .REFERENTIEL_RENTE), conv$age)
+  p_d13 <- rep(1, length(k_c))
+  d13 <- o$motif[k_c] == "D13"
+  p_d13[d13] <- as.numeric(o$traitement[k_c[d13]])
+  p_ouverture <- ifelse(inconnue, p_ouverture * p_d13, 1)
+  poids <- iad$poids[k_c] * p_ouverture
+  # arrêts par unité
+  arret <- iad$arret
+  arreter_unites <- function(k, motifs) {
+    arret[k] <<- .ARRETS_SECOND_DECES[pmin(match(arret[k], .ARRETS_SECOND_DECES), match(motifs, .ARRETS_SECOND_DECES), na.rm = TRUE)]
+  }
+  k <- which(o$groupe == "non_determine" & !(premier_poste & o$connu))
+  arreter_unites(k, rep("parametre_non_determine", length(k)))
+  arreter_unites(k_c, x$arret)
+  arreter_unites(k_c, ifelse(is.na(p_ouverture), "famille_non_determinee", NA_character_))
+  capitaux <- NULL
+  if (length(k_s)) {
+    etats_s <- data.frame(o[k_s, c("id_dossier", "id_sinistre", "instruit")], etat_dossier = "capital_du", etat = "conjoint_decede",
+                          montant_en_vigueur = NA_real_, date_entree_etat = suivi$date_second_deces[k_s], row.names = NULL, stringsAsFactors = FALSE)
+    capitaux <- .capitaux_second_deces(vue, etats_s, suivi[k_s, , drop = FALSE], garantie_capital, par, conv, p1, o[k_s, , drop = FALSE], ouverture)
+    arreter_unites(k_s, capitaux$arret)
+  }
+  j <- which(!is.na(arret))
+  premier <- .premier_arret(c(o$id_dossier[j], x_u$arrets_dossiers$id), c(arret[j], x_u$arrets_dossiers$motif))
+  if (!is.null(premier)) return(arreter(premier$motif, premier$id))
+  # refus de lecture différés
+  colonnes_d03c <- c("refus", "refus_ligne", "refus_valeur", "refus_college")
+  .refuser_lecture_d03c(rbind(x[colonnes_d03c], capitaux[colonnes_d03c]), p1)
+  membre <- suivi$id_membre[k_c]
+  .refuser_sexe_manquant(membre[x$refus_d03b %in% "declaration_manquante"], p1)
+  .refuser_cle_d03b(membre[x$refus_d03b %in% "plan_incomplet"], p1)
+  calcule <- is.na(x$cause_nulle)
+  if (premier_poste) .refuser_tarif_manquant(o$version[k_c][calcule & x$d03h_manquant], p1)
+  if (x_u$exigee) .refuser_iad_absente(vue, catalogue, garantie)
+  .refuser_ouverture_non_declaree(o[o$groupe == "non_declaree", , drop = FALSE], po1)
+  valeur <- if (premier_poste) x$valeur_apres else x$valeur_avant
+  .refuser_debordement_d03c(x$id_dossier, grepl("D03c", x$codes, fixed = TRUE), x$capital, valeur, poste = p1)
+  if (any(!is.finite(valeur)) || any(!is.finite(x$capital[calcule]))) return(arreter("montant_non_fini", NA_character_))
+  # part du poste, `plein` : sans la règle du porteur
+  plein <- valeur * p_ouverture
+  valeur <- valeur * poids
+  retenu <- premier_poste | x$unite_avant
+  part <- if (premier_poste) calc$echeanciers$apres else calc$echeanciers$avant
+  ponderes <- which(!vapply(part, is.null, NA))
+  part[ponderes] <- lapply(ponderes, function(k) .ponderer_lignes(part[[k]], poids[k]))
+  ech <- ech_c <- do.call(rbind, part[retenu])
+  codes_c <- if (premier_poste) x$codes_apres else x$codes
+  # seconds décès connus : capital dû en entier, revalorisé depuis lui
+  montant_s <- numeric(0)
+  codes_s <- character(0)
+  annees <- integer(0)
+  suite <- if (premier_poste) .indicateurs_dossiers_potentiels(o, garantie, poste)
+  if (length(k_s)) {
+    dc3 <- plan$postes[[garantie]][[p3]]
+    cs <- capital_deces_dossier(vue, plan, etats_s, dc3$methode, c(par, dc3$parametres), integer(0), p1, capitaux)
+    .refuser_debordement_d03c(cs$id_dossier, cs$d03c, cs$capital, cs$solde, cs$montant, poste = p1)
+    if (!all(is.finite(c(cs$montant, psap * cs$montant)))) return(arreter("montant_non_fini", NA_character_))
+    vap <- valeur_actuelle_probable(.lignes_capital(cs$id_dossier, cs$date_flux, etats_s$etat, cs$montant, psap, cs$issue), list(type = "aucune"), conv)
+    plein_s <- vap$valeurs$valeur_actuelle[apparier_cles(cs$id_dossier, vap$valeurs$cle)]
+    montant_s <- plein_s * iad$poids[k_s]
+    ech <- rbind(ech, .ponderer_lignes(vap$echeancier, iad$poids[k_s][apparier_cles(vap$echeancier$cle, cs$id_dossier)]))
+    codes_s <- joindre_codes(capitaux$codes, c("", "D03c")[1L + capitaux$d03c], c("", "D03a")[1L + capitaux$d03a])
+    annees <- .annees_employees(etats_s, cs, integer(0), vue, a, .revalorisation_plan(plan)$taux_par_annee)
+    suite <- rbind(.lignes_second_deces_connu(vue, o[k_s, , drop = FALSE], suivi[k_s, , drop = FALSE], iad[k_s, , drop = FALSE], capitaux, montant_s,
+                                              garantie, poste),
+                   .lignes_iad(o$id_dossier[k_s], iad[k_s, , drop = FALSE], plein_s, montant_s, garantie, poste))
+  }
+  # unités restituées, triées par clé
+  j <- c(k_c[retenu], k_s)
+  montant <- c(valeur[retenu], montant_s)
+  somme <- somme_montants(montant)
+  if (somme$non_fini) return(arreter("montant_non_fini", NA_character_))
+  codes <- joindre_codes(c(codes_c[retenu], codes_s), o$motif[j], s2[j])
+  exact <- c((premier_poste & x$statut_apres == "exact" & !inconnue & poids == 1)[retenu], rep(FALSE, length(k_s))) & !nzchar(codes)
+  ordre <- order(o$id_dossier[j], method = "radix")
+  j <- j[ordre]
+  nu <- length(j)
+  champ <- if (premier_poste) c("famille_connue", "famille_inconnue")[1L + o$famille_inconnue[j]] else rep("", nu)
+  dossiers <- data.frame(id_dossier = o$id_dossier[j], id_sinistre = o$id_sinistre[j], garantie = rep(garantie, nu),
+                         referentiel = rep(.REFERENTIEL_RENTE, nu), poste = rep(poste, nu), etat = o$situation[j], date_entree_etat = o$date_entree[j],
+                         montant = montant[ordre], methode = vapply(champ, methode_champ, "", USE.NAMES = FALSE),
+                         statut_resultat = c("jugement_expert", "exact")[1L + exact[ordre]], hypotheses_defaut = codes[ordre],
+                         stringsAsFactors = FALSE)[COLONNES_DOSSIERS]
+  echeanciers <- .echeancier_vide()
+  if (!is.null(ech) && nrow(ech)) {
+    ne <- nrow(ech)
+    echeanciers <- data.frame(cle = ech$cle, garantie = rep(garantie, ne), referentiel = rep(.REFERENTIEL_RENTE, ne), poste = rep(poste, ne),
+                              date = ech$date, etat = ech$etat, type_flux = ech$type_flux, flux = ech$flux, probabilite = ech$probabilite,
+                              actualisation = ech$actualisation, valeur_actuelle = ech$valeur_actuelle, stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
+  }
+  indicateurs <- .indicateurs_second_deces(vue, plan, tables, garantie, poste, premier_poste, o[k_c, , drop = FALSE], x, valeur, loi, calc$lois_lues,
+                                           ech_c, iad[k_c, , drop = FALSE], plein, taux, suite, annees)
+  presents <- champs_cat[champs_cat %in% champ]
+  mc <- .methode_cellule(catalogue, garantie, poste, if (length(presents)) presents else champs_cat, methode_champ)
+  cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, somme$montant, nu, mc$methode, mc$statut,
+                  statut_le_plus_faible(dossiers$statut_resultat), NA_character_)
+  if (length(expose)) attr(cel, "refus_ligne") <- expose
+  k <- which(o$groupe %in% c("en_cours", "capitaux_dus"))
+  list(cellules = cel, dossiers = dossiers, echeanciers = echeanciers, indicateurs = indicateurs,
+       unites_sans_dossier = data.frame(cle = o$id_dossier[k], id_sinistre = o$id_sinistre[k], id_garantie_souscrite = o$version[k],
+                                        stringsAsFactors = FALSE))
+}
+
+# Refus de lecture R2 (§ 1.3) : unités `o` dont le traitement, D13 ou D14, n'est déclaré ni pour `poste` ni pour `tous`,
+# le bilan ne l'ayant pas exigé ; D13 d'abord, plus petit sinistre. Sans unité, rien.
+.refuser_ouverture_non_declaree <- function(o, poste) {
+  if (nrow(o) == 0L) return(invisible(NULL))
+  k <- order(o$motif, o$id_sinistre, method = "radix")[1L]
+  refuser(paste0("engagement : ", c(D13 = "instruction absente", D14 = "dossier non ouvert")[[o$motif[k]]], " du sinistre ", o$id_sinistre[k],
+                 " sans hypoth\u00e8se ", o$motif[k], " d\u00e9clar\u00e9e pour ", poste, " ou tous (comptes_sociaux)"),
+          "declaration_manquante", module = "engagement", table = "sinistres", colonne = "date_instruction", identifiants = o$id_sinistre[k])
 }
 
 # --- Composante `cout_moyen` du poste `tardifs` ----------------------------------------

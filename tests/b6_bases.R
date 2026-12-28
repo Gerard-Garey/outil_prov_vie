@@ -153,7 +153,9 @@ ECHEANCIERS_DOUBLE_EFFET <- c("DE2", "DE3", "DE15")
 
 # Plans de E1 (`double_effet_construit`) et de E2 (`double_effet_construit_alternative`) (spécification de
 # B6, § 8.2) à l'arrêté `arrete` ; `tables` : b6_tables(). Capitaux dus (#431) : capital_dossier sous E1,
-# capital_dossier_reglement à 30 jours et taux_futur 0,025 sous E2.
+# capital_dossier_reglement à 30 jours et taux_futur 0,025 sous E2. Dossiers à ouvrir (#445 ; spécification de B6b,
+# § 9.1) : D14 `regle` et probabilité d'ouverture par tranche d'âge et sexe sous E1, D14 `signalement` et probabilité
+# globale sous E2 ; valeurs fictives, sans calibration.
 b6_plan_double_effet <- function(nom, arrete, tables) {
   stopifnot(nom %in% c("double_effet_construit", "double_effet_construit_alternative"))
   alternative <- nom == "double_effet_construit_alternative"
@@ -167,7 +169,9 @@ b6_plan_double_effet <- function(nom, arrete, tables) {
     taux = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = if (alternative) 0 else "taux_tarif"))),
     frais = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = list(taux_chargement_gestion = 0.02)),
                                      seconds_deces_non_connus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
-                                     capitaux_dus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
+                                     capitaux_dus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
+                                     dossiers_a_ouvrir = list(comptes_sociaux = list(taux_chargement_gestion = 0.02)),
+                                     dossiers_a_ouvrir_seconds_deces = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
     revalorisation = list(capital_deces = c(
       list(taux_par_annee = c(`2021` = 0.01, `2022` = 0.01, `2023` = 0.0167, `2024` = 0.03, `2025` = 0.03), prorata = "simple"),
       if (alternative) list(taux_futur = 0.025))),
@@ -181,12 +185,22 @@ b6_plan_double_effet <- function(nom, arrete, tables) {
         ecart_age_conjoint = -4L, loi_age_enfant = list(age = 0:17, probabilite = rep(1 / 18, 18L)))),
       seconds_deces_non_connus = list(methode = "deces_conjoint_non_connus", parametres = list()),
       capitaux_dus = if (alternative) list(methode = "capital_dossier_reglement", parametres = list(delai_reglement_jours = 30L))
-                     else list(methode = "capital_dossier", parametres = list()))),
+                     else list(methode = "capital_dossier", parametres = list()),
+      dossiers_a_ouvrir = list(
+        famille_connue = list(methode = "temporaire_deces_conjoint_a_ouvrir", parametres = list()),
+        famille_inconnue = list(methode = "ouverture_ponderee_conjoint", parametres = list(
+          famille_ouverture = list(nombre_enfants = 1.5, situation_enfant = "scolarise", sexe_conjoint = "oppose_assure")))),
+      dossiers_a_ouvrir_seconds_deces = list(methode = "seconds_deces_a_ouvrir", parametres = list()))),
     donnees = list(
       hypotheses = unlist(lapply(asNamespace("provie")$REFERENTIELS, function(r) {
-        list(h("D03a", r, "regle"), h("D03h", r, "0"), h("D07c", r, "regle"), h("D14", r, "signalement"))
+        list(h("D03a", r, "regle"), h("D03h", r, "0"), h("D07c", r, "regle"), h("D14", r, if (alternative) "signalement" else "regle"))
       }), recursive = FALSE),
       seuils = list(d02c_age_min = list(assures_sinistre = 16, assures_affiliation = 16, famille = 0),
                     d02c_age_max = list(assures_sinistre = 75, assures_affiliation = 70, famille = 110), d07b_mois = 6L)),
-    restitution = list(echeanciers = ECHEANCIERS_DOUBLE_EFFET, triangles = "aucun"), liens = list(), graine = 1L)
+    restitution = list(echeanciers = ECHEANCIERS_DOUBLE_EFFET, triangles = "aucun"),
+    liens = list(double_effet = list(deces = list(double_effet = list(probabilite_ouverture = list(comptes_sociaux = if (alternative) {
+      list(age_min = 0L, F = 0.6, M = 0.6)
+    } else {
+      list(age_min = c(0L, 40L, 50L, 60L), F = c(0.30, 0.55, 0.35, 0.05), M = c(0.30, 0.60, 0.45, 0.10))
+    }))))), graine = 1L)
 }

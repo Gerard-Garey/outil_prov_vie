@@ -684,8 +684,8 @@ admis_ev <- paste0("tous, sinistres_declares_non_regles, capitaux_non_reclames, 
 # S2), evenements, sinistres et assures : admis à la suite ; invalidite_en_attente (#391, rang 4b de
 # B5e) lit les colonnes du poste des indemnités (et celles de la garantie liée) : admis à la suite ;
 # puis les postes de double_effet (#430, #431, rangs 4b et 5 de B6), qui lisent les quatre tables
-RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus, capitaux_dus"
-admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus, capitaux_dus")
+RENTES_192 <- ", rentes_en_service, arrerages_echus, rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus, capitaux_dus, dossiers_a_ouvrir, dossiers_a_ouvrir_seconds_deces"
+admis_aff <- paste0(admis_p1p2, ", rentes_a_constituer, indemnites_journalieres_en_cours, invalidite_en_attente, engagements_en_cours, seconds_deces_non_connus, capitaux_dus, dossiers_a_ouvrir, dossiers_a_ouvrir_seconds_deces")
 typo192 <- hyp192("D03c", "ensemble=30000", "sinistres_declares_non_regle")
 d03c_p3 <- hyp192("D03c", "ensemble=30000", "provision_mathematique_temporaire_deces")
 # échoue sur a3219d4 : valider_plan() accepte, calculer_provisions() refuse declaration_manquante
@@ -1465,9 +1465,9 @@ for (n in c("paiement_capital", "poursuite_etudes", "remariage", "revalorisation
   incomplet430(paste0("paramètre absent, D03a sous H : ", n), sans430(p430(), c(DE430, "parametres", n)), paste0(PAR430, n))
 }
 sans_d03a430 <- function(p) { p$donnees$hypotheses <- Filter(function(h) h$motif != "D03a", p$donnees$hypotheses); p }
-verifier("sans hypothèse D03a : ecart_age_conjoint et loi_age_enfant non exigés",
-         inherits(valider_plan(sans_d03a430(sans430(sans430(p430(), c(DE430, "parametres", "ecart_age_conjoint")), c(DE430, "parametres", "loi_age_enfant")))),
-                  "plan_calcul"))
+for (n in c("ecart_age_conjoint", "loi_age_enfant")) {
+  incomplet430(paste0("sans hypothèse D03a, exigé aussi (dossier supposé ouvert, #445) : ", n), sans_d03a430(sans430(p430(), c(DE430, "parametres", n))), paste0(PAR430, n))
+}
 d03a_poste430 <- function(poste) { p <- sans_d03a430(p430()); p$donnees$hypotheses <- c(p$donnees$hypotheses, list(list(motif = "D03a", referentiel = "comptes_sociaux", poste = poste, valeur = "regle"))); p }
 incomplet430("D03a déclarée pour engagements_en_cours, sans loi_age_enfant", sans430(d03a_poste430("engagements_en_cours"), c(DE430, "parametres", "loi_age_enfant")),
              paste0(PAR430, "loi_age_enfant"))
@@ -1530,15 +1530,56 @@ deux430 <- local({
   for (x in c("taux", "frais", "postes")) p[[x]]$double_effet <- q[[x]]$double_effet
   p$conventions$limite_age <- q$conventions$limite_age
   for (n in ns$.PARAMETRES_RECONSTITUTION) p$postes$double_effet$engagements_en_cours$parametres[[n]] <- p$postes$deces$sinistres_declares_non_regles$parametres[[n]]
-  p$liens$double_effet$deces$double_effet <- list()
+  p$liens$double_effet <- q$liens$double_effet
   p
 })
 verifier("deces et double_effet au périmètre, lien déclaré : admis", inherits(valider_plan(deux430), "plan_calcul"))
-verifier_egal("lien absent : lien_non_declare ; non exigé sans deces au périmètre",
-              list(refus_de(valider_plan(avec(deux430, "liens", list())))$motif, inherits(valider_plan(p430()), "plan_calcul")), list("lien_non_declare", TRUE))
+verifier_egal("lien absent : lien_non_declare, avec deces au périmètre ou sans (#445)",
+              list(refus_de(valider_plan(avec(deux430, "liens", list())))$motif, refus_de(valider_plan(avec(p430(), "liens", list())))$motif), rep(list("lien_non_declare"), 2L))
+# dossiers à ouvrir (#445 ; spécification de B6b, § 4.2 et § 8.4) : probabilité d'ouverture, famille d'un dossier supposé
+# ouvert, frais, hypothèses
+PI445 <- c("liens", "double_effet", "deces", "double_effet", "probabilite_ouverture")
+OU445 <- c("postes", "double_effet", "dossiers_a_ouvrir")
+chemin445 <- function(...) paste(c(...), collapse = "$")
+incomplet430("probabilité d'ouverture absente", sans430(p430(), PI445), chemin445(PI445))
+incomplet430("probabilité d'ouverture sans les hommes", sans430(p430(), c(PI445, "comptes_sociaux", "M")), chemin445(PI445, "comptes_sociaux", "M"))
+for (x in list(list("premier âge non nul", "age_min", c(1L, 40L, 50L, 60L)), list("âges non croissants", "age_min", c(0L, 40L, 40L, 60L)),
+               list("âge non entier", "age_min", c(0, 40.5, 50, 60)), list("probabilité supérieure à 1", "F", c(0.3, 1.1, 0.3, 0.1)),
+               list("probabilité négative", "M", c(-0.1, 0.1, 0.3, 0.1)), list("probabilité entière", "F", 1L), list("probabilité inconnue", "M", c(0.3, NA, 0.3, 0.1)),
+               list("longueur différente de celle des âges", "M", c(0.3, 0.3)))) {
+  invalide(paste0("probabilité d'ouverture : ", x[[1L]]), avec(p430(), c(PI445, "comptes_sociaux", x[[2L]]), x[[3L]]), chemin445(PI445, "comptes_sociaux", x[[2L]]))
+}
+verifier_egal("probabilité d'ouverture canonisée : âges entiers, une valeur par tranche ; aller-retour lire_plan(ecrire_plan())",
+              { p <- avec(p430(), c(PI445, "comptes_sociaux", "age_min"), c(0, 40, 50, 60)); q <- canoniser_plan(p)
+                list(q$liens$double_effet$deces$double_effet$probabilite_ouverture$comptes_sociaux, identical(lire_plan(ecrire_plan(p)), q)) },
+              list(list(age_min = c(0L, 40L, 50L, 60L), F = c(0.30, 0.55, 0.35, 0.05), M = c(0.30, 0.60, 0.45, 0.10)), TRUE))
+for (n in c("dossiers_a_ouvrir", "dossiers_a_ouvrir_seconds_deces")) incomplet430(paste0("poste absent : ", n), sans430(p430(), c("postes", "double_effet", n)), chemin445("postes", "double_effet", n))
+for (n in c("famille_connue", "famille_inconnue")) incomplet430(paste0("champ absent : ", n), sans430(p430(), c(OU445, n)), chemin445(OU445, n))
+FO445 <- c(OU445, "famille_inconnue", "parametres", "famille_ouverture")
+for (n in c("nombre_enfants", "situation_enfant", "sexe_conjoint")) incomplet430(paste0("famille d'ouverture : ", n), sans430(p430(), c(FO445, n)), chemin445(FO445, n))
+for (x in list(list("nombre_enfants", 0.9), list("situation_enfant", "handicape"), list("sexe_conjoint", "autre"))) {
+  invalide(paste0("famille d'ouverture : ", x[[1L]], " = ", x[[2L]]), avec(p430(), c(FO445, x[[1L]]), x[[2L]]), chemin445(FO445, x[[1L]]))
+}
+invalide("méthode d'un autre champ", avec(p430(), c(OU445, "famille_connue", "methode"), "ouverture_ponderee_conjoint"), chemin445(OU445, "famille_connue", "methode"))
+for (n in c("famille_connue", "seconds")) {
+  k445 <- if (n == "seconds") c("postes", "double_effet", "dossiers_a_ouvrir_seconds_deces", "parametres") else c(OU445, n, "parametres")
+  invalide(paste0("aucun paramètre : ", n), avec(p430(), k445, list(paiement_capital = "fin_pas")), chemin445(k445, "paiement_capital"))
+}
+incomplet430("frais de gestion des dossiers à ouvrir absents", F430(p430(), "dossiers_a_ouvrir", list()), "frais$double_effet$dossiers_a_ouvrir$comptes_sociaux$taux_chargement_gestion")
+incomplet430("chargement PSAP de leurs seconds décès absent", F430(p430(), "dossiers_a_ouvrir_seconds_deces", list()),
+             "frais$double_effet$dossiers_a_ouvrir_seconds_deces$comptes_sociaux$taux_chargement_psap")
+invalide("chargement PSAP déclaré au premier poste", F430(p430(), "dossiers_a_ouvrir", list(taux_chargement_gestion = 0, taux_chargement_psap = 0)),
+         "frais$double_effet$dossiers_a_ouvrir$comptes_sociaux$taux_chargement_psap")
+invalide("taux déclaré pour les dossiers à ouvrir, qui prennent celui des engagements en cours", avec(p430(), c("taux", "double_effet", "dossiers_a_ouvrir"), list(comptes_sociaux = 0)),
+         "taux$double_effet$dossiers_a_ouvrir")
+hyp445 <- function(motif, poste, valeur) { p <- p430(); p$donnees$hypotheses <- c(p$donnees$hypotheses, list(list(motif = motif, referentiel = "comptes_sociaux", poste = poste, valeur = valeur))); p }
+verifier("D13 et D14 déclarés pour dossiers_a_ouvrir : admis",
+         all(vapply(list(hyp445("D13", "dossiers_a_ouvrir", "0.5"), hyp445("D14", "dossiers_a_ouvrir", "regle")), function(p) inherits(valider_plan(p), "plan_calcul"), NA)))
+invalide("D14 déclaré pour dossiers_a_ouvrir_seconds_deces", hyp445("D14", "dossiers_a_ouvrir_seconds_deces", "regle"), "donnees$hypotheses")
+invalide("autre motif que D13 et D14 déclaré pour dossiers_a_ouvrir", d03a_poste430("dossiers_a_ouvrir"), "donnees$hypotheses")
 # entrée `iad` du lien double_effet (#443 ; spécification de B6b, § 5.2)
 IAD443 <- "liens$double_effet$deces$double_effet$iad"
-iad443 <- function(x, p = deux430) avec(p, "liens", replace(p$liens, "double_effet", list(list(deces = list(double_effet = list(iad = x))))))
+iad443 <- function(x, p = deux430) { p$liens$double_effet$deces$double_effet$iad <- x; p }
 p1_443 <- deux430$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad
 ouvre443 <- function(p) list(effet = "ouvre", probabilite_reconnaissance = list(comptes_sociaux = p))
 verifier("entrée iad : ouvre, probabilité de P1 ; n_ouvre_pas, sans probabilité ou d'une autre valeur que P1 (sans effet) ; sans deces au périmètre, toute probabilité ; aller-retour lire_plan(ecrire_plan())",
@@ -1549,8 +1590,7 @@ incomplet430("ouvre sans probabilité", iad443(list(effet = "ouvre")), paste0(IA
 invalide("effet hors de la liste", iad443(list(effet = "eteint")), paste0(IAD443, "$effet"))
 invalide("probabilité hors de [0 ; 1], sous n_ouvre_pas aussi", iad443(list(effet = "n_ouvre_pas", probabilite_reconnaissance = list(comptes_sociaux = 1.2))), paste0(IAD443, "$probabilite_reconnaissance$comptes_sociaux"))
 invalide("probabilité différente de celle de P1, deces au périmètre", iad443(ouvre443(abs(p1_443 - 0.5))), paste0(IAD443, "$probabilite_reconnaissance$comptes_sociaux"))
-invalide("autre entrée du lien : inconnue à ce rang", avec(deux430, "liens", replace(deux430$liens, "double_effet", list(list(deces = list(double_effet = list(probabilite_ouverture = list())))))),
-         "liens$double_effet$deces$double_effet$probabilite_ouverture")
+invalide("autre entrée du lien : inconnue", avec(deux430, c("liens", "double_effet", "deces", "double_effet", "autre"), list()), "liens$double_effet$deces$double_effet$autre")
 for (x in list(list("structure_familiale", list(taux_conjoint = 0.1, nombre_enfants = 0.1)), list("age_limite_enfant_majoration", 3L), list("liens_conjoint_majoration", "conjoint"))) {
   invalide(paste0("paramètre de reconstitution différent de celui de P1 (Q9) : ", x[[1L]]), avec(deux430, c(DE430, "parametres", x[[1L]]), x[[2L]]), paste0(PAR430, x[[1L]]))
 }

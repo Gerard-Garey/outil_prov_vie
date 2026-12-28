@@ -45,7 +45,8 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # passage_pondere, adaptateur du noyau vap_rente() (rentes fictives pondérées par la loi de passage).
 # Méthodes du poste du maintien de la garantie décès pendant l'arrêt de travail (spécification de B5c,
 # § 5 et § 10.3 ; #414) : maintien_deces_decompose et temporaire_deces_arret. Méthodes des postes du
-# capital dû au second décès (spécification de B6, § 6.1 ; #430) : METHODES_DECES_CONJOINT.
+# capital dû au second décès (spécification de B6, § 6.1 ; #430) : METHODES_DECES_CONJOINT ; de ses dossiers à
+# ouvrir (spécification de B6b, § 8.3 ; #445) : METHODES_OUVERTURE_CONJOINT.
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
@@ -53,7 +54,8 @@ METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
                         "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres",
                         "passage_pondere", "maintien_deces_decompose", "temporaire_deces_arret",
-                        "temporaire_deces_conjoint", "deces_conjoint_non_connus")
+                        "temporaire_deces_conjoint", "deces_conjoint_non_connus",
+                        "temporaire_deces_conjoint_a_ouvrir", "ouverture_ponderee_conjoint", "seconds_deces_a_ouvrir")
 # Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
 # § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
 # liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
@@ -83,6 +85,13 @@ METHODES_MAINTIEN_DECES <- c("maintien_deces_decompose", "temporaire_deces_arret
 # Lue par `plan` (exigences, écart d'âge propre à la garantie), par l'orchestration (usages lus) et par
 # `engagement` (branche).
 METHODES_DECES_CONJOINT <- c("temporaire_deces_conjoint", "deces_conjoint_non_connus")
+# Méthodes des dossiers à ouvrir de la même garantie (spécification de B6b, § 8.3 ; M1447, M1449 ; #445) : premier
+# poste, une par champ (famille connue, famille inconnue), puis poste des seconds décès. Codes propres, un seul poste
+# par méthode (.poste_methode()) : ils désignent la population et le poids, la formule étant celle de
+# METHODES_DECES_CONJOINT, dont le premier poste porte les autres paramètres, les hypothèses et le taux. Lue par
+# `plan`, par l'orchestration (usages lus) et par `engagement` (branche).
+METHODES_OUVERTURE_CONJOINT <- c(famille_connue = "temporaire_deces_conjoint_a_ouvrir", famille_inconnue = "ouverture_ponderee_conjoint",
+                                 seconds_deces = "seconds_deces_a_ouvrir")
 # Rattachement du poste de ces méthodes (paramètre `rattachement` du plan, sans défaut ; spécification
 # de B5c, § 7.1 ; M82) : provision comptable restituée (provision_poste()), règle de taux
 # (maintien_sous_anc_143_12()) et chargement lu ; aucune probabilité ni aucun capital n'en dépend.
@@ -590,6 +599,19 @@ effet_iad_conjoint <- function(catalogue, plan, garantie, referentiel) {
 # Chemin de cette entrée dans le plan.
 chemin_iad_conjoint <- function(catalogue, garantie) {
   paste("liens", garantie, garantie_capital_conjoint(catalogue, garantie), LIEN_DOUBLE_EFFET, "iad", sep = "$")
+}
+
+# Probabilité qu'un décès couvert ouvre un dossier de la garantie `garantie` dont le capital est dû au second décès
+# (spécification de B6b, § 4 ; M1450 ; #445) : entrée `probabilite_ouverture` du lien LIEN_DOUBLE_EFFET du plan
+# canonique `plan`, pour le référentiel `referentiel`, list(age_min, F, M) ; probabilite_ouverture_conjoint() de
+# `donnees` la lit à l'âge et au sexe de l'assuré décédé. Absente d'un plan validé : erreur interne. Sans point : seule
+# lecture de l'entrée ; non exportée.
+tableau_ouverture_conjoint <- function(catalogue, plan, garantie, referentiel) {
+  x <- plan$liens[[garantie]][[garantie_capital_conjoint(catalogue, garantie)]][[LIEN_DOUBLE_EFFET]]$probabilite_ouverture[[referentiel]]
+  if (is.null(x)) {
+    stop("erreur interne de provie : tableau_ouverture_conjoint() : probabilit\u00e9 d'ouverture absente (plan valid\u00e9)", call. = FALSE)
+  }
+  x
 }
 
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;

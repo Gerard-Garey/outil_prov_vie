@@ -720,17 +720,23 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   }
   # capital dû au second décès (spécification de B6, § 6.2 ; ADR 0007, point 1, annotation du 24 décembre
   # 2026 ; #430) : schéma tiré de la méthode, sans nom de garantie ; le poste des engagements en cours
-  # porte les paramètres des autres postes de la garantie, dont le nœud est vide ; ecart_age_conjoint et
-  # loi_age_enfant admis ici, exigés sous une hypothèse D03a `regle` (.v_conjoint_hypotheses(),
-  # .v_loi_age_enfant_postes())
+  # porte les paramètres des autres postes de la garantie, dont le nœud est vide, sauf celui des dossiers à ouvrir ;
+  # ecart_age_conjoint et loi_age_enfant sont toujours exigés (conjoint et enfant d'un dossier que l'on suppose
+  # ouvert ; spécification de B6b, § 3.3 ; #445)
   if (identical(methode, METHODES_DECES_CONJOINT[1L])) {
     enfants <- c(list(paiement_capital = .v_chaine(.PAIEMENTS_CAPITAL), poursuite_etudes = .v_chaine(.POURSUITES_ETUDES),
                       remariage = .v_chaine(.REMARIAGES_CONJOINT),
                       revalorisation_contractuelle = .v_chaine(.REVALORISATIONS_CONTRACTUELLES)),
                  familiaux[.PARAMETRES_RECONSTITUTION], list(ecart_age_conjoint = .v_entier(-30L, 30L)), familiaux["loi_age_enfant"])
-    return(.v_noeud(enfants, setdiff(names(enfants), c("ecart_age_conjoint", "loi_age_enfant"))))
+    return(.v_noeud(enfants))
   }
-  if (methode %in% METHODES_DECES_CONJOINT) {
+  # dossiers à ouvrir, famille inconnue (spécification de B6b, § 3.3 et § 8.4 ; #445) : famille d'un dossier que l'on
+  # suppose ouvert, nombre moyen d'enfants à charge d'un tel dossier compris
+  if (identical(methode, METHODES_OUVERTURE_CONJOINT[["famille_inconnue"]])) {
+    return(.v_noeud(list(famille_ouverture = .v_noeud(list(nombre_enfants = .v_reel(1), situation_enfant = .v_chaine(.SITUATIONS_ENFANT_FICTIF),
+                                                           sexe_conjoint = .v_chaine(.SEXES_CONJOINT_FICTIF))))))
+  }
+  if (methode %in% c(METHODES_DECES_CONJOINT, METHODES_OUVERTURE_CONJOINT)) {
     return(.v_vide(paste0(methode, " ne prend aucun param\u00e8tre (d\u00e9clar\u00e9s au poste de la m\u00e9thode ", METHODES_DECES_CONJOINT[1L], ")")))
   }
   # capitaux dus au second décès (spécification de B6, § 6.2 ; #431) : méthodes du capital décès, délai de
@@ -1163,7 +1169,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # décès (spécification de B5c, § 7.2 ; #414), exigé avec le poste : réel dans les bornes ou taux_tarif ;
 # réel seul, taux_tarif refusé, sous le rattachement qui relève de 143-12 (`anc_maintien`). Taux du poste
 # des engagements en cours du capital dû au second décès (spécification de B6, § 5.6 ; #430), exigé avec le
-# poste : réel dans les bornes ou taux_tarif ; les autres postes de la garantie n'en ont pas.
+# poste : réel dans les bornes ou taux_tarif ; les autres postes de la garantie n'en ont pas, celui des dossiers à
+# ouvrir compris, qui prend celui-ci (spécification de B6b, § 6).
 .v_taux <- function(catalogue, garanties, methodes, anc_maintien = FALSE) {
   exige <- "deces" %in% garanties &&
     .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel") %in% .METHODES_PROSPECTIVES
@@ -1237,7 +1244,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # taux_chargement_psap sous la règle de 143-12 (`anc_maintien`), taux_chargement_gestion sinon ; l'autre
 # est une entrée inconnue du schéma (plan_invalide), les deux ne se cumulent jamais. Postes du capital dû
 # au second décès (spécification de B6, § 5.6 ; #430), exigés avec la garantie : taux_chargement_gestion des
-# engagements en cours, taux_chargement_psap des seconds décès non connus et des capitaux dus ; même règle.
+# engagements en cours et des dossiers à ouvrir, taux_chargement_psap des seconds décès non connus, des capitaux dus et
+# des seconds décès des dossiers à ouvrir (spécification de B6b, § 6 ; #445) ; même règle.
 .v_frais <- function(catalogue, garanties, methodes, anc_maintien = FALSE) {
   au_perimetre <- "deces" %in% garanties
   ind <- .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel")
@@ -1271,8 +1279,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
            c(if (au_perimetre) "deces", rentes, ij, conjoint), function(g) {
     if (g %in% conjoint_cat) {
       en_cours <- .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L])
-      postes <- c(en_cours, .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[2L]), .postes_capital_conjoint(catalogue, g))
-      return(.v_libre(postes, if (g %in% conjoint) postes else character(0), function(poste) if (poste %in% en_cours) gestion() else psap()))
+      a_ouvrir <- .postes_methode(catalogue, g, METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
+      postes <- c(en_cours, .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[2L]), .postes_capital_conjoint(catalogue, g), a_ouvrir,
+                  .postes_methode(catalogue, g, METHODES_OUVERTURE_CONJOINT[["seconds_deces"]]))
+      return(.v_libre(postes, if (g %in% conjoint) postes else character(0),
+                      function(poste) if (poste %in% c(en_cours, a_ouvrir)) gestion() else psap()))
     }
     if (g %in% ij_cat) {
       # poste des indemnités journalières en cours (spécification de B5, § 5.4) : frais de gestion
@@ -1435,30 +1446,25 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   invisible(NULL)
 }
 
-# Contrôles croisés des postes du capital dû au second décès et des hypothèses (plan canonique `res` ;
-# spécification de B6, § 6.2 et § 6.3 ; ADR 0007, point 1, annotation du 24 décembre 2026 ; #430) : une
-# hypothèse déclarée pour un poste de la garantie autre que celui des engagements en cours est refusée
-# (plan_invalide ; précédent QB12), les postes lisant ses hypothèses ou celles de `tous` ; sous une
-# hypothèse D03a `regle` de comptes_sociaux déclarée pour lui ou pour `tous`, ecart_age_conjoint y est exigé
-# (plan_incomplet) ; loi_age_enfant l'est par .v_loi_age_enfant_postes().
+# Hypothèses des postes d'une garantie dont un poste admet une méthode de METHODES_DECES_CONJOINT (spécification de B6,
+# § 6.3 ; spécification de B6b, § 8.4 ; #430, #431, #445) : une hypothèse déclarée pour un poste de la garantie autre
+# que celui des engagements en cours est refusée (plan_invalide ; précédent QB12), les postes lisant ses hypothèses ou
+# celles de `tous` ; exception : le poste des dossiers à ouvrir porte les traitements de .MOTIFS_DOSSIER_A_OUVRIR
+# (instruction absente, dossier non ouvert), et eux seuls.
+.MOTIFS_DOSSIER_A_OUVRIR <- c("D13", "D14")
 .v_conjoint_hypotheses <- function(res, catalogue) {
-  hy <- res$donnees$hypotheses
-  autres <- unlist(lapply(catalogue$garanties$code_garantie, function(g) {
-    c(unlist(lapply(METHODES_DECES_CONJOINT[-1L], function(m) .postes_methode(catalogue, g, m))), .postes_capital_conjoint(catalogue, g))
-  }))
-  for (h in hy) {
-    if (h$poste %in% autres) {
+  postes <- function(methodes) {
+    unlist(lapply(catalogue$garanties$code_garantie, function(g) lapply(methodes, function(m) .postes_methode(catalogue, g, m))))
+  }
+  a_ouvrir <- postes(METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
+  autres <- c(postes(c(METHODES_DECES_CONJOINT[-1L], METHODES_OUVERTURE_CONJOINT[["seconds_deces"]])),
+              unlist(lapply(catalogue$garanties$code_garantie, function(g) .postes_capital_conjoint(catalogue, g))))
+  for (h in res$donnees$hypotheses) {
+    if (h$poste %in% autres || (h$poste %in% a_ouvrir && !(h$motif %in% .MOTIFS_DOSSIER_A_OUVRIR))) {
       .refus_invalide("donnees$hypotheses", paste0(h$motif, " (", h$referentiel, ", ", h$poste, ") : hypoth\u00e8se d\u00e9clar\u00e9e ",
                                                    "pour un poste qui lit celles du poste de la m\u00e9thode ",
                                                    METHODES_DECES_CONJOINT[1L], " ou de tous"))
     }
-  }
-  for (g in intersect(names(res$postes), res$perimetre$garanties)) for (p in names(res$postes[[g]])) {
-    x <- res$postes[[g]][[p]]
-    if (!identical(x[["methode"]], METHODES_DECES_CONJOINT[1L])) next
-    d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
-                         identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
-    if (d03a && is.null(x$parametres$ecart_age_conjoint)) .refus_incomplet(paste0("postes$", g, "$", p, "$parametres$ecart_age_conjoint"))
   }
   invisible(NULL)
 }
@@ -1643,28 +1649,31 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 
 # Section `liens` (ADR 0010, point 17, annotation du 6 décembre 2026 ; Q-191 (a), M1127 ;
 # spécification de B4b, § 4.3) : liens$<garantie>$<garantie_liee>$<lien>, une entrée par ligne de
-# liens.csv. Seule forme fixée : le lien ouverture_rente, taux_ouverture$comptes_sociaux, nombre
+# liens.csv. Deux formes fixées. Le lien ouverture_rente : taux_ouverture$comptes_sociaux, nombre
 # moyen de rentes de la garantie ouvertes par décès couvert : réel dans [0 ; 1] (probabilité) pour
 # une garantie qui n'a pas plusieurs bénéficiaires (garantie_plusieurs_beneficiaires() ; un seul
 # bénéficiaire), réel >= 0 sinon (plusieurs enfants ; exigence tirée du catalogue, sans nom de
 # garantie). Exigée dès que la garantie de la ligne est au périmètre, même sans la garantie liée ;
-# une autre ligne de liens.csv (passage, maintien_garantie_deces, double_effet) l'est quand les deux garanties sont
-# au périmètre, sans forme fixée (list()) ; le lien double_effet admet l'entrée facultative `iad`
-# (.v_iad_conjoint()). Entrée exigée absente : refus lien_non_declare (premier lien
+# de même le lien double_effet, qui porte probabilite_ouverture$comptes_sociaux (.v_probabilite_ouverture() ;
+# spécification de B6b, § 4.2 ; #445) et l'entrée facultative `iad` (.v_iad_conjoint()) ; une autre ligne de liens.csv
+# (passage, maintien_garantie_deces) l'est quand les deux garanties sont au périmètre, sans forme fixée (list()).
+# Entrée exigée absente : refus lien_non_declare (premier lien
 # manquant dans l'ordre du catalogue) ; entrée inconnue ou mal formée : plan_invalide. Entrées
 # canonisées triées (clés libres). Lien des taux d'ouverture : LIEN_OUVERTURE_RENTE (`garanties`,
 # seule constante du lien ; spécification de B4c, § 3.4 ; Q-201 (a), M1156).
 .v_liens <- function(catalogue, garanties) {
   l <- catalogue$liens
-  requis <- (l$lien == LIEN_OUVERTURE_RENTE & l$garantie %in% garanties) |
-    (l$lien != LIEN_OUVERTURE_RENTE & l$garantie %in% garanties & l$garantie_liee %in% garanties)
+  requis <- l$garantie %in% garanties & (l$lien %in% c(LIEN_OUVERTURE_RENTE, LIEN_DOUBLE_EFFET) | l$garantie_liee %in% garanties)
   taux <- function(g) {
     reel <- if (garantie_plusieurs_beneficiaires(catalogue, g)) .v_reel(0) else .v_reel(0, 1)
     .v_noeud(list(taux_ouverture = .v_noeud(list(comptes_sociaux = reel))))
   }
   lien <- function(i) {
     if (l$lien[i] == LIEN_OUVERTURE_RENTE) return(taux(l$garantie[i]))
-    if (l$lien[i] == LIEN_DOUBLE_EFFET) return(.v_noeud(list(iad = .v_iad_conjoint), character(0)))
+    if (l$lien[i] == LIEN_DOUBLE_EFFET) {
+      return(.v_noeud(list(probabilite_ouverture = .v_noeud(list(comptes_sociaux = .v_probabilite_ouverture)), iad = .v_iad_conjoint),
+                      "probabilite_ouverture"))
+    }
     .v_vide(paste0("forme du lien ", l$lien[i], " non fix\u00e9e"))
   }
   function(x, chemin) {
@@ -1685,6 +1694,30 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       })
     })(x, chemin)
   }
+}
+
+# Probabilité d'ouverture d'un dossier double effet par un décès couvert (spécification de B6b, § 4.2 ; M1450 ; #445),
+# selon l'âge et le sexe de l'assuré décédé : list(age_min : premier âge de chaque tranche, entiers croissants, le
+# premier 0 ; F, M : réels de [0 ; 1], un par tranche). Taux global : age_min 0, F et M égaux.
+.v_probabilite_ouverture <- function(x, chemin) {
+  vecteur <- function(v) is.atomic(v) && is.null(attributes(v)) && length(v) >= 1L && !anyNA(v)
+  probabilites <- function(v, ch) {
+    if (!(vecteur(v) && is.double(v) && all(is.finite(v)) && all(v >= 0 & v <= 1))) {
+      .refus_invalide(ch, "vecteur de r\u00e9els (double) de [0 ; 1] non vide attendu")
+    }
+    v
+  }
+  x <- .v_noeud(list(age_min = function(v, ch) {
+    if (!(vecteur(v) && (is.integer(v) || is.double(v)) && all(is.finite(v)) && all(v == trunc(v)) && v[1L] == 0 && all(diff(v) > 0) &&
+          all(v <= .Machine$integer.max))) {
+      .refus_invalide(ch, "entiers croissants, le premier 0, attendus")
+    }
+    as.integer(v)
+  }, F = probabilites, M = probabilites))(x, chemin)
+  for (s in c("F", "M")) {
+    if (length(x[[s]]) != length(x$age_min)) .refus_invalide(.sous_chemin(chemin, s), "longueur diff\u00e9rente de celle de age_min")
+  }
+  x
 }
 
 # Entrée `iad` du lien double_effet (spécification de B6b, § 5.2 ; M1448 ; #443) : effet d'une invalidité absolue et

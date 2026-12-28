@@ -12397,9 +12397,9 @@ appelants_315 <- function(cible) {
   sort(Filter(function(f) { g <- get(f, envir = ns); is.function(g) && f != cible &&
     grepl(paste0(cible, "("), paste(deparse(g), collapse = " "), fixed = TRUE) }, noms), method = "radix")
 }
-verifier_egal("#315, recherche des appelants : .verdict_d14_k() (D14 et rentes : .verdict_garanties_d14(), et le prédicat), .verdict_ne_d14() (la règle et le prédicat), .verdict_garanties_d14() (la règle et .verdict_ne_d14())",
+verifier_egal("#315, recherche des appelants : .verdict_d14_k() (D14 et rentes : .verdict_garanties_d14(), et le corps du prédicat, .verdict_non_ouvert()), .verdict_ne_d14() (la règle et le prédicat), .verdict_garanties_d14() (la règle et .verdict_ne_d14())",
               list(appelants_315(".verdict_d14_k"), appelants_315(".verdict_ne_d14"), appelants_315(".verdict_garanties_d14")),
-              list(c(".verdict_garanties_d14", "verdict_dossier_rente_non_ouvert"), c(".regle_v_dossier_non_ouvert", "verdict_dossier_rente_non_ouvert"),
+              list(c(".verdict_garanties_d14", ".verdict_non_ouvert"), c(".regle_v_dossier_non_ouvert", ".verdict_non_ouvert"),
                    c(".regle_v_dossier_non_ouvert", ".verdict_ne_d14")))
 verifier_egal("#315, prédicat : verdict par sinistre retenu (SI1 vrai pour rente_conjoint, faux pour rente_education : DO2 ouvert ; SI2 arrêt de travail, faux) ; refus d'une garantie hors de la liste (rentes et double_effet, #430) et d'une vue qui n'en est pas une",
               list(ns$verdict_dossier_rente_non_ouvert(vue_315, "rente_conjoint"), ns$verdict_dossier_rente_non_ouvert(vue_315, "rente_education"),

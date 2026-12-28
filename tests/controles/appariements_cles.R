@@ -855,6 +855,25 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/donnees.R | .population_d03d | hy $ poste %in% c ( .POSTE_RENTES_A_CONSTITUER , \"tous\" )" =
     "code",
+  # dossiers a ouvrir du double effet (#445)
+  "R/engagement.R | .second_deces_calcul | match ( seq_len ( n ) , calcules )" =
+    "indice",
+  "R/engagement.R | .lectures_ouverture | texte ( \"parametres\" , \"parametre\" ) %in% noms" =
+    "code",
+  "R/engagement.R | .evenement_porteur | ev $ reconnaissance %in% ev $ reconnaissance [ 1L ]" =
+    "code",
+  "R/engagement.R | .engagement_a_ouvrir | champs_cat %in% champ" =
+    "metadonnee",
+  "R/donnees.R | second_deces_autre_sinistre | vv ( \"sinistres\" , \"nature_sinistre\" ) %in% natures" =
+    "code",
+  "R/donnees.R | .versions_sans_date | vv ( gs , \"code_garantie\" ) %in% .codes_possibles ( ctx , garantie )" =
+    "code",
+  "R/donnees.R | .versions_couvertes | cv $ ligne %in% which ( affiliations %in% TRUE )" =
+    "indice",
+  "R/donnees.R | .verdict_d14 | seq_len ( ns ) %in% unites $ sinistre" =
+    "indice",
+  "R/donnees.R | .verdict_d14_3 | sl %in% unites $ sinistre" =
+    "indice",
   "R/donnees.R | .situations_rente | code_d %in% garantie" =
     "code",
   "R/donnees.R | .situations_rente | b_qual [ kb ] %in% qualite" =
