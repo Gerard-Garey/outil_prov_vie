@@ -258,7 +258,7 @@ Exemples d'accords de branche **étendus et en vigueur** (KALI) :
 Sur **#443** :
 > *Rédigé par l'agent regulatory (IA).*
 >
-> Lecture faite le 26/12/2026 (`docs/recherche/2026-12-26-lectures-regulatory-b6b-0r.md`, R-6). Aucun texte en vigueur n'assimile l'invalidité absolue et définitive au décès : la clause seule décide, et des accords de branche étendus règlent le cas en sens opposés (assimilation, exclusion expresse, silence). Cass. 2e civ., 16 avr. 2015, n° 14-16.743, applique une telle clause à une rente éducation. Une hypothèse déclarée au plan est compatible avec les textes. À noter : (1) certaines clauses ouvrent aussi le double effet sur l'IAD du conjoint, cas absent de la base ; (2) la revalorisation légale vise le décès de l'assuré, et le code l'applique aussi à un dossier `iad` : prudent, non imposé.
+> Lecture faite le 26/12/2026 (`docs/recherche/2026-12-26-lectures-regulatory-b6b-0r.md`, R-6). Aucun texte en vigueur n'assimile l'invalidité absolue et définitive au décès : la clause seule décide, et des accords de branche étendus règlent le cas en sens opposés (assimilation, exclusion expresse, silence). Cass. 2e civ., 16 avr. 2015, n° 14-16.743, applique une telle clause à une rente éducation. *[Rectifié par `regulatory` le 29/12/2026 : l'arrêt casse le refus de la rente parce que le droit était né avant la fin du contrat ; il ne se prononce pas sur l'assimilation elle-même.]* Une hypothèse déclarée au plan est compatible avec les textes. À noter : (1) certaines clauses ouvrent aussi le double effet sur l'IAD du conjoint, cas absent de la base ; (2) la revalorisation légale vise le décès de l'assuré, et le code l'applique aussi à un dossier `iad` : prudent, non imposé.
 
 Sur **#445** :
 > *Rédigé par l'agent regulatory (IA).*
