@@ -4931,6 +4931,44 @@ revalorisation. La règle ne joue ni pour un \code{second\_deces} du dossier,
 prioritaire même daté de ce jour, ni pour un capital fixé, ni sous une source
 de date inconnue.
 
+\textbf{Double effet~: second décès lu d'un autre sinistre} (spécification
+de la branche B6b,
+\code{docs/\allowbreak specifications/\allowbreak b6b-\allowbreak double-\allowbreak effet-\allowbreak ouverture-\allowbreak v1.md},
+§~5.6\fsp; décision M1469\fsp; issue~443). Un assuré peut avoir deux
+sinistres sur les mêmes contrats~: une invalidité absolue et définitive
+(IAD), puis un décès. Le décès de son conjoint peut n'être enregistré que
+sur l'un des deux.
+\code{second\_\allowbreak deces\_\allowbreak autre\_\allowbreak sinistre()}
+le lit pour l'autre, comme source \code{autre\_\allowbreak evenement}, posée
+après toutes les précédentes par le seul module \code{engagement}
+(section~\ref{sec:engagement-double-effet}). Elle lit toutes les lignes de
+lien de conjoint et tous les dossiers double effet, clos compris, des autres
+sinistres \code{iad} et \code{deces} de l'assuré. La date doit être
+postérieure à la survenance du sinistre qui lit, au plus l'arrêté et au plus
+la fin de la garantie.
+
+\noindent Un membre de la famille a un identifiant par sinistre~: le même
+conjoint en a donc deux. Il se reconnaît à ses propres données, le premier
+test qui conclut l'emportant~:
+
+\begin{itemize}[itemsep=2pt]
+\item[(1)] identifiants d'assuré du conjoint connus des deux côtés~: égaux,
+  même personne\fsp; différents, une autre\fsp;
+\item[(2)] naissances, ou sexes, connus et différents~: une autre
+  personne\fsp;
+\item[(3)] naissances et sexes connus et égaux~: même personne\fsp;
+\item[(4)] sinon, identité \textbf{non vérifiée}.
+\end{itemize}
+
+\noindent Une naissance ou un sexe imputés ne sont jamais comparés. Le décès
+de la même personne est lu, à sa plus ancienne date. À défaut, un décès
+d'identité non vérifiée est lu aussi, avec la mention
+\code{identite=non\_\allowbreak verifiee}~: jugement d'expert prudent. Le
+décès d'une autre personne n'est pas lu, et une ligne le dit~: c'est le cas
+d'un remariage entre les deux sinistres. Un décès de date inconnue arrête le
+calcul s'il est celui de la même personne, ou si son identité n'est pas
+vérifiée et qu'aucun fait vérifié n'est lu.
+
 \textbf{Double effet~: date de dernière information} (spécification de B6,
 §~3.6\fsp; issue~429). C'est la date la plus récente, au plus l'arrêté, où
 l'organisme savait le conjoint en vie~: premier décès, instruction du
@@ -4944,8 +4982,9 @@ compte, jugement d'expert légèrement non prudent. L'événement
 
 \textbf{Double effet~: partage des dossiers} (spécification de B6, §~0.1
 et~§~7.2\fsp; issue~429). \code{partage\_\allowbreak dossiers\_\allowbreak conjoint()} range chaque
-dossier dans un seul groupe. C'est la seule écriture du partage, lue par les
-trois postes de la garantie~: deux écritures pourraient compter un dossier
+dossier dans un seul groupe. C'est la seule écriture du partage, lue par tous les
+postes des dossiers, et par la règle du porteur
+(section~\ref{sec:engagement-double-effet})~: deux écritures pourraient compter un dossier
 deux fois, ou l'oublier.
 
 \begin{center}
@@ -6638,8 +6677,11 @@ comme une configuration, sans méthode qui la nomme~:
   repris\fsp;
 \item \textbf{provision} des postes~: mathématique vie pour les engagements
   en cours, PSAP vie pour les deux autres (M1410)\fsp;
-\item \textbf{lectures}~: les trois postes ont les mêmes 74 lignes de
-  \code{lectures.csv}, dans douze tables. Une valeur refusée d'une colonne
+\item \textbf{lectures}~: les trois postes ont les mêmes 76 lignes de
+  \code{lectures.csv}, dans douze tables. Deux d'entre elles,
+  \code{contrats.id\_assure} et \code{contrats.date\_effet}, servent à savoir
+  si un contrat couvre une invalidité absolue et définitive ou le décès qui la
+  suit (issue~443). Une valeur refusée d'une colonne
   utile à un seul poste peut donc en arrêter un autre (arrêt, aucun
   montant).
 \end{itemize}
@@ -7205,7 +7247,7 @@ aucune de ses fonctions n'est exportée.
 \code{date\_capital\_pas()} & \code{debut}, \code{fin}, \code{regle} & Seule écriture de la date du capital décès d'un pas selon \code{paiement\_capital}~: \code{fin\_pas}, sa fin\fsp; \code{milieu\_pas}, son début plus la partie entière de la moitié des jours, ou sa fin si cette date est le début. Lue par le maintien de la garantie décès, par le double effet (issue~430) et par \code{risque\_en\_cours} (issue~414). \\
 \code{valeur\_actuelle\_probable()} & \code{echeancier}, \code{actualisation}, \code{conventions} & Seule fonction de valeur actuelle probable du package~: flux $\times$ probabilité $\times$ facteur d'actualisation, sommés par clé\fsp; un type d'actualisation admis sans branche de calcul est une erreur interne, jamais un facteur~1. Lue aussi par \code{risque\_en\_cours}. \\
 \code{duree\_annees()} & \code{debut}, \code{fin}, \code{conventions} & Durée en années entre deux dates selon la convention de décompte des jours (\code{exact\_exact} ou \code{exact\_365}). \\
-\code{issue\_iad\_contrats()} & \code{vue}, \code{garantie}, \code{famille}, \code{assure}, \code{contrat}, \code{sinistres = NULL}, \code{dossiers = NULL} & Issue, pour chaque couple (assuré, contrat), des dossiers d'invalidité absolue et définitive du même contrat (issue~423)~: \code{non\_determine}, \code{retrait}, \code{en\_cours} ou \code{aucune}, dans cet ordre de priorité (section~\ref{sec:risque-en-cours-p3})\fsp; rend aussi un dossier~: le plus petit dossier ouvert sous \code{en\_cours}\fsp; sous \code{non\_determine}, le plus petit des dossiers dont la version de garantie n'est pas retenue à l'arrêté, manquant si c'est l'état d'un dossier de version retenue qui n'est pas déterminé. \code{sinistres} et \code{dossiers} restreignent les lignes lues, sans porter de règle. Seule règle, lue par le maintien de la garantie décès et par la temporaire décès. \\
+\code{issue\_iad\_contrats()} & \code{vue}, \code{garantie}, \code{famille}, \code{assure}, \code{contrat}, \code{sinistres = NULL}, \code{dossiers = NULL} & Issue, pour chaque couple (assuré, contrat), des dossiers d'invalidité absolue et définitive du même contrat (issue~423)~: \code{non\_determine}, \code{retrait}, \code{en\_cours} ou \code{aucune}, dans cet ordre de priorité (section~\ref{sec:risque-en-cours-p3})\fsp; rend aussi un dossier~: le plus petit dossier ouvert sous \code{en\_cours}\fsp; sous \code{non\_determine}, le plus petit des dossiers dont la version de garantie n'est pas retenue à l'arrêté, manquant si c'est l'état d'un dossier de version retenue qui n'est pas déterminé. \code{dossier\_lu} dit si un dossier d'invalidité est lu sur ce contrat, ce qui sépare, sous \code{aucune}, l'invalidité refusée de celle qui n'a pas de dossier (issue~443). \code{sinistres} et \code{dossiers} restreignent les lignes lues, sans porter de règle. Seule règle, lue par le maintien de la garantie décès, par la temporaire décès et par le double effet. \\
 \code{naissance\_imputee\_conjoint()} & \code{naissance\_\allowbreak assure}, \code{ecart}, \code{survenance} & Naissance imputée d'un conjoint~: naissance de l'assuré plus \code{ecart} années (un écart négatif donne un conjoint plus âgé)\fsp; inconnue si la naissance de l'assuré ou la survenance manque, ou si elle est strictement postérieure à la survenance (issue~325)\fsp; rend des nombres de jours. Seule imputation de la naissance d'un conjoint, à partir de celle de l'assuré~: conjoint sans date de naissance sous D03a \code{regle} (rentes en service, section~\ref{sec:engagement-rentes}), conjoint fictif des rentes à constituer (section~\ref{sec:engagement-constituer}) et conjoint du double effet (section~\ref{sec:engagement-double-effet}). \\
 \code{naissance\_imputee\_d03a()} & \code{date}, \code{age} & Naissance imputée sous le défaut D03a, hypothèse \code{regle}, d'une personne d'âge révolu entier \code{age} à la date \code{date}~: date la plus tardive dont l'âge révolu à \code{date} vaut \code{age}, soit \code{date} moins \code{age} années, sauf \code{date} un 29~février et année d'arrivée commune, où elle est le 28~février de cette année (issue~100\fsp; issue~356)\fsp; rend des nombres de jours. Seule imputation d'une naissance sous D03a à partir d'un âge~: enfant (âge de \code{loi\_age\_enfant} à la survenance\fsp; postes du capital, composante \code{cout\_moyen}, rente d'éducation et double effet) et assuré d'un arrêt de travail (âge déclaré \code{age\_entree\_d03a} à la date d'entrée dans l'état\fsp; indemnités journalières en cours, en S1, S1s et S2 seulement, provision d'invalidité en attente, qui lit l'âge déclaré au poste des indemnités, et rentes d'invalidité en service et à constituer, qui lisent celui du poste des rentes en service, sections~\ref{sec:engagement-ij}, \ref{sec:engagement-attente} et~\ref{sec:engagement-rentes}\fsp; maintien de la garantie décès, qui lit l'âge déclaré à son propre poste, section~\ref{sec:engagement-maintien-deces}). \\
 \code{parametre\_vue()} & \code{vue}, \code{nom}, \code{gs}, \code{famille = NULL}, \code{categorie = NULL} & Rend un paramètre de chaque garantie souscrite dans la vue\fsp; \code{NA} s'il manque, \code{ambigu} s'il porte plusieurs valeurs\fsp; avec \code{categorie}, seules les lignes du paramètre de cette valeur de \code{parametres.\allowbreak categorie\_\allowbreak invalidite} sont lues (taux de la rente d'invalidité, issue~377)\fsp; si une famille de calcul est donnée, \code{exclu} signale une ligne retenue du paramètre exclue pour cette famille\fsp; \code{refuse}, toujours rendu, signale une ligne retenue du paramètre dont la valeur porte un refus de portée ligne, ou une colonne \code{valeur} non numérique, gardée brute par la vue sous un refus de type de portée colonne et alors non lue (valeurs inconnues)\fsp; une valeur refusée n'est pas masquée, et le lecteur qui en décide d'une population la lit comme inconnue (issue~174)\fsp; à une vue totale, les valeurs d'une table \code{parametres} refusée en portée table sont lues, et un prédicat de Kleene hors du cas~(b) les tient pour inconnues (\code{table\_refusee\_vue()}, issue~175)\fsp; une clé manquante ou vide, de la garantie ou de la ligne de paramètre, ne s'apparie à rien (issue~158). Seule lecture des paramètres d'une garantie souscrite, appelée par les familles «~engagement~» et «~risque en cours~». \\
@@ -7819,6 +7861,15 @@ au montant. La revalorisation d'avant la connaissance du décès suit les
 mêmes taux~: c'est une limite, le dictionnaire ne portant aucune clause
 contractuelle de revalorisation.
 
+\noindent Un capital dû pour une invalidité absolue et définitive (IAD) est
+revalorisé au même taux légal, depuis la survenance de l'IAD. \textbf{Aucun
+texte ne l'impose}~: le minimum légal court du «~décès~» de l'assuré (Code
+des assurances, art.~L132-5 et R132-3-1\fsp; Code de la mutualité,
+art.~L223-19-1 et R223-9\fsp; Code de la sécurité sociale, art.~L932-23),
+et l'assuré est vivant quand l'IAD survient. S'il meurt avant le paiement, ce
+minimum ne peut courir que de son décès (interprétation). Cette revalorisation est une marge de prudence du projet,
+gardée par décision du mainteneur (M1455\fsp; issue~443).
+
 \textbf{Méthodes.} Le montant est le solde revalorisé à l'arrêté, prolongé
 jusqu'à l'horizon de la méthode~:
 
@@ -7908,7 +7959,7 @@ décisions du mainteneur du 12~novembre~2026, M310 et M311~; issues~87,
 \code{jugement\_expert} propres à chaque poste (méthode «~règlement~»,
 structure familiale du plan, facteur d'issue, probabilité de
 reconnaissance d'une invalidité absolue et définitive en cours pour la
-provision mathématique, naissance substituée d'un
+provision mathématique et pour le double effet, naissance substituée d'un
 enfant posthume des rentes à constituer, cas~S4 de la
 section~\ref{sec:engagement-constituer}). La composante
 \code{cout\_moyen} du poste \code{tardifs} lit les sources S1 et S2 des
@@ -8003,7 +8054,11 @@ n'est jamais lue)~:
   que sans dossier, ou de dossier refusé, jamais ceux d'un dossier d'une autre
   garantie\fsp; et la ligne d'\code{assures} de l'assuré si
   la naissance du conjoint, ou son sexe quand il est lu, manque\fsp; pour un dossier
-  clos, seulement le dossier, son sinistre et ses événements\fsp;
+  clos, seulement le dossier, son sinistre et ses événements\fsp; pour un
+  dossier non clos d'un assuré qui a une invalidité absolue et définitive, de
+  plus, ses sinistres \code{iad} et \code{deces}, leurs dossiers, leurs lignes
+  de lien de conjoint et ce qui date le décès de ces conjoints, ses
+  affiliations et ses contrats individuels (issue~443)\fsp;
 \item contrat individuel de la provision mathématique~: sa ligne de
   \code{contrats}, la ligne d'\code{assures} de son assuré, les lignes de
   \code{sinistres} de cet assuré et, pour chacun de ses sinistres
@@ -11948,7 +12003,9 @@ motif manquant, sans effet, aucun capital n'étant versé\fsp; dossier non déte
 ou dont la version de garantie n'est pas retenue à l'arrêté (son contrat
 est alors inconnu), l'unité est arrêtée. Cette règle n'a qu'une écriture,
 \code{issue\_iad\_contrats()}, lue aussi par la provision mathématique de
-la temporaire décès (section~\ref{sec:risque-en-cours-p3}\fsp; issue~423).
+la temporaire décès (section~\ref{sec:risque-en-cours-p3}\fsp; issue~423) et
+par le double effet (section~\ref{sec:engagement-double-effet}\fsp;
+issue~443).
 
 \noindent \textbf{Deux arrêts d'un même assuré.} Deux contrats à clause
 ouvrent deux capitaux, donc deux unités. Deux arrêts en cours au même
@@ -12356,7 +12413,7 @@ restituées une fois par poste, jamais une fois par référentiel.
 postes, sans seconde écriture~: la voie et la reconstitution du capital et
 la recherche de l'assiette (postes du capital décès)\fsp; l'issue d'une
 invalidité absolue et définitive (provision mathématique de la temporaire
-décès, issue~423)\fsp; la date du
+décès, issue~423, et double effet, issue~443)\fsp; la date du
 capital dans un pas et la lecture du taux du tarif (provision mathématique
 de la temporaire décès et rentes)\fsp; les dates et les poids de passage
 (provision d'invalidité en attente)\fsp; la survie sur une fraction de pas,
@@ -12488,6 +12545,12 @@ La section suit la spécification de la branche B6
 (\code{docs/\allowbreak specifications/\allowbreak b6-\allowbreak double-\allowbreak effet-\allowbreak v1.md},
 visée le 24~décembre~2026, version~0.1.10\fsp; décisions M1409 à M1417, M1421,
 M1422, M1425, M1426, M1429 à M1434 et M1437\fsp; issues~429 à~431 et~435).
+Elle suit, pour l'invalidité absolue et définitive, la spécification de la
+branche B6b
+(\code{docs/\allowbreak specifications/\allowbreak b6b-\allowbreak double-\allowbreak effet-\allowbreak ouverture-\allowbreak v1.md},
+visée le 26~décembre~2026, version~0.1.23\fsp; décisions M1448, M1455, M1458,
+M1461, M1462, M1465 à M1472 et M1475\fsp; issue~443), citée ci-dessous
+«~B6b~».
 
 \begin{fiche}{Capital au second décès (temporaire\_deces\_conjoint, deces\_conjoint\_non\_connus)}
 \Principe
@@ -12532,6 +12595,10 @@ du 24~décembre~2026, bases LEGI et CASS et recueil ANC consolidé au
 1\textsuperscript{er}~janvier~2025, Journal officiel non lu au
 fac-similé,
 \code{docs/\allowbreak recherche/\allowbreak 2026-12-24-\allowbreak lectures-\allowbreak regulatory-\allowbreak b6-0r.md}).
+Les règles de l'invalidité absolue et
+définitive viennent des lectures du 26~décembre~2026 (mêmes sources, bases
+INCA et KALI,
+\code{docs/\allowbreak recherche/\allowbreak 2026-\allowbreak 12-\allowbreak 26-\allowbreak lectures-\allowbreak regulatory-\allowbreak b6b-\allowbreak 0r.md}).
 Ce qui est écrit dans un texte et ce qui est interprété sont distingués.
 
 \begin{itemize}[itemsep=2pt]
@@ -12582,6 +12649,22 @@ Ce qui est écrit dans un texte et ce qui est interprété sont distingués.
   11~octobre~1988, n\textsuperscript{o}~86-17.322). Le capital n'est donc
   dû que si le contrat couvre ce cas (interprétation à appui fort). La base
   ne porte pas la clause.
+\item \textbf{Invalidité absolue et définitive (IAD) de l'assuré.} Aucun
+  article en vigueur du Code des assurances, du Code de la mutualité, de la
+  loi n\textsuperscript{o}~89-1009 ni du recueil ANC n'assimile l'IAD au
+  décès. Le Code de la sécurité sociale ne le fait pas non plus pour la
+  garantie décès (recherche par motif du 26~décembre~2026,
+  \code{docs/\allowbreak recherche/\allowbreak 2026-\allowbreak 12-\allowbreak 26-\allowbreak lectures-\allowbreak regulatory-\allowbreak b6b-\allowbreak 0r.md}).
+  \textbf{La clause seule décide}, et des accords de branche étendus règlent
+  le double effet en sens opposés. La Cour de cassation a cassé un arrêt qui refusait une
+  rente d'éducation prévue «~en cas de décès de l'assuré ou s'il est en état
+  d'invalidité absolue et définitive assimilée au décès~»~: le droit était né
+  «~pendant la période de validité du contrat~»
+  (Cass.~2\textsuperscript{e}~civ., 16~avril~2015,
+  n\textsuperscript{o}~14-16.743, inédit). L'arrêt ne se prononce pas sur
+  l'assimilation elle-même\fsp; aucun arrêt trouvé ne dit si une IAD ouvre un
+  capital double effet. La base ne porte pas la clause~: l'effet de
+  l'IAD est donc une hypothèse déclarée (M1448).
 \item \textbf{Contrat collectif résilié} après le premier décès. La
   résiliation est «~sans effet sur le versement des prestations immédiates
   ou différées, acquises ou nées durant son exécution~» (loi
@@ -12798,8 +12881,97 @@ cas mettent à 0 un dossier ouvert, sans l'écarter~:
 \noindent Un conjoint absent de la famille, ou plusieurs conjoints
 éligibles, arrêtent l'unité (\code{famille\_\allowbreak non\_\allowbreak determinee}).
 
+\textbf{Invalidité absolue et définitive} (B6b, §~5.1 et §~5.2\fsp; décision
+M1448\fsp; issue~443). Un dossier double effet peut être ouvert sur un
+sinistre \code{iad}. L'entrée \code{iad} du lien
+\code{double\_\allowbreak effet} du plan déclare ce que vaut cette IAD~:
+
+\begin{itemize}[itemsep=2pt]
+\item \code{effet} vaut \code{ouvre}~: l'IAD ouvre le droit comme un décès,
+  à sa date de survenance. La
+  \code{probabilite\_\allowbreak reconnaissance}, réel de $[0\,;1]$ par
+  référentiel, est alors exigée\fsp;
+\item \code{effet} vaut \code{n\_\allowbreak ouvre\_\allowbreak pas}~: les
+  dossiers de l'IAD valent 0. Seul un décès de l'assuré ouvre le droit.
+\end{itemize}
+
+\noindent Aucune valeur par défaut n'existe. Si la clause est inconnue,
+\code{ouvre} est la valeur prudente (jugement d'expert), sauf si la garantie
+a une durée limitée, qui part alors de l'IAD et non du décès. L'entrée est
+exigée si la base porte une IAD \textbf{couverte}~: retenue, non exclue,
+survenue au plus tard à l'arrêté, avec un dossier double effet ou une
+version de la garantie en vigueur à sa date. Absente, l'appel est refusé
+(\code{plan\_\allowbreak incomplet}). Une IAD de survenance inconnue ne
+l'exige pas~: on ne sait pas si elle est survenue.
+
+\noindent Sous \code{ouvre}, le montant est multiplié par le poids $r$,
+probabilité que l'IAD soit reconnue. Il se lit, contrat par contrat, sur les
+dossiers \code{deces} de l'IAD
+(\code{issue\_\allowbreak iad\_\allowbreak contrats()})~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.8cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Dossiers \code{deces} de l'IAD sur ce contrat}} & \textcolor{financeblue}{\textbf{IAD}} & \textcolor{financeblue}{\textbf{Poids $r$ d'un dossier ouvert}} \\
+Capital fixé, ou dossier clos après paiement (\code{regle}, \code{depot\_cdc}) & Reconnue & 1 \\
+Dossier ouvert sans capital fixé, ou aucun dossier & En cours & Probabilité déclarée \\
+Dossiers clos pour un autre motif & Non reconnue & 1, et ligne \code{iad\_\allowbreak non\_\allowbreak reconnue}~: la base se contredit \\
+État non déterminé & Non déterminée & Arrêt \\
+\end{tabular}
+\end{center}
+
+\textbf{Règle du porteur} (B6b, §~5.6\fsp; décisions M1458, M1461, M1462 et
+M1465 à M1472\fsp; issue~443). Un assuré peut avoir une IAD, puis mourir.
+Les deux événements peuvent avoir chacun un dossier double effet sur le même
+contrat, alors que le capital n'est dû qu'une fois. La règle désigne un seul
+événement, le \textbf{porteur}, dont les dossiers sont provisionnés\fsp; les
+autres dossiers valent 0. Elle s'applique par assuré et par contrat, dès
+qu'une IAD y est couverte~:
+
+\begin{enumerate}[itemsep=2pt]
+\item \textbf{Capital déjà versé.} Si un dossier double effet de l'un des
+  événements est clos \code{regle} ou \code{depot\_\allowbreak cdc}, le
+  contrat n'a pas de porteur~: tout vaut 0, quel que soit l'effet déclaré.
+\item \textbf{Candidats.} Peut porter un dossier non clos qui n'est pas
+  \emph{sans droit}. Est sans droit un dossier que ses propres données
+  mettent à 0~: aucun conjoint survivant, aucun enfant à charge, décès
+  simultané non reconnu, garantie finie. Sous
+  \code{n\_\allowbreak ouvre\_\allowbreak pas}, l'IAD ne porte jamais.
+\item \textbf{Second décès connu.} Un candidat dont le second décès est
+  connu l'emporte sur un candidat qui l'ignore. Si aucun ne le connaît,
+  chacun le cherche dans les autres sinistres de l'assuré
+  (section~\ref{sec:donnees-etats}). Le capital est alors dû en entier, aux
+  capitaux dus.
+\item \textbf{Ordre.} Entre candidats de même rang, l'ordre des événements
+  décide~: IAD reconnue, décès, IAD en cours, IAD non reconnue, puis la plus
+  ancienne survenance.
+\item \textbf{Poids.} $r = 1$ dès qu'un décès est couvert par ce contrat ou
+  qu'une IAD y est reconnue\fsp; sinon, le tableau ci-dessus. Le décès rend
+  en effet le premier événement certain.
+\end{enumerate}
+
+\noindent C'est une \textbf{règle du projet}~: aucun texte ne la fixe, et la
+fréquence des clauses qui la prévoient n'a pas été mesurée. Un contrat qui paierait deux fois
+serait sous-provisionné. La règle a une seule écriture, lue par tous les
+postes de dossiers, qui trouvent ainsi le même porteur~: elle ne lit aucune
+table de mortalité. Un script hors de l'intégration continue écrit la règle deux
+fois, sans appeler le package, et compare les deux écritures sur 28\,000
+états d'un contrat après une IAD~: égalité exacte, par énumération, sur cet
+espace (B6b, §~5.6). Il ne couvre ni plusieurs IAD ou plusieurs décès d'un
+même assuré, ni les états qui arrêtent le calcul. Le code du package est
+vérifié à part, sur les cas d'essai de la batterie unitaire.
+
+\noindent Un défaut de ce que la règle lit (état d'un dossier,
+reconnaissance, survenance, conjoint retenu, enfants, fin de la garantie,
+date du second décès) arrête \textbf{tous} les postes qui lisent ce
+contrat~: on ne sait plus lequel porte le capital. Un défaut propre au
+montant, comme un salaire manquant, n'arrête que le poste du dossier.
+
 \textbf{Statut} (spécification, §~5.4). Un engagement en cours est
-\code{exact} si $\kappa = 1$ et si aucune hypothèse par défaut n'est lue. Il
+\code{exact} si $\kappa = 1$, si $r = 1$ et si aucune hypothèse par défaut
+n'est lue. Il
 est \code{jugement\_expert} sinon, et aussi pour une naissance substituée,
 la structure familiale du plan, un point de table lu hors de ses axes ou un
 décès simultané non reconnu. Le statut suit $\kappa$ même si la garantie est
@@ -12849,6 +13021,8 @@ la fiche de calcul. S'y ajoutent~:
   \code{taux\_\allowbreak chargement\_\allowbreak gestion} pour les
   engagements en cours, \code{taux\_\allowbreak chargement\_\allowbreak psap}
   pour les deux autres\fsp; celui de l'autre rattachement est refusé\fsp;
+\item \textbf{l'effet d'une invalidité absolue et définitive}, entrée
+  \code{iad} du lien, si la base en porte une couverte (ci-dessus)\fsp;
 \item \code{serie\_tme}, \code{conventions\$limite\_\allowbreak age} et
   \code{revalorisation\$capital\_\allowbreak deces}\fsp;
 \item \textbf{le lien} \code{double\_effet} vers \code{deces}, si les deux
@@ -12950,15 +13124,29 @@ de la garantie compte un dossier une fois.
 \code{remariage\_ignore} & Engagements en cours & Nombre de dossiers dont la clause cesse au remariage, dossiers échus compris. \\
 \code{deces\_simultane\_\allowbreak non\_reconnu}, \code{sans\_conjoint\_\allowbreak survivant}, \code{sans\_enfant\_\allowbreak a\_charge} & Engagements en cours & Dossier à 0, et sa cause. \\
 \code{enfant\_\allowbreak non\_\allowbreak rattache} & Engagements en cours & Enfant de l'assuré, vivant et sous sa limite d'âge à l'arrêté (ou de naissance inconnue, ou de limite inconnue ou supérieure à 200~ans), que rien ne rattache au sinistre~: la garantie est peut-être plus longue. \code{depassement} vrai. \\
+\code{double\_\allowbreak effet\_\allowbreak deja\_\allowbreak verse} & Celui du dossier & Dossier mis à 0 parce que le capital est déjà versé sur ce contrat~: montant écarté, dossier versé et motif de clôture. \code{depassement} vrai. \\
+\code{iad\_\allowbreak sans\_\allowbreak effet} & Celui du dossier & Dossier d'une IAD à 0 sous \code{n\_\allowbreak ouvre\_\allowbreak pas}~: montant écarté. \\
+\code{iad\_\allowbreak suivie\_\allowbreak deces} & Celui du dossier & Dossier à 0 parce qu'un autre événement porte le droit~: montant écarté et dossier retenu. \\
+\code{iad\_\allowbreak non\_\allowbreak reconnue} & Celui du dossier & Dossier gardé d'une IAD non reconnue~: montant restitué. \code{depassement} vrai. \\
+\code{iad\_\allowbreak assimilee} & Celui du dossier & Tout autre dossier gardé d'une IAD~: poids $r$ (\code{valeur\_\allowbreak regle}) et montant restitué, poids compris. \\
+\code{second\_\allowbreak deces\_\allowbreak autre\_\allowbreak personne} & Engagements en cours & Dossier gardé alors qu'un autre sinistre date le décès d'un conjoint reconnu différent~: sinistre et date. \code{depassement} vrai~: la base est à vérifier. \\
 \code{dossiers\_\allowbreak potentiels} & Engagements en cours & Nombre de sinistres qui peuvent ouvrir un dossier sans en avoir, une ligne par cause non nulle~: \code{instruction\_\allowbreak pendante}, \code{instruction\_\allowbreak absente}, \code{dossier\_\allowbreak non\_\allowbreak ouvert} (D14) et, à part, \code{dossier\_non\_ouvert\_\allowbreak indetermine} (verdict de D14 inconnu). Mention \code{non\_valorises}, \code{depassement} vrai. Sinistres et versions exclus pour la famille écartés. \\
 \code{double\_\allowbreak effet\_\allowbreak limites} & Engagements en cours & Limites rappelées à chaque calcul~: premiers décès tardifs, maintien, victimes non déclarées, décès futur des enfants, clauses de décès simultané et de résiliation absentes de la base. \\
-\code{second\_deces\_connu\_\allowbreak ailleurs} & Capitaux dus & Source, date et montant. Mention \code{survenance\_ecartee} si une date égale au premier décès a été écartée. \\
+\code{second\_deces\_connu\_\allowbreak ailleurs} & Capitaux dus & Source, date et montant. Mention \code{survenance\_ecartee} si une date égale au premier décès a été écartée. Second décès lu d'un autre sinistre~: source \code{autre\_\allowbreak evenement}, ce sinistre et, si l'identité n'est pas vérifiée, \code{identite=non\_\allowbreak verifiee}, \code{depassement} vrai. \\
 \code{date\_second\_deces\_\allowbreak supposee} & Capitaux dus & Capital fixé sans second décès daté~: date supposée, et montant. \\
 \code{second\_deces\_hors\_\allowbreak garantie} & Capitaux dus & Second décès postérieur à la fin de la garantie~: les deux dates. \\
 \code{second\_deces\_dossier\_\allowbreak clos} & Capitaux dus & Dossier clos dont le second décès est connu~: source, date et motif de clôture. \code{depassement} vrai. \\
 \code{hors\_axes\_derniere\_\allowbreak valeur} & Engagements en cours, seconds décès non connus & Point de la table lu hors des axes par la part du poste. \\
 \end{longtable}
 }
+
+\noindent Les cinq lignes de l'IAD, de
+\code{double\_\allowbreak effet\_\allowbreak deja\_\allowbreak verse} à
+\code{iad\_\allowbreak assimilee}, sont exclusives~: un dossier en porte une
+au plus par poste, la première qui s'applique dans l'ordre du tableau. Le
+\emph{montant écarté} est la part du poste qu'aurait le dossier sans la
+règle, à $r = 1$\fsp; il ne dépend ni de l'effet ni de la probabilité
+déclarés.
 
 \noindent \code{dossiers\_\allowbreak potentiels} et \code{double\_\allowbreak effet\_\allowbreak limites} sont
 émises pour tout poste calculé, même sans dossier~: tant que les dossiers à
@@ -13085,16 +13273,45 @@ l'effet sur la provision.
 \item \textbf{Contrat individuel fini} entre les deux décès~: dossier
   provisionné, sans ligne \code{contrat\_resilie}, qui ne vise que les
   contrats collectifs. Prudent si la clause fait cesser la garantie.
-\item \textbf{Dossier ouvert sur une invalidité absolue et définitive}~: le
-  dictionnaire l'admet. L'invalidité est lue comme le premier décès dans les
-  trois postes, alors que l'assuré est vivant, sans probabilité de
-  reconnaissance ni signalement. La base ne dit pas si la clause l'assimile
-  au décès. Si elle le fait, le montant est exact pour une invalidité
-  reconnue. Sinon il est prudent, sauf si la garantie a une durée limitée,
-  comptée alors depuis l'invalidité et non depuis le décès. Sans dossier, une
-  telle invalidité n'est pas comptée dans
-  \code{dossiers\_\allowbreak potentiels}~: non prudent si la clause
-  l'assimile au décès. Issue~443.
+\item \textbf{Clause sur l'invalidité absolue et définitive} absente de la
+  base~: l'effet déclaré vaut pour tous les contrats. Sous
+  \code{n\_\allowbreak ouvre\_\allowbreak pas}, l'assuré vivant reste
+  couvert pour un décès futur, et cet engagement à deux têtes n'est pas
+  provisionné (branche B6c). Non prudent. \textbf{IAD du conjoint}, que des
+  clauses assimilent au second décès~: la base ne la porte pas. Non prudent
+  si la clause existe. \textbf{Date de consolidation} de l'invalidité~:
+  absente de la base\fsp; la date de survenance en tient lieu. Sens selon le
+  cas.
+\item \textbf{Affiliation finie entre une IAD en cours et le décès}, sans
+  dossier \code{deces}~: le décès n'est pas tenu pour couvert, et le poids
+  reste la probabilité de reconnaissance. Le maintien de la garantie décès
+  peut pourtant le couvrir (branche B6c). Non prudent si cette probabilité
+  est inférieure à 1.
+\item \textbf{Contrat collectif fini, affiliation restée ouverte}~: le
+  contrat est tenu pour couvrant encore, la couverture se lisant sur
+  l'affiliation. Prudent\fsp; contradiction non signalée.
+\item \textbf{Capital déjà versé}~: lu au motif de clôture, sans exiger de
+  prestation. Non prudent si la clôture est fausse.
+\item \textbf{IAD refusée sur un contrat, sans dossier \code{deces} sur
+  l'autre}~: le second contrat est provisionné à la probabilité déclarée, la
+  reconnaissance se lisant par contrat. Prudent.
+\item \textbf{Capital fixé sans date de second décès, sur un dossier qui ne
+  porte pas}~: la date supposée, si elle précède le décès de l'assuré, n'est
+  pas lue par l'autre dossier. Non prudent si le conjoint a survécu à
+  l'assuré.
+\item \textbf{Plusieurs décès d'un même assuré}~: un seul est compté s'il a
+  une IAD couverte, tous sinon. Prudent dans ce second cas, sauf si le
+  second décès n'est enregistré que sur un dossier clos, que les autres
+  sinistres ne lisent pas.
+\item \textbf{Décès enregistré avant l'IAD} du même assuré~: traité comme
+  s'il la suivait. Sens selon le cas.
+\item \textbf{Dossier ouvert sur une IAD en cours, puis décès sans droit}~:
+  le poids est 1, bien que le droit dépende encore de la reconnaissance.
+  Prudent.
+\item \textbf{Naissance du conjoint corrigée d'un sinistre à l'autre}~: les
+  deux lignes sont lues comme deux personnes, et le second décès n'est pas
+  repris. Non prudent, signalé par
+  \code{second\_\allowbreak deces\_\allowbreak autre\_\allowbreak personne}.
 \item \textbf{Table non contrôlée.} Avec un coefficient égal à~1, rien ne
   signale une table de rente, ni une table unique qui ne serait pas la plus
   prudente. L'utilisateur documente la table. Sens indéterminé.
@@ -14898,7 +15115,10 @@ paragraphe «~Plan~»), le second l'étant de même pour les rentes
 d'invalidité à constituer (section~\ref{sec:engagement-constituer}), et,
 pour le maintien de la garantie décès, des paramètres
 \code{age\_fin\_arret}, \code{entree\_hors\_domaine} et
-\code{age\_entree\_d03a} (section~\ref{sec:engagement-maintien-deces}).
+\code{age\_entree\_d03a} (section~\ref{sec:engagement-maintien-deces}), et,
+pour le double effet, de l'entrée \code{iad} du lien, exigée si la base porte
+une invalidité absolue et définitive couverte
+(section~\ref{sec:engagement-double-effet}\fsp; issue~443).
 Une entrée exigée et absente est refusée (\code{plan\_incomplet}), le
 message nommant son chemin\fsp; une entrée présente et mal formée, ou
 inconnue du schéma, est refusée (\code{plan\_invalide})\fsp; une entrée
@@ -15000,7 +15220,11 @@ issue~392)~; déclarée à un seul de ces postes, ou à aucun, elle n'est
 comparée à rien. Il en va de même encore de \code{date\_passage\_mois} et
 de \code{part\_passage\_terme}, communs à la provision d'invalidité en
 attente et au maintien de la garantie décès (spécification de la branche
-B5c, §~10.4\fsp; issue~414). Ces contrôles d'égalité ne portent que sur les postes
+B5c, §~10.4\fsp; issue~414). De même enfin, si \code{deces} est au
+périmètre, de la probabilité de reconnaissance déclarée au lien
+\code{double\_effet} sous l'effet \code{ouvre}, égale au paramètre
+\code{probabilite\_\allowbreak reconnaissance\_\allowbreak iad} du capital décès
+(spécification de la branche B6b, §~5.2\fsp; issue~443). Ces contrôles d'égalité ne portent que sur les postes
 des garanties du périmètre du plan~: une valeur déclarée au poste d'une
 garantie hors du périmètre est admise sans être comparée. Seule la couverture des années par
 le taux de revalorisation, qui dépend des données, est contrôlée à
