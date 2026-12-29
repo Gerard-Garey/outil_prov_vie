@@ -994,7 +994,7 @@ suivi_conjoint_a_date <- function(vue, famille, unites = NULL) {
 # convention `convention`, et à son sexe. Le sexe n'est lu que si les deux colonnes diffèrent, l'âge que si l'une
 # d'elles varie : un taux global ne lit ni l'un ni l'autre. NA si une donnée lue est inconnue (sexe ; naissance, ou
 # survenance, inconnue ; naissance postérieure à la survenance) : l'appelant arrête, famille_non_determinee.
-# Sans point : à lire par `engagement` et par `triangle` ; non exportée.
+# Sans point : lue par `engagement` et par `triangle` ; non exportée.
 probabilite_ouverture_conjoint <- function(vue, id_sinistre, survenance, tableau, convention) {
   vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
   n <- length(id_sinistre)
@@ -1082,8 +1082,8 @@ partage_dossiers_conjoint <- function(vue, famille) {
 # double_effet, ou qui couvre un autre de ces sinistres (unité sans dossier, #445) : sa couverture ne se détermine
 # pas, l'appelant arrête. Rend data.frame (id_sinistre, ligne (de
 # sinistres), nature, survenance (jours), assure, contrat), une ligne par (événement, contrat) ; vide sans
-# sinistre iad. Seul prédicat « une IAD couverte existe dans la vue », lu par `engagement`. Sans point ; non
-# exportée.
+# sinistre iad. Seul prédicat « une IAD couverte existe dans la vue », lu par `engagement` et par
+# refuser_iad_absente(). Sans point ; non exportée.
 evenements_iad_conjoint <- function(vue, famille) {
   if (!inherits(vue, "vue_provie")) stop("evenements_iad_conjoint() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   ctx <- vue$ctx
@@ -1122,6 +1122,20 @@ evenements_iad_conjoint <- function(vue, famille) {
   res <- res[!is.na(apparier_cles(cle, cle[res$nature == "iad"])), , drop = FALSE]
   rownames(res) <- NULL
   res
+}
+
+# Refus de lecture R1 (spécification de B6b, § 5.2 ; ADR 0007, point 1), famille `famille` : la vue porte une IAD couverte
+# (evenements_iad_conjoint()), de survenance connue, et le plan n'en déclare pas l'effet, entrée de chemin `chemin`
+# (chemin_iad_conjoint() de `garanties`) ; sans une telle IAD, rien : une IAD de survenance inconnue ne s'ordonne pas,
+# elle n'exige pas l'entrée. L'appelant ne l'appelle que si l'entrée manque, une
+# fois les arrêts du poste écartés. Sans point : seule écriture du prédicat et du refus, lue par `engagement` et par `triangle` ; non
+# exportée.
+refuser_iad_absente <- function(vue, famille, chemin) {
+  ev <- evenements_iad_conjoint(vue, famille)
+  id <- sort(ev$id_sinistre[ev$nature == "iad" & !is.na(ev$survenance)], method = "radix")[1L]
+  if (is.na(id)) return(invisible(NULL))
+  refuser(paste0("plan : entr\u00e9e exig\u00e9e absente : ", chemin, " (invalidit\u00e9 absolue et d\u00e9finitive couverte, sinistre ", id, ")"),
+          "plan_incomplet", module = famille, table = "sinistres", colonne = "nature_sinistre", identifiants = id, attendu = chemin)
 }
 
 # Deux conjoints constatés sur deux sinistres sont-ils la même personne (spécification de B6b, § 5.6, « Fait lu

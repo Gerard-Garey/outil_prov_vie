@@ -342,8 +342,9 @@ print.resultat_provie <- function(x, ...) {
 .METHODES_CONSTITUER_CP <- c("vap_rente_reconstituee", "ouverture_ponderee")
 # Méthode de la composante cout_moyen du poste des tardifs des rentes (spécification de B4c, § 5.1 ;
 # #328) : chemin du champ famille_connue des rentes à constituer, mêmes usages (lois de sortie de la
-# garantie, sans la série TME).
-.METHODES_TARDIFS_RENTE_CP <- "vap_moyenne_ouverture"
+# garantie, sans la série TME) ; tardifs du capital dû au second décès (spécification de B6b, § 7 et § 8.3 ; #446) : la
+# mortalité du conjoint et la série TME (.tardifs_conjoint()).
+.METHODES_TARDIFS_OUVERTURE_CP <- "vap_moyenne_ouverture"
 # Méthode du poste des indemnités journalières en cours (spécification de B5, § 5.6 ; #345) : usages
 # des lois de sortie de la garantie (même dérivation) et série TME (ligne ANC_143_12).
 .METHODE_IJ_CP <- "vap_indemnites_journalieres"
@@ -359,7 +360,7 @@ print.resultat_provie <- function(x, ...) {
 # poste de rente, usages des lois de sortie déclarés par une table (une table par sexe : usages
 # « <usage>/F » et « <usage>/M » ; une absence déclarée n'est pas lue), plus serie_tme pour le
 # poste vap_rente ; poste des rentes à constituer (champ famille_connue) et poste des tardifs des
-# rentes (composante cout_moyen, .METHODES_TARDIFS_RENTE_CP) : usages des lois de sortie. Poste
+# rentes (composante cout_moyen, .METHODES_TARDIFS_OUVERTURE_CP) : usages des lois de sortie. Poste
 # dont une méthode déclarée est de METHODES_PART de `garanties` : usages de part en plus
 # (.parts_poste(), spécification de B5e, § 4.3). Poste passage_pondere
 # (.METHODE_PASSAGE_CP) : usages des lois de sortie de la garantie et de sa garantie liée par le lien
@@ -368,18 +369,22 @@ print.resultat_provie <- function(x, ...) {
 # (mortalité des assurés en arrêt de travail et, pour la méthode décomposée, lois des garanties liées ;
 # spécification de B5c, § 10.4), plus la série TME (.USAGES_POSTES). Poste dont la méthode est de
 # METHODES_DECES_CONJOINT ou de METHODES_OUVERTURE_CONJOINT (.lit_deces_conjoint()) : mortalité du conjoint, par sexe si elle est déclarée
-# ainsi, et série TME (indicateurs A132_1 ou R132_3_1 ; spécification de B6, § 5.5 et § 7.3 ; #430).
+# ainsi, et série TME (indicateurs A132_1 ou R132_3_1 ; spécification de B6, § 5.5 et § 7.3 ; #430). De même
+# pour le poste des tardifs de la même garantie (.tardifs_conjoint() ; R132_3_1 ; spécification de B6b, § 8.5 ; #446).
 .usages_poste <- function(cp, garantie, poste, catalogue) {
+  if (.tardifs_conjoint(cp, garantie, poste) || .lit_deces_conjoint(cp, garantie, poste)) {
+    return(sort(c(.usages_par_sexe(cp, USAGE_MORTALITE_CONJOINT), USAGE_SERIE_TME), method = "radix"))
+  }
   m <- cp$postes[[garantie]][[poste]]$methode
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$famille_connue$methode) &&
       cp$postes[[garantie]][[poste]]$famille_connue$methode %in% .METHODES_CONSTITUER_CP) {
     m <- cp$postes[[garantie]][[poste]]$famille_connue$methode
   }
   if (is.null(m) && !is.null(cp$postes[[garantie]][[poste]]$cout_moyen$methode) &&
-      cp$postes[[garantie]][[poste]]$cout_moyen$methode %in% .METHODES_TARDIFS_RENTE_CP) {
+      cp$postes[[garantie]][[poste]]$cout_moyen$methode %in% .METHODES_TARDIFS_OUVERTURE_CP) {
     m <- cp$postes[[garantie]][[poste]]$cout_moyen$methode
   }
-  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP, .METHODES_TARDIFS_RENTE_CP, .METHODE_IJ_CP,
+  if (!is.null(m) && m %in% c(.METHODES_RENTE_CP, .METHODES_CONSTITUER_CP, .METHODES_TARDIFS_OUVERTURE_CP, .METHODE_IJ_CP,
                               .METHODE_PASSAGE_CP)) {
     res <- character(0)
     lois <- unique(lois_garantie(catalogue, garantie)$usage)
@@ -391,7 +396,6 @@ print.resultat_provie <- function(x, ...) {
     if (m %in% c("vap_rente", .METHODE_IJ_CP, .METHODE_PASSAGE_CP)) res <- c(res, USAGE_SERIE_TME)
     return(.avec_parts(res, cp, garantie, poste, catalogue))
   }
-  if (.lit_deces_conjoint(cp, garantie, poste)) return(sort(c(.usages_par_sexe(cp, USAGE_MORTALITE_CONJOINT), USAGE_SERIE_TME), method = "radix"))
   u <- .USAGES_POSTES[.USAGES_POSTES$garantie == garantie & .USAGES_POSTES$poste == poste, , drop = FALSE]
   garde <- vapply(seq_len(nrow(u)), function(i) {
     if (!nzchar(u$methodes[i])) return(TRUE)
@@ -402,6 +406,13 @@ print.resultat_provie <- function(x, ...) {
     usages_maintien_deces(catalogue, garantie, cp$postes[[garantie]][[poste]]$methode)
   }
   .avec_parts(c(u$usage[garde], maintien), cp, garantie, poste, catalogue)
+}
+
+# Le poste `poste` est celui des tardifs (composante cout_moyen de .METHODES_TARDIFS_OUVERTURE_CP) d'une garantie dont un
+# poste déclare une méthode de METHODES_DECES_CONJOINT (capital dû au second décès ; spécification de B6b, § 7 ; #446).
+.tardifs_conjoint <- function(cp, garantie, poste) {
+  isTRUE(cp$postes[[garantie]][[poste]]$cout_moyen$methode %in% .METHODES_TARDIFS_OUVERTURE_CP) &&
+    any(vapply(names(cp$postes[[garantie]]), function(p) .lit_deces_conjoint(cp, garantie, p), NA))
 }
 
 # Usages d'une table déclarée au plan canonique `cp` sous l'usage `usage` : « <usage>/F » et « <usage>/M »

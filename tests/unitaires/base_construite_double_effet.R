@@ -711,10 +711,10 @@ refus6 <- function(expr) tryCatch({ expr; "aucun" }, refus_provie = function(e) 
                                   error = function(e) conditionMessage(e))
 r1 <- calc6()
 r2 <- calc6(nom = "double_effet_construit_alternative")
-verifier_egal("E1 et E2 : montants des trois postes des dossiers (§ 8.3), des deux postes des dossiers à ouvrir et total de la garantie (spécification de B6b, § 9.3 ; #445)",
-              { f <- function(r) vapply(c(P1_6, P2_6, P3_6, P4_6, P5_6, "total"), function(p) cel6(r, p), 0, USE.NAMES = FALSE); c(f(r1), f(r2)) },
-              c(125409.0566575872, 3850.9417667893, 536018.3059084730, 12444.8648178771, 246.4695839369, 677969.6387346635,
-                156234.4742174001, 3847.6215725571, 537119.7133863671, 9322.0264132071, 38.8060574028, 706562.6416469342), tolerance = TOL)
+verifier_egal("E1 et E2 : montants des trois postes des dossiers (§ 8.3), des deux postes des dossiers à ouvrir, des tardifs et total de la garantie (spécification de B6b, § 9.3 ; #445, #446)",
+              { f <- function(r) vapply(c(P1_6, P2_6, P3_6, P4_6, P5_6, "tardifs", "total"), function(p) cel6(r, p), 0, USE.NAMES = FALSE); c(f(r1), f(r2)) },
+              c(125409.0566575872, 3850.9417667893, 536018.3059084730, 12444.8648178771, 246.4695839369, 1223.7759941887, 679193.4147288522,
+                156234.4742174001, 3847.6215725571, 537119.7133863671, 9322.0264132071, 38.8060574028, 0, 706562.6416469342), tolerance = TOL)
 verifier_egal("E1 : provisions, 9 et 7 unités, 17 unités distinctes au total avec les 6 capitaux dus et les 2 unités sans dossier, statuts ; DE9 et DE10 absents, dossiers des capitaux dus absents",
               list(cel6(r1, P1_6, "provision"), cel6(r1, P2_6, "provision"), c(cel6(r1, P1_6, "nombre_dossiers"), cel6(r1, P2_6, "nombre_dossiers"), cel6(r1, "total", "nombre_dossiers")),
                    unique(r1$provisions$statut_resultat), dos_p6(r1, P1_6)$id_dossier, dos_p6(r1, P2_6)$id_dossier),
@@ -749,7 +749,7 @@ verifier_egal("coefficient, terme non borné, remariage, décès simultané, lim
                      function(x) { l <- ind6(r1, x); list(round(l$valeur_retenue, 2), l$depassement, l$detail) }),
               list(list(1.5, NA, "usage=mortalite_conjoint_capital;identifiant=mortalite_conjoint_fictive_b6"), list(92656.11, NA, "id_dossier=DE5"),
                    list(4, NA, "remariage=ignore"), list(0, NA, "id_dossier=DE12"),
-                   list(NA_real_, NA, "premiers_deces_tardifs;maintien;victimes_non_declarees;deces_enfant_ignore;clause_simultane_absente;clause_resiliation_absente;iad_conjoint;deces_simultanes")))
+                   list(NA_real_, NA, "maintien;victimes_non_declarees;deces_enfant_ignore;clause_simultane_absente;clause_resiliation_absente;iad_conjoint;deces_simultanes")))
 verifier("R132_3_1 : 2023 à 2025, mention du départ au second décès pour une institution de prévoyance ; absente pour une société d'assurance ; A132_1 : mention pour une mutuelle",
          { org <- function(o) calc6(poser6(b6, "extraction", "devise", "EUR", "type_organisme", o)); s <- org("societe_assurance"); m <- org("mutuelle")
            mention <- ";depart_second_deces_par_interpretation"
@@ -930,7 +930,7 @@ arrets6 <- function(b, f = identity) {
 verifier_egal("age_limite refusé (GE1, négatif) : ligne refusée, avant tout calcul, plus petit dossier qui la lit",
               { a <- arrets6(param_g6(b6, "GE1", "age_limite", -1)); r <- calc6(param_g6(b6, "GE1", "age_limite", -1))
                 list(a, cel6(r, P1_6, "motif_arret"), r$donnees$refus_tables$postes_arretes) },
-              list(rep("D09 DE1", 2L), "D09", paste0("double_effet/", c(P3_6, P4_6, P5_6, P1_6, P2_6), collapse = ";")))
+              list(rep("D09 DE1", 2L), "D09", paste0("double_effet/", c(P3_6, P4_6, P5_6, P1_6, P2_6, "tardifs"), collapse = ";")))
 verifier_egal("arrêts par unité : plus petit dossier, son premier motif ; second_deces de date inconnue ; garantie du capital non en vigueur ; famille",
               list(arrets6(b_v), arrets6({ b <- b_v; b$famille <- b$famille[b$famille$id_membre != "MN14C", ]; b }),
                    arrets6({ b <- b6; b$famille <- b$famille[!(b$famille$id_membre %in% c("MN14C", "MN2C")), ]; b }),
@@ -1849,18 +1849,18 @@ verifier_egal("ligne refusée lue par la règle du porteur : clôture de motif r
                 list(arrets_443(postes_443(refus_dd1(b_443), list(plan_443()))[[1L]]), arrets_443(postes_443(poser6(b_443, "affiliations", "id_affiliation", "AF1", "date_debut", D("1700-01-01")), list(plan_443()))[[1L]]),
                      arrets_443(postes_443(membre_443(b_443, "MF1C", "lien", "zzz"), list(plan_443()))[[1L]]), arrets_443(postes_443(refus_dd1(b6), list(plan_443()))[[1L]])) },
               list(rep("hors_domaine DE1", 3L), rep("D02c DE1", 3L), rep("hors_domaine DE1", 3L), rep("NA ", 3L)))
-verifier_egal("calculer_provisions(), E1 et E2, deux dossiers ouverts, IAD en cours : totaux du § 10.1 et dossiers à ouvrir de E1 et E2 ; aucune colonne ni champ nouveau",
+verifier_egal("calculer_provisions(), E1 et E2, deux dossiers ouverts, IAD en cours : totaux du § 10.1, dossiers à ouvrir et tardifs de E1 et E2 (#446 : ceux de la base sans IAD, SN21 étant sans dossier deces et SN1 hors de la fenêtre) ; aucune colonne ni champ nouveau",
               { x <- lapply(noms_443, function(n) calc6(b_443, function(p) { p$liens$double_effet$deces$double_effet$iad <- list(effet = "ouvre", probabilite_reconnaissance = list(comptes_sociaux = 0.4)); p }, n))
-                list(vapply(x, cel6, 0, "total"), identical(lapply(x[[1L]], names), lapply(r1, names)), identical(names(x[[1L]]), names(r1))) }, list(df21_443 + c(12691.3344018140, 9360.8324706100), TRUE, TRUE), tolerance = TOL)
+                list(vapply(x, cel6, 0, "total"), identical(lapply(x[[1L]], names), lapply(r1, names)), identical(names(x[[1L]]), names(r1))) }, list(df21_443 + c(12691.3344018140 + 1223.7759941887, 9360.8324706100), TRUE, TRUE), tolerance = TOL)
 verifier("(statique) aucun code de la garantie dans les fonctions de la règle du porteur (« deces » et « iad » : natures de sinistre)",
-         !("double_effet" %in% unlist(lapply(c(".regle_porteur", ".evenement_porteur", ".reconnaissances_iad", ".lignes_iad", ".lectures_porteur", ".refuser_iad_absente",
+         !("double_effet" %in% unlist(lapply(c(".regle_porteur", ".evenement_porteur", ".reconnaissances_iad", ".lignes_iad", ".lectures_porteur",
                                                ".population_capital_porteur", ".etats_capital_conjoint", ".lecture_sans_iad_couverte", ".unites_sans_dossier", ".engagement_a_ouvrir",
                                               ".lectures_ouverture"), function(f) chaines6(body(ns[[f]]))))))
 verifier_egal("(statique) une seule règle du porteur, lue par les cinq postes ; une seule lecture du fait et des événements",
               { appelants <- function(f) sort(Filter(function(n) is.function(ns[[n]]) && f %in% all.names(body(ns[[n]])), ls(ns, all.names = TRUE)), method = "radix")
                 lapply(c(".regle_porteur", ".evenement_porteur", "second_deces_autre_sinistre", "evenements_iad_conjoint", ".deces_membres", "effet_iad_conjoint"), appelants) },
-              list(c(".engagement_a_ouvrir", ".engagement_conjoint", ".population_capital_porteur"), ".regle_porteur", ".regle_porteur", c(".refuser_iad_absente", ".regle_porteur"),
-                   c(".faits_deces_conjoint", "suivi_conjoint_a_date"), c(".regle_porteur", ".v_reconnaissance_iad")))
+              list(c(".engagement_a_ouvrir", ".engagement_conjoint", ".population_capital_porteur"), ".regle_porteur", ".regle_porteur", c(".regle_porteur", "refuser_iad_absente"),
+                   c(".faits_deces_conjoint", "suivi_conjoint_a_date"), c(".regle_porteur", ".v_reconnaissance_iad", "composante_triangle")))
 
 section("double effet : dossiers à ouvrir, population, valeurs et arrêts (#445 ; spécification de B6b, § 1 à § 4, § 8.5 et § 10.2)")
 # les deux postes des dossiers à ouvrir de la base `b` sous le plan de E1 (ou de E2) modifié par `f` : montants des unités
@@ -2098,3 +2098,279 @@ verifier_egal(".arret_fenetre(), causes simultanées retirées une à une : fen�
                 c(f(TRUE, c(0L, 3L), c("DE14", "DD14"), 1L), f(FALSE, c(0L, 3L), c("DE14", "DD14"), 1L), f(FALSE, c(2L, 3L), c("DE14", "DD14"), 1L),
                   f(FALSE, c(2L, 3L), "DE14", 1L), f(FALSE, c(2L, 3L), "DE14", integer(0))) },
               c("fenetre_cout_incomplete b", "cout_moyen_non_determine a", "parametre_non_determine DD14", "hors_domaine DE1", "aucun"))
+
+section("double effet : décès tardifs (#446 ; spécification de B6b, § 4.3, § 7, § 8.5 et § 10.2, « 5b »)")
+P6_6 <- "tardifs"
+# poste des tardifs de la base `b` sous le plan de E1 (ou `nom`) modifié par `f`, comme l'orchestration, sans les autres
+# postes ; `vue` modifie la vue ; `tables`, par usage. Rend cellules, survenances, indicateurs, et les sorties s1 et s2 des deux composantes
+tardifs_446 <- function(b = b6, f = identity, nom = E1_443, vue = identity, tables = tb6) {
+  p <- canoniser_plan(f(plan6(nom)))
+  v <- vue(ns$vue_a_date(b, p$arrete, p$donnees, p$conventions))
+  pp <- ns$.postes_plan(p, cat_443)
+  pp <- pp[pp$poste == P6_6, , drop = FALSE]
+  arrets <- ns$postes_a_arreter(cat_443, v$bilan, p$postes, ns$parties_ligne())
+  s1 <- ns$composante_triangle(v, p, tables, cat_443, "double_effet", P6_6, "nombre")
+  u <- ns$.unites_demandees(s1, arrets, pp)
+  s2 <- if (!is.null(u)) ns$composante_engagement(v, p, tables, cat_443, "double_effet", P6_6, "cout_moyen", u, s1$population)
+  c(ns$.combiner_produit(p, cat_443, arrets, pp, ns$.composantes_combinees(cat_443, pp), s1, s2), list(s1 = s1, s2 = s2))
+}
+# n, N̂, ω, coût et montant des unités de nombre non nul, ou NA, 0, ω, NA et 0 sans une telle unité ; puis le montant du poste
+val_446 <- function(x) {
+  s <- x$survenances
+  s <- s[if (any(s$nombre_deces != 0)) s$nombre_deces != 0 else nrow(s), ]
+  c(rbind(s$cout_moyen_dossiers_fenetre, s$nombre_deces, s$nombre_taux_ouverture, s$cout_moyen_valeur, s$montant), x$cellules$montant)
+}
+arr_446 <- function(...) { x <- tardifs_446(...)$cellules; paste(x$motif_arret, attr(x, "identifiant_arret")) }
+ind_446 <- function(x, regle) { i <- x$indicateurs[x$indicateurs$regle == regle, ]; paste(i$valeur_retenue, i$depassement, i$detail) }
+prob_446 <- "probabilite_ouverture_moyenne"
+sans_446 <- "double_effet_sans_dossier_deces"
+exclu_446 <- "dossier_fenetre_exclu"
+exclure_446 <- function(ids) function(v) exclure6(v, "dossiers", ids)
+# dossier de plus, copie de `id`, rattaché à la copie CE8 de CE1
+sur_ce8 <- function(b, id, nouveau) copier_443(b, "dossiers", "id_dossier", id, id_dossier = nouveau, id_garantie_souscrite = if (startsWith(id, "DD")) "GD1_CE8" else "GE1_CE8")
+# paramètre de la composante de coût ; survenances comparées à `attendu` (n, N̂, ω, coût, poste)
+cout_446 <- function(nom, valeur) function(p) { p$postes$double_effet$tardifs$cout_moyen$parametres[[nom]] <- valeur; p }
+K_446 <- function(k) cout_446("survenances_cout", k)
+x1_446 <- tardifs_446()
+verifier_egal("E1 et E2, calculer_provisions() : poste des tardifs et total de la garantie (§ 9.3), statut, provision, méthode, aucun dossier ; le poste seul rend la même cellule et les mêmes survenances",
+              { p <- c("tardifs", "total"); sans_attribut <- function(x) { rownames(x) <- NULL; x[c("montant", "statut_resultat", "provision", "methode", "nombre_dossiers")] }
+                list(c(vapply(p, cel6, 0, r = r1), vapply(p, cel6, 0, r = r2)), cel6(r1, P6_6, "statut_resultat"), cel6(r2, P6_6, "statut_resultat"), cel6(r1, P6_6, "provision"), cel6(r1, P6_6, "methode"), cel6(r1, P6_6, "nombre_dossiers"),
+                     identical(r1$survenances, x1_446$survenances), cel6(r1, P6_6), nrow(dos_p6(r1, P6_6))) },
+              list(c(tardifs = 1223.7759941887, total = 679193.4147288522, tardifs = 0, total = 706562.6416469342), "jugement_expert", "exact", "psap_vie",
+                   "nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture", 0L, TRUE, 1223.7759941887, 0L), tolerance = TOL)
+verifier_egal("E1, 2025-T4 : colonnes du champ survenances (§ 7.6), écart-type NA (hypothese_mack_contredite) ; colonnes propres au capital décès et aux rentes : NA ; seule survenance de nombre non nul",
+              { s <- r1$survenances; u <- s[s$nombre_deces != 0, ]
+                na <- c("capital_moyen", "facteur_revalorisation", "facteur_issue", "facteur_frais", "capitaux_reconstitues_fenetre", "part_sans_suite_observee", "cv_capitaux_fenetre", "capital_max_fenetre",
+                        "rentes_fenetre", "dossiers_sans_rente_fenetre", "motif_variance")
+                list(u$survenance, unlist(u[c("nombre_deces", "nombre_taux_ouverture", "nombre_valeur", "cout_moyen_valeur", "cout_moyen_valeur_futurs", "cout_moyen_valeur_echus", "cout_moyen_cv_valeurs_fenetre", "cout_moyen_valeur_max_fenetre")], use.names = FALSE),
+                     round(c(u$cout_moyen_variance_processus, u$cout_moyen_variance_estimation), 2), format(u$cout_moyen_date_deces_conventionnelle),
+                     c(u$cout_moyen_dossiers_fenetre, u$cout_moyen_exclus_engagement_fenetre, u$cout_moyen_sinistres_sans_dossier_fenetre, u$cout_moyen_dossiers_iad_fenetre),
+                     c(u$cout_moyen_statut_resultat, u$cout_moyen_hypotheses_defaut, u$motif_ecart_type), u$ecart_type, all(is.na(unlist(u[paste0("cout_moyen_", na)]))),
+                     s$montant[s$nombre_deces == 0] == 0) },
+              list("2025-T4", c(0.3846153846, 0.5342105263, 0.2054655870, 5956.1117352634, 5919.1279638458, 36.9837714176, 1.0632238416, 17069.4139202020),
+                   c(499673661.65, 8020567.20), "2025-11-15", c(5L, 0L, 3L, 0L), c("jugement_expert", "D03a;D03h", "hypothese_mack_contredite"), NA_real_, TRUE, rep(TRUE, 43L)), tolerance = TOL)
+verifier_egal("E2 : N̂ nul, ω 0,6, unités `exact`, écart-type et parts à 0, coût non demandé (colonnes cout_moyen_* à NA)",
+              { s <- r2$survenances; list(nrow(s), unique(s[c("montant", "statut_resultat", "nombre_deces", "nombre_taux_ouverture", "ecart_type", "ecart_type_processus", "ecart_type_estimation", "motif_ecart_type")]), all(is.na(s[startsWith(names(s), "cout_moyen_")]))) },
+              list(11L, data.frame(montant = 0, statut_resultat = "exact", nombre_deces = 0, nombre_taux_ouverture = 0.6, ecart_type = 0, ecart_type_processus = 0, ecart_type_estimation = 0, motif_ecart_type = NA_character_, stringsAsFactors = FALSE), TRUE))
+verifier_egal("indicateurs du poste, dans l'ordre du § 8.5 : E1, probabilité moyenne, dossier double effet sans dossier deces (DE15), R132_3_1 de 2025, décès simultanés DE11 et DE12 ; E2, les deux premières ; tables lues : mortalité du conjoint et série TME (§ 8.3)",
+              { f <- function(r) { i <- r$indicateurs[r$indicateurs$poste == P6_6, ]; list(i$regle, i$valeur_regle, i$valeur_retenue, i$depassement, i$detail) }
+                y <- r1$fiche$parametres_retenus$postes; list(f(r1), f(r2), y$usages_tables[y$poste == P6_6]) },
+              { d <- "segment=ensemble;deces=19;ecartes=0"
+                list(list(c(prob_446, sans_446, "R132_3_1", exclu_446, exclu_446), c(NA, 0, 0.03, NA, NA), c(0.5342105263157895, 1, 0.03, NA, NA), c(FALSE, TRUE, FALSE, TRUE, TRUE),
+                          c(d, "id_dossier=DE15", "annee=2025;minimum;ip_renvoi_L932-23_incertain;depart_second_deces_par_interpretation", "id_dossier=DE11;cause=deces_simultane;segment=ensemble", "id_dossier=DE12;cause=deces_simultane;segment=ensemble")),
+                     list(c(prob_446, sans_446), c(NA, 0), c(0.6, 1), c(FALSE, TRUE), c(d, "id_dossier=DE15")), "mortalite_conjoint_fictive_b6;tme_fictive_v1_03") }, tolerance = TOL)
+# valeur de chaque dossier de la fenêtre (§ 7.4), calculé avec les autres (services de la composante)
+p_446 <- canoniser_plan(plan6())
+v_e1_446 <- ns$vue_a_date(b6, A6, p_446$donnees, p_446$conventions)
+transpose_446 <- function(ids, e = 0, date = D("2025-11-15"), v = v_e1_446) {
+  et <- ns$etats_a_date(v, "double_effet", "engagement")
+  su <- ns$suivi_conjoint_a_date(v, "engagement")
+  et <- et[match(ids, et$id_dossier), ]
+  su <- su[match(ids, su$id_dossier), ]
+  par <- p_446$postes$double_effet$engagements_en_cours$parametres
+  ns$.second_deces_calcul(v, ns$.unites_dossiers_conjoint(v, et), su, "deces", ns$.loi_conjoint(p_446, tb6), par, "taux_tarif", list(apres = 0.02, avant = 0.01), ns$.revalorisation_plan(p_446),
+                          p_446$conventions, "engagements_en_cours", transposition = list(date = date, taux_evolution_capitaux = e))$dossiers
+}
+fenetre_e1_446 <- paste0("DE", c(2, 4, 8, 14, 17))
+d_446 <- transpose_446(fenetre_e1_446)
+verifier_egal("dossiers de la fenêtre transposés au 2025-11-15 (§ 7.4) : capital, fin de charge, parts postérieure et antérieure ; s² et moyenne des variances (§ 7.5)",
+              { x <- d_446$valeur_apres + d_446$valeur_avant
+                list(d_446$capital, format(d_446$fin), d_446$valeur_apres, d_446$valeur_avant, round(c(var(x), mean(d_446$moment2 - x^2)), 3)) },
+              list(c(48750, 77000, 82500, 80000, 46750), c("2034-06-08", "2042-02-28", "2031-10-12", "2050-11-14", "2035-11-15"),
+                   c(3423.4306542440, 5021.9101889083, 1816.4114514600, 17031.1290774220, 2302.7584471948), c(70.0564618255, 14.7344836505, 39.4560938132, 38.2848427800, 22.3869750188),
+                   c(40102835.983, 459570825.671)), tolerance = TOL)
+verifier_egal("évolution des capitaux : valeur du dossier x (1 + e)^durée(S, t_u), second moment x son carré ; date de décès antérieure à la survenance (décalage négatif) : même calcul, dossier valorisé",
+              { x <- transpose_446("DE4", 0.02); t <- ns$duree_annees(D("2024-02-20"), D("2025-11-15"), p_446$conventions); y <- transpose_446("DE4", date = D("2023-05-15"))
+                list(x$valeur_apres / d_446$valeur_apres[2L], x$moment2 / d_446$moment2[2L], c(is.na(y$arret), y$valeur_apres > 0, y$valeur_avant > 0), format(y$fin)) },
+              { list(1.02^(315 / 366 + 319 / 365), 1.02^(2 * (315 / 366 + 319 / 365)), c(TRUE, TRUE, TRUE), "2039-08-28") }, tolerance = TOL)
+verifier_egal("nombre de versements : espérance du carré (§ 7.5), `global` : celle du nombre ; `par_enfant` : (ΣP)² + ΣP(1 − P), deux enfants de probabilités 1 et 0,5 ; second moment, un pas : p·y²·E[n²], frais compris",
+              { e <- data.frame(enfant = c(1, 2, 2), fin = c(100, 100, 50), poids = c(1, 0.5, 0.5)); f <- ns$.nombre_enfants_charge
+                pas <- data.frame(debut = as.numeric(A6), fin = as.numeric(A6) + 365, date = as.numeric(A6) + 365, probabilite = 0.25)
+                v <- ns$.valoriser_second_deces("u", pas, 1000, 1.5, A6, 0, NULL, list(type = "taux", taux = 0.25, origine = A6), 0.1, p_446$conventions, A6, 2.5)
+                list(f(e, 80, "par_enfant"), f(e, 80, "par_enfant", TRUE), f(e, 80, "global", TRUE), v$valeur, v$moment2) },
+              list(1.5, 2.5, 1, 0.25 * 1000 * 1.1 * 0.8 * 1.5, 0.25 * 880^2 * 2.5), tolerance = TOL)
+
+# --- montants (§ 10.2, « 5b », point 2) ---
+b_ce8_446 <- ce8_445(b6, "AN4")
+b_de4b_446 <- sur_ce8(b_ce8_446, "DE4", "DE4B")
+verifier_egal("montants de E1 modifié : DE12, puis DE11, second décès le lendemain ; DE4 exclu ; DE2 seul ; DE4B sur CE8 sans, puis avec dossier deces ; DD1B sur CE8 ; DE8 non instruit (second décès supposé : aucun arrêt)",
+              { du11 <- poser6(membre_443(b6, "MN11C", "date_deces", D("2024-09-15")), "evenements", "id_evenement", "EV11", "date_effet", D("2024-09-15"))
+                m_446 <- list(tardifs_446(membre_443(b6, "MN12C", "date_deces", D("2024-09-15"))), tardifs_446(du11), tardifs_446(vue = exclure_446("DE4")), tardifs_446(vue = exclure_446(paste0("DE", c(4, 8, 14, 17)))),
+                          tardifs_446(b_de4b_446), tardifs_446(sur_ce8(b_de4b_446, "DD4", "DD4B")), tardifs_446(sur_ce8(ce8_445(b6), "DD1", "DD1B")),
+                          tardifs_446(poser6(b6, "sinistres", "id_sinistre", "SN8", "date_instruction", D(NA))))
+                lapply(m_446, val_446) },
+              { v <- function(n, N, w, c, p) c(n, N, w, c, p, p); N <- 5 / 13; w <- 10.15 / 19
+                list(v(6, N, w, 5577.5519357111, 1145.9949827423), v(6, N, w, 5748.4428974413, 1181.1071945148), v(4, N, w, 6185.9785009396, 1271.0057041404), v(1, N, w, 3493.4871160695, 717.7913811357),
+                     v(6, N, w, 5802.8672248127, 1192.2895208876), v(6, 5 / 14, 0.5225, 5802.8672248127, 1082.8564732017), v(5, 6 / 13, 0.5375, 5956.1117352634, 1477.5738727865), v(5, N, w, 5935.8659074968, 1219.6161733015)) }, tolerance = TOL)
+verifier_egal("les mêmes : dossiers écartés de la moyenne et leur cause ; un seul dossier, variance du coût non définie ; double_effet_sans_dossier_deces jugé par contrat : DE4B sans, puis avec DD4B",
+              list(lapply(m_446[1:3], ind_446, exclu_446), m_446[[3L]]$s2$unites$exclus_engagement_fenetre, m_446[[4L]]$s2$unites[c("motif_variance", "variance_processus", "variance_estimation", "cv_valeurs_fenetre")],
+                   vapply(m_446[5:7], ind_446, "", sans_446)),
+              { s <- function(k) paste0("NA TRUE id_dossier=DE", k, ";cause=deces_simultane;segment=ensemble")
+                list(list(s(11), s(12), c(s(11), s(12), "NA TRUE id_dossier=DE4;segment=ensemble")), 1L,
+                     data.frame(motif_variance = "variance_capitaux_non_definie", variance_processus = NA_real_, variance_estimation = NA_real_, cv_valeurs_fenetre = NA_real_, stringsAsFactors = FALSE),
+                     c("2 TRUE id_dossier=DE15,DE4B", rep("1 TRUE id_dossier=DE15", 2L))) })
+sexe5_446 <- poser6(b6, "assures", "id_assure", "AN5", "sexe", NA_character_)
+verifier_egal("AN5 de sexe manquant, D03b déclarée : E1, écarté de ω seul, signalé ; E2, π globale : rien d'écarté, 0 `exact` ; naissance manquante : de même qu'un sexe manquant",
+              { f <- hyp_p6("D03b", "assure=M"); y <- tardifs_446(sexe5_446, f); z <- tardifs_446(sexe5_446, f, E2_443)
+                list(val_446(y), ind_446(y, prob_446), val_446(z), z$cellules$statut_resultat, ind_446(z, prob_446), val_446(tardifs_446(poser6(b6, "assures", "id_assure", "AN5", "date_naissance", D(NA))))) },
+              { v <- c(5, 5 / 13, 0.5388888889, 5956.1117352634, 1234.4932442747, 1234.4932442747)
+                list(v, paste(9.7 / 18, "TRUE segment=ensemble;deces=19;ecartes=1"), c(NA, 0, 0.6, NA, 0, 0), "exact", "0.6 FALSE segment=ensemble;deces=19;ecartes=0", v) }, tolerance = 1e-9)
+# invalidité absolue et définitive (§ 5.2)
+effet_446 <- function(effet) function(p) { p$liens$double_effet$deces$double_effet$iad <- c(list(effet = effet), if (effet == "ouvre") list(probabilite_reconnaissance = list(comptes_sociaux = 0.4))); p }
+verifier_egal("SN1 en `iad` : `ouvre`, poids entier quelle que soit la probabilité de reconnaissance ; `n_ouvre_pas`, retirée du triangle et de ω ; SN4 : retirée aussi de la fenêtre ; comptée parmi les dossiers nés d'une `iad` sous `ouvre`",
+              { f <- function(k, e) tardifs_446(iad_443(k = k), effet_446(e)); y <- f(4, "n_ouvre_pas")
+                list(val_446(f(1, "ouvre")), val_446(f(1, "n_ouvre_pas")), f(4, "ouvre")$s2$unites$dossiers_iad_fenetre, y$s2$unites$dossiers_fenetre, y$s2$unites$valeur) },
+              list(c(5, 5 / 13, 10.15 / 19, 5956.1117352634, 1223.7759941887, 1223.7759941887), c(5, 4 / 13, 0.5305555556, 5956.1117352634, 972.3225140473, 972.3225140473), 1L, 4L, 6185.9785009396), tolerance = TOL)
+verifier_egal("`iad` sans dossier deces : comptée par double_effet_sans_dossier_deces sous `ouvre`, non sous `n_ouvre_pas` ; entrée absente : plan_incomplet, après les arrêts du poste (sexe refusé ; bilan)",
+              { b <- iad_443(k = 4); b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DD4", ]
+                c(ind_446(tardifs_446(b, effet_446("ouvre")), sans_446), ind_446(tardifs_446(b, effet_446("n_ouvre_pas")), sans_446), refus6(tardifs_446(iad_443())),
+                  arr_446(poser6(iad_443(), "assures", "id_assure", "AN9", "sexe", "X")), arr_446(poser6(iad_443(), "dossiers", "id_dossier", "DE2", "id_sinistre", "SNX"))) },
+              c("2 TRUE id_dossier=DE15,DE4", "1 TRUE id_dossier=DE15", "plan_incomplet", "liens$double_effet$deces$double_effet$iad", "SN1", "hors_domaine DD9", "D04b NA"))
+# deux segments, puis trois : la fenêtre se lit par sinistre
+maille_446 <- function(p) { p$perimetre$segmentations <- list(nature = list(regle = "nature_contrat")); p$postes$double_effet$tardifs$nombre$parametres$maille <- "nature"; p }
+b_seg_446 <- copier_443(ce8_445(b_ce8_446, "AN1"), "affiliations", "id_affiliation", "AF19", id_affiliation = "AF19_CE8", id_contrat = "CE8")
+for (t in c("contrats", "garanties_souscrites", "parametres")) b_seg_446[[t]] <- b_seg_446[[t]][!duplicated(b_seg_446[[t]]), ]
+b_seg_446$contrats$nature_contrat[b_seg_446$contrats$id_contrat == "CE8"] <- "collectif_facultatif"
+for (k in c("DD1", "DD4", "DD19", "DE4")) b_seg_446 <- sur_ce8(b_seg_446, k, paste0(k, "B"))
+verifier_egal("maille nature_contrat : montants par segment ; DE4 et DE4B une fois dans chaque segment valorisé ; segment `individuel` : N̂ nul, coût non demandé ; lignes par segment",
+              lapply(list(b6, b_seg_446), function(b) { y <- tardifs_446(b, maille_446); list(val_446(y), ind_446(y, prob_446), ind_446(y, exclu_446)) }),
+              { s <- paste0("NA TRUE id_dossier=DE", 11:12, ";cause=deces_simultane;segment=collectif_obligatoire"); w <- paste(9.6 / 18, "FALSE segment=collectif_obligatoire;deces=18;ecartes=0")
+                i <- "0.55 FALSE segment=individuel;deces=1;ecartes=0"
+                list(list(c(4, 5 / 12, 9.6 / 18, 3177.7861890288, 706.1747086731, 706.1747086731), c(w, i), s),
+                     list(c(2, 1, 0.5, 5036.6446725588, 2518.3223362794, 5, 5 / 12, 9.6 / 18, 3549.5578857348, 788.7906412744, 3307.1129775538), c("0.5 FALSE segment=collectif_facultatif;deces=3;ecartes=0", w, i), s)) }, tolerance = TOL)
+
+# --- arrêts (§ 10.2, « 5b », point 3) ---
+second_446 <- function(date, b = b6) poser6(b, "evenements", "id_evenement", "EV11", "date_effet", D(date))
+# DE4, conjoint AN20, dont le sinistre SN20, déclaré avant sa survenance, a une date tenue pour inconnue (D02a `regle`)
+date_inconnue_446 <- function(b) {
+  b <- poser6(membre_443(b, "MN4C", "id_assure_membre", "AN20"), "sinistres", "id_sinistre", "SN20", "date_declaration", D("2025-08-01"))
+  b$dossiers <- b$dossiers[b$dossiers$id_dossier != "DD20", ]
+  b
+}
+# arrêté égal à l'extraction : un événement sans date y est visible ; à un arrêté antérieur, le bilan arrête le poste, sans clé
+a_extraction_446 <- function(b) { b$extraction$date_extraction <- A6; b }
+personne_446 <- sur_ce8(copier_443(b_ce8_446, "famille", "id_membre", "MN4C", id_membre = "MN4K", lien = "concubin"), "DE4", "DE4B")
+personne_446$garanties_souscrites$conjoint_vise[personne_446$garanties_souscrites$id_garantie_souscrite == "GE1_CE8"] <- "marie_pacs_concubin"
+mort_1800_446 <- function(b, membre) membre_443(b, membre, "date_deces", D("1800-01-01"))
+verifier_egal("arrêts du coût, E1 : fenêtre trop longue ; K = 6, simultanés seuls ; K = 6, l'un à ligne refusée ; DE11 sans date de second décès, à l'arrêté de l'extraction, K = 8 et 6, et à un arrêté antérieur ; DE4 clos, conjoint de décès refusé",
+              c(arr_446(f = K_446(45L)), arr_446(f = K_446(6L)), arr_446(mort_1800_446(b6, "MN12C"), K_446(6L)), arr_446(a_extraction_446(second_446(NA))), arr_446(a_extraction_446(second_446(NA)), K_446(6L)), arr_446(second_446(NA)),
+                arr_446(mort_1800_446(clos_443(b6, "DE4"), "MN4C"))),
+              c("fenetre_cout_incomplete ensemble", "cout_moyen_non_determine ensemble", "D02c DE12", rep("manquant_obligatoire DE11", 2L), "manquant_obligatoire NA", "D02c DE4"))
+verifier_egal("second décès indéterminé (M1483) : date inconnue, DE4 ouvert, puis clos ; personne inconnue ; date antérieure au premier décès ; une ligne refusée (DE11) passe avant (DE4)",
+              c(arr_446(date_inconnue_446(b6), d02a_445), arr_446(date_inconnue_446(clos_443(b6, "DE4")), d02a_445), arr_446(sd_443(personne_446, "DE4B")), arr_446(second_446("2024-09-01")),
+                arr_446(a_extraction_446(date_inconnue_446(second_446(NA))), d02a_445)),
+              c(rep("parametre_non_determine DE4", 3L), "parametre_non_determine DE11", "manquant_obligatoire DE11"))
+verifier_egal("calcul d'un dossier : aucun conjoint enregistré ; enfant mort à une date inconnue ; ligne d'affiliation refusée",
+              c(arr_446({ b <- b6; b$famille <- b$famille[b$famille$id_membre != "MN4C", ]; b }),
+                arr_446(vue = function(v) { v$ctx$d02a$famille$date_deces <- list(masque = ns$valeurs_vue(v, "famille", "id_membre") %in% "MN41", valeur = NULL); v }),
+                arr_446(poser6(b6, "affiliations", "id_affiliation", "AF4", "date_debut", D("1700-01-01")))), c(rep("famille_non_determinee DE4", 2L), "D02c DE4"))
+verifier_egal("arrêts du nombre : sexe ou naissance refusés d'un assuré décédé, dossier double effet clos, taux global et N̂ nul compris, ligne exposée ; aucun π connu dans le segment, N̂ nul ; π globale : 0, `exact`",
+              { refus <- poser6(b6, "assures", "id_assure", "AN9", "sexe", "X"); nus <- b6; nus$assures$date_naissance[] <- NA
+                pi_e1 <- function(p) { p$liens <- plan6()$liens; p }; t <- tardifs_446(nus, nom = E2_443)$cellules
+                list(arr_446(refus), arr_446(refus, nom = E2_443), attr(tardifs_446(refus, nom = E2_443)$cellules, "refus_ligne"), arr_446(poser6(b6, "assures", "id_assure", "AN9", "date_naissance", D("1800-01-01"))),
+                     arr_446(nus, pi_e1, E2_443), c(t$montant, t$statut_resultat)) },
+              list("hors_domaine DD9", "hors_domaine DD9", 1L, "D02c DD9", "parametre_non_determine ensemble", c("0", "exact")))
+verifier_egal("assuré décédé hors de la fenêtre du triangle (historique débutant en 2022) : sexe refusé sans effet, ligne non exposée ; bilan : id_sinistre de DE2 manquant, orphelin",
+              { b <- poser6(b6, "assures", "id_assure", "AN9", "sexe", "X"); b$extraction$debut_historique <- D("2022-01-01"); y <- tardifs_446(b)$cellules
+                c(paste(y$motif_arret, length(attr(y, "refus_ligne"))), arr_446(poser6(b6, "dossiers", "id_dossier", "DE2", "id_sinistre", NA_character_)), arr_446(poser6(b6, "dossiers", "id_dossier", "DE2", "id_sinistre", "SNX"))) },
+              c("NA 0", "manquant_obligatoire NA", "D04b NA"))
+
+# --- autres (§ 10.2, « 5b », point 4) ---
+verifier_egal("enfant de DE4 mort après S : montant inchangé ; mort le jour de S, conjoint non visé, ou mort avant S : DE4 à 0, gardé dans la moyenne (0 et n = 5)",
+              { y <- lapply(list(membre_443(b6, "MN41", "date_deces", D("2025-06-01")), membre_443(b6, "MN41", "date_deces", D("2024-02-20")), membre_443(b6, "MN4C", "lien", "concubin"), membre_443(b6, "MN4C", "date_deces", D("2024-01-01"))), function(b) tardifs_446(b)$s2$unites)
+                list(vapply(y, `[[`, 0, "valeur"), vapply(y, `[[`, 0L, "dossiers_fenetre")) },
+              list(c(5956.1117352634, rep(5956.1117352634 - 5036.6446725589 / 5, 3L)), rep(5L, 4L)), tolerance = TOL)
+verifier_egal("faits postérieurs à S non lus : DE4 clos `sans_suite` ; DE4 au second décès du 2025-06-01, capital fixé, réglé et clos : montants inchangés",
+              { b <- ev_443(sd_443(b6, "DE4", "2025-06-01"), "DE4", "fixation_capital", "2025-07-01", montant = 77000)
+                lapply(list(clos_443(b6, "DE4"), verse_443(b, "DE4", "2025-08-01")), function(b) val_446(tardifs_446(b))) },
+              rep(list(c(5, 5 / 13, 10.15 / 19, 5956.1117352634, 1223.7759941887, 1223.7759941887)), 2L), tolerance = TOL)
+verifier_egal("segment sans aucun décès (M1484), E1 et E2 : aucun arrêt, 0 `exact`, ω NA, parts de variance et écart-type à 0, motifs NA, coût non demandé ; 17 dossiers double effet sans dossier deces",
+              { b <- b6; b$dossiers <- b$dossiers[!startsWith(b$dossiers$id_dossier, "DD"), ]
+                lapply(noms_443, function(n) { y <- tardifs_446(b, nom = n); s <- y$survenances
+                  list(y$cellules$motif_arret, y$cellules$montant, y$cellules$statut_resultat, unique(s[c("montant", "nombre_deces", "nombre_taux_ouverture", "nombre_variance_processus", "nombre_variance_estimation", "ecart_type", "ecart_type_processus", "ecart_type_estimation")]),
+                       unique(c(s$nombre_motif_variance, s$motif_ecart_type, s$cout_moyen_valeur)), ind_446(y, prob_446), sub(" id.*$", "", ind_446(y, sans_446))) }) },
+              rep(list(list(NA_character_, 0, "exact", data.frame(montant = 0, nombre_deces = 0, nombre_taux_ouverture = NA_real_, nombre_variance_processus = 0, nombre_variance_estimation = 0, ecart_type = 0, ecart_type_processus = 0, ecart_type_estimation = 0),
+                            NA_character_, "NA FALSE segment=ensemble;deces=0;ecartes=0", "17 TRUE")), 2L))
+verifier_egal("statut du coût : approximation_numerique sans hypothèse par défaut ni coefficient de mortalité (DE14 et DE17 exclus, taux déclaré) ; jugement_expert si le capital évolue",
+              { f <- function(e) function(p) { p <- cout_446("taux_evolution_capitaux", e)(kappa6(1)(p)); p$taux$double_effet$tardifs$comptes_sociaux <- 0.01; p }
+                vapply(c(0, 0.01), function(e) { u <- tardifs_446(f = f(e), vue = exclure_446(c("DE14", "DE17")))$s2$unites; paste(u$statut_resultat, u$hypotheses_defaut, u$dossiers_fenetre) }, "") },
+              c("approximation_numerique  3", "jugement_expert  3"))
+verifier_egal("dossier de la fenêtre dont le code de garantie est refusé (appel direct ; le nombre s'arrête d'abord) : arrêt sur la ligne refusée, exposée",
+              { v <- ns$vue_a_date(poser6(b6, "garanties_souscrites", "id_garantie_souscrite", "GE2", "code_garantie", "zzz"), A6, p_446$donnees, p_446$conventions); u <- x1_446$s1$unites
+                y <- ns$composante_engagement(v, p_446, tb6, cat_443, "double_effet", P6_6, "cout_moyen", data.frame(u[c("segment", "survenance", "debut", "fin")], a_valoriser = u$valeur != 0), x1_446$s1$population)
+                list(y$arret, y$refus_ligne, nrow(y$unites)) }, list(list(motif = "hors_domaine", identifiant = "DE17"), 1L, 0L))
+verifier_egal("plan : chaque entrée du poste exigée (plan_incomplet) ; hors domaine, entrée inconnue, π de longueurs différentes : plan_invalide ; hypothèse déclarée pour les seuls tardifs, que rien ne lit : plan_invalide",
+              { essai <- function(f) refus6(canoniser_plan(f(plan6())))[1:2]
+                retirer <- function(...) { ch <- c(...); function(p) { p[[ch]] <- NULL; p } }
+                lapply(list(retirer("postes", "double_effet", "tardifs"), retirer("postes", "double_effet", "tardifs", "cout_moyen", "parametres", "survenances_cout"),
+                            retirer("postes", "double_effet", "tardifs", "cout_moyen", "parametres", "date_deces"), retirer("postes", "double_effet", "tardifs", "cout_moyen", "parametres", "taux_evolution_capitaux"),
+                            retirer("postes", "double_effet", "tardifs", "nombre", "parametres", "tete_sans_unite"), retirer("frais", "double_effet", "tardifs", "comptes_sociaux", "taux_chargement_psap"),
+                            retirer("frais", "double_effet", "tardifs", "comptes_sociaux", "taux_chargement_gestion"), retirer("taux", "double_effet", "tardifs"),
+                            cout_446("taux_evolution_capitaux", -1), cout_446("origine_survie", "arrete"), function(p) { p$liens$double_effet$deces$double_effet$probabilite_ouverture$comptes_sociaux$F <- 0.3; p },
+                            function(p) { p$donnees$hypotheses <- c(p$donnees$hypotheses, list(list(motif = "D03a", referentiel = "comptes_sociaux", poste = "tardifs", valeur = "regle"))); p }), essai) },
+              { i <- function(x) c("plan_incomplet", x); v <- function(x) c("plan_invalide", x); t <- "postes$double_effet$tardifs"; c1 <- paste0(t, "$cout_moyen$parametres$")
+                list(i(t), i(paste0(c1, "survenances_cout")), i(paste0(c1, "date_deces")), i(paste0(c1, "taux_evolution_capitaux")), i(paste0(t, "$nombre$parametres$tete_sans_unite")), i("frais$double_effet$tardifs$comptes_sociaux$taux_chargement_psap"),
+                     i("frais$double_effet$tardifs$comptes_sociaux$taux_chargement_gestion"), i("taux$double_effet$tardifs"), v(paste0(c1, "taux_evolution_capitaux")), v(paste0(c1, "origine_survie")),
+                     v("liens$double_effet$deces$double_effet$probabilite_ouverture$comptes_sociaux$F"), v("donnees$hypotheses")) })
+# --- compléments (spécification `0.1.23` et reprise de l'audit) ---
+mourir_446 <- function(b) { d <- setdiff(b$dossiers$id_dossier[startsWith(b$dossiers$id_dossier, "DE")], c("DE9", "DE10")); for (x in d) b <- clos_443(b, x); b }
+nul_446 <- function(p) { p$revalorisation$capital_deces$taux_par_annee[] <- 0; p }
+non_vise_446 <- function(b, k, date) membre_443(sd_446(b, k, date), paste0("MN", k, "C"), "lien", "concubin")
+sd_446 <- function(b, k, date) { b <- sd_443(b, paste0("DE", k), date); n <- nrow(b$evenements); b$evenements$date_saisie[n] <- D(date) + 80; b }
+verifier_egal("R132_3_1, tous dossiers clos, taux légal nul (§ 10.2, `0.1.23`) : 1 223,76, une ligne en dépassement ; DE4 sans droit, second décès le jour de S : écarté comme simultané, n = 4",
+              { y <- tardifs_446(mourir_446(b6), nul_446); i <- y$indicateurs[y$indicateurs$regle == "R132_3_1", ]
+                z <- tardifs_446(non_vise_446(b6, 4, "2024-02-20"))
+                list(y$cellules$montant, i$valeur_retenue, i$depassement, sub(";.*$", "", i$detail), z$s2$unites$dossiers_fenetre, z$cellules$montant, ind_446(z, exclu_446)[3L]) },
+              list(1223.7616562640, 0, TRUE, "annee=2025", 4L, 1271.0057041404, "NA TRUE id_dossier=DE4;cause=deces_simultane;segment=ensemble"), tolerance = TOL)
+verifier_egal("dossier sans droit, second décès antérieur à S (DE11, conjoint `concubin`, ou mort avant S dans la famille) : aucun arrêt, 0 dans la moyenne, n = 6",
+              lapply(list(membre_443(second_446("2024-09-01"), "MN11C", "lien", "concubin"), membre_443(second_446("2024-09-01"), "MN11C", "date_deces", D("2024-09-01"))),
+                     function(b) { y <- tardifs_446(b)$s2$unites; c(y$dossiers_fenetre, y$valeur) }), rep(list(c(6, 5956.1117352634 * 5 / 6)), 2L), tolerance = TOL)
+# IAD de survenance inconnue, effet non déclaré : aucun refus ; elle n'est pas dans le triangle, faute de dossier deces
+iad_nd_446 <- avant_445(sans_dossier_443(b_443, "DD1"), "SN1")
+verifier_egal("IAD de survenance inconnue (SN1, D02a `regle`), sans dossier deces, entrée `iad` absente, garanties deces et double_effet : aucun refus ; capital décès (valeur du moteur avant #446) et dossiers à ouvrir rendus, postes des dossiers arrêtés ; tardifs : ceux de 18 décès, SN1 absent",
+              { r <- calc6(iad_nd_446, function(p) d02a_445(deces6(p)), tables = tables_d6); x <- r$provisions
+                list(round(x$montant[x$garantie == "deces" & x$poste == "total"], 2), cel6(r, P4_6), cel6(r, P5_6), cel6(r, P1_6, "motif_arret"), cel6(r, P6_6)) },
+              list(1743579.08, 12444.8648178771, 246.4695839369, "parametre_non_determine", 972.3225140473), tolerance = TOL)
+verifier_egal("IAD de survenance inconnue, entrée absente, E1, SN1 en `iad` (§ 5.2, `0.1.23`) : DD1 dans le triangle, arrêt sous sa clé ; DD1 retiré, calculé sans elle ; IAD de survenance connue, fenêtre trop longue : l'entrée absente se refuse avant l'arrêt du coût, seul sous `ouvre`",
+              { b <- avant_445(iad_443(), "SN1")
+                list(arr_446(b, d02a_445), val_446(tardifs_446(sans_dossier_443(b, "DD1"), d02a_445)), refus6(tardifs_446(iad_443(), K_446(45L)))[1L], arr_446(iad_443(), function(p) effet_446("ouvre")(K_446(45L)(p)))) },
+              list("survenance_non_determinee DD1", c(5, 4 / 13, 0.5305555556, 5956.1117352634, 972.3225140473, 972.3225140473), "plan_incomplet", "fenetre_cout_incomplete ensemble"), tolerance = TOL)
+# refus de lecture différés, levés par la composante : DE4 est en cours, mais les autres postes ne sont pas appelés ici
+seul_deces_446 <- function(motif, valeur) function(p) {
+  p$donnees$hypotheses <- c(Filter(function(h) h$motif != motif, p$donnees$hypotheses), lapply(ns$REFERENTIELS, function(r) list(motif = motif, referentiel = r, poste = "sinistres_declares_non_regles", valeur = valeur)))
+  p
+}
+sexe4_446 <- membre_443(b6, "MN4C", "sexe", NA_character_)
+sal4_446 <- poser6(b6, "affiliations", "id_affiliation", "AF4", "salaire_reference", NA_real_)
+par_sexe_446 <- function(g) tardifs_446(sexe4_446, function(p) g(par_sexe_p6()$f(p)), tables = c(tb6, list(`mortalite_conjoint_capital/F` = tab6, `mortalite_conjoint_capital/M` = tab6)))
+verifier_egal("refus différés du coût : sexe du conjoint lu, D03b d'un autre poste seulement, puis clé absente ; salaire, D03c d'un autre poste, collège absent, débordement ; taux du tarif, D03h d'un autre poste ; capital débordant sans hypothèse : montant_non_fini",
+              list(refus6(par_sexe_446(seul_deces_446("D03b", "conjoint=F"))), refus6(par_sexe_446(hyp_p6("D03b", "enfant=F"))),
+                   refus6(tardifs_446(sal4_446, seul_deces_446("D03c", "ensemble=28000"))), refus6(tardifs_446(sal4_446, hyp_p6("D03c", "cadres=28000")))[1L], refus6(tardifs_446(sal4_446, hyp_p6("D03c", paste0("ensemble=1", strrep("0", 308L))))),
+                   refus6(tardifs_446(f = seul_deces_446("D03h", "0"))), arr_446(param_g6(b6, "GD3", "capital_forfaitaire", 1.79e308))),
+              list(c("declaration_manquante", "MN4C"), c("plan_incomplet", "MN4C"), c("declaration_manquante", "AF4"), "plan_incomplet", c("plan_invalide", "capital, solde et montant finis sous le salaire déclaré", "DE4"), c("declaration_manquante", "GE2"), "montant_non_fini NA"))
+# statut du coût, DE4 seul dans la moyenne, coefficient 1, taux déclaré
+statut_446 <- function(b, tables = tb6, f = identity) {
+  g <- function(p) { p <- kappa6(1)(p); p$taux$double_effet$tardifs$comptes_sociaux <- 0.01; e <- p$tables$mortalite_conjoint_capital; t <- tables$mortalite_conjoint_capital
+    p$tables$mortalite_conjoint_capital <- c(list(identifiant = t$identifiant, empreinte = t$origine$empreinte, statut = t$statut, hors_axes = "derniere_valeur"), e["surmortalite"]); f(p) }
+  u <- tardifs_446(b, g, vue = exclure_446(paste0("DE", c(2, 8, 14, 17))), tables = tables)$s2$unites
+  paste(u$statut_resultat, u$hypotheses_defaut)
+}
+courte_446 <- ns$construire_table(data.frame(age = 18:31, lx = cumprod(c(100000, 1 - q6[1:13]))), "lx_age", "mortalite_conjoint_courte_446", "fictive", "table fictive, sans source (tests B6b)")
+fin_2010_446 <- b6
+fin_2010_446$contrats[1L, c("date_fin", "date_saisie_fin")] <- list(D("2010-01-01"), D("2025-01-01"))
+fin_2010_446$contrats$motif_fin[1L] <- "resiliation_adherent"
+posthume_446 <- function(date) membre_443(b6, "MN41", "date_naissance", D(date))
+verifier_egal("naissance décalée au-delà de l'arrêté (enfant né le 2024-05-01, après S) : ramenée au lendemain, comme une naissance du 2024-04-07 ; fin de charge le 2051-12-31",
+              { y <- lapply(c("2024-05-01", "2024-04-07"), function(d) transpose_446("DE4", v = ns$vue_a_date(posthume_446(d), A6, p_446$donnees, p_446$conventions)))
+                list(format(y[[1L]]$fin), identical(y[[1L]]$valeur_apres, y[[2L]]$valeur_apres), y[[1L]]$substituee) }, list("2051-12-31", TRUE, TRUE))
+verifier_egal("statut et hypothèses du coût : témoin ; naissance ramenée au lendemain de l'arrêté ; point hors des axes lu par la seule part antérieure (charge finie avant l'arrêté) ; date de contrat tenue pour inconnue par la vue (D02a)",
+              c(statut_446(b6), statut_446(posthume_446("2024-05-01")), statut_446(posthume_446("1998-03-22"), list(mortalite_conjoint_capital = courte_446, serie_tme = tb6$serie_tme)),
+                statut_446(fin_2010_446, f = d02a_445)),
+              c("approximation_numerique ", "jugement_expert ", "jugement_expert ", "jugement_expert D02a"))
+verifier_egal("plusieurs assurés de sexe refusé (AN9, AN10) : plus petit dossier (octets) ; assuré d'une IAD de sexe refusé : lu sous `ouvre`, ni arrêt ni exposition sous `n_ouvre_pas`",
+              { x9 <- function(b, id) poser6(b, "assures", "id_assure", id, "sexe", "X"); b <- x9(iad_443(), "AN1"); y <- tardifs_446(b, effet_446("n_ouvre_pas"))$cellules
+                c(arr_446(x9(x9(b6, "AN9"), "AN10")), arr_446(b, effet_446("ouvre")), paste(y$motif_arret, length(attr(y, "refus_ligne")))) },
+              c("hors_domaine DD10", "hors_domaine DD1", "NA 0"))
+verifier("(statique) aucun code de garantie dans la composante de coût ni dans la probabilité moyenne d'ouverture ; une seule écriture du calcul d'un dossier",
+         !any(c("double_effet", "deces") %in% unlist(lapply(c(".cout_moyen_second_deces", ".simultaneite_fenetre", ".ouverture_moyenne_triangle", ".refus_assures_triangle", "composante_triangle"), function(f) chaines6(body(ns[[f]]))))) &&
+           identical(sort(Filter(function(n) is.function(ns[[n]]) && ".second_deces_calcul" %in% all.names(body(ns[[n]])), ls(ns, all.names = TRUE)), method = "radix"), c(".cout_moyen_second_deces", ".engagement_a_ouvrir", ".engagement_conjoint")))

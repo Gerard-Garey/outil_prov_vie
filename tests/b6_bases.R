@@ -155,7 +155,7 @@ ECHEANCIERS_DOUBLE_EFFET <- c("DE2", "DE3", "DE15")
 # B6, § 8.2) à l'arrêté `arrete` ; `tables` : b6_tables(). Capitaux dus (#431) : capital_dossier sous E1,
 # capital_dossier_reglement à 30 jours et taux_futur 0,025 sous E2. Dossiers à ouvrir (#445 ; spécification de B6b,
 # § 9.1) : D14 `regle` et probabilité d'ouverture par tranche d'âge et sexe sous E1, D14 `signalement` et probabilité
-# globale sous E2 ; valeurs fictives, sans calibration.
+# globale sous E2 ; décès tardifs (#446) : période, fenêtre et taux du § 9.1 ; valeurs fictives, sans calibration.
 b6_plan_double_effet <- function(nom, arrete, tables) {
   stopifnot(nom %in% c("double_effet_construit", "double_effet_construit_alternative"))
   alternative <- nom == "double_effet_construit_alternative"
@@ -166,12 +166,14 @@ b6_plan_double_effet <- function(nom, arrete, tables) {
     perimetre = list(garanties = "double_effet", referentiels = "comptes_sociaux", segmentations = list()),
     tables = list(mortalite_conjoint_capital = c(entree(tables$mortalite_conjoint_capital), list(surmortalite = list(conjoint_survivant = 1.5))),
                   serie_tme = c(entree(tables$serie_tme), list(decalage_publication_mois = 1L))),
-    taux = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = if (alternative) 0 else "taux_tarif"))),
+    taux = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = if (alternative) 0 else "taux_tarif"),
+                                    tardifs = list(comptes_sociaux = if (alternative) 0 else "taux_tarif"))),
     frais = list(double_effet = list(engagements_en_cours = list(comptes_sociaux = list(taux_chargement_gestion = 0.02)),
                                      seconds_deces_non_connus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
                                      capitaux_dus = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
                                      dossiers_a_ouvrir = list(comptes_sociaux = list(taux_chargement_gestion = 0.02)),
-                                     dossiers_a_ouvrir_seconds_deces = list(comptes_sociaux = list(taux_chargement_psap = 0.01)))),
+                                     dossiers_a_ouvrir_seconds_deces = list(comptes_sociaux = list(taux_chargement_psap = 0.01)),
+                                     tardifs = list(comptes_sociaux = list(taux_chargement_gestion = 0.02, taux_chargement_psap = 0.01)))),
     revalorisation = list(capital_deces = c(
       list(taux_par_annee = c(`2021` = 0.01, `2022` = 0.01, `2023` = 0.0167, `2024` = 0.03, `2025` = 0.03), prorata = "simple"),
       if (alternative) list(taux_futur = 0.025))),
@@ -190,7 +192,13 @@ b6_plan_double_effet <- function(nom, arrete, tables) {
         famille_connue = list(methode = "temporaire_deces_conjoint_a_ouvrir", parametres = list()),
         famille_inconnue = list(methode = "ouverture_ponderee_conjoint", parametres = list(
           famille_ouverture = list(nombre_enfants = 1.5, situation_enfant = "scolarise", sexe_conjoint = "oppose_assure")))),
-      dossiers_a_ouvrir_seconds_deces = list(methode = "seconds_deces_a_ouvrir", parametres = list()))),
+      dossiers_a_ouvrir_seconds_deces = list(methode = "seconds_deces_a_ouvrir", parametres = list()),
+      tardifs = list(
+        nombre = list(methode = "deces_tardifs_taux_ouverture", parametres = list(
+          periode = if (alternative) "an" else "trimestre", maille = "ensemble",
+          queue = list(facteur = 1, ecart_type_estimation = 0, sigma = 0), tete_sans_unite = "retirer")),
+        cout_moyen = list(methode = "vap_moyenne_ouverture", parametres = list(
+          survenances_cout = if (alternative) 3L else 8L, date_deces = "milieu_periode", taux_evolution_capitaux = 0))))),
     donnees = list(
       hypotheses = unlist(lapply(asNamespace("provie")$REFERENTIELS, function(r) {
         list(h("D03a", r, "regle"), h("D03h", r, "0"), h("D07c", r, "regle"), h("D14", r, if (alternative) "signalement" else "regle"))

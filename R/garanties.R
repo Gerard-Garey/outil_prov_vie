@@ -37,7 +37,8 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # (arrerages_echus). Méthodes du poste des rentes à constituer (ADR 0014, point 31 ;
 # spécification de B4b, § 4.1) : vap_rente_reconstituee (champ famille_connue) et
 # ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente(). Méthodes des
-# composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) :
+# composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) et du capital dû au
+# second décès (spécification de B6b, § 7 et § 8.3 ; #446) :
 # deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`). Méthode du
 # poste des indemnités journalières en cours (spécification de B5, § 5.5 ; #345) :
 # vap_indemnites_journalieres, adaptateur du noyau vap_rente(). Méthode du poste de la provision
@@ -526,7 +527,7 @@ methodes_poste <- function(x, poste, colonne, composantes) {
 #     taux, [0 ; 1], de .v_liens() ; plusieurs bénéficiaires : seule l'espérance est déclarée).
 # Un lien absent ou multiple au catalogue, une entrée absente d'un plan validé sont des erreurs internes (la
 # validation du plan exige le lien, lien_non_declare). Sans point : lue par `engagement` (rentes à constituer,
-# dossiers à ouvrir) et par la composante nombre de `triangle` ; non exportée.
+# dossiers à ouvrir, coût des tardifs) et par la composante nombre de `triangle` ; non exportée.
 .ENTREES_OUVERTURE <- stats::setNames(c("taux_ouverture", "probabilite_ouverture"), c(LIEN_OUVERTURE_RENTE, LIEN_DOUBLE_EFFET))
 lien_ouverture <- function(catalogue, plan, garantie, referentiel) {
   interne <- function(...) stop("erreur interne de provie : lien_ouverture() : ", ..., call. = FALSE)
@@ -594,7 +595,7 @@ garantie_capital_conjoint <- function(catalogue, garantie) {
 # canonique `plan`. Rend list(effet (un code de EFFETS_IAD), probabilite : de reconnaissance pour le référentiel
 # `referentiel`, NA si elle n'est pas déclarée), ou NULL si l'entrée est absente (exigée par ses lecteurs
 # quand la vue porte une IAD couverte, evenements_iad_conjoint() de `donnees`). Sans
-# point : seule lecture de l'entrée, lue par `engagement` ; non exportée.
+# point : seule lecture de l'entrée, lue par `engagement`, par `triangle` et par `plan` ; non exportée.
 EFFETS_IAD <- c("ouvre", "n_ouvre_pas")
 effet_iad_conjoint <- function(catalogue, plan, garantie, referentiel) {
   x <- plan$liens[[garantie]][[garantie_capital_conjoint(catalogue, garantie)]][[LIEN_DOUBLE_EFFET]]$iad

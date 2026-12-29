@@ -2641,12 +2641,12 @@ verifier_egal("#327 : paramètre absent (chacun des cinq), origine_survie ou deb
 appelants_327 <- function(f) {
   Filter(function(n) is.function(b2_ns[[n]]) && f %in% all.names(body(b2_ns[[n]])), sort(ls(b2_ns, all.names = TRUE), method = "radix"))
 }
-verifier_egal("#327, § 4.6, critère 1 : .fenetres_cout() et .date_deces_conventionnelle() appelées par .cout_moyen_capital() et .cout_moyen_rentes() seules ; .cout_moyen_rentes() appelée par composante_engagement() seule, lit .rentes_calcul(), .assiette_affiliation(), .gabarit_rente_constituer(), ni vap_rente(), ni valeur_actuelle_probable() ; vap_rente() appelée par .rentes_calcul() seule parmi les rentes (et par l'adaptateur des indemnités journalières, .engagement_indemnites(), #345, et par celui de la provision d'invalidité en attente, .engagement_passage(), #391)",
+verifier_egal("#327, § 4.6, critère 1 : .fenetres_cout() et .date_deces_conventionnelle() appelées par .cout_moyen_capital(), .cout_moyen_rentes() et .cout_moyen_second_deces() (#446) seules ; .cout_moyen_rentes() appelée par composante_engagement() seule, lit .rentes_calcul(), .assiette_affiliation(), .gabarit_rente_constituer(), ni vap_rente(), ni valeur_actuelle_probable() ; vap_rente() appelée par .rentes_calcul() seule parmi les rentes (et par l'adaptateur des indemnités journalières, .engagement_indemnites(), #345, et par celui de la provision d'invalidité en attente, .engagement_passage(), #391)",
               list(appelants_327(".fenetres_cout"), appelants_327(".date_deces_conventionnelle"), appelants_327(".cout_moyen_rentes"),
                    c(".rentes_calcul", ".assiette_affiliation", ".gabarit_rente_constituer", "vap_rente", "valeur_actuelle_probable") %in%
                      all.names(body(b2_ns$.cout_moyen_rentes)),
                    appelants_327("vap_rente")),
-              list(c(".cout_moyen_capital", ".cout_moyen_rentes"), c(".cout_moyen_capital", ".cout_moyen_rentes"), "composante_engagement",
+              list(c(".cout_moyen_capital", ".cout_moyen_rentes", ".cout_moyen_second_deces"), c(".cout_moyen_capital", ".cout_moyen_rentes", ".cout_moyen_second_deces"), "composante_engagement",
                    c(TRUE, TRUE, TRUE, FALSE, FALSE), c(".engagement_indemnites", ".engagement_passage", ".rentes_calcul")))
 # services communs aux rentes et au capital au second décès (#446 ; spécification de B6b, § 7.2). À la main : x = 3, 5 et
 # 10, moyenne 6, s2 = (9 + 1 + 16) / 2 = 13, moyenne des variances 2 : processus 15, estimation 13 / 3, cv = racine(13) / 6

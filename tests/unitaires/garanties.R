@@ -50,13 +50,13 @@ verifier_egal("B2 et B4 (rangs 4b et 5a, #281, #282) : garanties deces, rente_co
 verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (tardifs, #259), puis B5c : maintien_garantie_deces (#414 ; spécification de B5c, § 10.3) ; B4 : rentes_en_service et arrerages_echus de rente_conjoint puis de rente_education (ADR 0014, point 22) ; B4b : rentes_a_constituer après eux (#316) ; B4c : tardifs après eux (#328) ; B5a : indemnites_journalieres_en_cours de incapacite (#345), méthode vap_indemnites_journalieres, provision psap_arret_travail ; B5b (#377, rang 4a) : rentes_en_service (vap_rente) et arrerages_echus (termes_echus_non_payes) de invalidite, provision psap_arret_travail (QB5b-9, M83) ; B5e (#391, rang 4b) : invalidite_en_attente de incapacite après les indemnités (passage_pondere), provision psap_arret_travail (spécification de B5e, § 5.3) ; B5f (#392, rang 3b) : rentes_a_constituer de invalidite après ses deux postes (vap_rente_reconstituee, méthode sans champ), provision psap_arret_travail (spécification de B5f, § 4.1) ; B6 (#430, #431 ; spécification de B6, § 6.1) : engagements_en_cours, seconds_deces_non_connus et capitaux_dus (méthodes de P1) de double_effet ; dossiers à ouvrir (#445 ; spécification de B6b, § 8.3) : deux postes",
               list(k$postes$poste, unlist(k$postes[5L, c("famille", "unite", "provision_comptes_sociaux", "meilleure_estimation", "methodes")], use.names = FALSE),
                    unlist(k$postes[14L, c("famille", "unite", "provision_comptes_sociaux", "methodes")], use.names = FALSE),
-                   lapply(15:23, function(i) unlist(k$postes[i, c("code_garantie", "famille", "unite", "provision_comptes_sociaux",
+                   lapply(15:24, function(i) unlist(k$postes[i, c("code_garantie", "famille", "unite", "provision_comptes_sociaux",
                                                                   "meilleure_estimation", "methodes")], use.names = FALSE))),
               list(c("sinistres_declares_non_regles", "capitaux_non_reclames", "provision_mathematique_temporaire_deces", "tardifs",
                      "maintien_garantie_deces", "rentes_en_service", "arrerages_echus", "rentes_a_constituer", "tardifs", "rentes_en_service", "arrerages_echus",
                      "rentes_a_constituer", "tardifs", "indemnites_journalieres_en_cours", "invalidite_en_attente", "rentes_en_service",
                      "arrerages_echus", "rentes_a_constituer", "engagements_en_cours", "seconds_deces_non_connus", "capitaux_dus",
-                     "dossiers_a_ouvrir", "dossiers_a_ouvrir_seconds_deces"),
+                     "dossiers_a_ouvrir", "dossiers_a_ouvrir_seconds_deces", "tardifs"),
                    c("engagement", "dossiers", "provision_mathematique_vie", "TRUE", "maintien_deces_decompose;temporaire_deces_arret"),
                    c("engagement", "dossiers", "psap_arret_travail", "vap_indemnites_journalieres"),
                    list(c("incapacite", "engagement", "dossiers", "psap_arret_travail", "TRUE", "passage_pondere"),
@@ -69,7 +69,9 @@ verifier_egal("B2 et B3b : quatre postes de deces, dans l'ordre du catalogue (ta
                         # dossiers à ouvrir (#445 ; spécification de B6b, § 8.3)
                         c("double_effet", "engagement", "dossiers", "provision_mathematique_vie", "TRUE",
                           "famille_connue:temporaire_deces_conjoint_a_ouvrir;famille_inconnue:ouverture_ponderee_conjoint"),
-                        c("double_effet", "engagement", "dossiers", "psap_vie", "TRUE", "seconds_deces_a_ouvrir"))))
+                        c("double_effet", "engagement", "dossiers", "psap_vie", "TRUE", "seconds_deces_a_ouvrir"),
+                        # décès tardifs (#446 ; spécification de B6b, § 8.3)
+                        c("double_effet", "combinaison", "survenances", "psap_vie", "TRUE", "nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture"))))
 verifier_egal("états lus : actif, deces, iad (B2) ; conjoint_survivant, conjoint_decede, conjoint_remarie, enfant_a_charge, enfant_etudes, enfant_handicape, enfant_fin_charge, enfant_decede (B4, § B.1) ; incapacite, invalidite, clos, retraite (B5a, § 5.5)", k$etats$etat,
               c("actif", "deces", "iad", "conjoint_survivant", "conjoint_decede", "conjoint_remarie", "enfant_a_charge", "enfant_etudes",
                 "enfant_handicape", "enfant_fin_charge", "enfant_decede", "incapacite", "invalidite", "clos", "retraite"))
@@ -77,17 +79,17 @@ verifier_egal("absorbant, absence_admise et meilleure_estimation lus en logical 
               list(k$etats$absorbant, k$usages_tables$absence_admise, k$postes$meilleure_estimation),
               list(c(FALSE, TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE),
                    c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
-                   c(TRUE, TRUE, FALSE, rep(TRUE, 20L))))
+                   c(TRUE, TRUE, FALSE, rep(TRUE, 21L))))
 verifier_egal("liens.csv : en-tête seul en B2 ; B4b (#316 ; spécification de B4b, § 4.1) : ouverture_rente de rente_conjoint et de rente_education vers deces ; B5e (#391, rang 4a ; spécification de B5e, § 5.3) : passage de incapacite vers invalidite ; B5c (#413 ; spécification de B5c, § 10.1) : maintien_garantie_deces de deces vers incapacite et invalidite ; B6 (#430) : double_effet de double_effet vers deces",
               k$liens, data.frame(garantie = c("rente_conjoint", "rente_education", "incapacite", "deces", "deces", "double_effet"),
                                   garantie_liee = c("deces", "deces", "invalidite", "incapacite", "invalidite", "deces"),
                                   lien = c("ouverture_rente", "ouverture_rente", "passage", "maintien_garantie_deces",
                                            "maintien_garantie_deces", "double_effet"), stringsAsFactors = FALSE))
-verifier_egal("lectures.csv : 57, 58, 43, 59 et 48 lignes pour P1, P2, P3 (32, plus 4 de dossiers et 7 d'evenements, issue du sinistre iad, #423), tardifs et maintien_garantie_deces (spécification de B5c, § 10.3, #414 ; erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2) ; 68 pour chacun des deux postes de rente de chaque garantie (spécification de B4, § B.1, identiques pour les deux postes et les deux garanties, plus contrats.nature_contrat, lecture déclarative de la segmentation nature_contrat, D4 (v), famille.id_sinistre et famille.id_assure_membre, lues par rentes_a_date() pour D07 (a) : § B.22, M1077, et extraction.debut_historique, premier mois non payé d'une rente sans paiement visible : Q1 (a), #282) ; 51 pour chacun des deux postes de invalidite (#377, rang 4a ; spécification de B5b, § 5.1 : assures.date_naissance à la place de famille, evenements.categorie_invalidite et parametres.categorie_invalidite, ni taux du tarif ni colonnes des indicateurs de la vie) ; 59 pour invalidite_en_attente (#391, rang 4b ; spécification de B5e, § 5.3 : les 57 du poste des indemnités, plus garanties_souscrites.date_fin et parametres.categorie_invalidite de la garantie liée) ; 61 pour rentes_a_constituer de invalidite (#392, rang 3b ; spécification de B5f, § 4.13 : les 51 de rentes_en_service, plus garanties_souscrites.college et regle_complement et huit colonnes de affiliations, assiette de .assiette_affiliation()) ; 76 pour chacun des trois postes de double_effet, les mêmes (#430, #431 ; spécification de B6, § 6.1 ; contrats.id_assure et contrats.date_effet, #443) ; 77 pour chacun des deux postes des dossiers à ouvrir, les mêmes et sinistres.date_declaration (#445 ; spécification de B6b, § 8.3)",
+verifier_egal("lectures.csv : 57, 58, 43, 59 et 48 lignes pour P1, P2, P3 (32, plus 4 de dossiers et 7 d'evenements, issue du sinistre iad, #423), tardifs et maintien_garantie_deces (spécification de B5c, § 10.3, #414 ; erratum v1.0.10 : college des garanties souscrites et des affiliations lu par P1 et P2 ; tardifs : 14 de nombre et 45 de cout_moyen, spécification de B3b, § D.2) ; 68 pour chacun des deux postes de rente de chaque garantie (spécification de B4, § B.1, identiques pour les deux postes et les deux garanties, plus contrats.nature_contrat, lecture déclarative de la segmentation nature_contrat, D4 (v), famille.id_sinistre et famille.id_assure_membre, lues par rentes_a_date() pour D07 (a) : § B.22, M1077, et extraction.debut_historique, premier mois non payé d'une rente sans paiement visible : Q1 (a), #282) ; 51 pour chacun des deux postes de invalidite (#377, rang 4a ; spécification de B5b, § 5.1 : assures.date_naissance à la place de famille, evenements.categorie_invalidite et parametres.categorie_invalidite, ni taux du tarif ni colonnes des indicateurs de la vie) ; 59 pour invalidite_en_attente (#391, rang 4b ; spécification de B5e, § 5.3 : les 57 du poste des indemnités, plus garanties_souscrites.date_fin et parametres.categorie_invalidite de la garantie liée) ; 61 pour rentes_a_constituer de invalidite (#392, rang 3b ; spécification de B5f, § 4.13 : les 51 de rentes_en_service, plus garanties_souscrites.college et regle_complement et huit colonnes de affiliations, assiette de .assiette_affiliation()) ; 76 pour chacun des trois postes de double_effet, les mêmes (#430, #431 ; spécification de B6, § 6.1 ; contrats.id_assure et contrats.date_effet, #443) ; 77 pour chacun des deux postes des dossiers à ouvrir, les mêmes et sinistres.date_declaration (#445 ; spécification de B6b, § 8.3) ; 97 pour les tardifs de double_effet (#446 ; spécification de B6b, § 8.3 : 21 de nombre, les 17 des rentes, sinistres.id_assure et trois colonnes de assures ; 76 de cout_moyen, celles des engagements en cours)",
               as.integer(table(factor(paste(k$lectures$code_garantie, k$lectures$poste),
                                       levels = paste(k$postes$code_garantie, k$postes$poste)))),
-              c(57L, 58L, 43L, 59L, 48L, 68L, 68L, 89L, 103L, 68L, 68L, 89L, 103L, 57L, 59L, 51L, 51L, 61L, 76L, 76L, 76L, 77L, 77L))
-verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3 (et par la composante cout_moyen des tardifs) ; par maintien_garantie_deces (#414) ; par rentes_a_constituer des deux garanties de rente (assiette, version, #316) ; par les deux postes de incapacite (#345, #391) ; par rentes_a_constituer de invalidite (assiette, #392) ; par les cinq postes de double_effet (#430, #431, #445)",
+              c(57L, 58L, 43L, 59L, 48L, 68L, 68L, 89L, 103L, 68L, 68L, 89L, 103L, 57L, 59L, 51L, 51L, 61L, 76L, 76L, 76L, 77L, 77L, 97L))
+verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affiliations, college) lus par P1 et par P2, pas par P3 (et par la composante cout_moyen des tardifs) ; par maintien_garantie_deces (#414) ; par rentes_a_constituer des deux garanties de rente (assiette, version, #316) ; par les deux postes de incapacite (#345, #391) ; par rentes_a_constituer de invalidite (assiette, #392) ; par les cinq postes de double_effet (#430, #431, #445) et par les deux composantes de ses tardifs (#446)",
               lapply(seq_len(nrow(k$postes)), function(i) {
                 sort(k$lectures$table[k$lectures$code_garantie == k$postes$code_garantie[i] & k$lectures$poste == k$postes$poste[i] &
                                         k$lectures$colonne == "college"])
@@ -99,7 +101,8 @@ verifier_egal("(3.17) lectures.csv : (garanties_souscrites, college) et (affilia
                    c("affiliations", "garanties_souscrites", "garanties_souscrites"), c("affiliations", "garanties_souscrites"),
                    c("affiliations", "garanties_souscrites"), character(0), character(0), c("affiliations", "garanties_souscrites"),
                    c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"),
-                   c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites")))
+                   c("affiliations", "garanties_souscrites"), c("affiliations", "garanties_souscrites"),
+                   c("affiliations", "garanties_souscrites", "garanties_souscrites")))
 verifier("lectures.csv : P2 lit les colonnes de P1 et sinistres.canal_declaration",
          identical(setdiff(paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "capitaux_non_reclames"],
                            paste(k$lectures$table, k$lectures$colonne)[k$lectures$poste == "sinistres_declares_non_regles"]),
@@ -144,7 +147,7 @@ verifier("#85 : types d'unité du catalogue embarqué = liste fermée .UNITES_PO
 verifier_egal("C85-1 : unite lue après famille : dossiers pour P1 et P2, contrats pour P3",
               list(names(k$postes)[3:4], k$postes$unite),
               list(c("famille", "unite"), c("dossiers", "dossiers", "contrats", "survenances", rep("dossiers", 4L), "survenances",
-                                            rep("dossiers", 3L), "survenances", rep("dossiers", 10L))))
+                                            rep("dossiers", 3L), "survenances", rep("dossiers", 10L), "survenances")))
 r_lignes <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
                                                   "deces,sinistres_declares_non_regles,engagement,lignes,"), d))
 r_vide <- refus_de(lire_catalogue(copie_alteree("postes.csv", "deces,sinistres_declares_non_regles,engagement,dossiers,",
@@ -444,7 +447,7 @@ verifier("unicité (#266) : deux garanties en doublon : le message nomme les deu
                  conditionMessage(r_deux)))
 verifier_egal("unicité (#266) : catalogue embarqué (#328) lu sans refus, un poste combiné (tardifs) par garantie",
               as.list(table(k$postes$code_garantie[k$postes$famille == "combinaison"])),
-              list(deces = 1L, rente_conjoint = 1L, rente_education = 1L))
+              list(deces = 1L, double_effet = 1L, rente_conjoint = 1L, rente_education = 1L))
 verifier("verrou de la règle d'unicité (#266) : une seule grandeur de triangle, celle de .GRANDEURS_TRIANGLE ; si ce test échoue, la règle d'unicité par garantie de .valider_postes_combines() ne vaut plus celle de M1155 (par garantie et grandeur) : décision d'architecture requise, ADR 0013, point 17",
          length(unique(ns$METHODES_TRIANGLE$grandeur)) == 1L &&
            identical(unique(ns$METHODES_TRIANGLE$grandeur), ns$.GRANDEURS_TRIANGLE))
@@ -679,13 +682,13 @@ verifier_egal("critère 5 : lien inconnu, puis garantie liée absente de garanti
                    c("catalogue_invalide", "liens.csv : garantie absente de garanties")))
 
 section("garanties : capital dû au second décès (#430 ; spécification de B6, § 6.1 ; ADR 0014, point 13, annotation du 24 décembre 2026)")
-verifier_egal("METHODES_DECES_CONJOINT, au catalogue des méthodes, une par poste, puis le poste des capitaux dus (méthodes de P1, #431) et ceux des dossiers à ouvrir (METHODES_OUVERTURE_CONJOINT, #445) ; usage de la mortalité du conjoint",
+verifier_egal("METHODES_DECES_CONJOINT, au catalogue des méthodes, une par poste, puis le poste des capitaux dus (méthodes de P1, #431), ceux des dossiers à ouvrir (METHODES_OUVERTURE_CONJOINT, #445) et celui des tardifs (méthodes de ceux des rentes, #446) ; usage de la mortalité du conjoint",
               list(ns$METHODES_DECES_CONJOINT, k$postes$methodes[k$postes$code_garantie == "double_effet"], all(ns$METHODES_DECES_CONJOINT %in% ns$METHODES_CATALOGUE),
                    ns$USAGE_MORTALITE_CONJOINT),
               list(c("temporaire_deces_conjoint", "deces_conjoint_non_connus"),
                    c("temporaire_deces_conjoint", "deces_conjoint_non_connus", "capital_dossier;capital_dossier_reglement",
                      paste(paste0(names(ns$METHODES_OUVERTURE_CONJOINT)[1:2], ":", ns$METHODES_OUVERTURE_CONJOINT[1:2]), collapse = ";"),
-                     ns$METHODES_OUVERTURE_CONJOINT[["seconds_deces"]]), TRUE,
+                     ns$METHODES_OUVERTURE_CONJOINT[["seconds_deces"]], k$postes$methodes[k$postes$code_garantie == "rente_conjoint" & k$postes$poste == "tardifs"]), TRUE,
                    "mortalite_conjoint_capital"))
 usages_tr <- c(k$transitions$usage, k$transitions$usage_part[nzchar(k$transitions$usage_part)])
 verifier_egal("PAS_USAGES_SANS_TRANSITION : exactement les usages du catalogue qu'aucune transition ne porte, pas an",

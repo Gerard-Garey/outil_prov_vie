@@ -167,10 +167,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 .DATES_DECES_COUT_MOYEN <- "milieu_periode"
 # Méthodes de la composante nombre d'un poste des tardifs (même schéma de paramètres, spécification
 # de B3b, § D.3, et de B4c, § 3.3) et méthode de la composante cout_moyen du poste des tardifs des
-# rentes (spécification de B4c, § 4.5 et § 5.2 ; #328) : schémas tirés de la méthode, sans nom de
+# rentes (spécification de B4c, § 4.5 et § 5.2 ; #328) et du capital dû au second décès (spécification de
+# B6b, § 8.4 ; #446) : schémas tirés de la méthode, sans nom de
 # garantie (ADR 0014, point 28).
 .METHODES_NOMBRE_TARDIFS <- c("chain_ladder_nombres", "deces_tardifs_taux_ouverture")
-.METHODE_TARDIFS_RENTE <- "vap_moyenne_ouverture"
+.METHODE_TARDIFS_OUVERTURE <- "vap_moyenne_ouverture"
 # Paramètres de reconstitution du capital de la composante cout_moyen, égaux à ceux de P1 (§ C.2,
 # Q9 (a)).
 .PARAMETRES_RECONSTITUTION <- c("structure_familiale", "age_limite_enfant_majoration", "liens_conjoint_majoration")
@@ -560,7 +561,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       .v_noeud(list(methode = .v_chaine(options),
                     parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m, segmentations,
                                                ligne$code_garantie %in% .garanties_rente_assure(catalogue), categories,
-                                               ligne$poste %in% .postes_capital_conjoint(catalogue, ligne$code_garantie))))(x, chemin)
+                                               ligne$poste %in% .postes_capital_conjoint(catalogue, ligne$code_garantie),
+                                               ligne$code_garantie %in% .garanties_conjoint_catalogue(catalogue))))(x, chemin)
     }
   }
   champs <- unique(methodes$champ)
@@ -592,9 +594,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # delai_reglement_jours exigé sous cout_moyen_capital_reglement, admis sinon). `assure` : la
 # garantie est une garantie de rente dont un état payeur du flux rente_periodique a l'individu
 # `assure` (.garanties_rente_assure() ; rentes d'invalidité en service, spécification de B5b, § 5.2).
-# `capital_conjoint` : poste des capitaux dus au second décès (.postes_capital_conjoint()).
+# `capital_conjoint` : poste des capitaux dus au second décès (.postes_capital_conjoint()). `conjoint` : garantie dont le
+# capital est dû au second décès (.garanties_conjoint_catalogue()).
 .v_parametres <- function(garantie, poste, champ, methode, segmentations, assure = FALSE, categories = character(0),
-                          capital_conjoint = FALSE) {
+                          capital_conjoint = FALSE, conjoint = FALSE) {
   familiaux <- list(
     taux_sans_suite = .v_reel(0, 1),
     probabilite_reconnaissance_iad = .v_reel(0, 1),
@@ -686,7 +689,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # paramètres sans valeur par défaut ; ecart_age_conjoint, poursuite_etudes et loi_age_enfant admis
   # ici, exigés comme au champ famille_connue des rentes à constituer (.v_rentes_hypotheses(),
   # .v_loi_age_enfant_postes())
-  if (identical(methode, .METHODE_TARDIFS_RENTE)) {
+  # composante cout_moyen des tardifs du capital dû au second décès (spécification de B6b, § 8.4 ; #446) : fenêtre, date
+  # de décès et évolution des capitaux, toutes exigées ; les autres paramètres sont ceux du poste des engagements en cours
+  if (identical(methode, .METHODE_TARDIFS_OUVERTURE) && conjoint) {
+    return(.v_noeud(list(survenances_cout = .v_entier(1L), date_deces = .v_chaine(.DATES_DECES_COUT_MOYEN),
+                         taux_evolution_capitaux = evolution)))
+  }
+  if (identical(methode, .METHODE_TARDIFS_OUVERTURE)) {
     return(.v_noeud(list(survenances_cout = .v_entier(1L), date_deces = .v_chaine(.DATES_DECES_COUT_MOYEN),
                          taux_evolution_rentes = evolution, origine_survie = .v_chaine(.ORIGINES_SURVIE),
                          debut_service = .v_debut_service(assure), ecart_age_conjoint = .v_entier(-30L, 30L),
@@ -767,7 +776,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     return(.v_vide("prorata_cotisation ne prend aucun param\u00e8tre"))
   }
   # composante nombre d'un poste des tardifs : chain_ladder_nombres (décès) ou
-  # deces_tardifs_taux_ouverture (rentes, spécification de B4c, § 3.3 : mêmes paramètres)
+  # deces_tardifs_taux_ouverture (rentes, spécification de B4c, § 3.3 ; capital dû au second décès : mêmes paramètres)
   if (methode %in% .METHODES_NOMBRE_TARDIFS) {
     maille <- function(x, chemin) {
       x <- .v_chaine()(x, chemin)
@@ -1169,8 +1178,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # décès (spécification de B5c, § 7.2 ; #414), exigé avec le poste : réel dans les bornes ou taux_tarif ;
 # réel seul, taux_tarif refusé, sous le rattachement qui relève de 143-12 (`anc_maintien`). Taux du poste
 # des engagements en cours du capital dû au second décès (spécification de B6, § 5.6 ; #430), exigé avec le
-# poste : réel dans les bornes ou taux_tarif ; les autres postes de la garantie n'en ont pas, celui des dossiers à
-# ouvrir compris, qui prend celui-ci (spécification de B6b, § 6).
+# poste : réel dans les bornes ou taux_tarif, comme celui de ses tardifs (spécification de B6b, § 6 et § 8.4 ; #446) ;
+# les autres postes de la garantie n'en ont pas, celui des dossiers à ouvrir compris, qui prend celui des engagements en
+# cours (§ 6).
 .v_taux <- function(catalogue, garanties, methodes, anc_maintien = FALSE) {
   exige <- "deces" %in% garanties &&
     .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel") %in% .METHODES_PROSPECTIVES
@@ -1197,7 +1207,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   .v_libre(intersect(c("deces", rentes_cat, ij_cat, conjoint_cat), catalogue$garanties$code_garantie),
            c(if (exige) "deces", rentes, ij, intersect(.garanties_maintien_deces_plan(methodes), garanties), conjoint), function(g) {
     if (g %in% conjoint_cat) {
-      p <- .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L])
+      p <- c(.postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L]), .postes_methode(catalogue, g, .METHODE_TARDIFS_OUVERTURE))
       return(.v_noeud(stats::setNames(lapply(p, function(x) .v_noeud(list(comptes_sociaux = .v_taux_technique()))), p),
                       if (g %in% conjoint) p else character(0)))
     }
@@ -1219,7 +1229,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       # garantie d'une famille de FAMILLES_ANC_143_12 (spécification de B5b, § 5.2, point 5 ; #377) :
       # double dans les bornes, taux_tarif refusé, comme le poste des indemnités journalières (le
       # message du refus nomme la méthode du poste)
-      methodes_r <- c(.METHODE_RENTE, .METHODE_RECONSTITUEE, .METHODE_TARDIFS_RENTE)
+      methodes_r <- c(.METHODE_RENTE, .METHODE_RECONSTITUEE, .METHODE_TARDIFS_OUVERTURE)
       postes_m <- lapply(methodes_r, function(m) .postes_methode(catalogue, g, m))
       postes <- unlist(postes_m)
       methode_p <- rep(methodes_r, lengths(postes_m))
@@ -1245,7 +1255,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # est une entrée inconnue du schéma (plan_invalide), les deux ne se cumulent jamais. Postes du capital dû
 # au second décès (spécification de B6, § 5.6 ; #430), exigés avec la garantie : taux_chargement_gestion des
 # engagements en cours et des dossiers à ouvrir, taux_chargement_psap des seconds décès non connus, des capitaux dus et
-# des seconds décès des dossiers à ouvrir (spécification de B6b, § 6 ; #445) ; même règle.
+# des seconds décès des dossiers à ouvrir (spécification de B6b, § 6 ; #445) ; les deux pour les tardifs (#446) ; même règle.
 .v_frais <- function(catalogue, garanties, methodes, anc_maintien = FALSE) {
   au_perimetre <- "deces" %in% garanties
   ind <- .methode(methodes, "deces/provision_mathematique_temporaire_deces/individuel")
@@ -1280,10 +1290,11 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     if (g %in% conjoint_cat) {
       en_cours <- .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[1L])
       a_ouvrir <- .postes_methode(catalogue, g, METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
+      p_tardifs <- .postes_methode(catalogue, g, .METHODE_TARDIFS_OUVERTURE)
       postes <- c(en_cours, .postes_methode(catalogue, g, METHODES_DECES_CONJOINT[2L]), .postes_capital_conjoint(catalogue, g), a_ouvrir,
-                  .postes_methode(catalogue, g, METHODES_OUVERTURE_CONJOINT[["seconds_deces"]]))
+                  .postes_methode(catalogue, g, METHODES_OUVERTURE_CONJOINT[["seconds_deces"]]), p_tardifs)
       return(.v_libre(postes, if (g %in% conjoint) postes else character(0),
-                      function(poste) if (poste %in% c(en_cours, a_ouvrir)) gestion() else psap()))
+                      function(poste) if (poste %in% p_tardifs) gestion_psap() else if (poste %in% c(en_cours, a_ouvrir)) gestion() else psap()))
     }
     if (g %in% ij_cat) {
       # poste des indemnités journalières en cours (spécification de B5, § 5.4) : frais de gestion
@@ -1302,7 +1313,7 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
       # poste des rentes à constituer (spécification de B4b, § 4.3) et poste des tardifs des rentes
       # (spécification de B4c, § 4.5) : frais de gestion des termes futurs et chargement des termes
       # échus, l'un et l'autre exigés
-      p_constituer <- c(.postes_methode(catalogue, g, .METHODE_RECONSTITUEE), .postes_methode(catalogue, g, .METHODE_TARDIFS_RENTE))
+      p_constituer <- c(.postes_methode(catalogue, g, .METHODE_RECONSTITUEE), .postes_methode(catalogue, g, .METHODE_TARDIFS_OUVERTURE))
       postes <- c(p_rente, p_echus, p_constituer)
       return(.v_libre(postes, if (g %in% rentes) postes else character(0), function(poste) {
         if (poste %in% p_rente) gestion() else if (poste %in% p_constituer) gestion_psap() else psap()
@@ -1428,12 +1439,12 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     }
     # poste des tardifs des rentes (spécification de B4c, § 4.5) : mêmes exigences pour sa composante
     # de coût (chemin du champ famille_connue)
-    for (p in .postes_methode(catalogue, g, .METHODE_TARDIFS_RENTE)) {
+    for (p in .postes_methode(catalogue, g, .METHODE_TARDIFS_OUVERTURE)) {
       d03a <- any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
                            identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
       for (k in names(res$postes[[g]][[p]])) {
         x <- res$postes[[g]][[p]][[k]]
-        if (!identical(x$methode, .METHODE_TARDIFS_RENTE)) next
+        if (!identical(x$methode, .METHODE_TARDIFS_OUVERTURE)) next
         if (d03a && is.null(x$parametres$ecart_age_conjoint)) {
           .refus_incomplet(paste0("postes$", g, "$", p, "$", k, "$parametres$ecart_age_conjoint"))
         }
@@ -1450,7 +1461,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # § 6.3 ; spécification de B6b, § 8.4 ; #430, #431, #445) : une hypothèse déclarée pour un poste de la garantie autre
 # que celui des engagements en cours est refusée (plan_invalide ; précédent QB12), les postes lisant ses hypothèses ou
 # celles de `tous` ; exception : le poste des dossiers à ouvrir porte les traitements de .MOTIFS_DOSSIER_A_OUVRIR
-# (instruction absente, dossier non ouvert), et eux seuls.
+# (instruction absente, dossier non ouvert), et eux seuls. Le poste des tardifs (#446) lit aussi celles des engagements en
+# cours ; son code est celui des tardifs d'autres garanties : une hypothèse pour ce poste n'est refusée que si aucune autre
+# garantie du périmètre ne la lit.
 .MOTIFS_DOSSIER_A_OUVRIR <- c("D13", "D14")
 .v_conjoint_hypotheses <- function(res, catalogue) {
   postes <- function(methodes) {
@@ -1459,6 +1472,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   a_ouvrir <- postes(METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
   autres <- c(postes(c(METHODES_DECES_CONJOINT[-1L], METHODES_OUVERTURE_CONJOINT[["seconds_deces"]])),
               unlist(lapply(catalogue$garanties$code_garantie, function(g) .postes_capital_conjoint(catalogue, g))))
+  conjoint <- intersect(.garanties_conjoint_catalogue(catalogue), res$perimetre$garanties)
+  tardifs <- unlist(lapply(conjoint, function(g) .postes_methode(catalogue, g, .METHODE_TARDIFS_OUVERTURE)))
+  autres <- c(autres, setdiff(tardifs, catalogue$postes$poste[catalogue$postes$code_garantie %in% setdiff(res$perimetre$garanties, conjoint)]))
   for (h in res$donnees$hypotheses) {
     if (h$poste %in% autres || (h$poste %in% a_ouvrir && !(h$motif %in% .MOTIFS_DOSSIER_A_OUVRIR))) {
       .refus_invalide("donnees$hypotheses", paste0(h$motif, " (", h$referentiel, ", ", h$poste, ") : hypoth\u00e8se d\u00e9clar\u00e9e ",
@@ -1491,10 +1507,13 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
     any(vapply(hy, function(h) identical(h$motif, "D03a") && identical(h$referentiel, "comptes_sociaux") &&
                  identical(h$valeur, "regle") && h$poste %in% c("tous", p), NA))
   }
+  conjoint <- .garanties_conjoint_catalogue(catalogue)
   lit_enfant <- function(g, x) {
     if (!is.null(x$parametres$age_limite_enfant_majoration)) return(TRUE)
     if (!(identical(x$methode, .METHODE_RENTE) || identical(x$methode, .METHODE_RECONSTITUEE) ||
-          identical(x$methode, .METHODE_TARDIFS_RENTE))) return(FALSE)
+          identical(x$methode, .METHODE_TARDIFS_OUVERTURE))) return(FALSE)
+    # tardifs du capital dû au second décès : paramètres du poste des engagements en cours, aucun flux de rente
+    if (g %in% conjoint) return(FALSE)
     garantie_plusieurs_beneficiaires(catalogue, g)
   }
   # noeuds déclarés des garanties du périmètre (poste, ou composante d'un poste combiné), dans

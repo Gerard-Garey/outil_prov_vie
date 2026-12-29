@@ -1925,6 +1925,15 @@ verifier_egal(".unites_ouverture(), un taux par unité (0,5 et 0) : valeur, part
                         taux_ouverture = c(0.5, 0)),
                    list(valeur = c(1, 0), variance_processus = c(NA, 0), variance_estimation = c(NA, 0),
                         motif_variance = c("variance_ouverture_non_definie", NA), taux_ouverture = c(0.5, 0))))
+verifier_egal(".unites_ouverture(), taux NA (spécification de B6b, § 4.3 ; M1484 ; #446) : segment sans aucun décès, valeur et parts à 0, motif NA, `exact` ; sinon erreur interne : taux NA d'un segment qui a des décès, ou nombre non nul d'un segment sans décès",
+              { u <- u_446[1L, ]; u$valeur <- 0; u$variance_processus <- u$variance_estimation <- 0; u$motif_variance <- NA_character_
+                lien <- function(tau, sans) list(garantie_liee = "deces", taux_ouverture = tau, un_beneficiaire = TRUE, sans_deces = sans)
+                erreur <- function(...) tryCatch({ ns$.unites_ouverture(...); "aucune" }, error = function(e) substr(conditionMessage(e), 1L, 72L))
+                y <- u; y$valeur <- 1
+                list(as.list(ns$.unites_ouverture(u, lien(NA_real_, TRUE))[c("valeur", "statut_resultat", "variance_processus", "variance_estimation", "motif_variance", "deces", "taux_ouverture")]),
+                     erreur(u, lien(NA_real_, FALSE)), erreur(u, lien_t(NA_real_, TRUE)), erreur(y, lien(NA_real_, TRUE))) },
+              { e <- "erreur interne de provie : .unites_ouverture() : taux d'ouverture NA hor"
+                list(list(valeur = 0, statut_resultat = "exact", variance_processus = 0, variance_estimation = 0, motif_variance = NA_character_, deces = 0, taux_ouverture = NA_real_), e, e, e) })
 verifier_egal(".unites_ouverture() : nombre de taux autre que 1 ou que le nombre d'unités : erreur interne, zéro unité compris",
               vapply(list(list(u_446[c(1L, 2L, 1L), ], c(0.5, 0)), list(u_446, numeric(0)), list(u_446[0L, ], c(0.5, 0))),
                      function(x) tryCatch({ ns$.unites_ouverture(x[[1L]], lien_t(x[[2L]], TRUE)); "" }, error = conditionMessage), ""),
