@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 26 décembre 2026, à l'étape 0b de la branche B6b `claude/double-effet-ouverture` (PR #444 ; lu sur `c4714b4`). Périmètre : #424, #439, #443, #445, #446. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` 0.35.0 installé hors dépôt depuis `git archive c4714b4` ; scripts au § 11 et au § 14.*
 >
-> *Statut : **`0.1.0`, ~~proposée au visa 0d~~ visée (0d) par le mainteneur le 26/12/2026** : lettre de `8a7c6b5`, option (a) de Q-306 à Q-311, Q-312 à Q-314 confirmées (**M1447 à M1455**). Écrite sous l'option recommandée de chaque question (§ 13), donc sous l'option retenue ; ce que changeraient les autres options y est dit. **Le visa des totaux de E1 et E2 porte sur les valeurs attendues** : ils seront à viser de nouveau, mesurés, aux rangs 4b et 5b. Huit points à préciser, sans effet sur E1 ni E2 : feuille de route, § 1.39. **`0.1.1`** (26/12/2026) : six points précisés, sans changer ce qui est visé (§ 2, § 3.1, § 5.2, § 7.6, § 10, § 14) ; deux points ~~***ouverts***, qui le compléteraient~~ : **Q-315** (§ 5.2) et **Q-316** (§ 1.2). Aucune valeur du § 9 ne change. **`0.1.2`** (26/12/2026) : ces deux points sont ***décidés*** par le mainteneur, option (a) de chacun (**M1458, M1459**) ; aucune valeur recalculée. **`0.1.3`** (26/12/2026) : cinq points nés de ces réponses, précisés (§ 1.2, § 5.2, § 8.6, § 10, § 12) ; **table complète des cas** (§ 5.6) ; un point ~~***ouvert***~~, **Q-318** (IAD non reconnue, dossier ouvert, puis décès). Aucune valeur du § 9 ne change. **`0.1.4`** (26/12/2026) : **Q-318** et **Q-319** (capital double effet déjà versé, puis décès) ***décidées*** par le mainteneur, option (a) de chacune (**M1461, M1462**) ; aucune valeur changée. **`0.1.5`** (26/12/2026) : **Q-320** (capital double effet déjà versé, autre dossier double effet encore ouvert) ***décidée*** par le mainteneur, option (a) (**M1465**) : § 5.6 et § 8.5 ; aucune valeur du § 9 ne change. **`0.1.6`** (26/12/2026) : points (15) à (17) de la feuille de route précisés (§ 5.2, § 5.6, § 8.5, § 10.1), lacunes du rang 3 comblées (§ 5.2, § 8.3) ; deux points ~~***ouverts***~~, **Q-321** et **Q-322** (un des deux dossiers est en capital dû, § 5.6). Aucune valeur du § 9 ne change. **`0.1.7`** (26/12/2026) : ces deux points sont ***décidés*** par le mainteneur, option (a) de chacun (**M1466, M1467**) : § 5.2, § 5.6, § 8.5 et § 10.1 ; un point ~~***ouvert***~~, **Q-323** (second décès connu sur un événement sans dossier, § 5.6), ~~à trancher avant le rang 4b~~. Aucune valeur du § 9 ne change. **`0.1.8`** (26/12/2026) : **Q-323** ***décidée*** par le mainteneur, option (a) (**M1468**) : § 5.6 et § 10.2 ; aucune valeur changée. **`0.1.9`** (26/12/2026) : points (19) et (21) précisés, **énumération de tous les états** d'un contrat après une IAD (§ 5.6) ; deux questions de principe ~~***ouvertes***~~, **Q-324** et **Q-325**, qui touchent aussi des dossiers ouverts (rang 3). Aucune valeur du § 9 ne change. **`0.1.10`** (26/12/2026) : elles sont ***décidées*** par le mainteneur, option (a) de chacune (**M1469, M1470**) ; le § 5.6 est réécrit en **une seule règle ordonnée**, qui remplace les précisions de `0.1.3` à `0.1.9` ; un point ~~***ouvert***~~, **Q-326** (une unité face à un dossier sans droit). Aucune valeur du § 9 ne change. **`0.1.11`** (26/12/2026) : **Q-326** ***décidée*** par le mainteneur, option (a) (**M1471**) : § 5.6 et § 10.2 ; un point ~~***ouvert***~~, **Q-327** (30 états où l'événement retenu a un dossier sans droit) ; liste complète de ce qui vaut 0 (§ 5.6). Aucune valeur du § 9 ne change. **`0.1.12`** (26/12/2026) : **Q-327** ***décidée*** par le mainteneur, option (a) (**M1472**) : § 5.2, § 5.6, § 8.5 et § 10.2 ; **plus aucun point ouvert**, les 28 000 états du § 5.6 sont fixés. Aucune valeur du § 9 ne change. **`0.1.13`** (27/12/2026) : un cas d'essai ajouté au rang 4b (§ 10.2, SN19 couvert par un contrat exclu et un autre qui ne l'est pas) ; aucune règle ni valeur changée. **`0.1.14`** (27/12/2026) : trois définitions rendues exécutables avant le rang 3 (couverture d'un décès postérieur, § 1.2 ; même conjoint d'un sinistre à l'autre, § 5.6 ; où se lit chaque terme, § 5.6), un cas d'essai corrigé et sept ajoutés (§ 10.1) ; aucune décision nouvelle, aucune valeur du § 9 changée. **`0.1.15`** (27/12/2026) : cinq cas où le texte se taisait, réglés comme le code du rang 3 (§ 5.2, § 5.6, § 8.5) ; nature de la règle « une seule fois » (§ 5.6) ; quatre limites (§ 12) ; aucune décision nouvelle, aucune valeur changée. **`0.1.16`** (27/12/2026) : `enumeration.R` corrigé, 48 états sur 28 000 n'y suivaient pas M1469 (§ 5.6) ; la règle, sa table, les montants et le code du rang 3 étaient justes et ne changent pas. **`0.1.17`** (28/12/2026) : quatre points précisés à la validation du rang 4a (§ 1.2, § 3.3, § 4.2), cas d'essai du rang 4b (§ 10.2), deux limites (§ 12) ; aucune décision nouvelle, aucune valeur du § 9 changée. **`0.1.18`** (28/12/2026) : second décès lu de l'IAD sur un contrat qui ne la couvre pas (§ 5.6, « Champ »), *application de **M1469**, soumise au visa du mainteneur avec le rang 4b* ; un point ***ouvert***, **Q-328** ; cas d'essai (§ 10.2), limites (§ 12). Aucune valeur du § 9 ne change. **`0.1.19`** (28/12/2026) : validation du rang 4b. Une unité non instruite sans conjoint retenu lit le second décès de l'autre sinistre (§ 5.6, « Qui lit »), *application de **M1469**, ligne propre au visa du rang 4b* ; nature, survenance ou code refusés ou inconnus, sans dossier double effet sur le contrat : arrêt (§ 1.2, § 5.2) ; quatre précisions conformes au code (§ 3.3, § 5.6, § 8.5) ; § 9.3 : total « D14 inversé » daté de son rang ; aucun total de E1 ni de E2 changé. **`0.1.20`** (28/12/2026) : ***décidés*** par le mainteneur, le visa des totaux du rang 4b, sous deux conditions (**M1477**, § 9.3), **Q-328**, option (a) (**M1478**), les deux règles de `0.1.19` (**M1479**) et l'affiliation exclue seule (**M1481**, § 1.2) ; aucune règle ni valeur changée. **`0.1.21`** (28/12/2026) : conjoint enregistré mais mort avant l'assuré, unité non instruite, second décès enregistré sur l'autre sinistre : capital entier, ***décidé*** par le mainteneur (**M1482**, qui précise **M1479**) ; § 5.6, § 10.2, § 11 et § 12 ; `enumeration.R` corrigé, 273 états changés ; aucune valeur du § 9 changée.*
+> *Statut : **`0.1.0`, ~~proposée au visa 0d~~ visée (0d) par le mainteneur le 26/12/2026** : lettre de `8a7c6b5`, option (a) de Q-306 à Q-311, Q-312 à Q-314 confirmées (**M1447 à M1455**). Écrite sous l'option recommandée de chaque question (§ 13), donc sous l'option retenue ; ce que changeraient les autres options y est dit. **Le visa des totaux de E1 et E2 porte sur les valeurs attendues** : ils seront à viser de nouveau, mesurés, aux rangs 4b et 5b. Huit points à préciser, sans effet sur E1 ni E2 : feuille de route, § 1.39. **`0.1.1`** (26/12/2026) : six points précisés, sans changer ce qui est visé (§ 2, § 3.1, § 5.2, § 7.6, § 10, § 14) ; deux points ~~***ouverts***, qui le compléteraient~~ : **Q-315** (§ 5.2) et **Q-316** (§ 1.2). Aucune valeur du § 9 ne change. **`0.1.2`** (26/12/2026) : ces deux points sont ***décidés*** par le mainteneur, option (a) de chacun (**M1458, M1459**) ; aucune valeur recalculée. **`0.1.3`** (26/12/2026) : cinq points nés de ces réponses, précisés (§ 1.2, § 5.2, § 8.6, § 10, § 12) ; **table complète des cas** (§ 5.6) ; un point ~~***ouvert***~~, **Q-318** (IAD non reconnue, dossier ouvert, puis décès). Aucune valeur du § 9 ne change. **`0.1.4`** (26/12/2026) : **Q-318** et **Q-319** (capital double effet déjà versé, puis décès) ***décidées*** par le mainteneur, option (a) de chacune (**M1461, M1462**) ; aucune valeur changée. **`0.1.5`** (26/12/2026) : **Q-320** (capital double effet déjà versé, autre dossier double effet encore ouvert) ***décidée*** par le mainteneur, option (a) (**M1465**) : § 5.6 et § 8.5 ; aucune valeur du § 9 ne change. **`0.1.6`** (26/12/2026) : points (15) à (17) de la feuille de route précisés (§ 5.2, § 5.6, § 8.5, § 10.1), lacunes du rang 3 comblées (§ 5.2, § 8.3) ; deux points ~~***ouverts***~~, **Q-321** et **Q-322** (un des deux dossiers est en capital dû, § 5.6). Aucune valeur du § 9 ne change. **`0.1.7`** (26/12/2026) : ces deux points sont ***décidés*** par le mainteneur, option (a) de chacun (**M1466, M1467**) : § 5.2, § 5.6, § 8.5 et § 10.1 ; un point ~~***ouvert***~~, **Q-323** (second décès connu sur un événement sans dossier, § 5.6), ~~à trancher avant le rang 4b~~. Aucune valeur du § 9 ne change. **`0.1.8`** (26/12/2026) : **Q-323** ***décidée*** par le mainteneur, option (a) (**M1468**) : § 5.6 et § 10.2 ; aucune valeur changée. **`0.1.9`** (26/12/2026) : points (19) et (21) précisés, **énumération de tous les états** d'un contrat après une IAD (§ 5.6) ; deux questions de principe ~~***ouvertes***~~, **Q-324** et **Q-325**, qui touchent aussi des dossiers ouverts (rang 3). Aucune valeur du § 9 ne change. **`0.1.10`** (26/12/2026) : elles sont ***décidées*** par le mainteneur, option (a) de chacune (**M1469, M1470**) ; le § 5.6 est réécrit en **une seule règle ordonnée**, qui remplace les précisions de `0.1.3` à `0.1.9` ; un point ~~***ouvert***~~, **Q-326** (une unité face à un dossier sans droit). Aucune valeur du § 9 ne change. **`0.1.11`** (26/12/2026) : **Q-326** ***décidée*** par le mainteneur, option (a) (**M1471**) : § 5.6 et § 10.2 ; un point ~~***ouvert***~~, **Q-327** (30 états où l'événement retenu a un dossier sans droit) ; liste complète de ce qui vaut 0 (§ 5.6). Aucune valeur du § 9 ne change. **`0.1.12`** (26/12/2026) : **Q-327** ***décidée*** par le mainteneur, option (a) (**M1472**) : § 5.2, § 5.6, § 8.5 et § 10.2 ; **plus aucun point ouvert**, les 28 000 états du § 5.6 sont fixés. Aucune valeur du § 9 ne change. **`0.1.13`** (27/12/2026) : un cas d'essai ajouté au rang 4b (§ 10.2, SN19 couvert par un contrat exclu et un autre qui ne l'est pas) ; aucune règle ni valeur changée. **`0.1.14`** (27/12/2026) : trois définitions rendues exécutables avant le rang 3 (couverture d'un décès postérieur, § 1.2 ; même conjoint d'un sinistre à l'autre, § 5.6 ; où se lit chaque terme, § 5.6), un cas d'essai corrigé et sept ajoutés (§ 10.1) ; aucune décision nouvelle, aucune valeur du § 9 changée. **`0.1.15`** (27/12/2026) : cinq cas où le texte se taisait, réglés comme le code du rang 3 (§ 5.2, § 5.6, § 8.5) ; nature de la règle « une seule fois » (§ 5.6) ; quatre limites (§ 12) ; aucune décision nouvelle, aucune valeur changée. **`0.1.16`** (27/12/2026) : `enumeration.R` corrigé, 48 états sur 28 000 n'y suivaient pas M1469 (§ 5.6) ; la règle, sa table, les montants et le code du rang 3 étaient justes et ne changent pas. **`0.1.17`** (28/12/2026) : quatre points précisés à la validation du rang 4a (§ 1.2, § 3.3, § 4.2), cas d'essai du rang 4b (§ 10.2), deux limites (§ 12) ; aucune décision nouvelle, aucune valeur du § 9 changée. **`0.1.18`** (28/12/2026) : second décès lu de l'IAD sur un contrat qui ne la couvre pas (§ 5.6, « Champ »), *application de **M1469**, soumise au visa du mainteneur avec le rang 4b* ; un point ***ouvert***, **Q-328** ; cas d'essai (§ 10.2), limites (§ 12). Aucune valeur du § 9 ne change. **`0.1.19`** (28/12/2026) : validation du rang 4b. Une unité non instruite sans conjoint retenu lit le second décès de l'autre sinistre (§ 5.6, « Qui lit »), *application de **M1469**, ligne propre au visa du rang 4b* ; nature, survenance ou code refusés ou inconnus, sans dossier double effet sur le contrat : arrêt (§ 1.2, § 5.2) ; quatre précisions conformes au code (§ 3.3, § 5.6, § 8.5) ; § 9.3 : total « D14 inversé » daté de son rang ; aucun total de E1 ni de E2 changé. **`0.1.20`** (28/12/2026) : ***décidés*** par le mainteneur, le visa des totaux du rang 4b, sous deux conditions (**M1477**, § 9.3), **Q-328**, option (a) (**M1478**), les deux règles de `0.1.19` (**M1479**) et l'affiliation exclue seule (**M1481**, § 1.2) ; aucune règle ni valeur changée. **`0.1.21`** (28/12/2026) : conjoint enregistré mais mort avant l'assuré, unité non instruite, second décès enregistré sur l'autre sinistre : capital entier, ***décidé*** par le mainteneur (**M1482**, qui précise **M1479**) ; § 5.6, § 10.2, § 11 et § 12 ; `enumeration.R` corrigé, 273 états changés ; aucune valeur du § 9 changée. **`0.1.22`** (29/12/2026) : textes d'`actuary-approfondi` avant le code du rang 5b (§ 4.3, § 7.2, § 7.3, § 7.6, § 8.3, § 8.5, § 10.2, § 11 et § 12) ; **Q-329** et **Q-330** ***décidées*** par le mainteneur, option (a) de chacune (**M1483, M1484**) ; aucune valeur du § 9 changée.*
 >
 > *Résultats modifiés : aucun (document). Prévu : totaux `double_effet` de E1 et E2, à la hausse (§ 9.3) ; 24 autres couples inchangés.*
 >
@@ -233,7 +233,19 @@ Le triangle ne connaît ni l'âge ni le sexe d'un décès non déclaré. On pren
     ω = (1/n) · Σ π(sexe_d, âge_d)      d : dossiers `deces` du triangle restreint du segment
 
 - **Justification** : si les décès tardifs ont la même structure d'âge et de sexe que les décès déclarés, E[nombre d'ouvertures] = N̂ · ω (résultat exact sous cette hypothèse, elle-même un jugement d'expert).
-- Un décès d'âge ou de sexe inconnu sort de la moyenne et est compté dans la ligne `probabilite_ouverture_moyenne`. S'il n'en reste aucun : arrêt `parametre_non_determine`, segment.
+- Un décès d'âge ou de sexe inconnu sort de la moyenne et est compté dans la ligne `probabilite_ouverture_moyenne`. S'il n'en reste aucun : arrêt `parametre_non_determine`, segment. *`0.1.22`* **Inconnu** : sexe ou naissance manquants, ou naissance tenue pour inconnue (D02a), **si le tableau lit cette donnée** (§ 4.2, `0.1.17`). Le décès sort alors de ω, non de N̂, et compte dans `ecartes`. Une donnée que le tableau ne lit pas n'écarte rien : sous un taux global, `ecartes=0` et ω est ce taux ; sous un tableau par âge seul, un sexe manquant n'écarte pas le décès. Une donnée **refusée** arrête dans tous les cas (ci-dessous). Les hypothèses D03a et D03b ne sont pas lues pour ω, même déclarées (§ 12, `0.1.17`).
+  - *`0.1.22`* **Refusé** : sexe ou naissance refusés en portée ligne (`hors_domaine`, `D02c`…). Le décès ne sort pas de la moyenne : la composante **nombre** s'arrête, donc le poste, sous le **motif du refus**.
+    - *Portée* : tous les décès dont ω est la moyenne, soit les dossiers `deces` du triangle restreint, de toute survenance du segment et de tout état. Un décès hors de la fenêtre du triangle, exclu pour `triangle`, ou retiré par la restriction n'est pas lu.
+    - *Clé* : le dossier `deces` (`DD9`), le plus petit (octets) du premier segment ; à plusieurs refus, le premier dans l'ordre du bilan.
+    - *Ordre* : bilan ; causes de la reconstitution ; **ce refus** ; arrêts de la méthode ; « aucun π connu » ; composante de coût.
+    - *Taux global, ou N̂ = 0* : le refus arrête aussi. L'arrêt suit les colonnes déclarées dans `lectures.csv`, non le tableau de π. Précédent **[V]** : sous E2 (π globale), AN19 de sexe `X` arrête les deux postes à ouvrir (`hors_domaine`) ; de sexe manquant sous D03b, il n'arrête rien. Un arrêt de trop, jamais un montant faux.
+    - *`id_assure`* : aucune règle propre. Manquant, orphelin ou en double, il est refusé en portée **table** : le bilan arrête le poste, sans clé **[V]**.
+  - *`0.1.22`* **Aucun π connu** : l'arrêt `parametre_non_determine` (clé : le segment) vaut **même si N̂ = 0**. Conséquence : un poste qui vaudrait 0 est arrêté, et le total de la garantie avec lui. Motif : ω est une grandeur restituée, et son défaut se corrige dans la base. Impossible sous un taux global, qui ne lit ni l'âge ni le sexe. Sous E2 : 0, `exact`.
+  - *`0.1.22`* **Segment sans aucun décès** dans le triangle restreint (**M1484**, Q-330 (a)), décès hors de sa fenêtre non comptés : N̂ω = 0, `exact` ; `nombre_taux_ouverture` à `NA`, quel que soit le tableau, taux global compris.
+    - *Garde-fou* : seul cas où un ω `NA` n'est pas une erreur interne. La condition est « aucun décès dans le segment », **non** « N̂ = 0 » : un segment qui a des décès, mais aucun π connu, s'arrête (ci-dessus).
+    - *Variances* : `nombre_variance_processus` et `nombre_variance_estimation` à 0, motif `NA` ; écart-type et ses deux parts à 0. Les parts de N̂ sont déjà nulles sur un triangle vide **[V]** ; ω²P + N̂ω(1 − ω) et ω²E valent donc 0 pour tout ω de [0 ; 1]. Même restitution que les tardifs des rentes de R3 **[V]**. Ce 0 est celui de la méthode sans donnée : il ne dit pas que l'incertitude est nulle.
+    - *Coût* : non demandé, colonnes `cout_moyen_*` à `NA`.
+    - *Indicateur* : `probabilite_ouverture_moyenne` est émise (§ 8.5).
 - **[V]** E1 : (7 × 0,60 + 8 × 0,55 + 2 × 0,45 + 0,35 + 0,30) / 19 = **0,5342105263**.
 
 ## 5. Invalidité absolue et définitive (#443)
@@ -616,16 +628,31 @@ Liste **complète** sur les 28 000 états, ~~11 954~~ *11 937 (`0.1.21`)* en tou
 
     c̄ = (1/n) · Σ_{r ∈ W} [ V⁺_r(t_u) + V⁻_r(t_u) ]
 
-- **Fenêtre W** : les K dernières survenances du segment, par `.fenetres_cout()`. Dossiers `double_effet` retenus, de tout état, clos compris, dont le sinistre est dans la population du nombre.
+- **Fenêtre W** : les K dernières survenances du segment, par `.fenetres_cout()`. Dossiers `double_effet` retenus, de tout état, clos compris, dont le sinistre est dans la population du nombre. *`0.1.22`* La fenêtre se lit **par sinistre** : un dossier double effet dont le contrat n'a pas de dossier `deces` y entre si un autre contrat du même sinistre en a un. Un dossier compte une fois par segment. Un dossier clos est lu et valorisé **comme un dossier ouvert** : famille, autres sources du second décès et contrat compris. Les lignes lues de B6 pour un dossier clos ne suffisent pas.
 - **Transposition** à la date de décès conventionnelle t_u (milieu de la période, règle existante) :
   - premier décès et dernière information à t_u : la part antérieure compte les seconds décès **depuis le premier** ;
   - naissances du conjoint et des enfants décalées de t_u − S jours, après imputation D03a ; une naissance substituée (enfant à naître) reste au lendemain de A ; une naissance décalée au-delà de A y est ramenée (B4c, § 4.1) ;
   - `duree_garantie_mois` et revalorisation contractuelle comptées de t_u ;
   - version, paramètres et tarif : ceux du dossier de la fenêtre, même si son contrat est fini ;
   - capital reconstitué à S, multiplié par (1 + e)^durée(S, t_u), e = `taux_evolution_capitaux` ; un montant fixé n'est pas lu.
-- **Faits postérieurs à S non lus** : second décès, fixation, paiements, clôture, `mise_a_jour`.
+- **Faits postérieurs à S non lus** : second décès, fixation, paiements, clôture, `mise_a_jour` *`0.1.22`* ; décès d'un enfant après S aussi (précédent : B4c, § 4.1). Un enfant mort au plus tard à S n'est pas compté ; mort à une date inconnue : `famille_non_determinee`. **Seule exception** : la date du second décès est lue pour savoir s'il est simultané (§ 7.3), jamais pour valoriser.
 - Dossier sans droit (conjoint non visé ou mort avant S, aucun enfant) : 0, compté dans la moyenne.
-- **Arrêts** : `fenetre_cout_incomplete`, `cout_moyen_non_determine` (n = 0), puis ceux du calcul d'un dossier, puis refus différés, puis `montant_non_fini`.
+- **Arrêts** : `fenetre_cout_incomplete`, `cout_moyen_non_determine` (n = 0), puis ceux du calcul d'un dossier, puis refus différés, puis `montant_non_fini`. *`0.1.22`* **Ordre complet** :
+
+  | Rang | Arrêt | Clé |
+  |---|---|---|
+  | 1 | `fenetre_cout_incomplete` | segment |
+  | 2 | `cout_moyen_non_determine` (n = 0) | segment |
+  | 3 | garantie invisible : `parametre_non_determine` | dossier |
+  | 4 | ligne refusée lue : motif du refus | dossier |
+  | 5 | **second décès indéterminé** (§ 7.3) : `parametre_non_determine` | dossier |
+  | 6 | calcul d'un dossier | dossier |
+  | 7 | refus différés, puis `montant_non_fini` | — |
+
+  - Au rang 2, n compte les dossiers non exclus, moins les simultanés **certains**. Un dossier au second décès indéterminé, ou à ligne refusée, compte pour un : l'arrêt nomme alors la donnée à corriger, non le segment.
+  - Aux rangs 3 à 5 : plus petit dossier (octets), tous segments à valoriser confondus.
+  - Les lignes lues s'établissent sur **tous les dossiers non exclus, avant** de retirer les simultanés. **[V]** DE11, `second_deces` sans date : `suivi_conjoint_a_date()` le dit simultané, d'après la famille ; retiré d'abord, il sortirait sans arrêt.
+  - Si aucune unité n'a N̂ω ≠ 0, le coût n'est pas demandé : aucun de ces arrêts. De même pour un segment sans unité à valoriser.
 - **Statut** : `approximation_numerique` ; `jugement_expert` si κ ≠ 1, si e ≠ 0, ou sous une hypothèse par défaut.
 - **Une implémentation** : fenêtre, tri, exclusions, moyenne et parts de variance deviennent communs aux rentes et au double effet ; seule la valeur d'un élément diffère. R1 à R5 `identical()`.
 
@@ -634,6 +661,14 @@ Liste **complète** sur les 28 000 états, ~~11 954~~ *11 937 (`0.1.21`)* en tou
 - **Cohérence** : π est la probabilité de laisser un conjoint **survivant**. Le même π sert aux dossiers à ouvrir et aux tardifs ; compter les simultanés dans le coût seul mélangerait deux définitions.
 - **Sens** : non prudent. Un décès simultané reconnu doit le capital entier.
 - **Effet mesuré** (voie 1, E1) : DE11 (reconnu) gardé dans la moyenne à son capital entier, 86 681,49, le poste passe de 1 223,78 à **3 988,16 €** ; avec DE12 aussi, 5 962,72 €. La base en porte 2 sur 7, proportion sans portée statistique.
+- *`0.1.22`* **Simultané** : `simultane` est vrai, **ou** la date connue du second décès est S et sa source n'est pas `supposee`. La colonne seule ne suffit pas : elle est fausse pour DE11, qui porte son propre `second_deces` **[V]**. Un dossier exclu pour `engagement` a la seule ligne de son exclusion.
+- *`0.1.22`* **Second décès de date inconnue** (**M1483**, Q-329 (a)) : **le poste est arrêté**, `parametre_non_determine`, sous l'`id_dossier` du dossier double effet. On ne sait pas si le dossier sort de la moyenne.
+  - *Dossiers visés* : tout dossier non exclu de la fenêtre d'un segment à valoriser, **clos compris**, même à 0 faute d'enfant à charge. La lecture est celle de `suivi_conjoint_a_date()`, **non** le groupe de `partage_dossiers_conjoint()`, qui range un dossier clos hors population **[V]**.
+  - *Condition* : la source du second décès est renseignée et sa date ne l'est pas ; ou `cause_conjoint` vaut `non_determine`. Y entre le décès lu d'un autre dossier du sinistre sans que la personne soit connue. L'arrêt est alors parfois de trop.
+  - *Source `supposee`* (capital fixé, sans date de décès) : **pas** une date inconnue. Le dossier reste dans la moyenne, même si la date supposée est S. C'est le cas de DE8 (§ 7.4) : l'arrêter arrêterait E1. Si le décès était en fait simultané, le dossier devrait sortir ; effet selon le cas.
+  - *Dossier sans droit, conjoint non visé ou mort avant S* : aucun doute, donc aucun arrêt ; 0, gardé dans la moyenne.
+  - *Date manquante ou refusée dans la base* : le dossier s'arrête au rang 4, sous le motif du refus (`manquant_obligatoire`, `D02c`…), comme en **M1479**. Le motif `parametre_non_determine` reste pour une date tenue pour inconnue (D02a) et pour une personne inconnue.
+- *`0.1.22`* **Second décès antérieur à S, lu hors de `famille`** : même arrêt, même rang. Application du § 3.4 et de B6. Motif **[H]** : la base se contredit, et le dossier peut valoir 0, sortir ou valoir son montant.
 
 ### 7.4 Valeurs de E1 **[V]**
 Survenance 2025-T4 ; t_u = 2025-11-15 ; K = 8 ; N̂ = 5/13 ; ω = 0,5342105263.
@@ -669,7 +704,7 @@ Aucune colonne nouvelle. Une colonne n'est remplie que si son sens est exactemen
 | `cout_moyen_valeur` | c̄ | 5 956,1117352634 |
 | `cout_moyen_valeur_futurs` ; `_valeur_echus` | moyennes de V⁺ ; de V⁻ | 5 919,1279638458 ; 36,9837714176 |
 | `cout_moyen_date_deces_conventionnelle` | t_u | 2025-11-15 |
-| `cout_moyen_dossiers_fenetre` | n, dossiers de la moyenne | 5 |
+| `cout_moyen_dossiers_fenetre` | n, dossiers de la moyenne *`0.1.22`* ; ni les exclus, ni les simultanés ; les dossiers à 0 y sont | 5 |
 | `cout_moyen_variance_processus` ; `_variance_estimation` | s² + v̄ ; s²/n | 499 673 661,65 ; 8 020 567,20 |
 | `cout_moyen_motif_variance` | `NA` ; `variance_capitaux_non_definie` si n < 2 (motif existant : ce sont des capitaux) ; `montant_non_fini` | `NA` |
 | `cout_moyen_statut_resultat` ; `_hypotheses_defaut` | § 7.2 | `jugement_expert` ; codes à constater au rang 5b |
@@ -721,7 +756,7 @@ double_effet,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engageme
 
 - **Codes propres** pour les dossiers à ouvrir : `.poste_methode()` exige un seul poste par méthode dans une garantie (P0.2). Ils ne portent aucune formule : ils désignent la population et le poids.
 - Le recensement nommait ces méthodes `temporaire_deces_conjoint` et `ouverture_ponderee` : même méthode, code distinct.
-- `lectures.csv` : DO1 et DO2, colonnes communes de B6 (§ 6.1), plus `sinistres.date_declaration`, *`contrats.id_assure` et `contrats.date_effet`. Ces deux dernières s'ajoutent aussi à DE1, DE2 et DE3, au rang 3 : la recherche de couverture les lit pour un contrat individuel (`0.1.6`)* *; le reste de ce que lit la règle du porteur y est déjà (`0.1.14`)*. DT `nombre` : celles des rentes, plus `assures` (`id_assure`, `sexe`, `date_naissance`) et `sinistres.id_assure`. DT `cout_moyen` : colonnes communes de B6.
+- `lectures.csv` : DO1 et DO2, colonnes communes de B6 (§ 6.1), plus `sinistres.date_declaration`, *`contrats.id_assure` et `contrats.date_effet`. Ces deux dernières s'ajoutent aussi à DE1, DE2 et DE3, au rang 3 : la recherche de couverture les lit pour un contrat individuel (`0.1.6`)* *; le reste de ce que lit la règle du porteur y est déjà (`0.1.14`)*. DT `nombre` : celles des rentes, plus `assures` (`id_assure`, `sexe`, `date_naissance`) et `sinistres.id_assure`. DT `cout_moyen` : colonnes communes de B6. *`0.1.22`* DT `nombre` : `assures.sexe` et `assures.date_naissance` sont à lire aussi par la composante et par son exposition aux lignes refusées. Aujourd'hui, un refus sur ces colonnes n'arrête pas un poste qui ne lit que des dossiers clos (AN9 de sexe `X` : total calculé **[V]**).
 - `liens.csv`, `flux.csv`, `usages_tables.csv` : inchangés.
 
 ### 8.4 Plan
@@ -765,10 +800,14 @@ taux$double_effet$tardifs$comptes_sociaux <- <réel> | "taux_tarif"
 | `dossiers_potentiels` | DO1 (aujourd'hui DE1) | **réduite aux unités non valorisées** ; causes existantes, plus `second_deces_connu` *et `droit_porte_ailleurs` (`0.1.6`, ci-dessous)* |
 | `ouverture_sans_dossier_deces` | DO1 | nombre d'unités dont le contrat n'a pas de dossier `deces` (§ 8.6) ; émise si non nul. *`0.1.19`* : `valeur_retenue` : nombre d'unités valorisées ; `depassement` `NA` ; détail `contrat_sans_dossier_deces` |
 | `double_effet_deja_verse` (*`0.1.5`*, **M1465**), `iad_sans_effet`, `iad_suivie_deces` (*`0.1.6`*), `iad_non_reconnue`, `iad_assimilee` | poste du dossier ou de l'unité | § 5.2 et § 5.6 ; ~~nombre et montant ; émises si non nul~~ *`0.1.6`* : forme ci-dessous |
-| `probabilite_ouverture_moyenne` | DT | ω, nombre de décès, décès écartés |
-| `double_effet_sans_dossier_deces` | DT | dossiers double effet sans dossier `deces` : leurs tardifs manquent (#420) ; E1 et E2 : 1 (DE15) **[V]** |
-| `dossier_fenetre_exclu` | DT | exclusions, et `cause=deces_simultane` |
+| `probabilite_ouverture_moyenne` | DT | ω, nombre de décès, décès écartés. *`0.1.22`* Une ligne par segment, poste calculé seulement : `valeur_retenue` ω ; `valeur_regle` `NA` ; `depassement` vrai si un décès est écarté ; détail `segment=ensemble;deces=19;ecartes=0` ; `deces` : tous les décès du segment, écartés compris ; `ecartes` : ceux dont π est inconnu. Émise aussi quand le coût n'est pas demandé (E2 : ω 0,6, `deces=19;ecartes=0`). Segment sans aucun décès (**M1484**) : `valeur_retenue` `NA`, `depassement` faux, détail `segment=ensemble;deces=0;ecartes=0` |
+| `double_effet_sans_dossier_deces` | DT | dossiers double effet sans dossier `deces` *sur leur **contrat** (`0.1.22`)* : leurs tardifs manquent (#420) ; E1 et E2 : 1 (DE15) **[V]** |
+| `dossier_fenetre_exclu` | DT | exclusions, et `cause=deces_simultane`. *`0.1.22`* Détail `id_dossier=DE11;cause=deces_simultane;segment=ensemble` |
 | `double_effet_limites` | DE1 | rang 4b : ajoute `iad_conjoint;deces_simultanes` ; rang 5b : retire `premiers_deces_tardifs` |
+
+*`0.1.22`* **`double_effet_sans_dossier_deces`, par contrat.** Motif **[H]** : N̂ compte les dossiers `deces` par contrat (§ 7.1), et l'unité est (sinistre, version) (**M1449**). Jugé par sinistre, un dossier `deces` sur un contrat cacherait le contrat qui n'en a pas. Même lecture qu'`ouverture_sans_dossier_deces`. Alternative écartée : par sinistre, avec une limite. Aucun montant n'en dépend.
+- Population de `rentes_sans_garantie_deces` (B4c, § 5.4), inchangée pour les rentes. Sous `n_ouvre_pas`, les dossiers d'une IAD ne sont pas comptés. Ligne émise même à 0.
+- Le dossier compté peut être dans la fenêtre du coût (§ 7.2) : l'indicateur signale un **nombre** manquant, non un coût.
 
 **Lignes de l'IAD** (*`0.1.6`*). Forme de `contrat_resilie`, déjà dans le code (`R/engagement.R:8265`) : **une ligne par dossier et par poste** où il est une unité. Un dossier présent dans `engagements_en_cours` et `seconds_deces_non_connus` a donc deux lignes, chacune avec la part de son poste ; leur somme est le montant du dossier. Un dossier *du groupe `capitaux_dus` (`0.1.7`)* a une ligne, dans le poste `capitaux_dus`.
 
@@ -1016,7 +1055,65 @@ Montant de chaque dossier à r = 1 **[V]**, deux voies (`table_cas.R`, `v2_rang3
   7. Σ `valeur_actuelle` = montant du poste ; chaque refus du § 8.4 ;
   8. **visa du mainteneur** sur les totaux.
 - **5a** : lien et moyenne sur la fenêtre, une écriture ; R1 à R5 `identical()` ; aucun nom de garantie dans la méthode.
-- **5b** : § 7.4 et § 9.3, rang 5b ; K = 6 : arrêt `cout_moyen_non_determine` ; E2 : 0, `exact`, coût non demandé ; parts de variance ; *`0.1.1`* : colonnes du § 7.6 et postes du § 5.2 sous une IAD ; 24 couples `identical()` ; **visa**.
+- **5b** :
+  1. § 7.4 ; § 7.6 ; § 9.3, rang 5b ; 24 autres couples `identical()` ; E2 : 0, `exact`, coût non demandé ; `premiers_deces_tardifs` retiré de `double_effet_limites` ; **visa** ;
+  2. *`0.1.22`*, **montants**, base et plan de E1 (`v1_tardifs.R`, voie 1 seule ; **à constater dans le moteur**) :
+
+     | Cas | n | N̂ | ω | c̄ | Poste |
+     |---|---|---|---|---|---|
+     | DE12, second décès le 2024-09-15 (S + 1) | 6 | 0,3846153846 | 0,5342105263 | 5 577,5519357111 | 1 145,9949827423 |
+     | DE11, de même | 6 | 0,3846153846 | 0,5342105263 | 5 748,4428974413 | 1 181,1071945148 |
+     | DE4 exclu pour `engagement` | 4 | 0,3846153846 | 0,5342105263 | 6 185,9785009396 | 1 271,0057041404 |
+     | DE2 seul, DE4, DE8, DE14 et DE17 exclus pour `engagement` (`variance_capitaux_non_definie`) | 1 | 0,3846153846 | 0,5342105263 | 3 493,4871160695 | 717,7913811357 |
+     | DE4B sur CE8, copie de CE1, sans dossier `deces` sur CE8 ; indicateur 2 (DE15, DE4B) | 6 | 0,3846153846 | 0,5342105263 | 5 802,8672248127 | 1 192,2895208876 |
+     | de même, avec DD4B sur CE8 ; indicateur 1 | 6 | 0,3571428571 | 0,5225000000 | 5 802,8672248127 | 1 082,8564732017 |
+     | DD1B sur CE8 : 20 dossiers `deces` | 5 | 0,4615384615 | 0,5375000000 | 5 956,1117352634 | 1 477,5738727865 |
+     | AN5 de sexe manquant, D03b `assure=M` ; un décès écarté | 5 | 0,3846153846 | 0,5388888889 | 5 956,1117352634 | 1 234,4932442747 |
+     | DE8 non instruit (`date_instruction` de SN8 manquante) : K0 = 78 000 au lieu de 82 500, majorations de `structure_familiale` | 5 | 0,3846153846 | 0,5342105263 | 5 935,8659074968 | 1 219,6161733015 |
+     | SN1 en `iad`, `ouvre` (§ 5.2) | 5 | 0,3846153846 | 0,5342105263 | 5 956,1117352634 | 1 223,7759941887 |
+     | SN1 en `iad`, `n_ouvre_pas` (§ 5.2) | 5 | 0,3076923077 | 0,5305555556 | 5 956,1117352634 | 972,3225140473 |
+
+     *`0.1.22`*, **segments** : maille `nature_contrat`, plan de E1, K = 8, survenance 2025-T4. Segmentation déclarée sans `segment_non_determine` : elle est la maille du seul poste d'unité survenances du périmètre.
+
+     | Base | Segment | Décès | Fenêtre | n | N̂ | ω | c̄ | Poste |
+     |---|---|---|---|---|---|---|---|---|
+     | inchangée | `collectif_obligatoire` (CE1, CE2) | 18 | DE2, DE4, DE8, DE17 | 4 | 0,4166666667 | 0,5333333333 | 3 177,7861890288 | 706,1747086731 |
+     | | `individuel` (CE3) | 1 | coût non demandé | — | 0 | 0,5500000000 | `NA` | 0, `exact` |
+     | avec CE8 | `collectif_facultatif` (CE8) | 3 | DE4, DE4B | 2 | 1 | 0,5000000000 | 5 036,6446725588 | 2 518,3223362794 |
+     | | `collectif_obligatoire` | 18 | DE2, DE4, DE4B, DE8, DE17 | 5 | 0,4166666667 | 0,5333333333 | 3 549,5578857348 | 788,7906412744 |
+     | | `individuel` | 1 | coût non demandé | — | 0 | 0,5500000000 | `NA` | 0, `exact` |
+
+     - *Avec CE8* : copie de CE1 en `collectif_facultatif` (GD1_CE8, GE1_CE8) ; AN1, AN4 et AN19 y sont aussi affiliés ; dossiers DD1B, DD4B, DD19B et DE4B. Total du poste : 3 307,1129775538 ; base inchangée : 706,1747086731.
+     - DE4 et DE4B sont chacun une fois dans **chaque** segment valorisé : la fenêtre se lit par sinistre (§ 7.2).
+     - DE11 et DE12, simultanés : une ligne `dossier_fenetre_exclu` chacun, `segment=collectif_obligatoire` seul.
+     - N̂ et composition des fenêtres : constatés aussi avec les fonctions actuelles du moteur. ω, c̄ et postes : voie 1 seule, **à constater dans le moteur**.
+
+  3. *`0.1.22`*, **arrêts**, cellule `tardifs`, E1 sauf mention. *Attendus par la règle ; le suivi du conjoint et les refus du bilan sont mesurés, sauf mention* :
+
+     | Cas | Attendu |
+     |---|---|
+     | K = 6 | `cout_moyen_non_determine`, `ensemble` |
+     | K = 6, MN12C mort le 1800-01-01 | `D02c`, DE12, et non `cout_moyen_non_determine` |
+     | DE11, `second_deces` sans date | `manquant_obligatoire`, DE11 |
+     | DE4 clos `sans_suite`, MN4C mort le 1800-01-01 | `D02c`, DE4 (les autres postes restent calculés : 673 089,39) |
+     | DE4, conjoint AN20, SN20 déclaré le 2025-08-01, D02a `regle`, DD20 retiré ; DE4 ouvert, puis clos | `parametre_non_determine`, DE4 |
+     | SN4 : concubin ajouté ; DE4B sur CE8 visant aussi le concubin, avec un `second_deces` | `parametre_non_determine`, DE4 |
+     | DE11, `second_deces` du 2024-09-01, avant S | `parametre_non_determine`, DE11 |
+     | DE4 au second décès indéterminé et DE11 sans date | `manquant_obligatoire`, DE11 (rang 4 avant rang 5) |
+     | DE8 non instruit (date supposée = S) | aucun arrêt ; n = 5 ; montant au point 2 |
+     | AN9 de sexe `X` (DE9 clos), E1 et E2 | `hors_domaine`, DD9 ; total arrêté |
+     | AN9 né le 1800-01-01 | `D02c`, DD9 |
+     | E2, π de E1, toutes les naissances d'assurés manquantes | `parametre_non_determine`, `ensemble`, bien que N̂ = 0 ; témoin sous π globale 0,6 : 0, `exact` |
+     | `dossiers.id_sinistre` de DE2 manquant ; orphelin | bilan : `manquant_obligatoire` ; `D04b` |
+
+  4. *`0.1.22`*, **autres** :
+     - deux segments : tableau du point 2 ;
+     - enfant de DE4 mort après S : montant inchangé ;
+     - entrée `iad` absente : `plan_incomplet` ; tardifs du capital décès et des rentes `identical()` ;
+     - parts de variance : un seul calcul sur V⁺ + V⁻ (§ 7.5) ;
+     - `.unites_ouverture()` : un taux `NA` est une erreur interne, *sauf sous **M1484*** ;
+     - *segment sans aucun décès* (**M1484**) : E1 sans aucun dossier `deces`. Attendu : aucun arrêt du poste ; poste 0, `exact` ; `nombre_taux_ouverture` `NA` ; coût non demandé ; variances du nombre, écart-type et ses parts à 0, motifs `NA` ; `probabilite_ouverture_moyenne` : `NA`, faux, `segment=ensemble;deces=0;ecartes=0` ; `double_effet_sans_dossier_deces` : 17. *Mesuré avant le code* : triangle reconstitué, 44 survenances, N̂ = 0 partout ; indicateur actuel à 17. Même attendu sous π globale 0,6.
+     - *données manquantes que le tableau ne lit pas* : E2 (π globale 0,6), AN5 de sexe manquant, D03b `assure=M` : 0, `exact`, ω 0,6, `deces=19;ecartes=0`. À comparer à E1, même base : `deces=19;ecartes=1`, `depassement` vrai.
 - **Tolérance** : |x − r| ≤ 1e-10 × max(1, |r|). Zéros comparés exactement.
 
 ### 10.3 Cas recalculables à la main (`h.R`) **[V]**
@@ -1063,6 +1160,7 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 | `v2_table_cas.R` (*`0.1.3`* ; *complété en `0.1.11`*, β et γ sous E1 et E2) | ~~`4dd5603548b2316569045f4c58bfb99205aeb1b517f5596f712a36177df773b6`~~ `13a3d72bb9f736d63f8b1dca3181b4d02672432b332626340082bdbd755ff82a` |
 | `v2_rang3.R` (*`0.1.6`* ; *complété en `0.1.7`, `0.1.9` et `0.1.10`* *; affiliation finie et remariage en `0.1.14`*) | ~~`adb75a9a89044a75609921dcb4c7243d106517543dc36b2c3261638e52d8d0fc`~~ ~~`70e7eff539166bf7fc511d6640e41b188fc96fc7d15ff54b53ee4e46ff6b893b`~~ ~~`07c2c00ca2ddb750d69ec32eb672edc4fa79e41b6f1bfe806fbdbea809c6bf7a`~~ ~~`f3b5ab09eddc416626582755a940b7dea00349482110e04969fcc028dfd9d91b`~~ `d8f9d6fc086464fffb99dc88fd4032fa82b9f6ead88bc0a8f8eceb823330f14d` |
 | `enumeration.R` (*`0.1.9`* ; *règle du porteur en `0.1.10`* ; *M1471 et liste des zéros en `0.1.11`* ; *M1472 en `0.1.12`* ; *second décès connu du seul dossier de l'IAD en `0.1.16`* ; *conjoint du décès mort avant l'assuré, unité non instruite, en `0.1.21`*) | ~~`ff8d8ce042e348dcd964428b3c1c2bf935e6ff5761cd1d6c863b2a2a6af15010`~~ ~~`d3a652357a29fd31f09a192e6c70ee510b3e3b3d0928f7f67d8bf91a283c90bc`~~ ~~`837df74de0365fcb06b3a03e8843b77c43cab1ceb5e73c2220e307a152c06862`~~ ~~`38fb595721ceedf4f4e1ce3a6ba39778a4eeb3c6fe60124c134e3e3e47e48cf9`~~ ~~`d2c8f5e25b17b138f19a005d55840e11567fdb150e46d38159b52b2bb2d5a0ca`~~ `237fc58a15d1e6ada56b0ab0b40c560a76813ea2f37f938991d816f75204bdec` |
+| `v1_tardifs.R` (*`0.1.22`*) | `3efa9b6c78c7b4c825cc9fe902b038203d23733ca003c09076600812cd81a47c` |
 
 *Compléments `0.1.1`* : valeurs du § 1.2, du § 2, du § 3.1, du § 5.2 et du § 7.6. Les deux voies sont égales à dix décimales pour les § 3.1 et § 5.2 (dossier DE1, décès seul) ; le décès instruit, les tardifs sous une IAD et les totaux sous E2 viennent de la voie 1 seule.
 
@@ -1102,6 +1200,11 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 | *`0.1.17`* : affiliation exclue, sans dossier `deces` : aucune unité, sans ligne propre | non prudent, déclaré | exclusions du bilan ; documentation |
 | *`0.1.17`* : sexe de l'assuré inconnu, sous un tableau de π ou une table qui le lit : arrêt, même sous D03b | arrêt, aucun montant | documentation |
 | *`0.1.21`* : unité non instruite sans conjoint retenu, second décès lu de l'autre sinistre : capital entier jusqu'à l'instruction, qui peut le ramener à 0 (**M1479, M1482**) | prudent | `identite=non_verifiee` |
+| *`0.1.22`* : tardifs : un seul dossier de la fenêtre, même ancien et clos, au second décès de date inconnue arrête le total de la garantie (**M1483**). De même si sa famille est incomplète (aucun conjoint enregistré : `famille_non_determinee`) | arrêt, aucun montant | documentation |
+| *`0.1.22`* : tardifs : sexe ou naissance refusés d'un seul assuré décédé, même ancien, même sous un taux global : poste arrêté | arrêt, aucun montant | documentation |
+| *`0.1.22`* : tardifs : segment où aucun âge ni sexe n'est connu : arrêt même si N̂ = 0 (§ 4.3) | arrêt, aucun montant | documentation |
+| *`0.1.22`* : tardifs : capital fixé sans date de décès du conjoint : tenu pour non simultané (§ 7.3) | selon le cas | documentation |
+| *`0.1.22`* : tardifs : la fenêtre se lit par sinistre ; sous une maille par contrat, le dossier d'un contrat d'un autre segment y entre (règle des rentes) | selon le cas | documentation |
 | π mesurée hors de l'outil, sans diagnostic (#333) | selon la valeur | `probabilite_ouverture_moyenne` |
 | Tardifs : structure d'âge et contrats des décès déclarés, contrats finis compris | selon le cas | documentation |
 | Volume de la fenêtre (5 dossiers sous E1) ; écart-type `NA` | erreur d'estimation | champ `survenances` |
@@ -1165,6 +1268,8 @@ Aucun constat de biais : la base est écrite à la main.
 
 *`0.1.21`* : complément de **M1479**, posé en session le 28/12/2026 sans numéro Q, ***décidé*** le même jour, option (a) : **M1482**. Unité non instruite, conjoint enregistré de lien non visé, multiple ou mort avant l'assuré, second décès postérieur enregistré sur l'autre sinistre : capital entier. Écartée : (b) la valeur pondérée, 14 665,67 dans l'exemple (E1).
 
+*`0.1.22`* : **Q-329** posée en session, ***décidée*** le 29/12/2026, option (a) : **M1483**. Second décès de date inconnue dans la fenêtre du coût : arrêt du poste (§ 7.3). **Q-330**, posée et ***décidée*** le même jour, option (a) : **M1484**. Segment sans aucun décès : poste à 0, `exact`, ω restitué `NA` (§ 4.3). Écartée : (b) arrêt `parametre_non_determine`.
+
 **Choix techniques portés à la connaissance du mainteneur** : p de D13 multiplie π (§ 2) ; situation familiale déclarée non lue (§ 0.3) ; famille complète avant instruction, poids 1 (§ 1.3) ; majorations d'un dossier supposé ouvert (§ 3.3) ; D14 `signalement` vaut aussi pour un second décès connu (§ 1.3).
 
 ## 14. Impact documentaire, ADR, sources
@@ -1212,3 +1317,4 @@ Le reste de la cellule est inchangé.
 | `0.1.19` | 28/12/2026 | textes d'`actuary-approfondi`, validation du rang 4b et constat M-1 d'`audit` : § 1.2 (valeur refusée ou inconnue ; deux versions : `chevauchement`), § 5.2 (nature refusée ; motif), § 3.3 (conjoint mort le jour S), § 5.6 (« Qui lit » : unité non instruite sans conjoint retenu, application de **M1469**, ligne propre au visa ; étape 4 (iii) ; « décès sans droit »), § 8.5 (lignes de DO2 ; détail d'`ouverture_sans_dossier_deces`), § 9.3 (« D14 inversé », rang 4b), § 10.2 (cas d'essai des deux règles ; totaux `0.1.18` constatés), § 12 (une limite) ; aucun total de E1 ni de E2 changé |
 | `0.1.20` | 28/12/2026 | décisions du mainteneur consignées par `architect` : **M1477** (visa conditionnel des totaux du rang 4b, § 9.3), **M1478** (Q-328 (a), § 5.6 et § 13), **M1479** (unité sans conjoint retenu, § 5.6 ; valeur refusée ou inconnue, § 1.2 et § 5.2), **M1481** (affiliation exclue seule, § 1.2) ; aucune règle ni valeur changée |
 | `0.1.21` | 28/12/2026 | **M1482** consignée par `architect`, textes d'`actuary` : § 5.6 (« Qui lit » ; conjoint mort entre l'IAD et le décès ; liste des zéros, 11 954 -> 11 937), § 10.2 (cas 7), § 11 (`enumeration.R` : 273 états changés, tous vers le capital entier), § 12 (une limite), § 13 ; aucune valeur du § 9 changée |
+| `0.1.22` | 29/12/2026 | Q-329 (a) et Q-330 (a) ***décidées*** (**M1483, M1484**), consignées par `architect`, textes d'`actuary` avant le code du rang 5b : § 4.3 (sexe ou naissance refusés ; aucun π connu à N̂ = 0 ; segment sans aucun décès, M1484), § 7.2 (fenêtre par sinistre, dossier clos lu comme ouvert, décès d'un enfant, ordre des arrêts), § 7.3 (simultané ; second décès de date inconnue ou antérieure), § 7.6, § 8.3, § 8.5 (`double_effet_sans_dossier_deces` par contrat ; forme de deux lignes), § 10.2 (cas du rang 5b), § 11 (`v1_tardifs.R`), § 12 (cinq limites), § 13 ; § 4.3 et § 8.5 complétés (M1484 : variances et indicateur ; donnée que le tableau ne lit pas), § 10.2 (DE8 non instruit ; deux segments) ; aucune valeur du § 9 changée |
