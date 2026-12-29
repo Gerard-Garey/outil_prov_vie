@@ -280,3 +280,37 @@ Issues : #258, #259, #260 (forme) ; #251, #256 (préalables du poste) ; PR #257.
 - **Point 21, lectures.** Le nombre lit en plus `assures` (identifiant, sexe, date de naissance) et `sinistres.id_assure`, pour ω seul : l'égalité avec `LECTURES_TRIANGLE` porte sur la réunion, comme pour les rentes.
 
 **Effet sur les résultats** : aucun (annotation). Effets attendus au rang 5b : poste de **1 223,78** sous E1, **0** (`exact`) sous E2 (M1452) ; R1 à R5 `identical()`. **Contrats partagés touchés par la branche, non par l'annotation** : catalogue, format du plan, références. Issues : #446, #333, #420 ; PR #444. Décisions : M1156, M1168, M1448, M1450, M1451, M1452, M1454.
+
+## Annotation du 29 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, fin de branche) — points 2, 4, 7, 15, 21 et 25 : `lien_ouverture()`, cas limites de la probabilité moyenne, dossiers de la fenêtre et ordre des arrêts ; décisions M1483 et M1484
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 29 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`d01049c`**), en fin de branche (`docs/feuille-de-route.md`, § 1.39 ; spécification de B6b `0.1.23`). Vérifie l'annotation de rang 0 du 26 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Points 2 et 25, lecture du lien : nom fixé.** `lien_ouverture_rente()`, cité par les annotations des 9 et 26 décembre 2026, est **retiré au rang 5a** (`0f72045`). **`lien_ouverture()`** (`R/garanties.R:532`) le remplace.
+  - Elle part du lien du catalogue et rend la garantie liée, l'entrée que porte ce lien (`taux_ouverture` ou `probabilite_ouverture`, table `.ENTREES_OUVERTURE`), et si un décès ouvre une unité au plus.
+  - Seule lecture (M1156), de quatre lecteurs : `composante_triangle()`, `composante_engagement()`, rentes à constituer, dossiers à ouvrir.
+  - `METHODES_TRIANGLE` ne reçoit aucune ligne. Sa colonne `ouverture_rente` garde son nom, bien que vraie aussi pour le double effet.
+- **Point 25, invalidité absolue et définitive** : sous `n_ouvre_pas`, le retrait est un seul filtre, l'argument `natures` de `.population_triangle()` ; le nombre, la probabilité moyenne et la fenêtre du coût le suivent.
+- **Point 4, `nombre` : cas limites de ω**, moyenne sur les dossiers `deces` du triangle, segment par segment (`.ouverture_moyenne_triangle()`, `R/triangle.R:1569`) :
+
+| Cas | Effet |
+|---|---|
+| âge ou sexe **inconnu**, si le tableau le lit | le décès sort de ω, non du nombre, et est compté (`probabilite_ouverture_moyenne`) |
+| sexe ou naissance **refusés** | arrêt sous le motif du refus, même sous un taux global ou si N̂ = 0 |
+| aucun décès de probabilité connue | arrêt `parametre_non_determine`, même si N̂ = 0 |
+| **aucun décès** dans le segment (M1484) | 0, `exact` ; ω restitué `NA`, seul cas admis |
+
+- **Point 4, `cout_moyen` : dossiers de la moyenne** (`.cout_moyen_second_deces()`, `R/engagement.R:9785`).
+  - Dossiers de tout état, clos compris, lus et valorisés comme un dossier ouvert, au capital reconstitué. Un dossier sans droit vaut 0 et reste dans la moyenne, sauf décès simultané, qui sort.
+  - Décès simultanés : écartés, chacun par une ligne `dossier_fenetre_exclu` (M1451).
+  - **Second décès de date inconnue : arrêt du poste** (M1483), faute de savoir s'il est simultané. Une date `supposee` n'est pas une date inconnue.
+  - Contrepartie des deux règles : un seul dossier ancien, même clos, peut arrêter le total de la garantie.
+- **Point 4, services communs aux rentes et au double effet : tenu** (`0f72045`) : `.dossiers_fenetre()`, `.arret_fenetre()`, `.moyenne_fenetre()`, `.indicateurs_fenetre_exclu()`. R1 à R5 : *mesuré*, aucun écart à la référence de `73e5384`.
+- **Ordre des arrêts, entre composantes** : le refus de l'entrée `iad` absente vient de la composante `nombre`, donc avant tout arrêt du coût (ADR 0007, annotation du même jour).
+- **Point 7, variance : tenu.** Celle d'un dossier se calcule sur la somme de ses deux parts, en une fois. Sous E1, l'écart-type est `NA`, motif `hypothese_mack_contredite`, sans arrêt.
+- **Point 15, champ `survenances` : 50 colonnes, inchangé ; point à tenir soldé** (spécification, § 7.6). Une colonne n'est remplie que si son sens est exactement le même :
+  - restent `NA` les colonnes propres au capital décès (capital moyen, facteurs, capitaux de la fenêtre, part sans suite) et celles des rentes (`cout_moyen_rentes_fenetre`, `cout_moyen_dossiers_sans_rente_fenetre`) ;
+  - `cout_moyen_dossiers_fenetre` compte les dossiers **de la moyenne**, sans les simultanés.
+- **Point 21, lectures : tenu.** 21 lignes pour `nombre`, réunion de `LECTURES_TRIANGLE`, des colonnes de la restriction et de `.LECTURES_ASSURE_TRIANGLE` (*mesuré*). Un test verrouille cette égalité, comme pour les rentes (`tests/unitaires/garanties.R`, ajouté en fin de branche).
+- **Limite antérieure à la branche, qu'un poste de plus élargit** : deux garanties dont les tardifs ont des mailles différentes n'ont aucun plan valide (#455). Calcul impossible, aucun montant faux.
+
+**Effet sur les résultats** : aucun (annotation). *Mesuré* : poste `tardifs` de **1 223,78** sous E1, **0** (`exact`) sous E2, égaux aux valeurs annoncées ; visa M1485. Issues : #446, #455 ; PR #444. Décisions : M1156, M1448, M1450, M1451, M1454, M1483 à M1485.

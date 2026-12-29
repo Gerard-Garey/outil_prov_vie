@@ -158,3 +158,15 @@ Constat d'`actuary` (relecture de `docs/exigences.md` du 7 novembre 2026, transm
 - **Test de suppression.** Retirer la garantie retire des lignes de fichiers. La réserve sur `donnees`, qui la nomme, demeure (annotations des 24 et 25 décembre 2026).
 
 **Effet sur les résultats** : aucun (annotation). **Contrat partagé touché par la branche, non par l'annotation** : catalogue des garanties. Issues : #445, #446 ; PR #444. Décisions : M1410, M1447, M1449, M1454.
+
+## Annotation du 29 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, fin de branche) — points 2 et 3 : trois postes matérialisés par des lignes de fichiers, critère de relecture tenu
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 29 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`d01049c`**), en fin de branche (`docs/feuille-de-route.md`, § 1.39 ; spécification de B6b `0.1.23`). Vérifie l'annotation de rang 0 du 26 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 2, configuration : tenu** (`e327f5a`, `b1acb4d`). Trois lignes de `postes.csv` ; la garantie a six postes, le catalogue 24. Aucun autre fichier du catalogue ne change, hors `lectures.csv`.
+  - *Lignes que le rang 0 ne nommait pas* : `lectures.csv` reçoit aussi `contrats.id_assure` et `contrats.date_effet` pour les trois postes de B6 (`9ab1f44`), que lit la recherche de couverture après une invalidité absolue et définitive.
+- **Point 3, une méthode, une implémentation : critère tenu.** `.engagement_a_ouvrir()` (`R/engagement.R:9086`), seule branche des trois codes nouveaux (`METHODES_OUVERTURE_CONJOINT`), n'écrit aucune formule de probabilité ni de capital. `.second_deces_calcul()` sert les dossiers ouverts, les dossiers à ouvrir et les tardifs. Un second décès connu sans dossier suit `capital_deces_dossier()`, sous la méthode de `capitaux_dus`.
+- **Point 3, tardifs : tenu.** Même code de méthode que les rentes. `composante_engagement()` choisit la valeur moyennée d'après l'entrée que porte le lien d'ouverture, non d'après un nom de garantie (ADR 0013, annotation du même jour).
+- **Test de suppression : réserve inchangée** (annotation du 25 décembre 2026). `donnees` nomme la garantie par `.GARANTIE_CONJOINT` ; les calculs nouveaux d'`engagement`, de `triangle` et de `plan` ne la nomment pas.
+
+**Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #443, #445, #446 ; PR #444. Décisions : M1447, M1449, M1454.

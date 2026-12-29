@@ -599,3 +599,18 @@ Issues : #281, #282 (forme) ; #279, #280, #107 (préalables) ; #100, #116, #266,
 - **Ce qui rouvrirait cette annotation** : l'engagement à deux têtes d'une invalidité qui n'ouvre pas le droit (décès de l'assuré, puis du conjoint). Il compose deux lois et relève de B6c, comme le maintien (M1190).
 
 **Effet sur les résultats** : aucun (annotation). **Contrats partagés touchés par la branche, non par l'annotation** : catalogue, format du plan. Issues : #445, #446 ; PR #444. Décisions : M1190, M1447, M1450.
+
+## Annotation du 29 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, fin de branche) — point 31 : dossiers à ouvrir et tardifs du double effet matérialisés hors du noyau ; transposition et second moment
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 29 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`d01049c`**), en fin de branche (`docs/feuille-de-route.md`, § 1.39 ; spécification de B6b `0.1.23`). Vérifie l'annotation de rang 0 du 26 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 31, critère tenu.** *Vérifié*, `73e5384` contre la tête : corps de `vap_rente()` et de `valeur_actuelle_probable()` identiques ; aucune fonction nouvelle n'appelle `vap_rente()`.
+- **Chaîne : une seule, pour cinq lecteurs.** `.second_deces_calcul()` (`R/engagement.R:7686`) sert les engagements en cours, les seconds décès non connus, les deux postes de dossiers à ouvrir et le coût des tardifs. Deux additions, hors du noyau :
+  - `transposition` (date de décès conventionnelle, taux d'évolution du capital), pour les tardifs seuls ;
+  - le second moment d'un versement, rendu par `.valoriser_second_deces()`, d'où la variance d'un dossier (ADR 0013, annotation du même jour).
+- **Poids : précisé.** Le poids d'une unité est le produit de la reconnaissance de l'invalidité absolue et définitive ou du poids fixé par la règle du porteur et, si la famille est inconnue, de la probabilité d'ouverture et de la valeur déclarée de D13. Il multiplie `probabilite` et `valeur_actuelle`, par `.ponderer_lignes()`, dont le corps est inchangé.
+  - *Tardifs* : aucun poids d'échéancier. La probabilité moyenne d'ouverture multiplie le **nombre**, et ce poste ne restitue pas d'échéancier.
+- **Second décès connu sans dossier : tenu.** `capital_deces_dossier()`, corps inchangé, puis `valeur_actuelle_probable()` ; la probabilité d'ouverture ne s'applique pas, le capital étant dû en entier (M1453).
+- **Point 18 : non atteint.** L'engagement à deux têtes d'une invalidité qui n'ouvre pas le droit n'est pas provisionné : limite non prudente, signalée par `iad_sans_effet`, renvoyée à B6c.
+
+**Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #443, #445, #446 ; PR #444. Décisions : M1447, M1448, M1450, M1453.

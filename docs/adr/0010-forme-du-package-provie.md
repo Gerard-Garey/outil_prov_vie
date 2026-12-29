@@ -1254,3 +1254,35 @@ Issues : #423, #429, #430, #431, #435 ; PR #427. Décisions : M1418, M1420, M142
 - **Point 17, sections du plan.** Aucune section nouvelle. Le lien `double_effet` reçoit un contenu, et sa règle d'exigence change : ADR 0007, annotation du même jour.
 
 **Effet sur les résultats** : aucun (annotation). Résultats attendus, **visés comme attendus** (M1452), à viser de nouveau, mesurés : `double_effet` de E1, 665 278,30 → **679 193,41** ; de E2, 697 201,81 → **706 562,64** ; 24 autres couples `identical()`. **Contrats partagés touchés par la branche, non par l'annotation** : catalogue, format du plan, références (ADR 0011). Issues : #424, #439, #443, #445, #446 ; PR #444. Décisions : M1447, M1448, M1449, M1452.
+
+## Annotation du 29 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, fin de branche) — points 1, 6, 14, 16 et 17 : unité sans dossier matérialisée, règle du porteur lue par cinq postes, recherche de couverture complétée, `lien_ouverture()`
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 29 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`d01049c`**), en fin de branche (`docs/feuille-de-route.md`, § 1.39 ; spécification de B6b `0.1.23`). Vérifie l'annotation de rang 0 du 26 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 6, nature de l'unité (#424) : tenu** (`f7fef07`). Une seule clé d'appariement, `.cle_unite()` (`R/calculer_provisions.R:743`). La colonne `nature` de `segments_vue()` est retirée avant restitution. *Limite* : un identifiant de dossier égal à la clé d'une unité du **même** poste n'est pas traité ; le calcul s'arrête sur une erreur interne (#451, constaté sur les rentes à constituer).
+- **Point 6, clé (M1449) : tenu** (`e327f5a`). Les deux postes de dossiers à ouvrir rendent les mêmes clés, donc une unité présente dans les deux compte une fois. *Mesuré* : 17 unités sous E1, 16 sous E2.
+- **Point 6, objet retourné : inchangé.** *Mesuré*, E1 et E2 : mêmes champs et mêmes colonnes qu'à `73e5384`. Codes d'indicateur ajoutés :
+  - unités : `ouverture_sans_dossier_deces` ; causes `second_deces_connu` et `droit_porte_ailleurs` de `dossiers_potentiels` ;
+  - invalidité absolue et définitive : `double_effet_deja_verse`, `iad_sans_effet`, `iad_suivie_deces`, `iad_non_reconnue`, `iad_assimilee`, `second_deces_autre_personne` ;
+  - tardifs : `probabilite_ouverture_moyenne`, `double_effet_sans_dossier_deces`.
+- **Point 14, une unité à la place d'un dossier : tenu** (`3944cc2`). `suivi_conjoint_a_date()` et `.second_deces_calcul()` reçoivent des unités ; le corps d'`etats_a_date()` est inchangé.
+- **Point 14, population : complétée depuis le rang 0.** La réunion de M1459 est écrite une fois, `.versions_couvertes()` (`R/donnees.R:12697`), lue par `.situations_rente()` et par `evenements_iad_conjoint()`. Pour cette garantie seule :
+  - une **affiliation exclue** ne couvre plus (M1481) ;
+  - une nature, un code de garantie ou une survenance **refusés**, et une survenance inconnue, sont tenus pour admis : l'unité existe et arrête le poste, au lieu de disparaître (M1479). Sans date, la recherche est `.versions_sans_date()`.
+
+  Les versions exclues sont écartées avant le décompte pour les rentes aussi (#439, M1473). Le corps de `.population_d03d()` est inchangé.
+- **Points 1 et 14, invalidité absolue et définitive : la règle a grossi.** Le rang 0 la disait lue par trois populations. Elle a aujourd'hui quatre écritures, chacune unique :
+  - l'**effet** déclaré, `effet_iad_conjoint()` (`garanties`), lu par `engagement`, `triangle` et `plan` ;
+  - l'**existence** d'une telle invalidité couverte, et le refus de l'entrée absente, `evenements_iad_conjoint()` et `refuser_iad_absente()` (`donnees`). La seconde a quitté `engagement` au rang 5b (`b1acb4d`), pour que `triangle` la lise ;
+  - la **reconnaissance**, `.reconnaissances_iad()` (`engagement`), sur `issue_iad_contrats()`, dont une colonne nouvelle, `dossier_lu`, sépare l'invalidité refusée de celle qui n'a pas de dossier ;
+  - la **règle du porteur**, `.regle_porteur()` (`R/engagement.R:8211`) : après une invalidité, puis un décès du même assuré, un seul des deux événements porte le capital, dû une fois par assuré et par contrat (M1458, M1461, M1462, M1465 à M1472, M1479, M1482). Lue par les **cinq** postes de dossiers, non par les tardifs. C'est une règle du projet : aucun texte ne la fixe.
+- **Point 1, graphe des modules : inchangé.** Les tardifs ne lisent que l'effet et l'existence, non la reconnaissance : le point d'arrêt posé au rang 0 n'a pas été atteint. *Mesuré* : `tests/controles/graphe_modules.R`, « graphe respecte ».
+- **Point 16, catalogue : tenu.** Le nom `lien_ouverture_rente()`, cité par l'annotation de rang 0, est **retiré au rang 5a** (`0f72045`) : la lecture commune est **`lien_ouverture()`** (`R/garanties.R:532` ; ADR 0013, annotation du même jour). `garantie_plusieurs_beneficiaires()` reste propre aux rentes.
+- **Point 17 : tenu.** Aucune section nouvelle du plan (ADR 0007, annotation du même jour).
+
+**Effet sur les résultats** : aucun (annotation). Résultats de la branche, visés :
+- total `double_effet`, comptes sociaux (*remesuré* à la tête) : E1, 665 278,30 → 677 969,64 (M1477) → **679 193,41** (M1485) ; E2, 697 201,81 → **706 562,64** (M1477), inchangé ensuite ; ce sont les totaux attendus au rang 0 ;
+- 24 autres couples : *mesuré*, aucun écart à la référence de `73e5384` ;
+- hors des couples : rentes à constituer face à une version exclue (M1473) ; invalidité, puis décès (M1475, M1478, M1479, M1481, M1482) ; arrêts nouveaux (M1479, M1485).
+
+Issues : #424, #439, #443, #445, #446, #451 ; PR #444. Décisions : M1447 à M1449, M1452, M1458, M1459, M1461, M1462, M1465 à M1473, M1475, M1477 à M1479, M1481, M1482, M1485.

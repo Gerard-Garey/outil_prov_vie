@@ -472,3 +472,25 @@ Critère du jugement d'expert de M358 et forme de la marque (M725) inchangés : 
 - **Point 18 (b), ordre.** E1 et E2 sont déclarés `a_produire` depuis `8d30cd0`, donc en échec attendu. Les totaux ont été visés sur une mesure de la session (M1429), avant le run. Le résumé du run se compare donc à ces totaux avant le commit de référence : un écart est un point de décision. À la tête, les deux couples sont encore `a_produire`.
 
 **Effet sur les résultats** : aucun (annotation). Issues : #430, #431 ; PR #427. Décisions : M1407, M1429.
+
+## Annotation du 29 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, fin de branche) — points 11, 12, 13, 15, 18, 20 et 22 : couples E1 et E2 modifiés deux fois, deux régénérations dans la branche ; décisions M1446, M1477 et M1485
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 29 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`d01049c`**), en fin de branche (`docs/feuille-de-route.md`, § 1.39 ; spécification de B6b `0.1.23`). Écrite avant le second commit de référence : pour celui-ci, SHA, run et empreinte dans son message et au § 1.39 (rang 5c). Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Points 11 et 13 : vingt-six couples, aucun ajouté.** La base `construite-double-effet-01` ne change pas (M1446) : une base construite référencée ne change pas en place, un plan peut s'étendre (précédent : I4 et I5).
+- **Point 12, plans de E1 et de E2 étendus deux fois** (`b6_plan_double_effet()`, `tests/b6_bases.R`), chaque poste du catalogue étant exigé. Rang 4b : deux postes de dossiers à ouvrir, probabilité d'ouverture, et D14, qui passe de `signalement` à `regle` sous E1 seul. Rang 5b : poste `tardifs`. La liste courte d'échéanciers reste `DE2`, `DE3` et `DE15` : aucun échéancier d'une unité sans dossier n'est en référence.
+
+| Régénération | Total de E1 | Total de E2 | Visa |
+|---|---|---|---|
+| rang 4c (#445) | 665 278,30 → 677 969,64 | 697 201,81 → 706 562,64 | M1477 |
+| rang 5c (#446) | 677 969,64 → 679 193,41 | 706 562,64, inchangé ; un poste à 0 de plus | M1485 |
+
+- **Pourquoi deux.** Chaque rang change le total sous son propre visa ; une seule régénération aurait mêlé deux changements dans un même écart. Le plan de branche en prévoyait deux, et faisait d'une troisième un point d'arrêt.
+- **Points 18, 20 et 22, commit de référence `8b76cb9` (rang 4c).** Run **52382903540** (tentative 1, `success`, commit calculé `ed011e5`, *vérifié*, `gh api`) ; parent unique `ed011e5` ; fichiers de `tests/reference/` seuls ; empreinte **`fccc54e46c966235abf4c2b355898f1a`** (*vérifiée*, MD5 de `empreintes.md5` à ce commit). 26 couples : modifiés 2 (E1 et E2), inchangés 24, dont les fiches ne changent que par la version et l'empreinte du code.
+- **Point 18, « sans intercalaire » : écart constaté au rang 4c.** Quatre commits séparent `e327f5a` (code) de `8b76cb9` : `7e7bb51`, `b8d1498`, `84a4b0d` et `ed011e5`. Aucun ne touche `R/`, `inst/`, `tests/references.R` ni `tests/b6_bases.R` (*vérifié*, `git diff --stat`, vide) : le calcul est celui de `e327f5a`. Au rang 5c, deux commits `docs:` suivent de même `b1acb4d` (`ec85716`, `d01049c`).
+- **Point 25, état transitoire.** Entre le code et sa référence, la batterie de reproductibilité est rouge sur E1 et E2 seuls : quatre échecs, comparaison et rejeu de chacun (*rapporté*, CI de `ed011e5`).
+- **Point 15, couverture : 38 lignes** au lieu de 33 (`tests/test_reproductibilite.R`) : 36 au rang 4b, 38 au rang 5b. *Mesuré* (`couverture_methodes()`) :
+  - `temporaire_deces_conjoint_a_ouvrir` : E1 seul, d'où D14 sous `regle` ; `ouverture_ponderee_conjoint` et `seconds_deces_a_ouvrir` : E1 et E2 ;
+  - les deux méthodes des tardifs : **E1 seul**, le poste de E2 valant 0. E2 couvre le cas `exact`, où le coût n'est pas demandé.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #445, #446 ; PR #444. Décisions : M1446, M1477, M1485.
