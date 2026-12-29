@@ -60,7 +60,7 @@
 % Dans un guide, \datedoc est une date figée (jamais \today) et \statutdoc
 % vaut Projet ou Final ; \datedroit est la date de référence du droit.
 \newcommand{\annee}{2026}
-\newcommand{\datedoc}{25 décembre 2026}
+\newcommand{\datedoc}{29 décembre 2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 \newcommand{\titredoc}{Documentation du package provie}
@@ -1763,7 +1763,7 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{age\_limite\_effectif()} & \code{limite}, \code{regle} & Âge limite effectif d'une fin déterministe~: \code{limite}, plus un an sous la règle \code{depassement} de \code{conventions\$limite\_age}. Seule implémentation, lue par D07~(c), D14, le contrôle \code{dossier\_rente\_non\_ouvert}, le calcul par rente des rentes en service et des rentes à constituer (issues~281 et~316) et la fin de la garantie double effet, âge limite du conjoint compris (issue~430). Non exportée. \\
 \code{etat\_fin\_charge()} & \code{situation}, \code{ph} & Rend l'état de fin de charge d'un enfant~: \code{handicap} (prolongation pour handicap vraie, situation \code{handicape}), sinon \code{etudes} (situation de \code{SITUATIONS\_ETUDES}), sinon \code{charge}\fsp; une situation manquante se lit «~autre~» (décision M2~(a) du mainteneur). Seule règle, lue par D07~(c), D14, le contrôle \code{dossier\_rente\_non\_ouvert}, le calcul par rente des rentes en service et des rentes à constituer (issues~282 et~316) et la fin de charge du double effet (issue~430). Non exportée. \\
 \code{periode\_cotisation\_regle()} & \code{date\_mouvement}, \code{periodicite} & Rend la période couverte d'une cotisation sous l'hypothèse par défaut de D03f (dictionnaire de la base, §~9)~: du premier jour du mois du mouvement à ce jour plus $p$~mois moins un jour, $p = 12$, 6, 3 ou 1 pour une périodicité annuelle, semestrielle, trimestrielle ou mensuelle\fsp; \code{NA} pour la périodicité \code{unique}, une valeur illisible ou un mouvement manquant\fsp; seule implémentation de la règle, appelée par la famille \code{risque\_en\_cours} (section~\ref{sec:risque-en-cours-p3}). Non exportée. \\
-\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites}, \code{sans\_dossier = NULL} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles de \code{REGLES\_SEGMENTATION}, toutes admises, contrôlées par \code{valider\_plan()}\fsp; sous \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, clés lues dans les seules colonnes de \code{LECTURES\_SEGMENTATION}, unité de clé indéterminée rangée sous le libellé \code{segment\_non\_determine} de la segmentation, refus \code{plan\_invalide} si ce libellé est égal à une valeur de clé lue ou à une valeur de segment déterminée, refus étendu à toute segmentation qui porte le libellé, y compris de règle sans segment désigné (M904)\fsp; ne reçoit que les postes dont l'unité est une ligne de la vue (\code{dossiers}, \code{contrats}), les unités \code{survenances} ayant leurs segments dans la sortie de leur poste (ADR~0013, point~12)\fsp; \code{sans\_dossier} (clé, sinistre, garantie souscrite) porte les unités \code{dossiers} sans dossier de la base, celles des rentes à constituer d'instruction pendante ou absente, rangées comme le dossier qu'elles désignent (sinistre de l'unité, garantie souscrite et contrat de sa version), une telle unité hors de la population étant une erreur interne (issue~316)\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
+\code{segments\_vue()} & \code{vue}, \code{segmentations}, \code{unites}, \code{sans\_dossier = NULL} & Rend le segment de chaque unité de calcul de la vue pour chaque segmentation déclarée du plan, avec la nature de l'unité (\code{dossier} ou \code{composite}), colonne interne (issue~424)\fsp; \code{unites} est la table (garantie, famille, type d'unité) des postes du plan, lue par l'orchestration dans la colonne \code{unite} du catalogue\fsp; la population d'un type d'unité est la réunion, sur les familles qui le valorisent, des unités hors de la couverture exclue pour chacune (section~\ref{sec:donnees-etats})\fsp; règles de \code{REGLES\_SEGMENTATION}, toutes admises, contrôlées par \code{valider\_plan()}\fsp; sous \code{adherent}, \code{secteur\_activite}, \code{college} et \code{gestionnaire}, clés lues dans les seules colonnes de \code{LECTURES\_SEGMENTATION}, unité de clé indéterminée rangée sous le libellé \code{segment\_non\_determine} de la segmentation, refus \code{plan\_invalide} si ce libellé est égal à une valeur de clé lue ou à une valeur de segment déterminée, refus étendu à toute segmentation qui porte le libellé, y compris de règle sans segment désigné (M904)\fsp; ne reçoit que les postes dont l'unité est une ligne de la vue (\code{dossiers}, \code{contrats}), les unités \code{survenances} ayant leurs segments dans la sortie de leur poste (ADR~0013, point~12)\fsp; \code{sans\_dossier} (clé, sinistre, garantie souscrite) porte les unités \code{dossiers} sans dossier de la base, celles des rentes à constituer d'instruction pendante ou absente, rangées comme le dossier qu'elles désignent (sinistre de l'unité, garantie souscrite et contrat de sa version), une telle unité hors de la population étant une erreur interne (issue~316)\fsp; une garantie souscrite d'identifiant manquant ou vide ne porte aucune unité. Non exportée. \\
 \code{parties\_ligne()} & Aucun & Rend les parties de ligne (table, colonnes)\fsp; une colonne d'une partie vaut pour toute la partie. Non exportée, passée par les familles de calcul à \code{postes\_a\_arreter()}. \\
 \end{longtable}
 }
@@ -5299,7 +5299,13 @@ donne l'année de survenance et le gestionnaire, la garantie souscrite de
 sa version le collège, le contrat de sa version les clés de contrat,
 d'adhérent, de secteur et de nature~; une telle unité n'est jamais rangée
 comme un contrat (\code{hors\_survenance}), et une unité dont la garantie
-souscrite est hors de la population est une erreur interne.
+souscrite est hors de la population est une erreur interne. Une unité que
+rendent plusieurs postes n'est rangée qu'une fois. Un dossier de la base peut
+porter un identifiant égal à la clé composite d'une unité~: la fonction rend
+donc aussi la \textbf{nature} de l'unité, \code{dossier} ou
+\code{composite}, et c'est le couple (nature, identifiant) qui désigne une
+unité (issue~424). Cette colonne est interne~: l'orchestration la lit, puis la
+retire du bilan restitué.
 Les clés des unités (garantie souscrite du dossier, contrat des unités
 contrat, sinistre de l'année de survenance et du gestionnaire, nature du
 contrat, adhérent du contrat) s'apparient
@@ -12445,11 +12451,6 @@ l'effet sur la provision.
   détecte au bilan et exige une déclaration, \code{exclure} et
   \code{conserver} donnant le même montant\fsp; le poste n'émet aucune
   ligne. Non prudent.
-\item \textbf{Clé composite}~: rien ne refuse un dossier de la base dont
-  l'identifiant égalerait la clé «~sinistre~|~version~» d'une unité. Le
-  montant du poste n'en dépend pas, mais \code{nombre\_dossiers} du total
-  compterait l'unité et le dossier pour un, et le segment de l'unité
-  pourrait être faux.
 \item L'aléa de processus du poste n'est pas restitué (issue~404), et la
   meilleure estimation n'est pas calculée (branche B7).
 \end{itemize}
@@ -16103,7 +16104,14 @@ rentes à constituer et de celui du maintien de la garantie décès, dont
 toutes les unités sont de cette sorte~: clé composite, sinistre, garantie
 souscrite) et les
 passe à \code{segments\_vue()}, qui les range comme le dossier qu'elles
-désignent (section~\ref{sec:donnees-etats}, paragraphe «~Segments~»).
+désignent (section~\ref{sec:donnees-etats}, paragraphe «~Segments~»). Le
+segment d'une unité et le décompte des dossiers d'un total s'apparient sur le
+couple (nature, identifiant), par une seule fonction interne
+(\code{.cle\_unite()}). Sans la nature, un dossier de la base dont
+l'identifiant égale la clé composite d'une unité serait confondu avec elle~:
+le total compterait les deux pour un, et le montant de l'une irait au segment
+de l'autre (ADR~0010, point~6, annotation du 26~décembre~2026\fsp;
+issue~424).
 
 \textbf{Usages sans transition} (spécification de la branche B6, §~5.5\fsp;
 issues~413 et~430). Le pas exigé d'une table se lit d'ordinaire sur la
@@ -16250,7 +16258,8 @@ connaissance de cause.
   distincts des unités des postes d'unité \code{dossiers} calculés de la
   garantie et du référentiel dans le segment, un dossier présent dans
   plusieurs de ces postes (rentes en service et arrérages échus) comptant
-  une fois, plus les nombres des postes d'une autre unité (la provision
+  une fois, et un dossier de la base n'étant jamais confondu avec une unité
+  sans dossier de même identifiant (issue~424), plus les nombres des postes d'une autre unité (la provision
   mathématique et les tardifs comptent zéro\fsp; ADR~0014, point~25\fsp;
   M1020, M1062), son statut de résultat le plus
   faible des leurs (\code{jugement\_expert}, puis
