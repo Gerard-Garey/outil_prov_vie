@@ -1,46 +1,49 @@
-# Handoff — claude/double-effet-ouverture (28 décembre 2026, cours de branche)
+# Handoff — claude/double-effet-ouverture (30 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `3afa564`, version `0.35.0`. **Rangs 4c et 5a faits**, commités ; les rangs 5b et 5c ne sont pas commencés. En local, sur le code du rang 5a **avant** la reprise d'audit : reproductibilité 279 OK, 0 ECHEC, 1 ATTENDU. Sur le code final : fichiers unitaires touchés par la reprise sans échec, contrôles 13 sur 13, concordance 45 OK, R1, R4 et E1 `identical()` hors empreinte du code. Batterie unitaire complète : non lancée en local, **laissée à la CI de ce handoff**, non encore lue. Dernière CI lue en entier : `ed011e5`, unitaires 5 763 OK et 0 ECHEC, 4 ECHEC attendus en reproductibilité, que `8b76cb9` lève.
+> *Rédigé par la session principale (IA).* État mesuré : tête `09ef6e8`, version `0.35.0`. **Rangs 5b et 5c faits**, documentation de fin de branche et revue finale faites. **Reste une correction de code (#443), écrite mais non commitée.** Dernière CI lue en entier : `6ff380c`, verte (unitaires 5 808 OK, reproductibilité 281, concordance 45, 0 ECHEC ; tests en 120 min). Depuis, `R/` et les références n'ont pas changé, seulement la spécification et des tests ; batteries non relancées sur la tête, **laissées à la CI de ce handoff**, non lue.
 
 ## 1. Suite prévue
 
 Branche **B6b**, PR brouillon **#444**. Dans l'ordre :
 
-1. **Lire la CI de la tête**. Attendu : tout vert, reproductibilité comprise. Relever la durée du job de tests : **au-delà de 160 min, arrêt et question** (plan, P8).
-2. **Poser Q-329 au mainteneur** (rubrique 3) si elle n'est pas tranchée, puis faire porter par `actuary` ses quatre points (A, B, F, I) dans une révision de la spécification, **avant le code**.
-3. **Rang 5b (#446)**, poste `tardifs` : « Brief du rang 5b », feuille de route, § 1.39. Attendus : E1 **679 193,41**, E2 **706 562,64** inchangé, 24 autres couples `identical()`. **Visa du mainteneur** avant le commit.
-4. **Rang 5c**, seconde régénération : même déroulé qu'au 4c (rubrique 2).
-5. Fin de branche : `docwriter`, validations, annotations d'ADR, version `0.36.0`, revue finale complète, handoff.
+1. **Reprendre le correctif** `b6b-corrections-revue-finale.patch` (rubrique 2), sur la tête de la branche.
+2. **`audit` léger de la reprise**, interrompu avant tout résultat : conditions du visa, rubrique 3.
+3. **Commits** : `moteur:` (`R/` et ses tests), `tests:` (rang 5b), `docs:` (LaTeX, complété d'abord : rubrique 2). Tableau avant / après dans le message et la PR, commentaire de visa.
+4. **Consignation** par `architect` : feuille de route, § 1.39, § 3 et § 4.13 (rubrique 3).
+5. **Version `0.36.0`** (`DESCRIPTION`, commit `repo:`, modèle `6426c59`), puis « Sortir du brouillon » de `docs/agents/handoff.md`. Aucune régénération de référence à prévoir.
 
 ## 2. En cours, et pourquoi
 
-- **Rien n'est en suspens dans l'arbre.** Le mainteneur a demandé l'arrêt après le rang 5a.
-- **Risque principal du rang 5b** : des montants faux ou perdus sans erreur. Le brief en liste cinq (A à E), à donner aussi à `audit`. Le chemin des rentes ne se recopie pas tel quel (point E).
-- **Régénération, déroulé qui a marché au 4c** : lancer `regenerer-references.yml` par `gh api …/dispatches` dès le push, en parallèle de la CI, le workflow étant en lecture seule (1 h 50) ; ne commiter qu'après lecture de la CI ; `git add tests/reference` seul, l'arbre pouvant porter d'autres travaux ; `commit_reference.sh` avant de pousser. HEAD ne doit pas avancer entre le lancement et le commit.
-- **À voir en revue finale**, en plus de la feuille de route : `.sexe_d03b()` et `.sexe_conjoint_fictif()` écrivent la même règle ; `!is.null(declare)` de `.regle_porteur()` sans test ; `.cout_moyen_capital()` garde sa propre écriture des premiers arrêts et de s² (antérieure à la branche).
+- **Défaut corrigé par le correctif, encore présent à la tête.** Invalidité puis décès d'un même assuré, capital du premier dossier fixé, `mise_a_jour` rattachée au sinistre sans dossier. Si sa date ou son type est refusé, la règle du porteur l'ignore et rend un total faux :
 
-**Conteneur** : `export LC_ALL=C.UTF-8` avant toute commande R, consignes aux agents comprises. Un push annule la CI en cours : grouper les commits. Comparaison des 26 couples, script non versé : deux installations du package, `calculer_couple(entrees_couple(i))`, `identical()` après retrait de `fiche$empreintes$code`.
+  | Base d'essai | Tête | Après correction | Si la ligne est lisible |
+  |---|---|---|---|
+  | E1 | 678 792,01 | arrêt (`D02c` ou `hors_domaine`) | 795 502,48 |
+  | E2 | 706 157,27 | arrêt | 822 869,79 |
+
+  Il porte aussi `D10f` quand la date vient de la rente du conjoint d'un autre sinistre, et `D02a`.
+- **Le correctif** : 4 fichiers (`R/donnees.R`, `R/engagement.R`, `tests/unitaires/base_construite_double_effet.R`, LaTeX), sha256 `700b770a…`, remis au mainteneur en session. **Il n'est pas dans le dépôt** : visa conditionnel, condition non remplie. `git apply` sur `09ef6e8`. S'il manque, refaire d'après la spécification `0.1.25`, § 5.6 : `.lectures_porteur()`, `.regle_porteur()`, `.capitaux_second_deces()`, `second_deces_autre_sinistre()`, `dates_inconnues_vue()`.
+- **Mesures de `coder-approfondi` sur ce code** (*rapportées*) : 26 couples `identical()` hors empreinte du code ; `base_construite_double_effet.R` 345 OK, `donnees.R` 1 000, `engagement.R` 309, 0 ECHEC.
+- **LaTeX du correctif, à compléter** (`docwriter` interrompu) : type refusé ; exception du capital versé ; argument `substituees` de `dates_inconnues_vue()` ; version citée `0.1.25`. Concordance 45 OK en l'état.
+
+**Conteneur** : `export LC_ALL=C.UTF-8` avant R. Un push annule la CI en cours. Batterie unitaire en 45 min environ, un processus par fichier, quatre à la fois.
 
 ## 3. En attente du mainteneur
 
-- **Q-329, avant le code du rang 5b** : dans la moyenne du coût des décès tardifs, que faire d'un dossier dont le conjoint est mort à une date inconnue ? (a) arrêter le poste, *recommandé* ; (b) garder le dossier, avec un signalement ; (c) l'écarter, avec un signalement. Texte complet : feuille de route, § 4.4.
-- **Visa à venir** : rang 5b, total de E1.
-- **Lots** (*proposés*, au prochain point d'étape) : **B4bs** = #450, #451, #453, #454, #321 ; #452 dans **Bdr-h**.
-- **Locale des batteries** : `CLAUDE.md`, `README.md` et `BATTERIES` de `circuit-technique.js` donnent les commandes sans `LC_ALL=C.UTF-8`, que la batterie unitaire exige depuis #433. Aucune issue créée.
-- **Poste du mainteneur** : si R n'y est pas en UTF-8 (`Rscript -e "l10n_info()"`), la batterie unitaire s'y arrête ; comportement sous Windows non vérifié.
+- **Aucune question ouverte.**
+- **Visa donné en session pour la correction**, à deux conditions : `audit` juge la correction finale conforme ; les 26 couples restent identiques. La première n'est pas remplie, la seconde est *rapportée*, à confirmer par `audit`.
+- **À consigner** (prochains numéros **M1487** et **Q-331**) : ce visa ; création de **#456**, commentaires sur #451 et #443, sur accord ; revue finale et constats soldés (§ 1.39, « Points pour la revue finale ») ; spécification `0.1.24` et `0.1.25` ; rang 5c et fin de branche.
+- **Points laissés, sans issue** : arrêts de `.cout_moyen_capital()` écrits à part (dette antérieure) ; deux mutants survivants de la correction, `meme_sinistre` et `exclu`.
 
 ## 4. Renvois
 
-- **Fiche, plan, briefs et journal** : `docs/feuille-de-route.md`, § 1.39 ; prochains numéros **M1483** et **Q-330**.
-- **Spécification** : `docs/specifications/b6b-double-effet-ouverture-v1.md`, `0.1.21` ; rang 5b : § 4.3, § 7, § 8.3 à § 8.5, § 9.3, § 10.2.
-- **Commits** : références `8b76cb9` (run 52382903540) ; rang 5a `0f72045`, concordance `aec9ea0` ; consignation `3afa564`.
-- **Tableaux avant / après, escalades et relances** : corps de la PR #444 ; Fable 0/3.
-- **Fin de branche** : liste pour `docwriter`, ADR 0010 et 0013 à annoter, `CONTEXT.md:146` à corriger : § 1.39.
-- **Handoff précédent** : `ed011e5`.
+- **Commits** : rang 5b `b1acb4d` (visa M1485) ; références `2c8f2dc` (run 52581700841) ; documentation `257aa74` à `de30390`, `c8ebf75`, `6ff380c` ; spécification `46939be`, `46939be..09ef6e8` pour la suite.
+- **Spécification** : `docs/specifications/b6b-double-effet-ouverture-v1.md`, `0.1.25`.
+- **Fiche et journal** : `docs/feuille-de-route.md`, § 1.39, arrêtés au rang 5b. Escalades, visas et tableaux : corps de la PR #444 ; Fable 0/3.
+- **Handoff précédent** : `40df7c0`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- **Avant le code** : `actuary`, révision de la spécification ; `architect` pour la consigner.
-- **Rang 5b** : `coder-approfondi` d'office (circuit 1), puis `audit` léger, `actuary-approfondi` et `regulatory` en parallèle sur l'arbre non commité. Demander à `audit` des valeurs refusées, des dates inconnues, des doublons, une IAD, et des mutants : au rang 5a, les mutants ont montré des filtres sans test.
-- **Concordance** : `docwriter`, commit `docs:` minimal aussitôt après le commit `moteur:` (exception de la règle 9).
-- **Consignation** : `architect`, routine, une fois par rang.
+- **`audit`** sur le diff du correctif : cas (b) ci-dessus, date et type refusés, dossier, unité et contrat sans IAD couverte ; capital versé sur le même contrat (pas d'arrêt) ou un autre (arrêt) ; appelants de `dates_inconnues_vue()` ; 26 couples ; mutants. La reprise unique a eu lieu : un nouveau constat bloquant ou majeur est un arrêt et une question.
+- **`docwriter`** : complément minimal ci-dessus. **`architect`** : consignation, une fois.
+- La revue finale complète et `/code-review` sont faites sur `d01049c` : seul le diff postérieur est à revoir.
