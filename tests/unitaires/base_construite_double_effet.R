@@ -2396,6 +2396,37 @@ verifier_egal("IAD de survenance inconnue, entrée absente, E1, SN1 en `iad` (§
               { b <- avant_445(iad_443(), "SN1")
                 list(arr_446(b, d02a_445), val_446(tardifs_446(sans_dossier_443(b, "DD1"), d02a_445)), refus6(tardifs_446(iad_443(), K_446(45L)))[1L], arr_446(iad_443(), function(p) effet_446("ouvre")(K_446(45L)(p)))) },
               list("survenance_non_determinee DD1", c(5, 4 / 13, 0.5305555556, 5956.1117352634, 972.3225140473, 972.3225140473), "plan_incomplet", "fenetre_cout_incomplete ensemble"), tolerance = TOL)
+# lignes lues par un dossier de la fenêtre (§ 7.2) : affiliations de DE4, sans droit, et de DE12, simultané ; enfant de DE4 au
+# capital fixé ; décès du conjoint de DE4, assuré ANV, de survenance refusée, avec puis sans second décès propre à DE4
+refusee_446 <- function(b, k) poser6(b, "affiliations", "id_affiliation", paste0("AF", k), "date_debut", D("1700-01-01"))
+conjoint_assure_446 <- function(b) {
+  b <- copier_443(copier_443(b, "assures", "id_assure", "AN4", id_assure = "ANV"), "affiliations", "id_affiliation", "AF4", id_affiliation = "AFV", id_assure = "ANV")
+  b <- copier_443(b, "sinistres", "id_sinistre", "SN4", id_sinistre = "SNV", id_assure = "ANV", date_survenance = D("1700-01-01"), date_declaration = D("2025-06-10"),
+                  date_saisie = D("2025-06-11"), date_instruction = D(NA))
+  membre_443(b, "MN4C", "id_assure_membre", "ANV")
+}
+verifier_egal("lignes refusées : non lues par un dossier sans droit, un décès simultané, ni, hors du dossier, sous un second décès propre ; lues pour l'enfant d'un dossier au capital fixé, et sans second décès propre",
+              { x <- tardifs_446(refusee_446(refusee_446(membre_443(b6, "MN4C", "lien", "concubin"), 4), 12))
+                list(x$cellules$motif_arret, x$s2$unites$valeur, x$s2$unites$dossiers_fenetre,
+                     c(arr_446(membre_443(ev_443(b6, "DE4", "fixation_capital", "2025-07-01", montant = 77000), "MN41", "date_naissance", D("1700-01-01"))),
+                       arr_446(conjoint_assure_446(sd_443(b6, "DE4", "2025-06-01"))), arr_446(conjoint_assure_446(b6)))) },
+              list(NA_character_, 5956.1117352634 - 5036.6446725589 / 5, 5L, c("D02c DE4", "NA NA", "D02c DE4")), tolerance = TOL)
+verifier_egal("enfant mort avant S, date de décès conventionnelle antérieure à S (DE2, 2023-05-15) : jamais à charge, qu'il soit mort cinq jours ou des années avant S",
+              { y <- lapply(c("2024-06-10", "2016-01-01"), function(d) transpose_446("DE2", date = D("2023-05-15"), v = ns$vue_a_date(membre_443(b6, "MN21", "date_deces", D(d)), A6, p_446$donnees, p_446$conventions)))
+                list(y[[1L]]$valeur_apres > 0, identical(y[[1L]][c("valeur_apres", "valeur_avant", "moment2")], y[[2L]][c("valeur_apres", "valeur_avant", "moment2")])) }, list(TRUE, TRUE))
+verifier_egal("bilan qui n'arrête que le coût (famille.date_naissance en texte), IAD couverte, entrée `iad` absente : l'arrêt passe avant le refus du nombre",
+              arr_446({ b <- iad_443(); b$famille$date_naissance <- as.character(b$famille$date_naissance); b }), "type_incompatible NA")
+# rente de conjoint de SN4, close par le décès du bénéficiaire le jour de S : une date lue pour écarter, qui ne vaut rien
+rente4_446 <- (function(b) {
+  k <- b$evenements$id_dossier %in% "DR1"
+  b$evenements$id_sinistre[k] <- b$dossiers$id_sinistre[b$dossiers$id_dossier == "DR1"] <- "SN4"
+  b$dossiers$date_ouverture[b$dossiers$id_dossier == "DR1"] <- D("2024-04-10")
+  b$evenements$date_saisie[k] <- b$rentes$date_saisie <- D("2024-05-02")
+  poser6(b, "evenements", "id_evenement", "ER1", "date_effet", D("2024-02-20"))
+})(rente6(b6, "MN4C", "2024-02-20"))
+verifier_egal("conjoint de DE4 mort le jour de S d'après sa rente (fin de service), D10f `regle` et `signalement` : DE4 écarté, n = 4, D10f absent des hypothèses du coût",
+              lapply(c("regle", "signalement"), function(h) { y <- tardifs_446(rente4_446, hyp_p6("D10f", h)); list(y$cellules$montant, y$s2$unites$dossiers_fenetre, grepl("D10f", y$s2$unites$hypotheses_defaut), grep("DE4", ind_446(y, exclu_446), value = TRUE)) }),
+              rep(list(list(1271.0057041404, 4L, FALSE, "NA TRUE id_dossier=DE4;cause=deces_simultane;segment=ensemble")), 2L), tolerance = TOL)
 # refus de lecture différés, levés par la composante : DE4 est en cours, mais les autres postes ne sont pas appelés ici
 seul_deces_446 <- function(motif, valeur) function(p) {
   p$donnees$hypotheses <- c(Filter(function(h) h$motif != motif, p$donnees$hypotheses), lapply(ns$REFERENTIELS, function(r) list(motif = motif, referentiel = r, poste = "sinistres_declares_non_regles", valeur = valeur)))
