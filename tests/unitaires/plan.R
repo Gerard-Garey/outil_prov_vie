@@ -569,7 +569,7 @@ section("plan : forme de la valeur des hypothèses H (critère (4.11), #99 ; sp�
 # signalement d'un motif non alternatif (règle existante). Ici, une hypothèse est placée sur une
 # ligne, non lue par un poste ; le cas d'une valeur lue par un poste est testé ailleurs : (4.9)
 # dans tests/unitaires/engagement.R (D03c), (4.6) (k) et (l) dans
-# tests/unitaires/calculer_provisions.R (D03f), D03h dans tests/unitaires/risque_en_cours.R.
+# tests/unitaires/calculer_provisions_periodes.R (D03f), D03h dans tests/unitaires/risque_en_cours.R.
 j7 <- lire_jeu(file.path(racine, "inst", "extdata", "jeux", "v1-modeste-07"))
 hyp1 <- function(motif, valeur, referentiel) {
   list(list(motif = motif, referentiel = referentiel, poste = if (motif %in% c("D02a", "D02b")) "tous" else

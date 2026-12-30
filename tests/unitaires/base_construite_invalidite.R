@@ -858,7 +858,7 @@ arret_i7 <- function(r) {
 # E1 : F1 né le 1964-06-15 (61 ans à l'entrée, p(61, 0) non publiée) ; E2 : DF1 sur un contrat
 # individuel (CT3 de ASF1, GS3 copie de GS1, affiliation de ASF1 retirée) ; E3 : aucune affiliation
 # ne couvre la survenance de SF1 (AFF1 retirée ; D11a déclarée conserver, précédent de
-# calculer_provisions.R) ; E4 : age_fin_service 65 de GS2 (DF5) ; E8 : GS1 sans ligne taux_rente
+# calculer_provisions_periodes.R) ; E4 : age_fin_service 65 de GS2 (DF5) ; E8 : GS1 sans ligne taux_rente
 # cat3 (catégorie en vigueur de F3)
 b_e1 <- b0_i7
 b_e1$assures$date_naissance[b_e1$assures$id_assure == "ASF1"] <- D("1964-06-15")

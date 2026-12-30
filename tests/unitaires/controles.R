@@ -1719,7 +1719,7 @@ verifier("#182 : un binaire non liste de 1 Mo est refuse, x.dat:1 et reste de li
 
 # Voie `git ls-files` de caracteres_controle.R : témoins dans tests/unitaires/voie_git.R (#186).
 section("contrôles : sans git, les témoins de la voie git sont sautés visiblement (#186)")
-# Sans git (l'image rocker/r-ver du job « Tests (R 4.3.3) »), voie_git.R saute ses témoins de la voie
+# Sans git (l'image rocker/r-ver des jobs de la batterie), voie_git.R saute ses témoins de la voie
 # git ; avant #186, le saut ne laissait aucune trace au journal. Un processus fils sourcé avec
 # Sys.which() masquée (git introuvable) en rend le journal.
 .sans_git <- local({

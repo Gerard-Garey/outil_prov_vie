@@ -1652,7 +1652,7 @@ verifier_egal("#174 (1/2) m1 : dossier retenu sans identifiant (vue totale, doss
                    rep(list(data.frame(statut_calcul = "arrete", motif_arret = "manquant_obligatoire", stringsAsFactors = FALSE)), 2L)))
 
 section("engagement : lignes lues par unité complétées, repli de #72 retiré, code de garantie refusé (#174, commit 2/2 ; erratum B2 v1.0.23 et v1.0.24, donnees 1.9.4 ; M780)")
-# Critères de valeur (C174-1 à C174-17) : tests/unitaires/calculer_provisions.R ; population de P3
+# Critères de valeur (C174-1 à C174-17) : tests/unitaires/calculer_provisions_periodes.R ; population de P3
 # (C174-18, C174-19) : tests/unitaires/risque_en_cours.R.
 # (1) C174-13, couverture (statique) : pour chaque poste de deces, les tables de lectures.csv, hors
 # extraction (refus d'appel, erratum donnees 1.9.4, (ii)), sont des tables des constructeurs des

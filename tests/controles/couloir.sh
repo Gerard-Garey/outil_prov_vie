@@ -2,7 +2,7 @@
 # Contrôle : couloirs des branches parallèles (ADR 0012, points 5, 6, 9 et 23 ; #94 ; forme du
 # couloir : docs/feuille-de-route-archive.md, § 1.12, « Forme du couloir pour #94 », M359). Tourne dans
 # le job « Contrôles du dépôt » de la CI (historique complet, sans R), hors de la batterie
-# unitaire (git peut manquer dans l'image du job « Tests (R 4.3.3) »).
+# unitaire (git peut manquer dans l'image des jobs de la batterie, clé tests).
 #
 # Le couloir d'une branche est un bloc de code délimité de sa fiche (docs/feuille-de-route.md),
 # dont la chaîne d'information est « couloir <nom de la branche> » (barrière de trois accents

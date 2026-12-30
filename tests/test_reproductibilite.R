@@ -301,7 +301,7 @@ couverture <- couverture_methodes(resultats)
 # Méthodes non couvertes par les couples, en échec attendu avec renvoi à leur issue (ADR 0011,
 # point 15) : cout_moyen_capital_reglement (C3 : aucun tardif estimé ; C4 : arrêté ; spécification
 # de B3b, § D.15, Q20 (a), M974), couverte par le test d'orchestration sur la base de V1
-# (tests/unitaires/calculer_provisions.R).
+# (tests/unitaires/calculer_provisions_arrets.R).
 NON_COUVERTES <- c(`cout_moyen:cout_moyen_capital_reglement` = "#262")
 for (k in seq_len(nrow(couverture))) {
   nom_k <- paste0("méthode ", couverture$methode[k], " (", couverture$garantie[k], ", ", couverture$poste[k],

@@ -1,7 +1,7 @@
 # Témoins de la voie `git ls-files` des scripts de contrôle de tests/controles/ (#186 ; ADR 0010,
 # points 25 et 26) : seuls les fichiers suivis sont examinés, sous leur nom exact (git ls-files -z),
 # les liens symboliques sont écartés, la voie suivie est annoncée.
-# Deux lanceurs : tests/test_unitaires.R (le job « Tests (R 4.3.3) », dont l'image n'a pas git :
+# Deux lanceurs : tests/test_unitaires.R (les jobs de la batterie, clé tests, dont l'image n'a pas git :
 # chaque témoin de la voie git est alors SAUTÉ, et le saut est écrit au journal, une ligne [INFO]
 # par témoin et un compteur) et tests/temoins_voie_git.R (le job « Contrôles du dépôt », qui a git
 # et exige que tous les témoins tournent). Les témoins qui n'ont pas besoin de git (arborescence)
