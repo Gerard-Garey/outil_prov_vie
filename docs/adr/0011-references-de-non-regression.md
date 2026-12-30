@@ -494,3 +494,13 @@ Critère du jugement d'expert de M358 et forme de la marque (M725) inchangés : 
   - les deux méthodes des tardifs : **E1 seul**, le poste de E2 valant 0. E2 couvre le cas `exact`, où le coût n'est pas demandé.
 
 **Effet sur les résultats** : aucun (annotation). Issues : #445, #446 ; PR #444. Décisions : M1446, M1477, M1485.
+
+## Annotation du 30 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, durée de la CI) — points 16, 21 et 24 ; décision M1489
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable). Le texte ci-dessus n'est pas réécrit. Forme de la CI : ADR 0010, annotation du même jour.*
+
+- **Point 24** : les trois batteries tournent dans les jobs de la matrice `tests` ; « Tests (R 4.3.3) » en est le récapitulatif. Contrôles requis, ruleset et liste `BATTERIES` restent inchangés.
+- **Point 21** : tenu. `ci.yml` garde deux lignes `container:`, sous les clés `tests` et `invariance` ; les récapitulatifs n'en ont pas.
+- **Point 16** : le workflow de régénération est inchangé. Il lance la batterie unitaire complète, sans `--part`, dans un seul job, avec plusieurs processus.
+
+**Effet sur les résultats** : aucun ; aucune régénération, seule l'empreinte du code change (*rapporté*). Issue : #372 ; PR #444. Décision : M1489.

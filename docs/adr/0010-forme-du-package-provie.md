@@ -1286,3 +1286,31 @@ Issues : #423, #429, #430, #431, #435 ; PR #427. Décisions : M1418, M1420, M142
 - hors des couples : rentes à constituer face à une version exclue (M1473) ; invalidité, puis décès (M1475, M1478, M1479, M1481, M1482) ; arrêts nouveaux (M1479, M1485).
 
 Issues : #424, #439, #443, #445, #446, #451 ; PR #444. Décisions : M1447 à M1449, M1452, M1458, M1459, M1461, M1462, M1465 à M1473, M1475, M1477 à M1479, M1481, M1482, M1485.
+
+## Annotation du 30 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, durée de la CI) — points 25, 26 et 27 : un processus par fichier de tests, fichiers par partie de module, batteries de la CI en jobs parallèles ; décision M1489
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 30 décembre 2026, branche `claude/double-effet-ouverture` (PR brouillon #444), sur l'arbre de travail issu de `2023b4f`. Commits : `4247d61`, `e1b3b15`, `530263c` et `e89b729`. Le texte ci-dessus n'est pas réécrit.*
+
+**Contexte.** Sur `2023b4f`, le job « Tests (R 4.3.3) » a duré 121 puis 117 min (*vérifié*, `gh api`), les fichiers de tests se suivant dans un seul processus. Le mainteneur a demandé de réduire cette durée, de préférence par des optimisations (#372).
+
+**Décision.**
+
+- **Point 25, batterie unitaire.** « `tests/unitaires/<module>.R` (un fichier par module) » se lit : **un fichier par module ou par partie de module**.
+  - Chaque fichier et chaque script de contrôle tourne dans **son propre processus** ; le package est installé une seule fois. Un fichier ne peut donc plus dépendre d'un autre.
+  - `--coeurs=N` fixe le nombre de processus simultanés, quatre au plus par défaut. `--part=k/n` ne lance que la k-ième part d'une répartition déterministe, où chaque fichier est dans une part et une seule. Sans option, la batterie est complète : les commandes de `CLAUDE.md` ne changent pas.
+  - Un processus qui meurt, finit sans bilan ou sur un statut non nul fait échouer la batterie. Un fichier absent de la table des durées indicatives est lancé quand même.
+  - `donnees.R` devient six fichiers `donnees_*.R`, `calculer_provisions.R` trois fichiers `calculer_provisions_*.R` ; leurs bases communes sont dans `tests/aides_donnees.R` et `tests/aides_calculer_provisions.R`. Le lancement est dans `tests/lanceur.R`, testé par `tests/unitaires/lanceur.R`.
+- **Point 26, contrôles.** `invariance_bilan.R` rejoue les appels de tous les fichiers `donnees*.R`, un processus par fichier, avec les mêmes options. La graine dépend du rang du fichier dans la liste complète, non de la part : les permutations tirées ne sont plus celles d'avant, mais restent les mêmes avec ou sans `--part`. `image_reference.R` est inchangé.
+- **Point 27, forme de la CI.** Les clés de job `tests` et `invariance` deviennent des matrices : quatre parts de la batterie unitaire, la reproductibilité et la concordance ; deux parts de l'invariance. Chaque job a la même image épinglée et un délai de 60 min.
+  - Les noms requis « Tests (R 4.3.3) » et « Invariance du bilan (R 4.3.3) » passent à deux jobs **récapitulatifs**, verts seulement si toute leur matrice a réussi. Le ruleset est inchangé.
+  - Ils portent `if: always()` : sans cela, un échec de la matrice les ferait sauter, et un contrôle requis sauté compte comme réussi.
+
+**Options écartées.**
+
+- *Retirer des vérifications* : admis à défaut par le mainteneur, inutile ici.
+- *Garder un résultat en cache dans le moteur* : ce serait un état caché entre deux appels ; le code est accéléré à la place.
+- *Rendre requis les jobs de la matrice* : leurs noms changent avec le nombre de parts, et chaque changement demanderait au mainteneur de modifier le ruleset.
+
+**Conséquences.** Durée après ces commits : **18 min 32** du premier au dernier job sur `530263c`, toutes vérifications vertes (tests 14 min 26, invariance 18 min 32 ; *vérifié*, `gh api`). Pour changer le nombre de parts, modifier `n` sur toutes les lignes de la matrice : une ligne oubliée laisserait des fichiers sans exécution ; `ecarts_matrices_ci()` (`tests/lanceur.R`) le refuse, lancée par la batterie unitaire et, hors de la matrice, par le job « Contrôles du dépôt ». La table des durées ne sert qu'à l'équilibre des parts ; périmée, elle allonge la CI sans rien omettre.
+
+**Effet sur les résultats** : aucun ; 26 couples identiques hors empreinte du code (*rapporté*). Issues : #372, #277 ; PR #444. Décision : M1489.
