@@ -1314,3 +1314,14 @@ Issues : #424, #439, #443, #445, #446, #451 ; PR #444. Décisions : M1447 à M14
 **Conséquences.** Durée après ces commits : **18 min 32** du premier au dernier job sur `530263c`, toutes vérifications vertes (tests 14 min 26, invariance 18 min 32 ; *vérifié*, `gh api`). Pour changer le nombre de parts, modifier `n` sur toutes les lignes de la matrice : une ligne oubliée laisserait des fichiers sans exécution ; `ecarts_matrices_ci()` (`tests/lanceur.R`) le refuse, lancée par la batterie unitaire et, hors de la matrice, par le job « Contrôles du dépôt ». La table des durées ne sert qu'à l'équilibre des parts ; périmée, elle allonge la CI sans rien omettre.
 
 **Effet sur les résultats** : aucun ; 26 couples identiques hors empreinte du code (*rapporté*). Issues : #372, #277 ; PR #444. Décision : M1489.
+
+## Annotation du 30 décembre 2026 (branche `claude/double-effet-reliquats`, B6r, rang 0) — points 24 et 6 : version 0.36.0 ; ligne d'indicateur d'un membre de la famille égal à l'assuré ; décision M1491
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 30 décembre 2026, branche `claude/double-effet-reliquats` (B6r, PR brouillon #457, tête **`9121a8f`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.40). La spécification de B6r, en cours, fixe le détail.*
+
+- **Point 24 (version).** `DESCRIPTION` passe de `0.35.0` à **`0.36.0`** en fin de branche B6b (**`28b95ec`**, *vérifié*), selon la règle du second chiffre (M241) ; branche fusionnée dans `main` par la PR #444, commit de fusion **`9b52f35`**. Fait constaté, sans décision nouvelle.
+- **Point 6 (objet retourné), #436.** Un membre de la famille dont `id_assure_membre` est l'assuré du sinistre lui-même : ce lien est **ignoré** pour chercher le décès du membre, et **signalé par une ligne** du champ `indicateurs`, à la forme existante (**M1491**). Ni champ, ni colonne, ni code de défaut ; dictionnaire `1.6` inchangé. Code, texte et postes porteurs : spécification de B6r. *Matérialisation* : rang 1.
+
+**Options écartées** (#436). *Arrêter le total* : une seule fiche fausse priverait de résultat toute la garantie, alors que le reste de la fiche est utilisable. *Défaut du dictionnaire `1.7`* : toutes les bases et toutes les références seraient à reprendre.
+
+**Effet sur les résultats** : aucun par l'annotation ; au rang 1, attendu nul sur les 26 couples (*mesuré* sur R1 à R5, prototype). Issue : #436 ; PR #457.
