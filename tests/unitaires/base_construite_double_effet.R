@@ -976,8 +976,8 @@ verifier_egal("sexe du conjoint manquant : lu sous une table par sexe seulement 
               list(TRUE, c("plan_incomplet", "MN1C")))
 verifier_egal("salaire manquant : hypothèse D03c du collège ; collège absent de la valeur : plan_incomplet ; débordement : refus R3",
               list(dos_p6(calc6(b_sal, hyp_p6("D03c", "ensemble=40000")), P1_6)$montant[1L], refus6(calc6(b_sal, hyp_p6("D03c", "cadres=40000")))[1L],
-                   refus6(calc6(b_sal, hyp_p6("D03c", "ensemble=1e308")))[1L]),
-              list(dos_p6(r1, P1_6)$montant[1L], "plan_incomplet", refus6(ns$.refuser_debordement_d03c("DE1", TRUE, Inf, poste = P1_6))[1L]))
+                   refus6(calc6(b_sal, hyp_p6("D03c", paste0("ensemble=1", strrep("0", 308L)))))),
+              list(dos_p6(r1, P1_6)$montant[1L], "plan_incomplet", refus6(ns$.refuser_debordement_d03c("DE1", TRUE, Inf, poste = P1_6))))
 verifier_egal("année de revalorisation légale absente entre la première date de décès possible et l'arrêté : plan_incomplet, qui la nomme",
               refus6(calc6(f = function(p) { p$revalorisation$capital_deces$taux_par_annee <- c(`2024` = 0.03, `2025` = 0.03); p })),
               c("plan_incomplet", "revalorisation$capital_deces$taux_par_annee$2023"))
@@ -1216,8 +1216,8 @@ verifier_egal("tables refusées, version invisible, code de garantie refusé : p
               c("type_incompatible NA", "parametre_non_determine DE14", "hors_domaine DE15"))
 verifier_egal("salaire manquant de N6 : assiette non déterminée ; hypothèse D03c du poste des engagements en cours : montant et code ; débordement : refus R3",
               { b <- poser6(b6, "affiliations", "id_affiliation", "AF6", "salaire_reference", NA_real_); d <- du6p(b, hyp_p6("D03c", "ensemble=50000"))$dossiers; d <- d[d$id_dossier == "DE6", ]
-                list(arret_du6(b), d$montant, d$hypotheses_defaut, refus6(du6p(b, hyp_p6("D03c", "ensemble=1e308")))[1L]) },
-              list("assiette_non_determinee DE6", 159759.7997489589, "D03c", refus6(ns$.refuser_debordement_d03c("DE1", TRUE, Inf, poste = P1_6))[1L]), tolerance = TOL)
+                list(arret_du6(b), d$montant, d$hypotheses_defaut, refus6(du6p(b, hyp_p6("D03c", paste0("ensemble=1", strrep("0", 308L)))))) },
+              list("assiette_non_determinee DE6", 159759.7997489589, "D03c", refus6(ns$.refuser_debordement_d03c("DE6", TRUE, Inf, poste = P1_6))), tolerance = TOL)
 b_inf <- poser6(b6, "evenements", "id_evenement", "EV8", "montant", 1.79e308)
 verifier_egal("montant fixé qui déborde : montant_non_fini, sans identifiant, sous un chargement PSAP positif ou nul",
               c(arret_du6(b_inf), arret_du6(b_inf, function(p) { p$frais$double_effet$capitaux_dus$comptes_sociaux$taux_chargement_psap <- 0; p })),
@@ -1838,6 +1838,9 @@ verifier_egal("entrée `iad` absente, IAD couverte avec dossier (SN1), ou sans (
               { r <- c("plan_incomplet", "liens$double_effet$deces$double_effet$iad"); list(c(r, "SN1"), c(r, "SN19"), TRUE) })
 verifier_egal("entrée absente, poste arrêté : l'arrêt passe avant le refus",
               arrets_443(postes_443({ b <- iad_443(); b$famille <- b$famille[b$famille$id_membre != "MN1C", ]; b }, list(plan_443(NULL)))[[1L]])[1:2], rep("famille_non_determinee DE1", 2L))
+verifier_egal("entrée absente, unité sans dossier d'une IAD (SN19), naissance de l'assuré manquante : l'unité reste lue, son arrêt passe avant le refus",
+              arrets_443(postes_443(poser6(iad_443(k = 19), "assures", "id_assure", "AN19", "date_naissance", D(NA)), list(plan_443(NULL)), postes = P45)[[1L]]),
+              rep("famille_non_determinee SN19|GE1", 2L))
 verifier_egal("arrêt d'un dossier du contrat : les trois postes, sous son identifiant : DF21 sans conjoint ; date du second décès inconnue ; dossier iad d'état non déterminé, dossier du sinistre de l'IAD (DE1)",
               list(arrets_443(postes_443({ b <- b_ki; b$famille <- b$famille[b$famille$id_membre != "MF1C", ]; b }, list(plan_443()))[[1L]]),
                    arrets_443(postes_443(clos_443(b_mn, "DE1"), list(plan_443()), function(v) { v$ctx$d02a$famille$date_deces <- list(masque = ns$valeurs_vue(v, "famille", "id_membre") %in% "MN1C", valeur = NULL); v })[[1L]]),

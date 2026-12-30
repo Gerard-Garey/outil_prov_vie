@@ -493,6 +493,15 @@ for (g in c("rente_conjoint", "rente_education")) {
                 list(TRUE, TRUE, TRUE, TRUE, FALSE))
 }
 
+# poste tardifs du double effet (#446 ; spécification de B6b, § 8.3) : la composante nombre lit en plus l'âge et le sexe de
+# l'assuré décédé (.LECTURES_ASSURE_TRIANGLE de `triangle`)
+lde <- k$lectures[k$lectures$code_garantie == "double_effet" & k$lectures$poste == "tardifs" & k$lectures$composante == "nombre", ]
+verifier("double_effet : lectures de la composante nombre du poste tardifs = LECTURES_TRIANGLE réunie aux colonnes de la restriction et de l'assuré (égalité ensembliste, 21 lignes sans doublon)",
+         setequal(paste(lde$table, lde$colonne),
+                  unlist(lapply(list(ns$LECTURES_TRIANGLE, ns$.LECTURES_RESTRICTION_TRIANGLE, ns$.LECTURES_ASSURE_TRIANGLE),
+                                function(x) paste(x$table, x$colonne)))) &&
+           nrow(lde) == 21L && !anyDuplicated(paste(lde$table, lde$colonne)))
+
 section("garanties : catalogue de la rente de conjoint en service (#281, rang 4b ; ADR 0014, points 12 à 14, 19, 22 ; spécification de B4, § B.1)")
 verifier_egal("§ B.1 : lignes de rente_conjoint (flux, transitions, usages, postes)",
               list(k$flux[k$flux$code_garantie == "rente_conjoint", c("flux", "type_flux", "etat_payeur", "parametres")],
