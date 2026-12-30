@@ -1,0 +1,180 @@
+# Spécification de la branche B6r — reliquats du double effet (v1)
+
+> *Rédigé par l'agent actuary-approfondi (IA) le 30 décembre 2026, à l'étape 0b de la branche B6r `claude/double-effet-reliquats` (PR #457 ; lu sur `9121a8f`, code de `9b52f35`). Périmètre : #436, #447, #434, #440, #438. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` 0.36.0 installé hors dépôt.*
+>
+> *Statut : **`0.1.0`, proposée au visa 0d**. Décisions du mainteneur du 30/12/2026 : plan 0a approuvé ; Q-332 (a) ; Q-333 (a). Les règles du § 2 sur la famille **partielle** précisent Q-333 : elles sont à viser.*
+>
+> *Résultats modifiés : aucun (document). Prévus : § 6.*
+>
+> *Renvois : feuille de route, § 1.40 ; spécifications de B2 (§ 3.5, § 5.3, § 5.4), de B4b (§ 4), de B6 (§ 3.4, § 4) et de B6b (§ 1.3, § 3) ; module `donnees`, § 8.1.*
+
+**Preuve** : **[V]** vérifié (mesuré, ou lu à l'emplacement cité) ; **[C]** contre-vérifié par un calcul sans le moteur ; **[P]** obtenu d'un prototype des cinq règles, copie du package hors dépôt ; **[H]** jugement d'expert. Montants en comptes sociaux.
+
+**Contrat partagé** : aucun changement de `lectures.csv`, du dictionnaire ni du format du plan. Toute colonne citée est déjà lue par les postes en cause **[V]**.
+
+## 1. #436 — membre de la famille désigné comme l'assuré lui-même
+
+- **Règle.** `famille.id_assure_membre` égal à l'`id_assure` du **sinistre du dossier** de la rente ne désigne personne : D07a, cas (i), ne lit pas ce lien. Le reste de la ligne est lu. Les cas (ii) et (iii), et `famille.date_deces`, restent des preuves de décès.
+- **Lieux.** `.cas_d07a()`, qui reçoit déjà l'assuré du sinistre : `rentes_a_date()` et la lecture brute suivent. Même égalité dans l'arbre à trois valeurs, `.verdict_d07a()`. Rente d'invalidité : rien ne change.
+- **Trois valeurs.** L'égalité porte sur deux clés : elle n'ajoute aucun cas inconnu. Une clé manquante n'est égale à rien. Un identifiant orphelin arrête déjà le poste : `D04b` pour le membre, `refus_induit` pour l'assuré du sinistre **[V]**.
+- **Champ.** Conjoint et enfant ; `rentes_en_service`, `arrerages_echus` et **`rentes_a_constituer`** des deux rentes. Le plan 0a disait ce dernier non touché : il l'est pour une rente non ouverte **[V]**. Tardifs des rentes : aucun décès lu, rien ne change. Double effet : le lien est déjà écarté.
+- **Signalement.** Ligne d'indicateur `membre_assure_lui_meme` : `valeur_regle` et `valeur_retenue` à `NA`, `depassement` TRUE, `detail` = `id_dossier=<clé>;id_membre=<membre>`.
+  - Une ligne par poste calculé, unité du poste et membre, montant nul compris ; tri par dossier puis membre (octets) ; après les lignes existantes du poste.
+  - Membre visé : bénéficiaire de la rente ; au double effet, conjoint retenu, dans les trois postes des dossiers et les deux postes des dossiers à ouvrir.
+  - Aucune ligne pour un poste arrêté, ni pour les tardifs.
+- **Statut.** Inchangé, aucun code d'hypothèse : une donnée fausse est écartée, rien n'est supposé.
+- **Limite [H].** Si le membre est un autre assuré, réellement décédé et mal identifié, sa rente est provisionnée. Sens prudent ; la ligne invite à vérifier.
+
+**Valeurs attendues** : celles de la base sans le lien fautif, donc les références de R3 et de R4.
+
+| Base, une fiche fausse | Total | Avant **[V]** | Après **[P]** |
+|---|---|---|---|
+| R3, ME1 (conjoint) | `rente_conjoint` | 1 067 139,3855 | 1 315 360,9078 |
+| R3, ME8 (enfant) | `rente_education` | 157 238,2878 | 870 293,2785 |
+| R4, ME1 (rente non ouverte) | `rente_conjoint` | 1 371 673,8314 | 1 682 542,9927 |
+| R4, ME2 (rente non ouverte) | `rente_education` | 668 713,8059 | 759 836,8310 |
+| E1, MN1C | `double_effet` | 679 193,4147 | inchangé, une ligne par poste de DE1 |
+
+**Tests** : les cinq cas ; lecture brute égale à l'arbre forcé (R3 : RC7 seule sous D07a) ; témoin, ME1 lié à un **autre** assuré décédé : rente éteinte comme avant ; second décès ou `fin_service` du membre au lien fautif : toujours lu ; rente d'invalidité identique ; aucune ligne dans les 26 couples (aucun lien fautif dans R3, R4, R5 **[V]**).
+
+## 2. #447 — famille connue avant l'instruction
+
+- **Constat.** `.reconstituer_capital()` ne lit la famille que d'un sinistre instruit. Avant, il prend la famille moyenne du plan (`structure_familiale`).
+- **Principe.** Avant l'instruction, **une présence est probante, une absence ne l'est pas**. C'est la règle visée de B6b (§ 1.3), appliquée à chacune des deux majorations.
+
+| Majoration | Connue si | Alors | Sinon |
+|---|---|---|---|
+| conjoint | une ligne de lien de conjoint, vivant après S | 1 si son lien est dans `liens_conjoint_majoration`, 0 sinon | `taux_conjoint` |
+| enfants | au moins un enfant **certain**, compté selon la règle d'un sinistre instruit | nombre d'enfants comptés, plus la part D03a `regle` des enfants sans naissance | `nombre_enfants` |
+
+- **Famille complète** (conjoint et enfant) : c'est la famille réelle, capital du même dossier instruit. Un conjoint seul ne dit pas qu'il n'y a pas d'enfant : la moyenne reste pour les enfants.
+- **Non probants** : conjoint mort au plus tard à S, enfant trop âgé seul, lien `autre`, ligne exclue, enfant sans naissance seul. La moyenne reste, sans arrêt.
+- **Après l'instruction** : rien ne change ; une absence vaut 0.
+- **Cohérence avec B6b.** La condition de D14 (conjoint visé vivant et enfant compté) rend les deux majorations connues : dossier ouvert et unité sans dossier ont le **même capital**. *Limite* : si l'âge limite de D14 dépasse `age_limite_enfant_majoration`, un enfant entre les deux compte 0 pour l'unité et la moyenne pour le dossier.
+- **Hors de la règle** : famille **supposée** des unités sans dossier (`famille_ouverture`, B6b, § 3.3 et § 3.4) et maintien de la garantie décès (assuré vivant).
+- **Champ.** Une seule fonction : sinistres déclarés, capitaux non réclamés et coût des tardifs du capital décès ; postes des dossiers et coût des tardifs du double effet. Natures `deces` et `iad`.
+- **Lignes lues.** La famille d'un dossier à reconstituer est lue même non instruit (`.lectures_dossiers()`). Conséquences : ses hypothèses de la vue entrent dans `hypotheses_defaut` ; **une valeur refusée y arrête le poste**, comme après l'instruction. Base aujourd'hui calculée, alors arrêtée : naissance d'enfant à 1800-01-01, `D02c` **[P]**.
+- **Statut [H]** : `jugement_expert` pour tout dossier non instruit, même à famille complète, car rien n'établit que la liste est close. Alternative écartée : statut du calcul, qui dirait `exact` une famille non vérifiée. Aucun code nouveau.
+
+**Valeurs attendues.** Capital de DO1 (salaire 30 000, taux 2, majorations 0,5 et 0,25, moyenne 0,6 et 1,2 ; non instruit ; 78 000 partout avant). Calcul à la main : 30 000 × (2 + 0,5 c + 0,25 e).
+
+| Famille en base | c ; e | Après **[C]** | Instruit |
+|---|---|---|---|
+| conjoint, un enfant compté, un trop âgé | 1 ; 1 | 82 500 | 82 500 |
+| conjoint seul, ou avec un enfant trop âgé | 1 ; 1,2 | 84 000 | 75 000 |
+| conjoint et enfant sans naissance, sans D03a | 1 ; 1,2 | 84 000 | arrêt |
+| un enfant compté seul | 0,6 ; 1 | **76 500** | 67 500 |
+| deux enfants comptés, sans conjoint | 0,6 ; 2 | 84 000 | 75 000 |
+| aucun, conjoint mort avant S, enfant trop âgé seul | 0,6 ; 1,2 | 78 000 | 60 000 |
+
+Dossier DOR5B de C1 à C4 (conjoint, deux enfants dont un compté), capital 78 000 → 82 500, revalorisation et frais recalculés en R de base **[C]**, égaux au prototype :
+
+| | C1 | C2 | C3 | C4 |
+|---|---|---|---|---|
+| Avant | 81 880,7808000000 | 79 966,9577556164 | 82 042,2990525370 | 80 124,7007955727 |
+| Après | 86 604,6720000000 | 84 580,4360876712 | 86 775,5086132603 | 84 747,2796876250 |
+
+Double effet, E1, SN19 (conjoint né le 1980-04-24, enfant né le 2015-01-01), dossier ouvert : 3 170,9820963367 et 58,5577371232 → **3 353,9233711253** et **61,9360681110**, valeurs de l'unité sans dossier (B6b, § 3.1).
+
+**Baisses possibles**, deux causes, avec les paramètres du tableau :
+1. moins d'enfants enregistrés que la moyenne du plan, sans conjoint qui compense : au plus assiette × `majoration_enfant` × (`nombre_enfants` − 1), ici 1 500 € (−1,9 %) ;
+2. conjoint vivant de lien non admis à la majoration : assiette × `majoration_conjoint` × `taux_conjoint`, ici 9 000 € (−11,5 %). La famille réelle ne donne pas droit à cette majoration.
+
+**Tests** : les deux tableaux ; SN19 ; IAD non instruite et capital non réclamé (82 500) ; ligne d'enfant exclue (84 000) ; conjoint de lien non admis ; D03a `regle` avec, puis sans, un enfant certain ; valeur refusée ; E1 et E2 `identical()`.
+**Tests existants à reprendre**, par le prototype sur huit fichiers (tous les échecs viennent de cette règle, sauf ceux des § 3 et § 4) **[P]** :
+- `engagement.R` : R5 (b) ; famille connue (8) ; (3.15) (g) ; C.15, 1, 5, 7 et 9 ;
+- `base_construite_double_effet.R` : dossier non instruit (104 000 → 120 000) ; coût des tardifs de E1 où SN8 n'est pas instruit (5 935,8659 → 5 956,1117, valeur de E1, sinistre instruit) ;
+- valeurs de C1 à C4 : `calculer_provisions_population.R`, `calculer_provisions_periodes.R`, `calculer_provisions_arrets.R`, `base_construite_maintien.R`.
+
+Le coût moyen des tardifs de C1, en appel direct, passe de 92 100 à **93 000**, et sa valeur de 94 140,3102 à **95 060,2481** (grandeurs citées par M1432 et M1433). Le poste des tardifs de C1 reste à 0.
+
+## 3. #434 — une seule probabilité de reconnaissance
+
+- **Règle** (M1419) : `probabilite_reconnaissance_iad` égale dans `sinistres_declares_non_regles` et `capitaux_non_reclames` ; sinon `plan_invalide`.
+- **Place** : dernière entrée de la table `egaux` de `.v_loi_age_enfant_postes()`. Le contrôle vient donc après ceux de `donnees` et des autres égalités, avant `restitution`, `liens` et `graine`. Le contrôle propre au double effet (`.v_reconnaissance_iad()`) reste, à sa place.
+- **Message** **[P]**, postes dans l'ordre canonique : `plan : postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad : valeur différente de celle de postes$deces$capitaux_non_reclames$parametres$probabilite_reconnaissance_iad (Q-294)`.
+- **Effet** : aucun sur les couples ; les 12 plans qui déclarent ces deux paramètres les ont à 1 **[V]**.
+- **Tests** : (0,4 ; 0,9) et (0,9 ; 0,4) refusés ; (0,4 ; 0,4) accepté ; plan qui porte aussi un écart de `loi_age_enfant` : ce refus-là passe avant.
+- **Test existant à reprendre** : `base_construite_maintien.R:963` déclare 0,7 pour le premier poste seul.
+
+## 4. #440 — ligne `R132_3_1` pour l'année N+1
+
+N : année civile de l'arrêté A.
+
+- **Règle.** Une ligne `R132_3_1` par année employée dont le taux est déclaré dans `taux_par_annee`, **et pour N+1 si elle est employée au `taux_futur`**. `valeur_retenue` = taux employé. Aucune ligne au-delà de N+1 au `taux_futur` : le minimum n'existe pas encore. Aucun montant ne change.
+- **Date.** Le minimum de l'année y se calcule au 1er novembre de y − 1 (R132-3-1, 2°). Il est connu si **A ≥ 1er novembre de y − 1**. Sinon : `valeur_regle` et `depassement` à `NA`, `detail` terminé par `;minimum_inconnu_a_l_arrete` (à la place de `indicateur_negatif` ou `serie_incomplete`). La ligne reste : elle montre le taux employé. La même règle vaut pour une année déclarée ; sans elle, un arrêté ancien lirait des mois de la série postérieurs à lui.
+- **Lieux.** `.annees_employees()` et ses deux appels ; `.indicateurs_legale_second_deces()` ; coût moyen du capital décès, qui écrit la règle à part. Une seule écriture du taux par année complété de N+1, et une seule de la date.
+- **Statut** : `exact` sous la série déclarée, comme les lignes existantes.
+
+**Valeurs attendues**, minimum recalculé à la main sur les séries fictives (douze mois de novembre 2024 à octobre 2025) **[C]** :
+
+| Couple | Poste | Minimum 2026 | Taux | Dépassement |
+|---|---|---|---|---|
+| C3 | sinistres déclarés ; capitaux non réclamés | min(2,95 % ; 2,40 %) = 2,40 % | 2,40 % | FALSE |
+| C4 (A = 2025-01-01) | capitaux non réclamés | `NA`, inconnu | 2,40 % | `NA` |
+| E2 | capitaux dus | min(3 % ; 3 %) = 3 % | 2,50 % | **TRUE** |
+
+- **Tests** : ces lignes ; V1 sous `cout_moyen_capital_reglement` (30 jours, `taux_futur` 0,03) : ligne `tardifs` 2026, 3 % et 3 %, FALSE ; A au 31 octobre, puis au 1er novembre : `NA`, puis valeur ; 2026 déclarée ou au `taux_futur`, même taux : même ligne ; dépôt à dix ans : aucune ligne 2027 ; méthode « à l'arrêté » : aucune ligne N+1 ; second décès connu sans dossier sous une méthode « règlement ».
+- **Tests existants à reprendre** : `engagement.R` (3.12), `capital_revalorise_reglement`, et indicateurs de la composante `cout_moyen`.
+- **À annoter** : spécification de B2, § 3.5 et § 5.4 (« Indicateurs »).
+
+## 5. #438 — hypothèse de la vue sur une ligne cachée
+
+- **Constat.** Une ligne cachée à l'arrêté par une hypothèse (D02b, D03g) a ses valeurs masquées. Une lecture filtrée sur son type l'écarte, et l'unité perd le code.
+- **Règle.** Une ligne hors de la vue a un type inconnu : elle est **admise**, comme en P3 (`.evenements_iad_admis()`). Elle ne compte que si une hypothèse la porte et si sa clé la rattache à l'unité. L'arrêt par ligne refusée n'est pas touché : il ne lit que les lignes de la vue.
+- **Événement cité par le sinistre** : admis seulement si son `id_dossier` est vide dans la base (`cles_lignes_hypothese()`). Sinon, la clôture cachée du dossier `deces` marquerait le dossier double effet.
+- **Recensement** des lectures filtrées de `R/engagement.R` :
+
+| Fonction | Filtre | Suite |
+|---|---|---|
+| `.lectures_maintien()` | nature du sinistre ; type d'événement (deux lectures) | corriger |
+| `.lectures_second_deces()` | nature ; `fin_service` ; lien | corriger |
+| `.evenements_suivi_lus()` | type, par dossier et par sinistre | corriger |
+| `.lectures_ouverture()` | `mise_a_jour` sans dossier | corriger |
+| `.lectures_porteur()` | nature ; type ; `fin_service` ; lien | corriger |
+| `parametres`, `garanties_souscrites` (`s2 = FALSE`) ; nature du contrat | sans objet : ligne non lue pour les codes, ou nature jamais masquée | rien |
+
+- **Effet** : code dans `hypotheses_defaut`, statut `jugement_expert` au lieu d'`exact` au besoin ; aucun montant. **Aucun écart sur les 26 couples**, J3 et J4 compris **[P]**.
+- **Limite [H]** : une ligne cachée d'un type sans effet (`demande_mise_a_jour`) marque aussi l'unité. Signalement de trop, jamais un montant.
+
+**Tests** (événement du 2025-12-01 sans date de saisie, D03g `regle`) **[P]** :
+
+| Cas | Délai 60 jours (caché) | Délai 0 (visible) |
+|---|---|---|
+| G1, IAD de l'assuré de SK1, clôture `refus` : unité `SK1\|GD1` | 0 ; `D03g` (avant : aucun code) | 7 396,3506 ; `D03g` |
+| G1, `demande_mise_a_jour` du même dossier | 0 ; `D03g` (limite) | 0 ; aucun code |
+| E1, clôture de DE1 | 5 037,9969 et 410,7902 ; `D03g` (avant : aucun) | 0 ; `D03g` |
+| E1, clôture de DD1 (dossier `deces`) | montants identiques ; aucun code | *idem* |
+
+## 6. Effets sur les 26 couples **[P]**
+
+| Couple | Grandeur | Avant | Après | Issue |
+|---|---|---|---|---|
+| **C1** | total `deces` | 445 437,9452 | **450 161,8364** | #447 |
+| C1 | sinistres déclarés | 337 225,9591 | 341 949,8503 | #447 |
+| C2 | sinistres déclarés (total arrêté, inchangé) | 369 590,8753 | 374 204,3536 | #447 |
+| **C3** | total `deces` | 469 931,4396 | **474 664,6491** | #447 |
+| C3 | sinistres déclarés | 337 891,1720 | 342 624,3815 | #447 |
+| C4 | sinistres déclarés (total arrêté, inchangé) | 370 319,9312 | 374 942,5101 | #447 |
+| C3 | indicateurs | — | deux lignes 2026 | #440 |
+| C4 | indicateurs | — | une ligne 2026, `NA` | #440 |
+| E2 | indicateurs | — | une ligne 2026, dépassement | #440 |
+
+- Aussi changés avec #447 : le segment `collectif_obligatoire`, et le dossier DOR5B avec son échéancier.
+- Aucun statut, code d'hypothèse, montant du champ survenances ni motif d'arrêt ne change. Les 21 autres couples sont `identical()` (provisions, dossiers, échéanciers, survenances, indicateurs) ; E2 ne change que par sa ligne.
+- À régénérer : C1 à C4 au rang 2 ; C3, C4 et E2 au rang 4. Visa du mainteneur : totaux de C1 et de C3 ; règle de #436, hors références.
+
+## 7. Limites et points non vérifiés
+
+- Prototype : mesure des règles, non une implémentation. La ligne de #436 n'y est pas codée : sa forme n'est pas mesurée.
+- #438 : `.lectures_ouverture()` et `.lectures_porteur()` corrigées sans cas construit ; un test par fonction est à écrire.
+- #447 : effet nul mesuré sur les jeux du dépôt, dont aucun dossier ouvert non instruit n'a de famille, C1 à C4 exceptés **[V]**. Aucune portée statistique.
+- #440 : application de R132-3-1 aux institutions de prévoyance : mention d'incertitude existante, inchangée. `regulatory` contrôle le rang 4.
+- Batteries : huit fichiers unitaires passés sur le prototype, non la batterie complète.
+- Scripts de mesure hors dépôt, à verser dans `tests/contre_verification/b6r/` si la session le retient.
+
+## 8. Révisions
+
+| Version | Date | Objet |
+|---|---|---|
+| `0.1.0` | 30/12/2026 | première version, proposée au visa 0d |
