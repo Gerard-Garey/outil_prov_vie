@@ -523,11 +523,19 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # (préfixe `champ:` du catalogue), poste -> champ -> list(methode, parametres). Chaque poste
 # du catalogue d'une garantie du périmètre est exigé (spécification de B2, § 2.3).
 .v_postes <- function(catalogue, garanties, segmentations, categories) {
+  # tirés du catalogue une fois par validation, relus par chaque poste
+  cp <- catalogue$postes
+  du_catalogue <- list(
+    temoins = unlist(lapply(seq_len(nrow(cp)), function(i) {
+      methodes_poste(cp$temoins[i], cp$poste[i], "temoins", cp$composantes[i])$methode
+    })),
+    rente_assure = .garanties_rente_assure(catalogue),
+    conjoint = .garanties_conjoint_catalogue(catalogue))
   .v_libre(catalogue$garanties$code_garantie, garanties, function(g) {
     lignes <- catalogue$postes[catalogue$postes$code_garantie == g, , drop = FALSE]
     exigees <- if (g %in% garanties) lignes$poste else character(0)
     .v_libre(lignes$poste, exigees, function(p) .v_poste(catalogue, lignes[lignes$poste == p, , drop = FALSE], segmentations,
-                                                         categories))
+                                                         categories, du_catalogue))
   })
 }
 
@@ -541,28 +549,25 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # Poste : list(methode, parametres), ou un noeud par champ (poste à champs) ou par composante
 # (poste combiné, ADR 0013, point 18 : préfixe de `methodes` du catalogue ; chaque composante
 # est exigée, sans valeur par défaut).
-.v_poste <- function(catalogue, ligne, segmentations, categories) {
+.v_poste <- function(catalogue, ligne, segmentations, categories, du_catalogue) {
   methodes <- methodes_poste(ligne$methodes, ligne$poste, "methodes", ligne$composantes)
   temoins <- methodes_poste(ligne$temoins, ligne$poste, "temoins", ligne$composantes)
-  tous_temoins <- unlist(lapply(seq_len(nrow(catalogue$postes)), function(i) {
-    methodes_poste(catalogue$postes$temoins[i], catalogue$postes$poste[i], "temoins", catalogue$postes$composantes[i])$methode
-  }))
   champ <- function(nom_champ) {
     options <- methodes$methode[methodes$champ == nom_champ]
     function(x, chemin) {
       if (!.liste_nommee(x)) .refus_invalide(chemin, "liste nomm\u00e9e attendue (methode, parametres)")
       if (is.null(x[["methode"]])) .refus_incomplet(.sous_chemin(chemin, "methode"))
       m <- .v_chaine()(x[["methode"]], .sous_chemin(chemin, "methode"))
-      if (m %in% c(temoins$methode, tous_temoins)) .refus_invalide(.sous_chemin(chemin, "methode"), "m\u00e9thode t\u00e9moin, non option")
+      if (m %in% c(temoins$methode, du_catalogue$temoins)) .refus_invalide(.sous_chemin(chemin, "methode"), "m\u00e9thode t\u00e9moin, non option")
       if (!(m %in% options)) {
         .refus_invalide(.sous_chemin(chemin, "methode"), paste0("m\u00e9thode hors des options du catalogue (",
                                                              paste(options, collapse = ", "), ")"))
       }
       .v_noeud(list(methode = .v_chaine(options),
                     parametres = .v_parametres(ligne$code_garantie, ligne$poste, nom_champ, m, segmentations,
-                                               ligne$code_garantie %in% .garanties_rente_assure(catalogue), categories,
+                                               ligne$code_garantie %in% du_catalogue$rente_assure, categories,
                                                ligne$poste %in% .postes_capital_conjoint(catalogue, ligne$code_garantie),
-                                               ligne$code_garantie %in% .garanties_conjoint_catalogue(catalogue))))(x, chemin)
+                                               ligne$code_garantie %in% du_catalogue$conjoint)))(x, chemin)
     }
   }
   champs <- unique(methodes$champ)
@@ -1123,9 +1128,10 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   sort(unique(cp$code_garantie[admet]), method = "radix")
 }
 .postes_methode <- function(catalogue, g, methode) {
-  cp <- catalogue$postes[catalogue$postes$code_garantie == g, , drop = FALSE]
-  cp$poste[vapply(seq_len(nrow(cp)), function(i) methode %in% methodes_poste(cp$methodes[i], cp$poste[i], "methodes",
-                                                                             cp$composantes[i])$methode, NA)]
+  cp <- catalogue$postes
+  lignes <- which(cp$code_garantie == g)
+  cp$poste[lignes[vapply(lignes, function(i) methode %in% methodes_poste(cp$methodes[i], cp$poste[i], "methodes",
+                                                                         cp$composantes[i])$methode, NA)]]
 }
 
 # Le flux rente_periodique de la garantie `g` lit le paramètre `parametre` (flux.csv) : exigences

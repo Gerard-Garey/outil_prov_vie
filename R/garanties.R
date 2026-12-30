@@ -360,22 +360,25 @@ catalogue_garanties <- function() {
   exiger(jeton(p$provision_comptes_sociaux), "postes.csv : provision_comptes_sociaux mal form\u00e9e")
   exiger(p$famille != "combinaison" | (nzchar(p$composantes) & nzchar(p$regle_combinaison)),
          "postes.csv : un poste de la famille combinaison porte composantes et regle_combinaison")
-  # poste combin\u00e9 (ADR 0013, points 16 et 17) : un poste qui n'est pas combin\u00e9 laisse les deux
-  # colonnes vides ; r\u00e8gle dans sa liste ferm\u00e9e ; composantes \u00ab nom:famille \u00bb bien form\u00e9es
+  # poste combiné (ADR 0013, points 16 et 17) : un poste qui n'est pas combiné laisse les deux
+  # colonnes vides ; règle dans sa liste fermée ; composantes « nom:famille » bien formées
   exiger(p$famille == "combinaison" | (!nzchar(p$composantes) & !nzchar(p$regle_combinaison)),
          "postes.csv : un poste qui n'est pas de la famille combinaison laisse composantes et regle_combinaison vides")
   exiger(p$famille != "combinaison" | p$regle_combinaison %in% .REGLES_COMBINAISON,
          paste0("postes.csv : regle_combinaison hors liste (", paste(.REGLES_COMBINAISON, collapse = ", "), ")"),
          colonne = "regle_combinaison")
+  # composantes découpées une fois par poste, relues par le contrôle des lignes de lectures.csv
+  noms_composantes <- vector("list", nrow(p))
   for (i in seq_len(nrow(p))) {
-    comp <- composantes_catalogue(p$composantes[i], p$poste[i])
-    methodes <- methodes_poste(p$methodes[i], p$poste[i], "methodes", p$composantes[i])
-    temoins <- methodes_poste(p$temoins[i], p$poste[i], "temoins", p$composantes[i])
-    exiger(nrow(methodes) > 0L, paste0("postes.csv : poste ", p$poste[i], " sans m\u00e9thode"))
-    if (nrow(comp) > 0L) {
-      exiger(comp$nom %in% methodes$champ,
+    noms <- composantes_catalogue(p$composantes[i], p$poste[i])$nom
+    noms_composantes[[i]] <- noms
+    methodes <- .entrees_methodes(p$methodes[i], p$poste[i], "methodes", noms)
+    temoins <- .entrees_methodes(p$temoins[i], p$poste[i], "temoins", noms)
+    exiger(length(methodes$methode) > 0L, paste0("postes.csv : poste ", p$poste[i], " sans m\u00e9thode"))
+    if (length(noms) > 0L) {
+      exiger(noms %in% methodes$champ,
              paste0("postes.csv : poste ", p$poste[i], " : composante sans m\u00e9thode (",
-                    paste(setdiff(comp$nom, methodes$champ), collapse = ", "), ")"))
+                    paste(setdiff(noms, methodes$champ), collapse = ", "), ")"))
     }
     exiger(!any(paste(temoins$champ, temoins$methode) %in% paste(methodes$champ, methodes$methode)),
            paste0("postes.csv : poste ", p$poste[i], " : une m\u00e9thode est \u00e0 la fois option et t\u00e9moin"))
@@ -400,9 +403,9 @@ catalogue_garanties <- function() {
   exiger(!anyDuplicated(r), "lectures.csv : ligne en double")
   # composante d'une ligne (ADR 0013, point 21 ; M946) : vide pour un poste qui n'est pas
   # combiné, une composante déclarée du poste sinon
-  comp_r <- p$composantes[match(paste(r$code_garantie, r$poste), paste(p$code_garantie, p$poste))]
+  poste_r <- match(paste(r$code_garantie, r$poste), paste(p$code_garantie, p$poste))
   admise <- vapply(seq_len(nrow(r)), function(j) {
-    noms <- composantes_catalogue(comp_r[j], r$poste[j])$nom
+    noms <- noms_composantes[[poste_r[j]]]
     if (length(noms) == 0L) identical(r$composante[j], "") else r$composante[j] %in% noms
   }, NA)
   exiger(admise, "lectures.csv : composante inconnue du poste (vide pour un poste qui n'est pas combin\u00e9)",
@@ -429,7 +432,16 @@ composantes_catalogue <- function(x, poste) {
                             "champs (", paste(CHAMPS_POSTE, collapse = ", "), "), famille parmi ",
                             paste(.FAMILLES_COMPOSANTE, collapse = ", ")), colonne = "composantes")
   }
-  data.frame(nom = nom, famille = famille, stringsAsFactors = FALSE)
+  .table_colonnes(list(nom = nom, famille = famille))
+}
+
+# data.frame des colonnes `colonnes` (liste nommée de vecteurs sans noms, de même longueur) : le
+# même objet que celui de data.frame(), sans ses conversions ni ses contrôles, qui dominaient le
+# temps de validation du catalogue.
+.table_colonnes <- function(colonnes) {
+  class(colonnes) <- "data.frame"
+  attr(colonnes, "row.names") <- .set_row_names(length(colonnes[[1L]]))
+  colonnes
 }
 
 # Règles des postes combinés au catalogue (ADR 0013, points 1, 17 et 27 ; spécification de B4c, § 1
@@ -490,11 +502,16 @@ composantes_catalogue <- function(x, poste) {
 # champs n'est pas admis). Sans point : appelée aussi par `plan` (ADR 0010, quatrième série,
 # (c)), non exportée.
 methodes_poste <- function(x, poste, colonne, composantes) {
+  .table_colonnes(.entrees_methodes(x, poste, colonne, composantes_catalogue(composantes, poste)$nom))
+}
+
+# Découpage et contrôles de methodes_poste(), les composantes du poste déjà découpées (`noms`,
+# leurs noms) : list(champ, methode). Seule implémentation, aussi lue par .valider_catalogue().
+.entrees_methodes <- function(x, poste, colonne, noms) {
   entrees <- .eclater_catalogue(x)
   champ <- sub(":.*$", "", entrees)
   champ[!grepl(":", entrees, fixed = TRUE)] <- ""
   methode <- sub("^[^:]*:", "", entrees)
-  noms <- composantes_catalogue(composantes, poste)$nom
   admis <- if (length(noms) > 0L) noms else c("", CHAMPS_POSTE)
   if (!all(champ %in% admis)) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste,
@@ -508,7 +525,7 @@ methodes_poste <- function(x, poste, colonne, composantes) {
   if (anyDuplicated(entrees)) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste, " : m\u00e9thode en double"), colonne = colonne)
   }
-  data.frame(champ = champ, methode = methode, stringsAsFactors = FALSE)
+  list(champ = champ, methode = methode)
 }
 
 # --- Taux d'ouverture (spécification de B4c, § 3.4 ; Q-201 (a), M1156) ---------------------

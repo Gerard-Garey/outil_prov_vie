@@ -117,7 +117,7 @@ COMPOSANTES_ENJEU <- data.frame(
 # ni code de defauts.csv (dictionnaire inchangé), une ligne par contrôle : code, table et colonne
 # du constat, détection, traitement fixé (non déclarable : aucun motif de `exclusions` ni
 # d'`hypotheses`). Codes disjoints de ceux de controles.csv, de defauts.csv et de
-# COMPOSANTES_ENJEU (test de disjonction, tests/unitaires/donnees.R). dossier_rente_non_ouvert :
+# COMPOSANTES_ENJEU (test de disjonction, tests/unitaires/donnees_*.R). dossier_rente_non_ouvert :
 # dossier de rente non ouvert (spécification de B4b, § 1, #315 ; .regle_v_dossier_rente()). Sans
 # point : lue par les tests.
 CONTROLES_HORS_DICTIONNAIRE <- data.frame(code = "dossier_rente_non_ouvert", table = "sinistres", colonne = NA_character_,
@@ -221,7 +221,7 @@ HYPOTHESES_CONTRAT_INDIVIDUEL_TERMINE <- c("maintien", "fin_contrat")
 # defauts.csv de `parent` renseigné (version 1.6, P8 ; spécification `donnees` v1.9, § 9.6),
 # vecteur nommé par code, dans l'ordre du fichier. Liste dérivée du § 9.6 (remplace
 # .TRAITEMENTS_SOUS_CAS_D10), lue par le test d'égalité des listes dérivées
-# (tests/unitaires/donnees.R) et, dans le package, pour le seul traitement du constat de D07 (b)
+# (tests/unitaires/donnees_*.R) et, dans le package, pour le seul traitement du constat de D07 (b)
 # (.regle_v_extinctions()) ; .motif_admet() lit directement defauts.csv, où chaque sous-cas est
 # une ligne depuis la version 1.6. `.codes_a_sous_cas()` : codes parents (D07,
 # D10, D11), qui ne se déclarent que par sous-cas (réserve m1 ; spécification `donnees` v1.9,
@@ -5966,7 +5966,7 @@ parties_ligne <- function() lapply(.PARTIES_LIGNE, function(p) list(table = p$ta
 # les seuls éléments pertinents ; la pertinence exacte n'est lue qu'en mode Kleene ; l'écart
 # disparaît avec l'argument `mode` en fin de lot. Le mode est choisi
 # règle par règle à l'appel ; le recensement des règles V et de leur mode est testé
-# (tests/unitaires/donnees.R, registre des règles V).
+# (tests/unitaires/donnees_*.R, registre des règles V).
 .regle_vue <- function(ctx, code, table, colonne, lit, traitement, detection, f, colonne_ne = colonne,
                        vue = character(0), mode = "bloquee") {
   if (!identical(mode, "bloquee") && !identical(mode, "kleene")) {
@@ -12615,7 +12615,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # spécification de B6, § 7.3 ; #430).
 .GARANTIES_DOSSIER_NON_OUVERT <- c(.GARANTIES_DOSSIER_RENTE, .GARANTIE_CONJOINT)
 # Traitement et détection lus de CONTROLES_HORS_DICTIONNAIRE ; code, table et colonne restent
-# littéraux au site (registre des règles V, tests/unitaires/donnees.R : code littéral exigé, clé
+# littéraux au site (registre des règles V, tests/unitaires/donnees_*.R : code littéral exigé, clé
 # littérale recensée), leur concordance avec la constante étant testée.
 .regle_v_dossier_rente <- function(ctx) {
   h <- CONTROLES_HORS_DICTIONNAIRE[CONTROLES_HORS_DICTIONNAIRE$code == "dossier_rente_non_ouvert", , drop = FALSE]
@@ -13242,7 +13242,7 @@ unites_a_ouvrir <- function(vue, famille, assures = NULL) {
 # verdict par sinistre (NA là seulement où les deux valeurs de `ne` donnent des verdicts différents),
 # alors que le contrôle n'est pas exécuté dès qu'un sinistre de la vue est candidat
 # (declaration_absente) : le prédicat peut alors être vrai pour un sinistre que le bilan ne signale
-# pas (test « prédicat sans limite d'âge », tests/unitaires/donnees.R). Rend un data.frame (id_sinistre, verdict), une ligne
+# pas (test « prédicat sans limite d'âge », tests/unitaires/donnees_*.R). Rend un data.frame (id_sinistre, verdict), une ligne
 # par sinistre retenu, dans l'ordre de la base. `famille` (code de FAMILLES_CALCUL ; NULL : aucune) :
 # les versions à couverture exclue pour cette famille (garanties_couverture_exclue()) sont écartées de
 # la recherche de la version ; un dossier de la garantie sur une telle version reste un dossier du
@@ -15450,7 +15450,7 @@ verdict_dossier_rente_non_ouvert <- function(vue, garantie, famille = NULL, unit
 # autre cause de la même clé l'emporte. À tenir à jour : toute nouvelle cause qui n'est pas un motif de refus (code de
 # controles.csv ou de defauts.csv, sous-cas lettrés compris depuis le dictionnaire 1.6)
 # reçoit un rang ici, sinon .dedoublonner_non_executes() s'arrête (test d'exhaustivité,
-# tests/unitaires/donnees.R). visibilite_non_determinee n'a pas de rang : elle n'est jamais
+# tests/unitaires/donnees_*.R). visibilite_non_determinee n'a pas de rang : elle n'est jamais
 # une cause de controles_non_executes (spécification, § 4.2).
 .RANG_CAUSE_DIRECTE <- 3L
 # vue_empechee partage le rang 7 de refus_induit (M684, S-1 (a) ; spécification `donnees` v1.9,
