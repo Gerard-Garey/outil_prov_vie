@@ -1225,6 +1225,7 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 | *`0.1.23`* : tardifs : historique plus court que la fenêtre (`fenetre_cout_incomplete`) ou qu'une période (`fenetre_vide`, même si le poste vaudrait 0) : poste arrêté | arrêt, aucun montant | documentation |
 | *`0.1.23`* : hypothèse déclarée pour `tardifs` avec une autre garantie au périmètre : non lue par le double effet, sans signalement (§ 8.4) | selon le cas | documentation |
 | *`0.1.24`* : tardifs : dossier écarté pour décès simultané, source de la date (dont D10f) non restituée | sans effet sur le montant | `dossier_fenetre_exclu` (dossier et cause) ; documentation |
+| *`0.1.27`* : tardifs : la date tenue pour inconnue d'un `second_deces` porté par le dossier lui-même n'est pas vue par le coût moyen (`suivi_conjoint_a_date()`, `propre_inconnu`). Inatteignable : D02a ne vise pas ce type d'événement. **Si D02a lui est étendue**, lire cette date pour le dossier lui-même (M1483) | sans objet aujourd'hui | documentation |
 | π mesurée hors de l'outil, sans diagnostic (#333) | selon la valeur | `probabilite_ouverture_moyenne` |
 | Tardifs : structure d'âge et contrats des décès déclarés, contrats finis compris | selon le cas | documentation |
 | Volume de la fenêtre (5 dossiers sous E1) ; écart-type `NA` | erreur d'estimation | champ `survenances` |
@@ -1342,3 +1343,4 @@ Le reste de la cellule est inchangé.
 | `0.1.24` | 29/12/2026 | revue finale, textes d'`actuary` : § 5.6 (lignes qui donnent la date d'un second décès lu d'un autre sinistre ; `D10f` porté), § 7.3 (décès simultané daté par la rente du conjoint : `D10f` non porté), § 12 (une limite) ; aucune décision nouvelle, aucune valeur du § 9 changée |
 | `0.1.25` | 29/12/2026 | constats d'`audit` et de `docwriter` en revue finale, textes d'`actuary` : § 5.6 (événement de type refusé lu quelle que soit sa date ; exception du capital versé sur le même contrat), § 10.1 (critères) ; aucune décision nouvelle, aucune valeur du § 9 changée |
 | `0.1.26` | 30/12/2026 | constat de `docwriter` en revue finale, textes d'`actuary` : § 5.6 (événement de type refusé rattaché au dossier au capital fixé ; clé publiée), § 10.1 (un critère) ; aucune décision nouvelle, aucune valeur changée |
+| `0.1.27` | 30/12/2026 | remarque d'`audit` en revue finale, instruite par `actuary-approfondi` : § 12 (une limite, sans objet aujourd'hui) ; aucune décision nouvelle, aucune valeur changée ; accord du mainteneur |

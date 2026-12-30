@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 30 décembre 2026, à l'étape 0b de la branche B6r `claude/double-effet-reliquats` (PR #457 ; lu sur `9121a8f`, code de `9b52f35`). Périmètre : #436, #447, #434, #440, #438. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` 0.36.0 installé hors dépôt.*
 >
-> *Statut : **`0.1.0`, proposée au visa 0d**. Décisions du mainteneur du 30/12/2026 : plan 0a approuvé ; Q-332 (a) ; Q-333 (a). Les règles du § 2 sur la famille **partielle** précisent Q-333 : elles sont à viser.*
+> *Statut : **`0.1.0`, visée (0d) par le mainteneur le 30/12/2026** (lettre de `3a76f15` ; **M1495** pour la famille partielle du § 2, **M1496** pour le reste). Décisions antérieures, même jour : plan 0a approuvé (M1494) ; Q-332 (a), M1491 ; Q-333 (a), M1492. À viser de nouveau sur le code final : la règle de #436 et les totaux de C1 et de C3.*
 >
 > *Résultats modifiés : aucun (document). Prévus : § 6.*
 >
