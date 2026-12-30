@@ -2061,6 +2061,64 @@ verifier_egal("fait de date inconnue : arrêt des trois postes sous DF21 ; ligne
                    arrets_443(postes_443(membre_443(b_ch, "MN1C", "lien", "zzz"), list(plan_443()))[[1L]])),
               list(rep("parametre_non_determine DF21", 3L), rep("hors_domaine DF21", 3L)))
 
+# date lue sur la rente du conjoint de SN1 (fin de service, D10f), DE1 clos : l'hypothèse suit la date (revue finale, #443)
+d10f_443 <- function(b, poste, id, valeur = "regle") {
+  d <- postes_443(clos_443(rente6(b, "MN1C", "2025-11-01"), "DE1"), list(plan_443(f = hyp_p6("D10f", valeur))), postes = poste)[[1L]][[1L]]$dossiers
+  as.list(d[d$id_dossier == id, c("montant", "statut_resultat", "hypotheses_defaut")])
+}
+verifier_egal("second décès lu sur la rente du conjoint d'un autre sinistre : D10f porté par DF21, par l'unité SN21, et par elle sur un contrat sans IAD couverte ; sous `signalement`, sans le code ; même montant",
+              list(d10f_443(b_443, P3_6, "DF21"), d10f_443(b_seul, P5_6, "SN21|GE1"),
+                   d10f_443(finie_445(ce8_445(b_seul, debut = "2024-01-01")), P5_6, "SN21|GE1_CE8"), d10f_443(b_443, P3_6, "DF21", "signalement")),
+              lapply(c("D10f", "D10f;D14", "D10f;D14", ""), function(h) list(montant = 121797.6986301370, statut_resultat = "jugement_expert", hypotheses_defaut = h)), tolerance = TOL)
+verifier_egal("conjoint dont la rente donne la date : MN1C ; NA si la famille, ou le dossier DE1 lui-même, la donne aussi",
+              vapply(list(b_443, b_mn, b_ki), function(b) { v <- vue6(rente6(b, "MN1C", "2025-11-01"))
+                x <- ns$second_deces_autre_sinistre(v, "engagement", data.frame(id_sinistre = "SN21", id_membre = "MF1C", sans_conjoint = FALSE, fin = Inf), suivi6(v), partage6(v))
+                paste(x$date, x$membre_service) }, ""), paste(as.numeric(D("2025-11-01")), c("MN1C", NA, NA)))
+
+# date supposée du 2025-11-05 : capital de DE1 fixé le 2025-11-20, mise_a_jour EMAJ, à `date` ; DE1 clos (`motif`), arrêté de l'extraction
+suppose_443 <- function(b, date = "2025-11-05", motif = "sans_suite", dossier = "DE1", de_plus = NULL) {
+  b <- ev_443(sans_ev6(b, 1), "DE1", "fixation_capital", "2025-11-20", montant = 1000)
+  for (d in c(de_plus, "2025-11-05")) b <- ev_443(b, "DE1", "mise_a_jour", d)
+  n <- nrow(b$evenements)
+  b$evenements[n, c("id_evenement", "id_dossier")] <- c("EMAJ", dossier)
+  b$evenements$date_effet[n] <- D(date)
+  b <- clos_443(b, "DE1", motif)
+  b$evenements$date_saisie <- pmin(b$evenements$date_saisie, A6)
+  b$extraction$date_extraction <- A6
+  b
+}
+porte_443 <- function(b, poste, id, evenement = NULL, f = identity) {
+  x <- postes_443(b, list(plan_443(f = f)), function(v) {
+    if (is.null(evenement)) return(v)
+    l <- which(ns$valeurs_vue(v, "evenements", "id_evenement") %in% evenement)
+    v$hypotheses <- c(v$hypotheses, list(list(motif = "D02b", referentiel = "comptes_sociaux", poste = "tous", table = "evenements", colonnes = "date_effet", lignes = l, valeur = "regle")))
+    v }, poste)[[1L]][[1L]]
+  k <- match(id, x$dossiers$id_dossier)
+  if (is.na(x$cellules$motif_arret)) paste(round(x$dossiers$montant[k], 2), x$dossiers$hypotheses_defaut[k]) else arrets_443(list(x))
+}
+verifier_egal("second décès supposé d'un autre sinistre, mise_a_jour qui le date : refusée, du dossier ou du sinistre, l'unité SN21 ou DF21 arrête le poste ; D02b porté par DF21 et par l'unité, non celui d'une mise_a_jour antérieure ; non lue si DE1 est versé, ou si DF21 a son propre second décès ; antérieure à SN1, ignorée sous D02a, code porté ; refusée, conjoint d'une autre personne, ou contrat sans IAD couverte : arrêt (`0.1.24`)",
+              { avant <- suppose_443(b_seul, de_plus = "2025-10-20"); e <- avant$evenements
+                c(porte_443(suppose_443(b_seul, "1700-01-01"), P5_6, "SN21|GE1"), porte_443(suppose_443(b_443, "1700-01-01", dossier = NA), P1_6, "DF21"),
+                  porte_443(suppose_443(b_443), P3_6, "DF21", "EMAJ"), porte_443(avant, P5_6, "SN21|GE1", "EMAJ"),
+                  porte_443(avant, P5_6, "SN21|GE1", e$id_evenement[e$type_evenement == "mise_a_jour" & e$date_effet %in% D("2025-10-20")]),
+                  porte_443(suppose_443(b_443, "1700-01-01", "regle"), P1_6, "DF21"), porte_443(sd_443(suppose_443(b_443, "1700-01-01"), "DF21"), P1_6, "DF21"),
+                  porte_443(suppose_443(b_seul, "2022-01-01"), P5_6, "SN21|GE1", f = d02a_445), porte_443(membre_443(suppose_443(b_443, "1700-01-01"), "MF1C", "date_naissance", D("1990-03-03")), P1_6, "DF21"),
+                  porte_443(finie_445(ce8_445(suppose_443(b_seul, "1700-01-01"), debut = "2024-01-01")), P5_6, "SN21|GE1_CE8")) },
+              c("D02c SN21|GE1", "D02c DF21", "121757.85 D02b", "121757.85 D02b;D14", "121757.85 D14", "0 ", "NA NA", "96.33 D02a;D14", "D02c DF21", "D02c SN21|GE1_CE8"))
+verifier_egal("même lecture, mise_a_jour du sinistre : type refusé, DF21 et unité d'un contrat sans IAD couverte ; ignorée sous D02a à côté d'une autre valide, code porté ; date refusée, DE1 versé sur un autre contrat que le lecteur ; unité non instruite, conjoint de lien non visé",
+              { type_refuse <- function(b) poser6(suppose_443(b, dossier = NA), "evenements", "id_evenement", "EMAJ", "type_evenement", "zzz"); ce8 <- function(b) finie_445(ce8_445(b, debut = "2024-01-01"))
+                non_vise <- membre_443(poser6(suppose_443(b_seul, "1700-01-01", dossier = NA), "sinistres", "id_sinistre", "SN21", "date_instruction", D(NA)), "MF1C", "lien", "concubin")
+                c(porte_443(type_refuse(b_443), P1_6, "DF21"), porte_443(ce8(type_refuse(b_seul)), P5_6, "SN21|GE1_CE8"),
+                  porte_443(suppose_443(b_443, "2022-01-01", dossier = NA, de_plus = "2025-10-20"), P3_6, "DF21", f = d02a_445),
+                  porte_443(ce8(suppose_443(b_seul, "1700-01-01", "regle", NA)), P5_6, "SN21|GE1_CE8"), porte_443(non_vise, P5_6, "SN21|GE1")) },
+              c("hors_domaine DF21", "hors_domaine SN21|GE1_CE8", "121917.24 D02a", "D02c SN21|GE1_CE8", "D02c SN21|GE1"))
+verifier_egal("type refusé, événement rattaché à DE1, clos `regle` sur le contrat du lecteur DF21 : arrêt sous la clé DE1 (`0.1.26`)",
+              porte_443(poser6(suppose_443(b_443, motif = "regle"), "evenements", "id_evenement", "EMAJ", "type_evenement", "zzz"), P1_6, "DF21"), "hors_domaine DE1")
+verifier_egal("mise_a_jour du sinistre de date refusée, DE1 exclu : non lue par DF21, sans arrêt ; valeur de DF21 et du poste",
+              { x <- postes_443(suppose_443(b_443, "1700-01-01", dossier = NA), list(plan_443()), exclure_445("dossiers", "DE1"), P1_6)[[1L]]
+                c(arrets_443(x), round(x[[1L]]$dossiers$montant[match("DF21", x[[1L]]$dossiers$id_dossier)], 2), round(x[[1L]]$cellules$montant, 2)) },
+              c("NA ", "4951.05", "125322.11"))
+
 section("dossiers de la fenêtre du coût moyen, communs aux rentes et au double effet (#446 ; spécification de B6b, § 7.2 et § 7.4)")
 # Base de E1, triangle trimestriel des décès restreint au double effet, K = 8 : sept dossiers (les cinq de la moyenne du
 # § 7.4, et DE11, DE12, décès simultanés que la valeur d'un élément écartera) ; SN18, SN19 et SN20 sans dossier.

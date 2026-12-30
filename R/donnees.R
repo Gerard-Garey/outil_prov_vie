@@ -959,8 +959,7 @@ suivi_conjoint_a_date <- function(vue, famille, unites = NULL) {
   }
 
   # dernière information
-  masque <- ctx$d02a$evenements$date_effet$masque
-  if (is.null(masque)) masque <- rep(FALSE, length(type))
+  masque <- dates_inconnues_vue(vue, "evenements", "date_effet", substituees = TRUE)
   maj <- type %in% "mise_a_jour" & !exclu$evenements & !masque & (effet <= a) %in% TRUE
   ev_dos <- vv("evenements", "id_dossier")
   q <- rbind(.paires(ifelse(maj, ev_dos, NA), id_d),
@@ -1155,7 +1154,8 @@ refuser_iad_absente <- function(vue, famille, chemin) {
 # non (.deces_membres()) ; (2) dossiers double_effet, sur tout contrat, clos compris : leur propre second_deces, ou
 # la date supposée d'un capital fixé (`suivi`), dont la personne est le conjoint retenu, à défaut la seule
 # ligne de conjoint du sinistre, à défaut inconnue. Rend data.frame (ligne : de sinistres ; date (jours, NA
-# si inconnue) ; assure, naissance, sexe de la personne), une ligne par fait.
+# si inconnue) ; source : code de SOURCES_SECOND_DECES ; membre : id_membre de la personne, NA si inconnue ;
+# assure, naissance, sexe de la personne), une ligne par fait.
 .faits_deces_conjoint <- function(vue, famille, s, suivi, partage) {
   vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
   id_s <- as.character(vv("sinistres", "id_sinistre"))
@@ -1166,9 +1166,10 @@ refuser_iad_absente <- function(vue, famille, chemin) {
   # l'assuré lui-même, enregistré comme son conjoint, n'est pas un identifiant du conjoint (#436)
   autre_que <- function(membre, assure) { membre[(membre == assure) %in% TRUE] <- NA; membre }
   sources <- .deces_membres(vue, famille, p$j, autre_que(f_assure[p$j], assure_s[s[p$i]]))
-  faits <- do.call(rbind, lapply(sources, function(x) {
+  faits <- do.call(rbind, lapply(names(sources), function(origine) {
+    x <- sources[[origine]]
     k <- which(x$inconnue | !is.na(x$date))
-    data.frame(ligne = s[p$i[k]], date = ifelse(x$inconnue[k], NA_real_, x$date[k]), f = p$j[k])
+    data.frame(ligne = s[p$i[k]], date = ifelse(x$inconnue[k], NA_real_, x$date[k]), source = rep(origine, length(k)), f = p$j[k])
   }))
   d <- which(suivi$source_second_deces %in% c("second_deces", "supposee") & !(partage$motif %in% "exclu"))
   rang <- apparier_cles(suivi$id_sinistre[d], id_s[s])
@@ -1177,9 +1178,11 @@ refuser_iad_absente <- function(vue, famille, chemin) {
   seule <- p$j[match(rang, p$i)]
   seule[tabulate(p$i, length(s))[rang] != 1L] <- NA
   retenu <- apparier_cles(suivi$id_membre[d], vv("famille", "id_membre"))
-  faits <- rbind(faits, data.frame(ligne = s[rang], date = as.numeric(suivi$date_second_deces[d]), f = ifelse(is.na(retenu), seule, retenu)))
+  faits <- rbind(faits, data.frame(ligne = s[rang], date = as.numeric(suivi$date_second_deces[d]),
+                                   source = suivi$source_second_deces[d], f = ifelse(is.na(retenu), seule, retenu)))
   naissance <- .date_connue_vue(vue, "famille", "date_naissance")
-  data.frame(ligne = faits$ligne, date = faits$date, assure = as.character(autre_que(f_assure[faits$f], assure_s[faits$ligne])),
+  data.frame(ligne = faits$ligne, date = faits$date, source = as.character(faits$source),
+             membre = as.character(vv("famille", "id_membre")[faits$f]), assure = as.character(autre_que(f_assure[faits$f], assure_s[faits$ligne])),
              naissance = naissance[faits$f], sexe = as.character(vv("famille", "sexe")[faits$f]), stringsAsFactors = FALSE)
 }
 
@@ -1191,14 +1194,16 @@ refuser_iad_absente <- function(vue, famille, chemin) {
 # partage_dossiers_conjoint(). Date lue : postérieure à la survenance du sinistre du dossier, au plus à l'arrêté
 # et à `fin`. Les faits de la même personne (.meme_personne()) passent avant ceux d'identité non vérifiée ;
 # ceux d'une autre personne ne sont pas lus. Rend data.frame aligné : date (jours, NA : rien n'est lu),
-# id_sinistre où elle est lue (à date égale, le plus petit), verifiee (identité) ; inconnue : décès lu de
-# date inconnue, l'appelant arrête ; date_autre, id_sinistre_autre : plus ancienne date qui aurait été lue,
-# d'une autre personne. Sans conjoint retenu : rien, sauf un lecteur `sans_conjoint` vrai (unité non instruite, § 5.6,
+# id_sinistre où elle est lue (à date égale, le plus petit), verifiee (identité) ; membre_service : conjoint
+# (id_membre) dont la fin de service d'une rente donne cette date (D10f), NA pour toute autre source (à date égale,
+# la première de SOURCES_SECOND_DECES) ; inconnue : décès lu de date inconnue, l'appelant arrête ; date_autre,
+# id_sinistre_autre : plus ancienne date qui aurait été lue, d'une autre personne. Sans conjoint retenu : rien, sauf un lecteur `sans_conjoint` vrai (unité non instruite, § 5.6,
 # « Qui lit », `0.1.19`), qui lit tout fait d'identité non vérifiée. Sans point : lue par `engagement` ; non exportée.
 second_deces_autre_sinistre <- function(vue, famille, lecteurs, suivi, partage, natures = c("deces", "iad")) {
   vv <- function(t, c1) .valeurs_vue(vue$ctx, t, c1)
   n <- nrow(lecteurs)
-  res <- data.frame(date = rep(NA_real_, n), id_sinistre = rep(NA_character_, n), verifiee = rep(NA, n), inconnue = rep(FALSE, n),
+  res <- data.frame(date = rep(NA_real_, n), id_sinistre = rep(NA_character_, n), verifiee = rep(NA, n),
+                    membre_service = rep(NA_character_, n), inconnue = rep(FALSE, n),
                     date_autre = rep(NA_real_, n), id_sinistre_autre = rep(NA_character_, n), stringsAsFactors = FALSE)
   f <- apparier_cles(lecteurs$id_membre, vv("famille", "id_membre"))
   lit <- !is.na(f) | lecteurs$sans_conjoint
@@ -1220,8 +1225,8 @@ second_deces_autre_sinistre <- function(vue, famille, lecteurs, suivi, partage, 
     meme <- .meme_personne(list(assure = rep(membre, nrow(x)), naissance = rep(naissance[f[k]], nrow(x)),
                                 sexe = rep(as.character(vv("famille", "sexe"))[f[k]], nrow(x))), x)
     # sans conjoint retenu : ni naissance ni sexe à comparer, identité non vérifiée (NA)
-    # plus ancienne date, puis plus petit sinistre (octets)
-    premier <- function(j) j[order(x$date[j], id_s[x$ligne[j]], method = "radix")[1L]]
+    # plus ancienne date, puis plus petit sinistre (octets), puis première source
+    premier <- function(j) j[order(x$date[j], id_s[x$ligne[j]], match(x$source[j], SOURCES_SECOND_DECES), method = "radix")[1L]]
     lus <- if (any(meme %in% TRUE)) which(meme) else which(is.na(meme))
     if (length(lus)) {
       if (anyNA(x$date[lus])) { res$inconnue[k] <- TRUE; next }
@@ -1229,6 +1234,7 @@ second_deces_autre_sinistre <- function(vue, famille, lecteurs, suivi, partage, 
       res$date[k] <- x$date[j]
       res$id_sinistre[k] <- id_s[x$ligne[j]]
       res$verifiee[k] <- meme[j] %in% TRUE
+      if (x$source[j] == "fin_service") res$membre_service[k] <- x$membre[j]
     }
     autres <- which(meme %in% FALSE & !is.na(x$date))
     if (length(autres)) {
@@ -6639,13 +6645,14 @@ parties_ligne <- function() lapply(.PARTIES_LIGNE, function(p) list(table = p$ta
 # ni fait non survenu, ni instruction pendante. Seule lecture de ce statut par les familles de
 # calcul (lecture de Kleene : une condition connue décide si elle le peut, sinon le poste est
 # arrêté) ; tout FALSE sans D02a placé en H. Sans point : appelée par les familles engagement et
-# risque_en_cours ; non exportée.
-dates_inconnues_vue <- function(vue, table, colonne) {
+# risque_en_cours ; non exportée. `substituees` vrai : dates substituées comprises (mise_a_jour ignorée par le suivi du
+# conjoint, suivi_conjoint_a_date() ; #443).
+dates_inconnues_vue <- function(vue, table, colonne, substituees = FALSE) {
   if (!inherits(vue, "vue_provie")) stop("dates_inconnues_vue() : `vue` doit \u00eatre un objet vue_provie", call. = FALSE)
   ctx <- vue$ctx
   d <- ctx$d02a[[table]][[colonne]]
   if (is.null(d)) return(rep(FALSE, NROW(ctx$base[[table]])))
-  if (is.null(d$valeur)) d$masque else d$masque & is.na(d$valeur)
+  if (substituees || is.null(d$valeur)) d$masque else d$masque & is.na(d$valeur)
 }
 
 # Lignes de la table `table` (toutes les lignes de la base, retenues ou non) dont la visibilité
