@@ -1738,10 +1738,10 @@ calcul. Il ne peut appeler que \code{dictionnaire} et
 \code{probabilite\_ouverture\_conjoint()} & \code{vue}, \code{id\_sinistre}, \code{survenance}, \code{tableau}, \code{convention} & Rend, pour chaque sinistre, la probabilité que le premier décès ouvre un dossier \code{double\_effet}, lue dans \code{tableau} (une probabilité par tranche d'âge et par sexe) au sexe de l'assuré décédé et à son âge à la survenance, sous la convention d'âge \code{convention}\fsp; le sexe n'est lu que si les deux colonnes diffèrent, l'âge que si l'une d'elles varie\fsp; manquante si une donnée lue est inconnue. Non exportée, lue par \code{engagement} pour les postes \code{dossiers\_a\_ouvrir} et \code{dossiers\_\allowbreak a\_\allowbreak ouvrir\_\allowbreak seconds\_\allowbreak deces}, qui ne l'appliquent qu'aux unités de famille inconnue (issue~445), et par \code{triangle}, qui en prend la moyenne sur les décès déclarés (issue~446). \\
 \code{evenements\_iad\_conjoint()} & \code{vue}, \code{famille} & Rend, pour chaque couple (assuré, contrat) qui porte une invalidité absolue et définitive (IAD) couverte par la garantie \code{double\_effet}, ou de survenance inconnue, les sinistres \code{iad} et \code{deces} de l'assuré, retenus, non exclus et survenus au plus tard à l'arrêté, une ligne par sinistre et contrat~: sinistre qui a sur le contrat un dossier \code{double\_effet} non exclu, clos compris, ou pour lequel une version non exclue de la garantie, en vigueur à la survenance, est de ce contrat (celui d'un dossier \code{deces} du sinistre, ou un contrat qui couvre l'assuré avec certitude, affiliations exclues écartées)\fsp; un sinistre de survenance inconnue est rendu sur chaque contrat où l'assuré a un tel dossier, ou qui couvre un autre de ces sinistres. Vide sans IAD. Non exportée, lue par \code{engagement} (issues~443 et~445) et, par \code{refuser\_iad\_absente()}, par \code{triangle} (issue~446). \\
 \code{refuser\_iad\_absente()} & \code{vue}, \code{famille}, \code{chemin} & Refuse l'appel (\code{plan\_incomplet}, au nom du module \code{famille}) si la vue porte une IAD couverte (\code{evenements\_iad\_conjoint()}) de survenance connue\fsp; le message nomme \code{chemin}, chemin de l'entrée \code{iad} absente du plan, et le plus petit de ces sinistres dans l'ordre des octets. Sans une telle IAD, ne fait rien\fsp; l'absence de l'entrée est constatée par l'appelant. Seule écriture de ce refus. Non exportée, appelée par \code{engagement} et \code{triangle} (issue~446). \\
-\code{second\_deces\_autre\_sinistre()} & \code{vue}, \code{famille}, \code{lecteurs}, \code{suivi}, \code{partage}, \code{natures} & Rend, pour chaque dossier, ou unité sans dossier, de \code{lecteurs} qui a un conjoint retenu, la plus ancienne date de décès de ce conjoint enregistrée sur un autre sinistre du même assuré, d'une nature de \code{natures} (\code{deces} et \code{iad} par défaut), postérieure à la survenance du sinistre du dossier et au plus égale à l'arrêté et au dernier jour de la garantie, avec ce sinistre et l'indicateur d'identité vérifiée\fsp; à défaut d'un décès d'identité vérifiée, un décès d'identité non vérifiée est retenu\fsp; un lecteur sans conjoint retenu ne lit rien, sauf s'il porte l'indicateur \code{sans\_conjoint} (unité non instruite)~: tout décès y est alors d'identité non vérifiée\fsp; signale un décès de date inconnue et, à part, la plus ancienne date enregistrée pour une autre personne, qui n'est pas retenue. Non exportée, lue par \code{engagement} (issues~443 et~445). \\
+\code{second\_deces\_autre\_sinistre()} & \code{vue}, \code{famille}, \code{lecteurs}, \code{suivi}, \code{partage}, \code{natures} & Rend, pour chaque dossier, ou unité sans dossier, de \code{lecteurs} qui a un conjoint retenu, la plus ancienne date de décès de ce conjoint enregistrée sur un autre sinistre du même assuré, d'une nature de \code{natures} (\code{deces} et \code{iad} par défaut), postérieure à la survenance du sinistre du dossier et au plus égale à l'arrêté et au dernier jour de la garantie, avec ce sinistre (à date égale, le plus petit dans l'ordre des octets, puis la première source dans l'ordre de \code{SOURCES\_SECOND\_DECES}), l'indicateur d'identité vérifiée et \code{membre\_service}, conjoint dont la fin de service d'une rente donne cette date, manquant pour toute autre source (D10f)\fsp; à défaut d'un décès d'identité vérifiée, un décès d'identité non vérifiée est retenu\fsp; un lecteur sans conjoint retenu ne lit rien, sauf s'il porte l'indicateur \code{sans\_conjoint} (unité non instruite)~: tout décès y est alors d'identité non vérifiée\fsp; signale un décès de date inconnue et, à part, la plus ancienne date enregistrée pour une autre personne, qui n'est pas retenue. Non exportée, lue par \code{engagement} (issues~443 et~445). \\
 \code{garanties\_couverture\_exclue()} & \code{vue}, \code{famille} & Rend les identifiants des garanties souscrites retenues dont la ligne, ou celle de leur contrat, est exclue pour la famille de calcul, triés, jamais manquants ni vides (un tel identifiant est retiré, sans erreur)\fsp; le contrat exclu s'apparie par \code{apparier\_cles()}\fsp; la règle de population sous couverture exclue a une seule implémentation, un assistant interne qui la rend pour toutes les lignes de \code{garanties\_souscrites}, restreint ici aux lignes retenues et lu aussi par \code{dossiers\_garantie\_invisible()} sur les lignes non retenues (issue~83)\fsp; appelée par les familles \code{engagement} et \code{risque\_en\_cours} et par \code{segments\_vue()}. Non exportée. \\
 \code{dossiers\_garantie\_invisible()} & \code{vue}, \code{famille} & Rend les identifiants des dossiers retenus, non exclus pour la famille de calcul, dont la garantie souscrite n'est pas retenue à l'arrêté (exception de la règle~1~: invisible ou de visibilité non déterminée) et n'est pas à couverture exclue pour la famille, triés, jamais manquants ni vides\fsp; vide à l'arrêté égal à l'extraction. Garde des familles de calcul (issue~83)~: appelée par la famille \code{engagement}, qui arrête alors P1 et P2 avec le motif \code{parametre\_non\_determine} et le premier identifiant de cette liste triée, par la famille \code{triangle} et par \code{issue\_iad\_contrats()}, pour un dossier d'invalidité absolue et définitive lu par le maintien de la garantie décès ou par la temporaire décès (issue~423). Non exportée. \\
-\code{dates\_inconnues\_vue()} & \code{vue}, \code{table}, \code{colonne} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa date \code{colonne} est tenue pour inconnue dans la vue par D02a sous \code{H} (annexe~B du dictionnaire de la base, version~1.6), hors date substituée par la règle écrite de R13\fsp; tout faux sans D02a placé en \code{H}. Seule lecture de ce statut par les familles de calcul (lecture de Kleene, issue~90)~: appelée par \code{etats\_a\_date()} et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
+\code{dates\_inconnues\_vue()} & \code{vue}, \code{table}, \code{colonne}, \code{substituees} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa date \code{colonne} est tenue pour inconnue dans la vue par D02a sous \code{H} (annexe~B du dictionnaire de la base, version~1.6), hors date substituée par la règle écrite de R13, sauf si \code{substituees} est vrai (faux par défaut)~: ces dates sont alors comprises, pour les \code{mise\_a\_jour} qu'ignore le suivi du conjoint (issue~443)\fsp; tout faux sans D02a placé en \code{H}. Seule lecture de ce statut par les familles de calcul (lecture de Kleene, issue~90)~: appelée par \code{etats\_a\_date()}, \code{suivi\_conjoint\_a\_date()} et par les familles \code{engagement} et \code{risque\_en\_cours}. Non exportée. \\
 \code{lignes\_visibilite\_nd\_vue()} & \code{vue}, \code{table} & Rend, pour chaque ligne de la table (retenue ou non), vrai si sa visibilité entière est non déterminée à l'arrêté (inscriptions de \code{visibilite\_non\_determinee} de colonne absente, quel que soit le motif, \code{parente\_non\_determinee} compris), sans la limite de dix identifiants de la publication\fsp; un statut, jamais une valeur\fsp; tout faux à une vue totale. Lue par \code{engagement} pour \code{postes\_arretes} d'une ligne refusée hors de la vue (spécification \code{donnees}, §~9.2, erratum~1.9.6, (iii)\fsp; issue~175). \\
 \code{lignes\_refus\_ligne\_vue()} & \code{vue}, \code{table}, \code{colonne}, \code{motif} & Rend, pour chaque ligne de la table, vrai si sa valeur de \code{colonne} est refusée par un refus de portée ligne (refus~R de valeur identifié par ligne sur une colonne non clé, de motif \code{motif} s'il est donné\fsp; issue~72), la valeur restant lisible par \code{valeurs\_vue()}. Appelée par les familles \code{engagement}, \code{risque\_en\_cours} et \code{triangle} (arrêt par unité, valeurs refusées lues comme inconnues, dont celles de la clause de maintien présumée, issue~106). Non exportée. \\
 \code{ij\_non\_determine\_vue()} & \code{vue}, \code{famille}, \code{id\_dossier}, \code{id\_sinistre} & Rend, pour chaque dossier, vrai si un événement apparié par la règle de la composante \code{ij\_en\_vigueur} porte une valeur refusée de portée ligne sur une colonne que la règle lit (montant sur \code{ouverture\_service} et \code{modification\_montant} seulement\fsp; issue~350). Appelée par la famille \code{engagement} (état non déterminé). Non exportée. \\
@@ -2020,7 +2020,8 @@ ne sont pas lues~: la substitution est faite une fois, dans la vue
 
 \textbf{Lecture du statut par les familles.} Seule
 \code{dates\_inconnues\_vue()} rend aux familles le statut «~tenue pour
-inconnue~» d'une date (hors date substituée par R13), \code{valeurs\_vue()}
+inconnue~» d'une date (hors date substituée par R13, sauf si l'argument
+\code{substituees} est vrai), \code{valeurs\_vue()}
 y rendant une valeur manquante. Les lignes rejetées sont des hypothèses de
 la vue, de motif D02a~: chaque entrée de \code{vue\$hypotheses} porte ses
 colonnes (dates tenues pour inconnues pour D02a, colonnes de l'hypothèse
@@ -4932,7 +4933,7 @@ prioritaire même daté de ce jour, ni pour un capital fixé, ni sous une source
 de date inconnue.
 
 \textbf{Double effet~: second décès lu d'un autre sinistre} (spécification
-de la branche B6b,
+de la branche B6b, citée ici «~B6b~»,
 \code{docs/\allowbreak specifications/\allowbreak b6b-\allowbreak double-\allowbreak effet-\allowbreak ouverture-\allowbreak v1.md},
 §~5.6\fsp; décision M1469\fsp; issue~443). Un assuré peut avoir deux
 sinistres sur les mêmes contrats~: une invalidité absolue et définitive
@@ -4968,6 +4969,43 @@ décès d'une autre personne n'est pas lu, et une ligne le dit~: c'est le cas
 d'un remariage entre les deux sinistres. Un décès de date inconnue arrête le
 calcul s'il est celui de la même personne, ou si son identité n'est pas
 vérifiée et qu'aucun fait vérifié n'est lu.
+
+\noindent À date égale, le plus petit identifiant de sinistre l'emporte (ordre des
+octets), puis la première source, dans l'ordre suivi pour un dossier. Deux cas suivent la source de la date
+(B6b, §~5.6)~:
+
+\begin{itemize}[itemsep=2pt]
+\item \textbf{date supposée d'un capital fixé.} Elle peut venir d'une
+  \code{mise\_a\_jour} du dossier de l'autre sinistre, ou de ce sinistre, sans
+  dossier. L'élément qui peut lire le décès lit donc aussi les
+  \code{mise\_a\_jour} qui donnent cette date ou, faute de date connue,
+  pourraient la donner. Une date refusée arrête les postes qui la lisent,
+  sous le motif du refus et l'identifiant de l'élément qui lit\fsp; une date
+  tenue pour inconnue par D02a est ignorée, et l'élément porte le code. Un
+  événement de type refusé, rattaché à ce dossier, ou à ce sinistre sans
+  dossier (ou de dossier refusé), est lu aussi, \textbf{quelle que soit sa
+  date}, même valable~: il peut être la \code{mise\_a\_jour} qui donne la
+  date. Il arrête les mêmes postes, sous le motif du refus et l'identifiant de
+  l'élément qui lit. Ces
+  lignes s'établissent avant le test d'identité et les restrictions propres à
+  un contrat sans invalidité couverte~:
+  l'arrêt est parfois de trop, jamais un montant faux (jugement d'expert).
+  \textbf{Exception, capital versé}~: elles ne sont pas lues à ce titre si le
+  dossier au capital fixé est clos \code{regle} ou \code{depot\_cdc} sur le
+  contrat de l'élément qui lit, qui vaut alors 0 quelle que soit la date.
+  Elles le restent pour un élément d'un autre contrat, le capital étant dû par
+  contrat. Dans tous les cas restent lues les autres lignes de la règle du
+  porteur (section~\ref{sec:engagement-double-effet}), dont celles qui
+  décident de la clôture. Un événement de type refusé rattaché au dossier
+  versé lui-même arrête donc encore le calcul~: il peut être une
+  réouverture, et l'état de ce dossier n'est plus déterminé, même sans
+  invalidité absolue et définitive. Quand plusieurs éléments lisent la ligne
+  refusée, l'arrêt porte le plus petit de leurs identifiants, dans l'ordre
+  des octets~: ce peut être celui du dossier au capital fixé\fsp;
+\item \textbf{rente du conjoint.} Si la date vient de la fin de service de
+  cette rente, l'élément porte D10f sous \code{regle}, comme si elle venait de
+  son propre sinistre. Ni le montant ni le statut n'en dépendent.
+\end{itemize}
 
 \textbf{Double effet~: unités sans dossier} (spécification de la branche
 B6b, §~1\fsp; décisions M1449 et M1459\fsp; issue~445). Un décès couvert
@@ -8040,7 +8078,7 @@ seules~:
   (section~\ref{sec:engagement-maintien-deces})\fsp; D03a, D03b, D03c, D03h
   (si le taux du tarif est le taux retenu) et D07c pour les engagements en
   cours du double effet, dont les seconds décès non connus sont toujours au
-  statut \code{jugement\_expert}\fsp; D03a, D03b, D03c, D03h, D13 et D14 pour ses
+  statut \code{jugement\_expert}\fsp; D03a, D03b, D03c, D03h, D10f, D13 et D14 pour ses
   dossiers à ouvrir\fsp; D03a, D03b, D03c et D03h pour le coût de ses
   tardifs\fsp; D03a, D03c, D07c et D10f pour ses
   capitaux dus (section~\ref{sec:engagement-double-effet})\fsp;
@@ -8101,8 +8139,8 @@ n'est jamais lue)~:
   clos, seulement le dossier, son sinistre et ses événements\fsp; pour un
   dossier non clos d'un assuré qui a une invalidité absolue et définitive, de
   plus, ses sinistres \code{iad} et \code{deces}, leurs dossiers, leurs lignes
-  de lien de conjoint et ce qui date le décès de ces conjoints, ses
-  affiliations et ses contrats individuels (issue~443)\fsp;
+  de lien de conjoint et ce qui date le décès de ces conjoints,
+  \code{mise\_a\_jour} d'un capital fixé comprises, ses affiliations et ses contrats individuels (issue~443)\fsp;
 \item unité sans dossier du double effet (issue~445)~: les lignes d'un dossier
   de la garantie, sans dossier propre, plus les dossiers \code{deces} du
   sinistre et leurs prestations, l'assuré, ses affiliations et ses contrats
@@ -12605,7 +12643,7 @@ M1422, M1425, M1426, M1429 à M1434 et M1437\fsp; issues~429 à~431 et~435).
 Elle suit, pour l'invalidité absolue et définitive, les dossiers à ouvrir et
 les tardifs, la spécification de la branche B6b
 (\code{docs/\allowbreak specifications/\allowbreak b6b-\allowbreak double-\allowbreak effet-\allowbreak ouverture-\allowbreak v1.md},
-visée le 26~décembre~2026, version~0.1.23\fsp; décisions M1447 à M1451,
+visée le 26~décembre~2026, version~0.1.26\fsp; décisions M1447 à M1451,
 M1453 à M1455, M1458, M1459, M1461, M1462, M1465 à M1472, M1475, M1477 à M1479,
 M1481 à M1485\fsp; issues~443, 445 et~446), citée ci-dessous
 «~B6b~».
@@ -13395,7 +13433,10 @@ postes, entre lesquels l'égalité reste exigée.
 \item D07a et D10f (décès du conjoint connu par une autre garantie)~: les
   faits sont lus quelle que soit la déclaration, et le dossier passe aux
   capitaux dus. Même règle que pour le décès connu d'un bénéficiaire d'une
-  rente à constituer (section~\ref{sec:engagement-constituer}).
+  rente à constituer (section~\ref{sec:engagement-constituer}). Le code D10f
+  est porté, sous \code{regle}, par le dossier ou l'unité sans dossier dont la
+  date du second décès vient de la rente du conjoint, que cette rente soit de
+  son sinistre ou d'un autre.
 \item D13 et D14 (dossier à ouvrir)~: valorisés ou comptés selon la
   déclaration (ci-dessus). Le bilan juge D14 par sinistre et sur les seuls
   décès\fsp; le poste juge par contrat et lit aussi les IAD. Une unité peut donc demander une
@@ -13644,7 +13685,10 @@ l'effet sur la provision.
 \item \textbf{Unité d'un second contrat}~: valorisée ou comptée, mais non
   signalée par D14, qui juge par sinistre.
 \item \textbf{Décès simultanés parmi les tardifs}~: hors de $\omega$ et du
-  coût (ci-dessus). Non prudent.
+  coût (ci-dessus). Non prudent. La ligne \code{dossier\_fenetre\_\allowbreak exclu} nomme
+  le dossier et la cause, non la source de la date. Si celle-ci vient de la
+  rente du conjoint, le coût ne porte pas D10f~: ses codes sont ceux des seuls
+  dossiers de la moyenne. Sans effet sur le montant.
 \item \textbf{Décès sans dossier \code{deces}}~: absent du triangle, donc de
   $\hat N_i$ et de $\omega$ (issue~420). Non prudent pour les tardifs seuls,
   le décès étant un dossier à ouvrir. À l'inverse, un dossier à ouvrir dont
