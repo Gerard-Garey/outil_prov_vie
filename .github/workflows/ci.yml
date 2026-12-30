@@ -118,6 +118,11 @@ jobs:
       # Rscript est présent (étape « R de base ») ; R de base seulement, comme le contrôle précédent.
       - name: Témoins de la voie git des contrôles
         run: Rscript tests/temoins_voie_git.R
+      # Issue #372 : les matrices des jobs `tests` et `invariance` lancent toutes les parts. Vérifié
+      # ici, hors de ces matrices : la batterie unitaire le vérifie aussi, mais depuis une part.
+      - name: Matrices de la CI complètes
+        run: |
+          Rscript -e 'options(warn = 2); source("tests/lanceur.R"); e <- ecarts_matrices_ci(readLines(".github/workflows/ci.yml", encoding = "UTF-8")); if (length(e)) { cat(paste("[ECHEC]", e), sep = "\n"); quit(status = 1L) }; cat("[OK] toutes les parts sont lancées\n")'
       # ADR 0011, point 21 : tout commit qui touche tests/reference/ ne touche rien d'autre, a
       # pour unique parent le commit calculé (message et provenance.txt) et cite l'empreinte de
       # l'arbre ; témoins négatifs d'abord. Plage : commits de la PR, ou de la poussée sur main.
