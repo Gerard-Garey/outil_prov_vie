@@ -295,3 +295,43 @@ Issues : #4 (ADR de cadrage).
 - **Point 6, rejeu : constaté.** `VERSION_PLAN` vaut toujours `1L`. *Mesuré* : `rejouer_fiche()` sur les 24 fiches de référence, sans refus ni écart à la référence.
 
 **Effet sur les résultats** : aucun (annotation). Issues : #430, #431 ; PR #427. Décisions : M1413.
+
+## Annotation du 26 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, rang 0) — points 1, 3 et 6 : lien `double_effet` pourvu d'un contenu, entrée `iad` à obligation conditionnelle, entrées des trois postes nouveaux ; décisions M1448, M1450 et M1452
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 26 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`5ac7951`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.39), après le visa 0d (**M1447 à M1455**). Sources : spécification de B6b `0.1.0` visée (`docs/specifications/b6b-double-effet-ouverture-v1.md`), § 1.3, § 3.3, § 4, § 5.2, § 8.4 et § 9.1 ; plan 0a, P0 et P7 ; code lu à `5ac7951`. **Décrit une forme visée, pas encore du code** : matérialisation aux rangs 3 (#443), 4b (#445) et 5b (#446). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits ; aucun point décidé n'est remplacé.*
+
+- **Point 1, lien `double_effet` : de `list()` à un nœud.** `liens$double_effet$deces$double_effet` porte deux entrées, lues par tous les postes qui en dépendent, donc déclarées une fois :
+  - **`probabilite_ouverture`** (M1450) : par sexe et tranche d'âge, dans [0 ; 1], par référentiel. Un taux global s'écrit avec une seule tranche ; aucune seconde forme.
+  - **`iad`** (M1448) : `effet`, `ouvre` ou `n_ouvre_pas`, et `probabilite_reconnaissance` sous `ouvre`. Sans valeur par défaut.
+- **Point 1, exigence du lien : règle changée.** Il était exigé quand les deux garanties étaient au périmètre (ADR 0010, annotation du 24 décembre 2026, point 17). Il le devient, au rang 4b, dès que `double_effet` y est, comme `ouverture_rente`. Absent : `lien_non_declare`. Au rang 3, seule l'entrée `iad` est admise.
+- **Point 1, `iad` : obligation conditionnelle par les données**, forme d'`age_entree_d03a` (annotation du 16 décembre 2026).
+  - Exigée seulement si la vue porte une invalidité absolue et définitive couverte par la garantie ; absente alors, refus R1 `plan_incomplet` à la lecture, après les arrêts. Déclarée sans objet, elle est admise et sans effet.
+  - Une colonne du dictionnaire a été écartée pour cette branche : la base ne porte pas la clause.
+  - Si `deces` est au périmètre, la probabilité égale `probabilite_reconnaissance_iad` de `sinistres_declares_non_regles`, sinon `plan_invalide`. **Point à tenir au rang 3** : ce contrôle et celui de #434 (B6r) portent sur la même grandeur ; il s'écrit de façon à recevoir un troisième lecteur, non à être recopié.
+- **Point 1, entrées des postes** (liste et domaines : spécification, § 8.4).
+  - `dossiers_a_ouvrir` ne déclare que `famille_ouverture` (`nombre_enfants`, `situation_enfant`, `sexe_conjoint`). Ce nœud ne reprend pas le nom `structure_familiale` : le nombre d'enfants y est celui d'un dossier **ouvert**, non une moyenne sur tous les décès.
+  - Les autres paramètres sont lus d'`engagements_en_cours`, qui les porte déjà pour trois postes. `ecart_age_conjoint` et `loi_age_enfant` deviennent exigés dès que la garantie est au périmètre, et non plus sous D03a `regle` seulement.
+  - D13 et D14 se déclarent pour `dossiers_a_ouvrir` ou `tous` ; pour `dossiers_a_ouvrir_seconds_deces`, refus `plan_invalide`.
+- **Point 3, fiche** : aucun champ ni colonne nouveaux attendus (*hypothèse*, à constater au rang 4b).
+- **Point 6, rejeu : à constater aux rangs 4b et 5b.** `VERSION_PLAN` reste à `1L`. Tout poste d'une garantie du périmètre est exigé : les fiches de E1 et de E2 produites par la version `0.35.0` ne seront plus rejouables sous le code nouveau (*attendu* ; précédent constaté pour `deces` en fin de B5c). Elles se rejouent avec la version qui les a produites. Les 24 autres fiches ne changent pas d'exigence.
+
+**Effet sur les résultats** : aucun (annotation). **Contrat partagé touché par la branche, non par l'annotation** : format du plan. Issues : #443, #445, #446, #434 ; PR #444. Décisions : M1448, M1450, M1452.
+
+## Annotation du 29 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, fin de branche) — points 1, 3 et 6 : place du refus de l'entrée `iad` précisée, survenance inconnue, hypothèses des postes nouveaux, deux attentes constatées
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 29 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`d01049c`**), en fin de branche (`docs/feuille-de-route.md`, § 1.39 ; spécification de B6b `0.1.23`). Vérifie l'annotation de rang 0 du 26 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 1, lien `double_effet` : tenu** (`9ab1f44`, entrée `iad` ; `e327f5a`, `probabilite_ouverture` et exigence dès que la garantie est au périmètre). Schéma : `.v_liens()` (`R/plan.R:1683`).
+- **Point 1, entrée `iad` absente : le rang 0 écrit « refus R1 `plan_incomplet` à la lecture, après les arrêts ». C'est exact pour les postes de dossiers, non pour les tardifs** (`b1acb4d` ; spécification, § 5.2 et § 7.2).
+  - *Postes de dossiers, ouverts ou à ouvrir* : refus après tous les arrêts du poste.
+  - *Poste `tardifs`* : refus levé par la composante `nombre`, après les arrêts du bilan et les siens, mais **avant** ceux de la composante de coût. Motif : le nombre, la population et la fenêtre du coût dépendent de l'effet déclaré ; sans lui, on ne sait pas si un arrêt du coût existe. Contrepartie : un tel arrêt n'apparaît qu'une fois l'entrée déclarée. *Testé* : fenêtre trop longue, `plan_incomplet` sans l'entrée, `fenetre_cout_incomplete` sous `ouvre` (`tests/unitaires/base_construite_double_effet.R:2334`).
+- **Point 1, condition de l'obligation : complétée.** Une invalidité absolue et définitive de **survenance inconnue ou refusée n'exige pas l'entrée** : on ne sait pas si elle est survenue au plus à l'arrêté. Chaque poste suit alors ses propres arrêts. Condition et refus sont écrits une fois, `refuser_iad_absente()` (`R/donnees.R:1133`).
+- **Point 1, « point à tenir au rang 3 » : tenu.** `.v_reconnaissance_iad()` (`R/plan.R:1756`) réunit les déclarations de la probabilité de reconnaissance, chacune sous son chemin ; #434 y ajoutera la sienne. Le contrôle ne joue que sous `ouvre`.
+- **Point 1, hypothèses déclarées pour les postes nouveaux** (`.v_conjoint_hypotheses()`, `R/plan.R:1468`), que le rang 0 ne disait qu'en partie :
+  - `dossiers_a_ouvrir` n'admet **que** D13 et D14 ; toute autre hypothèse y est refusée, `plan_invalide`, comme pour les postes qui lisent celles d'`engagements_en_cours` ;
+  - D13 et D14 sont lus au plan, pour l'unité ; absents alors qu'une unité en a besoin : refus `declaration_manquante`, différé ;
+  - `tardifs` lit aussi les hypothèses d'`engagements_en_cours`. Déclarée pour `tardifs`, une hypothèse est refusée si aucune autre garantie du périmètre n'a ce poste ; sinon elle est admise pour les autres, et le double effet ne la lit pas, sans signalement.
+- **Point 3, fiche : hypothèse confirmée.** *Mesuré* : hors du nœud `plan`, les fiches de E1 et de E2 ne portent aucune feuille que n'aient celles de la version `0.35.0`.
+- **Point 6, rejeu : constaté.** `VERSION_PLAN` vaut toujours `1L`. *Mesuré*, fiches de référence de `73e5384` (version `0.35.0`) sous le code de la tête : celles de E1 et de E2 sont refusées, `plan_incomplet` (`postes$double_effet$dossiers_a_ouvrir`), comme attendu ; les 24 autres se rejouent sans refus ni écart.
+
+**Effet sur les résultats** : aucun (annotation). Issues : #443, #445, #446, #434 ; PR #444. Décisions : M1448, M1450, M1452, M1475, M1485.

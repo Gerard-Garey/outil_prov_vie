@@ -146,3 +146,27 @@ Constat d'`actuary` (relecture de `docs/exigences.md` du 7 novembre 2026, transm
   - `.engagement_capital()` garde le nom `deces` dans un contrôle d'erreur interne ; ce nom ne choisit plus la population.
 
 **Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #325, #423, #429, #430, #431, #435 ; PR #427. Décisions : M1422.
+
+## Annotation du 26 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, rang 0) — points 2 et 3 : trois postes de plus pour le double effet, en configuration ; méthode commune sous un code propre ; décisions M1447, M1449 et M1454
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 26 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`5ac7951`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.39), après le visa 0d (**M1447 à M1455**). Sources : spécification de B6b `0.1.0` visée (`docs/specifications/b6b-double-effet-ouverture-v1.md`), § 0.1, § 3, § 7 et § 8.3 ; plan 0a, P0 et P7 ; code lu à `5ac7951`. **Décrit une forme visée, pas encore du code** : matérialisation aux rangs 4a et 4b (#445), 5a et 5b (#446). Le texte ci-dessus et les annotations précédentes ne sont pas réécrits ; aucun point décidé n'est remplacé.*
+
+- **Point 2, configuration.** Trois lignes de `postes.csv`, et leurs lignes de `lectures.csv`. `garanties.csv`, `flux.csv`, `liens.csv`, `usages_tables.csv`, `etats.csv` et `transitions.csv` ne changent pas. La garantie passe de trois postes à six.
+- **Point 2, postes nés d'un rattachement : troisième application** (après les 3 et 24 décembre 2026). Un poste n'a qu'une provision au catalogue ; M1447 en donne deux aux dossiers à ouvrir, d'où `dossiers_a_ouvrir` (provision mathématique vie) et `dossiers_a_ouvrir_seconds_deces` (PSAP vie). Les premiers décès non déclarés n'en ont qu'une, la PSAP vie (M1454) : un seul poste, `tardifs`.
+- **Point 3, une méthode, une implémentation : tenu, sous des codes distincts.** `.poste_methode()` exige un seul poste par code de méthode dans une garantie (`R/engagement.R:2892`). Les postes nouveaux ont donc leurs codes (`temporaire_deces_conjoint_a_ouvrir`, `ouverture_ponderee_conjoint`, `seconds_deces_a_ouvrir`), comme `vap_rente_reconstituee` face à `vap_rente`. Ces codes désignent une **population** et un **poids**, jamais une formule : la valeur d'une unité vient des fonctions de B6. *Critère de relecture* : une formule de probabilité ou de capital écrite pour un de ces codes est une seconde implémentation, à refuser.
+- **Point 3, tardifs.** `deces_tardifs_taux_ouverture` et `vap_moyenne_ouverture` servent les rentes et le double effet, sous le même code : la garantie n'y est pas nommée (ADR 0013, annotation du même jour).
+- **Test de suppression.** Retirer la garantie retire des lignes de fichiers. La réserve sur `donnees`, qui la nomme, demeure (annotations des 24 et 25 décembre 2026).
+
+**Effet sur les résultats** : aucun (annotation). **Contrat partagé touché par la branche, non par l'annotation** : catalogue des garanties. Issues : #445, #446 ; PR #444. Décisions : M1410, M1447, M1449, M1454.
+
+## Annotation du 29 décembre 2026 (branche `claude/double-effet-ouverture`, B6b, fin de branche) — points 2 et 3 : trois postes matérialisés par des lignes de fichiers, critère de relecture tenu
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 29 décembre 2026, branche `claude/double-effet-ouverture` (B6b, PR brouillon #444, tête **`d01049c`**), en fin de branche (`docs/feuille-de-route.md`, § 1.39 ; spécification de B6b `0.1.23`). Vérifie l'annotation de rang 0 du 26 décembre 2026 sur le code final ; ce qui n'est pas repris ici est tenu tel qu'écrit. Lignes lues à la tête. Mesures : package installé depuis cette tête, R 4.3.3, `LC_ALL=C.UTF-8`. Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 2, configuration : tenu** (`e327f5a`, `b1acb4d`). Trois lignes de `postes.csv` ; la garantie a six postes, le catalogue 24. Aucun autre fichier du catalogue ne change, hors `lectures.csv`.
+  - *Lignes que le rang 0 ne nommait pas* : `lectures.csv` reçoit aussi `contrats.id_assure` et `contrats.date_effet` pour les trois postes de B6 (`9ab1f44`), que lit la recherche de couverture après une invalidité absolue et définitive.
+- **Point 3, une méthode, une implémentation : critère tenu.** `.engagement_a_ouvrir()` (`R/engagement.R:9086`), seule branche des trois codes nouveaux (`METHODES_OUVERTURE_CONJOINT`), n'écrit aucune formule de probabilité ni de capital. `.second_deces_calcul()` sert les dossiers ouverts, les dossiers à ouvrir et les tardifs. Un second décès connu sans dossier suit `capital_deces_dossier()`, sous la méthode de `capitaux_dus`.
+- **Point 3, tardifs : tenu.** Même code de méthode que les rentes. `composante_engagement()` choisit la valeur moyennée d'après l'entrée que porte le lien d'ouverture, non d'après un nom de garantie (ADR 0013, annotation du même jour).
+- **Test de suppression : réserve inchangée** (annotation du 25 décembre 2026). `donnees` nomme la garantie par `.GARANTIE_CONJOINT` ; les calculs nouveaux d'`engagement`, de `triangle` et de `plan` ne la nomment pas.
+
+**Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #443, #445, #446 ; PR #444. Décisions : M1447, M1449, M1454.

@@ -53,3 +53,14 @@ verifier("empreinte du résultat : un montant changé de 1e-9 change l'empreinte
 verifier("empreinte_code() : 32 hexadécimaux, stable d'un appel à l'autre, égale à fiche$empreintes$code",
          grepl("^[0-9a-f]{32}$", ns$empreinte_code()) && identical(ns$empreinte_code(), ns$empreinte_code()) &&
            identical(ns$empreinte_code(), r$fiche$empreintes$code))
+
+# #372 : évaluer on.exit() marque les cellules de l'appel évalué, marques que serialize() écrit (R 4.3.3,
+# mesuré) : .sans_source() recopie donc chaque appel, même sans référence de source à retirer, sinon
+# l'empreinte du code dépendrait de ce qui a été exécuté. Témoin : les octets bruts, eux, changent.
+octets_372 <- function(x) serialize(x, NULL, version = 2L)
+expr_372 <- as.call(list(as.name("local"), as.call(list(as.name("on.exit"), NULL))))
+bruts_372 <- octets_372(expr_372)
+nets_372 <- octets_372(ns$.sans_source(expr_372))
+invisible(eval(expr_372))
+verifier("#372 : .sans_source() : mêmes octets avant et après l'évaluation de l'expression, dont les octets bruts changent (témoin)",
+         !identical(octets_372(expr_372), bruts_372) && identical(octets_372(ns$.sans_source(expr_372)), nets_372))

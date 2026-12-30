@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Contrôle : commits de référence (ADR 0011, points 20 et 21 ; ADR 0010, point 26, annoté ;
 # #67). Tourne dans le job « Contrôles du dépôt » de la CI, sur les commits de la PR, hors de
-# la batterie unitaire (git peut manquer dans l'image du job « Tests (R 4.3.3) »).
+# la batterie unitaire (git peut manquer dans l'image des jobs de la batterie, clé tests).
 # Tout commit non fusion de la plage qui touche tests/reference/ :
 #   1. ne touche rien d'autre ;
 #   2. porte les lignes « Run : », « Commit calculé : », « Image : », « Plateforme : »,

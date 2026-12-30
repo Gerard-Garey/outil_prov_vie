@@ -1795,17 +1795,32 @@ c_fin <- comp_r4(vue_r4(b_fin), "rente_conjoint")
 verifier_egal("refus de portée ligne (D02c) sur garanties_souscrites.date_fin de la version GS2 appariée : arrêt D02c (DD1), douze unités touchées ; ligne exposée (indice 1)",
               list(c_fin$arret, c_fin$motifs$motif, c_fin$motifs$colonne, c_fin$motifs$nombre, c_fin$refus_ligne),
               list(list(motif = "D02c", identifiant = "DD1"), "D02c", "date_fin", 12L, 1L))
-verifier_egal("lien_ouverture_rente() (garanties, seule lecture du taux) : garantie liée deces, τ du plan, un bénéficiaire pour rente_conjoint, plusieurs pour rente_education",
-              list(ns$lien_ouverture_rente(cat_tr, plan_r4("rente_conjoint", 0.6), "rente_conjoint", "comptes_sociaux"),
-                   ns$lien_ouverture_rente(cat_tr, plan_r4("rente_education", 1.2), "rente_education", "comptes_sociaux")),
+verifier_egal("lien_ouverture() (garanties, seule lecture du taux) : garantie liée deces, τ du plan, un bénéficiaire pour rente_conjoint, plusieurs pour rente_education",
+              list(ns$lien_ouverture(cat_tr, plan_r4("rente_conjoint", 0.6), "rente_conjoint", "comptes_sociaux"),
+                   ns$lien_ouverture(cat_tr, plan_r4("rente_education", 1.2), "rente_education", "comptes_sociaux")),
               list(list(garantie_liee = "deces", taux_ouverture = 0.6, un_beneficiaire = TRUE),
                    list(garantie_liee = "deces", taux_ouverture = 1.2, un_beneficiaire = FALSE)))
-verifier("lien_ouverture_rente() : taux absent du plan, garantie sans lien : erreurs internes",
-         all(vapply(list(function() ns$lien_ouverture_rente(cat_tr, plan_r4("rente_conjoint", 0.6), "rente_conjoint", "solvabilite_2"),
-                         function() ns$lien_ouverture_rente(cat_tr, plan_r4("rente_conjoint", 0.6), "deces", "comptes_sociaux")),
+verifier("lien_ouverture() : taux absent du plan, garantie sans lien : erreurs internes",
+         all(vapply(list(function() ns$lien_ouverture(cat_tr, plan_r4("rente_conjoint", 0.6), "rente_conjoint", "solvabilite_2"),
+                         function() ns$lien_ouverture(cat_tr, plan_r4("rente_conjoint", 0.6), "deces", "comptes_sociaux")),
                     function(f) tryCatch({ f(); FALSE }, error = function(e) startsWith(conditionMessage(e),
-                                                                                         "erreur interne de provie : lien_ouverture_rente()")),
+                                                                                         "erreur interne de provie : lien_ouverture()")),
                     NA)))
+# lien d'ouverture du capital au second décès (#446 ; spécification de B6b, § 4 et § 7.1) : même lecture, entrée
+# probabilite_ouverture, une ouverture au plus par décès ; aucun flux rente_periodique exigé
+prob_446 <- list(age_min = c(0L, 40L), F = c(0.3, 0.5), M = c(0.3, 0.6))
+plan_446 <- list(liens = list(double_effet = list(deces = list(double_effet = list(probabilite_ouverture = list(comptes_sociaux = prob_446))))))
+verifier_egal("lien_ouverture(), double_effet : garantie liée deces, probabilité par sexe et tranche d'âge du plan, un bénéficiaire",
+              ns$lien_ouverture(cat_tr, plan_446, "double_effet", "comptes_sociaux"),
+              list(garantie_liee = "deces", probabilite_ouverture = prob_446, un_beneficiaire = TRUE))
+verifier_egal("lien_ouverture() : probabilité absente du plan, deux liens d'ouverture au catalogue : erreurs internes",
+              { deux <- cat_tr
+                deux$liens <- rbind(deux$liens, data.frame(garantie = "double_effet", garantie_liee = "deces", lien = "ouverture_rente"))
+                vapply(list(function() ns$lien_ouverture(cat_tr, plan_446, "double_effet", "solvabilite_2"),
+                            function() ns$lien_ouverture(deux, plan_446, "double_effet", "comptes_sociaux")),
+                       function(f) tryCatch({ f(); "" }, error = conditionMessage), "") },
+              paste0("erreur interne de provie : lien_ouverture() : ",
+                     c("entrée probabilite_ouverture absente (plan validé)", "un lien d'ouverture attendu au catalogue (double_effet)")))
 # clé du verdict refusée en portée ligne (college de GS1, garantie souscrite des unités de CT1 :
 # manquant, manquant_obligatoire ; « a b », hors_domaine) : l'unité n'est pas retirée par la
 # restriction (verdict illisible), toute la maille est arrêtée sur le refus, ligne exposée
@@ -1894,6 +1909,36 @@ verifier_egal(".unites_ouverture(), τ = 0, parts de Mack NA (variance_non_defin
               list(attendu_tau0, attendu_tau0,
                    rep(list(data.frame(variance_processus = NA_real_, variance_estimation = NA_real_,
                                        motif_variance = "variance_non_definie", stringsAsFactors = FALSE)), 2L)))
+# un taux par unité (#446 ; taux moyen d'un segment, spécification de B6b, § 4.3) : N̂ = 2, P = 3, E = 5 ; à la main,
+# τ = 0,5 : 0,25 P + 2 x 0,25 = 1,25 et 0,25 E = 1,25 ; τ = 0 : parts 0 ; plusieurs bénéficiaires : parts NA si τ non nul
+u_446 <- u_mack_nd
+u_446$valeur <- c(2, 2)
+u_446$variance_processus <- 3
+u_446$variance_estimation <- 5
+u_446$motif_variance <- NA_character_
+verifier_egal(".unites_ouverture(), un taux par unité (0,5 et 0) : valeur, parts, motif et taux de chaque unité à son taux, un bénéficiaire ou plusieurs",
+              lapply(c(TRUE, FALSE), function(un) {
+                as.list(ns$.unites_ouverture(u_446, lien_t(c(0.5, 0), un))[c("valeur", "variance_processus", "variance_estimation", "motif_variance",
+                                                                            "taux_ouverture")])
+              }),
+              list(list(valeur = c(1, 0), variance_processus = c(1.25, 0), variance_estimation = c(1.25, 0), motif_variance = c(NA_character_, NA),
+                        taux_ouverture = c(0.5, 0)),
+                   list(valeur = c(1, 0), variance_processus = c(NA, 0), variance_estimation = c(NA, 0),
+                        motif_variance = c("variance_ouverture_non_definie", NA), taux_ouverture = c(0.5, 0))))
+verifier_egal(".unites_ouverture(), taux NA (spécification de B6b, § 4.3 ; M1484 ; #446) : segment sans aucun décès, valeur et parts à 0, motif NA, `exact` ; sinon erreur interne : taux NA d'un segment qui a des décès, ou nombre non nul d'un segment sans décès",
+              { u <- u_446[1L, ]; u$valeur <- 0; u$variance_processus <- u$variance_estimation <- 0; u$motif_variance <- NA_character_
+                lien <- function(tau, sans) list(garantie_liee = "deces", taux_ouverture = tau, un_beneficiaire = TRUE, sans_deces = sans)
+                erreur <- function(...) tryCatch({ ns$.unites_ouverture(...); "aucune" }, error = function(e) substr(conditionMessage(e), 1L, 72L))
+                y <- u; y$valeur <- 1
+                list(as.list(ns$.unites_ouverture(u, lien(NA_real_, TRUE))[c("valeur", "statut_resultat", "variance_processus", "variance_estimation", "motif_variance", "deces", "taux_ouverture")]),
+                     erreur(u, lien(NA_real_, FALSE)), erreur(u, lien_t(NA_real_, TRUE)), erreur(y, lien(NA_real_, TRUE))) },
+              { e <- "erreur interne de provie : .unites_ouverture() : taux d'ouverture NA hor"
+                list(list(valeur = 0, statut_resultat = "exact", variance_processus = 0, variance_estimation = 0, motif_variance = NA_character_, deces = 0, taux_ouverture = NA_real_), e, e, e) })
+verifier_egal(".unites_ouverture() : nombre de taux autre que 1 ou que le nombre d'unités : erreur interne, zéro unité compris",
+              vapply(list(list(u_446[c(1L, 2L, 1L), ], c(0.5, 0)), list(u_446, numeric(0)), list(u_446[0L, ], c(0.5, 0))),
+                     function(x) tryCatch({ ns$.unites_ouverture(x[[1L]], lien_t(x[[2L]], TRUE)); "" }, error = conditionMessage), ""),
+              paste0("erreur interne de provie : .unites_ouverture() : ", c("2 taux d'ouverture pour 3", "0 taux d'ouverture pour 2",
+                                                                         "2 taux d'ouverture pour 0"), " unité(s)"))
 # types des colonnes sur une sortie de zéro ligne (#326 ; ifelse() rendait statut_resultat et, sous
 # plusieurs bénéficiaires, les parts en logical)
 classes_ouv <- function(tau, un) {

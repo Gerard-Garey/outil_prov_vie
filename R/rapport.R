@@ -108,8 +108,23 @@ empreinte_code <- function() {
 # laisse ce quatrième élément (R 4.3.3, mesuré).
 .sans_source <- function(x) {
   if (is.null(x) || !(is.call(x) || is.pairlist(x))) return(x)
-  if (is.call(x) && identical(x[[1L]], as.name("function")) && length(x) == 4L) x[[4L]] <- NULL
-  for (i in seq_along(x)) if (is.call(x[[i]]) || (is.pairlist(x[[i]]) && !is.null(x[[i]]))) x[[i]] <- .sans_source(x[[i]])
-  for (a in c("srcref", "srcfile", "wholeSrcref")) attr(x, a) <- NULL
+  # D'abord : le premier retrait rend une copie de `x` à cellules neuves, que les affectations
+  # suivantes modifient sans la recopier. La copie de chaque appel est nécessaire, même sans
+  # référence à retirer : l'évaluation laisse sur les cellules du code exécuté des marques que
+  # serialize() écrit, et dont l'empreinte du code dépendrait sinon.
+  attr(x, "srcref") <- NULL
+  attr(x, "srcfile") <- NULL
+  attr(x, "wholeSrcref") <- NULL
+  # éléments lus dans une liste (accès direct) ; un argument vide n'est ni un appel ni une liste
+  # d'arguments et n'est jamais évalué
+  elements <- as.vector(x, "list")
+  n <- length(elements)
+  if (n == 4L && is.call(x) && identical(elements[[1L]], as.name("function"))) {
+    x[[4L]] <- NULL
+    n <- 3L
+  }
+  for (i in seq_len(n)) {
+    if (is.call(elements[[i]]) || is.pairlist(elements[[i]]) && !is.null(elements[[i]])) x[[i]] <- .sans_source(elements[[i]])
+  }
   x
 }

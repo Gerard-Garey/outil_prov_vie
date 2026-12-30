@@ -1,41 +1,40 @@
-# Handoff — claude/double-effet (25 décembre 2026, fin de branche)
+# Handoff — claude/double-effet-ouverture (30 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `bee6b61`, version `0.35.0`, code, tests et données identiques à `6426c59` (`git diff` vide sur `R`, `tests`, `inst` et `DESCRIPTION`). Batteries sur `6426c59` : reproductibilité **276 OK**, 0 ECHEC, 1 ATTENDU ; concordance **45 OK**, relancée sur `bee6b61` ; batterie unitaire complète **laissée à la CI** (fichiers touchés en dernier : `engagement` 300 OK, `base_construite_double_effet` 172 OK, 0 ECHEC). Dernière CI verte complète : `c54e601` (unitaires **5 506 OK**, 0 ECHEC), avant les corrections de la revue de code. **CI de la tête : poussée avec ce handoff, à lire dans la PR #427.**
+> *Rédigé par la session principale (IA).* État mesuré : tête `d66b7a3`, version `0.36.0`. **Périmètre fait** : #424, #439, #443, #445, #446, et **#372** (durée de la CI, M1489). CI de `530263c` **verte en 18 min 32** : unitaires 5 856 OK et 5 ATTENDU (somme des quatre parts), reproductibilité 281 OK et 1 ATTENDU, concordance 45 OK, invariance 2 326 appels, 0 ECHEC. Depuis : une étape du job « Contrôles du dépôt » (essayée en local) et de la documentation. CI de ce handoff non lue.
 
 ## 1. Suite prévue
 
-Branche **B6** (double effet) terminée, PR **#427**. Reste au mainteneur : la **fusion** (commit de fusion).
-
-Ensuite, à la session suivante :
-1. Vérifier que #325, #423, #429, #430, #431 et #435 sont fermées par la fusion.
-2. Demander au mainteneur quelle branche ouvrir (feuille de route, § 2 ; suites de B6 découpées en **B6b** et **B6c**). Le **point d'étape** d'`architect` en est le premier commit ; il range #432 à #434 et #436 à #443.
+1. CI verte sur le commit de ce handoff.
+2. **Sortie du brouillon de #444 sur ordre du mainteneur** : il l'y a remise lui-même le 30/12/2026, pour le travail sur la CI. Elle relance la CI ; puis **fusion par le mainteneur** (commit de fusion).
+3. Après la fusion : vérifier que #372, #424, #439, #443, #445 et #446 sont fermées.
+4. Branche suivante, à fixer avec le mainteneur (`docs/feuille-de-route.md`, § 2). Son premier commit est le point d'étape, avec l'archivage de la fiche § 1.39.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé hors des commits.
-
-- Une clause de `.lectures_second_deces()` (`id_dossier` refusé, `R/engagement.R`) n'est couverte par aucun test : `audit` n'a trouvé aucune entrée qui l'atteigne ; elle est laissée comme garde.
-- Le libellé `ip_renvoi_L932-23_incertain` est devenu une interprétation depuis les lectures 0r ; commun à d'autres postes, non renommé.
-- L'annotation de l'ADR 0011 dit E1 et E2 `a_produire` à `c54e601` : exact à cette date ; ils sont `produit` depuis `094bb0d`.
-
-**Conteneur** : `export LC_ALL=C.UTF-8` avant toute batterie, y compris dans les consignes aux agents. Un push annule le run de CI en cours (environ 1 h 45). Batterie unitaire en local : un processus `Rscript` par fichier de `tests/unitaires/` (sourcer `harnais.R`, `library(provie)`, `source()` du fichier), trois à la fois ; `donnees.R` prend à lui seul environ 40 min.
+Rien d'engagé. Durée de la CI : le plancher est `donnees_regles_et_valeurs.R` dans l'invariance (560 s de collecte, puis deux passes de 250 s) ; descendre plus bas demande de scinder ce fichier ou de lancer ses deux passes en parallèle.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de #427.**
-- **Rangement** de #432 à #434 et de #436 à #443, au prochain point d'étape.
-- Aucun visa en attente : tous ceux de la branche sont donnés (M1418, M1420, M1427, M1429, M1430, M1432 à M1434, M1436).
+- **Sortie du brouillon, puis fusion de #444.**
+- **Date du visa M1487 et de l'accord M1488** : écrite « 29 ou 30/12/2026 » au § 4.13, la réponse n'étant pas datée.
+- **Place de #456** (rentes à constituer, contrat sans date d'effet : 0 au lieu d'un arrêt) : lot B4bs *proposé*, déjà à cinq issues.
+- **Deux remarques d'`audit`, revue finale, sans réponse ni issue** (*rapportées*, non remesurées), à porter à `actuary` :
+  - une rente sur contrat individuel, assise sur un salaire, s'arrête sous `affiliation_non_determinee` : est-ce voulu ?
+  - `.cout_moyen_second_deces()` ne voit pas un `second_deces` propre dont la date est tenue pour inconnue ; aucun cas ne l'atteint aujourd'hui.
+- **Dette laissée, sans issue** : premiers arrêts de `.cout_moyen_capital()` écrits à part, sans effet sur un montant.
 
 ## 4. Renvois
 
-- **Fiche et décisions** : `docs/feuille-de-route.md`, § 1.38 ; M1396 à M1437 (§ 4.13) ; prochain numéro **M1438**, prochaine question **Q-299**.
-- **Spécification** : `docs/specifications/b6-double-effet-v1.md`, `0.1.10` ; limites au § 10. **Contre-vérification** : `tests/contre_verification/b6/LISEZMOI.md`.
-- **Références** : `b91b1ed`, run 51806756275 sur `c54e601` ; visa en commentaire de #427 (8072074778).
-- **Commits de la session** : #430 `13273ca`, `9f8a88d` ; #431 `54fc3d2`, `bb4a9dc` ; #435 `8f6cdbc`, `fd89948` ; documentation `133ab58` à `3cdd19a` ; ADR `c6dd66c` ; version `6426c59`.
-- **Issues créées** : #435 (fermée par la PR) ; #436 à #443, hors de B6.
-- **Escalades, reprises et arrêts** : corps de #427 ; Fable 0/3.
-- **Handoff précédent** : `35a7a2d`.
+- **PR #444** : tableaux avant / après, visas, journal des escalades (Fable 0/3).
+- **#372** : `4247d61` (moteur), `e1b3b15` (tests), `530263c` et `e89b729` (CI), `6a1ddf5` et `d66b7a3` (documentation) ; ADR 0010 et 0011, annotations du 30/12/2026. **#277** reste ouverte.
+- **Correction de revue finale (#443)** : `aefa99c` ; spécification `docs/specifications/b6b-double-effet-ouverture-v1.md`, `0.1.26`.
+- **Fiche et décisions** : `docs/feuille-de-route.md`, § 1.39, § 3 et § 4.13 ; prochains numéros **M1490** et **Q-331**.
+- **Handoff précédent** : `2023b4f`.
 
 ## 5. Skills, agents et workflows suggérés
 
-`architect` (point d'étape, premier commit de la branche suivante), puis, selon la branche choisie, `actuary-approfondi` et `regulatory-approfondi` pour le recensement et les lectures.
+- **`architect`** : point d'étape, archivage, place de #456.
+- **`actuary`** : les deux remarques d'`audit` de la rubrique 3.
+- Revue finale complète faite ; les commits postérieurs sont relus sur leur diff (`audit`). Un nouveau commit périme ce handoff.
+
+**Conteneur** : `export LC_ALL=C.UTF-8` avant R. Batterie unitaire complète : `Rscript tests/test_unitaires.R`, 35 min sur quatre cœurs ; `--part=k/n` pour une part. Un push annule la CI en cours.

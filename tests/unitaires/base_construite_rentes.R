@@ -1633,6 +1633,14 @@ verifier_egal("#316 (A1) : R4 sous la segmentation nature_contrat : cellules col
               list(rep("collectif_obligatoire", 2L), c(1682542.9926622724, 596581.7526627033), c(6L, 4L),
                    c("SI5|rente_conjoint", "SI5|rente_education", "SI6|rente_conjoint", "SI6|rente_education", "SI7|rente_conjoint",
                      "SI7|rente_education"), "CT1"), tolerance = 1e-10)
+# #424 : dossier d'une autre garantie d'identifiant égal à la clé composite d'une rente à constituer
+an_424 <- function(p) { p$perimetre$segmentations <- list(an = list(regle = "annee_survenance")); p }
+r_424 <- lapply(list(identity, function(b) {
+  for (t in names(b)) if ("id_dossier" %in% names(b[[t]])) b[[t]]$id_dossier[b[[t]]$id_dossier %in% "DE11"] <- "SI5|rente_conjoint"
+  b
+}), var_base_316, an_424)
+verifier_egal("#424 : R4, DE11 (rente_education) renommé SI5|rente_conjoint, segmentation annee_survenance : provisions de la base non renommée (avant : 319 031,40 € de SI5 passaient du segment 2025 au segment 2019)",
+              r_424[[2L]]$provisions, r_424[[1L]]$provisions)
 # ouverture programmée (avis d'actuary, Q1 ; audit C3) : ouverture_service n'est pas programmable ;
 # variante extraction = arrêté = 2025-12-31, K10 retiré, EV1 saisi le 2025-12-20 (effet 2026-01-01) :
 # date d'effet postérieure à l'extraction, D02c (ligne refusée) : postes de rente_conjoint arrêtés
@@ -1717,18 +1725,90 @@ verifier_egal("SI7 (CT1), SI2 (CT2, sans rente d'éducation) et SI7 sans affilia
                    list("SI2|rente_conjoint instruction_pendante GS4", character(0)), list(character(0), character(0))))
 # plan de R3 et D03d déclaré (AS7 sans situation de famille) ; rentes à constituer recalculées par un second chemin
 # (actuary, hors du dépôt), totaux visés par le mainteneur le 25 décembre 2026
-r_ni <- calc_r3(non_instruit_01("SI7"), plan_r3({
+plan_ni <- function(exclure = character(0)) plan_r3({
   d <- b4_declarations_rentes()
   d$seuils$d03d_mois <- 24L
   d$hypotheses <- c(d$hypotheses, lapply(c("comptes_sociaux", "solvabilite_2"), function(r) list(motif = "D03d", referentiel = r, poste = "tous", valeur = "regle")))
+  # familles pour lesquelles D02a est déclaré `exclure` (aucune : D02a non déclaré)
+  if (length(exclure)) d$exclusions <- lapply(b2_ns$FAMILLES_CALCUL, function(f) list(motif = "D02a", famille = f, action = if (f %in% exclure) "exclure" else "conserver"))
   d
-}, garanties = GAR_RENTES))
+}, garanties = GAR_RENTES)
+r_ni <- calc_r3(non_instruit_01("SI7"), plan_ni())
 verifier_egal("SI7 non instruit : rentes à constituer et totaux des deux garanties, une unité de plus chacune ; rentes en service de R3 inchangées",
               { p <- r_ni$provisions; p <- p[p$segmentation == "ensemble", ]
                 f <- function(poste, c1 = "montant") p[[c1]][match(paste(GAR_RENTES, poste), paste(p$garantie, p$poste))]
                 list(f("rentes_a_constituer"), f("rentes_en_service"), f("total"), f("rentes_a_constituer", "nombre_dossiers")) },
               list(c(163911.2283394524, 142193.3780481503), c(1295855.2827524482, 863930.2784785992), c(1479272.1360919008, 1012486.6565267495), c(1L, 1L)),
               tolerance = TOL4)
+
+section("rentes à constituer : versions de couverture exclue écartées avant le décompte des versions (#439 ; spécification de B6b, § 8.2)")
+# SI7 non instruit, AS7 affilié à plusieurs contrats, copies CT8 et CT9 de CT1 ; `fin` : copies à date de fin
+# antérieure à l'effet (D02a, `exclure` déclaré : contrat, donc versions, de couverture exclue)
+affilier_439 <- function(contrats, fin = character(0), assure = "AS7", b = non_instruit_01("SI7")) {
+  for (ct in setdiff(contrats, "CT1")) {
+    x <- b$contrats[b$contrats$id_contrat == "CT1", ]
+    x$id_contrat <- ct
+    if (ct %in% fin) x[, c("date_fin", "motif_fin", "date_saisie_fin")] <- list(D("2009-06-30"), "resiliation_adherent", D("2010-01-10"))
+    b$contrats <- rbind(b$contrats, x)
+    for (t in c("garanties_souscrites", "parametres")) {
+      x <- b[[t]][b[[t]]$id_garantie_souscrite %in% c("GS2", "GS3"), ]
+      x$id_garantie_souscrite <- paste(x$id_garantie_souscrite, ct, sep = "_")
+      if (t == "garanties_souscrites") x$id_contrat <- ct
+      b[[t]] <- rbind(b[[t]], x)
+    }
+  }
+  k <- which(b$affiliations$id_assure == assure)
+  x <- b$affiliations[rep(k, length(contrats)), ]
+  x$id_contrat <- contrats
+  x$id_affiliation <- paste(x$id_affiliation, contrats, sep = "_")
+  b$affiliations <- rbind(b$affiliations[-k, ], x)
+  b
+}
+b_439 <- list(deux = affilier_439(c("CT1", "CT9")), une = affilier_439(c("CT1", "CT9"), "CT9"), zero = affilier_439(c("CT8", "CT9"), c("CT8", "CT9")))
+toutes_439 <- b2_ns$FAMILLES_CALCUL
+r_439 <- list(deux = calc_r3(b_439$deux, plan_ni()), autre_famille = calc_r3(b_439$une, plan_ni("triangle")), une = calc_r3(b_439$une, plan_ni(toutes_439)),
+              zero = calc_r3(b_439$zero, plan_ni(toutes_439)))
+cel_439 <- function(r, c1) {
+  p <- r$provisions[r$provisions$segmentation == "ensemble", ]
+  p[[c1]][match(outer(GAR_RENTES, c("rentes_a_constituer", "total"), paste), paste(p$garantie, p$poste))]
+}
+arret_439 <- rep(c("parametre_non_determine", "poste_arrete:rentes_a_constituer"), each = 2L)
+verifier_egal("#439 : deux versions restantes (aucune exclue, ou une exclue pour `triangle` seulement) : rentes à constituer et totaux des deux garanties arrêtés",
+              lapply(r_439[c("deux", "autre_famille")], function(r) list(cel_439(r, "montant"), cel_439(r, "motif_arret"))),
+              list(deux = list(rep(NA_real_, 4L), arret_439), autre_famille = list(rep(NA_real_, 4L), arret_439)))
+verifier_egal("#439 : une version restante, l'autre exclue pour `engagement` (D02a `exclure`) : SI7 valorisé, valeurs en dur (rente_conjoint 163 911,23, total 1 479 272,14 ; rente_education 142 193,38, total 1 012 486,66)",
+              list(cel_439(r_439$une, "montant"), cel_439(r_439$une, "motif_arret"), cel_439(r_439$une, "nombre_dossiers")),
+              list(c(163911.2283394524, 142193.3780481503, 1479272.1360919008, 1012486.6565267495), rep(NA_character_, 4L), c(1L, 1L, 8L, 3L)), tolerance = TOL4)
+verifier("#439 : une version restante : provisions, dossiers, échéanciers et indicateurs identical() à ceux de la base sans le contrat exclu",
+         all(vapply(c("provisions", "dossiers", "echeanciers", "indicateurs"), function(x) identical(r_439$une[[x]], r_ni[[x]]), NA)))
+verifier_egal("#439 : aucune version restante (deux exclues) : SI7 hors population, rentes à constituer à 0 (aucune unité), totaux en dur 1 315 360,91 et 870 293,28",
+              list(cel_439(r_439$zero, "montant"), cel_439(r_439$zero, "motif_arret"), cel_439(r_439$zero, "nombre_dossiers")),
+              list(c(0, 0, 1315360.9077524482, 870293.2784785992), rep(NA_character_, 4L), c(0L, 0L, 7L, 2L)), tolerance = TOL4)
+# vue du plan, lecteurs de famille compris ; situations sans la famille (lecture de D03d) et pour `engagement`
+vue_439 <- function(b, exclure) {
+  p <- canoniser_plan(plan_ni(exclure))
+  b2_ns$vue_a_date(b, A4, p$donnees, p$conventions, GAR_RENTES)
+}
+v_439 <- list(deux = vue_439(b_439$deux, character(0)), une = vue_439(b_439$une, toutes_439), zero = vue_439(b_439$zero, toutes_439))
+versions_439 <- function(v, ...) {
+  x <- b2_ns$situations_rentes_a_constituer(v, "rente_conjoint", ...)
+  paste(x$cle, x$versions, x$id_garantie_souscrite)
+}
+verifier_egal("#439 : décompte des versions de SI7 : 2, 1 et aucune situation pour `engagement` ; 2 sans famille ou pour une famille sans exclusion",
+              list(lapply(v_439, versions_439, "engagement"), lapply(v_439, versions_439), versions_439(vue_439(b_439$une, "triangle"), "engagement")),
+              list(list(deux = "SI7|rente_conjoint 2 NA", une = "SI7|rente_conjoint 1 GS2", zero = character(0)),
+                   list(deux = "SI7|rente_conjoint 2 NA", une = "SI7|rente_conjoint 2 NA", zero = "SI7|rente_conjoint 2 NA"), "SI7|rente_conjoint 2 NA"))
+verifier_egal("#439 : population de D03d établie avant les exclusions : SI7 dans les trois cas, AS7 détecté au bilan de chaque calcul",
+              list(lapply(v_439, function(v) as.character(b2_ns$valeurs_vue(v, "sinistres", "id_sinistre"))[b2_ns$.population_d03d(v$ctx)]),
+                   lapply(r_439, function(r) r$donnees$controles$identifiants[r$donnees$controles$code == "D03d"])),
+              list(list(deux = "SI7", une = "SI7", zero = "SI7"), list(deux = "AS7", autre_famille = "AS7", une = "AS7", zero = "AS7")))
+# SI1, dossiers DC1 et DE1 sur CT1 : non instruit, CT1 exclu, AS1 affilié aussi à CT9, non exclu
+b_439d <- affilier_439(c("CT1", "CT9"), assure = "AS1", b = b4_base_construite_rentes_01())
+b_439d$sinistres$date_instruction[b_439d$sinistres$id_sinistre == "SI1"] <- D(NA)
+v_439d <- vue_439(b_439d, character(0))
+v_439d$exclu$engagement$contrats[b2_ns$valeurs_vue(v_439d, "contrats", "id_contrat") == "CT1"] <- TRUE
+verifier_egal("#439 : un dossier de la garantie sur une version exclue reste un dossier du sinistre : SI1 d'aucune situation, malgré la version de CT9",
+              list(b2_ns$garanties_couverture_exclue(v_439d, "engagement"), versions_439(v_439d, "engagement")), list(c("GS2", "GS3"), character(0)))
 
 section("rentes à constituer : enfant posthume ou né après l'arrêté (#299, rang 5 de B4b ; spécification de B4b, § 5 (erratum 1.0.7) et § 6.2, lignes K8, K12 et K13)")
 # Base construite construite-rentes-03 (= construite-rentes-02 + K8, K12 et K13, M1139, M1142 à
@@ -2086,7 +2166,7 @@ verifier_egal("C3 : ME12 né à l'arrêté (2025-12-31) : DE12 110 157,585568551
               tolerance = 1e-10)
 # CR4 : deux flux rente_periodique pour rente_conjoint au catalogue : erreur interne, avant tout
 # calcul (depuis #326 : levée par garantie_plusieurs_beneficiaires(), règle unique lue par
-# .rentes_constituer_calcul() à travers lien_ouverture_rente())
+# .rentes_constituer_calcul() à travers lien_ouverture())
 k_cr4 <- k316
 k_cr4$flux <- rbind(k_cr4$flux, k_cr4$flux[k_cr4$flux$code_garantie == "rente_conjoint" & k_cr4$flux$type_flux == "rente_periodique", ,
                                            drop = FALSE])
@@ -2561,13 +2641,26 @@ verifier_egal("#327 : paramètre absent (chacun des cinq), origine_survie ou deb
 appelants_327 <- function(f) {
   Filter(function(n) is.function(b2_ns[[n]]) && f %in% all.names(body(b2_ns[[n]])), sort(ls(b2_ns, all.names = TRUE), method = "radix"))
 }
-verifier_egal("#327, § 4.6, critère 1 : .fenetres_cout() et .date_deces_conventionnelle() appelées par .cout_moyen_capital() et .cout_moyen_rentes() seules ; .cout_moyen_rentes() appelée par composante_engagement() seule, lit .rentes_calcul(), .assiette_affiliation(), .gabarit_rente_constituer(), ni vap_rente(), ni valeur_actuelle_probable() ; vap_rente() appelée par .rentes_calcul() seule parmi les rentes (et par l'adaptateur des indemnités journalières, .engagement_indemnites(), #345, et par celui de la provision d'invalidité en attente, .engagement_passage(), #391)",
+verifier_egal("#327, § 4.6, critère 1 : .fenetres_cout() et .date_deces_conventionnelle() appelées par .cout_moyen_capital(), .cout_moyen_rentes() et .cout_moyen_second_deces() (#446) seules ; .cout_moyen_rentes() appelée par composante_engagement() seule, lit .rentes_calcul(), .assiette_affiliation(), .gabarit_rente_constituer(), ni vap_rente(), ni valeur_actuelle_probable() ; vap_rente() appelée par .rentes_calcul() seule parmi les rentes (et par l'adaptateur des indemnités journalières, .engagement_indemnites(), #345, et par celui de la provision d'invalidité en attente, .engagement_passage(), #391)",
               list(appelants_327(".fenetres_cout"), appelants_327(".date_deces_conventionnelle"), appelants_327(".cout_moyen_rentes"),
                    c(".rentes_calcul", ".assiette_affiliation", ".gabarit_rente_constituer", "vap_rente", "valeur_actuelle_probable") %in%
                      all.names(body(b2_ns$.cout_moyen_rentes)),
                    appelants_327("vap_rente")),
-              list(c(".cout_moyen_capital", ".cout_moyen_rentes"), c(".cout_moyen_capital", ".cout_moyen_rentes"), "composante_engagement",
+              list(c(".cout_moyen_capital", ".cout_moyen_rentes", ".cout_moyen_second_deces"), c(".cout_moyen_capital", ".cout_moyen_rentes", ".cout_moyen_second_deces"), "composante_engagement",
                    c(TRUE, TRUE, TRUE, FALSE, FALSE), c(".engagement_indemnites", ".engagement_passage", ".rentes_calcul")))
+# services communs aux rentes et au capital au second décès (#446 ; spécification de B6b, § 7.2). À la main : x = 3, 5 et
+# 10, moyenne 6, s2 = (9 + 1 + 16) / 2 = 13, moyenne des variances 2 : processus 15, estimation 13 / 3, cv = racine(13) / 6
+elt_446 <- function(futurs, echus, variance) list(futurs = futurs, echus = echus, variance = variance)
+verifier_egal("#446 : .moyenne_fenetre() à la main ; un seul élément : parts et cv NA, motif de l'appelant ; variance non finie : NA, montant_non_fini ; valeur non finie : NULL",
+              list(as.list(b2_ns$.moyenne_fenetre(list(elt_446(c(2, 4, 9), c(1, 1, 1), c(1, 2, 3)), elt_446(7, 0, 4), elt_446(c(1, 3), c(0, 0), c(Inf, 0))), "motif_essai")),
+                   b2_ns$.moyenne_fenetre(list(elt_446(c(Inf, 1), c(0, 0), c(0, 0))), "motif_essai")),
+              list(list(valeur = c(6, 7, 2), futurs = c(5, 7, 2), echus = c(1, 0, 0), nombre = c(3L, 1L, 2L), variance_processus = c(15, NA, NA),
+                        variance_estimation = c(13 / 3, NA, NA), motif_variance = c(NA, "motif_essai", "montant_non_fini"),
+                        cv = c(sqrt(13) / 6, NA, sqrt(2) / 2), max = c(10, 7, 3)), NULL), tolerance = 1e-14)
+verifier_egal("#446 : .indicateurs_fenetre_exclu() : tri par segment, dossier, précision ; aucune exclusion : zéro ligne, mêmes types",
+              { x <- data.frame(segment = c("b", "a", "a"), id_dossier = c("D1", "D3", "D2"), precision = c("", ";id_rente=R1", ""), stringsAsFactors = FALSE)
+                list(b2_ns$.indicateurs_fenetre_exclu(x, "tardifs", "g")$detail, b2_ns$.indicateurs_fenetre_exclu(x[0L, ], "tardifs", "g")) },
+              list(c("id_dossier=D2;segment=a", "id_dossier=D3;id_rente=R1;segment=a", "id_dossier=D1;segment=b"), b2_ns$.indicateurs_vides()))
 # enfant posthume transposé (#327, reprise, avis d'actuary) : (b) ME7B née le 2024-08-01, entre sa
 # survenance (2023-12-15) et A : naissance décalée de 564 jours (unité 2025) postérieure à A, tenue
 # au 2026-01-01 et substituée (statut jugement_expert de #299, sans code dans hypotheses_defaut,

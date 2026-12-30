@@ -159,6 +159,16 @@ LISTE_BLANCHE <- c(
     "code",
   "R/donnees.R | .evenements_dossiers | match ( type [ p $ i ] , te $ type_evenement )" =
     "code",
+  "R/donnees.R | .faits_deces_conjoint | match ( rang , p $ i )" =
+    "indice",
+  "R/engagement.R | .lectures_porteur | texte ( gs , \"code_garantie\" ) [ i_g ] %in% c ( garantie , garantie_capital )" =
+    "code",
+  "R/engagement.R | .unites_conjoint | partage $ groupe %in% setdiff ( c ( \"en_cours\" , \"capitaux_dus\" ) , poste_u )" =
+    "code",
+  "R/engagement.R | .regle_porteur | k %in% l [ ! is.na ( fait $ date ) ]" =
+    "indice",
+  "R/engagement.R | .lignes_iad | iad $ regle [ k ] %in% .REGLES_IAD [ 1 : 3 ]" =
+    "code",
   "R/donnees.R | suivi_conjoint_a_date | f_lien [ l ] %in% liens" =
     "code",
   "R/donnees.R | .automate_arret | seq_len ( n ) %in% pinc $ j" =
@@ -845,6 +855,25 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/donnees.R | .population_d03d | hy $ poste %in% c ( .POSTE_RENTES_A_CONSTITUER , \"tous\" )" =
     "code",
+  # dossiers a ouvrir du double effet (#445)
+  "R/engagement.R | .second_deces_calcul | match ( seq_len ( n ) , calcules )" =
+    "indice",
+  "R/engagement.R | .lectures_ouverture | texte ( \"parametres\" , \"parametre\" ) %in% noms" =
+    "code",
+  "R/engagement.R | .evenement_porteur | ev $ reconnaissance %in% ev $ reconnaissance [ 1L ]" =
+    "code",
+  "R/engagement.R | .engagement_a_ouvrir | champs_cat %in% champ" =
+    "metadonnee",
+  "R/donnees.R | second_deces_autre_sinistre | vv ( \"sinistres\" , \"nature_sinistre\" ) %in% natures" =
+    "code",
+  "R/donnees.R | .versions_sans_date | vv ( gs , \"code_garantie\" ) %in% .codes_possibles ( ctx , garantie )" =
+    "code",
+  "R/donnees.R | .versions_couvertes | cv $ ligne %in% which ( affiliations %in% TRUE )" =
+    "indice",
+  "R/donnees.R | .verdict_d14 | seq_len ( ns ) %in% unites $ sinistre" =
+    "indice",
+  "R/donnees.R | .verdict_d14_3 | sl %in% unites $ sinistre" =
+    "indice",
   "R/donnees.R | .situations_rente | code_d %in% garantie" =
     "code",
   "R/donnees.R | .situations_rente | b_qual [ kb ] %in% qualite" =

@@ -20,3 +20,6 @@ invalidite,rentes_a_constituer,engagement,dossiers,,,psap_arret_travail,TRUE,vap
 double_effet,engagements_en_cours,engagement,dossiers,,,provision_mathematique_vie,TRUE,temporaire_deces_conjoint,
 double_effet,seconds_deces_non_connus,engagement,dossiers,,,psap_vie,TRUE,deces_conjoint_non_connus,
 double_effet,capitaux_dus,engagement,dossiers,,,psap_vie,TRUE,capital_dossier;capital_dossier_reglement,
+double_effet,dossiers_a_ouvrir,engagement,dossiers,,,provision_mathematique_vie,TRUE,famille_connue:temporaire_deces_conjoint_a_ouvrir;famille_inconnue:ouverture_ponderee_conjoint,
+double_effet,dossiers_a_ouvrir_seconds_deces,engagement,dossiers,,,psap_vie,TRUE,seconds_deces_a_ouvrir,
+double_effet,tardifs,combinaison,survenances,nombre:triangle;cout_moyen:engagement,produit,psap_vie,TRUE,nombre:deces_tardifs_taux_ouverture;cout_moyen:vap_moyenne_ouverture,

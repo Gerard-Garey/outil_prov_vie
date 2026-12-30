@@ -1,6 +1,6 @@
 # Controle : image de la plateforme de reference (ADR 0011, point 21 ; ADR 0010, point 26,
-# annote ; #67). La chaine `container:` des jobs "Tests (R 4.3.3)" (cle tests) et
-# "Invariance du bilan (R 4.3.3)" (cle invariance) de .github/workflows/ci.yml et celle du job
+# annote ; #67). La chaine `container:` des jobs de la batterie (cle tests) et de
+# l'invariance du bilan (cle invariance) de .github/workflows/ci.yml et celle du job
 # candidat (cle candidat) du workflow de regeneration
 # .github/workflows/regenerer-references.yml sont la meme, epinglee par digest
 # (rocker/r-ver:4.3.3@sha256:<64 hexadecimaux>), et son digest est celui que CONTEXT.md
@@ -91,7 +91,7 @@ structure_jobs <- function(lignes) {
 
 # Images `container:` d'un workflow (lignes) : list(images, lignes, jobs, anomalie, ligne).
 # `jobs` : les cles des jobs qui doivent porter chacun une ligne container: et eux seuls (#196 ;
-# ci.yml : "tests" et "invariance", c'est-a-dire "Tests (R 4.3.3)" et "Invariance du bilan",
+# ci.yml : "tests" et "invariance", les jobs de la batterie et de l'invariance du bilan,
 # meme chaine ; regenerer-references.yml : "candidat"). Anomalie, par ordre de priorite : ligne
 # container: hors d'un job ou plus profonde que les cles de job ; ligne dans un job non attendu ;
 # job attendu absent, sans ligne container: ou avec plusieurs ; image non epinglee par digest ;

@@ -31,14 +31,14 @@ Issu du dépôt modèle `Gerard-Garey/Modele_vibe_code` (organisation Claude Cod
 
 ## Commandes
 
-Plateforme : R 4.3.3 (poste du mainteneur et CI Ubuntu ; les paquets binaires Windows de la série 4.3 sont figés depuis avril 2025, voir le rapport de recherche § C.2). Les batteries et l'application sont créées par les premières branches de code ; les commandes ci-dessous sont celles prévues par `CLAUDE.md` et le cahier des charges.
+Plateforme : R 4.3.3 (poste du mainteneur et CI Ubuntu ; les paquets binaires Windows de la série 4.3 sont figés depuis avril 2025, voir le rapport de recherche § C.2). Les commandes ci-dessous sont celles de `CLAUDE.md` et du cahier des charges ; l'application n'est pas encore créée.
 
 ```bash
-Rscript tests/test_unitaires.R                       # batterie unitaire (à créer)
-Rscript tests/test_reproductibilite.R                # références de non-régression (à créer ; références produites par la CI seule)
-Rscript tests/concordance_doc_moteur.R --strict      # concordance documentation ↔ code (à créer)
+Rscript tests/test_unitaires.R                       # batterie unitaire ; --coeurs=N : processus simultanés, --part=k/n : une part des fichiers
+Rscript tests/test_reproductibilite.R                # références de non-régression (produites par la CI seule)
+Rscript tests/concordance_doc_moteur.R --strict      # concordance documentation ↔ code
 Rscript -e 'shiny::runApp("app")'                    # application Shiny locale (à créer)
-Rscript tests/controles/invariance_bilan.R --complet  # invariance du bilan de controler_base() sous inversion et permutation des lignes (#149, C131-1) ; contrôle long (d'un quart d'heure), hors des batteries, job séparé de la CI
+Rscript tests/controles/invariance_bilan.R --complet  # invariance du bilan de controler_base() sous inversion et permutation des lignes (#149, C131-1) ; contrôle long, hors des batteries, jobs séparés de la CI ; --coeurs=N et --part=k/n comme la batterie unitaire
 bash .claude/outils/fiches_jumelles.sh               # régénère les fiches -approfondi après modification d'une fiche de base
 bash .claude/outils/fiches_jumelles.sh --verifier    # contrôle des fiches (aussi en CI)
 bash .claude/outils/bilan_journal.sh                 # modèle d'IA servi par agent (journal local)

@@ -1,7 +1,7 @@
 # Tests de la base construite `construite-deces-02` et de ses plans de référence (spécification
 # de B2, docs/specifications/b2-capital-deces-v1.md, § 7.8, critères R.1 à R.4 ; ADR 0011,
 # points 11 à 13 ; #67) sur les familles de calcul, avant calculer_provisions(). R.5 et R.7
-# (calculer_provisions()) sont dans tests/unitaires/calculer_provisions.R ; R.6 (couverture des
+# (calculer_provisions()) sont dans tests/unitaires/calculer_provisions_population.R ; R.6 (couverture des
 # méthodes) est une section de la batterie de reproductibilité (ADR 0011, point 15).
 # Exécuté par tests/test_unitaires.R : le package est installé et chargé, le harnais est
 # sourcé, `racine` est défini. Base, plans et comparateur : tests/b2_bases.R et

@@ -825,6 +825,23 @@ seg1 <- seg1[seg1$poste == POSTEM & seg1$segmentation == "ct", ]
 verifier_egal("segmentation par contrat (ADR 0010, point 6 : unité à clé composite rangée par sa version) : une cellule par contrat, SK4 (sans dossier) sous CT3",
               list(seg1$segment, seg1$nombre_dossiers, seg1$montant),
               list(paste0("CT", c(1:3, 5)), c(6L, 1L, 1L, 1L), c(sum(valeursm$g1[c(1:3, 6:8)]), valeursm$g1[c(4L, 5L, 9L)])), tolerance = TOLK)
+# dossier de la base d'identifiant égal à la clé composite de l'unité du maintien de SK2 (#424 ;
+# spécification de B6b, § 8.1) : unités et segments appariés sur (nature, identifiant)
+peg <- entrees_couple(which(COUPLES_REFERENCE$couple == "G1"))
+peg$plan$perimetre$segmentations <- list(an = list(regle = "annee_survenance"))
+neg <- calculer_couple(peg)
+peg$base$dossiers$id_dossier[peg$base$dossiers$id_dossier == "DDSK10D"] <- "SK2|GD1"
+reg <- calculer_couple(peg)
+totg <- reg$provisions[reg$provisions$poste == "total", ]
+verifier_egal("#424 : G1, DDSK10D renommé SK2|GD1, segmentation annee_survenance : 10 unités au total (9 avant) ; segments 2022 et 2025 (16 070,72836748 et 158 207,84499630 avant)",
+              list(totg$nombre_dossiers[totg$segment == "ensemble"], totg$montant[match(c("2022", "2025"), totg$segment)]),
+              list(10L, c(52244.21773257, 122034.35563120)), tolerance = 1e-12)
+sg <- reg$donnees$segments
+verifier_egal("#424 : mêmes provisions que la base non renommée ; SK2 (36 173,49 €) au segment 2022, le dossier de SK10D au segment 2025 ; colonnes de donnees$segments et de dossiers inchangées",
+              list(identical(reg$provisions, neg$provisions), round(reg$dossiers$montant[reg$dossiers$poste == POSTEM & reg$dossiers$id_dossier == "SK2|GD1"], 2),
+                   sg$segment[sg$id_dossier %in% "SK2|GD1"][order(sg$id_sinistre[sg$id_dossier %in% "SK2|GD1"], method = "radix")],
+                   names(sg), names(reg$dossiers)),
+              list(TRUE, 36173.49, c("2025", "2022"), c("id_dossier", "id_sinistre", "id_contrat", "segmentation", "segment"), ns$COLONNES_DOSSIERS))
 
 # Appel du poste seul (calculer_engagement()) : base, plan, tables par usage (b2_tables_v1_03(), ou
 # tables modifiées de même usage).

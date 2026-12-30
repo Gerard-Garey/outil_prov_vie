@@ -37,7 +37,8 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # (arrerages_echus). Méthodes du poste des rentes à constituer (ADR 0014, point 31 ;
 # spécification de B4b, § 4.1) : vap_rente_reconstituee (champ famille_connue) et
 # ouverture_ponderee (champ famille_inconnue), deux adaptateurs du noyau vap_rente(). Méthodes des
-# composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) :
+# composantes du poste des tardifs des rentes (spécification de B4c, § 5.1 ; #328) et du capital dû au
+# second décès (spécification de B6b, § 7 et § 8.3 ; #446) :
 # deces_tardifs_taux_ouverture (`triangle`) et vap_moyenne_ouverture (`engagement`). Méthode du
 # poste des indemnités journalières en cours (spécification de B5, § 5.5 ; #345) :
 # vap_indemnites_journalieres, adaptateur du noyau vap_rente(). Méthode du poste de la provision
@@ -45,7 +46,8 @@ TYPES_FLUX <- c("capital_unique", "prime_periodique", "frais", "rente_periodique
 # passage_pondere, adaptateur du noyau vap_rente() (rentes fictives pondérées par la loi de passage).
 # Méthodes du poste du maintien de la garantie décès pendant l'arrêt de travail (spécification de B5c,
 # § 5 et § 10.3 ; #414) : maintien_deces_decompose et temporaire_deces_arret. Méthodes des postes du
-# capital dû au second décès (spécification de B6, § 6.1 ; #430) : METHODES_DECES_CONJOINT.
+# capital dû au second décès (spécification de B6, § 6.1 ; #430) : METHODES_DECES_CONJOINT ; de ses dossiers à
+# ouvrir (spécification de B6b, § 8.3 ; #445) : METHODES_OUVERTURE_CONJOINT.
 METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital_revalorise",
                         "capital_revalorise_reglement", "prospective_prime_pure",
                         "prospective_prime_declaree", "prorata_cotisation", "retrospective",
@@ -53,7 +55,8 @@ METHODES_CATALOGUE <- c("capital_dossier", "capital_dossier_reglement", "capital
                         "vap_rente", "termes_echus_non_payes", "vap_rente_reconstituee", "ouverture_ponderee",
                         "deces_tardifs_taux_ouverture", "vap_moyenne_ouverture", "vap_indemnites_journalieres",
                         "passage_pondere", "maintien_deces_decompose", "temporaire_deces_arret",
-                        "temporaire_deces_conjoint", "deces_conjoint_non_connus")
+                        "temporaire_deces_conjoint", "deces_conjoint_non_connus",
+                        "temporaire_deces_conjoint_a_ouvrir", "ouverture_ponderee_conjoint", "seconds_deces_a_ouvrir")
 # Méthodes dont les postes restituent la ligne d'indicateur ANC_143_12 (spécification de B5,
 # § 3.1, QB5a-3 (a) ; #348 ; nom et module : décision du mainteneur du 11 décembre 2026) :
 # liste unique, lue par `plan` ; sous comptes_sociaux, une méthode déclarée de la liste exige
@@ -83,6 +86,13 @@ METHODES_MAINTIEN_DECES <- c("maintien_deces_decompose", "temporaire_deces_arret
 # Lue par `plan` (exigences, écart d'âge propre à la garantie), par l'orchestration (usages lus) et par
 # `engagement` (branche).
 METHODES_DECES_CONJOINT <- c("temporaire_deces_conjoint", "deces_conjoint_non_connus")
+# Méthodes des dossiers à ouvrir de la même garantie (spécification de B6b, § 8.3 ; M1447, M1449 ; #445) : premier
+# poste, une par champ (famille connue, famille inconnue), puis poste des seconds décès. Codes propres, un seul poste
+# par méthode (.poste_methode()) : ils désignent la population et le poids, la formule étant celle de
+# METHODES_DECES_CONJOINT, dont le premier poste porte les autres paramètres, les hypothèses et le taux. Lue par
+# `plan`, par l'orchestration (usages lus) et par `engagement` (branche).
+METHODES_OUVERTURE_CONJOINT <- c(famille_connue = "temporaire_deces_conjoint_a_ouvrir", famille_inconnue = "ouverture_ponderee_conjoint",
+                                 seconds_deces = "seconds_deces_a_ouvrir")
 # Rattachement du poste de ces méthodes (paramètre `rattachement` du plan, sans défaut ; spécification
 # de B5c, § 7.1 ; M82) : provision comptable restituée (provision_poste()), règle de taux
 # (maintien_sous_anc_143_12()) et chargement lu ; aucune probabilité ni aucun capital n'en dépend.
@@ -149,7 +159,7 @@ USAGE_SERIE_TME <- "serie_tme"
 # Liens entre garanties (liens.csv) : ouverture_rente, nombre moyen de rentes ouvertes par décès
 # couvert, déclaré au plan (section `liens`, spécification de B4b, § 4.3 ; Q-191 (a), M1127).
 # LIEN_OUVERTURE_RENTE : seule constante du lien des taux d'ouverture (spécification de B4c,
-# § 3.4 ; Q-201 (a), M1156), lue par lien_ouverture_rente() et par la validation de la section
+# § 3.4 ; Q-201 (a), M1156), lue par lien_ouverture() et par la validation de la section
 # `liens` du plan (.v_liens()). Sans point ; non exportée.
 LIEN_OUVERTURE_RENTE <- "ouverture_rente"
 # Paramètre de fin de charge d'une rente à plusieurs bénéficiaires (spécification de B4, § B.6 :
@@ -169,7 +179,8 @@ LIEN_PASSAGE <- "passage"
 LIEN_MAINTIEN_DECES <- "maintien_garantie_deces"
 # LIEN_DOUBLE_EFFET : lien de la garantie dont le capital est dû au second décès vers celle dont le
 # capital est repris (liens.csv ; spécification de B6, § 4 et § 6.1) : seule constante du lien, lue par
-# garantie_capital_conjoint(). Sans point ; non exportée.
+# garantie_capital_conjoint(), lien_ouverture(), effet_iad_conjoint(), chemin_iad_conjoint() et par la
+# validation du plan. Sans point ; non exportée.
 LIEN_DOUBLE_EFFET <- "double_effet"
 .LIENS <- c(LIEN_MAINTIEN_DECES, LIEN_PASSAGE, LIEN_DOUBLE_EFFET, LIEN_OUVERTURE_RENTE)
 
@@ -349,22 +360,25 @@ catalogue_garanties <- function() {
   exiger(jeton(p$provision_comptes_sociaux), "postes.csv : provision_comptes_sociaux mal form\u00e9e")
   exiger(p$famille != "combinaison" | (nzchar(p$composantes) & nzchar(p$regle_combinaison)),
          "postes.csv : un poste de la famille combinaison porte composantes et regle_combinaison")
-  # poste combin\u00e9 (ADR 0013, points 16 et 17) : un poste qui n'est pas combin\u00e9 laisse les deux
-  # colonnes vides ; r\u00e8gle dans sa liste ferm\u00e9e ; composantes \u00ab nom:famille \u00bb bien form\u00e9es
+  # poste combiné (ADR 0013, points 16 et 17) : un poste qui n'est pas combiné laisse les deux
+  # colonnes vides ; règle dans sa liste fermée ; composantes « nom:famille » bien formées
   exiger(p$famille == "combinaison" | (!nzchar(p$composantes) & !nzchar(p$regle_combinaison)),
          "postes.csv : un poste qui n'est pas de la famille combinaison laisse composantes et regle_combinaison vides")
   exiger(p$famille != "combinaison" | p$regle_combinaison %in% .REGLES_COMBINAISON,
          paste0("postes.csv : regle_combinaison hors liste (", paste(.REGLES_COMBINAISON, collapse = ", "), ")"),
          colonne = "regle_combinaison")
+  # composantes découpées une fois par poste, relues par le contrôle des lignes de lectures.csv
+  noms_composantes <- vector("list", nrow(p))
   for (i in seq_len(nrow(p))) {
-    comp <- composantes_catalogue(p$composantes[i], p$poste[i])
-    methodes <- methodes_poste(p$methodes[i], p$poste[i], "methodes", p$composantes[i])
-    temoins <- methodes_poste(p$temoins[i], p$poste[i], "temoins", p$composantes[i])
-    exiger(nrow(methodes) > 0L, paste0("postes.csv : poste ", p$poste[i], " sans m\u00e9thode"))
-    if (nrow(comp) > 0L) {
-      exiger(comp$nom %in% methodes$champ,
+    noms <- composantes_catalogue(p$composantes[i], p$poste[i])$nom
+    noms_composantes[[i]] <- noms
+    methodes <- .entrees_methodes(p$methodes[i], p$poste[i], "methodes", noms)
+    temoins <- .entrees_methodes(p$temoins[i], p$poste[i], "temoins", noms)
+    exiger(length(methodes$methode) > 0L, paste0("postes.csv : poste ", p$poste[i], " sans m\u00e9thode"))
+    if (length(noms) > 0L) {
+      exiger(noms %in% methodes$champ,
              paste0("postes.csv : poste ", p$poste[i], " : composante sans m\u00e9thode (",
-                    paste(setdiff(comp$nom, methodes$champ), collapse = ", "), ")"))
+                    paste(setdiff(noms, methodes$champ), collapse = ", "), ")"))
     }
     exiger(!any(paste(temoins$champ, temoins$methode) %in% paste(methodes$champ, methodes$methode)),
            paste0("postes.csv : poste ", p$poste[i], " : une m\u00e9thode est \u00e0 la fois option et t\u00e9moin"))
@@ -389,9 +403,9 @@ catalogue_garanties <- function() {
   exiger(!anyDuplicated(r), "lectures.csv : ligne en double")
   # composante d'une ligne (ADR 0013, point 21 ; M946) : vide pour un poste qui n'est pas
   # combiné, une composante déclarée du poste sinon
-  comp_r <- p$composantes[match(paste(r$code_garantie, r$poste), paste(p$code_garantie, p$poste))]
+  poste_r <- match(paste(r$code_garantie, r$poste), paste(p$code_garantie, p$poste))
   admise <- vapply(seq_len(nrow(r)), function(j) {
-    noms <- composantes_catalogue(comp_r[j], r$poste[j])$nom
+    noms <- noms_composantes[[poste_r[j]]]
     if (length(noms) == 0L) identical(r$composante[j], "") else r$composante[j] %in% noms
   }, NA)
   exiger(admise, "lectures.csv : composante inconnue du poste (vide pour un poste qui n'est pas combin\u00e9)",
@@ -418,7 +432,16 @@ composantes_catalogue <- function(x, poste) {
                             "champs (", paste(CHAMPS_POSTE, collapse = ", "), "), famille parmi ",
                             paste(.FAMILLES_COMPOSANTE, collapse = ", ")), colonne = "composantes")
   }
-  data.frame(nom = nom, famille = famille, stringsAsFactors = FALSE)
+  .table_colonnes(list(nom = nom, famille = famille))
+}
+
+# data.frame des colonnes `colonnes` (liste nommée de vecteurs sans noms, de même longueur) : le
+# même objet que celui de data.frame(), sans ses conversions ni ses contrôles, qui dominaient le
+# temps de validation du catalogue.
+.table_colonnes <- function(colonnes) {
+  class(colonnes) <- "data.frame"
+  attr(colonnes, "row.names") <- .set_row_names(length(colonnes[[1L]]))
+  colonnes
 }
 
 # Règles des postes combinés au catalogue (ADR 0013, points 1, 17 et 27 ; spécification de B4c, § 1
@@ -479,11 +502,16 @@ composantes_catalogue <- function(x, poste) {
 # champs n'est pas admis). Sans point : appelée aussi par `plan` (ADR 0010, quatrième série,
 # (c)), non exportée.
 methodes_poste <- function(x, poste, colonne, composantes) {
+  .table_colonnes(.entrees_methodes(x, poste, colonne, composantes_catalogue(composantes, poste)$nom))
+}
+
+# Découpage et contrôles de methodes_poste(), les composantes du poste déjà découpées (`noms`,
+# leurs noms) : list(champ, methode). Seule implémentation, aussi lue par .valider_catalogue().
+.entrees_methodes <- function(x, poste, colonne, noms) {
   entrees <- .eclater_catalogue(x)
   champ <- sub(":.*$", "", entrees)
   champ[!grepl(":", entrees, fixed = TRUE)] <- ""
   methode <- sub("^[^:]*:", "", entrees)
-  noms <- composantes_catalogue(composantes, poste)$nom
   admis <- if (length(noms) > 0L) noms else c("", CHAMPS_POSTE)
   if (!all(champ %in% admis)) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste,
@@ -497,32 +525,36 @@ methodes_poste <- function(x, poste, colonne, composantes) {
   if (anyDuplicated(entrees)) {
     .refus_catalogue(paste0("postes.csv, ", colonne, " du poste ", poste, " : m\u00e9thode en double"), colonne = colonne)
   }
-  data.frame(champ = champ, methode = methode, stringsAsFactors = FALSE)
+  list(champ = champ, methode = methode)
 }
 
 # --- Taux d'ouverture (spécification de B4c, § 3.4 ; Q-201 (a), M1156) ---------------------
 
-# Lien ouverture_rente de la garantie de rente `garantie` (seule lecture du taux d'ouverture ;
-# spécification de B4b, § 4.3 ; M1127) : garantie liée, lue au catalogue (liens.csv, lien
-# LIEN_OUVERTURE_RENTE de la garantie), et taux d'ouverture déclaré au plan canonique `plan`
-# pour le référentiel `referentiel` (plan$liens[[garantie]][[garantie_liee]][[lien]]
-# $taux_ouverture[[referentiel]] : nombre moyen de rentes de la garantie ouvertes par décès
-# couvert), et `un_beneficiaire` : négation de garantie_plusieurs_beneficiaires() (même règle que
-# le domaine du taux, [0 ; 1], de .v_liens() : rentes ouvertes par décès de loi de Bernoulli,
-# spécification de B4c, § 3.5 ; plusieurs bénéficiaires : seule l'espérance est déclarée). Rend
-# list(garantie_liee, taux_ouverture, un_beneficiaire). Un lien absent ou multiple au catalogue, un
-# taux absent d'un plan validé sont des erreurs internes (la validation du plan exige le lien,
-# lien_non_declare). Sans point : lue par les rentes à constituer de `engagement`
-# (ouverture_ponderee) et par la composante nombre de `triangle` (deces_tardifs_taux_ouverture) ;
-# non exportée.
-lien_ouverture_rente <- function(catalogue, plan, garantie, referentiel) {
-  interne <- function(...) stop("erreur interne de provie : lien_ouverture_rente() : ", ..., call. = FALSE)
-  l <- catalogue$liens
-  liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_OUVERTURE_RENTE]
-  if (length(liee) != 1L) interne("un lien ", LIEN_OUVERTURE_RENTE, " attendu au catalogue (", garantie, ")")
-  tau <- plan$liens[[garantie]][[liee]][[LIEN_OUVERTURE_RENTE]]$taux_ouverture[[referentiel]]
-  if (is.null(tau)) interne("taux d'ouverture absent (plan valid\u00e9)")
-  list(garantie_liee = liee, taux_ouverture = tau, un_beneficiaire = !garantie_plusieurs_beneficiaires(catalogue, garantie))
+# Lien d'ouverture de la garantie `garantie` : seule lecture de ce qu'un décès couvert ouvre, commune aux rentes
+# (spécification de B4b, § 4.3 ; M1127) et au capital dû au second décès (spécification de B6b, § 4 et § 7.1 ;
+# M1450 ; #446). Part du lien du catalogue (liens.csv) : le seul lien de la garantie qui soit dans
+# .ENTREES_OUVERTURE, dont la valeur nomme l'entrée lue au plan canonique `plan`, pour le référentiel `referentiel`
+# (plan$liens[[garantie]][[garantie_liee]][[lien]][[entrée]][[referentiel]]). Rend une liste :
+#   garantie_liee ;
+#   l'entrée, sous son nom : taux_ouverture (nombre moyen de rentes de la garantie ouvertes par décès couvert), ou
+#     probabilite_ouverture (list(age_min, F, M), que probabilite_ouverture_conjoint() de `donnees` lit à l'âge et au
+#     sexe de l'assuré décédé) ;
+#   un_beneficiaire : vrai si un décès ouvre une unité au plus (loi de Bernoulli, spécification de B4c, § 3.5) ;
+#     probabilité : toujours ; rente : négation de garantie_plusieurs_beneficiaires() (même règle que le domaine du
+#     taux, [0 ; 1], de .v_liens() ; plusieurs bénéficiaires : seule l'espérance est déclarée).
+# Un lien absent ou multiple au catalogue, une entrée absente d'un plan validé sont des erreurs internes (la
+# validation du plan exige le lien, lien_non_declare). Sans point : lue par `engagement` (rentes à constituer,
+# dossiers à ouvrir, coût des tardifs) et par la composante nombre de `triangle` ; non exportée.
+.ENTREES_OUVERTURE <- stats::setNames(c("taux_ouverture", "probabilite_ouverture"), c(LIEN_OUVERTURE_RENTE, LIEN_DOUBLE_EFFET))
+lien_ouverture <- function(catalogue, plan, garantie, referentiel) {
+  interne <- function(...) stop("erreur interne de provie : lien_ouverture() : ", ..., call. = FALSE)
+  l <- catalogue$liens[catalogue$liens$garantie == garantie & catalogue$liens$lien %in% names(.ENTREES_OUVERTURE), , drop = FALSE]
+  if (nrow(l) != 1L) interne("un lien d'ouverture attendu au catalogue (", garantie, ")")
+  entree <- .ENTREES_OUVERTURE[[l$lien]]
+  x <- plan$liens[[garantie]][[l$garantie_liee]][[l$lien]][[entree]][[referentiel]]
+  if (is.null(x)) interne("entr\u00e9e ", entree, " absente (plan valid\u00e9)")
+  un <- l$lien != LIEN_OUVERTURE_RENTE || !garantie_plusieurs_beneficiaires(catalogue, garantie)
+  stats::setNames(list(l$garantie_liee, x, un), c("garantie_liee", entree, "un_beneficiaire"))
 }
 
 # Garantie liée par le lien `passage` à la garantie `garantie` (liens.csv ; spécification de B5e,
@@ -562,8 +594,9 @@ garanties_liees_maintien <- function(catalogue, garantie) {
 
 # Garantie dont le capital est repris au second décès par la garantie `garantie` (liens.csv, lien
 # LIEN_DOUBLE_EFFET ; spécification de B6, § 4 et § 6.1 ; #430), lue au catalogue, jamais nommée dans le
-# code. Rend son code ; un lien absent ou multiple est une erreur interne. Sans point : seule lecture du
-# lien, lue par `engagement` ; non exportée.
+# code. Rend son code ; un lien absent ou multiple est une erreur interne. La probabilité d'ouverture que
+# porte le même lien se lit par lien_ouverture(). Sans point : lue par `engagement` et par les fonctions de
+# l'entrée `iad` ci-dessous ; non exportée.
 garantie_capital_conjoint <- function(catalogue, garantie) {
   l <- catalogue$liens
   liee <- l$garantie_liee[l$garantie == garantie & l$lien == LIEN_DOUBLE_EFFET]
@@ -574,13 +607,31 @@ garantie_capital_conjoint <- function(catalogue, garantie) {
   liee
 }
 
+# Effet d'une invalidité absolue et définitive (IAD) sur la garantie `garantie` dont le capital est dû au
+# second décès (spécification de B6b, § 5.2 ; M1448 ; #443) : entrée `iad` du lien LIEN_DOUBLE_EFFET du plan
+# canonique `plan`. Rend list(effet (un code de EFFETS_IAD), probabilite : de reconnaissance pour le référentiel
+# `referentiel`, NA si elle n'est pas déclarée), ou NULL si l'entrée est absente (exigée par ses lecteurs
+# quand la vue porte une IAD couverte, evenements_iad_conjoint() de `donnees`). Sans
+# point : seule lecture de l'entrée, lue par `engagement`, par `triangle` et par `plan` ; non exportée.
+EFFETS_IAD <- c("ouvre", "n_ouvre_pas")
+effet_iad_conjoint <- function(catalogue, plan, garantie, referentiel) {
+  x <- plan$liens[[garantie]][[garantie_capital_conjoint(catalogue, garantie)]][[LIEN_DOUBLE_EFFET]]$iad
+  if (is.null(x)) return(NULL)
+  p <- x$probabilite_reconnaissance[[referentiel]]
+  list(effet = x$effet, probabilite = if (is.null(p)) NA_real_ else p)
+}
+# Chemin de cette entrée dans le plan.
+chemin_iad_conjoint <- function(catalogue, garantie) {
+  paste("liens", garantie, garantie_capital_conjoint(catalogue, garantie), LIEN_DOUBLE_EFFET, "iad", sep = "$")
+}
+
 # Garantie de rente `g` à plusieurs bénéficiaires (seule règle ; spécification de B4, § B.6 ;
 # spécification de B4c, § 3.5) : vrai si les paramètres de son flux rente_periodique (flux.csv,
 # colonne `parametres`, champs joints par « ; », valeur vide ou NA : aucun) comprennent
 # PARAMETRE_FIN_CHARGE, faux sinon. Un nombre de flux rente_periodique de la garantie autre que un
 # est une erreur interne (le flux configure l'arrérage unique de la rente). Sans point : lue par
 # `plan` (domaine du taux d'ouverture, loi de l'âge de l'enfant), par `engagement` (rentes en
-# service et à constituer) et par lien_ouverture_rente() ; non exportée.
+# service et à constituer) et par lien_ouverture() ; non exportée.
 garantie_plusieurs_beneficiaires <- function(catalogue, g) {
   params <- catalogue$flux$parametres[catalogue$flux$code_garantie == g & catalogue$flux$type_flux == "rente_periodique"]
   if (length(params) != 1L) {

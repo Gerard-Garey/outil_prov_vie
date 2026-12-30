@@ -6,7 +6,8 @@ name: CI
 #     caractères de contrôle des fichiers versionnés (#182) ;
 #   - « Tests (R 4.3.3) » : les trois batteries de CLAUDE.md dans le conteneur
 #     rocker/r-ver:4.3.3 épinglé par digest (plateforme de référence, ADR 0010, point 27 ;
-#     CONTEXT.md, « Plateforme de référence »), sans package CRAN ;
+#     CONTEXT.md, « Plateforme de référence »), sans package CRAN, lancées en jobs
+#     parallèles (#372) ; ce job récapitule leurs résultats ;
 #   - « Documents LaTeX » : pdfLaTeX (trois passes) sur la charte et la documentation de
 #     fond, puis le contrôle du préambule (issue #7) ;
 #   - « Invariance du bilan (R 4.3.3) » : contrôle long du bilan de controler_base() (#149).
@@ -117,6 +118,11 @@ jobs:
       # Rscript est présent (étape « R de base ») ; R de base seulement, comme le contrôle précédent.
       - name: Témoins de la voie git des contrôles
         run: Rscript tests/temoins_voie_git.R
+      # Issue #372 : les matrices des jobs `tests` et `invariance` lancent toutes les parts. Vérifié
+      # ici, hors de ces matrices : la batterie unitaire le vérifie aussi, mais depuis une part.
+      - name: Matrices de la CI complètes
+        run: |
+          Rscript -e 'options(warn = 2); source("tests/lanceur.R"); e <- ecarts_matrices_ci(readLines(".github/workflows/ci.yml", encoding = "UTF-8")); if (length(e)) { cat(paste("[ECHEC]", e), sep = "\n"); quit(status = 1L) }; cat("[OK] toutes les parts sont lancées\n")'
       # ADR 0011, point 21 : tout commit qui touche tests/reference/ ne touche rien d'autre, a
       # pour unique parent le commit calculé (message et provenance.txt) et cite l'empreinte de
       # l'arbre ; témoins négatifs d'abord. Plage : commits de la PR, ou de la poussée sur main.
@@ -154,10 +160,25 @@ jobs:
             bash tests/controles/couloir.sh
           fi
 
+  # Les trois batteries de CLAUDE.md, une commande par job de la matrice (#372) : la batterie
+  # unitaire en quatre parts (`--part=k/n` : répartition déterministe et exhaustive des
+  # fichiers, plusieurs processus par part), la reproductibilité et la concordance. Le contrôle
+  # requis par le ruleset, « Tests (R 4.3.3) », est le job `recapitulatif` ci-dessous.
+  # Changer le nombre de parts : ajouter ou retirer une ligne ET changer n sur toutes.
   tests:
-    name: Tests (R 4.3.3)
+    name: Batterie ${{ matrix.batterie }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        batterie:
+          - test_unitaires.R --part=1/4
+          - test_unitaires.R --part=2/4
+          - test_unitaires.R --part=3/4
+          - test_unitaires.R --part=4/4
+          - test_reproductibilite.R
+          - concordance_doc_moteur.R --strict
     # Plateforme de référence (ADR 0010, point 27) : image épinglée par digest. Digest
     # relevé le 7 novembre 2026 dans le journal « Initialize containers » du premier
     # passage (run 42415820075, job « Tests (R 4.3.3) », ligne « Digest: » de
@@ -173,29 +194,65 @@ jobs:
           persist-credentials: false
       - name: Plateforme (R, bibliothèques d'algèbre linéaire)
         run: Rscript -e 'sessionInfo(); print(extSoftVersion()); print(La_version())'
-      - name: Batterie unitaire
-        run: Rscript tests/test_unitaires.R
-      - name: Batterie de reproductibilité
-        run: Rscript tests/test_reproductibilite.R
-      - name: Concordance documentation et moteur
-        run: Rscript tests/concordance_doc_moteur.R --strict
+      - name: Batterie
+        run: Rscript tests/${{ matrix.batterie }}
+
+  # Contrôle requis du ruleset : vert seulement si tous les jobs de la matrice ont réussi.
+  # `always()` : sans lui, un échec ferait sauter ce job, et un job sauté vaut un succès pour un
+  # contrôle requis.
+  recapitulatif:
+    name: Tests (R 4.3.3)
+    if: ${{ always() }}
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Toutes les batteries ont réussi
+        env:
+          RESULTAT: ${{ needs.tests.result }}
+        run: |
+          set -euo pipefail
+          echo "Batteries (matrice du job tests) : $RESULTAT"
+          [ "$RESULTAT" = success ]
 
   # Invariance du bilan de controler_base() sous inversion et permutation des lignes (#149,
   # critère C131-1 ; M603) : contrôle long, hors des batteries de CLAUDE.md, donc job séparé,
-  # en parallèle des autres. Même image que « Tests (R 4.3.3) ». Il figure parmi les contrôles
+  # en parallèle des autres. Même image que le job `tests`. Il figure parmi les contrôles
   # requis de .github/ruleset-main.json ; l'application du ruleset (gh api ou réglages du
   # dépôt) reste un acte du mainteneur, hors du dépôt.
+  # En deux parts (#372), même répartition que la batterie unitaire ; contrôle requis : job
+  # `recapitulatif_invariance` ci-dessous.
   invariance:
-    name: Invariance du bilan (R 4.3.3)
+    name: Invariance, part ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/2, 2/2]
     container: rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Invariance du bilan sous inversion et permutation des lignes
-        run: Rscript tests/controles/invariance_bilan.R --complet
+        run: Rscript tests/controles/invariance_bilan.R --complet --part=${{ matrix.part }}
+
+  # Contrôle requis du ruleset, même forme que `recapitulatif`.
+  recapitulatif_invariance:
+    name: Invariance du bilan (R 4.3.3)
+    if: ${{ always() }}
+    needs: invariance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Toutes les parts ont réussi
+        env:
+          RESULTAT: ${{ needs.invariance.result }}
+        run: |
+          set -euo pipefail
+          echo "Invariance (matrice du job invariance) : $RESULTAT"
+          [ "$RESULTAT" = success ]
 
   latex:
     name: Documents LaTeX
