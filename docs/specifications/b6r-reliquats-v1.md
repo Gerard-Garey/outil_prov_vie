@@ -50,6 +50,9 @@
 
 - **Famille complète** (conjoint et enfant) : c'est la famille réelle, capital du même dossier instruit. Un conjoint seul ne dit pas qu'il n'y a pas d'enfant : la moyenne reste pour les enfants.
 - **Non probants** : conjoint mort au plus tard à S, enfant trop âgé seul, lien `autre`, ligne exclue, enfant sans naissance seul. La moyenne reste, sans arrêt.
+- *`0.1.2`* : **enfant sans naissance à côté d'un enfant compté.** Sans D03a `regle` appliquée au poste, il est ignoré jusqu'à l'instruction : seuls les enfants comptés entrent. Le plan est refusé si D03a n'est pas déclaré ; le cas suppose donc `exclure`, `conserver`, ou une hypothèse d'un autre poste. Le montant peut être inférieur à la moyenne (82 500 au lieu de 84 000) **[V]**. Écartés : l'arrêt ; le plus grand des enfants comptés et de la moyenne ; compter cet enfant pour 1 (90 000).
+- *`0.1.2`* : **D03a `regle` sans enfant compté.** Rien n'est imputé : la moyenne reste, sans code `D03a`, car l'hypothèse n'entre pas dans le montant. Conjoint et un enfant sans naissance, P = 0,4 : 84 000, 78 000 une fois instruit ; deux enfants sans naissance, P = 1 : 84 000, 90 000 une fois instruit **[V]**.
+- *`0.1.2`* : **double effet.** Sans conjoint retenu ou sans ligne d'enfant, un dossier ouvert arrête toujours ses postes (`famille_non_determinee` ; B6, § 3.4 et § 5.1), instruit ou non. La famille partielle n'y sert que si un conjoint est retenu et si une ligne d'enfant existe sans enfant compté. E1, SN19, enfant sans naissance sous D03a `regle` : 5 135,8763563961 → 5 530,9437684265 **[V]**.
 - **Après l'instruction** : rien ne change ; une absence vaut 0.
 - **Cohérence avec B6b.** La condition de D14 (conjoint visé vivant et enfant compté) rend les deux majorations connues : dossier ouvert et unité sans dossier ont le **même capital**. *Limite* : si l'âge limite de D14 dépasse `age_limite_enfant_majoration`, un enfant entre les deux compte 0 pour l'unité et la moyenne pour le dossier.
 - **Hors de la règle** : famille **supposée** des unités sans dossier (`famille_ouverture`, B6b, § 3.3 et § 3.4) et maintien de la garantie décès (assuré vivant).
@@ -64,6 +67,7 @@
 | conjoint, un enfant compté, un trop âgé | 1 ; 1 | 82 500 | 82 500 |
 | conjoint seul, ou avec un enfant trop âgé | 1 ; 1,2 | 84 000 | 75 000 |
 | conjoint et enfant sans naissance, sans D03a | 1 ; 1,2 | 84 000 | arrêt |
+| *`0.1.2`* : conjoint, un enfant compté, un enfant sans naissance non imputé | 1 ; 1 | 82 500 | arrêt |
 | un enfant compté seul | 0,6 ; 1 | **76 500** | 67 500 |
 | deux enfants comptés, sans conjoint | 0,6 ; 2 | 84 000 | 75 000 |
 | aucun, conjoint mort avant S, enfant trop âgé seul | 0,6 ; 1,2 | 78 000 | 60 000 |
@@ -78,7 +82,7 @@ Dossier DOR5B de C1 à C4 (conjoint, deux enfants dont un compté), capital 78 0
 Double effet, E1, SN19 (conjoint né le 1980-04-24, enfant né le 2015-01-01), dossier ouvert : 3 170,9820963367 et 58,5577371232 → **3 353,9233711253** et **61,9360681110**, valeurs de l'unité sans dossier (B6b, § 3.1).
 
 **Baisses possibles**, deux causes, avec les paramètres du tableau :
-1. moins d'enfants enregistrés que la moyenne du plan, sans conjoint qui compense : au plus assiette × `majoration_enfant` × (`nombre_enfants` − 1), ici 1 500 € (−1,9 %) ;
+1. moins d'enfants **comptés** (*`0.1.2`*) que la moyenne du plan, sans conjoint qui compense : au plus assiette × `majoration_enfant` × (`nombre_enfants` − 1), ici 1 500 € (−1,9 %) ;
 2. conjoint vivant de lien non admis à la majoration : assiette × `majoration_conjoint` × `taux_conjoint`, ici 9 000 € (−11,5 %). La famille réelle ne donne pas droit à cette majoration.
 
 **Tests** : les deux tableaux ; SN19 ; IAD non instruite et capital non réclamé (82 500) ; ligne d'enfant exclue (84 000) ; conjoint de lien non admis ; D03a `regle` avec, puis sans, un enfant certain ; valeur refusée ; E1 et E2 `identical()`.
@@ -180,3 +184,4 @@ N : année civile de l'arrêté A.
 |---|---|---|
 | `0.1.0` | 30/12/2026 | première version, proposée au visa 0d |
 | `0.1.1` | 30/12/2026 | validation du rang 1, texte d'`actuary-approfondi` : § 1, unité du poste précisée, un arrondi corrigé ; aucune règle ni valeur changée |
+| `0.1.2` | 31/12/2026 | validation du rang 2, textes d'`actuary-approfondi` : § 2, enfant sans naissance à côté d'un enfant compté, D03a `regle` sans enfant compté, portée au double effet ; aucune règle ni valeur changée |
