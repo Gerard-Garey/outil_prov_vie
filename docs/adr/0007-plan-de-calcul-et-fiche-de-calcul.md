@@ -344,3 +344,12 @@ Issues : #4 (ADR de cadrage).
 - **Point 6 (rejeu).** `VERSION_PLAN` reste à `1L`. Une fiche antérieure qui porte deux valeurs différentes ne se rejoue plus : c'est l'effet voulu. Les 26 plans de référence ne sont pas touchés (*vérifié* : valeurs égales, ou absentes).
 
 **Effet sur les résultats** : aucun montant ; un plan incohérent, jusqu'ici calculé, est refusé. Issue : #434 ; PR #457.
+
+## Annotation du 31 décembre 2026 (branche `claude/double-effet-reliquats`, B6r, fin de branche) — point 1 : égalité de `probabilite_reconnaissance_iad` matérialisée ; décision M1419
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 31 décembre 2026, branche `claude/double-effet-reliquats` (B6r, PR brouillon #457, tête **`7443caf`**). Elle complète l'annotation de rang 0 du 30 décembre 2026, tenue ; aucune décision nouvelle.*
+
+- **Point 1 (#434, `13e5ece`).** Le contrôle est la dernière entrée de la table `egaux` de `.v_loi_age_enfant_postes()` (`plan`), sans fonction nouvelle. Il passe après `donnees` et les autres égalités, avant `restitution`, `liens` et `graine`. `.v_reconnaissance_iad()` garde l'égalité avec le lien `double_effet` (*lu* dans `R/plan.R`).
+- **Point 6.** `VERSION_PLAN` vaut toujours `1L` (*vérifié*). Plans de référence : 12 déclarent les deux paramètres, à 1 ; 14 n'en déclarent aucun (*rapporté*, spécification de B6r, § 3).
+
+**Effet sur les résultats** : aucun (annotation). Issue : #434 ; PR #457.

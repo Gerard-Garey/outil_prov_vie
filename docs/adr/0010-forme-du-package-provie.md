@@ -1325,3 +1325,14 @@ Issues : #424, #439, #443, #445, #446, #451 ; PR #444. Décisions : M1447 à M14
 **Options écartées** (#436). *Arrêter le total* : une seule fiche fausse priverait de résultat toute la garantie, alors que le reste de la fiche est utilisable. *Défaut du dictionnaire `1.7`* : toutes les bases et toutes les références seraient à reprendre.
 
 **Effet sur les résultats** : aucun par l'annotation ; au rang 1, attendu nul sur les 26 couples (*mesuré* sur R1 à R5, prototype). Issue : #436 ; PR #457.
+
+## Annotation du 31 décembre 2026 (branche `claude/double-effet-reliquats`, B6r, fin de branche) — points 24 et 6 : version 0.37.0 ; indicateurs de #436 et de #440 ; source S2 du statut, ligne cachée (#438)
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 31 décembre 2026, branche `claude/double-effet-reliquats` (B6r, PR brouillon #457, tête **`7443caf`**), en fin de branche (`docs/feuille-de-route.md`, § 1.40 ; spécification de B6r `0.1.5`). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Point 24 (version).** `DESCRIPTION` passe de `0.36.0` à **`0.37.0`** en fin de branche B6r (**`7443caf`**, `repo:`, *vérifié*), selon la règle du second chiffre (M241).
+- **Point 6, `indicateurs`, #436 : matérialisé** (`573d5ab`), comme annoncé au rang 0. Code `membre_assure_lui_meme` ; ni champ, ni colonne. Forme et postes porteurs : spécification de B6r, § 1.
+- **Point 6, `indicateurs`, #440** (`c08a57c`). `R132_3_1` a aussi une ligne pour l'année qui suit l'arrêté, quand elle est employée au `taux_futur`. Avant le 1er novembre de l'année précédente, le minimum d'une année est inconnu : `valeur_regle` et `depassement` à `NA`, mention `minimum_inconnu_a_l_arrete`. `indicateur_r132_3_1()` (`tables`) reçoit pour cela l'argument `arrete`.
+- **Point 6, statut : source S2 précisée** (annotation du 12 novembre 2026, (a) ; #438, `6c7450a`). S2 valait déjà pour une ligne rendue invisible, mais une lecture filtrée sur une valeur masquée (nature, type, lien) la perdait. Elle est désormais **admise** au maintien et au double effet, comme en P3. `lecture_unites()` reçoit l'argument `cachee_sans` : un événement caché cité par le sinistre ne compte que s'il est sans dossier dans la base. *Limite* : un dossier ou une rente caché ne donne pas son code au double effet (spécification, § 5 ; **Q-334**, ouverte).
+
+**Effet sur les résultats** : aucun (annotation). Issues : #436, #438, #440 ; PR #457.
