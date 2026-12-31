@@ -128,7 +128,7 @@ N : année civile de l'arrêté A.
 
 - **Constat.** Une ligne cachée à l'arrêté par une hypothèse (D02b, D03g) a ses valeurs masquées. Une lecture filtrée sur son type l'écarte, et l'unité perd le code.
 - **Règle.** Une ligne hors de la vue a un type inconnu : elle est **admise**, comme en P3 (`.evenements_iad_admis()`). Elle ne compte que si une hypothèse la porte et si sa clé la rattache à l'unité. L'arrêt par ligne refusée n'est pas touché : il ne lit que les lignes de la vue.
-- **Événement cité par le sinistre** : admis seulement si son `id_dossier` est vide dans la base (`cles_lignes_hypothese()`). Sinon, la clôture cachée du dossier `deces` marquerait le dossier double effet.
+- **Événement cité par le sinistre** : admis seulement si son `id_dossier` est vide dans la base (`cles_lignes_hypothese()`). Sinon, la clôture cachée du dossier `deces` marquerait le dossier double effet. *`0.1.5`* : même règle au maintien. Un événement de niveau sinistre qui porte un dossier est contraire au dictionnaire : `hors_domaine` arrête le poste, qu'il soit caché ou visible (`sortie` de SK1) **[V]**. Aucun montant n'est donc rendu sans son code.
 - **Recensement** des lectures filtrées de `R/engagement.R` :
 
 | Fonction | Filtre | Suite |
@@ -140,8 +140,9 @@ N : année civile de l'arrêté A.
 | `.lectures_porteur()` | nature ; type ; `fin_service` ; lien | corriger |
 | `parametres`, `garanties_souscrites` (`s2 = FALSE`) ; nature du contrat | sans objet : ligne non lue pour les codes, ou nature jamais masquée | rien |
 
-- **Effet** : code dans `hypotheses_defaut`, statut `jugement_expert` au lieu d'`exact` au besoin ; aucun montant. **Aucun écart sur les 26 couples**, J3 et J4 compris **[P]**.
-- **Limite [H]** : une ligne cachée d'un type sans effet (`demande_mise_a_jour`) marque aussi l'unité. Signalement de trop, jamais un montant.
+- **Effet** : code dans `hypotheses_defaut`, statut `jugement_expert` au lieu d'`exact` au besoin ; aucun montant. **Aucun écart sur les 26 couples**, J3 et J4 compris **[P]**. *`0.1.5`* : dans les cas comparés avant et après (SK1|GD1, DE3), le statut était déjà `jugement_expert` ; seul le code change **[V]**. Le passage depuis `exact` est lu dans le code, sans cas construit.
+- **Limite [H]** : une ligne cachée d'un type sans effet (`demande_mise_a_jour`) marque aussi l'unité. Signalement de trop, jamais un montant. *`0.1.5`* : de même pour toute ligne cachée dont la nature, le type ou le lien est masqué : enfant là où seul le conjoint est lu, sinistre `arret_travail` de l'assuré au maintien (`SK1|GD1` : 7 396,3506, `D03g`) **[V]**.
+- *`0.1.5`* : **Limite, dossier ou rente caché au double effet.** Ses clés sont masquées : il n'entre pas dans les lignes lues, et l'unité n'a pas son code, alors que P3 rattache le dossier par le sinistre. E1, second dossier de SN1 portant un `second_deces` : caché, DE1 vaut 5 037,9969 et 410,7902 sans code ; visible, capital dû de 124 245,8324, `D03g` **[V]**. Le montant est celui que donne l'hypothèse ; sa dépendance n'est pas signalée. Hors du recensement ci-dessus ; issue proposée.
 
 **Tests** (événement du 2025-12-01 sans date de saisie, D03g `regle`) **[P]** :
 
@@ -173,7 +174,7 @@ N : année civile de l'arrêté A.
 ## 7. Limites et points non vérifiés
 
 - Prototype : mesure des règles, non une implémentation. La ligne de #436 n'y est pas codée : sa forme n'est pas mesurée.
-- #438 : `.lectures_ouverture()` et `.lectures_porteur()` corrigées sans cas construit ; un test par fonction est à écrire.
+- #438 : *`0.1.5`* : un test par fonction corrigée est écrit, `.lectures_ouverture()` et `.lectures_porteur()` comprises. Reste ouvert : le dossier ou la rente caché au double effet (§ 5) ; postes de rentes non examinés sur ce point.
 - #447 : effet nul mesuré sur les jeux du dépôt, dont aucun dossier ouvert non instruit n'a de famille, C1 à C4 exceptés **[V]**. Aucune portée statistique.
 - #440 : application de R132-3-1 aux institutions de prévoyance : mention d'incertitude existante, inchangée. `regulatory` contrôle le rang 4.
 - Batteries : huit fichiers unitaires passés sur le prototype, non la batterie complète.
@@ -188,3 +189,4 @@ N : année civile de l'arrêté A.
 | `0.1.2` | 31/12/2026 | validation du rang 2, textes d'`actuary-approfondi` : § 2, enfant sans naissance à côté d'un enfant compté, D03a `regle` sans enfant compté, portée au double effet ; aucune règle ni valeur changée |
 | `0.1.3` | 31/12/2026 | validation du rang 3, textes d'`actuary` : § 3, décompte des plans complété, tests repris ; aucune règle ni valeur changée |
 | `0.1.4` | 31/12/2026 | validation du rang 4, textes d'`actuary` : § 4, ordre des mentions au double effet, tests repris, annotation de B2 complétée ; aucune règle ni valeur changée |
+| `0.1.5` | 31/12/2026 | validation du rang 5, textes d'`actuary` : § 5, événement de niveau sinistre portant un dossier, statut, limite élargie, dossier ou rente caché au double effet ; § 7, tests écrits ; aucune règle ni valeur changée |
