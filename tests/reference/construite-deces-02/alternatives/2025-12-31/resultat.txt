@@ -222,13 +222,13 @@ triangles/motifs/segment	character
 triangles/motifs/nombre	integer
 triangles/motifs/identifiants	character
 passage	null
-indicateurs/regle	character	R132_3_1	R132_3_1	R132_3_1	R132_3_1	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1
-indicateurs/poste	character	sinistres_declares_non_regles	sinistres_declares_non_regles	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces
-indicateurs/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
-indicateurs/valeur_regle	double	NA	0.030166666666666665	NA	0.030166666666666665	0.02	0.02	0.022499999999999999	0.017999999999999999	0.021749999999999999	0.017399999999999999
-indicateurs/valeur_retenue	double	0.029999999999999999	0.024	0.029999999999999999	0.024	0.02	0.02	0.02	0.02	0.02	0.02
-indicateurs/depassement	logical	NA	T	NA	T	F	F	F	T	F	T
-indicateurs/detail	character	annee=2024;minimum;serie_incomplete	annee=2025;minimum	annee=2024;minimum;serie_incomplete	annee=2025;minimum	id_contrat=CTI1	id_contrat=CTI3	id_contrat=CTI1;date=2024-01-01;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI3;date=2024-01-01;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI1;date=2025-12-31;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete	id_contrat=CTI3;date=2025-12-31;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete
+indicateurs/regle	character	R132_3_1	R132_3_1	R132_3_1	R132_3_1	R132_3_1	R132_3_1	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1
+indicateurs/poste	character	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	capitaux_non_reclames	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces
+indicateurs/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
+indicateurs/valeur_regle	double	NA	0.030166666666666665	0.024	NA	0.030166666666666665	0.024	0.02	0.02	0.022499999999999999	0.017999999999999999	0.021749999999999999	0.017399999999999999
+indicateurs/valeur_retenue	double	0.029999999999999999	0.024	0.024	0.029999999999999999	0.024	0.024	0.02	0.02	0.02	0.02	0.02	0.02
+indicateurs/depassement	logical	NA	T	F	NA	T	F	F	F	F	T	F	T
+indicateurs/detail	character	annee=2024;minimum;serie_incomplete	annee=2025;minimum	annee=2026;minimum	annee=2024;minimum;serie_incomplete	annee=2025;minimum	annee=2026;minimum	id_contrat=CTI1	id_contrat=CTI3	id_contrat=CTI1;date=2024-01-01;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI3;date=2024-01-01;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI1;date=2025-12-31;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete	id_contrat=CTI3;date=2025-12-31;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete
 donnees/controles/code	character
 donnees/controles/table	character
 donnees/controles/colonne	character
