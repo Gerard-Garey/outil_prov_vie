@@ -7379,9 +7379,9 @@ aucune de ses fonctions n'est exportée.
 \code{parametre\_vue()} & \code{vue}, \code{nom}, \code{gs}, \code{famille = NULL}, \code{categorie = NULL} & Rend un paramètre de chaque garantie souscrite dans la vue\fsp; \code{NA} s'il manque, \code{ambigu} s'il porte plusieurs valeurs\fsp; avec \code{categorie}, seules les lignes du paramètre de cette valeur de \code{parametres.\allowbreak categorie\_\allowbreak invalidite} sont lues (taux de la rente d'invalidité, issue~377)\fsp; si une famille de calcul est donnée, \code{exclu} signale une ligne retenue du paramètre exclue pour cette famille\fsp; \code{refuse}, toujours rendu, signale une ligne retenue du paramètre dont la valeur porte un refus de portée ligne, ou une colonne \code{valeur} non numérique, gardée brute par la vue sous un refus de type de portée colonne et alors non lue (valeurs inconnues)\fsp; une valeur refusée n'est pas masquée, et le lecteur qui en décide d'une population la lit comme inconnue (issue~174)\fsp; à une vue totale, les valeurs d'une table \code{parametres} refusée en portée table sont lues, et un prédicat de Kleene hors du cas~(b) les tient pour inconnues (\code{table\_refusee\_vue()}, issue~175)\fsp; une clé manquante ou vide, de la garantie ou de la ligne de paramètre, ne s'apparie à rien (issue~158). Seule lecture des paramètres d'une garantie souscrite, appelée par les familles «~engagement~» et «~risque en cours~». \\
 \code{hypothese\_vue()} & \code{vue}, \code{motif}, \code{referentiel}, \code{table}, \code{lignes}, \code{poste}, \code{colonnes = NULL}, \code{autre\_poste = FALSE} & Seule sélection d'une hypothèse placée par la vue pour chaque ligne d'une table, lue par un poste~: hypothèse du poste de préférence à celle de \code{tous}, puis la première placée\fsp; avec \code{colonnes}, seules comptent les hypothèses dont une colonne est lue par le poste (garde par colonnes, M661, issue~90)\fsp; \code{NA} sans hypothèse appliquée\fsp; avec \code{autre\_poste} vrai, seules comptent les hypothèses placées pour un autre poste que celui du calcul et que \code{tous} (refus de lecture \code{declaration\_manquante}, issue~108)\fsp; la forme de la valeur n'est pas contrôlée ici, mais au plan, par \code{lire\_declarations()} (module \code{donnees}). Avec \code{cles\_lignes\_hypothese()}, seule lectrice des hypothèses placées par la vue. Appelée aussi par \code{risque\_en\_cours} (D03h, D03f). \\
 \code{taux\_tarif\_version()} & \code{vue}, \code{referentiel}, \code{poste}, \code{lignes} & Seule lecture du taux technique du tarif des lignes de \code{garanties\_souscrites}, ou de l'hypothèse D03h appliquée à la ligne s'il manque\fsp; rend le taux, l'emploi de D03h et l'absence de l'un et de l'autre, dont le refus revient à l'appelant. Lue par les rentes, par le maintien de la garantie décès, par le double effet et par \code{risque\_en\_cours} (issue~414). \\
-\code{hypotheses\_vue\_unites()} & \code{vue}, \code{referentiel}, \code{poste}, \code{famille}, \code{n}, \code{lectures} & Seule détection des hypothèses appliquées par la vue (source S2~: D02a, D02b, D03g) aux lignes lues pour chaque unité d'un poste, visibles ou non, hors lignes exclues pour la famille\fsp; avec le champ \code{lues} d'une lecture, seules comptent les hypothèses dont l'emprise contient une colonne lue, la ligne entière comptant sans lui (issues~112 et~171)\fsp; une lecture marquée \code{s2} faux, lue par l'arrêt par unité seulement, est ignorée (issue~174)\fsp; une clé composée n'est jointe que si chacune de ses composantes est renseignée (issue~158)\fsp; rend les codes de chaque unité. Appelée aussi par \code{risque\_en\_cours}. \\
+\code{hypotheses\_vue\_unites()} & \code{vue}, \code{referentiel}, \code{poste}, \code{famille}, \code{n}, \code{lectures} & Seule détection des hypothèses appliquées par la vue (source S2~: D02a, D02b, D03g) aux lignes lues pour chaque unité d'un poste, visibles ou non, hors lignes exclues pour la famille\fsp; avec le champ \code{lues} d'une lecture, seules comptent les hypothèses dont l'emprise contient une colonne lue, la ligne entière comptant sans lui (issues~112 et~171)\fsp; une lecture marquée \code{s2} faux, lue par l'arrêt par unité seulement, est ignorée (issue~174)\fsp; une ligne hors de la vue dont la colonne \code{cachee\_sans} de la lecture est renseignée dans la base ne compte pas (issue~438)\fsp; une clé composée n'est jointe que si chacune de ses composantes est renseignée (issue~158)\fsp; rend les codes de chaque unité. Appelée aussi par \code{risque\_en\_cours}. \\
 \code{joindre\_codes()} & \code{...} & Seule réunion des codes d'hypothèse d'une unité (sources S1 et S2)~: codes uniques, triés, joints par «~;~». Appelée aussi par \code{risque\_en\_cours}. \\
-\code{lecture\_unites()} & \code{table}, \code{colonnes}, \code{cles}, \code{unite}, \code{garde}, \code{admises}, \code{lues}, \code{s2 = TRUE} & Décrit la lecture d'une table par les unités d'un poste, lue par l'arrêt par unité et par la détection S2 (clés, unités, lignes admises\fsp; avec \code{lues}, colonnes lues, seules les hypothèses qui portent sur l'une d'elles comptant, garde par colonnes, issue~90)\fsp; \code{s2} faux marque une lecture de l'arrêt seul, que S2 ne lit pas (lignes de \code{garanties\_souscrites} et de \code{parametres}, issue~174)\fsp; une clé manquante ou vide ne rattache rien (issue~158). Construite par les seuls constructeurs des lignes lues par unité, \code{.lectures\_dossiers()}, \code{.lectures\_maintien()} (issue~414), \code{.lectures\_second\_deces()} (issue~430) et \code{.lectures\_contrats()}. Appelée aussi par \code{risque\_en\_cours}. \\
+\code{lecture\_unites()} & \code{table}, \code{colonnes}, \code{cles}, \code{unite}, \code{garde}, \code{admises}, \code{lues}, \code{s2 = TRUE}, \code{cachee\_sans = NULL} & Décrit la lecture d'une table par les unités d'un poste, lue par l'arrêt par unité et par la détection S2 (clés, unités, lignes admises\fsp; avec \code{lues}, colonnes lues, seules les hypothèses qui portent sur l'une d'elles comptant, garde par colonnes, issue~90)\fsp; \code{s2} faux marque une lecture de l'arrêt seul, que S2 ne lit pas (lignes de \code{garanties\_souscrites} et de \code{parametres}, issue~174)\fsp; \code{cachee\_sans}, colonne d'identifiant lue par S2 seule~: une ligne hors de la vue ne compte que si cette colonne est vide dans la base (événement cité par le sinistre et sans dossier, issue~438)\fsp; une clé manquante ou vide ne rattache rien (issue~158). Construite par les seuls constructeurs des lignes lues par unité, \code{.lectures\_dossiers()}, \code{.lectures\_maintien()} (issue~414), \code{.lectures\_second\_deces()} (issue~430) et \code{.lectures\_contrats()}. Appelée aussi par \code{risque\_en\_cours}. \\
 \code{refus\_ligne\_unites()} & \code{vue}, \code{famille}, \code{n}, \code{lectures}, \code{table}, \code{refusees} & Seule détection de la condition~(2) de l'arrêt par unité (issue~72)~: rend, pour chaque unité, vrai si une ligne refusée de portée ligne, retenue à l'arrêté, non exclue pour la famille et admise par la lecture, lui est rattachée par ses clés. Appelée aussi par \code{risque\_en\_cours}. \\
 \code{arret\_refus\_ligne()} & \code{vue}, \code{pa}, \code{cle}, \code{famille}, \code{n}, \code{lectures}, \code{ids}, \code{listees}, \code{evaluees = listees} & Arrêt d'un poste par les lignes de portée ligne de \code{refus\_tables} dont il est candidat (issue~72)~: rend les lignes qui l'arrêtent, le motif de la première et le plus petit identifiant d'unité en cause pour celle-ci (tri radix, indépendant de l'ordre des lignes)\fsp; \code{evaluees}, tables évaluées par cet appel parmi les tables listées\fsp; une ligne candidate d'une table sans liste de lignes lues par unité est une erreur interne (repli de l'issue~72 retiré, issue~174). Appelée aussi par \code{risque\_en\_cours}. \\
 \code{arret\_bilan\_population()} & \code{catalogue}, \code{bilan}, \code{postes}, \code{garantie}, \code{poste}, \code{tables}, \code{visibilite\_seule = FALSE} & Seule restriction du bilan pour \code{postes\_arretes} d'une ligne de portée ligne (spécification \code{donnees}, §~9.2, errata~1.9.4, (iii)~(b), et~1.9.6, (iii)\fsp; issue~175)~: vrai si \code{postes\_a\_arreter()} arrête le poste sur le bilan dont \code{refus\_tables} et \code{visibilite\_non\_determinee} sont réduits aux tables données (toutes si \code{NULL}) et dont les constats sont vidés (règle~(iv) exclue)\fsp; \code{visibilite\_seule} vide aussi \code{refus\_tables} (règle~(iii) seule, descendance comprise). Appelée aussi par \code{risque\_en\_cours}. \\
@@ -8249,7 +8249,7 @@ n'est jamais lue)~:
   le sinistre, rentes du conjoint, sinistres du conjoint s'il est lui-même
   assuré, et leurs événements)\fsp; les événements du sinistre n'y comptent
   que sans dossier, ou de dossier refusé, jamais ceux d'un dossier d'une autre
-  garantie\fsp; et la ligne d'\code{assures} de l'assuré si
+  garantie, même cachés\fsp; et la ligne d'\code{assures} de l'assuré si
   la naissance du conjoint, ou son sexe quand il est lu, manque\fsp; pour un dossier
   clos, seulement le dossier, son sinistre et ses événements\fsp; pour un
   dossier non clos d'un assuré qui a une invalidité absolue et définitive, de
@@ -8294,6 +8294,23 @@ détection est faite par la seule \code{hypotheses\_vue\_unites()}, et les
 codes S1 et S2 d'une unité sont réunis par la seule
 \code{joindre\_codes()} (module \code{engagement}), pour les deux
 familles.
+
+\textbf{Ligne cachée et lecture filtrée} (spécification de la branche B6r,
+\code{docs/\allowbreak specifications/\allowbreak b6r-\allowbreak reliquats-\allowbreak v1.md},
+§~5\fsp; issue~438). Au maintien de la garantie décès et au double effet,
+plusieurs lectures ne gardent que certaines natures de sinistre, certains types
+d'événement ou certains liens de famille. Or, une ligne cachée à l'arrêté par une
+hypothèse (D02b, D03g) a ses valeurs masquées~: filtrée sur elles, elle serait
+écartée, et l'unité perdrait le code de l'hypothèse dont son montant dépend. Sa
+nature, son type ou son lien est donc tenu pour inconnu, et la ligne est
+\textbf{admise}, comme à la provision mathématique de la temporaire décès. Elle
+ne compte que si une hypothèse la porte et si sa clé la rattache à l'unité. Un
+événement rattaché par le sinistre ne compte, caché, que s'il est sans dossier
+dans la base (argument \code{cachee\_sans} de \code{lecture\_unites()})~: sinon,
+la clôture cachée du dossier \code{deces} marquerait le dossier double effet du
+même sinistre. Seuls les codes et le statut en dépendent, jamais un montant.
+L'arrêt par une ligne refusée n'est pas touché~: il ne lit que les lignes de la
+vue.
 
 \textbf{Colonnes lues~: grain de S2} (spécification de la branche B2,
 §~5.8, erratum de la version~1.0.24, «~Colonnes lues~»\fsp; spécification
@@ -8454,6 +8471,20 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
   une unité. Le rattacher à l'un des deux postes demanderait un calcul
   contrefactuel de son état et de son solde, que la règle écarte~; sa
   trace reste celle du bilan.
+\item \textbf{Ligne cachée sans effet} (jugement d'expert\fsp; issue~438). Au
+  maintien de la garantie décès et au double effet, une ligne cachée marque
+  l'unité quels que soient sa nature, son type ou son lien, masqués~: un
+  événement sans effet (\code{demande\_\allowbreak mise\_\allowbreak a\_\allowbreak jour}),
+  un enfant là où seul le conjoint est lu, un sinistre \code{arret\_travail} de
+  l'assuré au maintien. Signalement de trop, jamais un montant.
+\item \textbf{Dossier ou rente caché au double effet} (spécification de la
+  branche B6r, §~5). Les clés d'un dossier ou d'une rente cachés sont masquées~:
+  ils n'entrent pas dans les lignes lues, et l'unité ne porte pas le code de
+  l'hypothèse. C'est le cas d'un second dossier du sinistre, qui porte le second
+  décès~: caché, le premier dossier reste valorisé comme si ce décès n'était pas
+  connu. Le montant est celui que donne l'hypothèse\fsp; seule sa dépendance
+  n'est pas signalée. La provision mathématique, elle, rattache par le sinistre
+  les dossiers cachés de l'assuré.
 \item \textbf{Ligne d'\code{assures}} (limite dormante). Un sinistre
   caché entre dans le statut d'un contrat individuel mais ne peut, par
   construction, décider de sa sortie, qui suppose un sinistre visible~:
