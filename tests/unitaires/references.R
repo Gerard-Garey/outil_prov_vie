@@ -101,8 +101,8 @@ unlink(tmp, recursive = TRUE)
 section("résumé du candidat et message du commit de référence (ADR 0011, points 16 et 20)")
 res_t <- stats::setNames(list(r_c1), chemins_t[1L])
 lignes <- resume_candidat(res_t, stats::setNames(list(NULL), chemins_t[1L]), prov, e_arbre)
-verifier("résumé : total deces de C1 (445 437,9451518568), couple sans « avant », empreinte de l'arbre",
-         any(grepl("| construite-deces-02/recommandees/2025-12-31 | deces | comptes_sociaux | 445437.9451518568 | calcule |  |",
+verifier("résumé : total deces de C1 (450 161,8363518568), couple sans « avant », empreinte de l'arbre",
+         any(grepl("| construite-deces-02/recommandees/2025-12-31 | deces | comptes_sociaux | 450161.8363518568 | calcule |  |",
                    lignes, fixed = TRUE)) && any(grepl("premi\u00e8res r\u00e9f\u00e9rences", lignes, fixed = TRUE)) &&
            any(grepl(e_arbre, lignes, fixed = TRUE)))
 m <- message_commit_candidat(res_t, stats::setNames(list(NULL), chemins_t[1L]), prov, e_arbre, character(0), "https://exemple/1")

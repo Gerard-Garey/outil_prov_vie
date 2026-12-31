@@ -192,11 +192,11 @@ b_t2_175 <- within(b_t1_175, evenements$montant[evenements$id_evenement == "EVR1
 r_175_t <- list(calculer_provisions(b_t1_175, excl_175("D01b", "exclure"), tid), calculer_provisions(b_t2_175, excl_175("D01b", "exclure"), tid))
 r2725 <- lapply(r_175_t, function(r) { x <- r$provisions[r$provisions$segmentation == "ensemble" & r$provisions$poste != POSTE_MAINTIEN, ]
   list(r$donnees$refus_tables$postes_arretes, x$statut_calcul, x$montant) })
-verifier_egal("#175 1.9.6 (i) T1 et T2 : événement exclu (D01b) : état déterminé, affiliations non lues : postes_arretes NA (affiliations ; evenements) ; P1 337 225,95910136978, P2 103 936, P3 4 275,98605048706, tardifs 0 (#259), total 445 437,94515185681, calculés",
+verifier_egal("#175 1.9.6 (i) T1 et T2 : événement exclu (D01b) : état déterminé, affiliations non lues : postes_arretes NA (affiliations ; evenements) ; P1 341 949,85030136978, P2 103 936, P3 4 275,98605048706, tardifs 0 (#259), total 450 161,83635185681, calculés",
               lapply(r2725, function(z) { z[[3L]] <- z[[3L]][-4L]; z }),
-              list(list(NA_character_, rep("calcule", 5L), c(103936, 4275.98605048706, 337225.95910136978, 445437.94515185681)),
+              list(list(NA_character_, rep("calcule", 5L), c(103936, 4275.98605048706, 341949.85030136978, 450161.83635185681)),
                    list(c(NA_character_, NA_character_), rep("calcule", 5L),
-                        c(103936, 4275.98605048706, 337225.95910136978, 445437.94515185681))), tolerance = EPS)
+                        c(103936, 4275.98605048706, 341949.85030136978, 450161.83635185681))), tolerance = EPS)
 # zéros exacts par construction (tardifs : nombre nul, montant affecté à 0 par la règle produit)
 verifier_egal("#175 1.9.6 (i) T1 et T2 : tardifs à 0 exact", lapply(r2725, function(z) z[[3L]][4L]), rep(list(0), 2L))
 # (ii) cas (c), garantie GSC1 d'effet au 2026-03-01 (D10b conserver) : une unité dont la
@@ -322,20 +322,20 @@ cellules_190 <- function(r) {
   paste(x$poste, x$segmentation, x$segment, x$statut_calcul, x$motif_arret)
 }
 arrete_190 <- function(motif) list(NA_real_, NA_integer_, NA_character_, "arrete", motif)
-# C190-3 (m14) : base construite, salaires x 1,0659e303, COC1 = 1e306 : P1, P2 et P3 finis,
+# C190-3 (m14) : base construite, salaires x 1,0368e303, COC1 = 1e306 : P1, P2 et P3 finis,
 # totaux `ensemble` et `collectif_obligatoire` non finis
 b_m14 <- base
-b_m14$affiliations$salaire_reference <- b_m14$affiliations$salaire_reference * 1.0659e303
+b_m14$affiliations$salaire_reference <- b_m14$affiliations$salaire_reference * 1.0368e303
 b_m14$cotisations$montant[b_m14$cotisations$id_cotisation == "COC1"] <- 1e306
 r_m14 <- essai_190(b_m14, p_c1)
-verifier_egal("C190-3 : postes finis, totaux ensemble et collectif_obligatoire non finis : ces deux cellules seules arrêtées montant_non_fini (total arrêté sans poste arrêté) ; P1 1,7958864413951997e308, P2 103 935,99999999999, P3 4,7109589041095883e305, calculés ; total individuel 3 710,6709819939083 (avant, 50c170d : les deux totaux Inf, calculés)",
+verifier_egal("C190-3 : postes finis, totaux ensemble et collectif_obligatoire non finis : ces deux cellules seules arrêtées montant_non_fini (total arrêté sans poste arrêté) ; P1 1,79583447859200e308, P2 103 935,99999999999, P3 4,7109589041095883e305, calculés ; total individuel 3 710,6709819939083 (avant, 50c170d : les deux totaux Inf, calculés)",
               list(cel_190(r_m14, "total"), cel_190(r_m14, "total", "collectif_obligatoire"), cel_190(r_m14, "total", "individuel"),
                    cel_190(r_m14, "sinistres_declares_non_regles"), cel_190(r_m14, "capitaux_non_reclames"), cel_190(r_m14, P3_190)),
               list(arrete_190("montant_non_fini"), arrete_190("montant_non_fini"),
                    list(3710.6709819939083, 0L, "exact", "calcule", NA_character_),
-                   list(1.7958864413951997e308, 4L, "jugement_expert", "calcule", NA_character_),
+                   list(1.7958344785920001e308, 4L, "jugement_expert", "calcule", NA_character_),
                    list(103935.99999999999, 1L, "exact", "calcule", NA_character_),
-                   list(4.7109589041095883e305, 0L, "approximation_numerique", "calcule", NA_character_)))
+                   list(4.7109589041095883e305, 0L, "approximation_numerique", "calcule", NA_character_)), tolerance = EPS)
 # C190-4 et C190-5 (m15) : COC1 = 1,6e308 (part de P3 infinie) ; et une annulation de -1,6e308
 # sur la même période (parts opposées : rowsum() rend NaN)
 b_m15 <- base
@@ -365,7 +365,7 @@ verifier_egal("C190-4 et C190-5 : COC1 = 1,6e308 (P3 Inf), puis avec une annulat
                    if (is.character(r_m15n)) r_m15n else
                      is.null(ns$lire_liste(charToRaw(with(r_m15n$fiche$parametres_retenus$postes, parametres[poste == P3_190])))$identifiant_arret)),
               list(cellules_m15, cellules_m15, arrete_190("montant_non_fini"), arrete_190("montant_non_fini"),
-                   337225.95910136978, TRUE))
+                   341949.85030136978, TRUE))
 # C190-6 : segment non fini d'un poste fini, de bout en bout. Base construite et trois contrats
 # collectifs de garantie deces (copies de CTC1, GSC1 et de ses paramètres), chacun d'une
 # cotisation d'un jour (2026-01-01, part = montant x (1 - 0,05)) : CTC2 et CTC3 obligatoires,
@@ -512,13 +512,13 @@ enj_167 <- function(r) { e <- r$donnees$enjeu
 # visible) le discrimine.
 # C167-1 : PRR3 sans date de saisie (D03g), exclure : DOR3 valorisé au capital revalorisé, comme
 # DOR1 ; enjeu 40 000 (un dossier) copié vers P1 et P2 (rangées engagement de prestations)
-verifier_egal("C167-1 (#167) : PRR3 exclue sous D03g : P1 378 436,17279999994 et total 486 648,15885048697 calculés ; DOR3 104 975,35999999999 ; enjeu prestations_ecartees 40 000 (1 dossier) copié vers P1 et P2",
+verifier_egal("C167-1 (#167) : PRR3 exclue sous D03g : P1 383 160,06399999994 et total 491 372,05005048697 calculés ; DOR3 104 975,35999999999 ; enjeu prestations_ecartees 40 000 (1 dossier) copié vers P1 et P2",
               list(ens_167(r_167_g),
                    r_167_g$dossiers$montant[r_167_g$dossiers$poste == "sinistres_declares_non_regles" &
                                               r_167_g$dossiers$id_dossier == "DOR3"],
                    enj_167(r_167_g)),
               list(list(c("sinistres_declares_non_regles", "total"), c("calcule", "calcule"), c(NA_character_, NA_character_),
-                        c(378436.17279999994, 486648.15885048697)),
+                        c(383160.06399999994, 491372.05005048697)),
                    104975.35999999999,
                    list(c("ensemble", "sinistres_declares_non_regles", "capitaux_non_reclames", "ensemble"), rep(40000, 4L),
                         rep(1L, 4L), rep(NA_character_, 4L))),
@@ -528,7 +528,7 @@ verifier_egal("C167-1 (#167) : PRR3 exclue sous D03g : P1 378 436,17279999994 et
 verifier_egal("C167-2 (#167) : PRR3 exclue sous D03i : P1 et total de C167-1 ; enjeu prestations_ecartees NA, cause visibilite_non_determinee (4 rangées engagement)",
               list(ens_167(r_167_i), enj_167(r_167_i)),
               list(list(c("sinistres_declares_non_regles", "total"), c("calcule", "calcule"), c(NA_character_, NA_character_),
-                        c(378436.17279999994, 486648.15885048697)),
+                        c(383160.06399999994, 491372.05005048697)),
                    list(c("ensemble", "sinistres_declares_non_regles", "capitaux_non_reclames", "ensemble"), rep(NA_real_, 4L),
                         rep(NA_integer_, 4L), rep("visibilite_non_determinee", 4L))),
               tolerance = EPS)
@@ -538,12 +538,12 @@ q_167 <- p_c1
 q_167$donnees$hypotheses <- c(q_167$donnees$hypotheses, hyp_x("D03g"))
 q_167$donnees$seuils$d03g_delai_jours <- list(prestations = 0)
 r_167_h <- calculer_provisions(prr3_167("date_saisie"), q_167, tid)
-verifier_egal("C167-3 (#167) : D03g sous H, délai 0 : P1 337 225,95910136978 et total 445 437,94515185681 calculés ; DOR3 63 765,146301369845, jugement_expert, D03g",
+verifier_egal("C167-3 (#167) : D03g sous H, délai 0 : P1 341 949,85030136978 et total 450 161,83635185681 calculés ; DOR3 63 765,146301369845, jugement_expert, D03g",
               list(ens_167(r_167_h),
                    as.list(r_167_h$dossiers[r_167_h$dossiers$poste == "sinistres_declares_non_regles" & r_167_h$dossiers$id_dossier == "DOR3",
                                             c("montant", "statut_resultat", "hypotheses_defaut")])),
               list(list(c("sinistres_declares_non_regles", "total"), c("calcule", "calcule"), c(NA_character_, NA_character_),
-                        c(337225.95910136978, 445437.94515185681)),
+                        c(341949.85030136978, 450161.83635185681)),
                    list(montant = 63765.146301369845, statut_resultat = "jugement_expert", hypotheses_defaut = "D03g")),
               tolerance = EPS)
 # C167-4 : D03i sous conserver, à A < extraction : P1 arrêté D03i, total arrêté
@@ -556,10 +556,10 @@ verifier_egal("C167-4 (#167) : D03i sous conserver : P1 arrêté D03i, total arr
 # les deux paiements sont déduits. Une cascade sous D01b retirerait DOR3 à tort.
 prr3b_167 <- function(b) { p <- b$prestations[b$prestations$id_prestation == "PRR3", ]; p$id_prestation <- "PRR3B"
   p$date_saisie <- p$date_saisie + 1; b$prestations <- rbind(b$prestations, p); b }
-verifier_egal("C167-5 (#167, contre-témoin D01b) : doublon PRR3B : sous exclure, P1 337 225,95910136978 ; sous conserver, P1 296 015,74540273967",
+verifier_egal("C167-5 (#167, contre-témoin D01b) : doublon PRR3B : sous exclure, P1 341 949,85030136978 ; sous conserver, P1 300 739,63660273967",
               lapply(c("exclure", "conserver"), function(a)
                 ens_167(calculer_provisions(prr3b_167(base), excl_175("D01b", a), tid))[[4L]][1L]),
-              list(337225.95910136978, 296015.74540273967), tolerance = EPS)
+              list(341949.85030136978, 300739.63660273967), tolerance = EPS)
 # C167-6 : aucun des dix couples n'exclut une ligne de prestations pour engagement, ni ne porte
 # D03g ou D03i sur prestations : 167-A, sans code, ne touche aucun couple (les provisions des dix
 # couples sont comparées aux références par tests/test_reproductibilite.R). Seuls J3 et J4 ont un
@@ -696,10 +696,10 @@ verifier_egal("§ D.14 : cellule tardifs/ensemble de J1, J3, C1 et C3 : 0 exact"
 r3217 <- lapply(couples_175, function(r) cel_t(r, "total")[c("montant", "statut_calcul", "motif_arret")])
 att3217 <- function(m) list(montant = as.double(m), statut_calcul = if (is.na(m)) "arrete" else "calcule",
                             motif_arret = if (is.na(m)) "poste_arrete:tardifs" else NA_character_)
-verifier_egal("§ D.14 (visa M980) : provisions totales deces, comptes_sociaux, ensemble : J2, J4 183 296,81999999998 ; C1 445 437,94515185681 et C3 469 931,43956946838 inchangés ; C2, C4 arrêtés poste_arrete:tardifs ; V1 1 697 128,5409129704 ; V2 1 253 441,8002023592 (1e-10)",
+verifier_egal("§ D.14 (visa M980) : provisions totales deces, comptes_sociaux, ensemble : J2, J4 183 296,81999999998 ; C1 450 161,83635185681 et C3 474 664,64913019167 (#447) ; C2, C4 arrêtés poste_arrete:tardifs ; V1 1 697 128,5409129704 ; V2 1 253 441,8002023592 (1e-10)",
               r3217[!(names(r3217) %in% c("J1", "J3"))],
-              lapply(list(J2 = 183296.81999999998, J4 = 183296.81999999998, C1 = 445437.94515185681, C2 = NA,
-                          C3 = 469931.43956946838, C4 = NA, V1 = 1697128.5409129704, V2 = 1253441.8002023592),
+              lapply(list(J2 = 183296.81999999998, J4 = 183296.81999999998, C1 = 450161.83635185681, C2 = NA,
+                          C3 = 474664.64913019167, C4 = NA, V1 = 1697128.5409129704, V2 = 1253441.8002023592),
                      att3217), tolerance = 1e-10)
 # zéros exacts par construction (aucun dossier ni tardif : somme vide)
 verifier_egal("§ D.14 : provisions totales deces de J1 et J3 : 0 exact", r3217[c("J1", "J3")], lapply(list(J1 = 0, J3 = 0), att3217))

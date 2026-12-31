@@ -266,18 +266,18 @@ temoin89 <- function(nom, r, attendu) {
 b_ad <- base
 r_ad <- calc89(b_ad, "adherent")
 temoin89("C89-2, adherent, base telle quelle : ADC1 pour CTC1 et ses dossiers, contrats individuels (CTI1, CTI3) au libellé",
-         r_ad, list(list(segment = "ADC1", montant = 337225.95910136978, nombre = 4L),
+         r_ad, list(list(segment = "ADC1", montant = 341949.85030136978, nombre = 4L),
                     list(segment = "ADC1", montant = 103935.99999999999, nombre = 1L),
                     list(segment = c("ADC1", "nd"), montant = c(565.31506849315065, 3710.6709819939083), nombre = c(0L, 0L)),
-                    list(segment = c("ADC1", "nd"), montant = c(441727.27416986291, 3710.6709819939083), nombre = c(5L, 0L))))
+                    list(segment = c("ADC1", "nd"), montant = c(446451.16536986291, 3710.6709819939083), nombre = c(5L, 0L))))
 b_se <- base
 b_se$adherents$secteur_activite[b_se$adherents$id_adherent == "ADC1"] <- "S1"
 r_se <- calc89(b_se, "secteur_activite")
 temoin89("C89-2, secteur_activite, ADC1 au secteur S1 : mêmes montants que adherent, S1 à la place d'ADC1",
-         r_se, list(list(segment = "S1", montant = 337225.95910136978, nombre = 4L),
+         r_se, list(list(segment = "S1", montant = 341949.85030136978, nombre = 4L),
                     list(segment = "S1", montant = 103935.99999999999, nombre = 1L),
                     list(segment = c("S1", "nd"), montant = c(565.31506849315065, 3710.6709819939083), nombre = c(0L, 0L)),
-                    list(segment = c("S1", "nd"), montant = c(441727.27416986291, 3710.6709819939083), nombre = c(5L, 0L))))
+                    list(segment = c("S1", "nd"), montant = c(446451.16536986291, 3710.6709819939083), nombre = c(5L, 0L))))
 r_se0 <- calc89(base, "secteur_activite")
 # poste maintien_garantie_deces (#414), sans unité donc sans cellule de segment, écarté
 q_se0 <- r_se0$provisions[r_se0$provisions$poste != POSTE_MAINTIEN, ]
@@ -290,10 +290,10 @@ b_ge$sinistres$gestionnaire[b_ge$sinistres$id_sinistre %in% c("SIR5A", "SIR5B")]
 b_ge$contrats$date_debut_gestion[b_ge$contrats$id_contrat == "CTI3"] <- D("2026-02-01")
 r_ge <- calc89(b_ge, "gestionnaire")
 temoin89("C89-2, gestionnaire, SIR5A et SIR5B au délégataire DEL1, début de gestion de CTI3 au 2026-02-01 (après l'arrêté) : dossiers par sinistres.gestionnaire, CTI3 au libellé",
-         r_ge, list(list(segment = c("DEL1", "interne"), montant = c(168485.45279999997, 168740.50630136984), nombre = c(2L, 2L)),
+         r_ge, list(list(segment = c("DEL1", "interne"), montant = c(173209.34399999998, 168740.50630136984), nombre = c(2L, 2L)),
                     list(segment = "interne", montant = 103935.99999999999, nombre = 1L),
                     list(segment = c("interne", "nd"), montant = c(3611.747188048319, 664.23886243873983), nombre = c(0L, 0L)),
-                    list(segment = c("DEL1", "interne", "nd"), montant = c(168485.45279999997, 276288.25348941813, 664.23886243873983),
+                    list(segment = c("DEL1", "interne", "nd"), montant = c(173209.34399999998, 276288.25348941813, 664.23886243873983),
                          nombre = c(2L, 3L, 0L))))
 # GSC2 : copie de GSC1 (CTC1), collège « cadres », sans dossier ni cotisation
 gsc2 <- function(college) {
@@ -307,11 +307,11 @@ gsc2 <- function(college) {
 b_co <- gsc2("cadres")
 r_co <- calc89(b_co, "college")
 temoin89("C89-2, college, GSC2 (copie de GSC1, collège cadres) : dossiers au collège de leur garantie souscrite (ensemble), CTC1 à la réunion triée « cadres;ensemble », contrats individuels à ensemble ; total du libellé nd : unités des tardifs (0, #259)",
-         r_co, list(list(segment = "ensemble", montant = 337225.95910136978, nombre = 4L),
+         r_co, list(list(segment = "ensemble", montant = 341949.85030136978, nombre = 4L),
                     list(segment = "ensemble", montant = 103935.99999999999, nombre = 1L),
                     list(segment = c("cadres;ensemble", "ensemble"), montant = c(565.31506849315065, 3710.6709819939083),
                          nombre = c(0L, 0L)),
-                    list(segment = c("cadres;ensemble", "ensemble", "nd"), montant = c(565.31506849315065, 444872.63008336368, 0),
+                    list(segment = c("cadres;ensemble", "ensemble", "nd"), montant = c(565.31506849315065, 449596.52128336368, 0),
                          nombre = c(0L, 5L, 0L))))
 verifier_egal("C89-2, college, GSC2 : aucun refus, cellules ensemble identiques à C1",
               list(nrow(r_co$donnees$refus_tables), ensemble89(r_co)),
@@ -343,15 +343,15 @@ b_f2 <- base
 b_f2$contrats$gestionnaire[b_f2$contrats$id_contrat == "CTC1"] <- NA
 r_f2 <- calculer_provisions(b_f2, p_c1, tid)
 q_f2 <- r_f2$provisions[r_f2$provisions$segmentation == "ensemble", ]
-verifier("C89-5 : contrats.gestionnaire manquant sur CTC1, plan sans gestionnaire : total 445 437,94515185681 calculé, trois postes calculés, refus de portée ligne",
-         egal_mixte(q_f2$montant[q_f2$poste == "total"], 445437.94515185681) && all(q_f2$statut_calcul == "calcule") &&
+verifier("C89-5 : contrats.gestionnaire manquant sur CTC1, plan sans gestionnaire : total 450 161,83635185681 calculé, trois postes calculés, refus de portée ligne",
+         egal_mixte(q_f2$montant[q_f2$poste == "total"], 450161.83635185681) && all(q_f2$statut_calcul == "calcule") &&
            identical(r_f2$donnees$refus_tables$motif, "manquant_obligatoire"))
 r_f2g <- calc89(b_f2, "gestionnaire")
 temoin89("C89-5 : même base, segmentation gestionnaire : CTC1 (P3) au libellé, dossiers à interne (sinistres.gestionnaire), aucun arrêt",
-         r_f2g, list(list(segment = "interne", montant = 337225.95910136978, nombre = 4L),
+         r_f2g, list(list(segment = "interne", montant = 341949.85030136978, nombre = 4L),
                      list(segment = "interne", montant = 103935.99999999999, nombre = 1L),
                      list(segment = c("interne", "nd"), montant = c(3710.6709819939083, 565.31506849315065), nombre = c(0L, 0L)),
-                     list(segment = c("interne", "nd"), montant = c(444872.63008336368, 565.31506849315065), nombre = c(5L, 0L))))
+                     list(segment = c("interne", "nd"), montant = c(449596.52128336368, 565.31506849315065), nombre = c(5L, 0L))))
 # clé indéterminée d'un dossier : sinistres.gestionnaire blanc sur SIR1 (refus chaine_vide de
 # portée ligne, colonne lue par aucun poste) : DOR1 au libellé, P1 calculé ; DOR1 vaut
 # 104 975,359999999986 (avis 0b-1, G6)
@@ -393,10 +393,10 @@ verifier("C89-6 : collision sur la valeur restituée : libellé cadres;ensemble 
 b_cna <- gsc2(NA_character_)
 r_cna <- calc89(b_cna, "college")
 temoin89("D4 (i) : GSC2 de collège manquant : CTC1 (P3) au libellé, dossiers à ensemble, aucun arrêt",
-         r_cna, list(list(segment = "ensemble", montant = 337225.95910136978, nombre = 4L),
+         r_cna, list(list(segment = "ensemble", montant = 341949.85030136978, nombre = 4L),
                      list(segment = "ensemble", montant = 103935.99999999999, nombre = 1L),
                      list(segment = c("ensemble", "nd"), montant = c(3710.6709819939083, 565.31506849315065), nombre = c(0L, 0L)),
-                     list(segment = c("ensemble", "nd"), montant = c(444872.63008336368, 565.31506849315065), nombre = c(5L, 0L))))
+                     list(segment = c("ensemble", "nd"), montant = c(449596.52128336368, 565.31506849315065), nombre = c(5L, 0L))))
 verifier_egal("D4 (i) : refus manquant_obligatoire de portée ligne sur garanties_souscrites.college",
               as.list(r_cna$donnees$refus_tables[c("table", "colonne", "motif", "portee")]),
               list(table = "garanties_souscrites", colonne = "college", motif = "manquant_obligatoire", portee = "ligne"))
@@ -406,10 +406,10 @@ b_dna <- base
 b_dna$contrats$date_debut_gestion[b_dna$contrats$id_contrat == "CTI1"] <- NA
 r_dna <- calc89(b_dna, "gestionnaire")
 temoin89("D4 (ii) : date_debut_gestion manquante sur CTI1 : CTI1 (P3) au libellé, aucun arrêt",
-         r_dna, list(list(segment = "interne", montant = 337225.95910136978, nombre = 4L),
+         r_dna, list(list(segment = "interne", montant = 341949.85030136978, nombre = 4L),
                      list(segment = "interne", montant = 103935.99999999999, nombre = 1L),
                      list(segment = c("interne", "nd"), montant = c(1229.5539309318906, 3046.4321195551684), nombre = c(0L, 0L)),
-                     list(segment = c("interne", "nd"), montant = c(442391.5130323016783, 3046.4321195551684), nombre = c(5L, 0L))))
+                     list(segment = c("interne", "nd"), montant = c(447115.4042323016783, 3046.4321195551684), nombre = c(5L, 0L))))
 verifier_egal("D4 (ii) : refus manquant_obligatoire de portée ligne sur contrats.date_debut_gestion",
               as.list(r_dna$donnees$refus_tables[c("table", "colonne", "motif", "portee")]),
               list(table = "contrats", colonne = "date_debut_gestion", motif = "manquant_obligatoire", portee = "ligne"))
@@ -419,7 +419,7 @@ b_nb <- gsc2("cadres\u00a0B")
 r_nb <- calc89(b_nb, "college")
 # segments dans l'ordre des cellules (P2 : ensemble ; P3 : CTC1, puis ensemble ; tardifs : libellé nd, #259)
 s_nb <- unique(r_nb$provisions$segment[r_nb$provisions$segmentation == "s"])
-verifier_egal("C89-7 : collège à espace insécable : admis (0 refus), total ensemble 445 437,94515185681 inchangé, segment de CTC1 égal aux octets lus joints (63 61 64 72 65 73 c2 a0 42 ; « ; » ; ensemble)",
+verifier_egal("C89-7 : collège à espace insécable : admis (0 refus), total ensemble 450 161,83635185681 inchangé, segment de CTC1 égal aux octets lus joints (63 61 64 72 65 73 c2 a0 42 ; « ; » ; ensemble)",
               list(nrow(r_nb$donnees$refus_tables), lapply(s_nb, charToRaw),
                    identical(ensemble89(r_nb), ensemble89(r_c1))),
               list(0L, list(charToRaw("ensemble"), as.raw(c(0x63, 0x61, 0x64, 0x72, 0x65, 0x73, 0xc2, 0xa0, 0x42, 0x3b, 0x65, 0x6e,
@@ -789,18 +789,20 @@ for (k in names(COUPLES_C)) {
 }
 
 section("calculer_provisions() sur la base construite (R.5, § 7.8.4)")
+# sinistres déclarés et totaux : valeurs du § 7.8.4 augmentées de l'effet de #447 sur DOR5B (non instruit,
+# famille connue : capital 78 000 -> 82 500 ; spécification de B6r, § 2 et § 6)
 ATTENDU_784 <- list(
-  c(P1, "ensemble", "ensemble", 337225.9591013698, 369590.8752679452, 337891.1719521999, 370319.9312410764),
-  c(P1, "nature_contrat", "collectif_obligatoire", 337225.9591013698, 369590.8752679452, 337891.1719521999, 370319.9312410764),
+  c(P1, "ensemble", "ensemble", 341949.8503013698, 374204.3536000000, 342624.3815129232, 374942.5101331287),
+  c(P1, "nature_contrat", "collectif_obligatoire", 341949.8503013698, 374204.3536000000, 342624.3815129232, 374942.5101331287),
   c(P2, "ensemble", "ensemble", 103936.0000000000, 101506.6739726027, 127666.8365965362, 127667.0328043410),
   c(P2, "nature_contrat", "collectif_obligatoire", 103936.0000000000, 101506.6739726027, 127666.8365965362, 127667.0328043410),
   c(P3, "ensemble", "ensemble", 4275.9860504871, 8038.5636343610, 4373.4310207322, 8132.1975478346),
   c(P3, "nature_contrat", "individuel", 3710.6709819939, 7476.3718535391, 3808.1159522391, 7570.0057670127),
   c(P3, "nature_contrat", "collectif_obligatoire", 565.3150684932, 562.1917808219, 565.3150684932, 562.1917808219),
-  c("total", "ensemble", "ensemble", 445437.9451518568, 479136.1128749090, 469931.4395694683, 506119.1615932522),
+  c("total", "ensemble", "ensemble", 450161.8363518568, 483749.5912069638, 474664.6491301916, 510741.7404853045),
   c("total", "nature_contrat", "individuel", 3710.6709819939, 7476.3718535391, 3808.1159522391, 7570.0057670127),
-  c("total", "nature_contrat", "collectif_obligatoire", 441727.2741698629, 471659.7410213699, 466123.3236172292,
-    498549.1558262394))
+  c("total", "nature_contrat", "collectif_obligatoire", 446451.1653698629, 476273.2193534247, 470856.5331779525,
+    503171.7347182917))
 resultats_c <- lapply(names(COUPLES_C), function(k) calculer_provisions(base, plan_c(k), tid))
 names(resultats_c) <- names(COUPLES_C)
 for (j in seq_along(COUPLES_C)) {
@@ -949,9 +951,9 @@ verifier_egal("(4.1) (a) segments : aucune ligne de dossier (aucune colonne de l
                                   poste = c(P1, P2, "tardifs", POSTE_MAINTIEN, P3),
                                   stringsAsFactors = FALSE)))
 r_b <- calc_x(b_ct, excl_x("D02a", "risque_en_cours"))
-verifier("(4.1) (b) CTC1 exclu pour risque_en_cours : P3 = 3 710,6710 (sans CTC1) ; P1 337 225,9591013698 et P2 103 936 inchangés",
+verifier("(4.1) (b) CTC1 exclu pour risque_en_cours : P3 = 3 710,6710 (sans CTC1) ; P1 341 949,8503013698 et P2 103 936 inchangés",
          egal_mixte(c(cel_x(r_b, P3)$montant, cel_x(r_b, P1)$montant, cel_x(r_b, P2)$montant),
-                    c(3710.6709819939, 337225.9591013698, 103936)))
+                    c(3710.6709819939, 341949.8503013698, 103936)))
 verifier_egal("(4.1) (b) enjeu : rangée contrats D02a risque_en_cours exclure copiée vers P3 seul ; engagement conserver vers maintien_garantie_deces seul (#414 ; P1 et P2 ne lisent pas contrats.date_fin)",
               copies_x(r_b),
               data.frame(table = "contrats", motif = "D02a", famille = c("engagement", "risque_en_cours"), action = c("conserver", "exclure"),
@@ -1019,10 +1021,10 @@ b_dg <- base
 b_dg$contrats$date_debut_gestion[b_dg$contrats$id_contrat == "CTI1"] <- D("2023-01-01")
 r_dg <- calc_x(b_dg, excl_x("D02a", "risque_en_cours"))
 r_dg_e <- calc_x(b_dg, excl_x("D02a", "engagement"))
-verifier("(4.1) (f2) D02a sur date_debut_gestion de CTI1, exclu pour risque_en_cours : P3 = 1 229,553930931891, total 442 391,513032301678, aucune cellule de P3 au segment CTI1 ; exclu pour engagement : P3 4 275,986050487058, total 445 437,9451518568",
+verifier("(4.1) (f2) D02a sur date_debut_gestion de CTI1, exclu pour risque_en_cours : P3 = 1 229,553930931891, total 447 115,404232301678, aucune cellule de P3 au segment CTI1 ; exclu pour engagement : P3 4 275,986050487058, total 450 161,8363518568",
          egal_mixte(c(cel_x(r_dg, P3)$montant, cel_x(r_dg, "total")$montant, cel_x(r_dg_e, P3)$montant,
                       cel_x(r_dg_e, "total")$montant),
-                    c(1229.553930931891, 442391.513032301678, 4275.986050487058, 445437.9451518568)) &&
+                    c(1229.553930931891, 447115.404232301678, 4275.986050487058, 450161.8363518568)) &&
            nrow(cel_x(r_dg, P3, "CTI1")) == 0L &&
            identical(r_dg$donnees$exclusions$nombre_lignes[r_dg$donnees$exclusions$action == "exclure"], 1L))
 # (f3) et critères de #84 (option 84-A, visa 0d-2, M852, M853 ; spécification de B2 1.0.27,
@@ -1051,7 +1053,7 @@ verifier_egal("(4.1) (f3), C84-1, C84-2 (#84) : sous (f2), exclusion pour risque
               list(50L, 18L, copies_deces("contrats", "date_debut_gestion", c(0, 0), c(0L, 0L), c(0L, 0L))))
 # C84-3, contre-témoin : provisions inchangées sous (f2) (mesuré : identical() entre 9faf54d et
 # ce commit) ; toutes les cellules, valeurs en dur.
-verifier("C84-3 (#84) : sous (f2), exclusion pour risque_en_cours, les seize cellules des provisions hors tardifs (#259) sont inchangées (P1 337 225,95910136978, P2 103 935,99999999999, P3 1 229,5539309318906, total 442 391,51303230168 ; segments ct et nc)",
+verifier("C84-3 (#84) : sous (f2), exclusion pour risque_en_cours, les seize cellules des provisions hors tardifs (#259) sont inchangées (P1 341 949,85030136978, P2 103 935,99999999999, P3 1 229,5539309318906, total 447 115,40423230168 ; segments ct et nc)",
          local({
            p <- hors_tardifs(r_dg$provisions)
            att <- data.frame(
@@ -1060,8 +1062,8 @@ verifier("C84-3 (#84) : sous (f2), exclusion pour risque_en_cours, les seize cel
                          "individuel", "CTC1", "ensemble", "collectif_obligatoire", "CTC1", "CTI3", "ensemble",
                          "collectif_obligatoire", "individuel"),
              montant = c(rep(103935.99999999998545, 3L), 565.31506849315065, 664.23886243873983, 1229.55393093189059,
-                         565.31506849315065, 664.23886243873983, rep(337225.95910136977909, 3L), 441727.27416986291064,
-                         664.23886243873983, 442391.51303230167832, 441727.27416986291064, 664.23886243873983),
+                         565.31506849315065, 664.23886243873983, rep(341949.85030136977909, 3L), 446451.16536986291064,
+                         664.23886243873983, 447115.40423230167832, 446451.16536986291064, 664.23886243873983),
              stringsAsFactors = FALSE)
            identical(nrow(p), 16L) && identical(p$poste, att$poste) && identical(p$segment, att$segment) &&
              egal_mixte(p$montant, att$montant) && all(p$statut_calcul == "calcule")
@@ -1166,7 +1168,7 @@ verifier_egal("#84, garde de lecture : code_garantie en entiers (type_incompatib
                    "arrete"))
 verifier("(4.1) (e) témoins : sans exclusion, les cellules de la base construite (C1) sont celles du § 7.8.4 (ensemble)",
          egal_mixte(vapply(c(P1, P2, P3, "total"), function(po) cel_x(r_c1, po)$montant, 0),
-                    c(337225.9591013698, 103936, 4275.9860504871, 445437.9451518568)))
+                    c(341949.8503013698, 103936, 4275.9860504871, 450161.8363518568)))
 
 section("clé manquante ou vide dans la population de couverture exclue (#154 ; spécification donnees v1.8, § 2.2, B.4, « Sites résiduels »)")
 # Appels internes sur la vue de la base construite à A1, mutée (ctx$base, vue$exclu) : aucun site
@@ -1412,8 +1414,8 @@ for (nom_s in names(segs_45)) {
   sg <- segs_45[[nom_s]]
   et <- paste0(" (", nom_s, " segmentation)")
   r_45a <- calculer_provisions(b_cf, plan_45(sg, ex = excl_x("D03f", "risque_en_cours")), tid)
-  verifier(paste0("(4.5) (a) b_cf, D03f exclure : P3 3 710,670981993908, total 444 872,630083363678 ; exclusions D03f risque_en_cours exclure, 1 ligne", et),
-           egal_mixte(c(cel_x(r_45a, P3)$montant, cel_x(r_45a, "total")$montant), c(3710.670981993908, 444872.630083363678)) &&
+  verifier(paste0("(4.5) (a) b_cf, D03f exclure : P3 3 710,670981993908, total 449 596,521283363678 ; exclusions D03f risque_en_cours exclure, 1 ligne", et),
+           egal_mixte(c(cel_x(r_45a, P3)$montant, cel_x(r_45a, "total")$montant), c(3710.670981993908, 449596.521283363678)) &&
              identical(r_45a$donnees$exclusions$nombre_lignes[r_45a$donnees$exclusions$motif == "D03f" &
                                                                 r_45a$donnees$exclusions$action == "exclure"], 1L))
   r_45b <- motif_de(r_45b_r <- calculer_provisions(b_cf, plan_45(sg, ex = excl_x("D03f", "aucune")), tid))
@@ -1421,19 +1423,19 @@ for (nom_s in names(segs_45)) {
   verifier_egal(paste0("(4.5) (b) b_cf, D03f conserver : P3 arrêté (parametre_non_determine, CTC1), total arrêté ; P1 et P2 inchangés ; P3 arrêté dans chaque segment restitué", et),
                 list(r_45b, unique(q_b$motif_arret[q_b$poste == P3]), unique(q_b$statut_calcul[q_b$poste == P3]),
                      unique(q_b$motif_arret[q_b$poste == "total"]), id_arret(r_45b_r),
-                     egal_mixte(c(cel_x(r_45b_r, P1)$montant, cel_x(r_45b_r, P2)$montant), c(337225.959101369779, 103936))),
+                     egal_mixte(c(cel_x(r_45b_r, P1)$montant, cel_x(r_45b_r, P2)$montant), c(341949.850301369779, 103936))),
                 list("aucun", "parametre_non_determine", "arrete", "poste_arrete:provision_mathematique_temporaire_deces", "CTC1",
                      TRUE))
   r_45c <- calculer_provisions(b_cf, plan_45(sg, h = hyp_x("D03f")), tid)
-  verifier(paste0("(4.5) (c) b_cf, D03f H (période 2025-07-01 au 2026-06-30) : P3 4 275,986050487058, total 445 437,945151856809, P3 jugement_expert ; hypotheses_defaut D03f, 1 ligne par référentiel", et),
-           egal_mixte(c(cel_x(r_45c, P3)$montant, cel_x(r_45c, "total")$montant), c(4275.986050487058, 445437.945151856809)) &&
+  verifier(paste0("(4.5) (c) b_cf, D03f H (période 2025-07-01 au 2026-06-30) : P3 4 275,986050487058, total 450 161,836351856809, P3 jugement_expert ; hypotheses_defaut D03f, 1 ligne par référentiel", et),
+           egal_mixte(c(cel_x(r_45c, P3)$montant, cel_x(r_45c, "total")$montant), c(4275.986050487058, 450161.836351856809)) &&
              identical(cel_x(r_45c, P3)$statut_resultat, "jugement_expert") &&
              identical(r_45c$donnees$hypotheses_defaut$nombre[r_45c$donnees$hypotheses_defaut$motif == "D03f"], c(1L, 1L)))
   r_45d_x <- calculer_provisions(b_cf2, plan_45(sg, ex = excl_x("D03f", "risque_en_cours")), tid)
   r_45d <- calculer_provisions(b_cf2, plan_45(sg, h = hyp_x("D03f")), tid)
-  verifier(paste0("(4.5) (d) b_cf2 : D03f exclure : P3 3 710,670981993908 ; D03f H (période 2025-08-01 au 2026-07-31, fin_periode présente non lue) : P3 4 372,8079682953, total 445 534,7670696651, CTC1 662,1369863014", et),
+  verifier(paste0("(4.5) (d) b_cf2 : D03f exclure : P3 3 710,670981993908 ; D03f H (période 2025-08-01 au 2026-07-31, fin_periode présente non lue) : P3 4 372,8079682953, total 450 258,6582696651, CTC1 662,1369863014", et),
            egal_mixte(c(cel_x(r_45d_x, P3)$montant, cel_x(r_45d, P3)$montant, cel_x(r_45d, "total")$montant),
-                      c(3710.670981993908, 4372.8079682953, 445534.7670696651)) &&
+                      c(3710.670981993908, 4372.8079682953, 450258.6582696651)) &&
              egal_mixte(cel_x(r_45d, P3)$montant - 3710.670981993908, 1200 * 0.95 * 212 / 365))
   r_45e <- calculer_provisions(b_un, plan_45(sg, h = hyp_x("D03f")), tid)
   verifier_egal(paste0("(4.5) (e) périodicité unique, D03f H : P3 arrêté, parametre_non_determine, CTC1", et),

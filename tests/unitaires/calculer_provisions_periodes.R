@@ -35,8 +35,8 @@ for (nom_s in names(segs_45)) {
   sg <- segs_45[[nom_s]]
   et <- paste0(" (", nom_s, " segmentation)")
   r_46a <- calculer_provisions(b_46a, plan_45(sg, ex = d02a_c), tid)
-  verifier_egal(paste0("(4.6) (a) COC1 du 2026-03-31 au 2026-03-30 (longueur nulle), D02a conserver : P3 arrêté (parametre_non_determine, CTC1), total arrêté ; P1 337 225,959101369779 et P2 103 936 inchangés", et),
-                c(arret_46(r_46a), egal_mixte(c(cel_x(r_46a, P1)$montant, cel_x(r_46a, P2)$montant), c(337225.959101369779, 103936))),
+  verifier_egal(paste0("(4.6) (a) COC1 du 2026-03-31 au 2026-03-30 (longueur nulle), D02a conserver : P3 arrêté (parametre_non_determine, CTC1), total arrêté ; P1 341 949,850301369779 et P2 103 936 inchangés", et),
+                c(arret_46(r_46a), egal_mixte(c(cel_x(r_46a, P1)$montant, cel_x(r_46a, P2)$montant), c(341949.850301369779, 103936))),
                 c(arret_attendu, TRUE))
   r_46b <- calculer_provisions(b_46b, plan_45(sg, ex = d02a_c), tid)
   verifier_egal(paste0("(4.6) (b) COC1 du 2026-03-31 au 2026-01-05 (inversée), D02a conserver : même arrêt (avant : 4 850,670981993908)", et),
@@ -61,8 +61,8 @@ for (nom_s in names(segs_45)) {
            egal_mixte(cel_x(r_46d, P3)$montant, 3710.670981993908) && identical(cel_x(r_46d, P3)$statut_resultat, "exact") &&
              nrow(cel_x(r_46d, P3, "CTC1")) == 0L)
   r_46e <- calculer_provisions(b_46e, plan_45(sg, ex = d02a_c, h = hyp_x("D03f")), tid)
-  verifier(paste0("(4.6) (e) mi1 : fin_periode de COC1 manquante, mouvement 2024-11-15, D03f H (période échue) : P3 3 710,670981993908 jugement_expert, total 444 872,630083363678", et),
-           egal_mixte(c(cel_x(r_46e, P3)$montant, cel_x(r_46e, "total")$montant), c(3710.670981993908, 444872.630083363678)) &&
+  verifier(paste0("(4.6) (e) mi1 : fin_periode de COC1 manquante, mouvement 2024-11-15, D03f H (période échue) : P3 3 710,670981993908 jugement_expert, total 449 596,521283363678", et),
+           egal_mixte(c(cel_x(r_46e, P3)$montant, cel_x(r_46e, "total")$montant), c(3710.670981993908, 449596.521283363678)) &&
              identical(cel_x(r_46e, P3)$statut_resultat, "jugement_expert"))
   if (nom_s == "avec") {
     verifier_egal("(4.6) (e) mi1 : CTC1 unité de montant nul : cellule de P3 du segment CTC1, montant 0, jugement_expert",
@@ -163,11 +163,11 @@ b90 <- list(
 r90 <- lapply(b90, function(b) list(h = calc_90(b, TRUE), c = calc_90(b, FALSE)))
 verifier("#90, R10, R5, R2, R9 sous H et sous conserver : chaque calcul aboutit (arrêt ou montant, jamais une erreur interne)",
          !any(vapply(unlist(r90, recursive = FALSE), inherits, logical(1L), "error")))
-verifier_egal("#90, R10 sous H : instruction de SIR5A inconnue (jamais « non instruit ») : P1 arrêté (parametre_non_determine, DOR5A) ; sous conserver, P1 337 225,959101369779 calculé",
-              list(arret_90(r90$r10$h, P1), egal_mixte(cel_x(r90$r10$c, P1)$montant, 337225.959101369779)),
+verifier_egal("#90, R10 sous H : instruction de SIR5A inconnue (jamais « non instruit ») : P1 arrêté (parametre_non_determine, DOR5A) ; sous conserver, P1 341 949,850301369779 calculé",
+              list(arret_90(r90$r10$h, P1), egal_mixte(cel_x(r90$r10$c, P1)$montant, 341949.850301369779)),
               list(list("parametre_non_determine", "DOR5A"), TRUE))
-verifier_egal("#90, R5 sous H : dates de AFR5A inconnues, AFR5A peut couvrir la survenance : P1 arrêté (affiliation_non_determinee, DOR5A) ; sous conserver, AFR5A2 seule couvre, P1 337 225,959101369779 calculé",
-              list(arret_90(r90$r5$h, P1), egal_mixte(cel_x(r90$r5$c, P1)$montant, 337225.959101369779)),
+verifier_egal("#90, R5 sous H : dates de AFR5A inconnues, AFR5A peut couvrir la survenance : P1 arrêté (affiliation_non_determinee, DOR5A) ; sous conserver, AFR5A2 seule couvre, P1 341 949,850301369779 calculé",
+              list(arret_90(r90$r5$h, P1), egal_mixte(cel_x(r90$r5$c, P1)$montant, 341949.850301369779)),
               list(list("affiliation_non_determinee", "DOR5A"), TRUE))
 verifier_egal("#90, R2 sous H : effet et terme de CTI1 inconnus : P3 arrêté (parametre_non_determine, CTI1) ; sous conserver, CTI1 hors de la population (terme au plus A), P3 1 229,553930931891",
               list(arret_90(r90$r2$h, P3), egal_mixte(cel_x(r90$r2$c, P3)$montant, 1229.553930931891)),
@@ -687,7 +687,7 @@ verifier_egal("(4.14) #176, base sans défaut : montants de P1 et de P2 identiqu
               lapply(list(base, inv_dossiers(base)), function(b) {
                 r <- calculer_provisions(b, p_c1, tid)
                 list(cel_x(r, P1)$montant, cel_x(r, P2)$montant) }),
-              rep(list(list(337225.959101369779, 103936)), 2L), tolerance = EPS)
+              rep(list(list(341949.850301369779, 103936)), 2L), tolerance = EPS)
 
 section("extrapolation de mortalite_tarif sous derniere_valeur : statut et trace (critère (4.8), § 5.8, S3, #91)")
 # Cas T8 du § 7.4 de bout en bout : base de P3 (b2_base_p3()) avec date_terme de CT2 au
@@ -838,12 +838,12 @@ E_ge <- D("2026-03-31")
 r_ext <- lapply(list(conserver = d10b("conserver", "conserver", "conserver", "conserver"),
                      exclure = d10b("exclure", "exclure", "exclure", "exclure")),
                 function(x) calculer_provisions(b_ge, plan_d10b(x, E_ge, p_ext), tid))
-verifier_egal("#83, A = extraction : aucun parente_posterieure ; conserver : P1 et P2 calculés (339 221,59765386011 et 104 551,07331506848) ; exclure : 0 ; sans déclaration : declaration_manquante",
+verifier_egal("#83, A = extraction : aucun parente_posterieure ; conserver : P1 et P2 calculés (343 973,44393602997 et 104 551,07331506848) ; exclure : 0 ; sans déclaration : declaration_manquante",
               list(vapply(r_ext, function(r) sum(r$donnees$controles$code == "parente_posterieure"), 0L),
                    r_ext$conserver$provisions$montant[r_ext$conserver$provisions$segmentation == "ensemble" &
                                                         r_ext$conserver$provisions$poste %in% c("sinistres_declares_non_regles", "capitaux_non_reclames")],
                    motif_de(calculer_provisions(b_ge, plan_d10b(list(), E_ge, p_ext), tid))),
-              list(c(conserver = 0L, exclure = 0L), c(104551.07331506848, 339221.59765386011), "declaration_manquante"),
+              list(c(conserver = 0L, exclure = 0L), c(104551.07331506848, 343973.44393602997), "declaration_manquante"),
               tolerance = EPS)
 # zéros exacts par construction (cellules sans dossier : somme vide)
 verifier_egal("#83, A = extraction : exclure : P1 et P2 à 0 exact",

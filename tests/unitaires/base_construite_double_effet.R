@@ -538,10 +538,10 @@ verifier_egal("salaire manquant : assiette non déterminée ; sous D03c, salaire
               { d <- decl6; d$hypotheses <- rbind(d$hypotheses, hyp6("D03c", "ensemble=50000")); x <- dossier6(b_sal, "DE1", decl = d)
                 list(arret6(b_sal), x$arret, x$capital, x$codes) },
               list("assiette_non_determinee NA NA NA", NA_character_, 150000, "D03c"))
-verifier_egal("dossier non instruit : structure familiale du plan dans le capital, jugement d'expert",
+verifier_egal("dossier non instruit, famille connue (conjoint et enfant) : capital du dossier instruit, jugement d'expert (#447)",
               { x <- calcul6(vue6(poser6(b6, "sinistres", "id_sinistre", "SN1", "date_instruction", D(NA))), kappa = 1, ids = "DE1", taux = 0)$dossiers
                 list(x$capital, x$structure, x$statut_apres) },
-              list(104000, TRUE, "jugement_expert"), tolerance = TOL)
+              list(120000, TRUE, "jugement_expert"), tolerance = TOL)
 verifier_egal("aucun dossier : zéro ligne, mêmes colonnes et mêmes types",
               { x <- calcul6(v_vide); list(vapply(x$dossiers, class, ""), nrow(x$dossiers)) }, list(vapply(d1, class, ""), 0L))
 corps6 <- lapply(c(".capital_second_deces", ".enfants_charge", ".nombre_enfants_charge", ".mortalite_second_deces", ".pas_second_deces",
@@ -2254,7 +2254,7 @@ verifier_egal("nombre de versements : espérance du carré (§ 7.5), `global` : 
 # --- montants (§ 10.2, « 5b », point 2) ---
 b_ce8_446 <- ce8_445(b6, "AN4")
 b_de4b_446 <- sur_ce8(b_ce8_446, "DE4", "DE4B")
-verifier_egal("montants de E1 modifié : DE12, puis DE11, second décès le lendemain ; DE4 exclu ; DE2 seul ; DE4B sur CE8 sans, puis avec dossier deces ; DD1B sur CE8 ; DE8 non instruit (second décès supposé : aucun arrêt)",
+verifier_egal("montants de E1 modifié : DE12, puis DE11, second décès le lendemain ; DE4 exclu ; DE2 seul ; DE4B sur CE8 sans, puis avec dossier deces ; DD1B sur CE8 ; DE8 non instruit (second décès supposé : aucun arrêt ; famille connue, valeur de E1, #447)",
               { du11 <- poser6(membre_443(b6, "MN11C", "date_deces", D("2024-09-15")), "evenements", "id_evenement", "EV11", "date_effet", D("2024-09-15"))
                 m_446 <- list(tardifs_446(membre_443(b6, "MN12C", "date_deces", D("2024-09-15"))), tardifs_446(du11), tardifs_446(vue = exclure_446("DE4")), tardifs_446(vue = exclure_446(paste0("DE", c(4, 8, 14, 17)))),
                           tardifs_446(b_de4b_446), tardifs_446(sur_ce8(b_de4b_446, "DD4", "DD4B")), tardifs_446(sur_ce8(ce8_445(b6), "DD1", "DD1B")),
@@ -2262,7 +2262,7 @@ verifier_egal("montants de E1 modifié : DE12, puis DE11, second décès le lend
                 lapply(m_446, val_446) },
               { v <- function(n, N, w, c, p) c(n, N, w, c, p, p); N <- 5 / 13; w <- 10.15 / 19
                 list(v(6, N, w, 5577.5519357111, 1145.9949827423), v(6, N, w, 5748.4428974413, 1181.1071945148), v(4, N, w, 6185.9785009396, 1271.0057041404), v(1, N, w, 3493.4871160695, 717.7913811357),
-                     v(6, N, w, 5802.8672248127, 1192.2895208876), v(6, 5 / 14, 0.5225, 5802.8672248127, 1082.8564732017), v(5, 6 / 13, 0.5375, 5956.1117352634, 1477.5738727865), v(5, N, w, 5935.8659074968, 1219.6161733015)) }, tolerance = TOL)
+                     v(6, N, w, 5802.8672248127, 1192.2895208876), v(6, 5 / 14, 0.5225, 5802.8672248127, 1082.8564732017), v(5, 6 / 13, 0.5375, 5956.1117352634, 1477.5738727865), v(5, N, w, 5956.1117352634, 1223.7759941887)) }, tolerance = TOL)
 verifier_egal("les mêmes : dossiers écartés de la moyenne et leur cause ; un seul dossier, variance du coût non définie ; double_effet_sans_dossier_deces jugé par contrat : DE4B sans, puis avec DD4B",
               list(lapply(m_446[1:3], ind_446, exclu_446), m_446[[3L]]$s2$unites$exclus_engagement_fenetre, m_446[[4L]]$s2$unites[c("motif_variance", "variance_processus", "variance_estimation", "cv_valeurs_fenetre")],
                    vapply(m_446[5:7], ind_446, "", sans_446)),
@@ -2490,3 +2490,22 @@ verifier_egal("dossiers à ouvrir : SN18 (conjoint survivant) aux deux postes, S
                 list(lapply(unname(x), function(z) lignes_du6(z, "membre_assure_lui_meme")),
                      identical(lapply(x, `[[`, "dossiers"), lapply(x0, `[[`, "dossiers"))) },
               list(list("id_dossier=SN18|GE1;id_membre=MN18C", paste0("id_dossier=SN", 18:19, "|GE1;id_membre=MN", 18:19, "C")), TRUE))
+
+section("double effet : famille connue avant l'instruction (#447 ; spécification de B6r, § 2)")
+# SN19, instruction pendante : conjoint né le 1980-04-24, enfant né le 2015-01-01, dossier double effet ouvert ou non
+famille_447 <- function(conjoint = TRUE, enfant = TRUE) {
+  b <- b6
+  if (conjoint) b <- copier_443(b, "famille", "id_membre", "MN18C", id_membre = "MN19C", id_assure = "AN19", id_sinistre = "SN19", date_naissance = D("1980-04-24"), date_saisie = D("2025-12-20"))
+  if (enfant) b <- copier_443(b, "famille", "id_membre", "MN181", id_membre = "MN191", id_assure = "AN19", id_sinistre = "SN19", date_naissance = D("2015-01-01"), date_saisie = D("2025-12-20"))
+  b
+}
+dossier_447 <- function(b) copier_443(b, "dossiers", "id_dossier", "DE1", id_dossier = "DE19", id_sinistre = "SN19", date_ouverture = D("2025-12-22"))
+unite_447 <- function(b, cle) { x <- calc6(b)$dossiers; x <- x[x$id_dossier == cle & x$garantie == "double_effet", ]; list(x$montant, x$statut_resultat) }
+verifier_egal("SN19 non instruit, conjoint et enfant : le dossier ouvert a le capital et les deux parts de l'unité sans dossier (spécification de B6b, § 3.1), jugement d'expert",
+              list(unite_447(dossier_447(famille_447()), "DE19"), unite_447(famille_447(), "SN19|GE1")),
+              rep(list(list(c(3353.9233711253, 61.9360681110), rep("jugement_expert", 2L))), 2L), tolerance = TOL)
+verifier_egal("SN19, capital repris : enfant seul en base, un enfant et 0,6 conjoint du plan (76 500) ; famille supposée d'un dossier à ouvrir, conjoint et 1,5 enfant, sans lire la famille en base (86 250)",
+              { capital <- function(supposee) { v <- vue6(dossier_447(famille_447(conjoint = supposee)))
+                  u <- data.frame(id_sinistre = "SN19", instruit = FALSE, version = "GE1", survenance = b6$sinistres$date_survenance[b6$sinistres$id_sinistre == "SN19"], stringsAsFactors = FALSE)
+                  ns$.capital_unites_conjoint(v, u, supposee, "deces", param6, ouverture_445(), convd, "engagements_en_cours")$capital }
+                c(capital(FALSE), capital(TRUE)) }, c(76500, 86250), tolerance = TOL)

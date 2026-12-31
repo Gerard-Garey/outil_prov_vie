@@ -1385,7 +1385,7 @@ verifier_egal("critère 1 : cellule du poste à 0, sans unité, exact ; lignes m
 t1362 <- vapply(couplesm, function(r) celm(r, "total")$montant, 0)
 verifier_egal("critère 1 : totaux deces du § 12 (mesurés avant le poste) ; C2 et C4 arrêtés sous le même motif",
               list(t1362[!(names(t1362) %in% c("J1", "J3"))], vapply(couplesm[c("C2", "C4")], function(r) celm(r, "total")$motif_arret, "")),
-              list(c(J2 = 183296.82, J4 = 183296.82, C1 = 445437.945151857, C2 = NA, C3 = 469931.439569468, C4 = NA, V1 = 1697128.54091297,
+              list(c(J2 = 183296.82, J4 = 183296.82, C1 = 450161.836351857, C2 = NA, C3 = 474664.649130191, C4 = NA, V1 = 1697128.54091297,
                      V2 = 1253441.80020236), c(C2 = "poste_arrete:tardifs", C4 = "poste_arrete:tardifs")), tolerance = TOLK)
 # zéros exacts par construction (tous les postes de J1 et J3 sans dossier ni tardif)
 verifier_egal("critère 1 : totaux deces de J1 et J3 à 0 exact", t1362[c("J1", "J3")], c(J1 = 0, J3 = 0))
