@@ -21,6 +21,7 @@
 - **Signalement.** Ligne d'indicateur `membre_assure_lui_meme` : `valeur_regle` et `valeur_retenue` à `NA`, `depassement` TRUE, `detail` = `id_dossier=<clé>;id_membre=<membre>`.
   - Une ligne par poste calculé, unité du poste et membre, montant nul compris ; tri par dossier puis membre (octets) ; après les lignes existantes du poste.
   - Membre visé : bénéficiaire de la rente ; au double effet, conjoint retenu, dans les trois postes des dossiers et les deux postes des dossiers à ouvrir.
+  - *`0.1.1`* : *unité du poste* : dossier que le poste restitue. Un dossier sans rente ouverte (S2a) a sa ligne, sans effet sur le montant : D07a n'y est pas lu. Un dossier sans terme échu n'en a pas aux arrérages échus, ni un dossier double effet clos que le poste ne restitue pas.
   - Aucune ligne pour un poste arrêté, ni pour les tardifs.
 - **Statut.** Inchangé, aucun code d'hypothèse : une donnée fausse est écartée, rien n'est supposé.
 - **Limite [H].** Si le membre est un autre assuré, réellement décédé et mal identifié, sa rente est provisionnée. Sens prudent ; la ligne invite à vérifier.
@@ -29,7 +30,7 @@
 
 | Base, une fiche fausse | Total | Avant **[V]** | Après **[P]** |
 |---|---|---|---|
-| R3, ME1 (conjoint) | `rente_conjoint` | 1 067 139,3855 | 1 315 360,9078 |
+| R3, ME1 (conjoint) | `rente_conjoint` | 1 067 139,3854 | 1 315 360,9078 |
 | R3, ME8 (enfant) | `rente_education` | 157 238,2878 | 870 293,2785 |
 | R4, ME1 (rente non ouverte) | `rente_conjoint` | 1 371 673,8314 | 1 682 542,9927 |
 | R4, ME2 (rente non ouverte) | `rente_education` | 668 713,8059 | 759 836,8310 |
@@ -178,3 +179,4 @@ N : année civile de l'arrêté A.
 | Version | Date | Objet |
 |---|---|---|
 | `0.1.0` | 30/12/2026 | première version, proposée au visa 0d |
+| `0.1.1` | 30/12/2026 | validation du rang 1, texte d'`actuary-approfondi` : § 1, unité du poste précisée, un arrondi corrigé ; aucune règle ni valeur changée |
