@@ -231,7 +231,7 @@ C'est l'ordre de P1 (spécification de B2, § 6.2). Une valeur non finie ne sort
 La place de ces colonnes dans le champ `survenances` (préfixe éventuel, colonnes génériques de l'orchestration) relève de 0b-3. Les noms des quatre facteurs ci-dessus sont ceux que fixe la présente partie (ADR 0013, point 15).
 
 **Indicateurs** (Q7 (a)) :
-- une ligne `R132_3_1` par année de `taux_par_annee` employée par les F_u, avec `poste = "tardifs"` (même fonction que P1) ;
+- une ligne `R132_3_1` par année de `taux_par_annee` employée par les F_u, avec `poste = "tardifs"` (même fonction que P1) *(#440, 31/12/2026 : et pour N+1 employée au `taux_futur`)* ;
 - une ligne `dossier_fenetre_exclu` par dossier exclu : `depassement = TRUE`, `detail = "id_dossier=…;segment=…"` (précédent : `depot_cdc_echu`).
 - *(erratum 1.1.1)* **Indicateur de plan mixte (M962, mis en œuvre au rang 4b sous M982).** La ligne `methode_revalorisation_mixte` de P1 (spécification de B2, § 5.4) est étendue à la composante. `.HORIZONS` reçoit `cout_moyen_capital = "arrete"` et `cout_moyen_capital_reglement = "reglement"`. Une seule ligne, de poste `ensemble`, est rendue dès que les méthodes déclarées parmi P1, P2 et `tardifs/cout_moyen` mêlent l'horizon `arrete` et un autre (« règlement » ou dépôt). Aucune ligne pour un plan homogène, ni sans P1 ou P2 déclaré. Détail : « poste=méthode » de P1 et de P2 joints par « ; », suivi de « ;tardifs=<méthode> » si la composante est déclarée ; sans elle, la chaîne à deux postes est inchangée. La ligne n'est pas rendue par `composante_engagement()` : elle reste dans les indicateurs de P1. Effet : aucun sur les dix couples (plans `recommandees` tous d'horizon `arrete`, plans `alternatives` sans horizon `arrete`).
 

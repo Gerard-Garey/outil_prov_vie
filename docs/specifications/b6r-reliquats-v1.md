@@ -108,6 +108,7 @@ N : année civile de l'arrêté A.
 
 - **Règle.** Une ligne `R132_3_1` par année employée dont le taux est déclaré dans `taux_par_annee`, **et pour N+1 si elle est employée au `taux_futur`**. `valeur_retenue` = taux employé. Aucune ligne au-delà de N+1 au `taux_futur` : le minimum n'existe pas encore. Aucun montant ne change.
 - **Date.** Le minimum de l'année y se calcule au 1er novembre de y − 1 (R132-3-1, 2°). Il est connu si **A ≥ 1er novembre de y − 1**. Sinon : `valeur_regle` et `depassement` à `NA`, `detail` terminé par `;minimum_inconnu_a_l_arrete` (à la place de `indicateur_negatif` ou `serie_incomplete`). La ligne reste : elle montre le taux employé. La même règle vaut pour une année déclarée ; sans elle, un arrêté ancien lirait des mois de la série postérieurs à lui.
+- *`0.1.4`* : **ordre des mentions.** `;minimum_inconnu_a_l_arrete` est la dernière mention de l'indicateur. Au double effet, `;depart_second_deces_par_interpretation` la suit, comme elle suit déjà `serie_incomplete` : elle porte sur le départ de la revalorisation, non sur le minimum.
 - **Lieux.** `.annees_employees()` et ses deux appels ; `.indicateurs_legale_second_deces()` ; coût moyen du capital décès, qui écrit la règle à part. Une seule écriture du taux par année complété de N+1, et une seule de la date.
 - **Statut** : `exact` sous la série déclarée, comme les lignes existantes.
 
@@ -120,8 +121,8 @@ N : année civile de l'arrêté A.
 | E2 | capitaux dus | min(3 % ; 3 %) = 3 % | 2,50 % | **TRUE** |
 
 - **Tests** : ces lignes ; V1 sous `cout_moyen_capital_reglement` (30 jours, `taux_futur` 0,03) : ligne `tardifs` 2026, 3 % et 3 %, FALSE ; A au 31 octobre, puis au 1er novembre : `NA`, puis valeur ; 2026 déclarée ou au `taux_futur`, même taux : même ligne ; dépôt à dix ans : aucune ligne 2027 ; méthode « à l'arrêté » : aucune ligne N+1 ; second décès connu sans dossier sous une méthode « règlement ».
-- **Tests existants à reprendre** : `engagement.R` (3.12), `capital_revalorise_reglement`, et indicateurs de la composante `cout_moyen`.
-- **À annoter** : spécification de B2, § 3.5 et § 5.4 (« Indicateurs »).
+- **Tests existants à reprendre** : `engagement.R` (3.12), `capital_revalorise_reglement`, et indicateurs de la composante `cout_moyen` ; *`0.1.4`* : et `base_construite.R` (R.3), nombre de lignes de C3 (trois par poste) et de C4 (trois pour les capitaux non réclamés).
+- **À annoter** : spécification de B2, § 3.5 et § 5.4 (« Indicateurs ») ; *`0.1.4`* : et § 7.8.3 (« Flux et indicateurs »).
 
 ## 5. #438 — hypothèse de la vue sur une ligne cachée
 
@@ -186,3 +187,4 @@ N : année civile de l'arrêté A.
 | `0.1.1` | 30/12/2026 | validation du rang 1, texte d'`actuary-approfondi` : § 1, unité du poste précisée, un arrondi corrigé ; aucune règle ni valeur changée |
 | `0.1.2` | 31/12/2026 | validation du rang 2, textes d'`actuary-approfondi` : § 2, enfant sans naissance à côté d'un enfant compté, D03a `regle` sans enfant compté, portée au double effet ; aucune règle ni valeur changée |
 | `0.1.3` | 31/12/2026 | validation du rang 3, textes d'`actuary` : § 3, décompte des plans complété, tests repris ; aucune règle ni valeur changée |
+| `0.1.4` | 31/12/2026 | validation du rang 4, textes d'`actuary` : § 4, ordre des mentions au double effet, tests repris, annotation de B2 complétée ; aucune règle ni valeur changée |

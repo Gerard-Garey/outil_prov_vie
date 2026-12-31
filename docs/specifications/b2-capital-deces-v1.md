@@ -4,6 +4,8 @@
 >
 > *Statut : **visa délégué par le mainteneur le 10/11/2026, à confirmer a posteriori**. La délégation vaut pour une spécification qui suit les décisions du mainteneur du 10 novembre 2026 : I4, I5 et I6 tranchées selon les recommandations de `regulatory` ; I1, I2 et I3 tranchées le 10/11/2026 (avis Fable d'`actuary-approfondi`, auquel la session s'est rangée), validation a posteriori du mainteneur ; échelle d'A132-1-1 établie par `regulatory` ; aucune table réglementaire embarquée en B2 ; issues (1) à (4) créées en `ready-for-agent` avec les corps du § 8. **Validé a posteriori par le mainteneur le 11/11/2026**, en bloc, avec I1 à I3 et les errata v1.0.1 à v1.0.6 (PR #61, commentaire du 11/11/2026).*
 >
+> *Version `1.0.35` : annotation d'`actuary` du 31/12/2026 (B6r, PR #457 ; #440 ; **M1496**) : § 3.5, § 5.4 et § 7.8.3, ligne `R132_3_1` de l'année N+1.*
+>
 > *Version `1.0.34` : annotation d'`actuary-approfondi` du 31/12/2026 (B6r, PR #457 ; #447 ; **M1492, M1495**) : § 5.3, § 7.8.3 et § 7.8.4, famille connue avant l'instruction.*
 >
 > *Version `1.0.33` : erratum d'`actuary-approfondi` du 01/12/2026 (consultation 0b-1 de B4, branche `claude/rentes-conjoint-education`, PR #278, tête `32beccf`), **visé par le mainteneur le 01/12/2026 (visa 0d-1, QA1 (a) ; numéro M à venir, à partir de M1025)** ; versé par la session au rang 0 de B4, avant le code de #107. § 5.8, puce S3 : forme de la ligne `hors_axes_derniere_valeur` pour une table à plusieurs axes (une ligne par unité, usage, table et axe sorti), pour un axe date (valeurs en `AAAA-MM`) et pour une unité dossier (clé `id_dossier`) ; signature `indicateur_hors_axes(…, cle, id_unite, …)` (#107 ; spécification de B4, § A.1). Aucun montant ; aucun des dix couples (tables à un axe, clé contrat ; axe date non joignable : `serie_tme` sous `refus` seul, `R/plan.R:568`).*
@@ -366,6 +368,10 @@ Toute date « disponible à une date D » suit une déclaration du plan, `tables
 
 Forme des lignes (ADR 0010, point 6, champ `indicateurs`) : `regle`, `poste`, `garantie`, `valeur_regle`, `valeur_retenue`, `depassement`, `detail`. Pour `R132_3_1`, `depassement` vaut `TRUE` quand le taux **retenu est inférieur** au minimum de plus de 1e-12 (approximation numérique ; `FALSE` à l'égalité, R132-3-1 admettant un taux égal au minimum ; erratum v1.0.2) (règle de sens inverse, écrite dans `detail` : `annee=AAAA;minimum`) ; `detail` ajoute `indicateur_negatif` (I4) et `ip_renvoi_L932-23_incertain` (I5) le cas échéant. Pour `A132_1`, `valeur_regle` est le taux de référence, `valeur_retenue` le taux du tarif du contrat (hypothèse D03h appliquée s'il manque) et `detail` = `id_contrat=…;date=AAAA-MM-JJ;nature_primes=…;borne_basse=…;borne_haute=…;type_organisme=…;delai_3_mois_non_pris_en_compte`, plus `reference_plafonnee_3_5` quand 60 % du TME dépasse 3,5 % (erratum v1.0.16, #88) ; `borne_basse` et `borne_haute` sont les points extrêmes de l'échelle de l'encadrement (ligne `A132_1` du tableau) ; `date_terme` absente : en primes périodiques, ligne calculée, `detail` contient `terme_absent` ; en prime unique, `valeur_regle = NA`, `depassement = NA`, `detail` contient `terme_absent`, sans hypothèse par défaut (I2 ; erratum v1.0.2). Un indicateur incalculable (série incomplète) a `valeur_regle = NA`, `depassement = NA` et `detail` contient `serie_incomplete` ; il n'arrête aucun poste.
 
+*Annotation du 31/12/2026 (`1.0.35` ; #440, **M1496**)* : la colonne « Émis en B2 par » et la forme des lignes sont **amendées**. Une ligne est émise aussi pour N+1, année suivant celle de l'arrêté, quand elle est employée au `taux_futur` ; aucune au-delà à ce taux. Le minimum de l'année y n'est connu qu'à partir du 1er novembre de y − 1. À un arrêté antérieur, `valeur_regle` et `depassement` valent `NA`, et `detail` porte `minimum_inconnu_a_l_arrete` à la place de `indicateur_negatif` ou `serie_incomplete`, même si la série porte déjà ces mois. La règle vaut aussi pour une année déclarée. Règle complète : spécification de B6r, § 4.
+
+*Annotation du 31/12/2026 (`1.0.35`, texte de `regulatory`)* : sur les pages datées « Indices obligataires » de la Banque de France, le TME d'un mois figure dès son dernier jour ouvré (14 fins de mois lues, dont le 31/10/2024 et le 30/10/2026). Au 1er novembre, octobre est donc disponible : le décalage 1 correspond à la pratique observée ; le décalage 2 écarterait un mois disponible. Constat, non calendrier officiel : le décalage reste une hypothèse déclarée.
+
 **Recoupement en CI** : `minimum_r132_3_1()` recalculé par une seconde voie dans le test (fenêtre glissante par `stats::filter(x, rep(1/12, 12), sides = 1)`), égalité à 1e-15 près (recensement, § 7).
 
 ### 3.6 Table et série fictives déclarées (tests, jeux)
@@ -567,6 +573,8 @@ Dans les méthodes « règlement », F emploie `taux_par_annee` pour les années
 **Plan mixte** : un plan qui déclare une méthode `arrete` sur l'un de P1 et P2 et une méthode « règlement » sur l'autre est **admis, avec signalement** : une ligne d'`indicateurs` `regle = "methode_revalorisation_mixte"`, `poste = "ensemble"`, `garantie = "deces"`, `valeur_regle = NA`, `valeur_retenue = NA`, `depassement = TRUE`, `detail = "sinistres_declares_non_regles=<méthode>;capitaux_non_reclames=<méthode>"` (forme : annotation, § 9).
 
 **Indicateurs** : pour chaque année civile de `taux_par_annee` employée (N+1 et suivantes comprises), une ligne `R132_3_1` (§ 3.5).
+
+*Annotation du 31/12/2026 (`1.0.35` ; #440, **M1496**)* : et une ligne pour N+1 employée au `taux_futur` (§ 3.5, annotation). Une seule fonction pour P1, P2, le coût moyen des tardifs et le double effet. Aucun montant ne change.
 
 **Recoupement exact** (critère 3.13) : `capital_revalorise_reglement` en `prorata = "compose"`, sans année de `taux_par_annee` postérieure à l'arrêté, actualisée de A à H au taux `taux_futur` par `valeur_actuelle_probable()` (même découpage des durées), redonne `capital_revalorise` en `compose` (cas R7 du § 7.4 : écart nul à la précision machine).
 
@@ -1115,6 +1123,7 @@ Montants en euros, à 1e-10 en tolérance mixte. Notations :
 - Date des flux de P1 et P2 : 2026-01-01 (C1) ; 2025-01-02 (C2) ; C3 : P1 le 2026-01-30, P2 le 2034-09-01 ; C4 : P1 le 2025-01-31, P2 le 2034-09-01.
 - Échéanciers : 8 lignes (P1), 2 (P2), 6 (P3).
 - Indicateurs : deux lignes `R132_3_1` par poste de P1 et de P2 (2024 `serie_incomplete`, 2025) dans les quatre couples ; six lignes pour P3 ; aucune `methode_revalorisation_mixte`, aucune `depot_cdc_echu`.
+- *Annotation du 31/12/2026 (`1.0.35` ; #440)* : une ligne 2026 de plus. C3, P1 et P2 : minimum 0,024, taux 0,024, `FALSE`. C4, P2 : `NA`, 0,024, `NA`, `minimum_inconnu_a_l_arrete`.
 
 #### 7.8.4 Cellules attendues (`deces`, `comptes_sociaux`)
 
