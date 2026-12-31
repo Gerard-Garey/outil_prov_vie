@@ -1504,7 +1504,9 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # .PARAMETRES_RECONSTITUTION). Même contrôle d'égalité pour part_securite_sociale_invalidite
 # (postes invalidite_en_attente et rentes_a_constituer ; spécification de B5f, QB5f-8 (a), M1341) :
 # son exigence reste à la lecture (`engagement`) ; et pour date_passage_mois et part_passage_terme
-# (postes invalidite_en_attente et maintien_garantie_deces ; spécification de B5c, § 10.4). Exception :
+# (postes invalidite_en_attente et maintien_garantie_deces ; spécification de B5c, § 10.4) ; en dernier, pour
+# probabilite_reconnaissance_iad (postes sinistres_declares_non_regles et capitaux_non_reclames ; spécification
+# de B6r, § 3 ; Q-294, M1419, #434). Exception :
 # l'ecart_age_conjoint d'un poste d'une méthode de METHODES_DECES_CONJOINT est propre à sa garantie (M1413 ;
 # ADR 0007, point 1, annotation du 24 décembre 2026) : hors de l'égalité, qui reste exigée entre les autres.
 .v_loi_age_enfant_postes <- function(res, catalogue) {
@@ -1543,7 +1545,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
   # B4b, § 4.3 et § 4.5) ; décision citée par le refus, par paramètre
   egaux <- c(loi_age_enfant = "QB4b-5", ecart_age_conjoint = "QB4b-5", part_securite_sociale_invalidite = "QB5f-8",
              date_passage_mois = "sp\u00e9cification de B5c, \u00a7 10.4",
-             part_passage_terme = "sp\u00e9cification de B5c, \u00a7 10.4")
+             part_passage_terme = "sp\u00e9cification de B5c, \u00a7 10.4",
+             probabilite_reconnaissance_iad = "Q-294")
   for (n in names(egaux)) {
     premier <- NULL
     valeur <- function(nd) {
@@ -1758,7 +1761,8 @@ COLONNES_TABLES_RETENUES <- c("usage", "garantie", "identifiant", "statut", "for
 # Probabilité de reconnaissance d'une IAD, grandeur unique d'un plan (spécification de B6b, § 5.2 ; #443) : sous
 # `ouvre`, celle du lien double_effet égale le paramètre probabilite_reconnaissance_iad de tout poste de la
 # garantie liée au périmètre qui le porte ; sinon plan_invalide. `valeurs` réunit chaque déclaration sous son
-# chemin : un lecteur de plus y ajoute la sienne, sans autre contrôle.
+# chemin : un lecteur de plus y ajoute la sienne, sans autre contrôle. L'égalité entre les postes de la garantie
+# liée est contrôlée avant, par .v_loi_age_enfant_postes() (#434).
 .v_reconnaissance_iad <- function(res, catalogue) {
   l <- catalogue$liens[catalogue$liens$lien == LIEN_DOUBLE_EFFET & catalogue$liens$garantie %in% res$perimetre$garanties, , drop = FALSE]
   for (i in seq_len(nrow(l))) {

@@ -960,7 +960,8 @@ iadm <- function(gs = "GD1", capital = NULL, cloture = FALSE, b = bk) {
   b
 }
 p_iad <- planm$G1
-p_iad$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad <- 0.7
+# même valeur aux deux postes (#434)
+for (po in c("sinistres_declares_non_regles", "capitaux_non_reclames")) p_iad$postes$deces[[po]]$parametres$probabilite_reconnaissance_iad <- 0.7
 r_iad <- postem(iadm(), p_iad)
 verifier_egal("IAD ouverte sans capital fixé, même contrat : probabilités de SK1 x (1 - 0,7), ligne iad_en_cours ; autres unités inchangées",
               list(unitem(r_iad, "SK1|GD1"), r_iad$cellules$montant, lignem(r_iad$indicateurs, "iad_en_cours")),

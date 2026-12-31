@@ -1445,6 +1445,24 @@ verifier_egal("passage_pondere au même plan : valeurs égales admises ; différ
               list(egaux414("milieu_mois", 0.5), egaux414("fin_mois", 0.5), egaux414("milieu_mois", 0.7)),
               list("admis", c("plan_invalide", "postes$incapacite$invalidite_en_attente$parametres$date_passage_mois"),
                    c("plan_invalide", "postes$incapacite$invalidite_en_attente$parametres$part_passage_terme")))
+# probabilite_reconnaissance_iad égale entre P1 et P2 (#434, M1419 ; spécification de B6r, § 3)
+IAD434 <- function(poste) c(poste, "parametres", "probabilite_reconnaissance_iad")
+iad434 <- function(p1, p2, p = plan_min()) avec(avec(p, IAD434(P1), p1), IAD434(P2), p2)
+refus434 <- function(p) {
+  r <- refus_de(valider_plan(p))
+  if (is.null(r)) "valide" else c(r$motif, r$attendu, conditionMessage(r))
+}
+attendu434 <- c("plan_invalide", chemin_de(IAD434(P1)),
+                paste0("plan : postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad : valeur différente de celle de ",
+                       "postes$deces$capitaux_non_reclames$parametres$probabilite_reconnaissance_iad (Q-294)"))
+verifier_egal("#434 probabilité de reconnaissance d'une IAD, P1 et P2 : (0,4 ; 0,9) et (0,9 ; 0,4) refusés, message complet ; (0,4 ; 0,4) valide",
+              list(refus434(iad434(0.4, 0.9)), refus434(iad434(0.9, 0.4)), refus434(iad434(0.4, 0.4))),
+              list(attendu434, attendu434, "valide"))
+verifier_egal("#434 ordre des refus : un écart de loi_age_enfant passe avant ; restitution, liens et graine passent après",
+              list(refus434(iad434(0.4, 0.9, loi3(loi3(plan_min(), ou = list(P1P)), list(age = 5L, probabilite = 1), list(P2P))))[1:2],
+                   refus434(avec(iad434(0.4, 0.9), c("restitution", "echeanciers"), 1)), refus434(avec(iad434(0.4, 0.9), "liens", 1)),
+                   refus434(avec(iad434(0.4, 0.9), "graine", "x"))),
+              list(c("plan_invalide", chemin_de(c(P1P, "loi_age_enfant"))), attendu434, attendu434, attendu434))
 
 section("plan : capital dû au second décès (#430 ; spécification de B6, § 6.2 et § 6.3 ; ADR 0007, point 1, annotation du 24 décembre 2026)")
 source(file.path(racine, "tests", "b6_bases.R"))
@@ -1590,6 +1608,10 @@ incomplet430("ouvre sans probabilité", iad443(list(effet = "ouvre")), paste0(IA
 invalide("effet hors de la liste", iad443(list(effet = "eteint")), paste0(IAD443, "$effet"))
 invalide("probabilité hors de [0 ; 1], sous n_ouvre_pas aussi", iad443(list(effet = "n_ouvre_pas", probabilite_reconnaissance = list(comptes_sociaux = 1.2))), paste0(IAD443, "$probabilite_reconnaissance$comptes_sociaux"))
 invalide("probabilité différente de celle de P1, deces au périmètre", iad443(ouvre443(abs(p1_443 - 0.5))), paste0(IAD443, "$probabilite_reconnaissance$comptes_sociaux"))
+verifier_egal("#434 double effet au périmètre, P1 et P2 à (0,4 ; 0,9) : refus sur les postes, sous n_ouvre_pas comme sous ouvre à 0,4 ; (0,4 ; 0,4) sous ouvre à 0,4 valide",
+              list(refus434(iad443(list(effet = "n_ouvre_pas"), iad434(0.4, 0.9, deux430))), refus434(iad443(ouvre443(0.4), iad434(0.4, 0.9, deux430))),
+                   refus434(iad443(ouvre443(0.4), iad434(0.4, 0.4, deux430)))),
+              list(attendu434, attendu434, "valide"))
 invalide("autre entrée du lien : inconnue", avec(deux430, c("liens", "double_effet", "deces", "double_effet", "autre"), list()), "liens$double_effet$deces$double_effet$autre")
 for (x in list(list("structure_familiale", list(taux_conjoint = 0.1, nombre_enfants = 0.1)), list("age_limite_enfant_majoration", 3L), list("liens_conjoint_majoration", "conjoint"))) {
   invalide(paste0("paramètre de reconstitution différent de celui de P1 (Q9) : ", x[[1L]]), avec(deux430, c(DE430, "parametres", x[[1L]]), x[[2L]]), paste0(PAR430, x[[1L]]))

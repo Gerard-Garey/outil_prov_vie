@@ -381,7 +381,9 @@ verifier_egal("critère sans_evenement : dossier ouvert après le seuil (18 mois
               m_seuil[2L], 0)
 verifier_egal("facteur d'issue : dossier ouvert de sinistre iad, probabilite_reconnaissance_iad 0,5 : probabilité 0,5, jugement_expert",
               { b <- b2_base_capital(capital = NA); b$sinistres$nature_sinistre <- "iad"; b$garanties_souscrites$option_iad <- TRUE
-                r <- eng(b, modifier(p, c("postes", "deces", P1, "parametres", "probabilite_reconnaissance_iad"), 0.5))
+                iad <- c("parametres", "probabilite_reconnaissance_iad")
+                # même valeur aux deux postes (#434)
+                r <- eng(b, modifier(modifier(p, c("postes", "deces", P1, iad), 0.5), c("postes", "deces", P2, iad), 0.5))
                 list(unique(r$echeanciers$probabilite), r$dossiers$statut_resultat, r$cellules$statut_calcul) },
               list(0.5, "jugement_expert", "calcule"))
 
