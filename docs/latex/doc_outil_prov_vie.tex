@@ -4174,7 +4174,9 @@ simulés est renvoyée à l'issue~117.
   l'assuré bénéficiaire, soit l'assuré du sinistre du dossier pour un
   dossier \code{incapacite} ou une rente \code{invalidite}, soit, pour une
   autre rente, l'assuré \code{famille.id\_assure\_membre} du membre
-  \code{rentes.id\_membre}\fsp; (ii)~\code{second\_deces} d'un dossier
+  \code{rentes.id\_membre}, sauf s'il est l'assuré du sinistre du dossier
+  lui-même~: un tel lien ne désigne personne et n'est pas lu (ci-dessous,
+  issue~436)\fsp; (ii)~\code{second\_deces} d'un dossier
   \code{double\_effet} dont le sinistre a pour membre rattaché, de lien
   \code{conjoint}, \code{partenaire\_pacs} ou \code{concubin}, le
   bénéficiaire de la rente\fsp; (iii)~\code{fin\_service} de motif
@@ -4185,14 +4187,29 @@ simulés est renvoyée à l'issue~117.
   \code{rentes\_a\_date()} lisent les cas~(i) et~(ii) par les mêmes
   auxiliaires internes, \code{.membre\_vise\_d07a()} (membre dont la
   version de \code{famille} se lit, aucun pour une rente
-  \code{invalidite}) et \code{.cas\_d07a()} (assuré du cas~(i) et
-  admissibilité au cas~(ii)), une seule écriture pour ces deux lectures
+  \code{invalidite}) et \code{.cas\_d07a()} (assuré du cas~(i), hors lien
+  vers l'assuré du sinistre lui-même, et admissibilité au cas~(ii)), une
+  seule écriture pour ces deux lectures
   (issue~292)\fsp; la règle~V à trois valeurs (paragraphe «~Règles~V à
   trois valeurs~») les écrit à part, en feuilles, sous la même condition. La rente de
   conjoint d'un même sinistre que le dossier \code{double\_effet} (égalité
   rente par rente) relève de D10~(f) seul, pour qu'un même fait ne soit
   compté qu'une fois. Traitement hypothèse par défaut ou signalement,
   détection exacte, code D07a.
+
+  \emph{Membre désigné comme l'assuré du sinistre} (issue~436\fsp; décisions
+  M1491 et M1499\fsp; spécification de la branche B6r, §~1,
+  \code{docs/\allowbreak specifications/\allowbreak b6r-\allowbreak reliquats-\allowbreak v1.md}). Si le lien
+  \code{famille.\allowbreak id\_\allowbreak assure\_\allowbreak membre} d'un conjoint ou d'un enfant désigne
+  l'assuré du sinistre, le décès lu serait le premier décès, et la rente du
+  survivant s'éteindrait à tort. Le lien est donc écarté, le reste de la
+  ligne de \code{famille} étant lu\fsp; les cas~(ii) et~(iii) restent des
+  preuves de décès. Une clé manquante n'est égale à rien. Le bilan ne
+  signale pas ce lien~: les postes calculés le font, par la ligne
+  d'indicateur \code{membre\_\allowbreak assure\_\allowbreak lui\_\allowbreak meme}
+  (section~\ref{sec:engagement-rentes}, paragraphe «~Membre désigné comme
+  l'assuré~»). Alternatives écartées~: l'arrêt du poste\fsp; un code de défaut
+  nouveau dans le dictionnaire.
 \item \textbf{D07~(b)}, extinction présumée. Unité en service dont la
   date de référence~--- règlement du dernier paiement visible, de date au
   plus l'arrêté, à défaut effet de la première ouverture de service~---
@@ -4906,8 +4923,10 @@ dates de quatre autres sources, lues \textbf{pour la même personne}~:
   date l'est aussi, en dernier recours (aucune autre source, ni décès
   simultané, ni capital fixé). La source (3) est écartée si
   \code{famille.id\_\allowbreak assure\_\allowbreak membre} désigne l'assuré décédé lui-même~: ce
-  sinistre est alors le premier décès (contrôle général absent du bilan,
-  issue~436)\fsp;
+  sinistre est alors le premier décès. Le bilan ne le signale pas\fsp; la
+  ligne d'indicateur
+  \code{membre\_\allowbreak assure\_\allowbreak lui\_\allowbreak meme} le fait
+  (section~\ref{sec:engagement-double-effet}\fsp; issue~436)\fsp;
 \item \textbf{la date inconnue.} Une source dont la date est refusée, ou
   tenue pour inconnue par D02a, établit le décès sans en donner la date,
   même si une autre source est datée\fsp;
@@ -4955,7 +4974,8 @@ test qui conclut l'emportant~:
 
 \begin{itemize}[itemsep=2pt]
 \item[(1)] identifiants d'assuré du conjoint connus des deux côtés~: égaux,
-  même personne\fsp; différents, une autre\fsp;
+  même personne\fsp; différents, une autre. Un identifiant qui désigne
+  l'assuré décédé lui-même est tenu pour inconnu\fsp;
 \item[(2)] naissances, ou sexes, connus et différents~: une autre
   personne\fsp;
 \item[(3)] naissances et sexes connus et égaux~: même personne\fsp;
@@ -9757,10 +9777,10 @@ et, à clé égale, les lignes suivent l'ordre de production, âges croissants
 compte une fois (section~\ref{sec:totaux}).
 
 \textbf{Indicateurs} (spécification, §~B.8). Écrits par
-\code{rentes\_en\_service} seul, par garantie souscrite des dossiers
+\code{rentes\_en\_service} seul, sauf mention des deux postes, par garantie souscrite des dossiers
 valorisés, dans l'ordre de leur identifiant~: les lignes \code{tarif\_vie} (taux retenu supérieur au
-taux du tarif à \code{TOLERANCE\_TARIF\_\allowbreak VIE} près, détail
-\code{id\_contrat=...;id\_garantie\_souscrite=...}, suivi de
+taux du tarif à \code{TOLERANCE\_\allowbreak TARIF\_\allowbreak VIE} près, détail
+\code{id\_contrat=...;}\allowbreak\code{id\_garantie\_\allowbreak souscrite=...}, suivi de
 \code{hypothese\_D03h} sous D03h), puis les lignes \code{A132\_1} à la
 date d'effet de la garantie souscrite, puis à l'arrêté, par
 \code{indicateur\_a132\_1()} seule (détail commençant par l'identifiant du
@@ -9788,6 +9808,32 @@ une par sinistre (\code{detail}
 \code{valeur\_retenue} et \code{depassement} manquants)\fsp; enfin, pour chacun des deux
 postes, une ligne \code{contrat\_individuel\_termine} par unité
 concernée du poste.
+
+\textbf{Membre désigné comme l'assuré} (spécification de la branche B6r,
+§~1\fsp; issue~436). Quand le lien \code{famille.id\_assure\_membre} du
+bénéficiaire désigne l'assuré du sinistre, il est écarté
+(section~\ref{sec:donnees-bilan}, D07~(a)) et signalé par une ligne
+\code{membre\_\allowbreak assure\_\allowbreak lui\_\allowbreak meme}. Cette
+ligne a une seule écriture (\code{.indicateurs\_membre\_assure()}), pour les
+deux postes des rentes en service, les rentes à constituer et les cinq postes
+de dossiers et de dossiers à ouvrir du double effet~:
+
+\begin{itemize}[itemsep=2pt]
+\item une ligne par poste calculé, par unité que le poste restitue et par
+  membre, unité de montant nul comprise, après les autres lignes du poste,
+  dans l'ordre du dossier puis du membre~; aucune pour un poste arrêté, ni
+  pour des tardifs\fsp;
+\item \code{valeur\_regle} et \code{valeur\_retenue} manquantes,
+  \code{depassement} vrai, \code{detail}
+  \code{id\_dossier=...;}\allowbreak\code{id\_membre=...}\fsp;
+\item le statut est inchangé et aucun code d'hypothèse n'est porté~: une
+  donnée fausse est écartée, rien n'est supposé\fsp;
+\item une rente d'invalidité n'en a pas, son bénéficiaire étant l'assuré.
+\end{itemize}
+
+\noindent Limite prudente (jugement d'expert)~: si le membre est en réalité un
+autre assuré, décédé et mal identifié, sa rente est provisionnée\fsp; la ligne
+invite à vérifier la base.
 
 \textbf{Limites.}
 
@@ -10317,8 +10363,10 @@ section~\ref{sec:totaux}). La méthode de la cellule est la suite des
 segment de la provision mathématique~; son statut de méthode est
 \code{recommandee} si celui de chaque champ l'est. L'échéancier porte
 toutes les lignes, futures et échues, sous la clé de l'unité~; aucune
-colonne nouvelle n'est ajoutée (ADR~0014, point~27), et le poste n'écrit
-aucun indicateur pour ces deux garanties~: une unité dont un point est lu
+colonne nouvelle n'est ajoutée (ADR~0014, point~27). Pour ces deux garanties,
+le poste n'écrit qu'un indicateur,
+\code{membre\_\allowbreak assure\_\allowbreak lui\_\allowbreak meme}
+(section~\ref{sec:engagement-rentes}, issue~436)~: une unité dont un point est lu
 hors des axes sous \code{derniere\_valeur} est \code{jugement\_expert},
 mais la ligne \code{hors\_axes\_derniere\_valeur} qui dirait lequel n'est
 pas restituée (limite déclarée, issue~410).
@@ -13532,6 +13580,7 @@ de la garantie compte un dossier une fois.
 \code{second\_deces\_hors\_\allowbreak garantie} & Capitaux dus, seconds décès à ouvrir & Second décès postérieur à la fin de la garantie~: les deux dates. \\
 \code{second\_deces\_dossier\_\allowbreak clos} & Capitaux dus & Dossier clos dont le second décès est connu~: source, date et motif de clôture. \code{depassement} vrai. \\
 \code{hors\_axes\_derniere\_\allowbreak valeur} & Tous, sauf capitaux dus et tardifs & Point de la table lu hors des axes par la part du poste. \\
+\code{membre\_\allowbreak assure\_\allowbreak lui\_\allowbreak meme} & Tous, sauf tardifs & Conjoint retenu dont le lien désigne l'assuré décédé~: lien écarté (section~\ref{sec:engagement-rentes}\fsp; issue~436). Dernière ligne du poste. \code{depassement} vrai~: la base est à vérifier. \\
 \code{probabilite\_\allowbreak ouverture\_\allowbreak moyenne} & Tardifs & Une ligne par segment~: $\omega$, nombre de décès déclarés et nombre de décès écartés de la moyenne. \code{depassement} vrai si un décès est écarté. \\
 \code{double\_\allowbreak effet\_\allowbreak sans\_\allowbreak dossier\_\allowbreak deces} & Tardifs & Nombre de dossiers double effet dont le contrat n'a pas de dossier \code{deces}~: leurs tardifs ne sont pas estimés. Émise même à 0. \\
 \code{dossier\_\allowbreak fenetre\_\allowbreak exclu} & Tardifs & Dossier écarté de la moyenne~: exclu du calcul, ou décès simultané (\code{cause=deces\_\allowbreak simultane}). \\
