@@ -5568,7 +5568,7 @@ peut appeler que \code{outils}. Sa fonction \code{formats\_tables()} est export�
 \code{minimum\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage} & Minimum de l'article R132-3-1 pour des années civiles~: le moins élevé de la moyenne des douze derniers mois, lus comme les derniers disponibles, au 1er~novembre de l'année précédente et du dernier mois disponible\fsp; sans plancher\fsp; \code{NA} si un mois manque. \\
 \code{plafond\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{duree\_au\_plus\_\allowbreak 8\_ans}, \code{decalage} & Taux de référence de l'article A132-1 à des dates (75~\% du TME semestriel en prime unique sur huit ans au plus, sinon le minimum de 3,5~\% et de 60~\% de ce taux), bornes de l'échelle de l'article A132-1-1 (hors de la branche à 75~\%, sur 60~\% du TME non plafonné, puis plafonnées à 3,5~\%) et drapeau \code{reference\_plafonnee\_3\_5}. \\
 \code{plafond\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{fin\_fenetre} & Plafond du taux d'actualisation de l'article 143-12 (éléments du calcul,~2.) du règlement ANC 2015-11 à des dates~: 75~\% de la moyenne des vingt-quatre derniers mois de la fenêtre, dont la fin est déclarée par \code{fin\_fenetre} (\code{FINS\_FENETRE\_143\_12}, sans défaut\fsp; \code{decalage} contrôlé, lu sous \code{decalage\_publication} seulement), au plus 4,5~\%, 0 si la moyenne est négative\fsp; \code{NA} si un mois manque. \\
-\code{indicateur\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{R132\_3\_1} par année~: minimum de \code{minimum\_r132\_3\_1()}, taux retenu, et \code{depassement} vrai si le taux retenu est inférieur au minimum de plus de $10^{-12}$ (faux à l'égalité, manquant si le minimum l'est). \\
+\code{indicateur\_r132\_3\_1()} & \code{serie}, \code{annee}, \code{decalage}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme}, \code{arrete} & Rend une ligne d'indicateur \code{R132\_3\_1} par année~: minimum de \code{minimum\_r132\_3\_1()}, manquant si la date d'arrêté \code{arrete} précède le 1er~novembre de l'année précédente (issue~440), taux retenu, et \code{depassement} vrai si le taux retenu est inférieur au minimum de plus de $10^{-12}$ (faux à l'égalité, manquant si le minimum l'est). \\
 \code{indicateur\_a132\_1()} & \code{serie}, \code{date}, \code{nature\_primes}, \code{date\_effet}, \code{date\_terme}, \code{decalage}, \code{taux\_tarif}, \code{id\_contrat}, \code{poste}, \code{garantie}, \code{type\_organisme}, \code{approximation\_\allowbreak arrete} & Rend une ligne d'indicateur \code{A132\_1} par contrat~: taux de référence de \code{plafond\_a132\_1()}, taux du tarif, dépassement à trois valeurs (certain, exclu, indéterminé) au regard des bornes de l'échelle. \\
 \code{indicateur\_tarif\_vie()} & \code{taux\_tarif}, \code{taux\_retenu}, \code{hypothese\_d03h}, \code{id\_contrat}, \code{poste}, \code{garantie} & Rend les lignes d'indicateur \code{tarif\_vie} (taux retenu contre taux du tarif, à \code{TOLERANCE\_TARIF\_VIE} près), une par contrat ou par version de garantie. Seule construction, lue par P3, par les rentes, par le maintien de la garantie décès et par les engagements en cours du double effet. Non exportée (issue~414). \\
 \code{indicateur\_anc\_143\_12()} & \code{serie}, \code{date}, \code{decalage}, \code{fin\_fenetre}, \code{taux\_retenu}, \code{poste}, \code{garantie}, \code{type\_organisme} & Rend une ligne d'indicateur \code{ANC\_143\_12} par poste~: plafond de \code{plafond\_anc\_143\_12()} à la date d'arrêté, taux retenu, et \code{depassement} vrai si le taux retenu dépasse le plafond de plus de $10^{-12}$ (faux à l'égalité, manquant si un mois manque)\fsp; appelée par la famille \code{engagement} pour un poste dont la méthode est de \code{METHODES\_ANC\_143\_12} (issues~344 et~348) et pour le poste \code{vap\_rente} d'une garantie d'une famille de \code{FAMILLES\_ANC\_143\_12} (issue~377), et pour le maintien de la garantie décès rattaché à la PSAP de l'arrêt de travail (issue~414). \\
@@ -6071,16 +6071,41 @@ d'approximation, faute d'un calendrier de publication établi.
   signale un taux retenu inférieur au minimum}~: il vaut \code{TRUE} quand
   le taux retenu est inférieur au minimum de plus de $10^{-12}$,
   \code{FALSE} à l'égalité et au-dessus (le texte admet un taux égal au
-  minimum), et \code{NA} si le minimum est incalculable. Le mot
+  minimum), et \code{NA} si le minimum est incalculable ou inconnu à
+  l'arrêté. Un \code{TRUE} signale une hypothèse du plan inférieure au minimum,
+  non un manquement constaté de l'organisme. Le mot
   «~dépassement~» y désigne donc un écart sous le minimum, de sens inverse
   à celui de l'indicateur \code{A132\_1}~; le champ \code{detail}
   (\code{annee=AAAA;minimum}) le rappelle, et porte en outre
   \code{indicateur\_negatif} pour un minimum négatif,
   \code{ip\_renvoi\_L932-23\_incertain} pour une institution de prévoyance et
-  \code{serie\_incomplete} pour un minimum incalculable. Pour les postes du
+  \code{serie\_incomplete} pour un minimum incalculable.
+
+  \emph{Années} (spécification de la branche B6r,
+  \code{docs/\allowbreak specifications/\allowbreak b6r-\allowbreak reliquats-\allowbreak v1.md},
+  §~4\fsp; décision M1496\fsp; issue~440). Un poste a une ligne par année
+  civile que la revalorisation emploie et dont le taux est déclaré dans
+  \code{taux\_par\_annee}, et une pour l'année qui suit celle de l'arrêté quand
+  elle est employée au \code{taux\_futur}. Une année plus lointaine employée au
+  \code{taux\_futur} n'a pas de ligne~: aucun arrêté de l'année en cours ne peut
+  en connaître le minimum.
+
+  \emph{Date.} Le texte calcule le minimum de l'année~$N$ au 1er~novembre de
+  l'année $N-1$~: il n'est connu qu'à partir de cette date, incluse
+  (\code{.rang\_calcul\_r132\_3\_1()}, seule écriture de cette date, lue aussi
+  pour la fenêtre de la série). À un arrêté antérieur, \code{valeur\_regle} et
+  \code{depassement} valent \code{NA}, et \code{detail} porte
+  \code{minimum\_inconnu\_a\_l\_arrete} à la place de
+  \code{indicateur\_negatif} ou de \code{serie\_incomplete}, même si la série
+  importée contient déjà les mois utiles~: les lire ferait entrer dans le
+  résultat une information postérieure à l'arrêté. La ligne reste, pour montrer
+  le taux employé. La règle vaut aussi pour une année déclarée.
+
+  Pour les postes du
   double effet, la revalorisation part du second décès, et non du décès de
   l'assuré que nomme le texte. Pour une institution de prévoyance ou une
-  mutuelle, dont les textes visent le «~participant~», la ligne porte de plus
+  mutuelle, dont les textes visent le «~participant~», la ligne porte de plus,
+  en dernier,
   \code{depart\_second\_deces\_par\_interpretation} (M1411,
   section~\ref{sec:engagement-double-effet}). L'assimilation de
   la série importée au taux moyen des emprunts de l'État visé par le texte
@@ -8086,8 +8111,13 @@ des hypothèses de la vue, uniques, triés et joints par «~;~»
 (\code{joindre\_codes()})~; elle est vide sans hypothèse.
 
 \textbf{Indicateurs.} Chaque poste émet une ligne \code{R132\_3\_1} par
-année de taux de revalorisation employée, années postérieures à l'arrêté
-comprises (section~\ref{sec:tables-indicateurs}). Un plan qui mêle, parmi
+année de revalorisation employée au taux de \code{taux\_par\_annee}, années
+postérieures à l'arrêté comprises, et une pour l'année qui suit celle de
+l'arrêté si elle est employée au \code{taux\_futur} (issue~440\fsp;
+section~\ref{sec:tables-indicateurs}). Ces taux ont une seule écriture
+(\code{.taux\_legaux()}), et les lignes aussi
+(\code{.indicateurs\_legale()}), lues par les deux postes, par la composante
+\code{cout\_moyen} et par le double effet. Un plan qui mêle, parmi
 les méthodes déclarées des deux postes et de la composante
 \code{cout\_moyen} du poste \code{tardifs}, l'horizon de l'arrêté et un
 autre horizon («~règlement~» ou dépôt) est admis, avec une seule ligne
@@ -8896,11 +8926,12 @@ section~\ref{sec:calculer-provisions}).
 
 \textbf{Indicateurs} (spécification, §~C.12\fsp; décision M962). La
 composante rend une ligne \code{R132\_3\_1}, de poste \code{tardifs}, par
-année de \code{taux\_par\_annee} employée par ses facteurs (années qui
+année employée par ses facteurs (années qui
 coupent $(t_u, A]$ et, sous la méthode «~règlement~»,
-$(A, A + \text{délai}]$), par \code{indicateur\_r132\_3\_1()}, la fonction
-qu'emploient aussi les sinistres déclarés non réglés
-(section~\ref{sec:tables-indicateurs}), puis une ligne
+$(A, A + \text{délai}]$), selon la règle des sinistres déclarés non réglés, par
+la même fonction \code{.indicateurs\_legale()}, l'année qui suit l'arrêté au
+\code{taux\_futur} comprise (issue~440\fsp;
+section~\ref{sec:tables-indicateurs}), puis une ligne
 \code{dossier\_fenetre\_exclu} par dossier exclu pour la famille, au
 dépassement vrai, de détail \code{id\_dossier=}<dossier>\code{;segment=}<segment>,
 triées par segment puis par dossier. La ligne de plan mixte
@@ -13629,7 +13660,7 @@ de la garantie compte un dossier une fois.
 \endhead
 \code{tarif\_vie}, \code{A132\_1} & Engagements en cours, à ouvrir & Une ligne par version valorisée~: taux retenu contre le taux du tarif\fsp; taux du tarif contre son plafond, à la date d'effet puis à l'arrêté. Pour une mutuelle, les lignes \code{A132\_1} portent \code{mutuelle\_\allowbreak par\_\allowbreak interpretation}. \\
 \code{mortalite\_\allowbreak corrigee} & Engagements en cours, à ouvrir & Coefficient différent de~1, une ligne par table. \code{depassement} vrai si la table est déclarée homologuée, manquant pour tout autre statut. \\
-\code{R132\_3\_1} & Les quatre postes de PSAP & Une ligne par année de taux de revalorisation légale employée. Pour une institution de prévoyance ou une mutuelle, mention \code{depart\_second\_deces\_\allowbreak par\_interpretation}. \\
+\code{R132\_3\_1} & Les quatre postes de PSAP & Une ligne par année de revalorisation légale employée au taux déclaré de l'année, et pour l'année qui suit celle de l'arrêté au \code{taux\_futur}, sous \code{capital\_\allowbreak dossier\_\allowbreak reglement} (issue~440\fsp; section~\ref{sec:tables-indicateurs}). Pour une institution de prévoyance ou une mutuelle, mention \code{depart\_second\_deces\_\allowbreak par\_interpretation}. \\
 \code{contrat\_resilie} & Tous, sauf tardifs & Dossier ou unité d'un contrat \textbf{collectif} fini entre le premier décès et l'arrêté, et son montant (M1412)\fsp; aux capitaux dus, avec la date du second décès, antérieure ou postérieure à la fin du contrat. \\
 \code{terme\_non\_borne} & Engagements en cours, à ouvrir & Dossier sans autre fin que le décès du conjoint, et son montant. \\
 \code{remariage\_ignore} & Engagements en cours, à ouvrir & Nombre de dossiers dont la clause cesse au remariage, dossiers échus compris. \\
@@ -13936,10 +13967,12 @@ l'effet sur la provision.
   décès. Limite acceptée par le mainteneur (M1426). Non prudent.
 \item \textbf{Revalorisation du contrat après le second décès}~: non
   modélisée. Non prudent si elle dépasse le taux légal déclaré.
-\item \textbf{\code{taux\_futur}} appliqué à l'année qui suit l'arrêté, sans
-  comparaison au minimum légal, commun au capital décès (issue~440). Remède~:
-  déclarer cette année dans \code{taux\_par\_annee}, ce qui rend la ligne
-  \code{R132\_3\_1}. Non prudent si le taux est inférieur au minimum.
+\item \textbf{\code{taux\_futur}} inférieur au minimum légal, commun au capital
+  décès~: signalé pour l'année qui suit l'arrêté par la ligne
+  \code{R132\_3\_1} (issue~440), sans changer le montant. Il ne l'est pas si
+  l'arrêté précède le 1er~novembre, le minimum de cette année étant inconnu,
+  ni pour une année plus lointaine, qu'atteint un long délai de règlement. Non
+  prudent dans ces deux cas si le taux se révèle inférieur au minimum.
 \item \textbf{Capital dû au-delà du délai de dépôt} à la Caisse des dépôts et
   consignations, sans clôture \code{depot\_cdc}~: provisionné en entier, sans
   signalement. Exact ou prudent.
