@@ -6,7 +6,7 @@
 >
 > *Les lettres des parties font suite aux parties A et B de la spécification de B3 (`b3-famille-triangle-v1.md`) : un renvoi « § C.n » ou « § D.n » n'est jamais ambigu entre les deux documents.*
 >
-> *Version `1.1.5` (erratum de fin de branche de `claude/reliquats-rentes`, PR #307, du 5 décembre 2026 ; voir l'historique).*
+> *Version `1.1.6` (annotations du 31 décembre 2026, branche `claude/double-effet-reliquats`, PR #457, #447 ; voir l'historique).*
 
 ## C. Composante `cout_moyen` : coût d'un tardif (#258 ; M903, M947, M955 ; visa 0d-2)
 
@@ -101,6 +101,7 @@ On ne traite que les segments qui ont au moins une unité `a_valoriser`.
 - **Règle.**
   - Un dossier `capital_du`, ou `clos` avec un montant en vigueur, prend `montant_en_vigueur`.
   - Un dossier `ouvert`, ou `clos` sans montant, prend le capital reconstitué par `.reconstituer_capital()` : forfait, ou assiette avec famille réelle, ou structure familiale du plan.
+    *Annotation du 31/12/2026 (`1.1.6` ; #447, **M1492, M1495**)* : « famille réelle, ou structure familiale du plan » est **amendé**. Sinistre instruit : famille réelle. Non instruit : chaque majoration se lit sur la famille en base si une présence l'établit, sur la structure familiale du plan à défaut (spécification de B6r, § 2).
   - Un `capital_du` de montant manquant est une erreur interne. *Mesuré* (`c8.R`) : avec un montant de fixation manquant, le bilan arrête P1 sous `manquant_obligatoire`. Or `evenements.montant` figure aux lectures de la composante (§ C.13).
 - **Motif de la règle.** *Mesuré* (`c6.R`) :
   - `capital_deces_dossier()`, appelée sur DOR5A et DOR5B passés en `clos`, rend un capital `NA`, sans arrêt ni reconstitution ;
@@ -175,6 +176,7 @@ variance_estimation_u = phi_u^2 * (1 - tau)^2 * s2_u / n_f
 - **`jugement_expert`** si au moins une condition est vraie :
   - méthode `cout_moyen_capital_reglement` ;
   - un capital de la fenêtre est reconstitué sous `structure_familiale` ;
+    *Annotation du 31/12/2026 (`1.1.6` ; #447)* : lire « un capital de la fenêtre est reconstitué pour un dossier **non instruit** », même si la structure familiale du plan n'entre pas dans le montant.
   - une source S1 (D03c) ou S2 (hypothèse de la vue) touche un dossier retenu de la fenêtre (règle de provenance, spécification de B2, § 5.8, par les mêmes fonctions que P1) ;
   - τ > 0 (facteur d'issue < 1) ;
   - e ≠ 0.
@@ -182,6 +184,7 @@ variance_estimation_u = phi_u^2 * (1 - tau)^2 * s2_u / n_f
 - Le coût n'est **jamais `exact`**. Le zéro exact ne vaut que pour N̂_u = 0, et cette unité n'est pas demandée (point 6). Un coût nul tiré de τ = 1 est `jugement_expert`.
 - `hypotheses_defaut` : codes S1 et S2 des dossiers retenus, uniques, triés en tri radix, joints par « ; ».
 - *Mesuré* (`c7.R`) : les plans de référence ne déclarent aucune hypothèse. Le coût vaut donc `approximation_numerique` sur J2, J4, V1 et V2, et `jugement_expert` sur C1 (DOR5B, structure familiale) en appel direct.
+- *Annotation du 31/12/2026 (`1.1.6` ; #447)* : statut de C1 inchangé. Le motif devient : DOR5B, non instruit.
 
 ### C.11 Arrêts et refus, dans l'ordre
 
@@ -266,6 +269,8 @@ Calcul indépendant, hors de toute fonction de coût moyen (`c5.R`, `c4.R`). Com
 | V1, τ = 0,2 | 2025 | 13 | idem V1 | idem V1 | 80450.720586722877 | 3177961729.9463067 | 95992745.797881112 | `jugement_expert` | |
 | Recoupement C1, population {DOR1} | 2024, 2024-07-01 | 1 | 100 000 | 1.03936 | 104975.36 | | | | `identical()` au montant de DOR1 dans P1 (104 975,36, `calculer_provisions()`, `c4.R`) |
 
+*Annotation du 31/12/2026 (`1.1.6` ; #447, **M1500**)* : ligne « C1, appel direct ». DOR5B, non instruit, a une famille connue (conjoint, un enfant compté) : capital 82 500 au lieu de 78 000. Valeurs actuelles : c̄ **93 000** ; F inchangé ; coût **95 060,24810958904** ; `variance_processus` 95 990 740,496482536 ; `variance_estimation` 19 198 148,099296506 ; cv 0,10306607264882159 ; `jugement_expert`, maximum 100 000 et 2 reconstitués, inchangés. Les autres lignes ne changent pas. Le poste des tardifs de C1 reste à 0.
+
 Pour J2 et J4, n_f = 1 : l'écart-type du produit sera non déterminé. C'est un effet à reporter dans le tableau prévisionnel de 0b-3.
 
 ### C.15 Critères d'acceptation (`coder-approfondi`, rang 3)
@@ -275,6 +280,7 @@ Pour J2 et J4, n_f = 1 : l'écart-type du produit sera non déterminé. C'est un
 3. `.capital_dossiers()` est extrait, et `capital_deces_dossier()` l'appelle. P1 et P2 restent `identical()` sur les dix couples, et les trois batteries sont inchangées.
 4. Une seule lecture du capital (`.capital_dossiers()`) et une seule revalorisation (`facteur_revalorisation()`), vérifiées par `grep`. Aucun appel à `triangle` : graphe des modules inchangé, témoin `triangle -> engagement` refusé.
 5. Cas construit d'un dossier `clos` (motif `sans_suite`) sans capital fixé dans la fenêtre : capital reconstitué, et `part_sans_suite_observee` correcte. Avec DOR5A de C1, l'attendu est 82 500 et le c̄ reste 92 100. *(erratum 1.1.1)* *Mesuré* dans le package : le cas comprend aussi DOR3, clos de motif `regle` avec capital fixé, et DOR4, clos de motif `refus` avec capital fixé. On obtient `capitaux_reconstitues_fenetre` = 2 et `part_sans_suite_observee` = 2/3, le motif `refus` comptant comme sans suite (`.MOTIFS_SANS_SUITE`). Témoin : `capital_deces_dossier()` (P1) rend `NA` pour DOR5A clos. Second cas : DO1 de B2 clos sans fixation donne c̄ 82 500 et une part 1 ; un paramètre refusé (D09) qui est lu pour ce capital reconstitué arrête la composante.
+   *Annotation du 31/12/2026 (`1.1.6` ; #447)* : c̄ **93 000** au lieu de 92 100. DOR5A reste à 82 500, les reconstitués à 2 et la part observée à 2/3.
 6. Un test par motif d'arrêt et par refus du § C.11, dont `fenetre_cout_incomplete`, `cout_moyen_non_determine` (tous les dossiers exclus) et `montant_non_fini` (capital de l'ordre de `.Machine$double.xmax`).
 7. Dossier de fenêtre exclu pour `engagement` (exclusion du dossier, puis couverture exclue) : retiré de c̄, décompté, une ligne `dossier_fenetre_exclu`.
 8. Une permutation des lignes de `population` et de `unites` donne une sortie `identical()`.
@@ -749,3 +755,4 @@ L'annonce du recensement est confirmée : quatre totaux augmentent, deux passent
 | `1.1.3` | 01/12/2026 | Erratum du rang 1 de B3r (#269, `9b840c1`), rédigé par `actuary` (validation aval) et versé par la session : motif `montant_non_fini` des parts du coût au § C.14 et au § D.6 (point 3, rang 2) ; borne du cv (§ C.11, point 8) ; limite τ = 1 ou φ = 0 avec débordement (§ C.9). Aucun résultat modifié (document). |
 | `1.1.4` | 01/12/2026 | Erratum de fin de branche de B3r (PR #272), rédigé par `actuary-approfondi` (validation de la documentation, R3) et versé par la session : limite déclarée du débordement des parts complétée (§ C.9 : φ_u² nul en double précision dans le domaine du plan ; cas τ = 0 avec c̄² débordant, mesuré) ; borne fine du cv √n_f (§ C.11, point 8). Aucun résultat modifié (document). |
 | `1.1.5` | 05/12/2026 | Erratum de fin de branche de B4r (PR #307), rédigé par `actuary` et versé par la session : § C.2, schéma du plan, domaine de `liens_conjoint_majoration` renvoyé à `LIENS_CONJOINTS` (`c27a708`, #292). Aucun résultat modifié (document). |
+| `1.1.6` | 31/12/2026 | Annotations de fin de branche de B6r (PR #457), rédigées par `actuary` et versées par la session : famille connue avant l'instruction (#447), § C.4, § C.10, § C.14 (ligne C1) et § C.15, point 5. Résultats modifiés : ceux de #447, visés (M1500). |
