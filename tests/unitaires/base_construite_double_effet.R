@@ -1048,6 +1048,9 @@ verifier_egal("indicateurs de E1, dans l'ordre du § 7.3 ; années de la revalor
               list(c(rep("R132_3_1", 2L), "second_deces_connu_ailleurs", "date_second_deces_supposee", "second_deces_hors_garantie"),
                    c("id_dossier=DE13;source=sinistre;date_second_deces=2025-08-11", "id_dossier=DE8;date_second_deces=2024-06-03",
                      "id_dossier=DE16;date_second_deces=2025-07-01;fin_garantie=2024-01-30"), c(120388.64, 87309.10, 0), paste0("annee=", 2024:2025), TRUE))
+verifier_egal("E2, règlement à 30 jours : lignes R132_3_1 de 2024 à 2026 ; 2026 au taux_futur 0,025 sous le minimum de 0,03 : dépassement (spécification de B6r, § 4 ; #440)",
+              { x <- ind6(r2, "R132_3_1", P3_6); list(substr(x$detail, 1L, 10L), x$valeur_regle[3L], x$valeur_retenue[3L], x$depassement[3L], x$detail[3L]) },
+              list(paste0("annee=", 2024:2026), 0.03, 0.025, TRUE, "annee=2026;minimum;ip_renvoi_L932-23_incertain;depart_second_deces_par_interpretation"), tolerance = TOL)
 # valeurs recalculées à la main : capital x (1 + 0,03 x jours / 365) x 1,01
 x_a <- du6p(disc6("2025-08-11", "2023-08-22"))
 x_b <- du6p(disc6("2023-08-22", "2025-06-15"))
@@ -1894,6 +1897,10 @@ verifier_egal("second décès connu, sans dossier : capital entier au second pos
               c(sd_445(conjoint_19(b6), E1_443, cle = "SN19|GE1"), sd_445(conjoint_19(b6), E2_443, cle = "SN19|GE1"), sd_445(b_mort18, E1_443, cle = "SN18|GE1"), sd_445(b_mort18, E2_443, hyp_p6("D14", "regle"), "SN18|GE1"),
                 sd_445(conjoint_19(capital_19), E1_443, hyp_p6("D13", "0.5"), "SN19|GE1")),
               c(NA, 87327.2979452055, NA, 87506.7375985175, NA, 84722.1205479452, NA, 84896.2070970163, NA, 87327.2979452055), tolerance = TOL)
+verifier_egal("second décès connu, sans dossier : lignes R132_3_1 du second poste, E1 (à l'arrêté) 2025, E2 (règlement à 30 jours) 2025 et 2026 au taux_futur, dépassement (#440)",
+              lapply(c(E1_443, E2_443), function(nom) { x <- ouvrir_445(conjoint_19(b6), nom = nom)[[P5_6]]$indicateurs; x <- x[x$regle == "R132_3_1", ]
+                list(substr(x$detail, 1L, 10L), x$valeur_retenue, x$depassement) }),
+              list(list("annee=2025", 0.03, FALSE), list(c("annee=2025", "annee=2026"), c(0.03, 0.025), c(FALSE, TRUE))), tolerance = TOL)
 verifier_egal("second décès connu, D14 ou D13 `signalement` : compté sous sa cause propre, sans montant",
               list(potentiels_445(ouvrir_445(b_mort18, nom = E2_443)), potentiels_445(ouvrir_445(conjoint_19(capital_19), hyp_p6("D13", "signalement")))),
               list("1 cause=second_deces_connu", "1 cause=second_deces_connu"))

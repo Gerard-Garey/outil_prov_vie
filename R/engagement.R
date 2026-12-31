@@ -2305,7 +2305,7 @@ statut_methode_catalogue <- function(catalogue, garantie, poste, champ, methode)
 # restituée à 0, jugement_expert, deux lignes d'échéancier de flux 0 (§ 5.8, errata v1.0.17 et v1.0.18, E18-1) ; un dossier de solde au
 # plus nul n'entre pas dans `dossiers`, sauf sous D03c (S1) ou si une ligne de prestations du
 # dossier porte S2 (unité à montant nul, § 5.8, E16-5 : montant 0). Indicateurs : une
-# ligne R132_3_1 par année de taux_par_annee employée ; la ligne methode_revalorisation_mixte
+# ligne R132_3_1 par année employée de .taux_legaux() ; la ligne methode_revalorisation_mixte
 # (émise par l'appel de P1) ; une ligne depot_cdc_echu par dossier de P2 dont l'horizon de
 # dépôt est échu à l'arrêté sous capital_revalorise_reglement (F = 1, aucune correction).
 # Point d'appel de la famille (ADR 0014, point 10) : la branche est choisie par la méthode
@@ -2711,15 +2711,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                             poste = rep(poste, nrow(e)), date = e$date, etat = e$etat, type_flux = e$type_flux, flux = e$flux,
                             probabilite = e$probabilite, actualisation = e$actualisation,
                             valeur_actuelle = e$valeur_actuelle, stringsAsFactors = FALSE)[COLONNES_ECHEANCIERS]
-  # indicateurs R132_3_1 : années de taux_par_annee employées par les facteurs du poste
-  annees <- .annees_employees(etats, calc, prestations, vue, a, rv$taux_par_annee)
-  if (length(annees)) {
-    st <- plan$tables$serie_tme
-    indicateurs <- rbind(indicateurs,
-                         indicateur_r132_3_1(tables$serie_tme, annees, st$decalage_publication_mois,
-                                             unname(rv$taux_par_annee[as.character(annees)]), poste, garantie,
-                                             valeurs_vue(vue, "extraction", "type_organisme")))
-  }
+  # indicateurs R132_3_1 : années employées par les facteurs du poste
+  indicateurs <- rbind(indicateurs, .indicateurs_legale(vue, plan, tables, garantie, poste, .annees_employees(etats, calc, prestations, vue, a)))
   if (conjoint) {
     indicateurs <- rbind(.mention_second_deces(indicateurs, as.character(valeurs_vue(vue, "extraction", "type_organisme"))[1L]),
                          .indicateurs_capitaux_conjoint(vue, garantie, poste, dossiers, pop, capitaux, parametres, plan$conventions, poste_h,
@@ -2766,10 +2759,33 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   rv
 }
 
-# Années de taux_par_annee employées par les facteurs de revalorisation du poste : années
-# civiles qui coupent (survenance, A], (règlement, A] des prestations capital des dossiers et
-# (A, horizon] des méthodes « règlement », restreintes aux années déclarées ; triées.
-.annees_employees <- function(etats, calc, prestations, vue, a, taux_par_annee) {
+# Taux de la revalorisation légale contrôlés contre le minimum de R132-3-1, double nommé par année : taux_par_annee,
+# complété de l'année qui suit celle de l'arrêté `a` au taux_futur quand il est déclaré et que facteur_revalorisation()
+# l'emploie pour elle (année postérieure à la dernière déclarée). Aucune année au-delà : son minimum n'existe pas encore
+# (spécification de B6r, § 4 ; #440). Seule écriture de ce complément.
+.taux_legaux <- function(plan, a) {
+  rv <- .revalorisation_plan(plan)
+  taux <- rv$taux_par_annee
+  suivante <- as.POSIXlt(a)$year + 1901L
+  if (!is.null(rv$taux_futur) && all(as.integer(names(taux)) < suivante)) taux[[as.character(suivante)]] <- rv$taux_futur
+  taux
+}
+
+# Lignes R132_3_1 du poste `poste` : une par année de .taux_legaux() parmi les années civiles employées `annees`, triées ;
+# .indicateurs_vides() sans aucune. Lue par toutes les branches qui emploient la revalorisation légale.
+.indicateurs_legale <- function(vue, plan, tables, garantie, poste, annees) {
+  a <- vue$bilan$vue$date_arrete
+  taux <- .taux_legaux(plan, a)
+  annees <- sort(intersect(annees, as.integer(names(taux))))
+  if (length(annees) == 0L) return(.indicateurs_vides())
+  indicateur_r132_3_1(tables$serie_tme, annees, plan$tables$serie_tme$decalage_publication_mois, unname(taux[as.character(annees)]),
+                      poste, garantie, as.character(valeurs_vue(vue, "extraction", "type_organisme"))[1L], a)
+}
+
+# Années civiles employées par les facteurs de revalorisation du poste : celles qui coupent
+# (survenance, A], (règlement, A] des prestations capital des dossiers et (A, horizon] des
+# méthodes « règlement » ; triées. .indicateurs_legale() les restreint à celles de .taux_legaux().
+.annees_employees <- function(etats, calc, prestations, vue, a) {
   if (nrow(etats) == 0L) return(integer(0))
   debuts <- c(as.numeric(etats$date_entree_etat))
   fins <- rep(as.numeric(a), nrow(etats))
@@ -2784,9 +2800,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   debuts <- c(debuts, rep(as.numeric(a), sum(apres)))
   fins <- c(fins, h[apres])
   # une année n'est employée que si l'intervalle y a au moins un jour (fin de journée)
-  p <- .parts_annuelles(structure(debuts, class = "Date"), structure(fins, class = "Date"), "exact_exact")
-  ans <- intersect(sort(unique(p$annee)), as.integer(names(taux_par_annee)))
-  as.integer(ans)
+  sort(unique(.parts_annuelles(structure(debuts, class = "Date"), structure(fins, class = "Date"), "exact_exact")$annee))
 }
 
 # --- Rentes en service : adaptateur et branche des rentes (ADR 0014, points 10, 21 à 29) -------
@@ -8798,20 +8812,16 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   lignes
 }
 
-# Lignes R132_3_1 du poste `poste` (spécification de B6, § 7.3 ; spécification de B6b, § 8.5) : une par année civile de
-# taux_par_annee employée par la revalorisation légale, de la plus ancienne des `dates` de flux antérieurs à l'arrêté
-# jusqu'à lui, et par `annees` ; .indicateurs_vides() sans aucune. Lue par .indicateurs_second_deces() et par le coût des
+# Lignes R132_3_1 du poste `poste` (spécification de B6, § 7.3 ; spécification de B6b, § 8.5) : une par année civile
+# employée par la revalorisation légale (.indicateurs_legale()), de la plus ancienne des `dates` de flux antérieurs à
+# l'arrêté jusqu'à lui, et par `annees` ; .indicateurs_vides() sans aucune. Lue par .indicateurs_second_deces() et par le coût des
 # tardifs (.cout_moyen_second_deces()).
 .indicateurs_legale_second_deces <- function(vue, plan, tables, garantie, poste, dates, annees = integer(0)) {
   a <- vue$bilan$vue$date_arrete
-  organisme <- as.character(valeurs_vue(vue, "extraction", "type_organisme"))[1L]
-  rv <- .revalorisation_plan(plan)$taux_par_annee
   d <- as.numeric(dates)
   if (length(d)) annees <- c(annees, .parts_annuelles(structure(min(d), class = "Date"), a, "exact_exact")$annee)
-  annees <- sort(intersect(annees, as.integer(names(rv))))
-  if (length(annees) == 0L) return(.indicateurs_vides())
-  .mention_second_deces(indicateur_r132_3_1(tables$serie_tme, annees, plan$tables$serie_tme$decalage_publication_mois,
-                                            unname(rv[as.character(annees)]), poste, garantie, organisme), organisme)
+  .mention_second_deces(.indicateurs_legale(vue, plan, tables, garantie, poste, annees),
+                        as.character(valeurs_vue(vue, "extraction", "type_organisme"))[1L])
 }
 
 # Loi du conjoint déclarée au plan, aux tables résolues `tables` : list(usage, table, hors_axes, surmortalite), ou une
@@ -9308,7 +9318,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     montant_s <- plein_s * iad$poids[k_s]
     ech <- rbind(ech, .ponderer_lignes(vap$echeancier, iad$poids[k_s][apparier_cles(vap$echeancier$cle, cs$id_dossier)]))
     codes_s <- joindre_codes(capitaux$codes, c("", "D03c")[1L + capitaux$d03c], c("", "D03a")[1L + capitaux$d03a])
-    annees <- .annees_employees(etats_s, cs, integer(0), vue, a, .revalorisation_plan(plan)$taux_par_annee)
+    annees <- .annees_employees(etats_s, cs, integer(0), vue, a)
     suite <- rbind(.lignes_second_deces_connu(vue, o[k_s, , drop = FALSE], suivi[k_s, , drop = FALSE], iad[k_s, , drop = FALSE], capitaux, montant_s,
                                               garantie, poste),
                    .lignes_iad(o$id_dossier[k_s], iad[k_s, , drop = FALSE], plein_s, montant_s, garantie, poste))
@@ -9720,20 +9730,13 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
                        part_sans_suite_observee = sans_suite, cv_capitaux_fenetre = cv,
                        capital_max_fenetre = capital_max, exclus_engagement_fenetre = champ("exclus", 0L),
                        dossiers_iad_fenetre = champ("iad", 0L), stringsAsFactors = FALSE)
-  # indicateurs (§ C.12, Q7 (a)) : une ligne R132_3_1 par année de taux_par_annee employée par les
-  # F_u (années qui coupent (t_u, A], et (A, A + délai] sous `reglement`), puis une ligne
+  # indicateurs (§ C.12, Q7 (a)) : une ligne R132_3_1 par année employée par les
+  # F_u (.indicateurs_legale() ; années qui coupent (t_u, A], et (A, A + délai] sous `reglement`), puis une ligne
   # dossier_fenetre_exclu par dossier exclu pour engagement (segment, puis dossier, tri radix)
   debuts <- c(as.numeric(date_deces), if (horizon == "reglement") as.numeric(a))
   fins <- c(rep(as.numeric(a), nu), if (horizon == "reglement") as.numeric(fin_h))
   p <- .parts_annuelles(structure(debuts, class = "Date"), structure(fins, class = "Date"), "exact_exact")
-  annees <- as.integer(intersect(sort(unique(p$annee)), as.integer(names(rv$taux_par_annee))))
-  indicateurs <- .indicateurs_vides()
-  if (length(annees)) {
-    indicateurs <- rbind(indicateurs,
-                         indicateur_r132_3_1(tables$serie_tme, annees, plan$tables$serie_tme$decalage_publication_mois,
-                                             unname(rv$taux_par_annee[as.character(annees)]), poste, garantie,
-                                             valeurs_vue(vue, "extraction", "type_organisme")))
-  }
+  indicateurs <- .indicateurs_legale(vue, plan, tables, garantie, poste, unique(p$annee))
   if (nrow(exclus)) {
     indicateurs <- rbind(indicateurs, .lignes_fenetre_exclu(paste0("id_dossier=", exclus$id_dossier, ";segment=", exclus$segment),
                                                             poste, garantie))

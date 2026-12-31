@@ -167,12 +167,18 @@ for (j in seq_along(COUPLES_C)) {
                      nrow(f$P2$echeanciers), nrow(f$P3$echeanciers)),
                 list(D(dates[1L]), D(dates[2L]), 8L, 2L, 6L))
   ind <- rbind(f$P1$indicateurs, f$P2$indicateurs)
-  verifier_egal(paste0("(R.3) ", k, " : indicateurs : deux R132_3_1 par poste de P1 et P2 (2024 serie_incomplete, 2025), six pour P3, ",
+  verifier_egal(paste0("(R.3) ", k, " : indicateurs : deux R132_3_1 par poste de P1 et P2 (2024 serie_incomplete, 2025), et 2026 pour C3 et pour P2 de C4 (#440) ; six pour P3, ",
                        "aucun methode_revalorisation_mixte ni depot_cdc_echu"),
                 list(table(ind$regle, ind$poste)[["R132_3_1", P1]], table(ind$regle, ind$poste)[["R132_3_1", P2]],
                      sum(grepl("annee=2024", ind$detail) & grepl("serie_incomplete", ind$detail)), nrow(f$P3$indicateurs),
                      sum(ind$regle %in% c("methode_revalorisation_mixte", "depot_cdc_echu"))),
-                list(2L, 2L, 2L, 6L, 0L))
+                list(if (k == "C3") 3L else 2L, if (alt) 3L else 2L, 2L, 6L, 0L))
+  # année N+1 au taux_futur ; C4 (A = 2025-01-01) : le minimum de 2026 n'est pas encore connu
+  i26 <- ind[grepl("annee=2026", ind$detail), c("poste", "valeur_regle", "valeur_retenue", "depassement", "detail")]
+  verifier_egal(paste0("(R.3) ", k, " : lignes R132_3_1 de 2026 (spécification de B6r, § 4 ; #440)"), unname(as.list(i26)),
+                switch(k, C3 = list(c(P1, P2), c(0.024, 0.024), c(0.024, 0.024), c(FALSE, FALSE), rep("annee=2026;minimum", 2L)),
+                       C4 = list(P2, NA_real_, 0.024, NA, "annee=2026;minimum;minimum_inconnu_a_l_arrete"),
+                       list(character(0), numeric(0), numeric(0), logical(0), character(0))))
 }
 
 section("cellules ensemble des familles (R.3, § 7.8.4)")

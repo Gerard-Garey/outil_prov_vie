@@ -241,7 +241,7 @@ verifier_egal("(3.12) plan mixte (capital_dossier sur P1, capital_revalorise_reg
                    eng(non_reclame, p_depot(), P2)$indicateurs$regle),
               list(c("calcule", "sinistres_declares_non_regles=capital_dossier;capitaux_non_reclames=capital_revalorise_reglement;tardifs=cout_moyen_capital"),
                    "sinistres_declares_non_regles=capital_dossier_reglement;capitaux_non_reclames=capital_revalorise;tardifs=cout_moyen_capital",
-                   0L, 0L, c("R132_3_1", "R132_3_1")))
+                   0L, 0L, rep("R132_3_1", 3L)))
 # M982 (Q-154 (a)) : indicateur étendu à la composante cout_moyen des tardifs ; une seule ligne
 # dès que P1, P2 et tardifs/cout_moyen mêlent l'horizon arrete et un autre ; « ;tardifs=<méthode> »
 # seulement si la composante est déclarée. Valeurs en dur ; à d19492a, la composante n'est pas
@@ -275,8 +275,40 @@ verifier_egal("capital_revalorise_reglement : décès antérieur au 1er janvier 
                 r2 <- eng(b2, pp2, P2)
                 list(unique(r$echeanciers$date), r$indicateurs$regle, unique(r2$echeanciers$date),
                      r2$indicateurs$detail[r2$indicateurs$regle == "depot_cdc_echu"], r2$cellules$montant) },
-              list(D("2030-12-31"), rep("R132_3_1", 12L), D("2026-01-01"), "id_dossier=DO1;facteur_horizon=1",
+              list(D("2030-12-31"), rep("R132_3_1", 13L), D("2026-01-01"), "id_dossier=DO1;facteur_horizon=1",
                    100000 * (1 + 0.01 * 364 / 365) * 1.01^10), tolerance = TOL)
+
+# ligne R132_3_1 de l'année N+1 employée au taux_futur, et date à laquelle le minimum est connu (spécification de B6r,
+# § 4 ; #440). Minimum 2026 de la série tme_fictive_b2 : 0,024 (X1 de tests/unitaires/tables.R).
+lignes_440 <- function(...) {
+  x <- eng(...)$indicateurs
+  x <- x[x$regle == "R132_3_1", c("valeur_regle", "valeur_retenue", "depassement", "detail")]
+  rownames(x) <- NULL
+  x
+}
+ligne_440 <- function(x, annee) as.list(x[startsWith(x$detail, paste0("annee=", annee, ";")), ])
+taux_440 <- function(plan, ...) modifier(plan, c("revalorisation", "capital_deces", "taux_par_annee"), c(`2024` = 0.03, `2025` = 0.024, ...))
+futur_440 <- function(plan, taux) modifier(plan, c("revalorisation", "capital_deces", "taux_futur"), taux)
+attendu_440 <- function(minimum, taux, depassement, detail) list(valeur_regle = minimum, valeur_retenue = taux, depassement = depassement, detail = detail)
+verifier_egal("#440 : année N+1 employée au taux_futur (règlement à 30 jours) : ligne 2026, minimum 0,024 ; taux_futur 0,024 : FALSE ; 0,02 : TRUE",
+              list(ligne_440(lignes_440(b2_base_capital(), p_reglement()), 2026),
+                   ligne_440(lignes_440(b2_base_capital(), futur_440(p_reglement(), 0.02)), 2026)),
+              list(attendu_440(0.024, 0.024, FALSE, "annee=2026;minimum"), attendu_440(0.024, 0.02, TRUE, "annee=2026;minimum")))
+verifier("#440 : 2026 déclarée ou au taux_futur, même taux : mêmes lignes, à l'arrêté du 2025-12-31 et à celui du 2025-10-31",
+         identical(lignes_440(b2_base_capital(), taux_440(p_reglement(), `2026` = 0.024)), lignes_440(b2_base_capital(), p_reglement())) &&
+           identical(lignes_440(b2_base_capital(), taux_440(p_reglement(delai = 90L), `2026` = 0.024), arrete = D("2025-10-31")),
+                     lignes_440(b2_base_capital(), p_reglement(delai = 90L), arrete = D("2025-10-31"))))
+verifier_egal("#440 : règlement à 90 jours, arrêté au 2025-10-31 : minimum 2026 inconnu, ligne gardée ; au 2025-11-01 : 0,024",
+              lapply(c("2025-10-31", "2025-11-01"), function(a) ligne_440(lignes_440(b2_base_capital(), p_reglement(delai = 90L), arrete = D(a)), 2026)),
+              list(attendu_440(NA_real_, 0.024, NA, "annee=2026;minimum;minimum_inconnu_a_l_arrete"), attendu_440(0.024, 0.024, FALSE, "annee=2026;minimum")))
+verifier_egal("#440 : dépôt à dix ans : 2024 à 2026, aucune ligne 2027 au taux_futur ; 2026 et 2027 déclarées : ligne 2027, minimum inconnu, aucune ligne 2028",
+              list(lignes_440(non_reclame, p_depot(), P2)$detail, lignes_440(non_reclame, taux_440(p_depot(), `2026` = 0.024, `2027` = 0.024), P2)$detail),
+              list(c("annee=2024;minimum;serie_incomplete", "annee=2025;minimum", "annee=2026;minimum"),
+                   c("annee=2024;minimum;serie_incomplete", "annee=2025;minimum", "annee=2026;minimum", "annee=2027;minimum;minimum_inconnu_a_l_arrete")))
+verifier_egal("#440 : N+1 non employée : aucune ligne 2026, taux_futur déclaré : méthodes à l'arrêté (P1, P2) ; règlement à 30 jours au 2025-06-30",
+              list(lignes_440(b2_base_capital(), futur_440(p, 0.024))$detail, lignes_440(non_reclame, futur_440(p, 0.024), P2)$detail,
+                   lignes_440(b2_base_capital(), p_reglement(), arrete = D("2025-06-30"))$detail),
+              rep(list(c("annee=2024;minimum;serie_incomplete", "annee=2025;minimum")), 3L))
 
 section("engagement : arrêts de poste, invariant (3.9), refus (3.14)")
 
@@ -2100,10 +2132,16 @@ verifier_egal("(C.15, 11) n_f < 2 (J2) : variances NA, motif variance_capitaux_n
 p_v1r26 <- p_v1r
 p_v1r26$revalorisation$capital_deces$taux_par_annee[["2026"]] <- 0.024
 r_v1r26 <- cm(x_v1, "2025", p_v1r26)
-verifier_egal("composante cout_moyen : indicateurs R132_3_1 (poste tardifs, années employées par F_u) : J2 2024 ; V1 2025 ; V1 « règlement » 2025 seule (2026 hors de taux_par_annee) ; V1 « règlement », taux 2026 déclaré : 2025 et 2026 ((A, A + délai] lu) ; aucun dossier_fenetre_exclu",
+verifier_egal("composante cout_moyen : indicateurs R132_3_1 (poste tardifs, années employées par F_u) : J2 2024 ; V1 2025 ; V1 « règlement » 2025 et 2026 ((A, A + délai] lu ; 2026 au taux_futur, #440) ; V1 « règlement », taux 2026 déclaré : 2025 et 2026 ; aucun dossier_fenetre_exclu",
               lapply(list(r_j2, r_v1, r_v1r, r_v1r26), function(r) list(r$indicateurs$regle, r$indicateurs$poste, r$indicateurs$detail)),
               list(list("R132_3_1", TARD, "annee=2024;minimum;ip_renvoi_L932-23_incertain"), list("R132_3_1", TARD, "annee=2025;minimum"),
-                   list("R132_3_1", TARD, "annee=2025;minimum"), list(rep("R132_3_1", 2L), rep(TARD, 2L), c("annee=2025;minimum", "annee=2026;minimum"))))
+                   list(rep("R132_3_1", 2L), rep(TARD, 2L), c("annee=2025;minimum", "annee=2026;minimum")),
+                   list(rep("R132_3_1", 2L), rep(TARD, 2L), c("annee=2025;minimum", "annee=2026;minimum"))))
+verifier_egal("#440 : composante cout_moyen, V1 « règlement », taux_futur 0,03 : ligne 2026, minimum 0,03, taux 0,03, FALSE",
+              as.list(r_v1r$indicateurs[2L, c("valeur_regle", "valeur_retenue", "depassement")]),
+              list(valeur_regle = 0.03, valeur_retenue = 0.03, depassement = FALSE), tolerance = TOL)
+verifier_egal("#440 : taux 2026 déclaré (0,024) et taux_futur (0,03) : la ligne 2026 porte le taux déclaré",
+              r_v1r26$indicateurs$valeur_retenue[2L], 0.024, tolerance = TOL)
 
 # (C.15, 5) dossier clos sans capital fixé : DOR5A de C1 clos (motif sans_suite, sans fixation),
 # DOR3 clos (motif regle, capital fixé, paiement PRR3), DOR4 clos (motif refus, capital fixé) :
