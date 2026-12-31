@@ -1145,7 +1145,8 @@ taux_tarif_version <- function(vue, referentiel, poste, lignes) {
 # ligne entière ; spécification de B2, § 5.8, erratum v1.0.24, « Colonnes lues », #112, #171) ;
 # elle est rattachée à une unité par ses clés, lues par cles_lignes_hypothese() (`donnees`),
 # seul accès aux clés d'une ligne cachée ; une clé qui ne rattache la ligne à aucune unité ne
-# produit rien. Un élément de `lectures` dont le champ `s2` vaut FALSE (lecture_unites()) n'est
+# produit rien ; une ligne cachée dont la colonne `cachee_sans` de l'élément est renseignée ne compte
+# pas (#438). Un élément de `lectures` dont le champ `s2` vaut FALSE (lecture_unites()) n'est
 # pas lu : ligne lue pour l'arrêt par unité seulement (spécification de B2, § 5.8, erratum
 # v1.0.24, V3 (c)). Rend un character de longueur `n` : codes de l'unité joints par
 # joindre_codes(), "" sans hypothèse. Sans point : seule détection de S2, lue aussi par
@@ -1162,6 +1163,9 @@ hypotheses_vue_unites <- function(vue, referentiel, poste, famille, n, lectures)
     for (m in .MOTIFS_HYPOTHESE_VUE) {
       placees <- which(!is.na(hypothese_vue(vue, m, referentiel, l$table, seq_len(nt), poste, l$lues)))
       placees <- placees[!exclu[placees] & (if (is.null(l$admises)) TRUE else l$admises[placees])]
+      if (!is.null(l$cachee_sans)) {
+        placees <- placees[vue$retenu[[l$table]][placees] | !cle_renseignee(cles_lignes_hypothese(vue, l$table, placees, l$cachee_sans))]
+      }
       if (length(placees) == 0L || length(l$cles) == 0L) next
       k <- lapply(l$colonnes, function(c1) as.character(cles_lignes_hypothese(vue, l$table, placees, c1)))
       # une composante manquante ou vide ne rattache rien (cle_renseignee(), #158) : la clé composée
@@ -1268,15 +1272,17 @@ joindre_codes <- function(...) {
 # est manquante ou vide (la clé jointe par « \r » n'est jamais vide). `s2` : TRUE (défaut), ou
 # FALSE pour une ligne lue par l'arrêt par unité seulement, que la détection S2 ne lit pas
 # (spécification de B2, § 5.8, erratum v1.0.24, V3 (c) : lignes de garanties_souscrites et de
-# parametres). Rend un élément de `lectures` de hypotheses_vue_unites() et de
+# parametres). `cachee_sans` (NULL, ou colonne d'identifiant ; S2 seule) : une ligne hors de la vue ne
+# compte que si cette colonne est vide dans la base (événement cité par le sinistre et non par un
+# dossier ; spécification de B6r, § 5, #438). Rend un élément de `lectures` de hypotheses_vue_unites() et de
 # arret_refus_ligne(), construit par les seuls constructeurs des lignes lues par unité,
 # .lectures_dossiers() (P1, P2) et .lectures_contrats() (P3, `risque_en_cours`). Sans point :
 # lue aussi par `risque_en_cours` (P3) ; non exportée.
 lecture_unites <- function(table, colonnes, cles, unite = seq_along(cles), garde = TRUE, admises = NULL, lues = NULL,
-                           s2 = TRUE) {
+                           s2 = TRUE, cachee_sans = NULL) {
   g <- rep_len(garde, length(cles)) & cle_renseignee(cles)
   list(table = table, colonnes = colonnes, cles = as.character(cles[g]), unite = unite[g], admises = admises, lues = lues,
-       s2 = s2)
+       s2 = s2, cachee_sans = cachee_sans)
 }
 
 # Tables qui décident de la population de P1 et de P2 ou du rattachement de leurs lignes lues
@@ -6848,6 +6854,9 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # refusés compris : .terme_arret_deces() lit une version de date refusée) et age_fin_service de la
 # version trouvée, `terme`. Un paramètre de nom refusé est lu. `lues` : colonnes lues par le poste dans
 # une table. Dossiers d'arrêt de l'assuré non lus : ils ne servent qu'au signal du délai de rechute.
+# Ligne hors de la vue : nature ou type masqué, donc inconnu, admise (lecture de Kleene, comme
+# .evenements_iad_admis() ; spécification de B6r, § 5, #438) ; citée par le sinistre de l'arrêt, sans
+# dossier dans la base seulement (`cachee_sans`).
 .lectures_maintien <- function(vue, u, liees, terme, lues) {
   texte <- function(t, c1) as.character(valeurs_vue(vue, t, c1))
   refusee <- function(t, c1) lignes_refus_ligne_vue(vue, t, c1)
@@ -6863,7 +6872,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   dos_sin <- texte("dossiers", "id_sinistre")
   dos_iad <- lapply(sin_iad, function(s) dos_id[!is.na(apparier_cles(dos_sin, s))])
   type_ev <- texte("evenements", "type_evenement")
-  type_nd <- refusee("evenements", "type_evenement")
+  type_nd <- refusee("evenements", "type_evenement") | !vue$retenu$evenements
   cle_af <- ifelse(cle_renseignee(u$assure) & cle_renseignee(u$contrat), paste(u$assure, u$contrat, sep = "\r"), NA_character_)
   # versions candidates des garanties liées
   gs <- "garanties_souscrites"
@@ -6882,9 +6891,9 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   nom_nd <- refusee("parametres", "parametre")
   list(lecture_unites("sinistres", "id_sinistre", u$id_sinistre, lues = lues("sinistres")),
        lecture_unites("sinistres", "id_assure", u$assure, lues = lues("sinistres"),
-                      admises = nature %in% c("deces", "iad") | refusee("sinistres", "nature_sinistre")),
+                      admises = nature %in% c("deces", "iad") | refusee("sinistres", "nature_sinistre") | !vue$retenu$sinistres),
        lecture_unites("evenements", "id_sinistre", u$id_sinistre, lues = lues("evenements"),
-                      admises = type_ev %in% TYPES_AUTOMATE_ARRET | type_nd),
+                      admises = type_ev %in% TYPES_AUTOMATE_ARRET | type_nd, cachee_sans = "id_dossier"),
        lecture_unites("dossiers", "id_sinistre", sin_iad, unite = u_iad, lues = lues("dossiers")),
        lecture_unites("evenements", "id_dossier", as.character(unlist(dos_iad)), unite = rep(u_iad, lengths(dos_iad)),
                       lues = lues("evenements"), admises = type_ev %in% TYPES_AUTOMATE | type_nd),
@@ -7977,7 +7986,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # refusée de famille ou de contrat ne le concerne plus, comme pour P1. Dossier non clos d'un assuré qui a un
 # sinistre iad dans la vue (`iad`) : aussi les lignes de la règle du porteur (.lectures_porteur()), et celles des unités
 # sans dossier `o` (.unites_sans_dossier()) du même assuré, qu'elle lit aussi ; `base` (.unites_conjoint(), NULL sans
-# `iad`) : tous les dossiers de la garantie.
+# `iad`) : tous les dossiers de la garantie. Ligne hors de la vue : nature, type ou lien masqué, donc inconnu, admise
+# (spécification de B6r, § 5, #438) ; événement cité par le sinistre : sans dossier dans la base seulement (`cachee_sans`).
 .lectures_second_deces <- function(vue, u, garantie, garantie_capital, noms, sexe_lu, lues, o, base = NULL) {
   texte <- function(t, c1) as.character(valeurs_vue(vue, t, c1))
   refusee <- function(t, c1) lignes_refus_ligne_vue(vue, t, c1)
@@ -8014,7 +8024,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
                                                              (sexe_lu & is.na(valeurs_vue(vue, "famille", "sexe")[i_m])))
   nom <- texte("parametres", "parametre")
   nom_nd <- refusee("parametres", "parametre")
-  type_nd <- refusee("evenements", "type_evenement")
+  type_nd <- refusee("evenements", "type_evenement") | !vue$retenu$evenements
   type <- texte("evenements", "type_evenement")
   suivi_lu <- .evenements_suivi_lus(vue)
   # dossiers du sinistre : le dossier lui-même seul pour un dossier clos, ou de second décès propre
@@ -8029,9 +8039,10 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
        lecture_unites("dossiers", "id_dossier", dos$valeur, unite = dos$unite, garde = lit_dos, lues = lues("dossiers")),
        lecture_unites("sinistres", "id_sinistre", u$id_sinistre, lues = lues("sinistres")),
        lecture_unites("sinistres", "id_assure", as_m, garde = ailleurs, lues = lues("sinistres"),
-                      admises = texte("sinistres", "nature_sinistre") %in% "deces" | refusee("sinistres", "nature_sinistre")),
+                      admises = texte("sinistres", "nature_sinistre") %in% "deces" | refusee("sinistres", "nature_sinistre") |
+                        !vue$retenu$sinistres),
        lecture_unites("evenements", "id_sinistre", u$id_sinistre, garde = ouvert, lues = lues("evenements"),
-                      admises = suivi_lu$sinistre),
+                      admises = suivi_lu$sinistre, cachee_sans = "id_dossier"),
        lecture_unites("evenements", "id_dossier", dos$valeur, unite = dos$unite, garde = lit_dos, lues = lues("evenements"),
                       admises = suivi_lu$dossier),
        lecture_unites("evenements", "id_rente", rente$valeur, unite = rente$unite, garde = ailleurs[rente$unite], lues = lues("evenements"),
@@ -8039,7 +8050,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
        lecture_unites("rentes", "id_rente", rente$valeur, unite = rente$unite, garde = ailleurs[rente$unite], lues = lues("rentes")),
        lecture_unites("famille", "id_sinistre", u$id_sinistre, garde = ouvert & !u$fixe, lues = lues("famille")),
        lecture_unites("famille", "id_sinistre", u$id_sinistre, garde = ailleurs & u$fixe, lues = lues("famille"),
-                      admises = texte("famille", "lien") %in% LIENS_CONJOINTS | refusee("famille", "lien")),
+                      admises = texte("famille", "lien") %in% LIENS_CONJOINTS | refusee("famille", "lien") | !vue$retenu$famille),
        lecture_unites("prestations", "id_dossier", u$dossier, garde = ouvert, lues = lues("prestations")),
        lecture_unites("contrats", "id_contrat", u$contrat, garde = ouvert, lues = lues("contrats")),
        lecture_unites("assures", "id_assure", u$assure, garde = lit_assure, lues = lues("assures")),
@@ -8053,12 +8064,13 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 }
 
 # Événements lus par le suivi d'un dossier (suivi_conjoint_a_date()), logiques sur les lignes d'evenements : types de
-# l'automate, mise_a_jour (dernière information, date supposée d'un capital fixé) et type refusé ; `dossier` : à
-# rattacher par id_dossier ; `sinistre` : par id_sinistre, sans dossier ou de dossier refusé.
+# l'automate, mise_a_jour (dernière information, date supposée d'un capital fixé), type refusé ou masqué (ligne hors de
+# la vue ; #438) ; `dossier` : à rattacher par id_dossier ; `sinistre` : par id_sinistre, sans dossier ou de dossier
+# refusé, ou hors de la vue, dossier masqué : lecture à `cachee_sans` = id_dossier.
 .evenements_suivi_lus <- function(vue) {
   refusee <- function(c1) lignes_refus_ligne_vue(vue, "evenements", c1)
   type <- valeurs_vue(vue, "evenements", "type_evenement")
-  dossier <- type %in% TYPES_AUTOMATE_CONJOINT | type %in% "mise_a_jour" | refusee("type_evenement")
+  dossier <- type %in% TYPES_AUTOMATE_CONJOINT | type %in% "mise_a_jour" | refusee("type_evenement") | !vue$retenu$evenements
   list(dossier = dossier, sinistre = dossier & (!cle_renseignee(as.character(valeurs_vue(vue, "evenements", "id_dossier"))) | refusee("id_dossier")))
 }
 
@@ -8067,7 +8079,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # compare à elle, et `o`, ligne alignée de .unites_sans_dossier() : sinistre et ses événements sans dossier ; dossiers du
 # sinistre sur la garantie du capital, ou de code refusé, et leurs prestations (instruction absente) ; famille du
 # sinistre ; assuré (âge et sexe de la probabilité d'ouverture, conjoint supposé), ses affiliations et ses contrats
-# individuels (couverture) ; paramètres `noms` de la version.
+# individuels (couverture) ; paramètres `noms` de la version. Événement hors de la vue : type masqué, admis s'il est sans
+# dossier dans la base (`cachee_sans` ; #438).
 .lectures_ouverture <- function(vue, unite, o, garantie_capital, noms, lues) {
   if (length(unite) == 0L) return(list())
   texte <- function(t, c1) as.character(valeurs_vue(vue, t, c1))
@@ -8078,13 +8091,14 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   dos <- lapply(o$id_sinistre, function(s) texte("dossiers", "id_dossier")[admis][!is.na(apparier_cles(texte("dossiers", "id_sinistre")[admis], s))])
   rang <- rep(unite, lengths(dos))
   dos <- as.character(unlist(dos))
-  type <- texte("evenements", "type_evenement") %in% "mise_a_jour" | refusee("evenements", "type_evenement")
+  type <- texte("evenements", "type_evenement") %in% "mise_a_jour" | refusee("evenements", "type_evenement") | !vue$retenu$evenements
   nom <- texte("parametres", "parametre") %in% noms | refusee("parametres", "parametre")
-  lire <- function(table, colonne, cles, rangs = unite, admises = NULL, s2 = TRUE) {
-    lecture_unites(table, colonne, cles, unite = rangs, admises = admises, lues = if (s2) lues(table), s2 = s2)
+  lire <- function(table, colonne, cles, rangs = unite, admises = NULL, s2 = TRUE, cachee_sans = NULL) {
+    lecture_unites(table, colonne, cles, unite = rangs, admises = admises, lues = if (s2) lues(table), s2 = s2, cachee_sans = cachee_sans)
   }
   list(lire("sinistres", "id_sinistre", o$id_sinistre),
-       lire("evenements", "id_sinistre", o$id_sinistre, admises = type & !cle_renseignee(texte("evenements", "id_dossier"))),
+       lire("evenements", "id_sinistre", o$id_sinistre, admises = type & !cle_renseignee(texte("evenements", "id_dossier")),
+            cachee_sans = "id_dossier"),
        lire("dossiers", "id_dossier", dos, rang), lire("prestations", "id_dossier", dos, rang),
        lire("famille", "id_sinistre", o$id_sinistre), lire("assures", "id_assure", o$assure),
        lire("affiliations", "id_assure", o$assure),
@@ -8097,7 +8111,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # deces de l'assuré ; leurs dossiers de la garantie, de la garantie du capital, ou de code refusé, et les événements
 # de ces dossiers ; leurs lignes de famille de lien de conjoint, les rentes et les sinistres deces de ces
 # conjoints ; affiliations de l'assuré et ses contrats individuels. Une nature, un lien, un type ou un code
-# refusé est lu. Second décès supposé (capital fixé) d'un dossier de `base` sur un autre de ces sinistres, si l'unité peut
+# refusé est lu, comme une ligne hors de la vue, où il est masqué (#438). Second décès supposé (capital fixé)
+# d'un dossier de `base` sur un autre de ces sinistres, si l'unité peut
 # lire un fait (`lecteur`) : les événements du suivi de ce dossier (.evenements_suivi_lus()), dont les mise_a_jour, qui
 # donnent la date supposée, ou de date inconnue, de date ou de type refusé, qui pourraient la donner ; sauf capital versé sur le contrat de
 # l'unité, où aucun fait n'est lu.
@@ -8113,19 +8128,22 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
     list(unite = rep(x$unite, lengths(l)), valeur = as.character(unlist(l)))
   }
   nature <- texte("sinistres", "nature_sinistre")
-  evenement <- nature %in% c("deces", "iad") | refusee("sinistres", "nature_sinistre")
+  nature_nd <- refusee("sinistres", "nature_sinistre") | !vue$retenu$sinistres
+  evenement <- nature %in% c("deces", "iad") | nature_nd
   k <- which(u$iad)
   sin <- lier(list(unite = k, valeur = u$assure[k]), texte("sinistres", "id_assure"), texte("sinistres", "id_sinistre"), evenement)
   i_g <- apparier_cles(texte("dossiers", "id_garantie_souscrite"), texte(gs, "id_garantie_souscrite"))
   admis_d <- texte(gs, "code_garantie")[i_g] %in% c(garantie, garantie_capital) | refusee(gs, "code_garantie")[i_g] %in% TRUE
   dos <- lier(sin, texte("dossiers", "id_sinistre"), texte("dossiers", "id_dossier"), admis_d)
-  conjoint <- texte("famille", "lien") %in% LIENS_CONJOINTS | refusee("famille", "lien")
+  conjoint <- texte("famille", "lien") %in% LIENS_CONJOINTS | refusee("famille", "lien") | !vue$retenu$famille
   membre <- lier(sin, texte("famille", "id_sinistre"), texte("famille", "id_membre"), conjoint)
   as_m <- lier(sin, texte("famille", "id_sinistre"), texte("famille", "id_assure_membre"), conjoint)
   rente <- lier(membre, texte("rentes", "id_membre"), texte("rentes", "id_rente"), TRUE)
   type <- texte("evenements", "type_evenement")
-  type_nd <- refusee("evenements", "type_evenement")
-  lire <- function(table, colonne, x, admises = NULL) lecture_unites(table, colonne, x$valeur, unite = x$unite, admises = admises, lues = lues(table))
+  type_nd <- refusee("evenements", "type_evenement") | !vue$retenu$evenements
+  lire <- function(table, colonne, x, admises = NULL, cachee_sans = NULL) {
+    lecture_unites(table, colonne, x$valeur, unite = x$unite, admises = admises, lues = lues(table), cachee_sans = cachee_sans)
+  }
   assure <- list(unite = k, valeur = u$assure[k])
   fixe <- which(base$suivi$source_second_deces %in% "supposee" & !(base$partage$motif %in% "exclu"))
   id_f <- as.character(base$suivi$id_dossier[fixe])
@@ -8139,18 +8157,19 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   suivi_lu <- .evenements_suivi_lus(vue)
   effet <- as.numeric(valeurs_vue(vue, "evenements", "date_effet"))
   inconnu <- is.na(effet) | type_nd | refusee("evenements", "date_effet") | dates_inconnues_vue(vue, "evenements", "date_effet", substituees = TRUE)
-  # événement de date inconnue (D02a, même substituée), de date ou de type refusé, ou daté de la date supposée d'un
-  # dossier de clé `cles`
+  # événement de date inconnue (D02a, même substituée ; hors de la vue, date masquée), de date ou de type refusé, ou
+  # daté de la date supposée d'un dossier de clé `cles`
   dater <- function(cle, cles) inconnu | !is.na(apparier_cles(paste(texte("evenements", cle), effet), paste(cles, as.numeric(base$suivi$date_second_deces[fixe]))))
   list(lire("evenements", "id_dossier", suppose, suivi_lu$dossier & dater("id_dossier", id_f)),
-       lire("evenements", "id_sinistre", list(unite = suppose$unite, valeur = sin_f[j[garde]]), suivi_lu$sinistre & dater("id_sinistre", sin_f)),
+       lire("evenements", "id_sinistre", list(unite = suppose$unite, valeur = sin_f[j[garde]]), suivi_lu$sinistre & dater("id_sinistre", sin_f),
+            cachee_sans = "id_dossier"),
        lire("sinistres", "id_assure", assure, evenement),
        lire("dossiers", "id_dossier", dos),
        lire("evenements", "id_dossier", dos, type %in% TYPES_AUTOMATE_CONJOINT | type_nd),
        lire("famille", "id_sinistre", sin, conjoint),
        lire("rentes", "id_rente", rente),
        lire("evenements", "id_rente", rente, type %in% "fin_service" | type_nd),
-       lire("sinistres", "id_assure", as_m, nature %in% "deces" | refusee("sinistres", "nature_sinistre")),
+       lire("sinistres", "id_assure", as_m, nature %in% "deces" | nature_nd),
        lire("affiliations", "id_assure", assure),
        lire("contrats", "id_assure", assure, texte("contrats", "nature_contrat") %in% "individuel" | refusee("contrats", "nature_contrat")))
 }

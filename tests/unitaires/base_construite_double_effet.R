@@ -2516,3 +2516,72 @@ verifier_egal("SN19, capital repris : enfant seul en base, un enfant et 0,6 conj
                   u <- data.frame(id_sinistre = "SN19", instruit = FALSE, version = "GE1", survenance = b6$sinistres$date_survenance[b6$sinistres$id_sinistre == "SN19"], stringsAsFactors = FALSE)
                   ns$.capital_unites_conjoint(v, u, supposee, "deces", param6, ouverture_445(), convd, "engagements_en_cours")$capital }
                 c(capital(FALSE), capital(TRUE)) }, c(76500, 86250), tolerance = TOL)
+
+section("double effet : ligne cachée par une hypothèse de la vue (#438 ; spécification de B6r, § 5)")
+# ligne `i` de `table` sans date de saisie (la dernière), D03g `regle` : cachée au délai `cache`, visible au délai nul ;
+# `cle` : montants, puis codes de l'unité dans les postes `postes` ; `iad` : effet `ouvre`, probabilité de 0,4
+ligne_438 <- function(b, delai, cle = "DE1", table = "evenements", postes = P1_6, iad = FALSE, i = nrow(b[[table]])) {
+  b[[table]]$date_saisie[i] <- D(NA)
+  p <- plan_443(if (iad) "ouvre", 0.4, f = function(p) {
+    p <- hyp_p6("D03g", "regle")(p)
+    p$donnees$seuils$d03g_delai_jours <- stats::setNames(list(delai), table)
+    p
+  })
+  d <- lapply(postes_443(b, list(p), postes = postes)[[1L]], `[[`, "dossiers")
+  d <- do.call(rbind, unname(d))
+  d <- d[d$id_dossier == cle, ]
+  list(d$montant, d$hypotheses_defaut)
+}
+codes_438 <- function(..., cache = 60) vapply(c(cache, 0), function(d) paste(unique(ligne_438(..., delai = d)[[2L]]), collapse = "|"), "")
+P12_438 <- c(P1_6, P2_6)
+de1_438 <- c(5037.9969, 410.7902)
+arrondi_438 <- function(x) list(round(x[[1L]], 4), x[[2L]])
+verifier_egal("clôture de DE1 : cachée, 5 037,9969 et 410,7902, D03g ; visible, 0 au premier poste seul, D03g",
+              { b <- ev_443(b6, "DE1", "cloture_dossier", "2025-12-01", "extinction"); lapply(c(60, 0), function(d) arrondi_438(ligne_438(b, d, postes = P12_438))) },
+              list(list(de1_438, rep("D03g", 2L)), list(0, "D03g")))
+verifier_egal("clôture de DD1, dossier deces du même sinistre, cachée ou visible : mêmes montants, aucun code",
+              { b <- ev_443(b6, "DD1", "cloture_dossier", "2025-12-01", "refus"); lapply(c(60, 0), function(d) arrondi_438(ligne_438(b, d, postes = P12_438))) },
+              rep(list(list(de1_438, rep("", 2L))), 2L))
+sn20_438 <- which(b6$sinistres$id_sinistre == "SN20")
+verifier_egal(".lectures_second_deces() : fin_service de la rente du conjoint ; sinistre du conjoint assuré (DE13) ; lien d'un membre, capital fixé (DE8) : cachés, D03g",
+              list(ligne_438(rente6(b6, "MN1C", "2025-12-01"), 60)[[2L]], ligne_438(b6, 400, "DE13", "sinistres", i = sn20_438)[[2L]],
+                   codes_438(copier_443(b6, "famille", "id_membre", "MN81", id_membre = "MN82"), cle = "DE8", table = "famille", postes = P3_6, cache = 4000)),
+              list("D03g", "D03g", c("D03g", "")))
+verifier_egal(".evenements_suivi_lus() : mise_a_jour du sinistre SN1 sans dossier, cachée ou visible : D03g ; demande_mise_a_jour de DE1, visible : aucun code",
+              list(codes_438(ev6(b6, 1, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE)), codes_438(ev6(b6, 1, "demande_mise_a_jour", "2025-12-01"))),
+              list(c("D03g", "D03g"), c("D03g", "")))
+verifier_egal(".lectures_ouverture() : unité SN18|GE1, mise_a_jour du sinistre sans dossier, D03g cachée ou visible ; événement caché du dossier DD18 : D14 seul",
+              { x <- ev6(b6, 18, "demande_mise_a_jour", "2025-12-01")
+                x$evenements$id_dossier[nrow(x$evenements)] <- "DD18"
+                lapply(list(ev6(b6, 18, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE), x),
+                       codes_438, cle = "SN18|GE1", postes = P45) },
+              list(c("D03g;D14", "D03g;D14"), c("D14", "D14")))
+# règle du porteur : DE1 (IAD SN1) lit les lignes de SN21 ; DR1, rente de MF1C au sinistre SN21
+rente_438 <- rente6(b_443, "MF1C", "2025-12-01")
+rente_438$dossiers[rente_438$dossiers$id_dossier == "DR1", c("id_sinistre", "date_ouverture")] <- list("SN21", D("2025-10-15"))
+rente_438$rentes$date_saisie <- D("2025-10-16")
+rente_438$evenements$id_sinistre[rente_438$evenements$id_dossier %in% "DR1"] <- "SN21"
+rente_438$evenements[rente_438$evenements$id_evenement == "ER1", c("date_effet", "date_saisie")] <- list(D("2025-10-01"), D("2025-10-20"))
+fixe_438 <- ev_443(b_443, "DF21", "fixation_capital", "2025-11-01", montant = 90000)
+verifier_egal(".lectures_porteur(), événements : clôture et demande_mise_a_jour de DF21 ; fin_service de la rente du conjoint ; mise_a_jour de SN21 sans dossier et de DF21, à la date supposée d'un capital fixé",
+              lapply(list(ev_443(b_443, "DF21", "cloture_dossier", "2025-12-01", "extinction"), ev_443(b_443, "DF21", "demande_mise_a_jour", "2025-12-01"), rente_438,
+                          ev6(fixe_438, 21, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE), ev_443(fixe_438, "DF21", "mise_a_jour", "2025-12-01")), codes_438, iad = TRUE),
+              list(c("D03g", "D03g"), c("D03g", ""), c("D03g", "D03g"), c("D03g", ""), c("D03g", "")))
+verifier_egal(".lectures_porteur(), cachés : autre sinistre iad de l'assuré ; sinistre deces du conjoint de SN21 ; membre de la famille de SN21, enfant (limite), sans effet s'il est visible",
+              list(ligne_438(copier_443(b_443, "sinistres", "id_sinistre", "SN1", id_sinistre = "SN22", date_survenance = D("2025-11-10"), date_declaration = D("2025-11-12"),
+                                        date_instruction = D(NA)), 400, table = "sinistres", iad = TRUE)[[2L]],
+                   ligne_438(membre_443(b_443, "MF1C", "id_assure_membre", "AN20"), 400, table = "sinistres", iad = TRUE, i = sn20_438)[[2L]],
+                   codes_438(copier_443(b_443, "famille", "id_membre", "MF11", id_membre = "MF13"), table = "famille", iad = TRUE, cache = 4000)),
+              list("D03g", "D03g", c("D03g", "")))
+# lecture propre à .lectures_ouverture() : DE1 suit SN21, sans dossier ; `cachee_sans` de .lectures_porteur() : événement
+# caché du dossier DR1 (rente), au sinistre SN21 du capital fixé DF21, qu'aucune lecture par dossier ne rattache à DE1
+dr1_438 <- ev_443(rente6(fixe_438, "MN11", "2025-12-01"), "DF21", "demande_mise_a_jour", "2025-12-01")
+dr1_438$dossiers[dr1_438$dossiers$id_dossier == "DR1", c("id_sinistre", "date_ouverture")] <- list("SN21", D("2025-10-15"))
+dr1_438$rentes[c("date_saisie", "id_membre")] <- list(D("2025-10-16"), "MF11")
+dr1_438$evenements$id_sinistre[dr1_438$evenements$id_dossier %in% "DR1"] <- "SN21"
+dr1_438$evenements[dr1_438$evenements$id_evenement == "ER1", c("date_effet", "date_saisie")] <- list(D("2025-10-01"), D("2025-10-20"))
+dr1_438$evenements$id_dossier[nrow(dr1_438$evenements)] <- "DR1"
+verifier_egal("règle du porteur, DE1 : mise_a_jour cachée de SN21, sans dossier du double effet : D03g ; événement caché du dossier de rente DR1, au sinistre SN21 : aucun code",
+              list(ligne_438(ev6(sans_dossier_443(b_443), 21, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE), 60, iad = TRUE)[[2L]],
+                   ligne_438(dr1_438, 60, iad = TRUE)[[2L]]),
+              list("D03g", ""))
