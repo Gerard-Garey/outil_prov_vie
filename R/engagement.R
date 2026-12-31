@@ -2063,7 +2063,7 @@ naissance_imputee_conjoint <- function(naissance_assure, ecart, survenance) {
 # Capital des dossiers `etats` (lignes de etats_a_date()) (spécification de B2, § 5.3 ;
 # spécification de B3b, § C.4, Q3 (a), M958) : `a_reconstituer` (logique, un par dossier, sans
 # NA) désigne les dossiers dont le capital est reconstitué par .reconstituer_capital() (forfait,
-# assiette avec famille réelle, ou structure familiale du plan) ; les autres prennent
+# assiette avec famille réelle, ou dossier non instruit, #447) ; les autres prennent
 # montant_en_vigueur. capital_deces_dossier() (P1, P2) passe les dossiers `ouvert` ; la composante
 # cout_moyen y ajoute les dossiers `clos` sans montant en vigueur. Rend un data.frame, une ligne
 # par dossier : capital, structure, d03c, reconstitue, arret, refus, refus_ligne, refus_valeur,
@@ -2689,7 +2689,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   somme <- somme_montants(if (nv) montant else numeric(0))
   if (somme$non_fini) return(arreter("montant_non_fini", NA_character_))
   reglement <- .HORIZONS[[methode]] != "arrete"
-  # jugement_expert : méthode « règlement », structure familiale du plan, facteur d'issue, ou
+  # jugement_expert : méthode « règlement », dossier non instruit (#447), facteur d'issue, ou
   # valeur des sources S1 (salaire déclaré sous D03c, § 5.9) et S2 (hypothèse de la vue, #87)
   # du § 5.8 ; codes dans hypotheses_defaut (§ 5.3) ; capital dû au second décès : aussi un capital non
   # fixé, ou un second décès lu hors du dossier (spécification de B6, § 5.4)
@@ -7744,7 +7744,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 #     la dernière information précède min(arrêté, f) (§ 7.2) ;
 #   cause_nulle : dossier à 0 sans calcul, simultane, ou cause non_vise ou decede_avant du suivi ; NA ;
 #   capital (d'un versement), fin (f, Date), terme_non_borne ;
-#   statut_apres : exact si le coefficient vaut 1, sans hypothèse par défaut, structure familiale, naissance
+#   statut_apres : exact si le coefficient vaut 1, sans hypothèse par défaut, dossier non instruit (#447), naissance
 #     substituée, famille inconnue ni point lu hors des axes, et si le dossier n'est pas à 0 pour un décès
 #     simultané non reconnu (M1415) ; jugement_expert sinon (§ 5.4). La part antérieure est toujours jugement_expert ;
 #   codes : hypothèses par défaut des deux parts (D03a, D03b, D03c) ; codes_apres : les mêmes et D03h, si
@@ -8006,7 +8006,9 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   dos <- liees(ifelse(meme, texte("dossiers", "id_sinistre"), NA), texte("dossiers", "id_dossier"), u$id_sinistre)
   rente <- liees(texte("rentes", "id_membre"), texte("rentes", "id_rente"), u$membre)
   i_m <- apparier_cles(u$membre, texte("famille", "id_membre"))
+  # l'assuré lui-même, enregistré comme son conjoint, ne désigne personne (#436)
   as_m <- texte("famille", "id_assure_membre")[i_m]
+  as_m[membre_est_assure(as_m, u$assure)] <- NA
   ct_g <- texte(gs, "id_contrat")
   col_g <- texte(gs, "college")
   col_nd <- refusee(gs, "college")
@@ -8138,6 +8140,8 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   conjoint <- texte("famille", "lien") %in% LIENS_CONJOINTS | refusee("famille", "lien") | !vue$retenu$famille
   membre <- lier(sin, texte("famille", "id_sinistre"), texte("famille", "id_membre"), conjoint)
   as_m <- lier(sin, texte("famille", "id_sinistre"), texte("famille", "id_assure_membre"), conjoint)
+  # ces sinistres sont ceux de l'assuré de l'unité : son propre identifiant ne désigne personne (#436)
+  as_m$valeur[membre_est_assure(as_m$valeur, u$assure[as_m$unite])] <- NA
   rente <- lier(membre, texte("rentes", "id_membre"), texte("rentes", "id_rente"), TRUE)
   type <- texte("evenements", "type_evenement")
   type_nd <- refusee("evenements", "type_evenement") | !vue$retenu$evenements
@@ -9895,7 +9899,7 @@ composante_engagement <- function(vue, plan, tables, catalogue, garantie, poste,
 # poste des engagements en cours (METHODES_DECES_CONJOINT), le taux et les frais du poste `poste` ; un dossier sans droit vaut 0
 # et reste dans la moyenne. Variance d'un dossier : .variance_rente() sur la somme des deux parts. Statut
 # approximation_numerique, jugement_expert si le statut d'un dossier l'est (coefficient de mortalité, hypothèse par
-# défaut, structure familiale, naissance substituée), si un point est lu hors des axes ou si le taux d'évolution n'est pas nul.
+# défaut, dossier non instruit, naissance substituée), si un point est lu hors des axes ou si le taux d'évolution n'est pas nul.
 # Arrêts (§ 7.2) : fenêtre incomplète ; aucun dossier (un dossier simultané dont une ligne lue est refusée compte, l'arrêt
 # nommant alors la ligne) ; garantie invisible ; ligne refusée, lue par un dossier non exclu, simultané compris ; second décès
 # indéterminé (parametre_non_determine) ; calcul d'un dossier ; plus petit dossier (octets), toutes unités confondues ;

@@ -2924,4 +2924,4 @@ verifier("(statique) une seule écriture de la ligne d'indicateur, lue par les c
            identical(lecteurs(".REGLE_MEMBRE_ASSURE"), ".indicateurs_membre_assure") &&
              identical(lecteurs(".indicateurs_membre_assure"),
                        c(".engagement_a_ouvrir", ".engagement_capital", ".engagement_conjoint", ".engagement_rentes", ".engagement_rentes_a_constituer")) &&
-             identical(lecteurs("membre_est_assure"), c(".assure_autre_que", ".indicateurs_membre_assure")) })
+             identical(lecteurs("membre_est_assure"), c(".assure_autre_que", ".indicateurs_membre_assure", ".lectures_porteur", ".lectures_second_deces")) })
