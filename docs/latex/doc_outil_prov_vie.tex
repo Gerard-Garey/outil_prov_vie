@@ -6073,7 +6073,11 @@ d'approximation, faute d'un calendrier de publication établi.
   \code{FALSE} à l'égalité et au-dessus (le texte admet un taux égal au
   minimum), et \code{NA} si le minimum est incalculable ou inconnu à
   l'arrêté. Un \code{TRUE} signale une hypothèse du plan inférieure au minimum,
-  non un manquement constaté de l'organisme. Le mot
+  non un manquement constaté de l'organisme. Le minimum s'entend net de frais.
+  Il ne s'impose pas à tout ce que la ligne couvre~: avant la connaissance du
+  décès, une clause contractuelle de revalorisation nette de frais prime
+  (art.~R132-3-1, 3°), et aucun texte ne l'impose à un capital dû pour une
+  invalidité absolue et définitive (section~\ref{sec:engagement-capital}). Le mot
   «~dépassement~» y désigne donc un écart sous le minimum, de sens inverse
   à celui de l'indicateur \code{A132\_1}~; le champ \code{detail}
   (\code{annee=AAAA;minimum}) le rappelle, et porte en outre
@@ -6087,8 +6091,8 @@ d'approximation, faute d'un calendrier de publication établi.
   civile que la revalorisation emploie et dont le taux est déclaré dans
   \code{taux\_par\_annee}, et une pour l'année qui suit celle de l'arrêté quand
   elle est employée au \code{taux\_futur}. Une année plus lointaine employée au
-  \code{taux\_futur} n'a pas de ligne~: aucun arrêté de l'année en cours ne peut
-  en connaître le minimum.
+  \code{taux\_futur} n'a pas de ligne~: son minimum ne se calcule, au plus tôt,
+  qu'au 1er~novembre de l'année qui suit celle de l'arrêté.
 
   \emph{Date.} Le texte calcule le minimum de l'année~$N$ au 1er~novembre de
   l'année $N-1$~: il n'est connu qu'à partir de cette date, incluse
@@ -6097,14 +6101,16 @@ d'approximation, faute d'un calendrier de publication établi.
   \code{depassement} valent \code{NA}, et \code{detail} porte
   \code{minimum\_inconnu\_a\_l\_arrete} à la place de
   \code{indicateur\_negatif} ou de \code{serie\_incomplete}, même si la série
-  importée contient déjà les mois utiles~: les lire ferait entrer dans le
-  résultat une information postérieure à l'arrêté. La ligne reste, pour montrer
+  importée contient déjà les mois utiles~: avant le 1er~novembre, le texte n'a
+  pas encore fixé ce minimum, et le dernier mois utile n'est pas disponible
+  sous le décalage déclaré. La ligne reste, pour montrer
   le taux employé. La règle vaut aussi pour une année déclarée.
 
   Pour les postes du
   double effet, la revalorisation part du second décès, et non du décès de
   l'assuré que nomme le texte. Pour une institution de prévoyance ou une
-  mutuelle, dont les textes visent le «~participant~», la ligne porte de plus,
+  mutuelle, dont la loi vise le «~participant~» ou le «~membre participant~»,
+  la ligne porte de plus,
   en dernier,
   \code{depart\_second\_deces\_par\_interpretation} (M1411,
   section~\ref{sec:engagement-double-effet}). L'assimilation de
@@ -7891,6 +7897,12 @@ Enfants ($e$) & Au moins un enfant compté avec certitude, par la règle d'un si
   $\times (m-1)$. Si le conjoint vivant est d'un lien non admis à la majoration,
   elle est de assiette $\times$ \code{majoration\_conjoint} $\times$
   \code{taux\_conjoint}~: la famille réelle n'y donne pas droit.
+\item \textbf{Limite~: membre non rattaché au sinistre.} Un membre dont
+  \code{famille.id\_sinistre} manque, connu hors de l'instruction d'un
+  sinistre, n'est pas lu, avant comme après l'instruction. Avant, la moyenne du
+  plan reste. Après, il n'ouvre aucune majoration du capital décès, sans
+  signalement et sans effet sur le statut (issue~460)~: non prudent s'il est
+  bien de la famille du sinistre.
 \end{itemize}
 
 \noindent La règle vaut pour les sinistres déclarés non réglés, les capitaux
@@ -8247,7 +8259,8 @@ n'est jamais lue)~:
   \code{beneficiaires}, avec toutes les lignes de \code{famille} du sinistre
   et celles d'où se lit le second décès (autres dossiers de la garantie sur
   le sinistre, rentes du conjoint, sinistres du conjoint s'il est lui-même
-  assuré, et leurs événements)\fsp; les événements du sinistre n'y comptent
+  assuré, hors lien vers l'assuré décédé lui-même (issue~436), et leurs
+  événements)\fsp; les événements du sinistre n'y comptent
   que sans dossier, ou de dossier refusé, jamais ceux d'un dossier d'une autre
   garantie, même cachés\fsp; et la ligne d'\code{assures} de l'assuré si
   la naissance du conjoint, ou son sexe quand il est lu, manque\fsp; pour un dossier
@@ -8477,12 +8490,16 @@ lues ou non par un poste (\code{hypotheses\_defaut} du bilan).
   événement sans effet (\code{demande\_\allowbreak mise\_\allowbreak a\_\allowbreak jour}),
   un enfant là où seul le conjoint est lu, un sinistre \code{arret\_travail} de
   l'assuré au maintien. Signalement de trop, jamais un montant.
-\item \textbf{Dossier ou rente caché au double effet} (spécification de la
-  branche B6r, §~5). Les clés d'un dossier ou d'une rente cachés sont masquées~:
-  ils n'entrent pas dans les lignes lues, et l'unité ne porte pas le code de
-  l'hypothèse. C'est le cas d'un second dossier du sinistre, qui porte le second
-  décès~: caché, le premier dossier reste valorisé comme si ce décès n'était pas
-  connu. Le montant est celui que donne l'hypothèse\fsp; seule sa dépendance
+\item \textbf{Dossier, rente ou sinistre \code{iad} caché au double effet}
+  (spécification de la branche B6r, §~5\fsp; issue~458). Les clés d'un dossier ou d'une rente
+  cachés sont masquées~: ils n'entrent pas dans les lignes lues, et l'unité ne
+  porte pas le code de l'hypothèse. C'est le cas d'un second dossier du
+  sinistre, ou de la rente du conjoint, qui portent le second décès~: cachés,
+  le dossier reste valorisé comme si ce décès n'était pas connu. De même, un
+  sinistre \code{iad} caché ne donne pas son code s'il est la seule invalidité
+  absolue et définitive de l'assuré, la règle du porteur n'étant lue que si la
+  vue en contient une~: visible, il pourrait porter le capital à la place du
+  dossier. Le montant est celui que donne l'hypothèse\fsp; seule sa dépendance
   n'est pas signalée. La provision mathématique, elle, rattache par le sinistre
   les dossiers cachés de l'assuré.
 \item \textbf{Ligne d'\code{assures}} (limite dormante). Un sinistre
@@ -9960,7 +9977,9 @@ de dossiers et de dossiers à ouvrir du double effet~:
 
 \noindent Limite prudente (jugement d'expert)~: si le membre est en réalité un
 autre assuré, décédé et mal identifié, sa rente est provisionnée\fsp; la ligne
-invite à vérifier la base.
+invite à vérifier la base. Au double effet, le lien écarté ne compte pas non
+plus parmi les lignes lues par unité~: une valeur refusée d'un autre sinistre
+de l'assuré n'arrête pas le dossier par ce seul lien.
 
 \textbf{Limites.}
 
@@ -13027,8 +13046,9 @@ règle du capital décès, sans seconde écriture
 multiplié par le taux et les majorations. La famille est la famille réelle si
 le sinistre est instruit\fsp; sinon, chaque majoration se lit sur la famille en
 base si une présence l'établit, sur la structure familiale du plan à défaut
-(issue~447). Un dossier dont le second décès n'est pas connu, sans conjoint
-retenu ou sans ligne d'enfant, reste arrêté, instruit ou non
+(issue~447). Un dossier dont le second décès n'est pas connu, sans aucune ligne
+de conjoint, avec plusieurs conjoints possibles ou sans ligne d'enfant, reste
+arrêté, instruit ou non
 (\code{famille\_\allowbreak non\_\allowbreak determinee}). Un enfant né
 après le premier décès y compte comme à naître, sauf si son décès précède sa
 naissance (arrêt, issue~435)\fsp; il compte
@@ -13853,10 +13873,14 @@ l'effet sur la provision.
   exception~: si la limite d'âge de D14 dépasse
   \code{age\_\allowbreak limite\_\allowbreak enfant\_\allowbreak majoration}, un
   enfant d'âge compris entre les deux compte pour 0 dans l'unité et laisse la
-  moyenne du plan au dossier. L'ouverture du dossier peut alors changer la
-  provision sans fait nouveau. Sens~: prudent pour le dossier. Le statut, lui,
-  diffère~: le dossier non instruit est \code{jugement\_expert}, alors que
-  l'unité, dont la famille est tenue pour établie, peut être \code{exact}.
+  moyenne du plan au dossier.
+  L'ouverture du dossier peut alors changer la provision sans fait nouveau. Le
+  dossier est prudent si la liste des enfants est close\fsp; s'il manque un
+  enfant plus jeune, l'unité ne l'est pas. Le statut diffère aussi, à montant
+  égal~: le dossier non instruit au capital reconstitué est
+  \code{jugement\_expert}, alors que l'unité, dont la famille est tenue pour
+  établie, peut être \code{exact}. Rien n'établit pourtant que sa liste est
+  close (issue~459). Seul le statut est en cause, non le montant.
 \item \textbf{Sinistre instruit après l'arrêté, capital déjà réglé}~: dans
   aucune situation, comme pour les rentes à constituer. Non prudent.
 \item \textbf{Affiliation exclue}, sans dossier \code{deces}~: aucune unité,
@@ -13999,11 +14023,11 @@ l'effet sur la provision.
 \item \textbf{Revalorisation du contrat après le second décès}~: non
   modélisée. Non prudent si elle dépasse le taux légal déclaré.
 \item \textbf{\code{taux\_futur}} inférieur au minimum légal, commun au capital
-  décès~: signalé pour l'année qui suit l'arrêté par la ligne
-  \code{R132\_3\_1} (issue~440), sans changer le montant. Il ne l'est pas si
-  l'arrêté précède le 1er~novembre, le minimum de cette année étant inconnu,
-  ni pour une année plus lointaine, qu'atteint un long délai de règlement. Non
-  prudent dans ces deux cas si le taux se révèle inférieur au minimum.
+  décès~: non prudent, la ligne \code{R132\_3\_1} ne changeant pas le montant
+  (issue~440). Elle le signale pour l'année qui suit l'arrêté, sauf si l'arrêté
+  précède le 1er~novembre, le minimum de cette année étant alors inconnu, ou si
+  la série est incomplète. Rien ne le signale pour une année plus lointaine,
+  qu'atteint un long délai de règlement.
 \item \textbf{Capital dû au-delà du délai de dépôt} à la Caisse des dépôts et
   consignations, sans clôture \code{depot\_cdc}~: provisionné en entier, sans
   signalement. Exact ou prudent.
