@@ -1,44 +1,43 @@
-# Handoff — claude/double-effet-reliquats (31 décembre 2026, cours de branche)
+# Handoff — claude/double-effet-reliquats (31 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `26f5125`, version `0.36.0`. **Rangs 1 (#436), 2 (#447) et 2r faits** ; restent les rangs 3 à 5 et la fin de branche. CI de `26f5125` **verte, 12 contrôles, 17 min** (run 52978013311) : unitaires 5 894 OK et 5 ATTENDU (somme des quatre parts), reproductibilité 281 OK et 1 ATTENDU, concordance 45 OK, invariance 2 326 appels, 0 ECHEC. CI de ce handoff non lue.
+> *Rédigé par la session principale (IA).* État mesuré : tête `7503bb6`, version `0.37.0`, les cinq issues de B6r faites. CI de `7503bb6` **verte, 12 contrôles, 17 min** (run 53043299642) : unitaires 5 929 OK et 5 ATTENDU (somme des quatre parts), reproductibilité 281 OK et 1 ATTENDU, concordance 45 OK, invariance 2 326 appels, 0 ECHEC. CI de ce handoff non lue à la rédaction.
 
 ## 1. Suite prévue
 
-Terminer B6r. Plan : `docs/feuille-de-route.md`, § 1.40. Règles, valeurs attendues et tests : `docs/specifications/b6r-reliquats-v1.md` `0.1.2`, **visée** ; aucun nouveau visa 0d n'est attendu.
-
-1. **Rang 3, #434** (première action) : § 3 de la spécification. `coder-approfondi`, `audit` léger, validation `actuary`. Aucune référence ne doit changer.
-2. **Rang 4, #440** : § 4. Mêmes agents, puis `regulatory` en aval. Aucun montant ne change ; des lignes d'indicateur nouvelles dans C3, C4 et E2.
-3. **Rang 4r** : régénération par la CI, visa d'`actuary` (ADR 0011, point 10), même procédure que `af51b26`.
-4. **Rang 5, #438** : § 5. Aucun écart attendu sur les 26 couples.
-5. **Fin de branche** : `docwriter` (un commit par issue), validation d'`actuary` et de `regulatory`, annotation de l'ADR 0011, version `0.37.0`, revue finale complète (règle 10), handoff, sortie du brouillon.
+1. **Fusion de la PR #457** par le mainteneur (commit de fusion), une fois la PR sortie du brouillon et la CI verte. Vérifier ensuite que #436, #447, #434, #440 et #438 sont fermées.
+2. **Branche suivante : lot B4bs** (M1493), nom proposé `claude/rentes-a-constituer-reliquats` : #450, #453, #454, #456, #451. `docs/feuille-de-route.md`, § 2. Son premier commit est le point d'étape de la quatre-vingt-sixième série (`architect-approfondi`) : clore et archiver le § 1.40, ranger #458, #459 et #460.
+3. Puis B6c.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé ; arbre propre, tout est poussé. À savoir :
+Rien d'engagé. À savoir pour la suite :
 
-- **Commit de référence** : il suit directement le commit calculé. Entre le lancement du run et ce commit, garder toute autre modification hors commit, même si un hook de fin de tour demande de la commiter.
-- **Un push annule la CI en cours** : « Invariance du bilan » ou « Tests » ressort alors en échec sur l'ancien commit. Vérifier que le run est `cancelled` avant de chercher une cause.
-- **Décompte unitaire** : le conteneur en donne 13 de plus que la CI (5 907 contre 5 894) : témoins de la voie git, joués dans « Contrôles du dépôt ».
-- **Rang 3** : `tests/unitaires/base_construite_maintien.R:963` déclare 0,7 pour un seul des deux postes ; ce test est à reprendre.
-- **Scripts de mesure de la spécification** non versés dans `tests/contre_verification/` : ils dépendaient d'un prototype hors dépôt, perdu avec le conteneur. Les valeurs attendues des rangs 1 et 2 sont en dur dans les tests ; celles des rangs 3 à 5 sont dans la spécification.
-- **Pour `docwriter`** : surface d'impact dans les messages de `573d5ab` et de `0bf81b2`. D07 (a), la description de `.cas_d07a()` ne dit pas encore que le lien vers l'assuré lui-même est écarté.
+- **#460 est non prudente et sans signal** (capital décès, membre de la famille sans `id_sinistre`) : à examiner tôt au point d'étape. #458 et #459 ne touchent que les codes et le statut.
+- **Un push annule la CI en cours** : « Tests » et « Invariance du bilan » ressortent alors en échec, leurs parts en `cancelled`. Lire les parts avant de chercher une cause. Ne pousser que ce qui est prêt.
+- **Concordance `--strict`** : elle ne voit pas un argument manquant dans une signature citée. Contrôler les signatures à la main au passage de `docwriter`.
+- **Décompte unitaire** : le conteneur donne plus d'OK que la CI (témoins de la voie git, joués dans « Contrôles du dépôt »).
+- **« Ligne hors de la vue admise »** : la condition est écrite une dizaine de fois dans `R/engagement.R` ; une fonction commune est une piste pour #458 (remarque d'`audit`, sans issue).
+- **Scripts de mesure** des relecteurs : hors dépôt, perdus avec le conteneur ; les valeurs utiles sont en dur dans les tests, la spécification et les issues.
 
 ## 3. En attente du mainteneur
 
-Rien de bloquant : aucun visa du mainteneur n'est prévu avant la fusion, sauf changement d'un total. La sortie du brouillon et la fusion viendront en fin de branche.
+- **Fusion de la PR #457.**
+- Aucune question ni visa en attente ; aucune issue proposée non créée.
 
 ## 4. Renvois
 
-- **PR #457** (brouillon) : tableaux avant / après, visas, Fable 0/3 ; commentaire de visa du rang 2 : issuecomment-8254630808.
-- **Rang 1** : `573d5ab`, `55ad622`, `4194c40`. **Rang 2** : `0bf81b2`, `917a230`. **Rang 2r** : `af51b26`, run 52968845804.
-- **Décisions** : M1490 à M1502, § 4.13 et § 4.14 ; prochains numéros **M1503** et **Q-334**.
-- **Après B6r** : lot **B4bs** (M1493), puis B6c. #452 et #455 rangées (M1498) ; #397 commentée (M1497).
-- **Handoff précédent** : `23e7d6f` (B6b).
+- **PR #457** : tableaux avant / après, visas, Fable 0/3. Visas : issuecomment-8254630808 (rang 2), issuecomment-8261141752 (rang 4, `actuary`), issuecomment-8266107863 (M1503).
+- **Commits** : #436 `573d5ab`, `c2f68d1` ; #447 `0bf81b2` ; #434 `13e5ece` ; #440 `c08a57c` ; #438 `6c7450a`. Références : `af51b26`, `f9a0161`. Documentation : `c982e69` à `09ecda5`, `9031f13`.
+- **Spécification** : `docs/specifications/b6r-reliquats-v1.md` `0.1.6`.
+- **ADR annotés** : 0007, 0010, 0011.
+- **Décisions** : M1490 à M1504 ; prochains numéros **M1505** et **Q-335**.
+- **Issues créées** : #458 (solde Q-334), #459, #460.
+- **Handoff précédent** : `bf3fad4`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `coder-approfondi`, d'office (circuit 1), puis `audit` et `actuary` ; `regulatory` au rang 4.
-- `architect` : consignation après chaque rang ; annotation de l'ADR 0011 en fin de branche.
-- `docwriter`, puis `audit` en effort `high` et `/code-review` pour la revue finale.
+- `architect-approfondi` : point d'étape, puis plan 0a de B4bs.
+- `actuary-approfondi` : spécification de B4bs, dont la règle de #450.
+- `coder-approfondi` d'office (circuit 1), puis `audit`.
 
-**Conteneur** : `export LC_ALL=C.UTF-8` avant R. Batterie unitaire complète : environ 40 min ; reproductibilité : plus de 10 min, à lancer en arrière-plan.
+**Conteneur** : `export LC_ALL=C.UTF-8` avant R. `base_construite_double_effet.R` seul dure de 7 à plus de 10 min selon la charge, la reproductibilité une dizaine : à lancer en arrière-plan.
