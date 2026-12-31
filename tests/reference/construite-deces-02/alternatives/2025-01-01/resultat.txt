@@ -7,7 +7,7 @@ provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	prov
 provisions/segmentation	character	ensemble	nature_contrat	ensemble	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	nature_contrat
 provisions/segment	character	ensemble	collectif_obligatoire	ensemble	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	individuel
 provisions/niveau	character	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	agregat	agregat	agregat
-provisions/montant	double	127667.03280434103	127667.03280434103	0	8132.1975478346258	562.19178082191786	7570.005767012708	370319.93124107644	370319.93124107644	NA	NA	NA	NA	NA	NA
+provisions/montant	double	127667.03280434103	127667.03280434103	0	8132.1975478346258	562.19178082191786	7570.005767012708	374942.51013312873	374942.51013312873	NA	NA	NA	NA	NA	NA
 provisions/nombre_dossiers	integer	1	1	0	0	0	0	4	4	NA	NA	NA	NA	NA	NA
 provisions/methode	character	capital_revalorise_reglement	capital_revalorise_reglement	temporaire_deces_arret	individuel:prospective_prime_declaree;collectif:prorata_cotisation	collectif:prorata_cotisation	individuel:prospective_prime_declaree	capital_dossier_reglement	capital_dossier_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	\N	\N	\N
 provisions/statut_methode	character	alternative	alternative	alternative	alternative	recommandee	alternative	alternative	alternative	alternative	alternative	alternative	\N	\N	\N
@@ -21,7 +21,7 @@ dossiers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	c
 dossiers/poste	character	capitaux_non_reclames	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles
 dossiers/etat	character	deces	deces	deces	deces	deces
 dossiers/date_entree_etat	date	2024-07-01	2024-07-01	2024-07-01	2024-07-01	2024-07-01
-dossiers/montant	double	127667.03280434103	102723.97537893937	102723.97537893937	84747.279687625007	80124.700795572702
+dossiers/montant	double	127667.03280434103	102723.97537893937	102723.97537893937	84747.279687625007	84747.279687625007
 dossiers/methode	character	capital_revalorise_reglement	capital_dossier_reglement	capital_dossier_reglement	capital_dossier_reglement	capital_dossier_reglement
 dossiers/statut_resultat	character	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert
 dossiers/hypotheses_defaut	character					
@@ -82,10 +82,10 @@ echeanciers/poste	character	capitaux_non_reclames	capitaux_non_reclames	provisio
 echeanciers/date	date	2034-09-01	2034-09-01	2026-01-01	2026-01-01	2027-01-01	2026-01-01	2026-01-01	2027-01-01	2025-01-31	2025-01-31	2025-01-31	2025-01-31	2025-01-31	2025-01-31	2025-01-31	2025-01-31
 echeanciers/etat	character	deces	deces	actif	actif	actif	actif	actif	actif	deces	deces	deces	deces	deces	deces	deces	deces
 echeanciers/type_flux	character	capital_unique	frais	capital_unique	frais	capital_unique	capital_unique	prime_periodique	capital_unique	capital_unique	frais	capital_unique	frais	capital_unique	frais	capital_unique	frais
-echeanciers/flux	double	127667.03280434103	0	100000	100	100000	100000	-2185	100000	101706.90631578155	1017.0690631578155	101706.90631578155	1017.0690631578155	83908.197710519802	839.08197710519801	79331.386926309613	793.31386926309619
+echeanciers/flux	double	127667.03280434103	0	100000	100	100000	100000	-2185	100000	101706.90631578155	1017.0690631578155	101706.90631578155	1017.0690631578155	83908.197710519802	839.08197710519801	83908.197710519802	839.08197710519801
 echeanciers/probabilite	double	1	1	0.020000000000000018	0.97999999999999998	0.029400000000000093	0.020000000000000018	0.97999999999999998	0.029400000000000093	1	1	1	1	1	1	1	1
 echeanciers/actualisation	double	1	1	0.98039215686274506	0.98039215686274506	0.96116878123798533	0.98039215686274506	0.98039215686274506	0.96116878123798533	1	1	1	1	1	1	1	1
-echeanciers/valeur_actuelle	double	127667.03280434103	0	1960.784313725492	96.078431372549019	2825.8362168396857	1960.784313725492	-2099.3137254901962	2825.8362168396857	101706.90631578155	1017.0690631578155	101706.90631578155	1017.0690631578155	83908.197710519802	839.08197710519801	79331.386926309613	793.31386926309619
+echeanciers/valeur_actuelle	double	127667.03280434103	0	1960.784313725492	96.078431372549019	2825.8362168396857	1960.784313725492	-2099.3137254901962	2825.8362168396857	101706.90631578155	1017.0690631578155	101706.90631578155	1017.0690631578155	83908.197710519802	839.08197710519801	83908.197710519802	839.08197710519801
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/garantie	character	deces
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/segmentation	character	ensemble
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/segment	character	ensemble
