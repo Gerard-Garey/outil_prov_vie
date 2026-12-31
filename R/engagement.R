@@ -2720,6 +2720,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                                  detail = paste0("id_dossier=", echus, ";facteur_horizon=1"),
                                                  stringsAsFactors = FALSE))
   }
+  # conjoint retenu désigné comme l'assuré décédé (#436)
+  if (conjoint) {
+    membres <- pop$suivi$id_membre[apparier_cles(dossiers$id_dossier, pop$suivi$id_dossier)]
+    indicateurs <- rbind(indicateurs, .indicateurs_membre_assure(vue, poste, garantie, dossiers$id_dossier, dossiers$id_sinistre, membres))
+  }
   rownames(indicateurs) <- NULL
   cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, somme$montant, nv + nc, methode,
                   statut_methode, statut_le_plus_faible(c(statut, rep("jugement_expert", nc))), NA_character_)
@@ -2989,7 +2994,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # `tous` (QB12). Rend list(arret, identifiant, expose, refus (fonction qui lève les refus de
 # lecture différés, ou NULL), unites (data.frame : id_dossier, id_sinistre, etat, date_entree_etat,
 # s2), rentes (data.frame par rente valorisée : id_rente, cle, valeur_futurs, valeur_echus,
-# statut, codes_futurs, codes_echus, hors_axes_lu), echeancier (noyau, trié), indicateurs
+# statut, codes_futurs, codes_echus, hors_axes_lu, id_membre), echeancier (noyau, trié), indicateurs
 # (dont palier_non_enregistre, § B.6)).
 # `second_moment` (#332 ; spécification de B5f, § 3.3) : TRUE ou FALSE, transmis au noyau ; sous
 # TRUE, `rentes` reçoit après valeur_echus la colonne moment2_futurs, par rente après repli des
@@ -3986,8 +3991,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     ech <- ech[order(ech$cle, ech$id_rente, as.numeric(ech$date), ech$rang, ech$type_flux, method = "radix"), , drop = FALSE]
     rownames(ech) <- NULL
   }
+  # id_membre : bénéficiaire lu dans `famille`, NA pour un bénéficiaire assuré (aucune ligne lue)
   res$rentes <- data.frame(id_rente = r$id_rente, cle = r$id_dossier, valeur_futurs = val_f, valeur_echus = val_e,
                            statut = statut, codes_futurs = codes_f, codes_echus = codes_e, hors_axes_lu = hal,
+                           id_membre = if (assure_payeur) rep(NA_character_, nrow(r)) else as.character(r$id_membre),
                            stringsAsFactors = FALSE)[garde_r, , drop = FALSE]
   if (second_moment) res$rentes <- .colonne_moment2(res$rentes, m2[garde_r])
   rownames(res$rentes) <- NULL
@@ -4216,8 +4223,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     ci <- calc$contrat_individuel[!is.na(apparier_cles(calc$contrat_individuel$id_dossier, u$id_dossier)), , drop = FALSE]
     indicateurs <- rbind(indicateurs, .indicateurs_contrat_individuel(poste, garantie, ci$id_dossier, ci$id_contrat, ci$date_fin,
                                                                       ci$hypothese))
-    rownames(indicateurs) <- NULL
   }
+  # bénéficiaire désigné comme l'assuré décédé (#436), rentes des unités du poste
+  j <- apparier_cles(rr$cle, u$id_dossier)
+  indicateurs <- rbind(indicateurs, .indicateurs_membre_assure(vue, poste, garantie, rr$cle, u$id_sinistre[j], rr$id_membre))
+  rownames(indicateurs) <- NULL
   list(cellules = cel, dossiers = dossiers, echeanciers = echeanciers, indicateurs = indicateurs)
 }
 
@@ -4751,8 +4761,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # l'orchestration pour leur segment, segments_vue()) : une ligne de `dossiers` par unité (etat : code de la situation ; date_entree_etat : saisie de la rente,
 # ouverture du dossier ou déclaration du sinistre ; methode : méthode du champ ; montant : somme
 # commune des lignes pondérées de ses bénéficiaires ; hypotheses_defaut : D03a, D03c, D03d, D13 et
-# codes S2) ; échéancier de toutes les lignes, clé de l'unité ; aucun indicateur, hors du
-# bénéficiaire assuré. Statut d'une
+# codes S2) ; échéancier de toutes les lignes, clé de l'unité ; indicateurs : bénéficiaire
+# désigné comme l'assuré (.indicateurs_membre_assure(), #436), et ceux du bénéficiaire assuré. Statut d'une
 # unité : famille_connue, le plus faible de ses rentes, jugement_expert sous une hypothèse par
 # défaut, une hypothèse de la vue ou un point lu hors des axes ; famille_inconnue, jugement_expert.
 # Méthode de la cellule : « champ:méthode » des champs présents parmi les unités (les deux sans
@@ -4843,8 +4853,10 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   sans_dossier <- data.frame(cle = u$cle[s3], id_sinistre = u$id_sinistre[s3], id_garantie_souscrite = u$id_garantie_souscrite[s3],
                              stringsAsFactors = FALSE)
   # indicateurs (bénéficiaire assuré ; vides sinon) : ANC_143_12 et borne_loi_maintien, puis
-  # invalidite_sans_rente_en_service (.rentes_constituer_calcul()), puis lignes du noyau
-  indicateurs <- rbind(ind_anc, if (!is.null(calc$indicateurs)) calc$indicateurs, calc$calc$indicateurs)
+  # invalidite_sans_rente_en_service (.rentes_constituer_calcul()), puis lignes du noyau ; bénéficiaire
+  # désigné comme l'assuré décédé (#436), toute garantie
+  indicateurs <- rbind(ind_anc, if (!is.null(calc$indicateurs)) calc$indicateurs, calc$calc$indicateurs,
+                       .indicateurs_membre_assure(vue, poste, garantie, rr$cle, u$id_sinistre[apparier_cles(rr$cle, u$cle)], rr$id_membre))
   rownames(indicateurs) <- NULL
   list(cellules = cel, dossiers = dossiers, echeanciers = echeanciers, indicateurs = indicateurs,
        unites_sans_dossier = sans_dossier)
@@ -7276,6 +7288,25 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
              depassement = rep_len(as.logical(depassement), n), detail = detail, stringsAsFactors = FALSE)
 }
 
+# Membre de la famille désigné comme l'assuré du sinistre lui-même (spécification de B6r, § 1 ; #436) : ce lien
+# (famille.id_assure_membre) est écarté par `donnees` (.assure_autre_que()) et signalé ici.
+.REGLE_MEMBRE_ASSURE <- "membre_assure_lui_meme"
+
+# Lignes d'indicateur .REGLE_MEMBRE_ASSURE d'un poste calculé, une par unité et membre au lien fautif
+# (membre_est_assure()), triées par unité puis membre (octets) : `ids`, `sinistres`, `membres`, vecteurs
+# alignés, unité restituée par le poste, son sinistre et un bénéficiaire de rente ou le conjoint retenu (NA :
+# aucun). Seule écriture ; rendues après les autres lignes du poste.
+.indicateurs_membre_assure <- function(vue, poste, garantie, ids, sinistres, membres) {
+  vv <- function(t, c1) valeurs_vue(vue, t, c1)
+  lien <- vv("famille", "id_assure_membre")[apparier_cles(membres, vv("famille", "id_membre"))]
+  assure <- vv("sinistres", "id_assure")[apparier_cles(sinistres, vv("sinistres", "id_sinistre"))]
+  k <- which(membre_est_assure(lien, assure))
+  k <- k[order(ids[k], membres[k], method = "radix")]
+  k <- k[!duplicated(data.frame(ids[k], membres[k]))]
+  .lignes_indicateurs_engagement(length(k), .REGLE_MEMBRE_ASSURE, poste, garantie, NA_real_, NA_real_, TRUE,
+                                 paste0("id_dossier=", ids[k], ";id_membre=", membres[k], recycle0 = TRUE))
+}
+
 # --- Capital dû au second décès : adaptateur de calcul (spécification de B6, § 4 et § 5 ; #430) ---
 
 # Capital payé au décès du conjoint survivant tant qu'un enfant est à charge (ADR 0014, point 31,
@@ -8921,6 +8952,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
                                              .lignes_indicateurs_engagement(1L, .REGLE_LIMITES_SECOND_DECES, poste, garantie, NA_real_, NA_real_, NA,
                                                                             .LIMITES_SECOND_DECES)
                                            })
+  indicateurs <- rbind(indicateurs, .indicateurs_membre_assure(vue, poste, garantie, dossiers$id_dossier, dossiers$id_sinistre, u$membre[j]))
   cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, somme$montant, nu, methode, statut_methode,
                   statut_le_plus_faible(dossiers$statut_resultat), NA_character_)
   if (length(expose)) attr(cel, "refus_ligne") <- expose
@@ -9290,6 +9322,7 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   }
   indicateurs <- .indicateurs_second_deces(vue, plan, tables, garantie, poste, premier_poste, o[k_c, , drop = FALSE], x, valeur, loi, calc$lois_lues,
                                            ech_c, iad[k_c, , drop = FALSE], plein, taux, suite, annees)
+  indicateurs <- rbind(indicateurs, .indicateurs_membre_assure(vue, poste, garantie, dossiers$id_dossier, dossiers$id_sinistre, suivi$id_membre[j]))
   presents <- champs_cat[champs_cat %in% champ]
   mc <- .methode_cellule(catalogue, garantie, poste, if (length(presents)) presents else champs_cat, methode_champ)
   cel <- .cellule(garantie, poste, ligne_cat$famille, ligne_cat$provision_comptes_sociaux, somme$montant, nu, mc$methode, mc$statut,

@@ -1209,4 +1209,32 @@ verifier_egal("#105, G3b, reprise de l'audit (MINEUR-1 à MINEUR-3) : D07a, ME1 
               list(list(FALSE, NULL), list(FALSE, NULL), list(FALSE, character(0)),
                    list(NA, "evenements.type_evenement:1"), "erreur interne"))
 
+# --- #436 (spécification de B6r, § 1) : D07a, cas (i), membre ME1 dont id_assure_membre est l'assuré AS1 du sinistre
+# de sa rente RE1, mort (SI1) : lien ignoré, sauf rente d'invalidité (cas (i) par l'assuré du sinistre) ; lecture
+# brute et arbre forcé. `code` : garantie du dossier, `lien` : id_assure_membre des versions de ME1, `inc`
+# cellules inconnues, `fin` : autre rente RE2 de ME1 close par son décès (cas (iii))
+lien_436 <- function(code = "rente_education", lien = "AS1", inc = list(), nd = list(), fin = FALSE, assure = "AS1") {
+  base <- list(garanties_souscrites = data.frame(id_garantie_souscrite = "G2", code_garantie = code, stringsAsFactors = FALSE),
+               dossiers = data.frame(id_dossier = "DO2", id_sinistre = "SI1", id_garantie_souscrite = "G2", stringsAsFactors = FALSE),
+               sinistres = data.frame(id_sinistre = c("SI1", "SI2"), id_assure = c(assure, "AS2"), nature_sinistre = "deces",
+                                      date_survenance = plage_g3b[1L] + 5, stringsAsFactors = FALSE),
+               famille = data.frame(id_membre = "ME1", id_assure_membre = lien, id_sinistre = "SI1", lien = "enfant", stringsAsFactors = FALSE),
+               rentes = data.frame(id_rente = c("RE1", "RE2"), id_dossier = "DO2", id_membre = "ME1", stringsAsFactors = FALSE),
+               evenements = evs_g3b(if (fin) 3L else 2L, id_sinistre = "SI1", id_dossier = "DO2", id_rente = c("RE1", "RE2", if (fin) "RE2"),
+                                    type = c("ouverture_service", "ouverture_service", if (fin) "fin_service"),
+                                    date = plage_g3b[1L] + c(2, 2, if (fin) 10), motif = c(NA, NA, if (fin) "deces_beneficiaire")))
+  ctx <- ctx_g2b(base, inc, nd, arrete = a_g3b)
+  c(force = as.vector(env_g3b$.verdict_d07a(ctx, "rentes", character(0), forcer = TRUE))[1L],
+    rapide = as.vector(env_g3b$.verdict_d07a(ctx, "rentes", character(0)))[1L],
+    brut = as.vector(env_g3b$.verdict_d07a_brut(ctx, "rentes"))[1L])
+}
+verifier_egal("#436 : D07a, lien vers l'assuré du sinistre : ignoré (rente d'éducation, de conjoint), rente d'invalidité détectée ; témoin (AS2, mort) détecté ; cas (iii) toujours lu ; lien manquant ; arbre forcé, chemin rapide et lecture brute d'accord",
+              list(lien_436(), lien_436("rente_conjoint"), lien_436("invalidite"), lien_436(lien = "AS2"), lien_436(fin = TRUE), lien_436(lien = NA_character_)),
+              lapply(c(FALSE, FALSE, TRUE, TRUE, TRUE, FALSE), function(x) c(force = x, rapide = x, brut = x)))
+verifier_egal("#436 : aucun cas inconnu ajouté : survenance du décès de l'assuré inconnue, faux (rente d'éducation) ; deux versions non déterminées, AS1 et AS1, faux ; AS1 et AS2, inconnu",
+              list(lien_436(inc = list("sinistres.date_survenance" = 1L))[1:2],
+                   lien_436(lien = c("AS1", "AS1"), nd = list(famille = c(TRUE, TRUE)))[1:2],
+                   lien_436(lien = c("AS1", "AS2"), nd = list(famille = c(TRUE, TRUE)))[1:2]),
+              lapply(c(FALSE, FALSE, NA), function(x) c(force = x, rapide = x)))
+
 verifier_causes("donnees_kleene_g2c_g3b.R")

@@ -2466,3 +2466,27 @@ verifier_egal("plusieurs assurés de sexe refusé (AN9, AN10) : plus petit dossi
 verifier("(statique) aucun code de garantie dans la composante de coût ni dans la probabilité moyenne d'ouverture ; une seule écriture du calcul d'un dossier",
          !any(c("double_effet", "deces") %in% unlist(lapply(c(".cout_moyen_second_deces", ".simultaneite_fenetre", ".ouverture_moyenne_triangle", ".refus_assures_triangle", "composante_triangle"), function(f) chaines6(body(ns[[f]]))))) &&
            identical(sort(Filter(function(n) is.function(ns[[n]]) && ".second_deces_calcul" %in% all.names(body(ns[[n]])), ls(ns, all.names = TRUE)), method = "radix"), c(".cout_moyen_second_deces", ".engagement_a_ouvrir", ".engagement_conjoint")))
+
+section("double effet : conjoint désigné comme l'assuré décédé lui-même (#436 ; spécification de B6r, § 1)")
+lignes_membre_436 <- function(i) { i <- i[i$regle == "membre_assure_lui_meme", ]; paste(i$poste, i$valeur_regle, i$valeur_retenue, i$depassement, i$detail) }
+verifier_egal("E1, MN1C lié à AN1 : total et montants inchangés, une ligne par poste de DE1 ; E1 sans lien fautif : aucune ligne",
+              { r <- calc6(membre_443(b6, "MN1C", "id_assure_membre", "AN1"))
+                i <- r$indicateurs[r$indicateurs$regle != "membre_assure_lui_meme", ]
+                rownames(i) <- NULL
+                list(cel6(r, "total"), identical(list(r$provisions, r$dossiers, r$echeanciers, i), list(r1$provisions, r1$dossiers, r1$echeanciers, r1$indicateurs)),
+                     lignes_membre_436(r$indicateurs), lignes_membre_436(r1$indicateurs)) },
+              list(679193.4147288522, TRUE, paste(c(P1_6, P2_6), "NA NA TRUE id_dossier=DE1;id_membre=MN1C"), character(0)), tolerance = TOL)
+verifier_egal("capitaux dus (DE6, DE16 à montant nul), dossier DE14 en cours et clos DE9 (hors du poste) : une ligne par unité de chaque poste, par dossier (octets) ; dernières lignes du poste",
+              { b <- b6
+                for (k in c(6, 16, 14, 1, 9)) b <- membre_443(b, paste0("MN", k, "C"), "id_assure_membre", paste0("AN", k))
+                x <- postes_443(b, list(P_445()))[[1L]]
+                list(lapply(unname(x), function(y) lignes_du6(y, "membre_assure_lui_meme")),
+                     all(vapply(x, function(y) !is.unsorted(y$indicateurs$regle == "membre_assure_lui_meme"), NA))) },
+              { l <- function(k) paste0("id_dossier=DE", k, ";id_membre=MN", k, "C"); list(list(l(c(1, 14)), l(c(1, 14)), l(c(16, 6))), TRUE) })
+verifier_egal("dossiers à ouvrir : SN18 (conjoint survivant) aux deux postes, SN19 (second décès connu) au second ; montants inchangés",
+              { b <- conjoint_19(b6)
+                y <- membre_443(membre_443(b, "MN18C", "id_assure_membre", "AN18"), "MN19C", "id_assure_membre", "AN19")
+                x <- ouvrir_445(y); x0 <- ouvrir_445(b)
+                list(lapply(unname(x), function(z) lignes_du6(z, "membre_assure_lui_meme")),
+                     identical(lapply(x, `[[`, "dossiers"), lapply(x0, `[[`, "dossiers"))) },
+              list(list("id_dossier=SN18|GE1;id_membre=MN18C", paste0("id_dossier=SN", 18:19, "|GE1;id_membre=MN", 18:19, "C")), TRUE))
