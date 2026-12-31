@@ -7158,8 +7158,8 @@ sont distingués~:
   laisse ces valeurs non déterminées et la reconstitution possible, à tout
   arrêté, vue totale comprise (\code{table\_refusee\_vue()}, module
   \code{donnees}\fsp; issue~175)\fsp; une table vide, non refusée, est une
-  absence connue. La \code{famille} est lue sous la même condition, si de
-  plus l'instruction n'est pas connue fausse. Ce prédicat est rendu par
+  absence connue. La \code{famille} est lue sous la même condition, que le
+  sinistre soit instruit ou non (issue~447). Ce prédicat est rendu par
   \code{.voie\_capital()}, seule fonction de choix de la voie du capital,
   sans calculer le montant, et coïncide avec la voie de reconstitution
   quand ces valeurs sont déterminées\fsp;
@@ -7476,8 +7476,8 @@ cette garantie nommées \code{capital\_forfaitaire}, \code{taux\_capital},
 \code{majoration\_conjoint} ou \code{majoration\_enfant} (un nom de
 paramètre refusé est inconnu, donc admis)\fsp; pour un dossier
 \code{ouvert} dont le capital est reconstitué, les lignes
-d'\code{affiliations} de l'assuré du sinistre au contrat et, si le
-sinistre est instruit, les lignes de \code{famille} du sinistre. Les
+d'\code{affiliations} de l'assuré du sinistre au contrat et les lignes de
+\code{famille} du sinistre, instruit ou non (issue~447). Les
 lignes de \code{garanties\_souscrites} et de \code{parametres} sont lues
 par l'arrêt seulement, non par la détection S2
 (section~\ref{sec:statut-unite}). La voie du capital (forfait,
@@ -7797,7 +7797,16 @@ avant le calcul du capital, donc avant les arrêts nés du calcul et avant
 l'arrêt par une ligne refusée de \code{affiliations} ou de \code{famille}
 lue pour un capital reconstitué.
 
-Les majorations dépendent de l'instruction du sinistre. Instruit, chaque
+Un capital reconstitué vaut, avec $c$ le nombre de conjoints et $e$ le nombre
+d'enfants qui ouvrent une majoration,
+\[
+  \text{assiette} \times (\text{\code{taux\_capital}}
+  + \text{\code{majoration\_conjoint}} \times c
+  + \text{\code{majoration\_enfant}} \times e),
+\]
+formule écrite une fois (\code{.capital\_structure\_familiale()}) et lue
+aussi par le maintien de la garantie décès (issue~414). La lecture de $c$ et
+de $e$ dépend de l'instruction du sinistre. Instruit, chaque
 membre retenu de la famille rattaché au sinistre compte~: un conjoint
 vivant à la survenance, d'un lien déclaré par le plan, ouvre
 \code{majoration\_conjoint}\fsp; chaque enfant vivant à la survenance d'âge
@@ -7805,22 +7814,71 @@ inférieur à la limite déclarée, ou à naître, ou handicapé, ou né après 
 survenance (paragraphe «~Enfant né après la survenance~»), ouvre
 \code{majoration\_enfant} (résultat exact). Un enfant d'âge inconnu, à
 naître, né après la survenance et handicapé exceptés, compte en espérance si sa ligne porte
-l'hypothèse D03a \code{regle} (paragraphe suivant)~; sans elle, ou si la
+l'hypothèse D03a \code{regle} (paragraphe «~Âge par défaut d'un
+enfant~»)~; sans elle, ou si la
 survenance est inconnue, il rend la majoration inconnue, comme une ligne
 de la famille du sinistre exclue pour la famille «~engagement~»~: le poste
 est arrêté (\code{famille\_non\_determinee}), et la majoration n'est
-jamais comptée pour zéro. Non instruit, la majoration est l'espérance sous la
-structure familiale du plan, assiette $\times$ (\code{majoration\_conjoint}
-$\times$ taux de conjoint $+$ \code{majoration\_enfant} $\times$ nombre
-d'enfants), jugement d'expert, formule écrite une fois
-(\code{.capital\_structure\_familiale()}) et lue aussi par le maintien de
-la garantie décès (issue~414). Une majoration absente des paramètres vaut
+jamais comptée pour zéro. Non instruit, le sinistre suit la règle du
+paragraphe suivant. Une majoration absente des paramètres vaut
 zéro, son absence ayant ce sens dans le dictionnaire~; une majoration
 exclue n'est pas absente, et arrête le poste comme ci-dessus.
 
+\textbf{Famille connue avant l'instruction} (spécification de la branche B6r,
+\code{docs/\allowbreak specifications/\allowbreak b6r-\allowbreak reliquats-\allowbreak v1.md},
+§~2\fsp; décisions M1492, M1495, M1500 et M1501\fsp; issue~447). Avant
+l'instruction, la base peut ne porter qu'une partie de la famille. \textbf{Une
+présence est donc probante, une absence ne l'est pas.} Le principe s'applique à
+chacune des deux majorations~:
+
+\begin{center}
+\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Majoration}} & \textcolor{financeblue}{\textbf{Connue si}} & \textcolor{financeblue}{\textbf{Valeur alors}} & \textcolor{financeblue}{\textbf{Valeur sinon}} \\
+Conjoint ($c$) & Une ligne de lien de conjoint, vivant après la survenance & 1 si son lien est déclaré dans \code{liens\_conjoint\_\allowbreak majoration}, 0 sinon & \code{taux\_conjoint} du plan \\
+Enfants ($e$) & Au moins un enfant compté avec certitude, par la règle d'un sinistre instruit & Nombre d'enfants comptés, plus l'espérance des enfants sans date de naissance placés sous D03a \code{regle} & \code{nombre\_enfants} du plan \\
+\end{tabular}
+\end{center}
+
+\begin{itemize}[itemsep=2pt]
+\item \textbf{Conséquence.} Une famille complète donne le capital du même
+  dossier une fois instruit. Un conjoint seul ne dit pas qu'il n'y a pas
+  d'enfant~: la moyenne du plan reste pour les enfants.
+\item \textbf{Ne prouvent rien}, et n'arrêtent pas le poste~: un conjoint mort
+  au plus tard à la survenance, un enfant trop âgé, un membre d'un autre lien,
+  une ligne exclue, un enfant sans date de naissance seul.
+\item \textbf{Enfant sans date de naissance}, à côté d'un enfant compté et
+  sans hypothèse D03a \code{regle} appliquée~: il est ignoré jusqu'à
+  l'instruction, qui arrête alors le poste. Le montant peut être inférieur à
+  celui de la moyenne (M1501). Alternatives écartées~: l'arrêt\fsp; le plus
+  grand des enfants comptés et de la moyenne.
+\item \textbf{Valeur refusée.} La famille étant lue, une valeur refusée y
+  arrête le poste, comme après l'instruction.
+\item \textbf{Statut}~: \code{jugement\_expert} pour tout dossier non instruit
+  au capital reconstitué, même à famille complète, car rien n'établit que la
+  liste est close. Alternative écartée~: le statut du calcul, qui dirait
+  \code{exact} une famille non vérifiée.
+\item \textbf{Baisses possibles} par rapport à la moyenne, en deux cas. Si la
+  base porte moins d'enfants comptés que la moyenne $m$ du plan, la baisse due aux
+  enfants est d'au plus assiette $\times$ \code{majoration\_enfant}
+  $\times (m-1)$. Si le conjoint vivant est d'un lien non admis à la majoration,
+  elle est de assiette $\times$ \code{majoration\_conjoint} $\times$
+  \code{taux\_conjoint}~: la famille réelle n'y donne pas droit.
+\end{itemize}
+
+\noindent La règle vaut pour les sinistres déclarés non réglés, les capitaux
+non réclamés, le coût d'un tardif et le double effet, décès et invalidité
+absolue et définitive. Elle ne vaut pas pour la famille \emph{supposée} d'une
+unité sans dossier du double effet (section~\ref{sec:engagement-double-effet}),
+ni pour le maintien de la garantie décès, l'assuré étant vivant. Jusqu'à
+l'issue~447, la moyenne du plan servait pour tout dossier non instruit, même
+contraire à la base. Alternative écartée~: ne lire la famille que si elle
+est complète.
+
 \textbf{Enfant né après la survenance} (spécification de la branche B6,
-§~4\fsp; décisions M1422, M1432 et M1433\fsp; issue~435). Dans un dossier
-instruit, un enfant enregistré comme né, de naissance postérieure à la
+§~4\fsp; décisions M1422, M1432 et M1433\fsp; issue~435). Un enfant enregistré comme né, de naissance postérieure à la
 survenance, compte pour la majoration \textbf{comme un enfant à naître} à
 cette date. C'est déjà la règle de la ligne \code{a\_naitre}, de D14 (M343)
 et de la rente
@@ -7830,7 +7888,8 @@ règle, le même enfant serait compté tant que sa ligne porte
 \code{a\_naitre}, puis arrêterait le poste une fois sa naissance enregistrée. Il compte sans borne de
 délai, et même s'il est mort depuis, sauf si son décès précède sa naissance~:
 les dates sont alors incohérentes, son âge reste inconnu, et le poste est
-arrêté (\code{famille\_non\_determinee}). Le statut du résultat n'en est pas
+arrêté (\code{famille\_non\_determinee}) si le sinistre est instruit\fsp; avant
+l'instruction, cette ligne ne prouve rien. Le statut du résultat n'en est pas
 abaissé. Jusqu'à l'issue~435, un tel enfant était tenu pour d'âge inconnu, ce
 qui arrêtait le poste (\code{famille\_non\_determinee}). La règle vaut pour
 les sinistres déclarés non réglés, les capitaux non réclamés, le coût d'un
@@ -7883,7 +7942,10 @@ majoration de l'enfant vaut \code{majoration\_enfant} $\times$ assiette
 $\times\, P_\pi(\text{âge à la date d'entrée dans l'état} <
 \code{age\_limite\_enfant\_majoration})$, l'âge suivant
 \code{conventions\$age}~: c'est une majoration en espérance sous la loi
-censurée. Le dossier porte le code \code{D03a} dans
+censurée. Avant l'instruction, l'hypothèse n'est lue qu'à côté d'un enfant
+compté\fsp; sinon, le nombre moyen d'enfants du plan reste, sans code
+\code{D03a} (issue~447). Le dossier dont un enfant est ainsi imputé porte le
+code \code{D03a} dans
 \code{hypotheses\_defaut} et prend le statut \code{jugement\_expert}
 (source~S1, section~\ref{sec:statut-unite}). La loi est un jugement
 d'expert déclaré, sans valeur par défaut~; les plans de référence
@@ -7911,8 +7973,8 @@ déclaration inconnue (R9, R10), lue par l'horizon de dépôt pour un décès
 survenu à partir de 2015, arrêtent le poste
 (\code{parametre\_non\_determine}, plus petit dossier en cause). Une
 instruction inconnue (R10) ne vaut pas «~non instruit~»~: un dossier à
-reconstituer dont elle décide (structure familiale du plan ou famille
-réelle) arrête le poste avec le même motif. Pour le critère
+reconstituer dont elle décide (absence probante ou non dans la famille)
+arrête le poste avec le même motif. Pour le critère
 \code{sans\_evenement} des capitaux non réclamés, un événement de date
 d'effet inconnue (R12, ou R13 sans valeur substituée) peut être récent~:
 le critère est inconnu pour un dossier sans événement récent connu,
@@ -8000,7 +8062,7 @@ dans le plan.
 
 \textbf{Statut.} Le statut d'un dossier est \code{exact} sous les taux
 déclarés, et \code{jugement\_expert} pour une méthode «~règlement~», pour un
-capital reconstitué sous la structure familiale du plan, ou sous un facteur
+capital reconstitué avant l'instruction du sinistre, ou sous un facteur
 d'issue inférieur à~1. Le statut d'une cellule est le plus faible de ceux de
 ses dossiers (\code{statut\_le\_plus\_faible()}). La seule hypothèse
 par défaut dont P1 et P2 lisent la valeur est celle du salaire manquant
@@ -8058,7 +8120,7 @@ montant (spécification de la branche B2, version~1.0.16, §~5.8~;
 décisions du mainteneur du 12~novembre~2026, M310 et M311~; issues~87,
 91 et~92 du dépôt). La règle s'ajoute aux autres causes de
 \code{jugement\_expert} propres à chaque poste (méthode «~règlement~»,
-structure familiale du plan, facteur d'issue, probabilité de
+capital reconstitué avant l'instruction, facteur d'issue, probabilité de
 reconnaissance d'une invalidité absolue et définitive en cours pour la
 provision mathématique et pour le double effet, naissance substituée d'un
 enfant posthume des rentes à constituer, cas~S4 de la
@@ -8147,8 +8209,8 @@ n'est jamais lue)~:
   dossier, les lignes de \code{prestations} et de \code{beneficiaires} du
   dossier, la ligne de \code{contrats} du contrat de sa garantie
   souscrite\fsp; si le capital est reconstitué, les lignes
-  d'\code{affiliations} de l'assuré au contrat et, si le sinistre est
-  instruit, les lignes de \code{famille} du sinistre\fsp;
+  d'\code{affiliations} de l'assuré au contrat et les lignes de
+  \code{famille} du sinistre, instruit ou non (issue~447)\fsp;
 \item dossier du double effet (issue~430)~: les mêmes tables hors
   \code{beneficiaires}, avec toutes les lignes de \code{famille} du sinistre
   et celles d'où se lit le second décès (autres dossiers de la garantie sur
@@ -8545,7 +8607,8 @@ lecture du capital d'un dossier de la famille~: un dossier
 montant\fsp; un dossier \code{ouvert}, ou \code{clos} sans montant en
 vigueur, prend le capital reconstitué selon les règles de la
 section~\ref{sec:engagement-capital} (forfait, ou assiette avec la
-famille réelle ou la structure familiale du plan\fsp; un enfant né après la
+famille en base, complétée avant l'instruction par la structure familiale du
+plan, issue~447\fsp; un enfant né après la
 survenance y ouvre la majoration, issue~435), et ses lignes
 d'\code{affiliations}, de \code{famille} et de \code{parametres} sont lues
 comme pour un dossier ouvert. La reconstitution d'un dossier clos sans
@@ -8695,7 +8758,7 @@ l'orchestration.
 \textbf{Statut} (spécification, §~C.10\fsp; décision M956). Le coût
 d'un tardif est \code{jugement\_expert} si l'une de ces conditions est
 vraie~: méthode «~règlement~»\fsp; un capital de la fenêtre reconstitué
-sous la structure familiale du plan\fsp; une source S1 (D03c, D03a) ou S2
+avant l'instruction du sinistre\fsp; une source S1 (D03c, D03a) ou S2
 (hypothèse de la vue) touche un dossier retenu de la fenêtre, détectée par
 les fonctions des sinistres déclarés non réglés
 (section~\ref{sec:statut-unite})\fsp; $\tau > 0$\fsp; $e \ne 0$. Il est
@@ -12897,8 +12960,12 @@ collège, en vigueur au premier décès, que le lien \code{double\_effet} du
 catalogue désigne (\code{garantie\_\allowbreak capital\_\allowbreak conjoint()}). Il est lu par la
 règle du capital décès, sans seconde écriture
 (section~\ref{sec:engagement-capital})~: forfait, ou salaire de référence
-multiplié par le taux et les majorations, sur la famille réelle si le
-sinistre est instruit, sur la structure familiale du plan sinon. Un enfant né
+multiplié par le taux et les majorations. La famille est la famille réelle si
+le sinistre est instruit\fsp; sinon, chaque majoration se lit sur la famille en
+base si une présence l'établit, sur la structure familiale du plan à défaut
+(issue~447). Un dossier dont le second décès n'est pas connu, sans conjoint
+retenu ou sans ligne d'enfant, reste arrêté, instruit ou non
+(\code{famille\_\allowbreak non\_\allowbreak determinee}). Un enfant né
 après le premier décès y compte comme à naître, sauf si son décès précède sa
 naissance (arrêt, issue~435)\fsp; il compte
 aussi dans $n$ et dans $f$ depuis le premier décès, jusqu'à la veille de son
@@ -13362,7 +13429,7 @@ connues. La moyenne de ces variances s'ajoute à la dispersion entre dossiers
 
 \noindent \textbf{Statut.} Le coût est \code{jugement\_\allowbreak expert}
 si $\kappa \ne 1$, si $e \ne 0$, ou sous une hypothèse par
-défaut, la structure familiale du plan, une naissance substituée (enfant à
+défaut, un capital reconstitué avant l'instruction, une naissance substituée (enfant à
 naître) ou un point lu hors des axes\fsp;
 \code{approximation\_\allowbreak numerique} sinon. Un montant non nul est
 toujours \code{jugement\_\allowbreak expert}, $\omega$ étant déclaré.
@@ -13381,7 +13448,7 @@ nombre est nul partout~: le coût n'est pas demandé.
 \code{exact} si $\kappa = 1$, si $r = 1$ et si aucune hypothèse par défaut
 n'est lue. Il
 est \code{jugement\_expert} sinon, et aussi pour une naissance substituée,
-la structure familiale du plan, un point de table lu hors de ses axes ou un
+un capital reconstitué avant l'instruction du dossier, un point de table lu hors de ses axes ou un
 décès simultané non reconnu. Le statut suit $\kappa$ même si la garantie est
 échue. Un second décès non connu est toujours \code{jugement\_expert}, la
 méthode supposant qu'aucun n'a été appris. Un dossier à ouvrir de famille
@@ -13716,11 +13783,16 @@ l'effet sur la provision.
   valorisées. Non prudent, déclaré.
 \item \textbf{Probabilité d'ouverture et nombre moyen d'enfants} mesurés
   hors de l'outil, sans diagnostic (issue~333). Sens selon la valeur.
-\item \textbf{Famille complète avant l'instruction}~: une unité prend les
-  majorations de la famille réelle, un dossier ouvert encore celles de
-  \code{structure\_\allowbreak familiale}. L'ouverture du dossier peut donc
-  changer la provision sans fait nouveau (issue~447). Non prudent pour un
-  dossier ouvert dont la famille a une majoration supérieure à la moyenne.
+\item \textbf{Famille complète avant l'instruction}~: une unité et un dossier
+  ouvert ont le même capital depuis l'issue~447, la condition de D14 (conjoint
+  visé vivant, enfant à charge) rendant connues les deux majorations. Une
+  exception~: si la limite d'âge de D14 dépasse
+  \code{age\_\allowbreak limite\_\allowbreak enfant\_\allowbreak majoration}, un
+  enfant d'âge compris entre les deux compte pour 0 dans l'unité et laisse la
+  moyenne du plan au dossier. L'ouverture du dossier peut alors changer la
+  provision sans fait nouveau. Sens~: prudent pour le dossier. Le statut, lui,
+  diffère~: le dossier non instruit est \code{jugement\_expert}, alors que
+  l'unité, dont la famille est tenue pour établie, peut être \code{exact}.
 \item \textbf{Sinistre instruit après l'arrêté, capital déjà réglé}~: dans
   aucune situation, comme pour les rentes à constituer. Non prudent.
 \item \textbf{Affiliation exclue}, sans dossier \code{deces}~: aucune unité,
