@@ -98,9 +98,9 @@ Le coût moyen des tardifs de C1, en appel direct, passe de 92 100 à **93 000**
 - **Règle** (M1419) : `probabilite_reconnaissance_iad` égale dans `sinistres_declares_non_regles` et `capitaux_non_reclames` ; sinon `plan_invalide`.
 - **Place** : dernière entrée de la table `egaux` de `.v_loi_age_enfant_postes()`. Le contrôle vient donc après ceux de `donnees` et des autres égalités, avant `restitution`, `liens` et `graine`. Le contrôle propre au double effet (`.v_reconnaissance_iad()`) reste, à sa place.
 - **Message** **[P]**, postes dans l'ordre canonique : `plan : postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad : valeur différente de celle de postes$deces$capitaux_non_reclames$parametres$probabilite_reconnaissance_iad (Q-294)`.
-- **Effet** : aucun sur les couples ; les 12 plans qui déclarent ces deux paramètres les ont à 1 **[V]**.
+- **Effet** : aucun sur les 26 couples : 12 plans, ceux de périmètre `deces`, déclarent les deux paramètres, à 1 ; *`0.1.3`* : les 14 autres n'en déclarent aucun **[V]**.
 - **Tests** : (0,4 ; 0,9) et (0,9 ; 0,4) refusés ; (0,4 ; 0,4) accepté ; plan qui porte aussi un écart de `loi_age_enfant` : ce refus-là passe avant.
-- **Test existant à reprendre** : `base_construite_maintien.R:963` déclare 0,7 pour le premier poste seul.
+- **Test existant à reprendre** : `base_construite_maintien.R:963` déclare 0,7 pour le premier poste seul. *`0.1.3`* : quatre tests repris, valeurs attendues inchangées : celui-ci, `engagement.R` (0,5) et `risque_en_cours.R` (`plan423`, `s2_423`).
 
 ## 4. #440 — ligne `R132_3_1` pour l'année N+1
 
@@ -185,3 +185,4 @@ N : année civile de l'arrêté A.
 | `0.1.0` | 30/12/2026 | première version, proposée au visa 0d |
 | `0.1.1` | 30/12/2026 | validation du rang 1, texte d'`actuary-approfondi` : § 1, unité du poste précisée, un arrondi corrigé ; aucune règle ni valeur changée |
 | `0.1.2` | 31/12/2026 | validation du rang 2, textes d'`actuary-approfondi` : § 2, enfant sans naissance à côté d'un enfant compté, D03a `regle` sans enfant compté, portée au double effet ; aucune règle ni valeur changée |
+| `0.1.3` | 31/12/2026 | validation du rang 3, textes d'`actuary` : § 3, décompte des plans complété, tests repris ; aucune règle ni valeur changée |
