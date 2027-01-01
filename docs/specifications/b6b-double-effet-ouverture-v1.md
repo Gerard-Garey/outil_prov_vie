@@ -100,7 +100,7 @@ Sous la règle écartée, l'ouverture d'un dossier `deces` sur CE1 ferait donc p
 - *Nature* refusée : le sinistre peut être un décès ou une IAD.
 - *Code de garantie* refusé : la garantie peut être un double effet.
 
-Le sinistre, retenu et non exclu, fait une unité par version ainsi trouvée, non exclue, sans dossier double effet sur ce contrat et ce collège (condition 4). Elle arrête les deux postes, sous sa clé. **Motif : celui du refus de lecture** (`hors_domaine`, `manquant_obligatoire`, `D02c`…) ; `parametre_non_determine` pour D02a. Pas d'arrêt si l'unité est hors population (sinistre instruit, famille sans droit), ni si D13 ou D14 `signalement` ne fait que la compter. Un arrêt de travail de nature refusée peut donc arrêter les postes : un arrêt de trop, jamais un montant faux. La valeur se corrige dans la base. *Visée (`0.1.20`, **M1479**).*
+Le sinistre, retenu et non exclu, fait une unité par version ainsi trouvée, non exclue, sans dossier double effet sur ce contrat et ce collège (condition 4). Elle arrête les deux postes, sous sa clé. **Motif : celui du refus de lecture** (`hors_domaine`, `manquant_obligatoire`, `D02c`…) ; `parametre_non_determine` pour D02a. Pas d'arrêt si l'unité est hors population (sinistre instruit, famille sans droit), ni si D13 ou D14 `signalement` ne fait que la compter. Un arrêt de travail de nature refusée peut donc arrêter les postes : un arrêt de trop, jamais un montant faux. La valeur se corrige dans la base. *Visée (`0.1.20`, **M1479**).* *`0.1.29`, **M1512*** Une date d'affiliation refusée ou manquante suit la même règle : l'affiliation couvre si sa borne connue le permet, et l'unité arrête les deux postes (spécification de B4bs, § 2).
 
 `.situations_rente()` reste la seule implémentation. Elle rend une ligne par version pour cette garantie ; ses lignes de rente ne changent pas.
 
@@ -1347,3 +1347,4 @@ Le reste de la cellule est inchangé.
 | `0.1.26` | 30/12/2026 | constat de `docwriter` en revue finale, textes d'`actuary` : § 5.6 (événement de type refusé rattaché au dossier au capital fixé ; clé publiée), § 10.1 (un critère) ; aucune décision nouvelle, aucune valeur changée |
 | `0.1.27` | 30/12/2026 | remarque d'`audit` en revue finale, instruite par `actuary-approfondi` : § 12 (une limite, sans objet aujourd'hui) ; aucune décision nouvelle, aucune valeur changée ; accord du mainteneur |
 | `0.1.28` | 31/12/2026 | #447 faite (B6r, rang 2), textes d'`actuary-approfondi` : § 3.1, § 10.2 (DE8 non instruit) et § 12, écart soldé ; aucune règle changée |
+| `0.1.29` | 01/01/2027 | extension de la règle du § 1.2 aux dates d'affiliation refusées ou manquantes, décidée par le mainteneur (**M1512**, B4bs, #453) |
