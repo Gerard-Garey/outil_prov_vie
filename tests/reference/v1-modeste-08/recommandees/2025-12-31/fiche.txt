@@ -260,10 +260,10 @@ empreintes/tables/rentes_fictive_b4_f	character	d7406477d43cd6ad391f8a4b7a649e2b
 empreintes/tables/rentes_fictive_b4_m	character	e405a305fda04edf72e3c8467d2d87d5
 empreintes/tables/tme_fictive_b4	character	09918db9ef59ad2dbf86df4d32e73298
 empreintes/resultat	character	6ebe98fa02cd0d95afefbd326b21d7b9
-empreintes/code	character	6f870dc2f73f37cc0f0a46c47001f599
+empreintes/code	character	72cfdc331e81bb3ab7d645c484f5daa8
 empreintes/representation	character	provie-resultat-2
 versions/r	character	4.3.3
-versions/provie	character	0.36.0
+versions/provie	character	0.37.0
 versions/fiche	integer	1
 versions/dictionnaire	character	1.6
 plateforme/r	character	R version 4.3.3 (2024-02-29)
