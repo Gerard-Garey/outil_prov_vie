@@ -1,0 +1,190 @@
+# Spécification de la branche B4bs — reliquats des rentes à constituer (v1)
+
+> *Rédigé par l'agent actuary-approfondi (IA) le 1er janvier 2027, à l'étape 0b de la branche B4bs `claude/rentes-a-constituer-reliquats` (PR #461 ; code de `f718bd6`). Périmètre : #450, #453, #454, #456, #460. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` 0.37.0 installé hors dépôt.*
+>
+> *Statut : **`0.1.0`, proposée, à viser (0d) par le mainteneur**. Décisions antérieures : M1506 (périmètre), M1509 (plan 0a ; arrêt large de #456). Les points à viser sont au § 7.*
+>
+> *Résultats modifiés : aucun (document). Prévus : § 6.*
+>
+> *Renvois : feuille de route, § 1.41 ; spécifications de B2 (§ 5.3), de B4b (§ 1, § 4.2, § 4.8), de B6b (§ 1.2) et de B6r (§ 2) ; ADR 0010, points 6 et 14 ; ADR 0014, point 27.*
+
+**Preuve** : **[V]** mesuré sur le code actuel, ou lu à l'emplacement cité ; **[C]** contre-calcul sans le moteur ; **[P]** prototype, copie du package hors dépôt ; **[H]** jugement d'expert.
+
+**Cadre des mesures** : sauf mention, base du couple R4 (`construite-rentes-02`), arrêté du 31/12/2025, comptes sociaux, poste `rentes_a_constituer`. « Conjoint » et « éducation » désignent les deux garanties de rente. CT9 est une copie du contrat CT1. Une **unité** est une ligne que le poste valorise.
+
+**Contre-calcul** : script en R de base, sans `provie`, écrit pour cette spécification à partir de la formule de la table fictive et des paramètres du plan. Les valeurs du moteur ou du prototype, ci-dessous, y sont retrouvées à 1e-13 près en relatif.
+
+| Unité | Conjoint **[C]** | Éducation **[C]** |
+|---|---|---|
+| SI3, non instruit (poids 0,6 ; 1,2) | 218 371,7865330895 | 152 783,9916961247 |
+| SI5 (1 ; 2) | 319 031,3975140494 | 237 631,5400776698 |
+| SI6 (0,6 ; 1,2) | 140 208,2537823684 | 128 587,4404097042 |
+| SI7 (1 ; 1,2) | 295 292,5779010140 | 139 239,7471526196 |
+| DC3, conjoint ME3 connu ; conjoint supposé | 350 144,9446024489 ; 363 952,9775551492 | — |
+| DE2, un enfant ; deux enfants | — | 91 123,0250227096 ; 193 191,6153089491 |
+
+Totaux de R4 : conjoint 1 682 542,9926622724 ; éducation 759 836,8309695657, dont 596 581,7526627033 à constituer. Les montants de poste des § 1 à § 3 s'en déduisent par addition ou soustraction d'unités.
+
+**Contrats partagés** : `lectures.csv` (+4 lignes, § 4) et valeur des clés (§ 1). Dictionnaire, format du plan et colonnes de l'objet retourné inchangés.
+
+**Lignes d'indicateur nouvelles** : trois, de même forme que `membre_assure_lui_meme` (B6r, § 1). `valeur_regle` et `valeur_retenue` à `NA`, `depassement` TRUE, tri par clé puis membre (octets), après les lignes existantes, dans l'ordre du tableau. Aucune pour un poste arrêté.
+
+| `regle` | Dit que | `detail` | § |
+|---|---|---|---|
+| `contrat_sans_dossier_rente` | un décès instruit ouvre droit à une rente sur un contrat sans dossier, et le bilan ne le signale pas | `id_dossier=<clé>` | 1 |
+| `unite_couverture_exclue` | une unité a disparu parce que son contrat ou son affiliation est exclu | `id_dossier=<clé>` | 3 |
+| `membre_non_rattache` | un membre de la famille, non rattaché au sinistre, aurait changé le montant | `id_dossier=<clé>;id_membre=<membre>` | 5 |
+
+## 1. #450 — une rente par contrat
+
+- **Constat.** Pour un décès non instruit, un dossier `deces` ou un dossier de rente sur un contrat cache les autres contrats de l'assuré.
+- **Règle.** Une unité par (sinistre, **version** de garantie), comme au double effet (M1459). Les versions viennent des dossiers `deces` du sinistre **et** des contrats qui couvrent l'assuré avec certitude à la survenance ; une version trouvée deux fois compte une fois.
+- **Clé** : (`id_sinistre`, `id_garantie_souscrite`), par exemple `SI5|GS2` au lieu de `SI5|rente_conjoint`. Écartée : garder l'ancienne clé quand il n'y a qu'une version ; la clé dépendrait alors d'un autre contrat.
+- **Dossier de rente existant.** Il n'écarte que son contrat et son collège, même clos ou exclu. **Change une règle testée depuis #439** : un dossier de rente sur un contrat exclu ne cache plus l'autre contrat.
+- **Cumul [H].** Chaque contrat paie sa rente entière. Le dictionnaire n'a aucune colonne de non-cumul **[V]** ; une telle clause serait une colonne de `garanties_souscrites`, dans une version future. Sens prudent si une clause existe.
+- **Même contrat, deux collèges** (D11c `conserver`). L'arrêt actuel `parametre_non_determine` est gardé : sur un contrat, un sinistre n'a qu'une rente par garantie, et l'unité sans dossier s'arrête si le sinistre a déjà, sur ce contrat, une unité ou un dossier de rente d'un autre collège. Sans cette garde, SI6 serait compté deux fois (+140 208,25 ; +128 587,44) **[P]**. Le double effet garde sa règle (B6b, § 5.6, `0.1.14`).
+- **Décès instruit, second contrat sans dossier de rente.** Montant inchangé ; ligne `contrat_sans_dossier_rente` si la condition de famille est remplie pour cette version (`verdict_dossier_rente_non_ouvert(unites = )`) et si le même prédicat, lu par sinistre, ne le dit pas déjà. Limité aux sinistres `deces` retenus, non exclus, de survenance connue et de code admis. Le contrôle du bilan et D14 ne changent pas.
+- **Ce qui ne change pas** : dossiers sans rente (S2a), rentes non ouvertes (S1), condition d'instruction, D13.
+- **D03d** : la population suit les unités, avant les exclusions, comme aujourd'hui. Une unité de nature ou de code refusés n'y entre pas : elle s'arrête avant de lire la situation de famille.
+
+| Cas | Conjoint, avant **[V]** | Après **[P]** | Éducation, avant **[V]** | Après **[P]** |
+|---|---|---|---|---|
+| SI6 sur CT1 et CT9, sans dossier `deces` | arrêt `parametre_non_determine` | 1 822 751,2464446408 | arrêt | 725 169,1930724075 |
+| *idem*, dossier `deces` sur CT1 | 1 682 542,99 | 1 822 751,2464446408 | 596 581,75 | 725 169,1930724075 |
+| *idem*, CT1 exclu (D02a) | 0 | 140 208,2537823684 | 0 | 128 587,4404097042 |
+| *idem*, CT9 exclu | 1 682 542,99 | inchangé | 596 581,75 | inchangé |
+| SI3 non instruit, DC3 sur CT1, aussi sur CT9 | 1 682 542,99 | 1 900 914,7791953619 | 749 365,74 | 902 149,7360549527 |
+| *idem*, CT1 exclu | 0 | 218 371,7865330895 | 0 | 152 783,9916961247 |
+| SI3 instruit, DC3 sur CT1, aussi sur CT9 | 1 682 542,99 | inchangé, ligne `SI3\|GS2_CT9` | 596 581,75 | inchangé, aucune ligne |
+| SI9 instruit, sans dossier, CT1 et CT9 | 1 682 542,99 | inchangé, aucune ligne (le bilan cite SI9) | 596 581,75 | inchangé |
+
+- **Limites.** (1) Décès instruit : la rente du second contrat est signalée, non provisionnée ; non prudent. Ordre de grandeur pour SI3 : 350 144,94 €, valeur de DC3 à salaire et garantie égaux. Le traitement déclaré relève de #317. (2) Famille rattachée avant l'instruction : toujours non lue par ce poste (§ 8).
+
+## 2. #453 — une valeur refusée n'efface plus un décès
+
+- **Règle.** Celle du double effet (M1479). Une valeur refusée ou inconnue qui décide d'une unité est tenue pour admise : l'unité existe et arrête le poste. Elle n'est jamais écartée en silence.
+
+| Valeur | Recherche de la version | Motif d'arrêt |
+|---|---|---|
+| nature refusée ou manquante | inchangée | celui du refus (`hors_domaine`, `manquant_obligatoire`) |
+| survenance refusée ou manquante | sans condition de date | celui du refus (`D02c`, `manquant_obligatoire`) |
+| survenance tenue pour inconnue (D02a `regle`) | sans condition de date | `parametre_non_determine` |
+| code de garantie refusé | la version peut être l'une ou l'autre rente : **les deux garanties s'arrêtent** | `hors_domaine` |
+| ***à viser à part*** : date d'affiliation refusée ou manquante | l'affiliation couvre si la borne connue le permet | celui du refus |
+
+- **Effet** : SI5 était perdu sans arrêt, de 1 682 542,99 à 1 363 511,60 (conjoint) et de 596 581,75 à 358 950,21 (éducation), dans les cas des trois premières lignes **[V]** ; code refusé : la garantie visée seule. Après : arrêt des deux garanties **[P]**.
+- **Instruction absente, D13 (complète le plan).** Le prototype de l'étape 0a perd encore SI7 si sa nature ou sa survenance est refusée : D13 ne détecte pas ce sinistre, son hypothèse n'est donc pas posée, et le poste vaut 1 387 250,41 et 457 342,01 au lieu de s'arrêter **[V]**. Règle : une telle unité arrête le poste, sauf si D13 est déclaré `signalement` **au plan**, pour le poste ou `tous` : elle est alors hors du poste, sans arrêt. Mesuré sous D13 = 1 et sous `signalement` **[P]** ; D13 non déclaré, ou déclaré pour un autre poste : non prototypé. Le total est déjà arrêté dans ces cas par les tardifs, qui lisent le dossier `deces`.
+- **Dates d'affiliation (complète le plan ; touche le double effet).** AF5 sans `date_debut`, ou de `date_fin` refusée, fait perdre SI5 de la même façon, mêmes montants **[V]**. Le double effet a le même défaut : E1, SN19 sans dossier `deces`, `date_debut` d'AF19 manquante, total de 677 969,64 à 669 677,13 sans arrêt **[V]**. La recherche des versions est commune : la corriger arrête les deux **[P]**. Elle étend la règle visée de B6b, § 1.2.
+- **Dossier `deces` sur une garantie de code refusé.** Aujourd'hui, GS1 de code refusé fait tomber **tout le calcul** sur une erreur interne (« dossier de code de garantie refusé non arrêté ») **[V]**. Règle : arrêt des deux postes sous le motif du refus. Le prototype ne le fait que s'il reste un décès non instruit **[P]** ; l'autre cas est à coder (test : SI5, SI6 et SI7 instruits, GS1 de code `zzz`).
+- **Cas sans arrêt** : sinistre instruit (SI9 `zzz` : 1 682 542,99) ; sinistre sans affiliation (SI5 `zzz`, D11a `conserver` : 1 363 511,60) ; D13 sous `signalement` **[P]**.
+- **Limites.** (1) Un arrêt de travail de nature refusée, non instruit, d'un assuré couvert arrête les deux postes **[P]** : un arrêt de trop, jamais un montant faux. (2) Affiliation aux dates tenues pour inconnues par D02a : SI5 est écarté, mais D11a le détecte et exige une déclaration **[V]**. (3) SI9 de nature refusée n'est plus cité par `dossier_rente_non_ouvert` ; le refus, lui, le cite **[V]**.
+
+## 3. #454 — une affiliation exclue ne couvre plus
+
+- **Règle.** Celle du double effet (M1481). Une affiliation exclue pour `engagement` ne couvre pas. Une autre affiliation, non exclue, couvre. La voie du dossier `deces` ne lit pas l'affiliation : inchangée.
+- **Lecture de la perte.** `donnees$exclusions` ne donne que des nombres (« D03c, `engagement`, 1 ligne, 0 dossier ») **[V]** : le sinistre écarté ne s'y lit pas. D'où la ligne `unite_couverture_exclue` : unités trouvées sans tenir compte des exclusions, moins celles du poste. Elle vaut pour une affiliation **et** pour un contrat exclus, cas de #439 compris. Un sinistre lui-même exclu n'en a pas.
+- **Statut** : inchangé ; l'exclusion est déclarée par l'utilisateur.
+
+| Cas (salaire manquant, D03c `exclure`) | Avant, deux garanties **[V]** | Conjoint, après **[P]** | Éducation, après **[P]** |
+|---|---|---|---|
+| SI5, CT1 seul | arrêt `affiliation_non_determinee` | 1 363 511,5951482230, ligne `SI5\|GS2` | 358 950,2125850335, ligne `SI5\|GS3` |
+| SI5, CT1 (exclue) et CT9 | arrêt `parametre_non_determine` | 1 682 542,9926622724, ligne `SI5\|GS2` | 596 581,7526627033, ligne `SI5\|GS3` |
+| SI7, dossier `deces` sur CT1 | arrêt `affiliation_non_determinee` | inchangé | inchangé |
+
+- **Limites.** (1) Premier cas : total sans SI5, soit 319 031,40 et 237 631,54 de moins ; non prudent, déclaré, lisible. (2) Le double effet n'a pas cette ligne (B6b, § 12) : inchangé.
+
+## 4. #456 — contrat sans date d'effet
+
+- **Règle.** `contrats.date_effet` et `contrats.id_assure` sont déclarées pour `rentes_a_constituer`, aux deux garanties : elles sont déjà lues par la recherche de couverture. Le poste s'arrête donc sous le motif du refus.
+- **Portée** : arrêt large (M1509). Un seul contrat sans date d'effet arrête le poste, même sans sinistre, comme au double effet et comme aux arrêtés antérieurs à l'extraction. D03i `exclure` rend le calcul possible.
+- **Tardifs** : aucune ligne ajoutée. Le coût moyen des rentes ne lit pas ces deux colonnes **[V]**. Le test d'égalité des lectures retire donc cinq colonnes au lieu de trois (les trois d'`assures` et ces deux-là).
+
+| Arrêté 31/01/2026, égal à l'extraction | Conjoint ; éducation, avant **[V]** | Après **[P]** |
+|---|---|---|
+| SI5 sur contrat individuel, date manquante, D03i `conserver` | 1 202 163,53 ; 474 447,10 (référence 1 518 418,27 ; 709 981,52) | arrêt `D03i` |
+| *idem*, D03i `exclure` | 1 202 163,53 ; 474 447,10 | inchangé, arrêt non requis |
+| *idem*, date de 1700 | arrêt `affiliation_non_determinee` | arrêt `D02c` |
+| *idem*, date connue | arrêt `affiliation_non_determinee` (#397) | inchangé |
+| contrat collectif CT8 sans date ni affilié, D03i `conserver` | 1 518 418,27 ; 709 981,52 | arrêt `D03i` |
+| *idem*, garantie `deces` seule | 1 518 418,27 ; 709 981,52 | arrêt `D03i` |
+
+## 5. #460 — membre de la famille non rattaché au sinistre
+
+- **Constat.** Le calcul ne lit que les membres dont `id_sinistre` est celui du décès. Un membre sans numéro est admis par le dictionnaire (« connu hors instruction »). Il compte 0 sans signal, au statut `exact`. Le cas naît aussi d'une **correction** : la dernière ligne saisie d'un membre remplace la précédente ; si elle a perdu le numéro, le membre disparaît (DC3 : 350 144,94 → 363 952,98) **[V]**.
+
+**Trois options comparées**
+
+| Cas | Signaler (montant actuel) **[V]** | Compter **[C]** | Arrêter |
+|---|---|---|---|
+| DOR5B (C1), instruit, famille sans numéro | 62 985,2160 | 86 604,6720 | poste arrêté |
+| *idem*, conjoint seul sans numéro | 70 858,3680 | 86 604,6720 | poste arrêté |
+| DOR5B, non instruit | 81 880,7808 | 86 604,6720 | poste arrêté |
+| DE2, second enfant sans numéro | 91 123,0250 | 193 191,6153 | poste arrêté |
+| DC3, conjoint sans numéro | 363 952,9776 | 350 144,9446 | poste arrêté |
+| DOR5B, famille enregistrée deux fois, dont une sans numéro | **86 604,6720 (juste)** | 94 477,8240 | poste arrêté |
+| DE2, enfant enregistré deux fois | **91 123,0250 (juste)** | 182 246,0500 | poste arrêté |
+| DC3, conjoint enregistré deux fois | **350 144,9446 (juste)** | 700 289,8892 | poste arrêté |
+| 26 couples de référence | inchangés | inchangés (aucun membre en cause **[V]**) | inchangés |
+
+- **Recommandé : signaler [H].** Le numéro manquant est une donnée normale, non un défaut. Le lien n'est pas daté : un conjoint connu avant un divorce resterait compté. L'instruction, elle, constate la famille. Compter doublerait la rente d'une personne enregistrée deux fois. Arrêter bloquerait le poste pour toute base qui tient la famille hors sinistre. **Le montant reste non prudent quand le numéro manque par erreur** ; la ligne nomme le membre, et le remède est de le rattacher dans la base. Un traitement déclaré (compter ou non, au plan) demanderait une version du dictionnaire : avec #304 et #317.
+- **Membre visé** : ligne de `famille` de l'assuré, valable dans la vue, non exclue pour `engagement`, sans `id_sinistre` **ou d'un autre sinistre**. La règle `enfant_non_rattache` du double effet sélectionne déjà ainsi : **une seule écriture de cette sélection**. Ensuite, le critère est celui du calcul : le membre aurait été lu, et aurait compté, s'il était rattaché.
+
+| Lecture | Ligne `membre_non_rattache` si | Aucune ligne |
+|---|---|---|
+| capital décès à reconstituer, **avant et après l'instruction** | conjoint vivant après la survenance, de lien admis, majoration non nulle, aucun conjoint admis rattaché ; enfant vivant, sous la limite de la majoration ou d'âge inconnu | capital forfaitaire ou fixé ; enfant trop âgé ; décès antérieur |
+| dossier de rente sans rente ni bénéficiaire de la garantie | conjoint de lien visé, ou enfant sous sa limite à la survenance (règle de D14 ; âge ou limite inconnus : ligne) ; vivant à la survenance | bénéficiaire désigné : la famille n'est pas lue |
+| décès instruit, contrat sans dossier de rente | le même, si l'unité n'est pas déjà signalée (bilan, ou § 1) ; couvre la perte du signalement `dossier_rente_non_ouvert` | — |
+| décès non instruit, rentes | — | la famille, même rattachée, n'est pas lue (§ 8) |
+
+- « Vivant » garde la lecture de chaque calcul (stricte au capital décès, large aux rentes : #319).
+- **Statut.** Un dossier valorisé qui porte cette ligne passe d'`exact` à `jugement_expert` : tenir la liste pour close est un jugement d'expert, comme en B6r, § 2. Aucun code dans `hypotheses_defaut`, aucun montant.
+- **Coût moyen des tardifs du capital décès.** Montant inchangé : il suit le capital du dossier. C1, appel direct, DOR5B instruit sans numéro : 95 060,2481 → 90 460,5587 **[V]**, soit 93 000 → 88 500 en capital moyen **[C]**. Même passage à `jugement_expert` (*non prototypé*). Aucune ligne : celle du dossier ouvert la porte. Limite : un dossier clos sans montant, relu par ce seul coût, n'a pas de ligne.
+- **Double effet** : lignes, statut et montants inchangés.
+- **Frontière avec #304.** #304 : un membre **désigné** par un dossier de rente, mais rattaché à un autre sinistre ; il est compté, le lien est douteux. #460 : un membre que **rien** ne désigne ; il n'est pas compté.
+
+**Lignes attendues [P]** : DOR5B : MER5B1 et MER5B2, non MER5B3 (27 ans à la survenance, limite 26) ; DE2 : ME2B, aucune s'il a 30 ans ou s'il est mort en 2020 ; ME2B aussi quand il est rattaché à un arrêt de travail antérieur ; DC3 : ME3, aucune s'il est concubin (non visé) ; SI3 instruit sans DC3, ME3 sans numéro : `SI3|GS2` et ME3 ; DOR5B enregistré deux fois : MER5B2Z seul (un conjoint est déjà compté).
+
+**Contre-calcul du capital [C]** : 30 000 × (2 + 0,5 c + 0,25 e) × 1,0497536, où 1,0497536 = (1 + 3 % × 183/366) × 1,024 × 1,01 (revalorisation de 2024 et 2025, frais).
+
+## 6. Effets, tests à reprendre
+
+**26 couples [P]** (prototype des cinq règles, dates d'affiliation comprises, tolérance 1e-10, champs de `resultat.txt`) : 24 identiques. R4 et R5 ne diffèrent que par la clé de six unités ; clés renommées, tout est égal. **Aucun total, statut ni indicateur ne change.** E1 et E2 identiques. Une régénération, au rang 1r.
+
+**Arrêts du plan (P4)** : aucun n'est atteint.
+
+**Tests existants dont l'attendu change [P]** (vingt fichiers unitaires lancés, sans l'extension aux dates d'affiliation) :
+
+| Fichier | Échecs | Cause |
+|---|---|---|
+| `base_construite_rentes.R` | 13 | neuf par la clé ; quatre du bloc #439 : deux versions ne s'arrêtent plus ; décompte des versions ; dossier de rente sur un contrat exclu (`SI1\|GS2_CT9` existe) ; indicateurs, par la ligne du § 3 |
+| `garanties.R` | 4 | décomptes de `lectures.csv` ; égalité avec les tardifs (§ 4) |
+| `engagement.R` | 1 | liste fermée des appelants de `.voie_capital()` : tient à la forme du prototype |
+
+**Tests à écrire** : les tableaux des § 1 à § 5, deux garanties chacun ; absence des trois lignes dans les 26 couples ; unités nouvelles contre le second chemin du test de #316, étendu à SI3.
+
+**Ordre des commits** : celui du plan. Le code de garantie refusé change au rang 1 ; la ligne `unite_couverture_exclue` vient au rang 3.
+
+**À annoter** : ADR 0010, points 6 et 14 ; ADR 0014, point 27 ; spécification de B4b, § 1.2, § 4.2 et § 4.8 ; spécification de B6b, § 1.1 (« les rentes gardent leur clé ») et, si le point 3 est visé, § 1.2.
+
+## 7. Points à viser
+
+1. **#450** : une rente par contrat, même si un dossier de rente existe sur un autre contrat, exclu ou non ; décès instruit : signalé, non provisionné (§ 1).
+2. **#453** : arrêt du poste quand la nature, la survenance ou le code est refusé, D13 et code du dossier `deces` compris (§ 2).
+3. **#453, extension** : même arrêt pour une date d'affiliation refusée, **double effet compris** (§ 2). À défaut : issue à part.
+4. **#454** : total sans le sinistre dont la seule affiliation est exclue, avec une ligne qui le nomme (§ 3).
+5. **#460** : signaler sans changer le montant, et statut `jugement_expert` (§ 5).
+
+## 8. Limites et points non vérifiés
+
+- Prototype : mesure des règles, non une implémentation. Non prototypés : dossier `deces` de code refusé sans décès non instruit ; statut du coût moyen ; D13 non déclaré (§ 2) ; batterie complète non lancée.
+- **Hors périmètre, issue proposée** : avant l'instruction, les rentes ne lisent pas une famille pourtant rattachée, à la différence du capital décès (#447) et du double effet. SI6 avec conjoint et enfant rattachés : 140 208,25, comme sans famille, alors que le poids 1 donnerait 233 680,42 **[V, C]**.
+- #451 (collision de clés) reste ouverte ; sa limite est à réécrire avec la clé nouvelle.
+- Aucun jeu du dépôt ne porte ces défauts : aucune portée statistique.
+- Pratique de place sur le cumul des rentes de plusieurs contrats : aucune source recherchée ; jugement d'expert.
+- Scripts hors dépôt (contre-calcul, cas, prototype), à verser dans `tests/contre_verification/b4bs/` si la session le retient.
+
+## 9. Révisions
+
+| Version | Date | Objet |
+|---|---|---|
+| `0.1.0` | 01/01/2027 | première version, proposée au visa 0d |
