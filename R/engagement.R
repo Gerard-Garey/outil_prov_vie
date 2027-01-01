@@ -4465,7 +4465,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # S3b sans hypothèse D13 du poste ou de `tous` : sous S (aucune hypothèse placée), hors du poste ;
   # avec une hypothèse D13 de comptes_sociaux appliquée à la ligne pour un autre poste seulement,
   # refus de lecture R2 (declaration_manquante, comme D03c et D03f), différé après les arrêts :
-  # unité gardée, valorisée à 0 d'ici là
+  # unité gardée, valorisée à 0 d'ici là ; sans hypothèse placée, nature refusée (D13 ne la détecte pas) ou
+  # survenance inconnue : hors du poste sous `signalement` déclaré pour lui ou `tous`, sinon unité gardée, qui
+  # arrête le poste (spécification de B4bs, § 2 ; #453)
   p_d13 <- rep(1, nrow(st))
   refus_d13 <- character(0)
   absente <- which(st$situation == "instruction_absente")
@@ -4475,6 +4477,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
     autre13 <- is.na(v13) & !is.na(hypothese_vue(vue, "D13", .REFERENTIEL_RENTE, "sinistres", st$ligne_sinistre[absente], poste,
                                                   autre_poste = TRUE))
     p_d13[absente[autre13]] <- 0
+    douteux <- (lignes_refus_ligne_vue(vue, "sinistres", "nature_sinistre") | lignes_refus_ligne_vue(vue, "sinistres", "date_survenance") |
+                  dates_inconnues_vue(vue, "sinistres", "date_survenance"))[st$ligne_sinistre[absente]]
+    if (!(.traitement_declare(plan, "D13", poste) %in% "signalement")) p_d13[absente[douteux & is.na(v13)]] <- 0
     refus_d13 <- as.character(st$id_sinistre[absente[autre13]])
     garde <- !is.na(p_d13)
     st <- st[garde, , drop = FALSE]
@@ -4574,6 +4579,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                     lecture_unites("parametres", "id_garantie_souscrite", unites$id_garantie_souscrite, unite = u_ar, s2 = FALSE))
     n_ar <- length(ids_ar)
   }
+  # dossiers possibles d'une garantie de code refusé, qui peut être celle du poste : ils lisent sa ligne (#453)
+  k_ref <- k_g[!is.na(apparier_cles(dos_gs[k_g], refuses))]
+  lect_ar <- c(lect_ar, list(lecture_unites("garanties_souscrites", "id_garantie_souscrite", dos_gs[k_ref], unite = n_ar + seq_along(k_ref),
+                                            s2 = FALSE)))
+  ids_ar <- c(ids_ar, dos_id[k_ref])
+  n_ar <- n_ar + length(k_ref)
   pa_tout <- postes_a_arreter(catalogue, vue$bilan, plan$postes, parties_ligne())
   ar <- arret_refus_ligne(vue, pa_tout, paste(garantie, poste, sep = "/"), "engagement", n_ar, lect_ar, ids_ar, listees)
   res$expose <- ar$lignes
@@ -4582,7 +4593,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   invisibles <- dossiers_garantie_invisible(vue, "engagement")
   if (length(invisibles)) return(arreter("parametre_non_determine", invisibles[1L]))
   if (length(ar$lignes)) return(arreter(ar$motif, ar$identifiant))
-  if (!all(is.na(apparier_cles(dos_gs[k_g], refuses)))) {
+  if (length(k_ref)) {
     stop("erreur interne de provie : .rentes_constituer_calcul() : dossier de code de garantie refus\u00e9 non arr\u00eat\u00e9",
          call. = FALSE)
   }
@@ -9159,6 +9170,14 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # Défaut dont le traitement déclaré décide de la valorisation d'une unité, par situation (§ 1.3).
 .MOTIFS_OUVERTURE <- c(instruction_absente = "D13", dossier_non_ouvert = "D14")
 
+# Valeur déclarée au plan pour le défaut `motif` en comptes sociaux : pour `poste`, à défaut pour `tous` ; NA sans elle.
+.traitement_declare <- function(plan, motif, poste) {
+  lue <- function(p) {
+    unlist(lapply(plan$donnees$hypotheses, function(h) if (h$motif == motif && h$referentiel == .REFERENTIEL_RENTE && h$poste == p) h$valeur))
+  }
+  c(lue(poste), lue("tous"), NA_character_)[1L]
+}
+
 # Famille d'un dossier que l'on suppose ouvert (§ 3.3) : paramètre famille_ouverture du champ famille_inconnue.
 .famille_ouverture_plan <- function(plan, catalogue, garantie) {
   p <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["famille_inconnue"]])
@@ -9182,14 +9201,9 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   s <- suivi_conjoint_a_date(vue, "engagement", o)
   s <- s[nrow(s) - nrow(o) + seq_len(nrow(o)), , drop = FALSE]
   poste <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
-  # valeur déclarée pour le poste, à défaut pour `tous`
-  declare <- function(m) {
-    lue <- function(p) unlist(lapply(plan$donnees$hypotheses, function(h) if (h$motif == m && h$referentiel == .REFERENTIEL_RENTE && h$poste == p) h$valeur))
-    c(lue(poste), lue("tous"), NA_character_)[1L]
-  }
   o$motif <- unname(.MOTIFS_OUVERTURE[o$situation])
   o$motif[is.na(o$motif)] <- ""
-  o$traitement <- vapply(o$motif, declare, "", USE.NAMES = FALSE)
+  o$traitement <- vapply(o$motif, function(m) .traitement_declare(plan, m, poste), "", USE.NAMES = FALSE)
   # survenance inconnue : ni second décès ni famille ne se jugent, l'unité arrête
   o$connu <- !is.na(s$source_second_deces) & !is.na(o$survenance)
   o$famille_inconnue <- !o$connu & o$situation %in% c("instruction_pendante", "instruction_absente") & !(o$verdict %in% TRUE)

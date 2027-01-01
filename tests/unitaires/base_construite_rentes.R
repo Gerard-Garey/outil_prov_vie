@@ -2004,6 +2004,97 @@ verifier_egal("#450 : population de D03d : SI5, seule version de code refusé, n
               { v <- vue_450(sans_gs3(ct9_seul(e_r4$base))); as.character(b2_ns$valeurs_vue(v, "sinistres", "id_sinistre"))[b2_ns$.population_d03d(v$ctx)] },
               c("SI4", "SI6", "SI7"))
 
+section("rentes à constituer : une valeur refusée ou inconnue n'efface pas un décès (#453 ; spécification de B4bs, § 2 ; M1511, M1512)")
+sin_453 <- function(id, colonne, valeur, b) poser_450(b, "sinistres", "id_sinistre", id, colonne, valeur)
+af_453 <- function(id, colonne, valeur, b) poser_450(b, "affiliations", "id_affiliation", id, colonne, valeur)
+d02a_453 <- function(p) {
+  p$donnees$hypotheses <- c(p$donnees$hypotheses, lapply(b2_ns$REFERENTIELS, function(r) list(motif = "D02a", referentiel = r, poste = "tous", valeur = "regle")))
+  p
+}
+# D13 du plan remplacé : `valeur` pour `poste` ; NULL : non déclaré
+d13_453 <- function(valeur, poste = "tous") function(p) {
+  p$donnees$hypotheses <- c(Filter(function(x) x$motif != "D13", p$donnees$hypotheses),
+                            if (!is.null(valeur)) lapply(b2_ns$REFERENTIELS, function(r) list(motif = "D13", referentiel = r, poste = poste, valeur = valeur)))
+  p
+}
+arrets_453 <- function(motifs) lapply(motifs, arret_450)
+# R4 sans SI5, sans SI7 ; avant #453, c'était aussi la valeur des cas arrêtés ci-dessous
+sans_si5 <- attendu_450(1363511.5951482230, 358950.2125850335, c(5L, 3L))
+sans_si7 <- attendu_450(1387250.4147612583, 457342.0055100837, c(5L, 3L))
+refusees_453 <- list(nature = list("nature_sinistre", "zzz"), nature_na = list("nature_sinistre", NA_character_), surv = list("date_survenance", D("1700-01-01")),
+                     surv_na = list("date_survenance", D(NA)))
+motifs_453 <- c(nature = "hors_domaine", nature_na = "manquant_obligatoire", surv = "D02c", surv_na = "manquant_obligatoire", surv_d02a = "parametre_non_determine")
+valeurs_453 <- function(id) c(lapply(refusees_453, function(x) poste_450(var_base_316(function(b) sin_453(id, x[[1L]], x[[2L]], b)))),
+                              list(surv_d02a = poste_450(var_base_316(function(b) sin_453(id, "date_declaration", D("2025-01-01"), b), d02a_453))))
+verifier_egal("#453 : SI5 non instruit, nature ou survenance refusée, manquante, ou tenue pour inconnue (D02a `regle`) : les deux garanties arrêtées sous le motif du refus (avant : SI5 perdu, 1 363 511,60 et 358 950,21, sans arrêt)",
+              valeurs_453("SI5"), arrets_453(motifs_453))
+verifier_egal("#453 : SI7, instruction absente, D13 = 1 au plan : mêmes arrêts (avant : SI7 perdu, 1 387 250,41 et 457 342,01)", valeurs_453("SI7"), arrets_453(motifs_453))
+identifiant_453 <- function(r, garantie) {
+  x <- r$fiche$parametres_retenus$postes
+  b2_ns$lire_liste(charToRaw(enc2utf8(x$parametres[x$garantie == garantie & x$poste == "rentes_a_constituer" & x$referentiel == "comptes_sociaux"])))$identifiant_arret
+}
+r_453 <- var_base_316(function(b) sin_453("SI5", "nature_sinistre", "zzz", b))
+verifier_egal("#453 : arrêt lisible : identifiant, plus petite clé de l'unité ; postes arrêtés par le refus ; total arrêté",
+              list(vapply(GAR_RENTES, function(g) identifiant_453(r_453, g), "", USE.NAMES = FALSE), r_453$donnees$refus_tables$postes_arretes,
+                   r_453$provisions$motif_arret[r_453$provisions$segmentation == "ensemble" & r_453$provisions$poste == "total"]),
+              list(c("SI5|GS2", "SI5|GS3"), "rente_conjoint/rentes_a_constituer;rente_education/rentes_a_constituer", rep("poste_arrete:rentes_a_constituer", 2L)))
+si7_453 <- function(cas, ...) poste_450(var_base_316(function(b) sin_453("SI7", refusees_453[[cas]][[1L]], refusees_453[[cas]][[2L]], b), d13_453(...)))
+verifier_egal("#453 : SI7 et D13 au plan : `signalement`, pour `tous` ou pour le poste : hors du poste, sans arrêt ; D13 non déclaré, ou déclaré pour un autre poste seulement (valeur ou `signalement` ; survenance inconnue comprise) : arrêt ; témoins sans refus sous `signalement`",
+              list(si7_453("nature", "signalement"), si7_453("nature", "signalement", "rentes_a_constituer"), si7_453("surv", "signalement"), si7_453("nature", NULL),
+                   si7_453("nature", "1", "tardifs"), si7_453("surv", "1", "tardifs"), si7_453("nature", "signalement", "tardifs"), si7_453("surv", "signalement", "tardifs"),
+                   poste_450(var_base_316(function(b) sin_453("SI7", "date_declaration", D("2025-01-01"), b), function(p) d02a_453(d13_453("signalement", "tardifs")(p)))),
+                   poste_450(var_base_316(identity, d13_453("signalement"))), poste_450(var_base_316(identity, d13_453("signalement", "tardifs")))),
+              c(rep(list(sans_si7), 3L), arrets_453(c("hors_domaine", "hors_domaine", "D02c", "hors_domaine", "D02c", "parametre_non_determine")), list(sans_si7, sans_si7)), tolerance = 1e-10)
+instruits_453 <- function(b) sin_453(c("SI5", "SI6", "SI7"), "date_instruction", D("2025-12-20"), b)
+r_453g <- var_base_316(function(b) refuser_450(instruits_453(b), "GS1"))
+verifier_egal("#453 : garantie deces GS1 de code refusé, SI5, SI6 et SI7 instruits : arrêt des deux postes sous le motif du refus et le plus petit dossier de GS1 (avant : erreur interne) ; témoin, GS1 lisible",
+              list(poste_450(r_453g), vapply(GAR_RENTES, function(g) identifiant_453(r_453g, g), "", USE.NAMES = FALSE), poste_450(var_base_316(instruits_453))),
+              list(arret_450("hors_domaine"), rep("DD1", 2L), attendu_450(928010.7634648405, 91123.0250227096, c(3L, 1L))), tolerance = 1e-10)
+verifier_egal("#453 : même arrêt pour la rente d'invalidité à constituer (couple I7), dossiers d'une garantie de code refusé (avant : erreur interne)",
+              { e <- entrees_couple(match("I7", COUPLES_REFERENCE$couple)); e$base <- refuser_450(e$base, "GS2"); p <- calculer_couple(e)$provisions
+                unique(p$motif_arret[p$segmentation == "ensemble" & p$poste == "rentes_a_constituer"]) }, "hors_domaine")
+# dates d'affiliation
+jour_si5 <- e_r4$base$sinistres$date_survenance[e_r4$base$sinistres$id_sinistre == "SI5"]
+c9_453 <- function(assure, b) af_453(paste0(sub("AS", "AF", assure), "_CT9"), "date_debut", D(NA), deux_contrats(assure)(b))
+verifier_egal("#453 (M1512) : affiliation de AS5 : début manquant, fin refusée, les deux, début manquant et fin connue, le jour de la survenance, fin refusée et début ce même jour : arrêt sous le motif du refus (avant : SI5 perdu) ; SI6 sur CT1 et CT9, seule la date de CT9 manque : arrêt (avant : 1 682 542,99 et 596 581,75)",
+              lapply(list(function(b) af_453("AF5", "date_debut", D(NA), b), function(b) af_453("AF5", "date_fin", D("1700-01-01"), b),
+                          function(b) af_453("AF5", "date_fin", D("1700-01-01"), af_453("AF5", "date_debut", D(NA), b)),
+                          function(b) af_453("AF5", "date_fin", jour_si5, af_453("AF5", "date_debut", D(NA), b)),
+                          function(b) af_453("AF5", "date_debut", jour_si5, af_453("AF5", "date_fin", D("1700-01-01"), b)), function(b) c9_453("AS6", b)),
+                     function(f) poste_450(var_base_316(f))),
+              arrets_453(c("manquant_obligatoire", "D02c", "manquant_obligatoire", "manquant_obligatoire", "D02c", "manquant_obligatoire")))
+verifier_egal("#453 : borne connue de l'affiliation de AS5 qui exclut la survenance (fin de 2020, début manquant ; début du 30/12/2025, fin refusée), D11a `conserver` : elle ne couvre pas ; SI7, D13 `signalement`, début de AF7 manquant : hors du poste",
+              list(poste_450(var_base_316(function(b) af_453("AF5", "date_fin", D("2020-01-01"), af_453("AF5", "date_debut", D(NA), b)), exclure_450("D11a", "conserver"))),
+                   poste_450(var_base_316(function(b) af_453("AF5", "date_debut", D("2025-12-30"), af_453("AF5", "date_fin", D("1700-01-01"), b)), exclure_450("D11a", "conserver"))),
+                   poste_450(var_base_316(function(b) af_453("AF7", "date_debut", D(NA), b), d13_453("signalement")))), list(sans_si5, sans_si5, sans_si7), tolerance = 1e-10)
+verifier_egal("#453 : décès instruit, affiliation de début manquant : aucun arrêt ; la rente qu'elle peut ouvrir est signalée : SI3 sur CT9 ; SI9, que le bilan ne signale plus",
+              lapply(list(function(b) c9_453("AS3", b), function(b) af_453("AF9", "date_debut", D(NA), b)), function(f) poste_450(var_base_316(f))),
+              lapply(c("SI3|GS2_CT9", "SI9|GS2"), function(k) attendu_450(1682542.9926622724, 596581.7526627033, c(6L, 4L), paste0("rente_conjoint id_dossier=", k))), tolerance = 1e-10)
+verifier_egal("#453 : AF5 au collège cadre, début manquant : versions de ce collège, GS2_C et GS3_C, arrêt sous leurs clés",
+              { r <- var_base_316(function(b) af_453("AF5", "date_debut", D(NA), cadre_450(college_450(b), "AS5")))
+                list(poste_450(r), vapply(GAR_RENTES, function(g) identifiant_453(r, g), "", USE.NAMES = FALSE)) },
+              list(arret_450("manquant_obligatoire"), c("SI5|GS2_C", "SI5|GS3_C")))
+# cas sans arrêt
+verifier_egal("#453, cas sans arrêt : SI9 instruit, de nature ou de survenance refusée (aucune ligne) ; SI5 de nature refusée, sans affiliation (D11a `conserver`), ou exclu (D02a `exclure`)",
+              list(poste_450(var_base_316(function(b) sin_453("SI9", "nature_sinistre", "zzz", b))), poste_450(var_base_316(function(b) sin_453("SI9", "date_survenance", D("1700-01-01"), b))),
+                   poste_450(var_base_316(function(b) { b$affiliations <- b$affiliations[b$affiliations$id_assure != "AS5", ]; sin_453("SI5", "nature_sinistre", "zzz", b) }, exclure_450("D11a", "conserver"))),
+                   poste_450(var_base_316(function(b) sin_453("SI5", "date_declaration", D("2025-01-01"), sin_453("SI5", "nature_sinistre", "zzz", b)), exclure_450("D02a")))),
+              list(tous_450, tous_450, sans_si5, sans_si5), tolerance = 1e-10)
+verifier_egal("#453, cas sans arrêt : SI5 de survenance manquante, couvert par le seul CT9, contrat de fin antérieure à l'effet, exclu (D02a `exclure`) : version exclue, aucune unité",
+              poste_450(var_base_316(function(b) sin_453("SI5", "date_survenance", D(NA), affilier_439("CT9", "CT9", "AS5", b)), exclure_450("D02a"))), sans_si5, tolerance = 1e-10)
+verifier_egal("#453, limite : arrêt de travail de nature refusée, non instruit, d'un assuré couvert (AS1) : arrêt de trop, jamais un montant faux",
+              poste_450(var_base_316(function(b) {
+                x <- b$sinistres[b$sinistres$id_sinistre == "SI5", ]
+                x[c("id_sinistre", "id_assure", "nature_sinistre")] <- list("SIA", "AS1", "zzz")
+                b$sinistres <- rbind(b$sinistres, x)
+                b
+              })), arret_450("hors_domaine"))
+pop_453 <- function(b) { v <- vue_450(b); as.character(b2_ns$valeurs_vue(v, "sinistres", "id_sinistre"))[b2_ns$.population_d03d(v$ctx)] }
+verifier_egal("#453 : population de D03d : ni l'unité de nature refusée (S3 : SI5 ; S2a : SI4), ni celle que seule couvre une affiliation de date manquante (SI5) n'y entrent : elles arrêtent le poste avant la lecture de la famille",
+              list(pop_453(e_r4$base), pop_453(sin_453("SI5", "nature_sinistre", "zzz", e_r4$base)), pop_453(sin_453("SI4", "nature_sinistre", "zzz", e_r4$base)),
+                   pop_453(af_453("AF5", "date_debut", D(NA), e_r4$base))),
+              list(c("SI4", "SI5", "SI6", "SI7"), c("SI4", "SI6", "SI7"), c("SI5", "SI6", "SI7"), c("SI4", "SI6", "SI7")))
+
 section("rentes à constituer : enfant posthume ou né après l'arrêté (#299, rang 5 de B4b ; spécification de B4b, § 5 (erratum 1.0.7) et § 6.2, lignes K8, K12 et K13)")
 # Base construite construite-rentes-03 (= construite-rentes-02 + K8, K12 et K13, M1139, M1142 à
 # M1144 ; tests/b4_bases.R) et couple R5 (plan et déclarations de R4, décision du mainteneur du 7

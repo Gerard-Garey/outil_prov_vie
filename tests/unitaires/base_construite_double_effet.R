@@ -1985,6 +1985,42 @@ verifier_egal("nature refusée ou manquante de SN19, code de GE1_CE8 refusé : a
                   lapply(c(E1_443, E2_443), function(n) arrets_443(postes_443(b_an4, list(P_445(nom = n)), postes = c(P123, P45))[[1L]]))) },
               c(rep(list(rep("hors_domaine SN19|GE1", 2L)), 2L), list(rep("manquant_obligatoire SN19|GE1", 2L)), rep(list(rep("hors_domaine SN19|GE1_CE8", 2L)), 2L),
                 list(rep("hors_domaine SN18|GE1", 2L), rep("NA ", 2L), "1 cause=dossier_non_ouvert", "SN19|GE1"), rep(list(rep("hors_domaine DE4", 5L)), 2L)))
+# affiliation de date refusée ou manquante (#453 ; spécification de B4bs, § 2 ; M1512) : elle couvre si sa borne connue le permet
+sans_debut_453 <- function(b, id) poser6(b, "affiliations", "id_affiliation", id, "date_debut", D(NA))
+# base sans les dossiers `ids`, ni leurs événements, prestations et rentes
+sans_dossiers_453 <- function(b, ids) { for (t in names(b)) if ("id_dossier" %in% names(b[[t]])) b[[t]] <- b[[t]][!(b[[t]]$id_dossier %in% ids), ]; b }
+b_19 <- sans_dossier_443(b6, "DD19")
+verifier_egal("#453 : SN19 sans dossier deces, début de AF19 manquant : total de E1 arrêté (avant : 677 969,64 à date connue, 669 677,13 sinon, sans arrêt) ; postes des dossiers et tardifs inchangés",
+              { x <- calc6(b_19); y <- calc6(sans_debut_453(b_19, "AF19")); autres <- c(P123, "tardifs")
+                list(cel6(x, "total"), cel6(y, "total"), cel6(y, "total", "motif_arret"), vapply(P45, function(k) cel6(y, k, "motif_arret"), "", USE.NAMES = FALSE),
+                     identical(lapply(autres, function(k) cel6(x, k)), lapply(autres, function(k) cel6(y, k)))) },
+              list(677969.6387346634, NA_real_, paste0("poste_arrete:", P4_6, ";", P5_6), rep("manquant_obligatoire", 2L), TRUE), tolerance = TOL)
+verifier_egal("#453 : SN19, E1 et E2, sous sa clé ; affiliation exclue : ne couvre pas ; SN19 sur CE1 et CE8, une seule date manquante : arrêt ; SN18, instruit : arrêt (E1, D14 `regle`), comptée (E2, `signalement`)",
+              { z <- ouvrir_445(sans_debut_453(sans_dossier_443(b6, "DD18"), "AF18"), nom = E2_443); deux <- b_439(c("CE1", "CE8"))
+                list(arrets_443(ouvrir_445(sans_debut_453(b_19, "AF19"))), arrets_443(ouvrir_445(sans_debut_453(b_19, "AF19"), nom = E2_443)),
+                     unites_445(ouvrir_445(sans_debut_453(b_19, "AF19"), vue = exclure_445("affiliations", "AF19"))),
+                     arrets_443(ouvrir_445(sans_debut_453(deux, "AF19_CE1"))), arrets_443(ouvrir_445(sans_debut_453(deux, "AF19_CE8"))),
+                     arrets_443(ouvrir_445(sans_debut_453(sans_dossier_443(b6, "DD18"), "AF18"))), arrets_443(z), potentiels_445(z), unites_445(z)) },
+              list(rep("manquant_obligatoire SN19|GE1", 2L), rep("manquant_obligatoire SN19|GE1", 2L), "SN18|GE1",
+                   rep("manquant_obligatoire SN19|GE1", 2L), rep("manquant_obligatoire SN19|GE1", 2L), rep("manquant_obligatoire SN18|GE1", 2L), rep("NA ", 2L), "1 cause=dossier_non_ouvert", "SN19|GE1"))
+# IAD dont la seule affiliation a une date manquante : elle arrête les postes, sans rendre l'entrée `iad` exigée
+iad_453 <- function(effet, p = 0.4) function(q) { if (!is.null(effet)) q$liens$double_effet$deces$double_effet$iad <- list(effet = effet, probabilite_reconnaissance = list(comptes_sociaux = p)); q }
+totaux_453 <- function(b, effets) lapply(effets, function(x) { r <- calc6(b, iad_453(x)); list(cel6(r, "total"), cel6(r, "total", "motif_arret")) })
+ouvrir_453 <- list(NA_real_, paste0("poste_arrete:", P4_6, ";", P5_6))
+verifier_egal("#453 : SN19 en IAD, sans dossier : 672 994,13 à dates connues (p = 0,4) ; début de AF19 manquant : arrêt des deux postes, `ouvre`, `n_ouvre_pas` ou entrée absente (avant : 669 677,13 sans arrêt)",
+              list(totaux_453(iad_443(b_19, 19), "ouvre")[[1L]][[1L]], totaux_453(sans_debut_453(iad_443(b_19, 19), "AF19"), list("ouvre", "n_ouvre_pas", NULL))),
+              list(672994.1307257434, rep(list(ouvrir_453), 3L)), tolerance = TOL)
+b_453a <- sans_debut_453(sans_dossiers_453(b_443, c("DD1", "DE1")), "AF1")
+b_453b <- sans_dossiers_453(iad_443(), c("DD1", "DE1"))
+b_453b$famille <- b_453b$famille[!(b_453b$famille$id_sinistre %in% "SN1"), ]
+verifier_egal("#453 : entrée `iad` absente, début de AF1 manquant : IAD SN1 sans dossier, suivie du décès SN21 (dossier DF21) : arrêt des cinq postes, jamais le refus plan_incomplet ; SN1 instruite, sans famille ni dossier : aucun droit, total de 673 493,17 ; à dates connues, l'entrée est exigée",
+              list(totaux_453(b_453a, list(NULL))[[1L]], totaux_453(sans_debut_453(b_453b, "AF1"), list(NULL))[[1L]], refus6(calc6(b_453b)),
+                   { f <- function(b) { x <- ns$evenements_iad_conjoint(vue6(b), "engagement"); paste(x$id_sinistre, x$contrat) }; lapply(list(b_453a, sans_debut_453(b_453b, "AF1"), b_453b), f) }),
+              list(list(NA_real_, paste0("poste_arrete:", paste(sort(c(P123, P45), method = "radix"), collapse = ";"))), list(673493.1740954116, NA_character_),
+                   c("plan_incomplet", "liens$double_effet$deces$double_effet$iad", "SN1"), list(character(0), character(0), "SN1 CE1")), tolerance = TOL)
+verifier_egal("#453 : IAD SN19 sur CE1 et CE8, début manquant sur CE8 seul : arrêt sous `ouvre` et `n_ouvre_pas` ; entrée absente : exigée, CE1 couvrant l'IAD avec certitude",
+              { b <- sans_debut_453(iad_443(b_439(c("CE1", "CE8")), 19), "AF19_CE8"); list(totaux_453(b, c("ouvre", "n_ouvre_pas")), refus6(calc6(b))) },
+              list(rep(list(ouvrir_453), 2L), c("plan_incomplet", "liens$double_effet$deces$double_effet$iad", "SN19")))
 verifier_egal(".versions_sans_date() : dossier deces, affiliation et contrat individuel de l'assuré, aucune date lue ; version et affiliation exclues écartées ; dossier deces : l'affiliation exclue n'y change rien",
               { f <- function(b, id, exclues = character(0), af = "aucune") { v <- vue6(b); id_gs <- ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite")
                   id_gs[ns$.versions_sans_date(v$ctx, "double_effet", which(ns$valeurs_vue(v, "sinistres", "id_sinistre") %in% id), exclues, ns$valeurs_vue(v, "affiliations", "id_affiliation") %in% af)[[1L]]] }
