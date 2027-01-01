@@ -2,7 +2,7 @@
 
 > *Rédigé par l'agent actuary-approfondi (IA) le 1er janvier 2027, à l'étape 0b de la branche B4bs `claude/rentes-a-constituer-reliquats` (PR #461 ; code de `f718bd6`). Périmètre : #450, #453, #454, #456, #460. Mesures : R 4.3.3, `LC_ALL=C.UTF-8`, `provie` 0.37.0 installé hors dépôt.*
 >
-> *Statut : **`0.1.0`, proposée, à viser (0d) par le mainteneur**. Décisions antérieures : M1506 (périmètre), M1509 (plan 0a ; arrêt large de #456). Les points à viser sont au § 7.*
+> *Statut : **`0.1.1`, visée par le mainteneur le 1er janvier 2027** (0d, les cinq points du § 7, option recommandée de chacun) ; chaque total changé reste à viser sur le code final, avant commit. Décisions antérieures : M1506 (périmètre), M1509 (plan 0a ; arrêt large de #456). Les points visés sont au § 7.*
 >
 > *Résultats modifiés : aucun (document). Prévus : § 6.*
 >
@@ -70,7 +70,7 @@ Totaux de R4 : conjoint 1 682 542,9926622724 ; éducation 759 836,8309695657, do
 | survenance refusée ou manquante | sans condition de date | celui du refus (`D02c`, `manquant_obligatoire`) |
 | survenance tenue pour inconnue (D02a `regle`) | sans condition de date | `parametre_non_determine` |
 | code de garantie refusé | la version peut être l'une ou l'autre rente : **les deux garanties s'arrêtent** | `hors_domaine` |
-| ***à viser à part*** : date d'affiliation refusée ou manquante | l'affiliation couvre si la borne connue le permet | celui du refus |
+| ***visé à part*** (§ 7, point 3) : date d'affiliation refusée ou manquante | l'affiliation couvre si la borne connue le permet | celui du refus |
 
 - **Effet** : SI5 était perdu sans arrêt, de 1 682 542,99 à 1 363 511,60 (conjoint) et de 596 581,75 à 358 950,21 (éducation), dans les cas des trois premières lignes **[V]** ; code refusé : la garantie visée seule. Après : arrêt des deux garanties **[P]**.
 - **Instruction absente, D13 (complète le plan).** Le prototype de l'étape 0a perd encore SI7 si sa nature ou sa survenance est refusée : D13 ne détecte pas ce sinistre, son hypothèse n'est donc pas posée, et le poste vaut 1 387 250,41 et 457 342,01 au lieu de s'arrêter **[V]**. Règle : une telle unité arrête le poste, sauf si D13 est déclaré `signalement` **au plan**, pour le poste ou `tous` : elle est alors hors du poste, sans arrêt. Mesuré sous D13 = 1 et sous `signalement` **[P]** ; D13 non déclaré, ou déclaré pour un autre poste : non prototypé. Le total est déjà arrêté dans ces cas par les tardifs, qui lisent le dossier `deces`.
@@ -164,20 +164,20 @@ Totaux de R4 : conjoint 1 682 542,9926622724 ; éducation 759 836,8309695657, do
 
 **Ordre des commits** : celui du plan. Le code de garantie refusé change au rang 1 ; la ligne `unite_couverture_exclue` vient au rang 3.
 
-**À annoter** : ADR 0010, points 6 et 14 ; ADR 0014, point 27 ; spécification de B4b, § 1.2, § 4.2 et § 4.8 ; spécification de B6b, § 1.1 (« les rentes gardent leur clé ») et, si le point 3 est visé, § 1.2.
+**À annoter** : ADR 0010, points 6 et 14 ; ADR 0014, point 27 ; spécification de B4b, § 1.2, § 4.2 et § 4.8 ; spécification de B6b, § 1.1 (« les rentes gardent leur clé ») et § 1.2 (point 3 visé).
 
-## 7. Points à viser
+## 7. Points visés le 1er janvier 2027
 
 1. **#450** : une rente par contrat, même si un dossier de rente existe sur un autre contrat, exclu ou non ; décès instruit : signalé, non provisionné (§ 1).
 2. **#453** : arrêt du poste quand la nature, la survenance ou le code est refusé, D13 et code du dossier `deces` compris (§ 2).
-3. **#453, extension** : même arrêt pour une date d'affiliation refusée, **double effet compris** (§ 2). À défaut : issue à part.
+3. **#453, extension** : même arrêt pour une date d'affiliation refusée, **double effet compris** (§ 2). Écartée : une issue à part.
 4. **#454** : total sans le sinistre dont la seule affiliation est exclue, avec une ligne qui le nomme (§ 3).
 5. **#460** : signaler sans changer le montant, et statut `jugement_expert` (§ 5).
 
 ## 8. Limites et points non vérifiés
 
 - Prototype : mesure des règles, non une implémentation. Non prototypés : dossier `deces` de code refusé sans décès non instruit ; statut du coût moyen ; D13 non déclaré (§ 2) ; batterie complète non lancée.
-- **Hors périmètre, issue proposée** : avant l'instruction, les rentes ne lisent pas une famille pourtant rattachée, à la différence du capital décès (#447) et du double effet. SI6 avec conjoint et enfant rattachés : 140 208,25, comme sans famille, alors que le poids 1 donnerait 233 680,42 **[V, C]**.
+- **Hors périmètre, #462** : avant l'instruction, les rentes ne lisent pas une famille pourtant rattachée, à la différence du capital décès (#447) et du double effet. SI6 avec conjoint et enfant rattachés : 140 208,25, comme sans famille, alors que le poids 1 donnerait 233 680,42 **[V, C]**.
 - #451 (collision de clés) reste ouverte ; sa limite est à réécrire avec la clé nouvelle.
 - Aucun jeu du dépôt ne porte ces défauts : aucune portée statistique.
 - Pratique de place sur le cumul des rentes de plusieurs contrats : aucune source recherchée ; jugement d'expert.
@@ -188,3 +188,4 @@ Totaux de R4 : conjoint 1 682 542,9926622724 ; éducation 759 836,8309695657, do
 | Version | Date | Objet |
 |---|---|---|
 | `0.1.0` | 01/01/2027 | première version, proposée au visa 0d |
+| `0.1.1` | 01/01/2027 | visa du mainteneur, cinq points ; #462 créée ; aucune règle modifiée |
