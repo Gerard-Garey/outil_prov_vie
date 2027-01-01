@@ -335,3 +335,21 @@ Issues : #4 (ADR de cadrage).
 - **Point 6, rejeu : constaté.** `VERSION_PLAN` vaut toujours `1L`. *Mesuré*, fiches de référence de `73e5384` (version `0.35.0`) sous le code de la tête : celles de E1 et de E2 sont refusées, `plan_incomplet` (`postes$double_effet$dossiers_a_ouvrir`), comme attendu ; les 24 autres se rejouent sans refus ni écart.
 
 **Effet sur les résultats** : aucun (annotation). Issues : #443, #445, #446, #434 ; PR #444. Décisions : M1448, M1450, M1452, M1475, M1485.
+
+## Annotation du 30 décembre 2026 (branche `claude/double-effet-reliquats`, B6r, rang 0) — point 1 : une seule probabilité de reconnaissance d'une invalidité absolue et définitive ; décision M1419
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 30 décembre 2026, branche `claude/double-effet-reliquats` (B6r, PR brouillon #457, tête **`9121a8f`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.40). La spécification de B6r, en cours, fixe le détail.*
+
+- **Point 1, contrôle d'égalité (#434).** `probabilite_reconnaissance_iad` est déclarée par `sinistres_declares_non_regles` et par `capitaux_non_reclames`. Deux valeurs différentes sont **refusées**, `plan_invalide`, que le double effet soit ou non au périmètre (**M1419**). Aujourd'hui le refus ne joue qu'avec le lien `double_effet` sous `ouvre` (`.v_reconnaissance_iad()`). *Matérialisation* : rang 3.
+- **Point 6 (rejeu).** `VERSION_PLAN` reste à `1L`. Une fiche antérieure qui porte deux valeurs différentes ne se rejoue plus : c'est l'effet voulu. Les 26 plans de référence ne sont pas touchés (*vérifié* : valeurs égales, ou absentes).
+
+**Effet sur les résultats** : aucun montant ; un plan incohérent, jusqu'ici calculé, est refusé. Issue : #434 ; PR #457.
+
+## Annotation du 31 décembre 2026 (branche `claude/double-effet-reliquats`, B6r, fin de branche) — point 1 : égalité de `probabilite_reconnaissance_iad` matérialisée ; décision M1419
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 31 décembre 2026, branche `claude/double-effet-reliquats` (B6r, PR brouillon #457, tête **`7443caf`**). Elle complète l'annotation de rang 0 du 30 décembre 2026, tenue ; aucune décision nouvelle.*
+
+- **Point 1 (#434, `13e5ece`).** Le contrôle est la dernière entrée de la table `egaux` de `.v_loi_age_enfant_postes()` (`plan`), sans fonction nouvelle. Il passe après `donnees` et les autres égalités, avant `restitution`, `liens` et `graine`. `.v_reconnaissance_iad()` garde l'égalité avec le lien `double_effet` (*lu* dans `R/plan.R`).
+- **Point 6.** `VERSION_PLAN` vaut toujours `1L` (*vérifié*). Plans de référence : 12 déclarent les deux paramètres, à 1 ; 14 n'en déclarent aucun (*rapporté*, spécification de B6r, § 3).
+
+**Effet sur les résultats** : aucun (annotation). Issue : #434 ; PR #457.

@@ -960,7 +960,8 @@ iadm <- function(gs = "GD1", capital = NULL, cloture = FALSE, b = bk) {
   b
 }
 p_iad <- planm$G1
-p_iad$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad <- 0.7
+# même valeur aux deux postes (#434)
+for (po in c("sinistres_declares_non_regles", "capitaux_non_reclames")) p_iad$postes$deces[[po]]$parametres$probabilite_reconnaissance_iad <- 0.7
 r_iad <- postem(iadm(), p_iad)
 verifier_egal("IAD ouverte sans capital fixé, même contrat : probabilités de SK1 x (1 - 0,7), ligne iad_en_cours ; autres unités inchangées",
               list(unitem(r_iad, "SK1|GD1"), r_iad$cellules$montant, lignem(r_iad$indicateurs, "iad_en_cours")),
@@ -1385,7 +1386,32 @@ verifier_egal("critère 1 : cellule du poste à 0, sans unité, exact ; lignes m
 t1362 <- vapply(couplesm, function(r) celm(r, "total")$montant, 0)
 verifier_egal("critère 1 : totaux deces du § 12 (mesurés avant le poste) ; C2 et C4 arrêtés sous le même motif",
               list(t1362[!(names(t1362) %in% c("J1", "J3"))], vapply(couplesm[c("C2", "C4")], function(r) celm(r, "total")$motif_arret, "")),
-              list(c(J2 = 183296.82, J4 = 183296.82, C1 = 445437.945151857, C2 = NA, C3 = 469931.439569468, C4 = NA, V1 = 1697128.54091297,
+              list(c(J2 = 183296.82, J4 = 183296.82, C1 = 450161.836351857, C2 = NA, C3 = 474664.649130191, C4 = NA, V1 = 1697128.54091297,
                      V2 = 1253441.80020236), c(C2 = "poste_arrete:tardifs", C4 = "poste_arrete:tardifs")), tolerance = TOLK)
 # zéros exacts par construction (tous les postes de J1 et J3 sans dossier ni tardif)
 verifier_egal("critère 1 : totaux deces de J1 et J3 à 0 exact", t1362[c("J1", "J3")], c(J1 = 0, J3 = 0))
+
+section("maintien de la garantie décès : ligne cachée par une hypothèse de la vue (#438 ; spécification de B6r, § 5)")
+# dernière ligne de `table` sans date de saisie, D03g `regle` : cachée au délai de 60 jours, visible au délai nul ;
+# montant et codes de l'unité SK1|GD1 de G1
+ligne_438 <- function(b, delai, table = "evenements") {
+  b[[table]]$date_saisie[nrow(b[[table]])] <- D(NA)
+  p <- hypm(planm$G1, "D03g", "regle")
+  p$donnees$seuils$d03g_delai_jours <- stats::setNames(list(delai), table)
+  d <- postem(b, p)$dossiers
+  d <- d[d$id_dossier == "SK1|GD1", ]
+  list(d$montant, d$hypotheses_defaut)
+}
+delais_438 <- function(b) lapply(c(60, 0), function(d) ligne_438(b, d))
+sk1_438 <- valeursm$g1[2L]
+verifier_egal("IAD de l'assuré de SK1, clôture `refus` : cachée, 0 et D03g ; visible, 7 396,3506 et D03g",
+              list(delais_438(evtm(iadm(), "EV438", "cloture_dossier", "2025-12-01", "refus")), round(sk1_438, 4)),
+              list(list(list(0, "D03g"), list(sk1_438, "D03g")), 7396.3506), tolerance = TOLK)
+verifier_egal("même dossier, `demande_mise_a_jour` : cachée, type inconnu, D03g (limite) ; visible, d'un type sans effet, aucun code",
+              delais_438(evtm(iadm(), "EV438", "demande_mise_a_jour", "2025-12-01")), list(list(0, "D03g"), list(0, "")), tolerance = TOLK)
+di_438 <- bk$dossiers$id_dossier[bk$dossiers$id_sinistre == "SK1"][1L]
+verifier_egal("cachés à l'arrêté : sortie de l'arrêt SK1, sans dossier, D03g ; clôture du dossier d'arrêt de SK1, qui cite un dossier, aucun code ; décès de l'assuré, D03g",
+              list(ligne_438(evtm(bk, "EV438", "sortie", "2025-12-01", "reprise_travail", dossier = NA_character_, sinistre = "SK1"), 60),
+                   ligne_438(evtm(bk, "EV438", "cloture_dossier", "2025-12-01", "refus", dossier = di_438, sinistre = "SK1"), 60),
+                   ligne_438(sinm(bk, "SD1", "deces", "2025-12-20"), 60, "sinistres")),
+              list(list(sk1_438, "D03g"), list(sk1_438, ""), list(sk1_438, "D03g")), tolerance = TOLK)

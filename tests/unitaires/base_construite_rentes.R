@@ -2854,3 +2854,74 @@ dv_couple <- function(cp, r_refus) {
 verifier_egal("C1 : R1, R2 et R4 sous derniere_valeur (lois de mortalité), aucun point hors des axes : calcul sans erreur ; provisions, dossiers et indicateurs identical() à ceux sous refus ; aucune ligne hors_axes_derniere_valeur",
               list(R1 = dv_couple("R1", r1_100), R2 = dv_couple("R2", r2v), R4 = dv_couple("R4", r_r4)),
               list(R1 = list(TRUE, TRUE, TRUE, 0L), R2 = list(TRUE, TRUE, TRUE, 0L), R4 = list(TRUE, TRUE, TRUE, 0L)))
+
+section("membre de la famille désigné comme l'assuré décédé lui-même (#436 ; spécification de B6r, § 1)")
+# lien famille.id_assure_membre du membre `m` vers l'assuré `a` (défaut : celui de sa ligne, l'assuré du sinistre)
+lien_436 <- function(b, m, a = b$famille$id_assure[match(m, b$famille$id_membre)]) {
+  b$famille$id_assure_membre[b$famille$id_membre == m] <- a
+  b
+}
+e_436 <- lapply(c(R3 = "R3", R4 = "R4"), function(cp) entrees_couple(match(cp, COUPLES_REFERENCE$couple)))
+calc_436 <- function(cp, b) calculer_provisions(b, e_436[[cp]]$plan, e_436[[cp]]$tables)
+tot_436 <- function(r, g) r$provisions$montant[r$provisions$garantie == g & r$provisions$poste == "total" & r$provisions$segmentation == "ensemble"]
+REGLE_436 <- "membre_assure_lui_meme"
+lignes_436 <- function(r) { i <- r$indicateurs[r$indicateurs$regle == REGLE_436, ]; paste(i$garantie, i$poste, i$valeur_regle, i$valeur_retenue, i$depassement, i$detail) }
+hors_436 <- function(r) { i <- r$indicateurs[r$indicateurs$regle != REGLE_436, ]; rownames(i) <- NULL; list(r$provisions, r$dossiers, r$echeanciers, i) }
+s_436 <- lapply(c(R3 = "R3", R4 = "R4"), function(cp) calc_436(cp, e_436[[cp]]$base))
+cas_436 <- function(cp, m, g) {
+  r <- calc_436(cp, lien_436(e_436[[cp]]$base, m))
+  list(tot_436(r, g), identical(hors_436(r), hors_436(s_436[[cp]])), lignes_436(r))
+}
+verifier_egal("R3 : ME1 (conjoint), puis ME8 (enfant), liés à l'assuré du sinistre de leur rente : totaux de R3 (avant : 1 067 139,3854 et 157 238,2878), tout le reste identique, une ligne par poste calculé dont le dossier est une unité",
+              list(cas_436("R3", "ME1", "rente_conjoint"), cas_436("R3", "ME8", "rente_education")),
+              list(list(1315360.9077524499, TRUE, paste("rente_conjoint", c("rentes_en_service", "arrerages_echus"), "NA NA TRUE id_dossier=DC1;id_membre=ME1")),
+                   list(870293.2784785990, TRUE, paste("rente_education", c("rentes_en_service", "arrerages_echus"), "NA NA TRUE id_dossier=DE4;id_membre=ME8"))),
+              tolerance = TOL4)
+verifier_egal("R4 : ME1, puis ME2, bénéficiaires d'une rente non ouverte : totaux de R4 (avant : 1 371 673,8314 et 668 713,8059), une ligne des rentes à constituer",
+              list(cas_436("R4", "ME1", "rente_conjoint"), cas_436("R4", "ME2", "rente_education")),
+              list(list(1682542.9926622699, TRUE, "rente_conjoint rentes_a_constituer NA NA TRUE id_dossier=DC1;id_membre=ME1"),
+                   list(759836.8309695657, TRUE, "rente_education rentes_a_constituer NA NA TRUE id_dossier=DE2;id_membre=ME2")), tolerance = TOL4)
+verifier_egal("R4 : ME3, membre d'un dossier sans rente (S2a) : le lien n'y est pas lu, montants inchangés, ligne émise",
+              cas_436("R4", "ME3", "rente_conjoint"),
+              list(1682542.9926622699, TRUE, "rente_conjoint rentes_a_constituer NA NA TRUE id_dossier=DC3;id_membre=ME3"), tolerance = TOL4)
+verifier_egal("R3 et R4 sans lien fautif : aucune ligne", list(lignes_436(s_436$R3), lignes_436(s_436$R4)), list(character(0), character(0)))
+verifier_egal("deux enfants d'un même dossier (ME7, ME8) et deux conjoints au lien fautif : lignes triées par dossier puis membre, après les autres lignes du poste",
+              { b <- e_436$R3$base
+                for (m in c("ME8", "ME7", "ME4", "ME1")) b <- lien_436(b, m)
+                r <- calc_436("R3", b)
+                i <- r$indicateurs[r$indicateurs$poste == "rentes_en_service", ]
+                list(i$detail[i$regle == REGLE_436],
+                     all(vapply(split(i$regle == REGLE_436, i$garantie), function(x) !is.unsorted(x) && !x[1L], NA))) },
+              list(c("id_dossier=DC1;id_membre=ME1", "id_dossier=DC2;id_membre=ME4", "id_dossier=DE4;id_membre=ME7", "id_dossier=DE4;id_membre=ME8"), TRUE))
+verifier_egal("témoin, ME1 lié à un autre assuré décédé (AS7, mort le 2025-06-01) : rente éteinte comme avant, sans ligne",
+              { r <- calc_436("R3", lien_436(e_436$R3$base, "ME1", "AS7")); list(tot_436(r, "rente_conjoint"), lignes_436(r)) },
+              list(1067139.3854496001, character(0)), tolerance = TOL4)
+verifier_egal("poste arrêté (D04b, ME11 rattaché à un assuré inconnu) : aucune ligne pour ME1",
+              { r <- calc_436("R3", lien_436(lien_436(e_436$R3$base, "ME1"), "ME11", "ASX")); list(arret_postes(r)[1:2], lignes_436(r)) },
+              list(c("D04b", "D04b"), character(0)))
+verifier_egal("famille.date_deces du membre au lien fautif (R4, ME1, 2025-11-30) : toujours lue",
+              { b <- lien_436(e_436$R4$base, "ME1")
+                b$famille$date_deces[b$famille$id_membre == "ME1"] <- D("2025-11-30")
+                r <- calc_436("R4", b)
+                list(tot_436(r, "rente_conjoint"), length(lignes_436(r))) },
+              list(1371673.8314078299, 1L), tolerance = TOL4)
+verifier_egal("D07a, R3, ME1 lié à AS1 : RC7 seule, par rentes_a_date(), controler_base(), la lecture brute et l'arbre à trois valeurs forcé",
+              { b <- lien_436(e_436$R3$base, "ME1")
+                ctx <- b2_ns$vue_a_date(b, A4, b4_declarations_mesure(), b4_conventions_mesure())$ctx
+                id <- function(v) b$rentes$id_rente[as.vector(v) %in% TRUE]
+                c(d07a_deux_lectures(b, A4, b4_declarations_mesure(), b4_conventions_mesure()),
+                  list(id(b2_ns$.verdict_d07a_brut(ctx, "rentes")), id(b2_ns$.verdict_d07a(ctx, "rentes", character(0), forcer = TRUE)))) },
+              list(date = c(RC7 = "2025-06-01"), detections = "RC7", "RC7", "RC7"))
+verifier_egal("cas (ii) : second_deces du dossier double_effet du sinistre SI9 de ME1, au lien fautif : toujours lu (RC1 au 2025-11-10)",
+              d07a_deux_lectures(lien_436(b_c2, "ME1", "AS1"), A4, b4_declarations_mesure(), b4_conventions_mesure()),
+              list(date = c(RC1 = "2025-11-10", RC7 = "2025-06-01"), detections = c("RC1", "RC7")))
+verifier_egal("clé manquante : égale à rien (NA et chaîne vide)",
+              list(b2_ns$membre_est_assure(c("AS1", "AS1", NA, "", NA, "AS1"), c("AS1", "AS2", NA, "", "AS1", NA)),
+                   b2_ns$.assure_autre_que(c("AS1", "AS1", NA), c("AS1", "AS2", NA))),
+              list(c(TRUE, rep(FALSE, 5L)), c(NA, "AS1", NA)))
+verifier("(statique) une seule écriture de la ligne d'indicateur, lue par les cinq fonctions des postes ; une seule de l'égalité",
+         { lecteurs <- function(f) sort(Filter(function(n) is.function(b2_ns[[n]]) && f %in% all.names(body(b2_ns[[n]])), ls(b2_ns, all.names = TRUE)), method = "radix")
+           identical(lecteurs(".REGLE_MEMBRE_ASSURE"), ".indicateurs_membre_assure") &&
+             identical(lecteurs(".indicateurs_membre_assure"),
+                       c(".engagement_a_ouvrir", ".engagement_capital", ".engagement_conjoint", ".engagement_rentes", ".engagement_rentes_a_constituer")) &&
+             identical(lecteurs("membre_est_assure"), c(".assure_autre_que", ".indicateurs_membre_assure", ".lectures_porteur", ".lectures_second_deces")) })

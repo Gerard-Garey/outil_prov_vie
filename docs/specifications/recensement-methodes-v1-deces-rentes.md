@@ -375,6 +375,8 @@ Mesures (*mesuré*, `capital_deces_dossier()` sur les lignes de ~~`etats_a_date(
 | V1 (2023-2025) | 98 092,3076923077 | 13 | 112 365 | 100 563,400733404 |
 | V2 (2022-2024) | 87 797,7272727273 | 11 | 97 250 | 90 005,8401136364 |
 
+*Annotation du 31/12/2026 (#447)* : C vaut 93 000 depuis la lecture de la famille avant l'instruction (spécification de B6r, § 2).
+
 Facteur de revalorisation (*mesuré*, `facteur_revalorisation()`, taux des plans de référence, du milieu de période à l'arrêté) : J2 et V2 : 1,015 ; V1 : 1,01504109589041.
 
 **(v) Unité `survenances` (M875) : règles U1 à U3 (Q-R6 (a), M904).**

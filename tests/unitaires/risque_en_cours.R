@@ -1104,7 +1104,8 @@ fixe423 <- function(b, ...) ev423(b, "fixation_capital", "2024-10-01", montant =
 clos423 <- function(b, motif, ...) ev423(b, "cloture_dossier", "2024-11-01", motif = motif, ...)
 plan423 <- function(p) {
   q <- plan_p3()
-  q$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad <- p
+  # même valeur aux deux postes (#434)
+  for (po in c("sinistres_declares_non_regles", "capitaux_non_reclames")) q$postes$deces[[po]]$parametres$probabilite_reconnaissance_iad <- p
   q
 }
 # montant, statut, motif d'arrêt, contrat en cause, contrats restitués, détail des lignes iad_en_cours
@@ -1228,7 +1229,7 @@ verifier_egal("#423 .population_p3(), version invisible : dossier ouvert ou à c
 s2_423 <- function(b, table, delai) {
   q <- plan_87p3(delai)
   q$donnees$seuils$d03g_delai_jours <- stats::setNames(list(delai), table)
-  q$postes$deces$sinistres_declares_non_regles$parametres$probabilite_reconnaissance_iad <- 0
+  for (po in c("sinistres_declares_non_regles", "capitaux_non_reclames")) q$postes$deces[[po]]$parametres$probabilite_reconnaissance_iad <- 0
   cp <- ns$canoniser_plan(q)
   r <- ns$calculer_risque_en_cours(ns$vue_a_date(b, cp$arrete, cp$donnees, cp$conventions), q, tb, cat_g, "deces", P3)
   list(r$cellules$montant, r$cellules$statut_resultat, r$contrats$id_contrat)

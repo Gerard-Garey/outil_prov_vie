@@ -538,10 +538,10 @@ verifier_egal("salaire manquant : assiette non déterminée ; sous D03c, salaire
               { d <- decl6; d$hypotheses <- rbind(d$hypotheses, hyp6("D03c", "ensemble=50000")); x <- dossier6(b_sal, "DE1", decl = d)
                 list(arret6(b_sal), x$arret, x$capital, x$codes) },
               list("assiette_non_determinee NA NA NA", NA_character_, 150000, "D03c"))
-verifier_egal("dossier non instruit : structure familiale du plan dans le capital, jugement d'expert",
+verifier_egal("dossier non instruit, famille connue (conjoint et enfant) : capital du dossier instruit, jugement d'expert (#447)",
               { x <- calcul6(vue6(poser6(b6, "sinistres", "id_sinistre", "SN1", "date_instruction", D(NA))), kappa = 1, ids = "DE1", taux = 0)$dossiers
                 list(x$capital, x$structure, x$statut_apres) },
-              list(104000, TRUE, "jugement_expert"), tolerance = TOL)
+              list(120000, TRUE, "jugement_expert"), tolerance = TOL)
 verifier_egal("aucun dossier : zéro ligne, mêmes colonnes et mêmes types",
               { x <- calcul6(v_vide); list(vapply(x$dossiers, class, ""), nrow(x$dossiers)) }, list(vapply(d1, class, ""), 0L))
 corps6 <- lapply(c(".capital_second_deces", ".enfants_charge", ".nombre_enfants_charge", ".mortalite_second_deces", ".pas_second_deces",
@@ -1048,6 +1048,9 @@ verifier_egal("indicateurs de E1, dans l'ordre du § 7.3 ; années de la revalor
               list(c(rep("R132_3_1", 2L), "second_deces_connu_ailleurs", "date_second_deces_supposee", "second_deces_hors_garantie"),
                    c("id_dossier=DE13;source=sinistre;date_second_deces=2025-08-11", "id_dossier=DE8;date_second_deces=2024-06-03",
                      "id_dossier=DE16;date_second_deces=2025-07-01;fin_garantie=2024-01-30"), c(120388.64, 87309.10, 0), paste0("annee=", 2024:2025), TRUE))
+verifier_egal("E2, règlement à 30 jours : lignes R132_3_1 de 2024 à 2026 ; 2026 au taux_futur 0,025 sous le minimum de 0,03 : dépassement (spécification de B6r, § 4 ; #440)",
+              { x <- ind6(r2, "R132_3_1", P3_6); list(substr(x$detail, 1L, 10L), x$valeur_regle[3L], x$valeur_retenue[3L], x$depassement[3L], x$detail[3L]) },
+              list(paste0("annee=", 2024:2026), 0.03, 0.025, TRUE, "annee=2026;minimum;ip_renvoi_L932-23_incertain;depart_second_deces_par_interpretation"), tolerance = TOL)
 # valeurs recalculées à la main : capital x (1 + 0,03 x jours / 365) x 1,01
 x_a <- du6p(disc6("2025-08-11", "2023-08-22"))
 x_b <- du6p(disc6("2023-08-22", "2025-06-15"))
@@ -1894,6 +1897,10 @@ verifier_egal("second décès connu, sans dossier : capital entier au second pos
               c(sd_445(conjoint_19(b6), E1_443, cle = "SN19|GE1"), sd_445(conjoint_19(b6), E2_443, cle = "SN19|GE1"), sd_445(b_mort18, E1_443, cle = "SN18|GE1"), sd_445(b_mort18, E2_443, hyp_p6("D14", "regle"), "SN18|GE1"),
                 sd_445(conjoint_19(capital_19), E1_443, hyp_p6("D13", "0.5"), "SN19|GE1")),
               c(NA, 87327.2979452055, NA, 87506.7375985175, NA, 84722.1205479452, NA, 84896.2070970163, NA, 87327.2979452055), tolerance = TOL)
+verifier_egal("second décès connu, sans dossier : lignes R132_3_1 du second poste, E1 (à l'arrêté) 2025, E2 (règlement à 30 jours) 2025 et 2026 au taux_futur, dépassement (#440)",
+              lapply(c(E1_443, E2_443), function(nom) { x <- ouvrir_445(conjoint_19(b6), nom = nom)[[P5_6]]$indicateurs; x <- x[x$regle == "R132_3_1", ]
+                list(substr(x$detail, 1L, 10L), x$valeur_retenue, x$depassement) }),
+              list(list("annee=2025", 0.03, FALSE), list(c("annee=2025", "annee=2026"), c(0.03, 0.025), c(FALSE, TRUE))), tolerance = TOL)
 verifier_egal("second décès connu, D14 ou D13 `signalement` : compté sous sa cause propre, sans montant",
               list(potentiels_445(ouvrir_445(b_mort18, nom = E2_443)), potentiels_445(ouvrir_445(conjoint_19(capital_19), hyp_p6("D13", "signalement")))),
               list("1 cause=second_deces_connu", "1 cause=second_deces_connu"))
@@ -2254,7 +2261,7 @@ verifier_egal("nombre de versements : espérance du carré (§ 7.5), `global` : 
 # --- montants (§ 10.2, « 5b », point 2) ---
 b_ce8_446 <- ce8_445(b6, "AN4")
 b_de4b_446 <- sur_ce8(b_ce8_446, "DE4", "DE4B")
-verifier_egal("montants de E1 modifié : DE12, puis DE11, second décès le lendemain ; DE4 exclu ; DE2 seul ; DE4B sur CE8 sans, puis avec dossier deces ; DD1B sur CE8 ; DE8 non instruit (second décès supposé : aucun arrêt)",
+verifier_egal("montants de E1 modifié : DE12, puis DE11, second décès le lendemain ; DE4 exclu ; DE2 seul ; DE4B sur CE8 sans, puis avec dossier deces ; DD1B sur CE8 ; DE8 non instruit (second décès supposé : aucun arrêt ; famille connue, valeur de E1, #447)",
               { du11 <- poser6(membre_443(b6, "MN11C", "date_deces", D("2024-09-15")), "evenements", "id_evenement", "EV11", "date_effet", D("2024-09-15"))
                 m_446 <- list(tardifs_446(membre_443(b6, "MN12C", "date_deces", D("2024-09-15"))), tardifs_446(du11), tardifs_446(vue = exclure_446("DE4")), tardifs_446(vue = exclure_446(paste0("DE", c(4, 8, 14, 17)))),
                           tardifs_446(b_de4b_446), tardifs_446(sur_ce8(b_de4b_446, "DD4", "DD4B")), tardifs_446(sur_ce8(ce8_445(b6), "DD1", "DD1B")),
@@ -2262,7 +2269,7 @@ verifier_egal("montants de E1 modifié : DE12, puis DE11, second décès le lend
                 lapply(m_446, val_446) },
               { v <- function(n, N, w, c, p) c(n, N, w, c, p, p); N <- 5 / 13; w <- 10.15 / 19
                 list(v(6, N, w, 5577.5519357111, 1145.9949827423), v(6, N, w, 5748.4428974413, 1181.1071945148), v(4, N, w, 6185.9785009396, 1271.0057041404), v(1, N, w, 3493.4871160695, 717.7913811357),
-                     v(6, N, w, 5802.8672248127, 1192.2895208876), v(6, 5 / 14, 0.5225, 5802.8672248127, 1082.8564732017), v(5, 6 / 13, 0.5375, 5956.1117352634, 1477.5738727865), v(5, N, w, 5935.8659074968, 1219.6161733015)) }, tolerance = TOL)
+                     v(6, N, w, 5802.8672248127, 1192.2895208876), v(6, 5 / 14, 0.5225, 5802.8672248127, 1082.8564732017), v(5, 6 / 13, 0.5375, 5956.1117352634, 1477.5738727865), v(5, N, w, 5956.1117352634, 1223.7759941887)) }, tolerance = TOL)
 verifier_egal("les mêmes : dossiers écartés de la moyenne et leur cause ; un seul dossier, variance du coût non définie ; double_effet_sans_dossier_deces jugé par contrat : DE4B sans, puis avec DD4B",
               list(lapply(m_446[1:3], ind_446, exclu_446), m_446[[3L]]$s2$unites$exclus_engagement_fenetre, m_446[[4L]]$s2$unites[c("motif_variance", "variance_processus", "variance_estimation", "cv_valeurs_fenetre")],
                    vapply(m_446[5:7], ind_446, "", sans_446)),
@@ -2466,3 +2473,169 @@ verifier_egal("plusieurs assurés de sexe refusé (AN9, AN10) : plus petit dossi
 verifier("(statique) aucun code de garantie dans la composante de coût ni dans la probabilité moyenne d'ouverture ; une seule écriture du calcul d'un dossier",
          !any(c("double_effet", "deces") %in% unlist(lapply(c(".cout_moyen_second_deces", ".simultaneite_fenetre", ".ouverture_moyenne_triangle", ".refus_assures_triangle", "composante_triangle"), function(f) chaines6(body(ns[[f]]))))) &&
            identical(sort(Filter(function(n) is.function(ns[[n]]) && ".second_deces_calcul" %in% all.names(body(ns[[n]])), ls(ns, all.names = TRUE)), method = "radix"), c(".cout_moyen_second_deces", ".engagement_a_ouvrir", ".engagement_conjoint")))
+
+section("double effet : conjoint désigné comme l'assuré décédé lui-même (#436 ; spécification de B6r, § 1)")
+lignes_membre_436 <- function(i) { i <- i[i$regle == "membre_assure_lui_meme", ]; paste(i$poste, i$valeur_regle, i$valeur_retenue, i$depassement, i$detail) }
+verifier_egal("E1, MN1C lié à AN1 : total et montants inchangés, une ligne par poste de DE1 ; E1 sans lien fautif : aucune ligne",
+              { r <- calc6(membre_443(b6, "MN1C", "id_assure_membre", "AN1"))
+                i <- r$indicateurs[r$indicateurs$regle != "membre_assure_lui_meme", ]
+                rownames(i) <- NULL
+                list(cel6(r, "total"), identical(list(r$provisions, r$dossiers, r$echeanciers, i), list(r1$provisions, r1$dossiers, r1$echeanciers, r1$indicateurs)),
+                     lignes_membre_436(r$indicateurs), lignes_membre_436(r1$indicateurs)) },
+              list(679193.4147288522, TRUE, paste(c(P1_6, P2_6), "NA NA TRUE id_dossier=DE1;id_membre=MN1C"), character(0)), tolerance = TOL)
+verifier_egal("capitaux dus (DE6, DE16 à montant nul), dossier DE14 en cours et clos DE9 (hors du poste) : une ligne par unité de chaque poste, par dossier (octets) ; dernières lignes du poste",
+              { b <- b6
+                for (k in c(6, 16, 14, 1, 9)) b <- membre_443(b, paste0("MN", k, "C"), "id_assure_membre", paste0("AN", k))
+                x <- postes_443(b, list(P_445()))[[1L]]
+                list(lapply(unname(x), function(y) lignes_du6(y, "membre_assure_lui_meme")),
+                     all(vapply(x, function(y) !is.unsorted(y$indicateurs$regle == "membre_assure_lui_meme"), NA))) },
+              { l <- function(k) paste0("id_dossier=DE", k, ";id_membre=MN", k, "C"); list(list(l(c(1, 14)), l(c(1, 14)), l(c(16, 6))), TRUE) })
+verifier_egal("dossiers à ouvrir : SN18 (conjoint survivant) aux deux postes, SN19 (second décès connu) au second ; montants inchangés",
+              { b <- conjoint_19(b6)
+                y <- membre_443(membre_443(b, "MN18C", "id_assure_membre", "AN18"), "MN19C", "id_assure_membre", "AN19")
+                x <- ouvrir_445(y); x0 <- ouvrir_445(b)
+                list(lapply(unname(x), function(z) lignes_du6(z, "membre_assure_lui_meme")),
+                     identical(lapply(x, `[[`, "dossiers"), lapply(x0, `[[`, "dossiers"))) },
+              list(list("id_dossier=SN18|GE1;id_membre=MN18C", paste0("id_dossier=SN", 18:19, "|GE1;id_membre=MN", 18:19, "C")), TRUE))
+# lignes lues par unité : autre sinistre SN1Z, de l'assuré `assure`, et conjoint lié à `lien` ; MN1C et, s'il existe, MF1C
+autre_sinistre_436 <- function(b, assure, nature, survenance, saisie) {
+  copier_443(b, "sinistres", "id_sinistre", "SN1", id_sinistre = "SN1Z", id_assure = assure, nature_sinistre = nature, date_survenance = D(survenance),
+             date_declaration = D("2025-12-01"), date_saisie = D(saisie), date_instruction = D(NA))
+}
+lien_436 <- function(b, lien) membre_443(membre_443(b, "MN1C", "id_assure_membre", lien), "MF1C", "id_assure_membre", lien)
+# arrêt du bilan sur la survenance refusée ; sinistre sans date de saisie, caché par D03g (400 jours), coefficient de mortalité 1
+refuse_436 <- function(b, assure) autre_sinistre_436(b, assure, "deces", "1800-01-01", "2025-12-02")
+cache_436 <- function(b, assure) autre_sinistre_436(b, assure, "arret_travail", "2025-11-20", NA)
+plan_cache_436 <- plan_443(NULL, f = function(p) { p <- kappa6(1)(hyp_p6("D03g", "regle")(p)); p$donnees$seuils$d03g_delai_jours <- list(sinistres = 400); p })
+b_sans_20 <- sans_dossier_443(b6, "DD20")
+b_sans_20$sinistres <- b_sans_20$sinistres[b_sans_20$sinistres$id_sinistre != "SN20", ]
+lu_436 <- function(b, plan) lapply(unname(postes_443(b, list(plan), postes = c(P1_6, P2_6))[[1L]]), function(y) {
+  d <- y$dossiers[y$dossiers$id_dossier == "DE1", ]
+  if (nrow(d)) list(round(d$montant, 4), d$statut_resultat, d$hypotheses_defaut) else arrets_443(list(y))
+})
+verifier_egal(".lectures_second_deces(), MN1C lié à AN1, autre sinistre arret_travail de AN1 caché sous D03g : non lu, DE1 `exact` sans code ; témoin, sinistre de AN20 (sans son décès SN20 ni DD20) et MN1C lié à AN20 : lu, D03g",
+              list(lu_436(lien_436(cache_436(b6, "AN1"), "AN1"), plan_cache_436), lu_436(lien_436(cache_436(b_sans_20, "AN20"), "AN20"), plan_cache_436)),
+              list(list(list(3382.0699, "exact", ""), list(273.8466, "jugement_expert", "")),
+                   list(list(3382.0699, "jugement_expert", "D03g"), list(273.8466, "jugement_expert", "D03g"))))
+verifier_egal(".lectures_second_deces(), MN1C lié à AN1, autre sinistre deces de AN1 de survenance refusée : non lu, postes calculés ; témoin, sinistre de AN20 et MN1C lié à AN20 : D02c",
+              list(lu_436(lien_436(refuse_436(b6, "AN1"), "AN1"), plan_443(NULL)), lu_436(lien_436(refuse_436(b6, "AN20"), "AN20"), plan_443(NULL))),
+              list(list(list(5037.9969, "jugement_expert", ""), list(410.7902, "jugement_expert", "")), as.list(rep("D02c DE1", 2L))))
+# règle du porteur : les autres sinistres deces de AN1 y sont lus à un autre titre (assuré de l'unité) ; seules les clés du
+# conjoint changent : assurés dont .lectures_porteur() lit les sinistres, d'abord celui de l'unité, puis ses conjoints
+cles_436 <- function(b, plan) {
+  v <- ns$vue_a_date(b, A6, plan$donnees, plan$conventions)
+  u <- data.frame(id_dossier = c("DE2", "DE1"), id_sinistre = c("SN2", "SN1"), assure = c("AN2", "AN1"), contrat = NA_character_, iad = c(FALSE, TRUE), lecteur = TRUE)
+  base <- list(suivi = suivi6(v), partage = partage6(v), etats = etats6(v))
+  l <- ns$.lectures_porteur(v, u, "double_effet", "deces", function(t) NULL, base)
+  l <- Filter(function(x) x$table == "sinistres", l)
+  lapply(l, function(x) unique(paste(x$unite, x$cles, recycle0 = TRUE)))
+}
+verifier_egal(".lectures_porteur(), les deux autres sinistres de AN1 : conjoints de SN1 et de SN21 liés à AN1, aucun sinistre lu au titre du conjoint ; témoin, liés à AN20 : ceux de AN20",
+              list(cles_436(lien_436(cache_436(b_443, "AN1"), "AN1"), plan_cache_436), cles_436(lien_436(refuse_436(b_443, "AN1"), "AN1"), plan_443()),
+                   cles_436(lien_436(b_443, "AN20"), plan_443())),
+              list(list("2 AN1", character(0)), list("2 AN1", character(0)), list("2 AN1", "2 AN20")))
+verifier_egal("règle du porteur, mêmes cas : résultat de la base sans le lien (sinistre deces de AN1 toujours lu, D02c ; caché, D03g) ; témoin, conjoints liés à AN20, son sinistre deces de survenance refusée : D02c",
+              { p_c <- plan_443(f = function(p) { p$donnees <- plan_cache_436$donnees; p })
+                b_r <- refuse_436(b_443, "AN1"); b_c <- cache_436(b_443, "AN1")
+                list(identical(lu_436(lien_436(b_c, "AN1"), p_c), lu_436(b_c, p_c)), vapply(lu_436(b_c, p_c), `[[`, "", 3L), unlist(lu_436(b_r, plan_443())), unlist(lu_436(lien_436(b_r, "AN1"), plan_443())),
+                     unlist(lu_436(lien_436(refuse_436(b_443, "AN20"), "AN20"), plan_443()))) },
+              list(TRUE, rep("D03g", 2L), rep("D02c DE1", 2L), rep("D02c DE1", 2L), rep("D02c DE1", 2L)))
+
+# total de la garantie : l'arrêt ne tenait qu'au lien fautif quand aucune unité sans dossier ne lit l'autre sinistre
+total_436 <- function(lien) {
+  b <- refuse_436(b6, "AN8")
+  b$affiliations <- b$affiliations[!(b$affiliations$id_affiliation %in% "AF8"), ]
+  if (lien) b <- membre_443(b, "MN8C", "id_assure_membre", "AN8")
+  p <- calc6(b, d11_443("conserver"), E2_443)$provisions
+  round(p$montant[p$garantie == "double_effet" & p$poste == "total" & p$segmentation == "ensemble"], 4)
+}
+verifier_egal("total, plan de E2, AN8 sans affiliation, autre sinistre deces de survenance refusée : avec MN8C lié à AN8, 706 562,6416, valeur de la base sans le lien",
+              c(total_436(TRUE), total_436(FALSE)), rep(706562.6416, 2L))
+
+section("double effet : famille connue avant l'instruction (#447 ; spécification de B6r, § 2)")
+# SN19, instruction pendante : conjoint né le 1980-04-24, enfant né le 2015-01-01, dossier double effet ouvert ou non
+famille_447 <- function(conjoint = TRUE, enfant = TRUE) {
+  b <- b6
+  if (conjoint) b <- copier_443(b, "famille", "id_membre", "MN18C", id_membre = "MN19C", id_assure = "AN19", id_sinistre = "SN19", date_naissance = D("1980-04-24"), date_saisie = D("2025-12-20"))
+  if (enfant) b <- copier_443(b, "famille", "id_membre", "MN181", id_membre = "MN191", id_assure = "AN19", id_sinistre = "SN19", date_naissance = D("2015-01-01"), date_saisie = D("2025-12-20"))
+  b
+}
+dossier_447 <- function(b) copier_443(b, "dossiers", "id_dossier", "DE1", id_dossier = "DE19", id_sinistre = "SN19", date_ouverture = D("2025-12-22"))
+unite_447 <- function(b, cle) { x <- calc6(b)$dossiers; x <- x[x$id_dossier == cle & x$garantie == "double_effet", ]; list(x$montant, x$statut_resultat) }
+verifier_egal("SN19 non instruit, conjoint et enfant : le dossier ouvert a le capital et les deux parts de l'unité sans dossier (spécification de B6b, § 3.1), jugement d'expert",
+              list(unite_447(dossier_447(famille_447()), "DE19"), unite_447(famille_447(), "SN19|GE1")),
+              rep(list(list(c(3353.9233711253, 61.9360681110), rep("jugement_expert", 2L))), 2L), tolerance = TOL)
+verifier_egal("SN19, capital repris : enfant seul en base, un enfant et 0,6 conjoint du plan (76 500) ; famille supposée d'un dossier à ouvrir, conjoint et 1,5 enfant, sans lire la famille en base (86 250)",
+              { capital <- function(supposee) { v <- vue6(dossier_447(famille_447(conjoint = supposee)))
+                  u <- data.frame(id_sinistre = "SN19", instruit = FALSE, version = "GE1", survenance = b6$sinistres$date_survenance[b6$sinistres$id_sinistre == "SN19"], stringsAsFactors = FALSE)
+                  ns$.capital_unites_conjoint(v, u, supposee, "deces", param6, ouverture_445(), convd, "engagements_en_cours")$capital }
+                c(capital(FALSE), capital(TRUE)) }, c(76500, 86250), tolerance = TOL)
+
+section("double effet : ligne cachée par une hypothèse de la vue (#438 ; spécification de B6r, § 5)")
+# ligne `i` de `table` sans date de saisie (la dernière), D03g `regle` : cachée au délai `cache`, visible au délai nul ;
+# `cle` : montants, puis codes de l'unité dans les postes `postes` ; `iad` : effet `ouvre`, probabilité de 0,4
+ligne_438 <- function(b, delai, cle = "DE1", table = "evenements", postes = P1_6, iad = FALSE, i = nrow(b[[table]])) {
+  b[[table]]$date_saisie[i] <- D(NA)
+  p <- plan_443(if (iad) "ouvre", 0.4, f = function(p) {
+    p <- hyp_p6("D03g", "regle")(p)
+    p$donnees$seuils$d03g_delai_jours <- stats::setNames(list(delai), table)
+    p
+  })
+  d <- lapply(postes_443(b, list(p), postes = postes)[[1L]], `[[`, "dossiers")
+  d <- do.call(rbind, unname(d))
+  d <- d[d$id_dossier == cle, ]
+  list(d$montant, d$hypotheses_defaut)
+}
+codes_438 <- function(..., cache = 60) vapply(c(cache, 0), function(d) paste(unique(ligne_438(..., delai = d)[[2L]]), collapse = "|"), "")
+P12_438 <- c(P1_6, P2_6)
+de1_438 <- c(5037.9969, 410.7902)
+arrondi_438 <- function(x) list(round(x[[1L]], 4), x[[2L]])
+verifier_egal("clôture de DE1 : cachée, 5 037,9969 et 410,7902, D03g ; visible, 0 au premier poste seul, D03g",
+              { b <- ev_443(b6, "DE1", "cloture_dossier", "2025-12-01", "extinction"); lapply(c(60, 0), function(d) arrondi_438(ligne_438(b, d, postes = P12_438))) },
+              list(list(de1_438, rep("D03g", 2L)), list(0, "D03g")))
+verifier_egal("clôture de DD1, dossier deces du même sinistre, cachée ou visible : mêmes montants, aucun code",
+              { b <- ev_443(b6, "DD1", "cloture_dossier", "2025-12-01", "refus"); lapply(c(60, 0), function(d) arrondi_438(ligne_438(b, d, postes = P12_438))) },
+              rep(list(list(de1_438, rep("", 2L))), 2L))
+sn20_438 <- which(b6$sinistres$id_sinistre == "SN20")
+verifier_egal(".lectures_second_deces() : fin_service de la rente du conjoint ; sinistre du conjoint assuré (DE13) ; lien d'un membre, capital fixé (DE8) : cachés, D03g",
+              list(ligne_438(rente6(b6, "MN1C", "2025-12-01"), 60)[[2L]], ligne_438(b6, 400, "DE13", "sinistres", i = sn20_438)[[2L]],
+                   codes_438(copier_443(b6, "famille", "id_membre", "MN81", id_membre = "MN82"), cle = "DE8", table = "famille", postes = P3_6, cache = 4000)),
+              list("D03g", "D03g", c("D03g", "")))
+verifier_egal(".evenements_suivi_lus() : mise_a_jour du sinistre SN1 sans dossier, cachée ou visible : D03g ; demande_mise_a_jour de DE1, visible : aucun code",
+              list(codes_438(ev6(b6, 1, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE)), codes_438(ev6(b6, 1, "demande_mise_a_jour", "2025-12-01"))),
+              list(c("D03g", "D03g"), c("D03g", "")))
+verifier_egal(".lectures_ouverture() : unité SN18|GE1, mise_a_jour du sinistre sans dossier, D03g cachée ou visible ; événement caché du dossier DD18 : D14 seul",
+              { x <- ev6(b6, 18, "demande_mise_a_jour", "2025-12-01")
+                x$evenements$id_dossier[nrow(x$evenements)] <- "DD18"
+                lapply(list(ev6(b6, 18, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE), x),
+                       codes_438, cle = "SN18|GE1", postes = P45) },
+              list(c("D03g;D14", "D03g;D14"), c("D14", "D14")))
+# règle du porteur : DE1 (IAD SN1) lit les lignes de SN21 ; DR1, rente de MF1C au sinistre SN21
+rente_438 <- rente6(b_443, "MF1C", "2025-12-01")
+rente_438$dossiers[rente_438$dossiers$id_dossier == "DR1", c("id_sinistre", "date_ouverture")] <- list("SN21", D("2025-10-15"))
+rente_438$rentes$date_saisie <- D("2025-10-16")
+rente_438$evenements$id_sinistre[rente_438$evenements$id_dossier %in% "DR1"] <- "SN21"
+rente_438$evenements[rente_438$evenements$id_evenement == "ER1", c("date_effet", "date_saisie")] <- list(D("2025-10-01"), D("2025-10-20"))
+fixe_438 <- ev_443(b_443, "DF21", "fixation_capital", "2025-11-01", montant = 90000)
+verifier_egal(".lectures_porteur(), événements : clôture et demande_mise_a_jour de DF21 ; fin_service de la rente du conjoint ; mise_a_jour de SN21 sans dossier et de DF21, à la date supposée d'un capital fixé",
+              lapply(list(ev_443(b_443, "DF21", "cloture_dossier", "2025-12-01", "extinction"), ev_443(b_443, "DF21", "demande_mise_a_jour", "2025-12-01"), rente_438,
+                          ev6(fixe_438, 21, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE), ev_443(fixe_438, "DF21", "mise_a_jour", "2025-12-01")), codes_438, iad = TRUE),
+              list(c("D03g", "D03g"), c("D03g", ""), c("D03g", "D03g"), c("D03g", ""), c("D03g", "")))
+verifier_egal(".lectures_porteur(), cachés : autre sinistre iad de l'assuré ; sinistre deces du conjoint de SN21 ; membre de la famille de SN21, enfant (limite), sans effet s'il est visible",
+              list(ligne_438(copier_443(b_443, "sinistres", "id_sinistre", "SN1", id_sinistre = "SN22", date_survenance = D("2025-11-10"), date_declaration = D("2025-11-12"),
+                                        date_instruction = D(NA)), 400, table = "sinistres", iad = TRUE)[[2L]],
+                   ligne_438(membre_443(b_443, "MF1C", "id_assure_membre", "AN20"), 400, table = "sinistres", iad = TRUE, i = sn20_438)[[2L]],
+                   codes_438(copier_443(b_443, "famille", "id_membre", "MF11", id_membre = "MF13"), table = "famille", iad = TRUE, cache = 4000)),
+              list("D03g", "D03g", c("D03g", "")))
+# lecture propre à .lectures_ouverture() : DE1 suit SN21, sans dossier ; `cachee_sans` de .lectures_porteur() : événement
+# caché du dossier DR1 (rente), au sinistre SN21 du capital fixé DF21, qu'aucune lecture par dossier ne rattache à DE1
+dr1_438 <- ev_443(rente6(fixe_438, "MN11", "2025-12-01"), "DF21", "demande_mise_a_jour", "2025-12-01")
+dr1_438$dossiers[dr1_438$dossiers$id_dossier == "DR1", c("id_sinistre", "date_ouverture")] <- list("SN21", D("2025-10-15"))
+dr1_438$rentes[c("date_saisie", "id_membre")] <- list(D("2025-10-16"), "MF11")
+dr1_438$evenements$id_sinistre[dr1_438$evenements$id_dossier %in% "DR1"] <- "SN21"
+dr1_438$evenements[dr1_438$evenements$id_evenement == "ER1", c("date_effet", "date_saisie")] <- list(D("2025-10-01"), D("2025-10-20"))
+dr1_438$evenements$id_dossier[nrow(dr1_438$evenements)] <- "DR1"
+verifier_egal("règle du porteur, DE1 : mise_a_jour cachée de SN21, sans dossier du double effet : D03g ; événement caché du dossier de rente DR1, au sinistre SN21 : aucun code",
+              list(ligne_438(ev6(sans_dossier_443(b_443), 21, "mise_a_jour", "2025-12-01", sinistre_seul = TRUE), 60, iad = TRUE)[[2L]],
+                   ligne_438(dr1_438, 60, iad = TRUE)[[2L]]),
+              list("D03g", ""))

@@ -156,6 +156,8 @@ Une unité sans dossier vaut ce que vaudrait le même sinistre avec un dossier o
 
 L'ouverture du dossier baisse alors la provision de 5,5 %, sans fait nouveau : limite (§ 12).
 
+*Soldé le 31/12/2026 (#447)* : le dossier ouvert de SN19 a les valeurs de l'unité, 3 353,9233711253 et 61,9360681110.
+
 ### 3.2 Famille connue
 - Conjoint retenu, enfants, fin de garantie, nombre d'enfants, survie : B6, § 3.3 et § 5, sur la famille réelle.
 - Capital : majorations de la famille réelle, y compris quand la famille est complète avant l'instruction.
@@ -1080,7 +1082,7 @@ Montant de chaque dossier à r = 1 **[V]**, deux voies (`table_cas.R`, `v2_rang3
      | de même, avec DD4B sur CE8 ; indicateur 1 | 6 | 0,3571428571 | 0,5225000000 | 5 802,8672248127 | 1 082,8564732017 |
      | DD1B sur CE8 : 20 dossiers `deces` | 5 | 0,4615384615 | 0,5375000000 | 5 956,1117352634 | 1 477,5738727865 |
      | AN5 de sexe manquant, D03b `assure=M` ; un décès écarté | 5 | 0,3846153846 | 0,5388888889 | 5 956,1117352634 | 1 234,4932442747 |
-     | DE8 non instruit (`date_instruction` de SN8 manquante) : K0 = 78 000 au lieu de 82 500, majorations de `structure_familiale` | 5 | 0,3846153846 | 0,5342105263 | 5 935,8659074968 | 1 219,6161733015 |
+     | DE8 non instruit (`date_instruction` de SN8 manquante) : K0 = 78 000 au lieu de 82 500, majorations de `structure_familiale` *; depuis #447 : K0 = 82 500, coût 5 956,1117352634, montant 1 223,7759941887* | 5 | 0,3846153846 | 0,5342105263 | 5 935,8659074968 | 1 219,6161733015 |
      | SN1 en `iad`, `ouvre` (§ 5.2) | 5 | 0,3846153846 | 0,5342105263 | 5 956,1117352634 | 1 223,7759941887 |
      | SN1 en `iad`, `n_ouvre_pas` (§ 5.2) | 5 | 0,3076923077 | 0,5305555556 | 5 956,1117352634 | 972,3225140473 |
 
@@ -1186,7 +1188,7 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 |---|---|---|
 | Décès simultanés : hors de π et du coût des tardifs | non prudent | `double_effet_limites`, `dossier_fenetre_exclu` |
 | ~~Second contrat double effet sans dossier `deces`, alors qu'un autre contrat en a un : non cherché (recherche de D14) ; *`0.1.1`* : levée si Q-316 (a)~~ *`0.1.2`* : **levée** (Q-316 (a), M1459) | ~~non prudent~~ — | ~~documentation~~ — |
-| *`0.1.1`* : famille complète avant l'instruction : l'ouverture du dossier baisse la provision (−5,5 % sur SN19), jusqu'à #447 | non prudent pour le dossier ouvert | documentation ; #447 |
+| *`0.1.1`* : famille complète avant l'instruction : l'ouverture du dossier baisse la provision (−5,5 % sur SN19), jusqu'à #447 *; soldée le 31/12/2026* | non prudent pour le dossier ouvert | documentation ; #447 |
 | *`0.1.1`* : tardifs : une IAD non reconnue compte entière | prudent | documentation |
 | *`0.1.6`* : tardifs sous `ouvre` : une IAD et le décès postérieur du même assuré comptent chacun dans le triangle, alors que le capital n'est dû qu'une fois | prudent | documentation |
 | *`0.1.6`* : « capital déjà versé » se lit au motif de clôture, sans exiger de prestation (D06) | non prudent si la clôture est fausse | `double_effet_deja_verse` |
@@ -1225,6 +1227,7 @@ Contrat d'essai : capital 100 000, 24 mois, `global`, 18 ans, taux et frais nuls
 | *`0.1.23`* : tardifs : historique plus court que la fenêtre (`fenetre_cout_incomplete`) ou qu'une période (`fenetre_vide`, même si le poste vaudrait 0) : poste arrêté | arrêt, aucun montant | documentation |
 | *`0.1.23`* : hypothèse déclarée pour `tardifs` avec une autre garantie au périmètre : non lue par le double effet, sans signalement (§ 8.4) | selon le cas | documentation |
 | *`0.1.24`* : tardifs : dossier écarté pour décès simultané, source de la date (dont D10f) non restituée | sans effet sur le montant | `dossier_fenetre_exclu` (dossier et cause) ; documentation |
+| *`0.1.27`* : tardifs : la date tenue pour inconnue d'un `second_deces` porté par le dossier lui-même n'est pas vue par le coût moyen (`suivi_conjoint_a_date()`, `propre_inconnu`). Inatteignable : D02a ne vise pas ce type d'événement. **Si D02a lui est étendue**, lire cette date pour le dossier lui-même (M1483) | sans objet aujourd'hui | documentation |
 | π mesurée hors de l'outil, sans diagnostic (#333) | selon la valeur | `probabilite_ouverture_moyenne` |
 | Tardifs : structure d'âge et contrats des décès déclarés, contrats finis compris | selon le cas | documentation |
 | Volume de la fenêtre (5 dossiers sous E1) ; écart-type `NA` | erreur d'estimation | champ `survenances` |
@@ -1342,3 +1345,5 @@ Le reste de la cellule est inchangé.
 | `0.1.24` | 29/12/2026 | revue finale, textes d'`actuary` : § 5.6 (lignes qui donnent la date d'un second décès lu d'un autre sinistre ; `D10f` porté), § 7.3 (décès simultané daté par la rente du conjoint : `D10f` non porté), § 12 (une limite) ; aucune décision nouvelle, aucune valeur du § 9 changée |
 | `0.1.25` | 29/12/2026 | constats d'`audit` et de `docwriter` en revue finale, textes d'`actuary` : § 5.6 (événement de type refusé lu quelle que soit sa date ; exception du capital versé sur le même contrat), § 10.1 (critères) ; aucune décision nouvelle, aucune valeur du § 9 changée |
 | `0.1.26` | 30/12/2026 | constat de `docwriter` en revue finale, textes d'`actuary` : § 5.6 (événement de type refusé rattaché au dossier au capital fixé ; clé publiée), § 10.1 (un critère) ; aucune décision nouvelle, aucune valeur changée |
+| `0.1.27` | 30/12/2026 | remarque d'`audit` en revue finale, instruite par `actuary-approfondi` : § 12 (une limite, sans objet aujourd'hui) ; aucune décision nouvelle, aucune valeur changée ; accord du mainteneur |
+| `0.1.28` | 31/12/2026 | #447 faite (B6r, rang 2), textes d'`actuary-approfondi` : § 3.1, § 10.2 (DE8 non instruit) et § 12, écart soldé ; aucune règle changée |

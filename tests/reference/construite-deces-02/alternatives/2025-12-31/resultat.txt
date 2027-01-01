@@ -7,7 +7,7 @@ provisions/provision	character	psap_vie	psap_vie	provision_mathematique_vie	prov
 provisions/segmentation	character	ensemble	nature_contrat	ensemble	ensemble	nature_contrat	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	ensemble	nature_contrat	nature_contrat	nature_contrat
 provisions/segment	character	ensemble	collectif_obligatoire	ensemble	ensemble	collectif_obligatoire	individuel	ensemble	collectif_obligatoire	ensemble	non_determine	ensemble	collectif_obligatoire	individuel	non_determine
 provisions/niveau	character	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	calcul	agregat	agregat	agregat	agregat
-provisions/montant	double	127666.83659653625	127666.83659653625	0	4373.4310207322214	565.31506849315065	3808.1159522390708	337891.17195219989	337891.17195219989	0	0	469931.43956946838	466123.3236172293	3808.1159522390708	0
+provisions/montant	double	127666.83659653625	127666.83659653625	0	4373.4310207322214	565.31506849315065	3808.1159522390708	342624.38151292317	342624.38151292317	0	0	474664.64913019165	470856.53317795257	3808.1159522390708	0
 provisions/nombre_dossiers	integer	1	1	0	0	0	0	4	4	0	0	5	5	0	0
 provisions/methode	character	capital_revalorise_reglement	capital_revalorise_reglement	temporaire_deces_arret	individuel:prospective_prime_declaree;collectif:prorata_cotisation	collectif:prorata_cotisation	individuel:prospective_prime_declaree	capital_dossier_reglement	capital_dossier_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	nombre:chain_ladder_nombres;cout_moyen:cout_moyen_capital_reglement	\N	\N	\N	\N
 provisions/statut_methode	character	alternative	alternative	alternative	alternative	recommandee	alternative	alternative	alternative	alternative	alternative	\N	\N	\N	\N
@@ -21,7 +21,7 @@ dossiers/referentiel	character	comptes_sociaux	comptes_sociaux	comptes_sociaux	c
 dossiers/poste	character	capitaux_non_reclames	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles
 dossiers/etat	character	deces	deces	deces	deces	deces
 dossiers/date_entree_etat	date	2024-07-01	2024-07-01	2024-07-01	2024-07-01	2024-07-01
-dossiers/montant	double	127666.83659653625	105182.43468273971	63890.92960366296	86775.508613260245	82042.299052536982
+dossiers/montant	double	127666.83659653625	105182.43468273971	63890.92960366296	86775.508613260245	86775.508613260245
 dossiers/methode	character	capital_revalorise_reglement	capital_dossier_reglement	capital_dossier_reglement	capital_dossier_reglement	capital_dossier_reglement
 dossiers/statut_resultat	character	jugement_expert	jugement_expert	jugement_expert	jugement_expert	jugement_expert
 dossiers/hypotheses_defaut	character					
@@ -82,10 +82,10 @@ echeanciers/poste	character	capitaux_non_reclames	capitaux_non_reclames	provisio
 echeanciers/date	date	2034-09-01	2034-09-01	2026-01-01	2026-01-01	2027-01-01	2026-01-01	2026-01-01	2027-01-01	2026-01-30	2026-01-30	2026-01-30	2026-01-30	2026-01-30	2026-01-30	2026-01-30	2026-01-30
 echeanciers/etat	character	deces	deces	actif	actif	actif	actif	actif	actif	deces	deces	deces	deces	deces	deces	deces	deces
 echeanciers/type_flux	character	capital_unique	frais	capital_unique	frais	capital_unique	capital_unique	prime_periodique	capital_unique	capital_unique	frais	capital_unique	frais	capital_unique	frais	capital_unique	frais
-echeanciers/flux	double	127666.83659653625	0	100000	100	100000	100000	-2185	100000	104141.02443835615	1041.4102443835616	63258.346142240553	632.58346142240555	85916.345161643811	859.16345161643812	81229.999061917799	812.29999061917806
+echeanciers/flux	double	127666.83659653625	0	100000	100	100000	100000	-2185	100000	104141.02443835615	1041.4102443835616	63258.346142240553	632.58346142240555	85916.345161643811	859.16345161643812	85916.345161643811	859.16345161643812
 echeanciers/probabilite	double	1	1	5.5909650005570022e-05	0.99994409034999443	0.029998322710499958	5.5909650005570022e-05	0.99994409034999443	0.029998322710499958	1	1	1	1	1	1	1	1
 echeanciers/actualisation	double	1	1	0.99994574769829514	0.99994574769829514	0.9803389683316619	0.99994574769829514	0.99994574769829514	0.9803389683316619	1	1	1	1	1	1	1	1
-echeanciers/valeur_actuelle	double	127666.83659653625	0	5.5906616778369704	99.988984108151683	2940.8524737691796	5.5906616778369704	-2184.7593027631142	2940.8524737691796	104141.02443835615	1041.4102443835616	63258.346142240553	632.58346142240555	85916.345161643811	859.16345161643812	81229.999061917799	812.29999061917806
+echeanciers/valeur_actuelle	double	127666.83659653625	0	5.5906616778369704	99.988984108151683	2940.8524737691796	5.5906616778369704	-2184.7593027631142	2940.8524737691796	104141.02443835615	1041.4102443835616	63258.346142240553	632.58346142240555	85916.345161643811	859.16345161643812	85916.345161643811	859.16345161643812
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/garantie	character	deces
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/segmentation	character	ensemble
 triangles/triangles/deces\x2fensemble\x2fensemble\x2fnombres/segment	character	ensemble
@@ -222,13 +222,13 @@ triangles/motifs/segment	character
 triangles/motifs/nombre	integer
 triangles/motifs/identifiants	character
 passage	null
-indicateurs/regle	character	R132_3_1	R132_3_1	R132_3_1	R132_3_1	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1
-indicateurs/poste	character	sinistres_declares_non_regles	sinistres_declares_non_regles	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces
-indicateurs/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
-indicateurs/valeur_regle	double	NA	0.030166666666666665	NA	0.030166666666666665	0.02	0.02	0.022499999999999999	0.017999999999999999	0.021749999999999999	0.017399999999999999
-indicateurs/valeur_retenue	double	0.029999999999999999	0.024	0.029999999999999999	0.024	0.02	0.02	0.02	0.02	0.02	0.02
-indicateurs/depassement	logical	NA	T	NA	T	F	F	F	T	F	T
-indicateurs/detail	character	annee=2024;minimum;serie_incomplete	annee=2025;minimum	annee=2024;minimum;serie_incomplete	annee=2025;minimum	id_contrat=CTI1	id_contrat=CTI3	id_contrat=CTI1;date=2024-01-01;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI3;date=2024-01-01;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI1;date=2025-12-31;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete	id_contrat=CTI3;date=2025-12-31;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete
+indicateurs/regle	character	R132_3_1	R132_3_1	R132_3_1	R132_3_1	R132_3_1	R132_3_1	tarif_vie	tarif_vie	A132_1	A132_1	A132_1	A132_1
+indicateurs/poste	character	sinistres_declares_non_regles	sinistres_declares_non_regles	sinistres_declares_non_regles	capitaux_non_reclames	capitaux_non_reclames	capitaux_non_reclames	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces	provision_mathematique_temporaire_deces
+indicateurs/garantie	character	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces	deces
+indicateurs/valeur_regle	double	NA	0.030166666666666665	0.024	NA	0.030166666666666665	0.024	0.02	0.02	0.022499999999999999	0.017999999999999999	0.021749999999999999	0.017399999999999999
+indicateurs/valeur_retenue	double	0.029999999999999999	0.024	0.024	0.029999999999999999	0.024	0.024	0.02	0.02	0.02	0.02	0.02	0.02
+indicateurs/depassement	logical	NA	T	F	NA	T	F	F	F	F	T	F	T
+indicateurs/detail	character	annee=2024;minimum;serie_incomplete	annee=2025;minimum	annee=2026;minimum	annee=2024;minimum;serie_incomplete	annee=2025;minimum	annee=2026;minimum	id_contrat=CTI1	id_contrat=CTI3	id_contrat=CTI1;date=2024-01-01;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI3;date=2024-01-01;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte	id_contrat=CTI1;date=2025-12-31;nature_primes=unique;borne_basse=0.02;borne_haute=0.0225;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete	id_contrat=CTI3;date=2025-12-31;nature_primes=periodique;borne_basse=0.015;borne_haute=0.0175;type_organisme=societe_assurance;delai_3_mois_non_pris_en_compte;approximation_arrete
 donnees/controles/code	character
 donnees/controles/table	character
 donnees/controles/colonne	character

@@ -504,3 +504,24 @@ Critère du jugement d'expert de M358 et forme de la marque (M725) inchangés : 
 - **Point 16** : le workflow de régénération est inchangé. Il lance la batterie unitaire complète, sans `--part`, dans un seul job, avec plusieurs processus.
 
 **Effet sur les résultats** : aucun ; aucune régénération, seule l'empreinte du code change (*rapporté*). Issue : #372 ; PR #444. Décision : M1489.
+
+## Annotation du 31 décembre 2026 (branche `claude/double-effet-reliquats`, B6r, fin de branche) — points 10, 18, 20, 22 et 25 : deux régénérations, couples C1 à C4, puis C3, C4 et E2 ; décision M1500
+
+*Rédigée par `architect` (Opus, effort de la fiche, sans Fable) le 31 décembre 2026, branche `claude/double-effet-reliquats` (B6r, PR brouillon #457, tête **`7443caf`**), en fin de branche (`docs/feuille-de-route.md`, § 1.40 ; spécification de B6r `0.1.5`, § 6). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits ; aucune décision nouvelle.*
+
+- **Points 11 à 13 : inchangés.** Vingt-six couples, aucun ajouté ni retiré ; ni base ni plan de référence modifiés.
+- **Points 18 (a), 20 et 22 : deux commits de référence**, un par issue, pour que chaque écart garde sa cause. Runs en tentative 1, `success` (*vérifié*, `gh api`) ; parent unique égal au commit calculé, et `commit_reference.sh` conforme pour les deux (*vérifié*).
+
+| Rang | Commit | Run, sur | Empreinte | Couples modifiés | Visa |
+|---|---|---|---|---|---|
+| 2r (#447) | `af51b26` | 52968845804, `917a230` | `6628914feae88eac9b242ac0121d19f0` | C1 à C4 | mainteneur, **M1500** ; issuecomment-8254630808 |
+| 4r (#440) | `f9a0161` | 53009731362, `7cbff13` | `73d1fbb147a5e8e87e2e4f2dc29002a0` | C3, C4 et E2 | `actuary` ; issuecomment-8261141752 |
+
+- **Rang 2r, provisions totales `deces`** : C1, 445 437,95 → **450 161,84 €** ; C3, 469 931,44 → **474 664,65 €**. C2 et C4 : le poste des sinistres déclarés change, le total reste arrêté.
+- **Rang 4r, point 10 : aucun montant ni statut.** Seul le champ `indicateurs` change : lignes `R132_3_1` de 2026, deux sous C3, une sous C4 (minimum inconnu à l'arrêté, `NA`), une sous E2 (dépassement) (*vérifié*, diff des `resultat.txt`). Le visa d'`actuary` suffit donc.
+- **Autres couples** : seules les fiches changent (empreinte du code ; au rang 2r, aussi la version, `0.35.0` → `0.36.0`, et le noyau de l'hôte).
+- **Point 25, état transitoire.** Deux échecs par couple visé, comparaison et rejeu, et aucun autre : 8 sur `917a230`, 6 sur `7cbff13` (*vérifié*, journaux de la CI). Après `f9a0161` : 281 OK, 1 ATTENDU, 0 ECHEC (*vérifié*, run 53017436065).
+- **Point 18, « sans intercalaire ».** Un commit `docs:` sépare chaque code de sa référence (`917a230`, `7cbff13`) ; il ne touche ni `R/`, ni `inst/`, ni `tests/` (*vérifié*, `git diff --stat`, vide).
+- **Après `f9a0161`** : `6c7450a` (#438) et la version `0.37.0` (`7443caf`) ne demandent aucune régénération (26 couples identiques hors empreinte du code, *rapporté* ; point 6). Aucun commit ne touche plus `tests/reference/` (*vérifié*).
+
+**Effet sur les résultats** : aucun (annotation). Issues : #447, #440 ; PR #457. Décision : M1500.

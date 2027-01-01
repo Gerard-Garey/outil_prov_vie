@@ -344,10 +344,22 @@ cat("    mesure : X1 =", sprintf("%.17g", x1), "; X2 =", sprintf("%.17g", x2), "
 verifier_egal("X1 : R132_3_1, année 2026, décalage 1 : 0,024", x1, 0.024)
 verifier("X2 : R132_3_1, année 2026, décalage 2 : 0,03 à 1e-15", abs(x2 - 0.03) <= 1e-15)
 verifier_egal("X3 : R132_3_1, année 2025, décalage 1 : 0,030166666666666665", x3, 0.030166666666666665)
-l4 <- ns$indicateur_r132_3_1(tme, 2024, 1L, 0.03, "sinistres_declares_non_regles", "deces", "societe_assurance")
+l4 <- ns$indicateur_r132_3_1(tme, 2024, 1L, 0.03, "sinistres_declares_non_regles", "deces", "societe_assurance", as.Date("2025-12-31"))
 verifier("X4 : R132_3_1, année 2024 : fenêtre incomplète, NA, serie_incomplete",
          is.na(x4) && is.na(l4$valeur_regle) && is.na(l4$depassement) &&
            identical(l4$detail, "annee=2024;minimum;serie_incomplete"))
+# minimum connu à partir du 1er novembre de l'année précédente (spécification de B6r, § 4 ; #440), quel que soit le
+# décalage ; la série porte les mois de la fenêtre dans tous les cas
+connu_440 <- function(arrete, annee = 2026, decalage = 1L, serie = tme, organisme = "societe_assurance") {
+  as.list(ns$indicateur_r132_3_1(serie, annee, decalage, rep(0.024, length(annee)), "p", "deces", organisme, as.Date(arrete))[c("valeur_regle", "depassement", "detail")])
+}
+inconnu_440 <- list(valeur_regle = NA_real_, depassement = NA, detail = "annee=2026;minimum;minimum_inconnu_a_l_arrete")
+verifier_egal("#440 : minimum 2026 : inconnu au 2025-10-31 (décalages 1 et 2), 0,024 au 2025-11-01",
+              list(connu_440("2025-10-31"), connu_440("2025-10-31", decalage = 2L), connu_440("2025-11-01")),
+              list(inconnu_440, inconnu_440, list(valeur_regle = 0.024, depassement = FALSE, detail = "annee=2026;minimum")))
+verifier_egal("#440 : la mention remplace serie_incomplete (2027, mois absents) et termine le détail d'une institution de prévoyance ; chaque année a sa date",
+              connu_440("2025-10-31", 2025:2027, organisme = "institution_prevoyance")[c("depassement", "detail")],
+              list(depassement = c(TRUE, NA, NA), detail = paste0("annee=", 2025:2027, ";minimum;ip_renvoi_L932-23_incertain", c("", rep(";minimum_inconnu_a_l_arrete", 2L)))))
 verifier("minimum_r132_3_1() vectorisée sur annee",
          identical(ns$minimum_r132_3_1(tme, c(2026, 2025, 2024), 1L), c(x1, x3, x4)))
 
@@ -366,14 +378,15 @@ verifier("recoupement de minimum_r132_3_1() par stats::filter() à 1e-15 près",
 negative <- ns$construire_table(data.frame(mois = sprintf("%04d-%02d", rep(2024:2025, each = 12L), rep(1:12, 2L)),
                                            taux_pourcent = rep(-0.10, 24L), stringsAsFactors = FALSE),
                                 "serie_tme_mensuelle", "tme_negative", "fictive", "série fictive, sans source")
-ln <- ns$indicateur_r132_3_1(negative, 2026, 1L, 0.01, "sinistres_declares_non_regles", "deces", "societe_assurance")
+ln <- ns$indicateur_r132_3_1(negative, 2026, 1L, 0.01, "sinistres_declares_non_regles", "deces", "societe_assurance", as.Date("2025-12-31"))
 cat("    mesure : minimum sur série constante à -0,10 % =", sprintf("%.17g", ln$valeur_regle), "\n")
 verifier("I4 : série constante à -0,10 % : -0,001 sans plancher, indicateur_negatif",
          abs(ln$valeur_regle - (-0.001)) <= 1e-15 && identical(ln$depassement, FALSE) &&
            identical(ln$detail, "annee=2026;minimum;indicateur_negatif"))
+verifier_egal("#440 : la mention remplace indicateur_negatif", connu_440("2025-10-31", serie = negative), inconnu_440)
 
 lr <- ns$indicateur_r132_3_1(tme, c(2025, 2026), 1L, c(`2025` = 0.03, `2026` = 0.024), "capitaux_non_reclames",
-                             "deces", "institution_prevoyance")
+                             "deces", "institution_prevoyance", as.Date("2025-12-31"))
 verifier("R132_3_1 : forme des lignes, depassement si le taux retenu est inférieur au minimum, mention I5",
          identical(names(lr), ns$COLONNES_INDICATEURS) && identical(lr$regle, c("R132_3_1", "R132_3_1")) &&
            identical(lr$poste, c("capitaux_non_reclames", "capitaux_non_reclames")) &&
@@ -481,15 +494,15 @@ verifier("référence 0,0215 (réf. + 0,10 point sur 0,0225) : bornes 0,02 et 0,
          abs(x14$valeur_regle - 0.0215) <= 1e-15 && identical(bornes_de(x14), "0.02 0.02") &&
            identical(x14$depassement, FALSE))
 x13c <- ns$indicateur_r132_3_1(tme, 2025, 1L, 0.030166666666666665, "sinistres_declares_non_regles", "deces",
-                               "societe_assurance")
+                               "societe_assurance", as.Date("2025-12-31"))
 verifier("X13c : R132_3_1, taux retenu égal au minimum (0,030166666666666665) : FALSE",
          identical(x13c$depassement, FALSE))
 verifier("R132_3_1 : taux retenu égal au minimum moins 5e-13 (dans la tolérance) : FALSE",
          identical(ns$indicateur_r132_3_1(tme, 2025, 1L, 0.030166666666666665 - 5e-13, "p", "deces",
-                                          "societe_assurance")$depassement, FALSE))
+                                          "societe_assurance", as.Date("2025-12-31"))$depassement, FALSE))
 verifier("R132_3_1 : taux retenu inférieur au minimum de plus de 1e-12 : TRUE",
          identical(ns$indicateur_r132_3_1(tme, 2025, 1L, 0.030166666666666665 - 2e-12, "p", "deces",
-                                          "societe_assurance")$depassement, TRUE))
+                                          "societe_assurance", as.Date("2025-12-31"))$depassement, TRUE))
 verifier("A132_1 : une seule ligne par contrat et par appel (sans tranche), forme des lignes, detail complet",
          nrow(x6) == 3L && identical(names(x6), ns$COLONNES_INDICATEURS) && identical(x6$regle, rep("A132_1", 3L)) &&
            identical(x6$valeur_retenue, c(0.02, 0.02, 0.02)) &&

@@ -883,8 +883,13 @@ AXES_SERIE_TME <- "date"
   list(moyenne = colSums(v) / nombre, dernier = v[nombre, ])
 }
 
+# Rang du mois où se calcule le minimum de R132-3-1 de l'année `annee` : novembre de l'année précédente (« au 1er
+# novembre », R132-3-1, 2°). Seule écriture de cette date, lue pour la fenêtre de la série et pour savoir si le minimum
+# est connu à l'arrêté (spécification de B6r, § 4 ; #440).
+.rang_calcul_r132_3_1 <- function(annee) as.integer(12L * (annee - 1L) + 10L)
+
 # Minimum de R132-3-1 pour les années civiles `annee` (spécification de B2, § 3.5 ;
-# R132-3-1, « le moins élevé », vérifié en 0a) : min(moyenne arithmétique des douze derniers
+# R132-3-1, « au moins élevé des deux taux », vérifié en 0a) : min(moyenne arithmétique des douze derniers
 # mois disponibles au 1er novembre de l'année précédente ; dernier mois disponible à cette
 # date), le dernier mois disponible à une date D étant le mois de D moins `decalage`
 # (tables$serie_tme$decalage_publication_mois, hypothèse déclarée). Aucun plancher (I4 :
@@ -896,8 +901,8 @@ minimum_r132_3_1 <- function(serie, annee, decalage) {
   if (!is.numeric(annee) || length(annee) < 1L || any(!is.finite(annee)) || any(annee != trunc(annee))) {
     stop("minimum_r132_3_1() : `annee` doit porter des ann\u00e9es enti\u00e8res", call. = FALSE)
   }
-  # 1er novembre N - 1 : rang 12 (N - 1) + 10 ; dernier mois disponible : ce rang moins le décalage
-  dernier <- as.integer(12L * (annee - 1L) + 10L - decalage)
+  # dernier mois disponible au 1er novembre de l'année précédente : mois de cette date moins le décalage
+  dernier <- as.integer(.rang_calcul_r132_3_1(annee) - decalage)
   f <- .fenetre_serie(serie, dernier, .MOIS_R132_3_1)
   pmin(f$moyenne, f$dernier)
 }
@@ -1063,16 +1068,24 @@ plafond_anc_143_12 <- function(serie, date, decalage, fin_fenetre) {
 
 # Lignes d'indicateur R132_3_1 (spécification de B2, § 3.5), une par année : `annee`, années
 # civiles des taux de revalorisation employés ; `taux_retenu`, taux retenus de ces années
-# (plan$revalorisation$capital_deces$taux_par_annee), même longueur ; `type_organisme`,
-# extraction.type_organisme. valeur_regle = minimum_r132_3_1() ; valeur_retenue = taux
+# (plan$revalorisation$capital_deces, taux_par_annee ou taux_futur), même longueur ; `type_organisme`,
+# extraction.type_organisme ; `arrete`, date d'arrêté. valeur_regle = minimum_r132_3_1() ; valeur_retenue = taux
 # retenu ; depassement = TRUE si le taux retenu est inférieur au minimum de plus de 1e-12
 # (règle de sens inverse ; FALSE à l'égalité, R132-3-1 admettant un taux égal au minimum ;
-# erratum v1.0.2), NA si le minimum est incalculable. detail : « annee=AAAA;minimum », puis
+# erratum v1.0.2), NA si le minimum est incalculable, ou inconnu à l'arrêté : il n'est connu qu'à partir du
+# 1er novembre de l'année précédente (spécification de B6r, § 4 ; #440), même si la série porte déjà les mois de la
+# fenêtre. detail : « annee=AAAA;minimum », puis
 # « ;indicateur_negatif » (minimum négatif, I4), « ;ip_renvoi_L932-23_incertain »
-# (institution de prévoyance, I5), « ;serie_incomplete » (minimum NA ; aucun poste arrêté).
-indicateur_r132_3_1 <- function(serie, annee, decalage, taux_retenu, poste, garantie, type_organisme) {
+# (institution de prévoyance, I5), « ;serie_incomplete » (minimum NA ; aucun poste arrêté), ou
+# « ;minimum_inconnu_a_l_arrete » à la place d'indicateur_negatif et de serie_incomplete.
+indicateur_r132_3_1 <- function(serie, annee, decalage, taux_retenu, poste, garantie, type_organisme, arrete) {
   .controler_libelles("indicateur_r132_3_1", poste, garantie, type_organisme)
+  if (!identical(class(arrete), "Date") || length(arrete) != 1L || is.na(arrete)) {
+    stop("indicateur_r132_3_1() : `arrete` doit \u00eatre une Date renseign\u00e9e", call. = FALSE)
+  }
   minimum <- minimum_r132_3_1(serie, annee, decalage)
+  inconnu <- .rang_date(arrete) < .rang_calcul_r132_3_1(annee)
+  minimum[inconnu] <- NA_real_
   if (!is.double(taux_retenu) || length(taux_retenu) != length(annee) || anyNA(taux_retenu)) {
     stop("indicateur_r132_3_1() : `taux_retenu` doit \u00eatre un double renseign\u00e9 de la longueur de `annee`",
          call. = FALSE)
@@ -1080,7 +1093,7 @@ indicateur_r132_3_1 <- function(serie, annee, decalage, taux_retenu, poste, gara
   detail <- paste0("annee=", sprintf("%d", as.integer(annee)), ";minimum",
                    ifelse(!is.na(minimum) & minimum < 0, ";indicateur_negatif", ""),
                    if (type_organisme == "institution_prevoyance") ";ip_renvoi_L932-23_incertain" else "",
-                   ifelse(is.na(minimum), ";serie_incomplete", ""))
+                   ifelse(inconnu, ";minimum_inconnu_a_l_arrete", ifelse(is.na(minimum), ";serie_incomplete", "")))
   .lignes_indicateurs("R132_3_1", poste, garantie, minimum, unname(taux_retenu), taux_retenu < minimum - .TOLERANCE_INDICATEURS, detail)
 }
 

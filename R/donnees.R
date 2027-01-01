@@ -924,7 +924,7 @@ suivi_conjoint_a_date <- function(vue, famille, unites = NULL) {
   # conjoint enregistré comme l'assuré du sinistre du dossier : erreur de saisie, ce sinistre est le premier décès
   membre_assure <- as.character(vv("famille", "id_assure_membre"))[ligne]
   assure_dossier <- as.character(vv("sinistres", "id_assure"))[apparier_cles(id_s, vv("sinistres", "id_sinistre"))]
-  membre_assure[(membre_assure == assure_dossier) %in% TRUE] <- NA
+  membre_assure <- .assure_autre_que(membre_assure, assure_dossier)
   # second_deces d'un autre dossier (`j`) du sinistre, rapproché du conjoint retenu par le dossier (`i`)
   sd <- which(type %in% "second_deces" & !exclu$evenements & effet_inconnu)
   propre_inconnu <- tabulate(.paires(vv("evenements", "id_dossier")[sd], id_d)$j, n) > 0L
@@ -1164,8 +1164,7 @@ refuser_iad_absente <- function(vue, famille, chemin) {
   conjoints <- vue$ctx$retenu$famille & !vue$exclu[[famille]]$famille & vv("famille", "lien") %in% LIENS_CONJOINTS
   p <- .paires(id_s[s], ifelse(conjoints, as.character(vv("famille", "id_sinistre")), NA))
   # l'assuré lui-même, enregistré comme son conjoint, n'est pas un identifiant du conjoint (#436)
-  autre_que <- function(membre, assure) { membre[(membre == assure) %in% TRUE] <- NA; membre }
-  sources <- .deces_membres(vue, famille, p$j, autre_que(f_assure[p$j], assure_s[s[p$i]]))
+  sources <- .deces_membres(vue, famille, p$j, .assure_autre_que(f_assure[p$j], assure_s[s[p$i]]))
   faits <- do.call(rbind, lapply(names(sources), function(origine) {
     x <- sources[[origine]]
     k <- which(x$inconnue | !is.na(x$date))
@@ -1182,7 +1181,7 @@ refuser_iad_absente <- function(vue, famille, chemin) {
                                    source = suivi$source_second_deces[d], f = ifelse(is.na(retenu), seule, retenu)))
   naissance <- .date_connue_vue(vue, "famille", "date_naissance")
   data.frame(ligne = faits$ligne, date = faits$date, source = as.character(faits$source),
-             membre = as.character(vv("famille", "id_membre")[faits$f]), assure = as.character(autre_que(f_assure[faits$f], assure_s[faits$ligne])),
+             membre = as.character(vv("famille", "id_membre")[faits$f]), assure = as.character(.assure_autre_que(f_assure[faits$f], assure_s[faits$ligne])),
              naissance = naissance[faits$f], sexe = as.character(vv("famille", "sexe")[faits$f]), stringsAsFactors = FALSE)
 }
 
@@ -1220,8 +1219,7 @@ second_deces_autre_sinistre <- function(vue, famille, lecteurs, suivi, partage, 
   for (k in which(lit & !is.na(i_s))) {
     x <- faits[assure[faits$ligne] == assure[i_s[k]] & faits$ligne != i_s[k] &
                  (is.na(faits$date) | (faits$date > surv[i_s[k]] & faits$date <= min(a, lecteurs$fin[k]))), , drop = FALSE]
-    membre <- as.character(vv("famille", "id_assure_membre"))[f[k]]
-    if ((membre == assure[i_s[k]]) %in% TRUE) membre <- NA_character_
+    membre <- .assure_autre_que(as.character(vv("famille", "id_assure_membre"))[f[k]], assure[i_s[k]])
     meme <- .meme_personne(list(assure = rep(membre, nrow(x)), naissance = rep(naissance[f[k]], nrow(x)),
                                 sexe = rep(as.character(vv("famille", "sexe"))[f[k]], nrow(x))), x)
     # sans conjoint retenu : ni naissance ni sexe à comparer, identité non vérifiée (NA)
@@ -8556,7 +8554,8 @@ age_limite_effectif <- function(limite, regle) limite + (regle == "depassement")
 #     (i) à (iii) de D07 (a), .regle_v_extinctions() ; cas (i), .cas_d07a() : survenance d'un
 #     sinistre deces de l'assuré du sinistre du dossier pour une rente invalidite (sinistres.
 #     id_assure ; ni cas (i) par le membre ni cas (ii), même si rentes.id_membre est renseigné), de
-#     l'assuré famille.id_assure_membre du membre pour une autre rente ; cas (ii) : second_deces
+#     l'assuré famille.id_assure_membre du membre pour une autre rente (hors lien vers l'assuré du
+#     sinistre, .assure_autre_que()) ; cas (ii) : second_deces
 #     d'un dossier double_effet du sinistre du membre, de lien conjoint, hors rente de conjoint du
 #     même sinistre ; cas (iii) : fin_service deces_beneficiaire d'une autre rente du membre
 #     (rentes.id_membre, pour toute garantie) ; dates d'effet au plus l'arrêté ; même lecture que
@@ -9211,7 +9210,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # (a) unité non éteinte (service ou suspension) dont le bénéficiaire a un décès connu de date au
 # plus l'arrêté : (i) sinistre deces visible de l'assuré bénéficiaire (assuré du sinistre du
 # dossier pour un dossier incapacite ou une rente d'invalidité ; famille.id_assure_membre du
-# membre rentes.id_membre pour une autre rente) ; (ii) second_deces d'un dossier double_effet
+# membre rentes.id_membre pour une autre rente, sauf s'il désigne l'assuré du sinistre lui-même,
+# #436) ; (ii) second_deces d'un dossier double_effet
 # dont le sinistre a pour membre rattaché (famille.id_sinistre) le membre de la rente, de lien
 # conjoint, partenaire_pacs ou concubin, hors rente de conjoint du même sinistre (configuration
 # de D10 (f), comptée sous D10 (f) seul, M335) ; (iii) fin_service de motif deces_beneficiaire
@@ -9292,6 +9292,19 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
   invisible(NULL)
 }
 
+# Membre de la famille désigné comme l'assuré du sinistre lui-même (spécification de B6r, § 1 ; #436), par ligne :
+# `assure_membre`, famille.id_assure_membre ; `assure_sinistre`, assuré du sinistre. Une clé manquante n'est
+# égale à rien. Seule écriture de l'égalité. .assure_autre_que() rend `assure_membre`, NA là où le lien
+# désigne l'assuré lui-même : il ne désigne personne. membre_est_assure(), sans point : lue par `engagement` ;
+# non exportée.
+membre_est_assure <- function(assure_membre, assure_sinistre) {
+  cle_renseignee(assure_membre) & (as.character(assure_membre) == as.character(assure_sinistre)) %in% TRUE
+}
+.assure_autre_que <- function(assure_membre, assure_sinistre) {
+  assure_membre[membre_est_assure(assure_membre, assure_sinistre)] <- NA
+  assure_membre
+}
+
 # Cibles de D07 (a), cas (i) et (ii) (spécification `donnees` v1.6, § 8.1), une seule écriture pour
 # la lecture brute (.verdict_d07a_brut()) et pour rentes_a_date() ; l'arbre de Kleene (.verdict_d07a())
 # les écrit à part, en feuilles, et se tient d'accord avec elles. En deux temps, le membre devant
@@ -9299,7 +9312,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 #   .membre_vise_d07a() : le membre dont la version de famille se lit, NA pour une rente invalidite
 #     (rentes.id_membre est sans effet sur les cas (i) et (ii) d'une rente d'invalidité) ;
 #   .cas_d07a() : par ligne, `assure` (cas (i) : assuré du sinistre du dossier, `assure_sinistre`,
-#     pour une rente invalidite ; famille.id_assure_membre du membre sinon) et `admis_ii` (cas (ii) :
+#     pour une rente invalidite ; famille.id_assure_membre du membre sinon, hors lien vers cet assuré,
+#     .assure_autre_que(), #436) et `admis_ii` (cas (ii) :
 #     lien de conjoint (LIENS_CONJOINTS), hors rente de conjoint du même sinistre, configuration de
 #     D10 (f) comptée sous D10 (f) seul, M335). `code` est le code de garantie de la rente,
 #     `sinistre` le sinistre de son dossier ; `f_*` les valeurs de la ligne de famille visée.
@@ -9307,7 +9321,7 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
 # point : appelées par la lecture brute et par rentes_a_date().
 .membre_vise_d07a <- function(code, membre) ifelse(code %in% "invalidite", NA, membre)
 .cas_d07a <- function(code, assure_sinistre, sinistre, f_assure, f_sinistre, f_lien) {
-  list(assure = ifelse(code %in% "invalidite", assure_sinistre, f_assure),
+  list(assure = ifelse(code %in% "invalidite", assure_sinistre, .assure_autre_que(f_assure, assure_sinistre)),
        admis_ii = f_lien %in% LIENS_CONJOINTS & !(code %in% "rente_conjoint" & (f_sinistre == sinistre) %in% TRUE))
 }
 
@@ -9423,7 +9437,8 @@ LIENS_CONJOINTS <- c("conjoint", "partenaire_pacs", "concubin")
     p <- .versions_membre(ctx, membre)
     pv <- split(seq_len(nrow(p)), factor(p$i, levels = seq_len(n)))
     jf <- ifelse(is.na(p$j), 1L, p$j)
-    f_assure <- as.character(v("famille", "id_assure_membre"))[p$j]
+    # lien vers l'assuré du sinistre écarté, comme .cas_d07a() (.assure_autre_que(), #436)
+    f_assure <- .assure_autre_que(as.character(v("famille", "id_assure_membre"))[p$j], assure[p$i])
     f_sinistre <- as.character(v("famille", "id_sinistre"))[p$j]
     tu <- g$u("evenements.type_evenement")
     eu <- g$u("evenements.date_effet")
