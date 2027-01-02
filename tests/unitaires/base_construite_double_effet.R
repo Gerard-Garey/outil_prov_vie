@@ -837,13 +837,11 @@ verifier_egal("#439 et #445 : une ligne par version de SN19 (M1449, M1459) : 2, 
                    versions_439(b_439(c("CE1", "CE8"), dossier = TRUE), "CE1")),
               list(list(c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), "SN19|GE1 1 GE1", character(0)), "SN19|GE1_CE8 1 GE1_CE8"))
 # affiliation exclue seule (§ 1.2, `0.1.17`) : elle ne couvre pas ; la voie du dossier deces vaut toujours
-verifier_egal("#445, affiliation exclue, contrat non exclu : à CE8, GE1 seule ; aux deux, aucune ; à CE1, DD19 sur CE1 : GE1 et GE1_CE8 ; une seconde affiliation à CE8, non exclue, couvre ; rentes à constituer : l'exclusion ne change rien",
+verifier_egal("#445, affiliation exclue, contrat non exclu : à CE8, GE1 seule ; aux deux, aucune ; à CE1, DD19 sur CE1 : GE1 et GE1_CE8 ; une seconde affiliation à CE8, non exclue, couvre",
               { af <- function(...) versions_439(..., table = "affiliations", cle = "id_affiliation"); b2 <- b_439(c("CE1", "CE8"))
                 b3 <- b2; x <- b3$affiliations[b3$affiliations$id_affiliation == "AF19_CE8", ]; x$id_affiliation <- "AF19_bis"; b3$affiliations <- rbind(b3$affiliations, x)
-                v <- vue6(b2); w <- v; w$exclu$engagement$affiliations[] <- TRUE
-                list(af(b2, "AF19_CE8"), af(b2, c("AF19_CE1", "AF19_CE8")), af(b_439(c("CE1", "CE8"), dossier = TRUE), "AF19_CE1"), af(b3, "AF19_CE8"),
-                     identical(ns$situations_rentes_a_constituer(v, "rente_conjoint", "engagement"), ns$situations_rentes_a_constituer(w, "rente_conjoint", "engagement"))) },
-              list("SN19|GE1 1 GE1", character(0), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), TRUE))
+                list(af(b2, "AF19_CE8"), af(b2, c("AF19_CE1", "AF19_CE8")), af(b_439(c("CE1", "CE8"), dossier = TRUE), "AF19_CE1"), af(b3, "AF19_CE8")) },
+              list("SN19|GE1 1 GE1", character(0), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8")))
 # recherche de couverture (#443, #450 ; spécification de B6b, § 1.2, M1459) : versions de SN19 ; `dossier` : DD19 sur CE1
 couverture_443 <- function(exclues = character(0), dossier = TRUE, contrats = c("CE1", "CE8"), date_saisie = D("2015-01-05")) {
   b <- b_439(contrats, dossier = dossier)

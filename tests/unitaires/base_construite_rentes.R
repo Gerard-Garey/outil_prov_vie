@@ -1793,8 +1793,11 @@ verifier_egal("#439 et #450 : deux versions restantes (aucune exclue, ou une exc
 verifier_egal("#439 : une version restante, l'autre exclue pour `engagement` (D02a `exclure`) : SI7 valorisé, valeurs en dur (rente_conjoint 163 911,23, total 1 479 272,14 ; rente_education 142 193,38, total 1 012 486,66)",
               list(cel_439(r_439$une, "montant"), cel_439(r_439$une, "motif_arret"), cel_439(r_439$une, "nombre_dossiers")),
               list(c(163911.2283394524, 142193.3780481503, 1479272.1360919008, 1012486.6565267495), rep(NA_character_, 4L), c(1L, 1L, 8L, 3L)), tolerance = TOL4)
-verifier("#439 : une version restante : provisions, dossiers, échéanciers et indicateurs identical() à ceux de la base sans le contrat exclu",
-         all(vapply(c("provisions", "dossiers", "echeanciers", "indicateurs"), function(x) identical(r_439$une[[x]], r_ni[[x]]), NA)))
+verifier_egal("#439 et #454 : une version restante : provisions, dossiers et échéanciers identical() à ceux de la base sans le contrat exclu ; indicateurs de même, plus une ligne unite_couverture_exclue par garantie, l'unité de CT9",
+              { i <- r_439$une$indicateurs; k <- i$regle %in% "unite_couverture_exclue"; sans <- i[!k, ]; rownames(sans) <- NULL
+                list(vapply(c("provisions", "dossiers", "echeanciers"), function(x) identical(r_439$une[[x]], r_ni[[x]]), NA, USE.NAMES = FALSE),
+                     identical(sans, r_ni$indicateurs), paste(i$garantie, i$detail)[k]) },
+              list(rep(TRUE, 3L), TRUE, c("rente_conjoint id_dossier=SI7|GS2_CT9", "rente_education id_dossier=SI7|GS3_CT9")))
 verifier_egal("#439 : aucune version restante (deux exclues) : SI7 hors population, rentes à constituer à 0 (aucune unité), totaux en dur 1 315 360,91 et 870 293,28",
               list(cel_439(r_439$zero, "montant"), cel_439(r_439$zero, "motif_arret"), cel_439(r_439$zero, "nombre_dossiers")),
               list(c(0, 0, 1315360.9077524482, 870293.2784785992), rep(NA_character_, 4L), c(0L, 0L, 7L, 2L)), tolerance = TOL4)
@@ -1861,14 +1864,21 @@ dossier_clos <- function(b, id, sinistre, garantie = NULL) {
   b
 }
 deux_contrats <- function(assure) function(b) affilier_439(c("CT1", "CT9"), assure = assure, b = b)
-# par garantie : montant, motif d'arrêt et nombre d'unités du poste ; lignes d'indicateur nouvelles, garantie et détail
+# par garantie : montant, motif d'arrêt et nombre d'unités du poste (jamais le total) ; lignes d'indicateur de B4bs, garantie et
+# détail, celles de unite_couverture_exclue (#454) précédées de « exclue »
 poste_450 <- function(r) {
   p <- r$provisions[r$provisions$segmentation == "ensemble" & r$provisions$poste == "rentes_a_constituer", ]
   p <- p[match(GAR_RENTES, p$garantie), ]
-  i <- r$indicateurs[r$indicateurs$regle %in% "contrat_sans_dossier_rente", ]
-  list(p$montant, p$motif_arret, p$nombre_dossiers, paste(i$garantie, i$detail, recycle0 = TRUE))
+  i <- r$indicateurs[r$indicateurs$regle %in% c("contrat_sans_dossier_rente", "unite_couverture_exclue"), ]
+  list(p$montant, p$motif_arret, p$nombre_dossiers, paste0(ifelse(i$regle == "unite_couverture_exclue", "exclue ", ""), i$garantie, " ", i$detail, recycle0 = TRUE))
 }
 attendu_450 <- function(conjoint, education, n, lignes = character(0)) list(c(conjoint, education), rep(NA_character_, 2L), n, lignes)
+# lignes unite_couverture_exclue (#454) attendues : clés de rente_conjoint, puis de rente_education
+exclues_454 <- function(conjoint = "SI5|GS2", education = sub("GS2", "GS3", conjoint, fixed = TRUE))
+  paste0("exclue ", rep(GAR_RENTES, c(length(conjoint), length(education))), " id_dossier=", c(conjoint, education))
+# CT1 exclu dans R4 : toutes ses unités, dossiers de rente compris (S1 : DC1 ; S2a : DC3, DC4, DE2)
+ct1_454 <- exclues_454(c("DC1", "DC3", "DC4", "SI5|GS2", "SI6|GS2", "SI7|GS2"), c("DE2", "SI5|GS3", "SI6|GS3", "SI7|GS3"))
+avec_454 <- function(attendu, ...) { attendu[[4L]] <- exclues_454(...); attendu }
 arret_450 <- function(motif) list(rep(NA_real_, 2L), rep(motif, 2L), rep(NA_integer_, 2L), character(0))
 tous_450 <- attendu_450(1682542.9926622724, 596581.7526627033, c(6L, 4L))
 r_450 <- list(reference = r_r4,
@@ -1880,13 +1890,13 @@ verifier_egal("#450 : SI6 non instruit, CT1 et CT9 : une unité par contrat, ave
               lapply(r_450, poste_450),
               list(reference = tous_450, sans_deces = attendu_450(1822751.2464446408, 725169.1930724075, c(7L, 5L)),
                    deces_ct1 = attendu_450(1822751.2464446408, 725169.1930724075, c(7L, 5L)),
-                   ct1_exclu = attendu_450(140208.2537823684, 128587.4404097042, c(1L, 1L)), ct9_exclu = tous_450), tolerance = 1e-10)
+                   ct1_exclu = attendu_450(140208.2537823684, 128587.4404097042, c(1L, 1L), ct1_454), ct9_exclu = avec_454(tous_450, "SI6|GS2_CT9")), tolerance = 1e-10)
 r_450b <- list(ct9 = var_base_316(function(b) non_instruit_si3(deux_contrats("AS3")(b))),
                ct1_exclu = var_base_316(function(b) clore_450(non_instruit_si3(deux_contrats("AS3")(b)), "CT1"), exclure_450("D02a")))
 verifier_egal("#450 : SI3 non instruit, dossier de rente DC3 sur CT1 : il n'écarte que CT1, exclu ou non ; rente_conjoint : DC3 et SI3|GS2_CT9 ; rente_education, sans dossier : les deux contrats",
               c(lapply(r_450b, poste_450), list({ m <- mont_316(r_450b$ct9); m[c("DC3", grep("^SI3", names(m), value = TRUE))] })),
               list(ct9 = attendu_450(1900914.7791953619, 902149.7360549527, c(7L, 6L)),
-                   ct1_exclu = attendu_450(218371.7865330895, 152783.9916961247, c(1L, 1L)),
+                   ct1_exclu = attendu_450(218371.7865330895, 152783.9916961247, c(1L, 1L), append(ct1_454, "exclue rente_education id_dossier=SI3|GS3", 7L)),
                    c(DC3 = 350144.9446024489, `SI3|GS2_CT9` = 218371.7865330895, `SI3|GS3` = 152783.9916961247, `SI3|GS3_CT9` = 152783.9916961247)),
               tolerance = 1e-10)
 r_450e <- list(si6_ct1 = var_base_316(function(b) dossier_clos(b, "DC6", "SI6", "GS2")),
@@ -2080,8 +2090,8 @@ verifier_egal("#453, cas sans arrêt : SI9 instruit, de nature ou de survenance 
                    poste_450(var_base_316(function(b) { b$affiliations <- b$affiliations[b$affiliations$id_assure != "AS5", ]; sin_453("SI5", "nature_sinistre", "zzz", b) }, exclure_450("D11a", "conserver"))),
                    poste_450(var_base_316(function(b) sin_453("SI5", "date_declaration", D("2025-01-01"), sin_453("SI5", "nature_sinistre", "zzz", b)), exclure_450("D02a")))),
               list(tous_450, tous_450, sans_si5, sans_si5), tolerance = 1e-10)
-verifier_egal("#453, cas sans arrêt : SI5 de survenance manquante, couvert par le seul CT9, contrat de fin antérieure à l'effet, exclu (D02a `exclure`) : version exclue, aucune unité",
-              poste_450(var_base_316(function(b) sin_453("SI5", "date_survenance", D(NA), affilier_439("CT9", "CT9", "AS5", b)), exclure_450("D02a"))), sans_si5, tolerance = 1e-10)
+verifier_egal("#453, cas sans arrêt : SI5 de survenance manquante, couvert par le seul CT9, contrat de fin antérieure à l'effet, exclu (D02a `exclure`) : version exclue, aucune unité, une ligne qui la nomme (#454)",
+              poste_450(var_base_316(function(b) sin_453("SI5", "date_survenance", D(NA), affilier_439("CT9", "CT9", "AS5", b)), exclure_450("D02a"))), avec_454(sans_si5, "SI5|GS2_CT9"), tolerance = 1e-10)
 verifier_egal("#453, limite : arrêt de travail de nature refusée, non instruit, d'un assuré couvert (AS1) : arrêt de trop, jamais un montant faux",
               poste_450(var_base_316(function(b) {
                 x <- b$sinistres[b$sinistres$id_sinistre == "SI5", ]
@@ -2186,7 +2196,7 @@ verifier_egal("#453, cas sans arrêt : version refusée d'un autre collège conn
                    calcul_453(identity, collectif_453, copie_453(date_fin = D("2020-01-01")), gs_453(college = "cadre", date_fin = refusee_453)),
                    calcul_453(exclure_450("D02a"), collectif_453, gs_453(date_fin = refusee_453), function(b) clore_450(b, "CT9")),
                    calcul_453(d13_453("signalement"), deux_contrats("AS7"), gs_453(date_fin = refusee_453))),
-              list(tous_450, sans_si5, sans_si5, sans_si7), tolerance = 1e-10)
+              list(tous_450, sans_si5, avec_454(sans_si5, "SI5|GS2_CT9"), sans_si7), tolerance = 1e-10)
 lignes_453 <- function(cle) attendu_450(1682542.9926622724, 596581.7526627033, c(6L, 4L), paste0("rente_conjoint id_dossier=", cle))
 verifier_egal("#453, décès instruit : aucun arrêt ; la rente du contrat de valeur refusée est signalée : SI3 sur CT1 et CT9 (fin refusée ; collège manquant), SI9 sur un contrat individuel de nature refusée (avant : aucune ligne)",
               list(calcul_453(identity, deux_contrats("AS3"), gs_453(date_fin = refusee_453)), calcul_453(identity, deux_contrats("AS3"), gs_453(college = NA_character_)),
@@ -2258,6 +2268,122 @@ verifier_egal("#453 : une unité née d'une valeur refusée n'entre pas dans la 
 verifier_egal("#453, limites, arrêts de trop, jamais un montant faux : à l'extraction, SI3, réellement instruit, de date d'instruction refusée, arrête aussi rente_education (avant : 709 981,52) ; SI9, de même, arrête les deux",
               list(calcul_453(a_extraction(), si_453("SI3", date_instruction = refusee_453)), calcul_453(a_extraction(), si_453("SI9", date_instruction = refusee_453))),
               arrets_453(c("D02c", "D02c")))
+
+section("rentes à constituer : une affiliation exclue ne couvre plus, unite_couverture_exclue (#454 ; spécification de B4bs, § 3 ; M1513)")
+# salaire manquant et D03c `exclure` ; montants du poste rentes_a_constituer, sauf mention du total
+sal_454 <- function(...) poser_453("affiliations", "id_affiliation", c(...), salaire_reference = NA_real_)
+d03c_454 <- exclure_450("D03c")
+d03i_454 <- a_extraction(exclure_450("D03i"))
+c9_454 <- c("SI5|GS2_CT9", "SI5|GS3_CT9")
+b_454 <- list(seul = sal_454("AF5"), deux = composer_453(deux_contrats("AS5"), sal_454("AF5_CT1")))
+r_454 <- lapply(b_454, function(f) var_base_316(f, d03c_454))
+total_454 <- function(r) cel_439(r, "montant")[3:4]
+verifier_egal("#454 : SI5, affiliation à CT1 exclue : sur CT1 seul, poste sans SI5 ; aussi sur CT9 : l'unité de CT9, montants de R4 ; une ligne par unité perdue (avant : arrêt affiliation_non_determinee)",
+              lapply(r_454, poste_450), list(seul = avec_454(sans_si5), deux = avec_454(tous_450)), tolerance = 1e-10)
+verifier_egal("#454 : totaux des mêmes cas : rente_education ajoute 163 255,08 de rentes en service au poste",
+              lapply(r_454, total_454), list(seul = c(1363511.5951482230, 522205.2908918959), deux = c(1682542.9926622724, 759836.8309695657)), tolerance = 1e-10)
+verifier_egal("#454 : SI7, dossier deces sur CT1, affiliation exclue : la voie du dossier ne lit pas l'affiliation, arrêt inchangé, aucune ligne",
+              calcul_453(d03c_454, sal_454("AF7")), arret_450("affiliation_non_determinee"))
+verifier_egal("#454, arrêts temporaires levés (plan de B4bs, P9) : SI7 sur CT1 et CT9, affiliation à CT9 exclue ; SI5, affiliation exclue et de début manquant, ou de fin refusée ; idem, aussi sur CT9",
+              list(calcul_453(d03c_454, deux_contrats("AS7"), sal_454("AF7_CT9")),
+                   calcul_453(d03c_454, poser_453("affiliations", "id_affiliation", "AF5", salaire_reference = NA_real_, date_debut = D(NA))),
+                   calcul_453(d03c_454, poser_453("affiliations", "id_affiliation", "AF5", salaire_reference = NA_real_, date_fin = refusee_453)),
+                   calcul_453(d03c_454, deux_contrats("AS5"), poser_453("affiliations", "id_affiliation", "AF5_CT1", salaire_reference = NA_real_, date_debut = D(NA)))),
+              list(avec_454(tous_450, "SI7|GS2_CT9"), avec_454(sans_si5), avec_454(sans_si5), avec_454(tous_450)), tolerance = 1e-10)
+verifier_egal("#454, autre valeur refusée, qui arrêterait le poste sans l'exclusion : nature ou survenance de SI5 ; sur CT9, fin refusée ou collège manquant de la version ; code refusé de GS2_CT9, que les deux garanties citent ; à l'extraction, date d'instruction, puis date d'effet de la version de CT9",
+              c(lapply(list(si_453("SI5", nature_sinistre = "zzz"), si_453("SI5", date_survenance = refusee_453)), function(f) calcul_453(d03c_454, sal_454("AF5"), f)),
+                lapply(list(gs_453(date_fin = refusee_453), gs_453(college = NA_character_), gs_453(code_garantie = "zzz", ids = "GS2_CT9")),
+                       function(f) calcul_453(d03c_454, collectif_453, sal_454("AF5_CT9"), f)),
+                list(calcul_453(a_extraction(d03c_454), sal_454("AF5"), si_453("SI5", date_instruction = refusee_453)),
+                     calcul_453(a_extraction(d03c_454), collectif_453, sal_454("AF5_CT9"), gs_453(date_effet = lointaine_453)))),
+              c(rep(list(avec_454(sans_si5)), 2L), rep(list(avec_454(sans_si5, c9_454[1L])), 2L), list(avec_454(sans_si5, c9_454[1L], c9_454)), list(avec_454(sans_si5_ext), avec_454(sans_si5_ext, c9_454[1L]))),
+              tolerance = 1e-10)
+verifier_egal("#454, version ou contrat exclus : date d'effet manquante (D03i `exclure`), à l'extraction : version de CT9, SI5 sur CT9 seul, puis aussi sur CT1, puis de survenance refusée, puis par son seul dossier deces ; contrat CT9 collectif, puis individuel",
+              list(calcul_453(d03i_454, collectif_453, gs_453(date_effet = D(NA))), calcul_453(d03i_454, deux_contrats("AS5"), gs_453(date_effet = D(NA))),
+                   calcul_453(d03i_454, collectif_453, gs_453(date_effet = D(NA)), si_453("SI5", date_survenance = refusee_453)),
+                   calcul_453(a_extraction(function(p) exclure_450("D03i")(sans_arret(p))), maintien_453, gs_453(date_effet = D(NA))),
+                   calcul_453(d03i_454, collectif_453, ct_453(date_effet = D(NA))),
+                   calcul_453(a_extraction(function(p) exclure_450("D03i")(sans_arret(p))), individuel_453, ct_453(date_effet = D(NA)))),
+              lapply(list(sans_si5_ext, tous_ext, sans_si5_ext, sans_si5_ext, sans_si5_ext, sans_si5_ext), avec_454, c9_454[1L]), tolerance = 1e-10)
+verifier_egal("#454 : date d'effet manquante, borne connue de 2020 qui exclut la survenance, version, puis contrat individuel : rien n'est perdu par l'exclusion, aucune ligne ; version de CT9 sous D03i `conserver` : arrêt",
+              list(calcul_453(d03i_454, collectif_453, gs_453(date_effet = D(NA), date_fin = D("2020-01-01"))),
+                   calcul_453(a_extraction(function(p) exclure_450("D03i")(sans_arret(p))), individuel_453, ct_453(date_effet = D(NA), date_terme = D("2020-01-01"))),
+                   calcul_453(a_extraction(exclure_450("D03i", "conserver")), collectif_453, gs_453(date_effet = D(NA)))),
+              list(sans_si5_ext, sans_si5_ext, arret_450("D03i")), tolerance = 1e-10)
+# contrat exclu : toutes les unités de CT1 (ct1_454), ordre des octets
+ct1_exclu_454 <- function(...) calcul_453(exclure_450("D02a"), ..., function(b) clore_450(b, "CT1"))
+verifier_egal("#454 : CT1 exclu : poste à 0, une ligne par unité de R4 ; dossiers sans unité, aucune ligne : DC3 clos ; DC3 et SI3 exclus, D02a",
+              list(ct1_exclu_454(), ct1_exclu_454(function(b) dossier_clos(b, "DC3", "SI3")), ct1_exclu_454(si_453("SI3", date_declaration = D("2025-10-01")))),
+              { x <- attendu_450(0, 0, c(0L, 0L), ct1_454); y <- x; y[[4L]] <- setdiff(ct1_454, "exclue rente_conjoint id_dossier=DC3"); list(x, y, y) }, tolerance = 1e-10)
+# DC1, une rente non ouverte, RC1 ; exclusions posées sur la vue : CT1, puis RC1 elle-même
+cp_454 <- canoniser_plan(e_r4$plan)
+tables_454 <- b2_ns$resoudre_tables(b2_ns$.tables_plan_eclatees(cp_454$tables), e_r4$tables, b2_ns$.usages_exiges(b2_ns$.postes_plan(cp_454, cat4), cp_454, cat4))$tables
+lignes_vue_454 <- function(rente_exclue) {
+  v <- b2_ns$vue_a_date(e_r4$base, A316, cp_454$donnees, cp_454$conventions, GAR_RENTES)
+  v$exclu$engagement$contrats[b2_ns$valeurs_vue(v, "contrats", "id_contrat") %in% "CT1"] <- TRUE
+  v$exclu$engagement$rentes[b2_ns$valeurs_vue(v, "rentes", "id_rente") %in% "RC1"] <- rente_exclue
+  i <- b2_ns$.engagement_rentes_a_constituer(v, cp_454, tables_454, cat4, "rente_conjoint", "rentes_a_constituer")$indicateurs
+  sub("id_dossier=", "", i$detail[i$regle == "unite_couverture_exclue"], fixed = TRUE)
+}
+copie_dc1 <- function(b) { x <- b$rentes[b$rentes$id_dossier %in% "DC1", ]; x$id_rente <- paste0(x$id_rente, "b"); b$rentes <- rbind(b$rentes, x); b }
+d02b_454 <- function(p) { p$donnees$hypotheses <- c(p$donnees$hypotheses, lapply(b2_ns$REFERENTIELS, function(r) list(motif = "D02b", referentiel = r, poste = "tous", valeur = "regle"))); p }
+dc1_454 <- function(plan, ...) grep("DC1", calcul_453(function(p) plan(exclure_450("D02a")(p)), ..., function(b) clore_450(b, "CT1"))[[4L]], value = TRUE)
+verifier_egal("#454 : CT1 exclu, DC1 : une ligne, même à deux rentes non ouvertes ; aucune s'il est clos ou ouvert après l'arrêté (D02b `regle`), ou si RC1 est elle-même exclue (les autres unités de R4 restent citées) ; GS2 de code refusé : cité par les deux garanties",
+              list(dc1_454(identity), dc1_454(identity, copie_dc1), dc1_454(identity, function(b) dossier_clos(b, "DC1", "SI1")),
+                   dc1_454(d02b_454, poser_453("dossiers", "id_dossier", "DC1", date_ouverture = D("2026-01-10"))),
+                   lignes_vue_454(FALSE), lignes_vue_454(TRUE), dc1_454(identity, function(b) refuser_450(b, "GS2"))),
+              { x <- paste0("exclue ", GAR_RENTES, " id_dossier=DC1"); y <- c("DC1", "DC3", "DC4", "SI5|GS2", "SI6|GS2", "SI7|GS2")
+                list(x[1L], x[1L], character(0), character(0), y, y[-1L], x) })
+verifier_egal("#454 : sans les exclusions, une version sans date d'effet (D03i `exclure`) n'est cherchée que si aucune version lisible de même contrat et de même collège n'est en vigueur ; seule, elle est trouvée ; avec les exclusions, jamais",
+              lapply(list(composer_453(collectif_453, copie_453(date_effet = D(NA))), composer_453(collectif_453, gs_453(date_effet = D(NA)))), function(f) {
+                p <- canoniser_plan(d03i_454(e_r4$plan))
+                v <- b2_ns$vue_a_date(f(e_r4$base), D("2026-01-31"), p$donnees, p$conventions, GAR_RENTES)
+                lapply(c(FALSE, TRUE), function(e) { x <- situations_poste(v, "rente_conjoint", "engagement", exclusions = e); x$cle[x$id_sinistre == "SI5"] })
+              }), list(list("SI5|GS2_CT9", "SI5|GS2_CT9"), list("SI5|GS2_CT9", character(0))))
+verifier_egal("#454 : version de CT9 sans date d'effet (D03i `exclure`) et sa copie de fin refusée, ou de collège manquant, affiliation exclue : la première n'est pas lisible et n'écarte pas l'autre, les deux sont citées",
+              lapply(list(copie_453(date_fin = refusee_453), copie_453(college = NA_character_)), function(f)
+                calcul_453(a_extraction(function(p) exclure_450("D03i")(d03c_454(p))), collectif_453, f, gs_453(date_effet = D(NA)), sal_454("AF5_CT9"))),
+              rep(list(avec_454(sans_si5_ext, c("SI5|GS2_CT9", "SI5|GS2_CT9_A"))), 2L), tolerance = 1e-10)
+verifier_egal("#454, fin refusée au 31/12/9999 : versions successives de CT9, affiliation de AS5 exclue : la version lisible seule est citée",
+              calcul_453(d03c_454, collectif_453, successives_453(sentinelle_453), sal_454("AF5_CT9")), avec_454(sans_si5, c9_454[1L]), tolerance = 1e-10)
+verifier_egal("#454 : CT1 exclu, D13 déclaré pour un autre poste seulement : SI7 est cité ; hors du poste, il n'exige pas la déclaration",
+              calcul_453(function(p) exclure_450("D02a")(d13_453("1", "tardifs")(p)), function(b) clore_450(b, "CT1")), attendu_450(0, 0, c(0L, 0L), ct1_454))
+verifier_egal("#454 : date d'effet connue qui exclut la survenance, version exclue (D02a, fin antérieure à l'effet) : aucune ligne ; contrat individuel sans date d'effet, non exclu (D03i `conserver` ; #456) : aucune ligne",
+              list(calcul_453(exclure_450("D02a"), collectif_453, gs_453(date_effet = jour_si5 + 2, date_fin = jour_si5 + 1)),
+                   calcul_453(a_extraction(function(p) exclure_450("D03i", "conserver")(sans_arret(p))), individuel_453, ct_453(date_effet = D(NA)))),
+              list(sans_si5, sans_si5_ext), tolerance = 1e-10)
+verifier_egal("#454 : rien n'est perdu, aucune ligne : R4 ; SI5 exclu lui-même, son affiliation aussi ; seconde affiliation de AS5 à CT1, non exclue (même version) ; décès instruits SI9, et SI3 sur CT1 et CT9 (la ligne contrat_sans_dossier_rente n'y est plus) ; SI7, D13 `signalement`",
+              list(poste_450(r_r4), calcul_453(function(p) d03c_454(exclure_450("D02a")(p)), sal_454("AF5"), si_453("SI5", date_declaration = D("2025-01-01"))),
+                   calcul_453(d03c_454, function(b) { x <- b$affiliations[b$affiliations$id_affiliation == "AF5", ]; x$id_affiliation <- "AF5_bis"; b$affiliations <- rbind(b$affiliations, x); b },
+                              sal_454("AF5")),
+                   calcul_453(d03c_454, sal_454("AF9")), calcul_453(d03c_454, deux_contrats("AS3"), sal_454("AF3_CT9")),
+                   calcul_453(function(p) d03c_454(d13_453("signalement")(p)), deux_contrats("AS7"), sal_454("AF7_CT9"))),
+              list(tous_450, sans_si5, tous_450, tous_450, tous_450, sans_si7), tolerance = 1e-10)
+verifier_egal("#454 : exclusion pour `triangle` seule : l'affiliation couvre toujours, arrêt assiette_non_determinee",
+              calcul_453(function(p) { p$donnees$exclusions <- c(p$donnees$exclusions, lapply(b2_ns$FAMILLES_CALCUL, function(f) list(motif = "D03c", famille = f, action = if (f == "triangle") "exclure" else "conserver"))); p },
+                         sal_454("AF5")), arret_450("assiette_non_determinee"))
+verifier_egal("#454 : deux collèges de CT1, seconde affiliation de AS6 exclue : une seule version, montants de R4 ; le second collège est cité (avant : arrêt parametre_non_determine)",
+              calcul_453(function(p) d03c_454(exclure_450("D11c", "conserver")(p)), second_college("AS6"), sal_454("AF6C")), avec_454(tous_450, "SI6|GS2_C"), tolerance = 1e-10)
+r_454c <- var_base_316(second_college("AS6"), exclure_450("D11c"))
+verifier_egal("#454 : deux collèges de CT1, D11c `exclure`, les deux affiliations de AS6 exclues : poste sans SI6, une ligne par version (avant : arrêt parametre_non_determine) ; totaux, rentes en service comprises",
+              list(poste_450(r_454c), total_454(r_454c)),
+              list(attendu_450(1542334.7388799040, 467994.3122529991, c(5L, 3L), exclues_454(c("SI6|GS2", "SI6|GS2_C"))), c(1542334.7388799040, 631249.3905598614)), tolerance = 1e-10)
+r_454o <- var_base_316(composer_453(function(b) affilier_439(c("CT9", "CT10"), assure = "AS6", b = b), function(b) {
+  x <- b$affiliations[b$affiliations$id_affiliation == "AF3", ]
+  x[c("id_affiliation", "id_contrat")] <- list("AF3_CT9", "CT9")
+  b$affiliations <- rbind(b$affiliations, x)
+  b
+}, sal_454("AF5", "AF6_CT9", "AF6_CT10")), d03c_454)
+verifier_egal("#454 : ordre des lignes : après contrat_sans_dossier_rente, dernières du poste de la garantie, triées par clé (octets) ; sans valeur, dépassement",
+              { x <- r_454o$indicateurs; x <- x[x$poste == "rentes_a_constituer", ]; y <- x[x$regle %in% "unite_couverture_exclue", ]
+                list(poste_450(r_454o)[[4L]], tail(x$regle[x$garantie == "rente_conjoint"], 4L), unique(unname(as.list(y[c("valeur_regle", "valeur_retenue", "depassement")])))) },
+              list(c("rente_conjoint id_dossier=SI3|GS2_CT9", exclues_454(c("SI5|GS2", "SI6|GS2_CT10", "SI6|GS2_CT9"))),
+                   c("contrat_sans_dossier_rente", rep("unite_couverture_exclue", 3L)), list(rep(NA_real_, 6L), rep(TRUE, 6L))))
+verifier_egal("#454 : aucune ligne unite_couverture_exclue ni contrat_sans_dossier_rente dans les références des 26 couples, que la batterie de reproductibilité compare aux résultats",
+              { f <- list.files(file.path(racine, "tests", "reference"), "^resultat\\.txt$", recursive = TRUE, full.names = TRUE)
+                x <- vapply(f, function(z) { l <- readLines(z, encoding = "UTF-8"); l <- l[startsWith(l, "indicateurs/regle\t")]
+                  c(length(l), sum(grepl("unite_couverture_exclue|contrat_sans_dossier_rente", l))) }, c(0, 0), USE.NAMES = FALSE)
+                list(ncol(x), unique(x[1L, ]), sum(x[2L, ])) }, list(nrow(COUPLES_REFERENCE), 1, 0))
 
 section("rentes à constituer : enfant posthume ou né après l'arrêté (#299, rang 5 de B4b ; spécification de B4b, § 5 (erratum 1.0.7) et § 6.2, lignes K8, K12 et K13)")
 # Base construite construite-rentes-03 (= construite-rentes-02 + K8, K12 et K13, M1139, M1142 à
