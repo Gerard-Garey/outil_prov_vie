@@ -4296,11 +4296,16 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 #     bénéficiaires du dossier ou membres éligibles de la famille du sinistre ; sans famille,
 #     famille_inconnue, bénéficiaire fictif, ouverture certaine (poids 1 pour une garantie à un
 #     bénéficiaire, max(1, τ) sinon) ;
+#   - S3 : une unité par (sinistre, version de la garantie), chaque contrat payant sa rente entière
+#     (spécification de B4bs, § 1 ; #450) ;
 #   - S3a (instruction_pendante) et S3b (instruction_absente, D13 sous H seulement : valeur p de
 #     l'hypothèse lue pour le poste ou `tous`), famille_inconnue : bénéficiaire fictif, poids τ
 #     (taux d'ouverture du lien ouverture_rente, plan$liens) sous D03d (hypothèse placée sur
 #     l'assuré), sinon poids de la situation récente (conjoint : 1 si la situation se lit en un lien
 #     couvert par conjoint_vise, 0 sinon ; enfants : nombre_enfants_charge, à défaut τ) ; S3b : x p.
+# Décès instruit, contrat sans dossier de la garantie : jamais valorisé, ligne contrat_sans_dossier_rente
+# (.indicateurs_contrat_sans_dossier()). Unité dont la seule couverture est exclue : hors du poste, ligne
+# unite_couverture_exclue (.indicateurs_couverture_exclue()).
 # Une garantie à plusieurs bénéficiaires est celle dont le flux rente_periodique lit le paramètre
 # de fin de charge (garantie_plusieurs_beneficiaires() ; sans nom de garantie). Bénéficiaire fictif (structure
 # familiale par défaut, § 4.5, une seule construction) : conjoint né à la naissance de l'assuré +
@@ -4324,12 +4329,13 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # des dossiers non valorisés (élément `indicateurs` du résultat, poste calculé).
 # Arrêts, dans cet ordre (motifs existants seuls, § 4.7) : bilan (postes_a_arreter()) ; dossier de
 # garantie invisible ; ligne de portée ligne lue par une unité (arret_refus_ligne()) ; rente de la
-# garantie de classe non déterminée ou d'événement exclu, version de S3 non unique
-# (parametre_non_determine) ; assiette (affiliation_non_determinee, assiette_non_determinee) ; puis
+# garantie de classe non déterminée ou d'événement exclu, S3 dont le contrat a une autre version de la
+# garantie pour ce sinistre, unité ou dossier d'un autre collège (parametre_non_determine) ; assiette (affiliation_non_determinee, assiette_non_determinee) ; puis
 # ceux du calcul par rente (.rentes_calcul()) ; plus petite clé en cause (tri radix). Rend
 # list(arret, identifiant, expose, refus, unites (cle, id_sinistre, champ, etat, date_entree_etat,
 # s2, codes), calc (sortie de .rentes_calcul()), indicateurs et borne (bénéficiaire assuré seul ;
-# borne rendue aussi sous un arrêt)).
+# borne rendue aussi sous un arrêt), sans_dossier (lignes contrat_sans_dossier_rente), perdues (lignes
+# unite_couverture_exclue)).
 .rentes_constituer_calcul <- function(vue, plan, tables, catalogue, garantie, poste) {
   a <- vue$bilan$vue$date_arrete
   vv <- function(t, c1) valeurs_vue(vue, t, c1)
@@ -4375,7 +4381,8 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   rr <- ra$rentes[!is.na(apparier_cles(ra$rentes$id_dossier, dos_id[k_g])) & !exclu$rentes[ra$rentes$ligne], , drop = FALSE]
   classe_dos <- ra$dossiers$classe[apparier_cles(rr$id_dossier, ra$dossiers$id_dossier)]
   nd_rente <- rr$id_dossier[is.na(rr$classe) | (rr$evenement_exclu & !(rr$classe %in% "extinction"))]
-  s1 <- rr[rr$classe %in% "non_ouvert" & !rr$evenement_exclu & !(classe_dos %in% "extinction"), , drop = FALSE]
+  non_ouvertes <- function(r, classe) r[r$classe %in% "non_ouvert" & !r$evenement_exclu & !(classe %in% "extinction"), , drop = FALSE]
+  s1 <- non_ouvertes(rr, classe_dos)
   if (assure_payeur) {
     # bénéficiaire assuré (spécification de B5f, § 4.2, § 4.2 bis, § 4.3 et § 4.12, erratum 0.1.4) :
     # par dossier possible, état du sinistre à l'arrêté par l'automate de l'arrêt de travail
@@ -4449,31 +4456,54 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                                              ";cause=", cause_ind[k_i]))
   }
   saisie_s1 <- as.numeric(vv("rentes", "date_saisie"))[s1$ligne]
-  # S2a, S3 : situations de `donnees` ; S2a des dossiers possibles ; S3 de sinistre non exclu, les
-  # versions de couverture exclue étant écartées avant leur décompte (#439) ; S3b sous H de D13 seulement
+  # S2a, S3 : situations de `donnees` ; S2a des dossiers possibles ; S3 de sinistre non exclu, sans les
+  # versions de couverture exclue (#439) ni les affiliations exclues (#454) ; S3b sous H de D13
+  # seulement ; décès instruits à part, hors du poste
   if (!assure_payeur) {
-    st <- situations_rentes_a_constituer(vue, garantie, "engagement")
-    st <- st[(st$situation == "dossier_sans_rente" & !is.na(apparier_cles(st$id_dossier, dos_id[k_g]))) |
-               (st$situation != "dossier_sans_rente" & !exclu$sinistres[st$ligne_sinistre]), , drop = FALSE]
+    possibles <- function(x, k) x[(x$situation == "dossier_sans_rente" & !is.na(apparier_cles(x$id_dossier, dos_id[k]))) |
+                                    (x$situation != "dossier_sans_rente" & !exclu$sinistres[x$ligne_sinistre]), , drop = FALSE]
+    st <- possibles(situations_rentes_a_constituer(vue, garantie, "engagement"), k_g)
+    instruits <- st[st$situation == "instruit", , drop = FALSE]
+    st <- st[st$situation != "instruit", , drop = FALSE]
+    # unités perdues par l'exclusion de leur couverture (spécification de B4bs, § 3 ; #454) : mêmes situations sans les
+    # exclusions, moins celles du poste ; `perdus` : leurs dossiers possibles (S1, S2a), de couverture exclue
+    code_refuse <- lignes_refus_ligne_vue(vue, "garanties_souscrites", "code_garantie")
+    perdus <- which(!exclu$dossiers & !is.na(apparier_cles(dos_gs, couverture)) &
+                      ((code_d == garantie) %in% TRUE | code_refuse[apparier_cles(dos_gs, gs_id)] %in% TRUE))
+    rx <- ra$rentes[!is.na(apparier_cles(ra$rentes$id_dossier, dos_id[perdus])) & !exclu$rentes[ra$rentes$ligne], , drop = FALSE]
+    s1_x <- non_ouvertes(rx, ra$dossiers$classe[apparier_cles(rx$id_dossier, ra$dossiers$id_dossier)])
+    st_x <- possibles(situations_rentes_a_constituer(vue, garantie, "engagement", exclusions = FALSE), perdus)
+    st_x <- st_x[st_x$situation != "instruit" & is.na(apparier_cles(st_x$cle, st$cle)), , drop = FALSE]
   }
   # S3b sans hypothèse D13 du poste ou de `tous` : sous S (aucune hypothèse placée), hors du poste ;
   # avec une hypothèse D13 de comptes_sociaux appliquée à la ligne pour un autre poste seulement,
   # refus de lecture R2 (declaration_manquante, comme D03c et D03f), différé après les arrêts :
-  # unité gardée, valorisée à 0 d'ici là
-  p_d13 <- rep(1, nrow(st))
-  refus_d13 <- character(0)
-  absente <- which(st$situation == "instruction_absente")
-  if (length(absente)) {
-    v13 <- h("D13", "sinistres", st$ligne_sinistre[absente])
-    p_d13[absente] <- suppressWarnings(as.numeric(v13))
-    autre13 <- is.na(v13) & !is.na(hypothese_vue(vue, "D13", .REFERENTIEL_RENTE, "sinistres", st$ligne_sinistre[absente], poste,
-                                                  autre_poste = TRUE))
-    p_d13[absente[autre13]] <- 0
-    refus_d13 <- as.character(st$id_sinistre[absente[autre13]])
-    garde <- !is.na(p_d13)
-    st <- st[garde, , drop = FALSE]
-    p_d13 <- p_d13[garde]
+  # unité gardée, valorisée à 0 d'ici là ; sans hypothèse placée, nature ou instruction refusée (D13 ne la
+  # détecte pas) ou survenance inconnue : hors du poste sous `signalement` déclaré pour lui ou `tous`, sinon unité
+  # gardée, qui arrête le poste (spécification de B4bs, § 2 ; #453)
+  lecture_d13 <- function(st) {
+    p <- rep(1, nrow(st))
+    refus <- character(0)
+    absente <- which(st$situation == "instruction_absente")
+    if (length(absente)) {
+      v13 <- h("D13", "sinistres", st$ligne_sinistre[absente])
+      p[absente] <- suppressWarnings(as.numeric(v13))
+      autre13 <- is.na(v13) & !is.na(hypothese_vue(vue, "D13", .REFERENTIEL_RENTE, "sinistres", st$ligne_sinistre[absente], poste,
+                                                    autre_poste = TRUE))
+      p[absente[autre13]] <- 0
+      douteux <- (lignes_refus_ligne_vue(vue, "sinistres", "nature_sinistre") | lignes_refus_ligne_vue(vue, "sinistres", "date_survenance") |
+                    lignes_refus_ligne_vue(vue, "sinistres", "date_instruction") |
+                    dates_inconnues_vue(vue, "sinistres", "date_survenance"))[st$ligne_sinistre[absente]]
+      if (!(.traitement_declare(plan, "D13", poste) %in% "signalement")) p[absente[douteux & is.na(v13)]] <- 0
+      refus <- as.character(st$id_sinistre[absente[autre13]])
+    }
+    list(p = p, refus = refus)
   }
+  d13 <- lecture_d13(st)
+  refus_d13 <- d13$refus
+  garde <- !is.na(d13$p)
+  st <- st[garde, , drop = FALSE]
+  p_d13 <- d13$p[garde]
   # unités
   u1 <- unique(s1$id_dossier)
   u1 <- u1[order(u1, method = "radix")]
@@ -4568,6 +4598,12 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                     lecture_unites("parametres", "id_garantie_souscrite", unites$id_garantie_souscrite, unite = u_ar, s2 = FALSE))
     n_ar <- length(ids_ar)
   }
+  # dossiers possibles d'une garantie de code refusé, qui peut être celle du poste : ils lisent sa ligne (#453)
+  k_ref <- k_g[!is.na(apparier_cles(dos_gs[k_g], refuses))]
+  lect_ar <- c(lect_ar, list(lecture_unites("garanties_souscrites", "id_garantie_souscrite", dos_gs[k_ref], unite = n_ar + seq_along(k_ref),
+                                            s2 = FALSE)))
+  ids_ar <- c(ids_ar, dos_id[k_ref])
+  n_ar <- n_ar + length(k_ref)
   pa_tout <- postes_a_arreter(catalogue, vue$bilan, plan$postes, parties_ligne())
   ar <- arret_refus_ligne(vue, pa_tout, paste(garantie, poste, sep = "/"), "engagement", n_ar, lect_ar, ids_ar, listees)
   res$expose <- ar$lignes
@@ -4576,7 +4612,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   invisibles <- dossiers_garantie_invisible(vue, "engagement")
   if (length(invisibles)) return(arreter("parametre_non_determine", invisibles[1L]))
   if (length(ar$lignes)) return(arreter(ar$motif, ar$identifiant))
-  if (!all(is.na(apparier_cles(dos_gs[k_g], refuses)))) {
+  if (length(k_ref)) {
     stop("erreur interne de provie : .rentes_constituer_calcul() : dossier de code de garantie refus\u00e9 non arr\u00eat\u00e9",
          call. = FALSE)
   }
@@ -4770,7 +4806,46 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   res$calc <- calc
   # bénéficiaire assuré : lignes invalidite_sans_rente_en_service du poste (§ 4.12), poste calculé
   if (assure_payeur) res$indicateurs <- ind_sans_c
+  else {
+    res$sans_dossier <- .indicateurs_contrat_sans_dossier(vue, poste, garantie, instruits, s2b$id_sinistre[s2b$verdict %in% TRUE])
+    # unité perdue que D13 aurait mise hors du poste : aucune ligne
+    res$perdues <- .indicateurs_couverture_exclue(poste, garantie, c(s1_x$id_dossier, st_x$cle[!is.na(lecture_d13(st_x)$p)]))
+  }
   res
+}
+
+# Lignes d'indicateur contrat_sans_dossier_rente du poste calculé des rentes à constituer (spécification de B4bs, § 1 ;
+# #450), une par unité, triées par clé (octets) : décès instruit qui ouvre droit à la rente, ou peut l'ouvrir (condition de
+# famille indéterminée), sur un contrat où il n'a aucun dossier de la garantie ; la rente n'est pas valorisée.
+# `instruits` : lignes `instruit` de situations_rentes_a_constituer() ; condition de famille de la version :
+# verdict_dossier_rente_non_ouvert(), argument `unites`. `signales` : sinistres que le même prédicat, lu par sinistre,
+# dit remplir la condition (bilan, dossier_rente_non_ouvert).
+.indicateurs_contrat_sans_dossier <- function(vue, poste, garantie, instruits, signales) {
+  vv <- function(t, c1) valeurs_vue(vue, t, c1)
+  gs <- "garanties_souscrites"
+  contrat <- function(ids) vv(gs, "id_contrat")[apparier_cles(ids, vv(gs, "id_garantie_souscrite"))]
+  code <- function(ids) vv(gs, "code_garantie")[apparier_cles(ids, vv(gs, "id_garantie_souscrite"))]
+  paire <- function(sinistre, ids) paste(sinistre, contrat(ids), sep = "\r")
+  d <- which(vue$retenu$dossiers & code(vv("dossiers", "id_garantie_souscrite")) %in% garantie)
+  avec <- paire(vv("dossiers", "id_sinistre")[d], vv("dossiers", "id_garantie_souscrite")[d])
+  x <- instruits[code(instruits$id_garantie_souscrite) %in% garantie & is.na(apparier_cles(instruits$id_sinistre, signales)) &
+                   is.na(apparier_cles(paire(instruits$id_sinistre, instruits$id_garantie_souscrite), avec)), , drop = FALSE]
+  droit <- verdict_dossier_rente_non_ouvert(vue, garantie, unites = data.frame(
+    sinistre = x$ligne_sinistre, version = apparier_cles(x$id_garantie_souscrite, vv(gs, "id_garantie_souscrite"))))
+  cles <- sort(x$cle[!(droit %in% FALSE)], method = "radix")
+  .lignes_indicateurs_engagement(length(cles), "contrat_sans_dossier_rente", poste, garantie, NA_real_, NA_real_, TRUE,
+                                 paste0("id_dossier=", cles, recycle0 = TRUE))
+}
+
+# Lignes d'indicateur unite_couverture_exclue du poste calculé des rentes à constituer (spécification de B4bs, § 3 ;
+# #454), une par unité de clé dans `cles`, triées par clé (octets) : unité que le poste aurait comptée, valorisée ou
+# arrêtée par une valeur refusée, sans l'exclusion pour `engagement` de l'affiliation, du contrat ou de la version qui la
+# couvre, et que nul autre élément de même version ne couvre. Une rente dont l'état à l'arrêté n'est pas déterminé n'en est
+# pas une : elle peut être en service (spécification de B4bs, § 3, limite 5).
+.indicateurs_couverture_exclue <- function(poste, garantie, cles) {
+  cles <- sort(unique(cles), method = "radix")
+  .lignes_indicateurs_engagement(length(cles), "unite_couverture_exclue", poste, garantie, NA_real_, NA_real_, TRUE,
+                                 paste0("id_dossier=", cles, recycle0 = TRUE))
 }
 
 # Méthode et statut de la cellule d'un poste à champs : « champ:méthode » de chaque champ de `champs`, joints par « ; »
@@ -4794,7 +4869,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
 # ouverture du dossier ou déclaration du sinistre ; methode : méthode du champ ; montant : somme
 # commune des lignes pondérées de ses bénéficiaires ; hypotheses_defaut : D03a, D03c, D03d, D13 et
 # codes S2) ; échéancier de toutes les lignes, clé de l'unité ; indicateurs : bénéficiaire
-# désigné comme l'assuré (.indicateurs_membre_assure(), #436), et ceux du bénéficiaire assuré. Statut d'une
+# désigné comme l'assuré (.indicateurs_membre_assure(), #436), contrat sans dossier de rente d'un décès instruit
+# (.indicateurs_contrat_sans_dossier(), #450), unité de couverture exclue (.indicateurs_couverture_exclue(),
+# #454), et ceux du bénéficiaire assuré. Statut d'une
 # unité : famille_connue, le plus faible de ses rentes, jugement_expert sous une hypothèse par
 # défaut, une hypothèse de la vue ou un point lu hors des axes ; famille_inconnue, jugement_expert.
 # Méthode de la cellule : « champ:méthode » des champs présents parmi les unités (les deux sans
@@ -4886,9 +4963,11 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                              stringsAsFactors = FALSE)
   # indicateurs (bénéficiaire assuré ; vides sinon) : ANC_143_12 et borne_loi_maintien, puis
   # invalidite_sans_rente_en_service (.rentes_constituer_calcul()), puis lignes du noyau ; bénéficiaire
-  # désigné comme l'assuré décédé (#436), toute garantie
+  # désigné comme l'assuré décédé (#436), toute garantie ; puis contrat_sans_dossier_rente (#450) et
+  # unite_couverture_exclue (#454)
   indicateurs <- rbind(ind_anc, if (!is.null(calc$indicateurs)) calc$indicateurs, calc$calc$indicateurs,
-                       .indicateurs_membre_assure(vue, poste, garantie, rr$cle, u$id_sinistre[apparier_cles(rr$cle, u$cle)], rr$id_membre))
+                       .indicateurs_membre_assure(vue, poste, garantie, rr$cle, u$id_sinistre[apparier_cles(rr$cle, u$cle)], rr$id_membre),
+                       calc$sans_dossier, calc$perdues)
   rownames(indicateurs) <- NULL
   list(cellules = cel, dossiers = dossiers, echeanciers = echeanciers, indicateurs = indicateurs,
        unites_sans_dossier = sans_dossier)
@@ -9127,6 +9206,14 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
 # Défaut dont le traitement déclaré décide de la valorisation d'une unité, par situation (§ 1.3).
 .MOTIFS_OUVERTURE <- c(instruction_absente = "D13", dossier_non_ouvert = "D14")
 
+# Valeur déclarée au plan pour le défaut `motif` en comptes sociaux : pour `poste`, à défaut pour `tous` ; NA sans elle.
+.traitement_declare <- function(plan, motif, poste) {
+  lue <- function(p) {
+    unlist(lapply(plan$donnees$hypotheses, function(h) if (h$motif == motif && h$referentiel == .REFERENTIEL_RENTE && h$poste == p) h$valeur))
+  }
+  c(lue(poste), lue("tous"), NA_character_)[1L]
+}
+
 # Famille d'un dossier que l'on suppose ouvert (§ 3.3) : paramètre famille_ouverture du champ famille_inconnue.
 .famille_ouverture_plan <- function(plan, catalogue, garantie) {
   p <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["famille_inconnue"]])
@@ -9150,14 +9237,9 @@ REGLE_IAD_EN_COURS <- "iad_en_cours"
   s <- suivi_conjoint_a_date(vue, "engagement", o)
   s <- s[nrow(s) - nrow(o) + seq_len(nrow(o)), , drop = FALSE]
   poste <- .poste_methode(catalogue, garantie, METHODES_OUVERTURE_CONJOINT[["famille_connue"]])
-  # valeur déclarée pour le poste, à défaut pour `tous`
-  declare <- function(m) {
-    lue <- function(p) unlist(lapply(plan$donnees$hypotheses, function(h) if (h$motif == m && h$referentiel == .REFERENTIEL_RENTE && h$poste == p) h$valeur))
-    c(lue(poste), lue("tous"), NA_character_)[1L]
-  }
   o$motif <- unname(.MOTIFS_OUVERTURE[o$situation])
   o$motif[is.na(o$motif)] <- ""
-  o$traitement <- vapply(o$motif, declare, "", USE.NAMES = FALSE)
+  o$traitement <- vapply(o$motif, function(m) .traitement_declare(plan, m, poste), "", USE.NAMES = FALSE)
   # survenance inconnue : ni second décès ni famille ne se jugent, l'unité arrête
   o$connu <- !is.na(s$source_second_deces) & !is.na(o$survenance)
   o$famille_inconnue <- !o$connu & o$situation %in% c("instruction_pendante", "instruction_absente") & !(o$verdict %in% TRUE)

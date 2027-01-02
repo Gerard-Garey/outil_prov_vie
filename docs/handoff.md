@@ -1,43 +1,63 @@
-# Handoff — claude/double-effet-reliquats (31 décembre 2026, fin de branche)
+# Handoff — claude/rentes-a-constituer-reliquats (2 janvier 2027, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `7503bb6`, version `0.37.0`, les cinq issues de B6r faites. CI de `7503bb6` **verte, 12 contrôles, 17 min** (run 53043299642) : unitaires 5 929 OK et 5 ATTENDU (somme des quatre parts), reproductibilité 281 OK et 1 ATTENDU, concordance 45 OK, invariance 2 326 appels, 0 ECHEC. CI de ce handoff non lue à la rédaction.
+> *Rédigé par la session principale (IA).* État mesuré : tête `0f18089`, version `0.37.0`, rangs 0, 1, 1r, 2, 2 bis et 3 de B4bs faits et visés. CI de `f1b1f05`, dernier commit de code (run 53297280164) : **verte, 12 contrôles** : unitaires 6 017 OK et 5 ATTENDU (somme des quatre parts), reproductibilité 281 OK et 1 ATTENDU, concordance 45 OK, invariance 2 326 appels, 0 ECHEC. `0f18089` ne change que `docs/` ; sa CI et celle de ce handoff ne sont pas lues à la rédaction.
 
 ## 1. Suite prévue
 
-1. **Fusion de la PR #457** par le mainteneur (commit de fusion), une fois la PR sortie du brouillon et la CI verte. Vérifier ensuite que #436, #447, #434, #440 et #438 sont fermées.
-2. **Branche suivante : lot B4bs** (M1493), nom proposé `claude/rentes-a-constituer-reliquats` : #450, #453, #454, #456, #451. `docs/feuille-de-route.md`, § 2. Son premier commit est le point d'étape de la quatre-vingt-sixième série (`architect-approfondi`) : clore et archiver le § 1.40, ranger #458, #459 et #460.
-3. Puis B6c.
+Branche de travail : B4bs, PR brouillon **#461**. Plan approuvé : `docs/feuille-de-route.md`, § 1.41 (P1, P4, P9).
+
+1. **Rang 4 (#456)**, première action, `coder-approfondi` : déclarer `contrats.date_effet` et `contrats.id_assure` pour les deux rentes (un contrat sans date d'effet arrête le poste) ; *élargi* (**M1524**) à la ligne `unite_couverture_exclue` sous D03i `exclure`, à tout arrêté, versions de garantie comprises. Spécification de B4bs `0.1.7`, § 4 (règle, cas, critères) et § 3, limite 3.
+2. **Rang 5 (#460)**, puis fin de branche : `docwriter`, version `0.38.0` proposée, revue finale complète.
+
+**Visa du mainteneur avant commit** aux rangs 4 et 5 : l'exception de M1522 ne valait que pour les rangs 2 bis et 3.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. À savoir pour la suite :
+Aucun code en attente. Ce qui n'est écrit nulle part ailleurs :
 
-- **#460 est non prudente et sans signal** (capital décès, membre de la famille sans `id_sinistre`) : à examiner tôt au point d'étape. #458 et #459 ne touchent que les codes et le statut.
-- **Un push annule la CI en cours** : « Tests » et « Invariance du bilan » ressortent alors en échec, leurs parts en `cancelled`. Lire les parts avant de chercher une cause. Ne pousser que ce qui est prêt.
-- **Concordance `--strict`** : elle ne voit pas un argument manquant dans une signature citée. Contrôler les signatures à la main au passage de `docwriter`.
-- **Décompte unitaire** : le conteneur donne plus d'OK que la CI (témoins de la voie git, joués dans « Contrôles du dépôt »).
-- **« Ligne hors de la vue admise »** : la condition est écrite une dizaine de fois dans `R/engagement.R` ; une fonction commune est une piste pour #458 (remarque d'`audit`, sans issue).
-- **Scripts de mesure** des relecteurs : hors dépôt, perdus avec le conteneur ; les valeurs utiles sont en dur dans les tests, la spécification et les issues.
+- **Prototype de la ligne sous D03i** (`actuary-approfondi`, non relu). Cause : à un arrêté antérieur à l'extraction, la visibilité d'une ligne sans date d'effet est inconnue (`statut` NA), donc la ligne est hors de la vue. Inséré dans `situations_rentes_a_constituer()` (`R/donnees.R`), avant la lecture, au seul second passage (`exclusions = FALSE`) :
+
+  ```r
+  if (!exclusions && !.vue_totale(ctx)) {
+    st <- .visibilite_a(ctx, "vue")$statut
+    gs <- "garanties_souscrites"
+    nd <- function(t) is.na(st[[t]]) & exclu[[t]] & is.na(.valeurs(ctx, t, "date_effet"))
+    ct <- if (NROW(ctx$base$contrats)) nd("contrats") else logical(0)
+    orph <- is.na(st[[gs]]) & !is.na(apparier_cles(.valeurs(ctx, gs, "id_contrat"), .valeurs(ctx, "contrats", "id_contrat")[ct]))
+    ctx$retenu$contrats <- ctx$retenu$contrats | ct
+    ctx$retenu[[gs]] <- ctx$retenu[[gs]] | nd(gs) | orph
+    ctx$retenu$affiliations <- ctx$retenu$affiliations |
+      (is.na(st$affiliations) & !is.na(apparier_cles(.valeurs(ctx, "affiliations", "id_contrat"), .valeurs(ctx, "contrats", "id_contrat")[ct])))
+  }
+  ```
+
+  Il nomme les décès sans dossier sans changer un montant, mais **omet DC1, DC3, DC4 et sans doute DE2** (*rapporté* pour les trois premiers, *supposé* pour DE2) : les dossiers de rente d'un contrat hors de la vue sont à traiter de même.
+- **Test à reprendre au rang 4** : « contrat individuel sans date d'effet, D03i `conserver` : aucune ligne » (`base_construite_rentes.R`) aura pour attendu un arrêt `D03i`.
+- **#456** : l'issue n'est pas modifiée ; l'élargissement est noté dans la PR et dans M1524.
+- **Durée d'un test** : `base_construite_rentes.R` a pris 1 051 s au rang 2 bis, contre 635 dans la table `DUREES` de `tests/test_unitaires.R` (*rapporté*), et le rang 3 y ajoute une section. La part 3/4 a pris environ 25 minutes en CI, la plus longue : mettre la table à jour rééquilibrerait les parts. Non fait, aucun effet sur les résultats.
+- **Spécifications à annoter en fin de branche** (spécification de B4bs, « À annoter ») : B4b, § 1.2, § 4.2 et § 4.8 ; B6b, § 1.1. B6b, § 1.2, est fait.
+- **Un push annule la CI en cours** : attendre sa fin avant de pousser.
+- **Le conteneur compte 13 OK unitaires de plus que la CI** (constaté aux rangs 2, 2 bis et 3).
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #457.**
-- Aucune question ni visa en attente ; aucune issue proposée non créée.
+- Aucun visa ni issue en attente. Question posée en fin de session, sans réponse à la rédaction : rang 4 dans la même session ou dans une nouvelle.
+- À venir : un visa à chacun des rangs 4 et 5.
+- Au prochain point d'étape : rang du lot B6s (#451, #458, #459 et, *proposé*, #462), #462 faussant un montant ; sortie de **#338** du lot Bdr-h sans attendre #340 (*proposée* par `architect`).
 
 ## 4. Renvois
 
-- **PR #457** : tableaux avant / après, visas, Fable 0/3. Visas : issuecomment-8254630808 (rang 2), issuecomment-8261141752 (rang 4, `actuary`), issuecomment-8266107863 (M1503).
-- **Commits** : #436 `573d5ab`, `c2f68d1` ; #447 `0bf81b2` ; #434 `13e5ece` ; #440 `c08a57c` ; #438 `6c7450a`. Références : `af51b26`, `f9a0161`. Documentation : `c982e69` à `09ecda5`, `9031f13`.
-- **Spécification** : `docs/specifications/b6r-reliquats-v1.md` `0.1.6`.
-- **ADR annotés** : 0007, 0010, 0011.
-- **Décisions** : M1490 à M1504 ; prochains numéros **M1505** et **Q-335**.
-- **Issues créées** : #458 (solde Q-334), #459, #460.
-- **Handoff précédent** : `bf3fad4`.
+- **PR #461** : tableaux avant / après des rangs 1 à 3, escalades (Fable 0/3).
+- **Commits** : rang 0 `cedd8a1` ; #450 `69cb1a3`, références `32bb71e` ; #453 `c441900` et `49e82e7` ; #454 `f1b1f05` ; feuille de route et spécification `b6b6e68`, `0f18089`.
+- **Spécifications** : `docs/specifications/b4bs-reliquats-rentes-v1.md` `0.1.7` ; `b6b-double-effet-ouverture-v1.md` `0.1.30`.
+- **ADR annotés** : 0010 (points 6 et 14), 0014 (point 27). Dus en fin de branche : plan, P5.
+- **Décisions** : M1505 à M1525 ; prochains numéros **M1526** et **Q-336**.
+- **Issues** : #462 créée ; #338 complétée (issuecomment-8306812504, titre élargi). **Handoff précédent** : `e7cde70`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect-approfondi` : point d'étape, puis plan 0a de B4bs.
-- `actuary-approfondi` : spécification de B4bs, dont la règle de #450.
-- `coder-approfondi` d'office (circuit 1), puis `audit`.
+- `coder-approfondi` d'office (circuit 1), un rang à la fois ; lui demander un mutant par condition nouvelle.
+- `audit` et `actuary-approfondi` en parallèle sur le diff, puis une seule reprise.
+- `architect` : consignation après chaque visa.
 
-**Conteneur** : `export LC_ALL=C.UTF-8` avant R. `base_construite_double_effet.R` seul dure de 7 à plus de 10 min selon la charge, la reproductibilité une dizaine : à lancer en arrière-plan.
+**Conteneur** : `export LC_ALL=C.UTF-8` avant R ; batteries longues en arrière-plan, en quatre parts. Il a redémarré deux fois pendant ces rangs : travailler dans l'arbre du dépôt ou déposer un patch, et relire les journaux avant de relancer un agent.

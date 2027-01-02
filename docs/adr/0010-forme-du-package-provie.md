@@ -1336,3 +1336,34 @@ Issues : #424, #439, #443, #445, #446, #451 ; PR #444. Décisions : M1447 à M14
 - **Point 6, statut : source S2 précisée** (annotation du 12 novembre 2026, (a) ; #438, `6c7450a`). S2 valait déjà pour une ligne rendue invisible, mais une lecture filtrée sur une valeur masquée (nature, type, lien) la perdait. Elle est désormais **admise** au maintien et au double effet, comme en P3. `lecture_unites()` reçoit l'argument `cachee_sans` : un événement caché cité par le sinistre ne compte que s'il est sans dossier dans la base. *Limite* : un dossier ou une rente caché ne donne pas son code au double effet (spécification, § 5 ; ~~**Q-334**, ouverte~~ **#458**, qui y ajoute le sinistre `iad` caché, **M1504**).
 
 **Effet sur les résultats** : aucun (annotation). Issues : #436, #438, #440 ; PR #457.
+
+## Annotation du 1er janvier 2027 (branche `claude/rentes-a-constituer-reliquats`, B4bs, rang 0) — points 6 et 14 : clé (sinistre, version) et recherche de couverture communes aux rentes à constituer et au double effet ; trois lignes d'indicateur ; décisions M1510 à M1514
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 1er janvier 2027, branche `claude/rentes-a-constituer-reliquats` (B4bs, PR brouillon #461, tête **`1ca0329`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.41), après le visa 0d. Source : spécification de B4bs `0.1.1` (`docs/specifications/b4bs-reliquats-rentes-v1.md`). **Décrit une forme visée, pas encore du code** : matérialisation aux rangs 1 (#450), 2 (#453), 3 (#454) et 5 (#460). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits.*
+
+**Ce qui est remplacé**, dans l'annotation du 26 décembre 2026 (B6b, rang 0), à partir du rang 1 de B4bs :
+- point 6 : la clé (sinistre, garantie) des rentes à constituer, « qui reste la leur » ;
+- point 14 : « Les rentes […] gardent leur recherche ». La phrase reste vraie pour le contrôle D14 du bilan.
+
+**Ce qui est décidé** :
+- **Point 6, clé (M1510).** Une unité de rente sans dossier a pour clé `identifiant_composite()` de (`id_sinistre`, `id_garantie_souscrite`), comme au double effet (M1449) : `SI5|GS2` au lieu de `SI5|rente_conjoint`. Motif : chaque contrat doit sa rente. Un dossier de rente n'écarte que son contrat et son collège, même clos ou exclu.
+- **Point 6, `indicateurs`.** Trois codes nouveaux, ni champ ni colonne : `contrat_sans_dossier_rente` (#450), `unite_couverture_exclue` (#454), `membre_non_rattache` (#460). Forme et conditions : spécification, tableau d'ouverture et § 1, 3 et 5.
+- **Point 6, statut (M1514).** Un dossier valorisé qui porte `membre_non_rattache` passe d'`exact` à `jugement_expert`, sans code dans `hypotheses_defaut`. Son montant ne change pas.
+- **Point 14, une seule recherche.** Dans `.situations_rente()`, les sinistres sans dossier suivent une branche unique pour les trois garanties, au lieu d'une pour le double effet et d'une pour les rentes. Les écarts que corrigent #450, #453 et #454 venaient de ce partage. Les règles du double effet valent donc pour les rentes :
+  - réunion des versions des dossiers `deces` et de toute couverture certaine (M1459, étendue par M1510) ;
+  - valeur refusée ou inconnue qui décide d'une unité : l'unité existe et arrête le poste (M1479, étendue par M1511) ;
+  - affiliation exclue : elle ne couvre pas (M1481, étendue par M1513).
+- **Point 14, dates d'affiliation (M1512).** Une date manquante ou refusée arrête le poste, **au double effet aussi** : c'est une règle nouvelle pour lui, qui complète M1479.
+- **Ce qui ne change pas** : contrôle `dossier_rente_non_ouvert` et D14 ; règle de D03d (population lue avant les exclusions) ; graphe des modules ; dictionnaire et format du plan.
+
+**Options écartées** :
+- *#450, signaler seulement le second contrat* : la rente manquerait au total. Le cumul est un jugement d'expert ; aucune source de place n'a été recherchée.
+- *#450, garder l'ancienne clé quand il n'y a qu'une version* : la clé d'une unité dépendrait d'un autre contrat.
+- *#453, garder le calcul actuel* : le décès disparaît du total sans signal.
+- *#453, dates d'affiliation dans une issue à part* : la recherche est commune, et le défaut aussi.
+- *#454, garder l'arrêt* : l'exclusion déclarée par l'utilisateur continuerait d'arrêter le poste.
+- *#460, compter le membre* : une personne enregistrée deux fois compterait double. *#460, arrêter le poste* : toute base qui tient la famille hors sinistre serait bloquée.
+
+**Limites** : décès instruit, la rente du second contrat est signalée et non provisionnée, ce qui n'est pas prudent (#317) ; un identifiant de dossier égal à une clé composite du même poste arrête toujours le calcul (#451).
+
+**Effet sur les résultats** : aucun par l'annotation. *Mesuré* sur le prototype des cinq règles : aucun total, statut ni indicateur des 26 couples ne change ; seules changent les clés de six unités de R4 et R5, à régénérer au rang 1r. Tout total changé hors des couples reste à viser sur le code final. Contrats partagés touchés par la branche, non par l'annotation : valeur des clés (ADR 0014, annotation du même jour) ; catalogue, `lectures.csv` (#456). Issues : #450, #453, #454, #456, #460 ; PR #461. Décisions : M1509 à M1514.

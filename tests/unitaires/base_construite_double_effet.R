@@ -837,28 +837,25 @@ verifier_egal("#439 et #445 : une ligne par version de SN19 (M1449, M1459) : 2, 
                    versions_439(b_439(c("CE1", "CE8"), dossier = TRUE), "CE1")),
               list(list(c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), "SN19|GE1 1 GE1", character(0)), "SN19|GE1_CE8 1 GE1_CE8"))
 # affiliation exclue seule (§ 1.2, `0.1.17`) : elle ne couvre pas ; la voie du dossier deces vaut toujours
-verifier_egal("#445, affiliation exclue, contrat non exclu : à CE8, GE1 seule ; aux deux, aucune ; à CE1, DD19 sur CE1 : GE1 et GE1_CE8 ; une seconde affiliation à CE8, non exclue, couvre ; rentes à constituer : l'exclusion ne change rien",
+verifier_egal("#445, affiliation exclue, contrat non exclu : à CE8, GE1 seule ; aux deux, aucune ; à CE1, DD19 sur CE1 : GE1 et GE1_CE8 ; une seconde affiliation à CE8, non exclue, couvre",
               { af <- function(...) versions_439(..., table = "affiliations", cle = "id_affiliation"); b2 <- b_439(c("CE1", "CE8"))
                 b3 <- b2; x <- b3$affiliations[b3$affiliations$id_affiliation == "AF19_CE8", ]; x$id_affiliation <- "AF19_bis"; b3$affiliations <- rbind(b3$affiliations, x)
-                v <- vue6(b2); w <- v; w$exclu$engagement$affiliations[] <- TRUE
-                list(af(b2, "AF19_CE8"), af(b2, c("AF19_CE1", "AF19_CE8")), af(b_439(c("CE1", "CE8"), dossier = TRUE), "AF19_CE1"), af(b3, "AF19_CE8"),
-                     identical(ns$situations_rentes_a_constituer(v, "rente_conjoint", "engagement"), ns$situations_rentes_a_constituer(w, "rente_conjoint", "engagement"))) },
-              list("SN19|GE1 1 GE1", character(0), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), TRUE))
-# recherche de couverture (#443 ; spécification de B6b, § 1.2, M1459) : versions de SN19, par défaut et élargie ; `dossier` : DD19 sur CE1
-couverture_443 <- function(elargie, exclues = character(0), dossier = TRUE, contrats = c("CE1", "CE8"), date_saisie = D("2015-01-05")) {
+                list(af(b2, "AF19_CE8"), af(b2, c("AF19_CE1", "AF19_CE8")), af(b_439(c("CE1", "CE8"), dossier = TRUE), "AF19_CE1"), af(b3, "AF19_CE8")) },
+              list("SN19|GE1 1 GE1", character(0), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8"), c("SN19|GE1 1 GE1", "SN19|GE1_CE8 1 GE1_CE8")))
+# recherche de couverture (#443, #450 ; spécification de B6b, § 1.2, M1459) : versions de SN19 ; `dossier` : DD19 sur CE1
+couverture_443 <- function(exclues = character(0), dossier = TRUE, contrats = c("CE1", "CE8"), date_saisie = D("2015-01-05")) {
   b <- b_439(contrats, dossier = dossier)
   b$affiliations$date_saisie[b$affiliations$id_affiliation == "AF19_CE8"] <- date_saisie
   v <- vue6(b)
-  x <- ns$.versions_couvertes(v$ctx, "double_effet", which(ns$valeurs_vue(v, "sinistres", "id_sinistre") %in% "SN19"), exclues, elargie)
+  x <- ns$.versions_couvertes(v$ctx, "double_effet", which(ns$valeurs_vue(v, "sinistres", "id_sinistre") %in% "SN19"), exclues)
   ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite")[x[[1L]]]
 }
-verifier_egal("#443, SN19 couvert par CE1 et CE8 : sans dossier deces, deux versions sous les deux recherches ; DD19 sur CE1 : GE1 seule par défaut, les deux sous la recherche élargie, une version trouvée deux fois comptant une fois",
-              list(couverture_443(FALSE, dossier = FALSE), couverture_443(TRUE, dossier = FALSE), couverture_443(FALSE), couverture_443(TRUE),
-                   couverture_443(TRUE, contrats = "CE1")),
-              list(c("GE1", "GE1_CE8"), c("GE1", "GE1_CE8"), "GE1", c("GE1", "GE1_CE8"), "GE1"))
-verifier_egal("#443, DD19 sur CE1 exclu, CE8 non exclu : aucune version par défaut, celle de CE8 sous la recherche élargie ; les deux exclus : aucune ; affiliation à CE8 saisie après l'arrêté : couverture non retenue",
-              list(couverture_443(FALSE, "GE1"), couverture_443(TRUE, "GE1"), couverture_443(TRUE, c("GE1", "GE1_CE8")), couverture_443(TRUE, date_saisie = D("2026-01-15"))),
-              list(character(0), "GE1_CE8", character(0), "GE1"))
+verifier_egal("#443, SN19 couvert par CE1 et CE8 : deux versions, sans dossier deces ou avec DD19 sur CE1 ; une version trouvée deux fois compte une fois",
+              list(couverture_443(dossier = FALSE), couverture_443(), couverture_443(contrats = "CE1")),
+              list(c("GE1", "GE1_CE8"), c("GE1", "GE1_CE8"), "GE1"))
+verifier_egal("#443, DD19 sur CE1 exclu, CE8 non exclu : version de CE8 ; les deux exclus : aucune ; affiliation à CE8 saisie après l'arrêté : couverture non retenue",
+              list(couverture_443("GE1"), couverture_443(c("GE1", "GE1_CE8")), couverture_443(date_saisie = D("2026-01-15"))),
+              list("GE1_CE8", character(0), "GE1"))
 verifier_egal("#443 : une seule implémentation de la recherche, lue par .situations_rente(), qui n'appelle plus ni .gev_brut() ni .couverture3() ; aucune ligne : liste vide",
               list(Filter(function(n) is.function(ns[[n]]) && ".versions_couvertes" %in% all.names(body(ns[[n]])), ls(ns, all.names = TRUE)),
                    intersect(c(".gev_brut", ".couverture3"), all.names(body(ns$.situations_rente))),
@@ -1986,6 +1983,130 @@ verifier_egal("nature refusée ou manquante de SN19, code de GE1_CE8 refusé : a
                   lapply(c(E1_443, E2_443), function(n) arrets_443(postes_443(b_an4, list(P_445(nom = n)), postes = c(P123, P45))[[1L]]))) },
               c(rep(list(rep("hors_domaine SN19|GE1", 2L)), 2L), list(rep("manquant_obligatoire SN19|GE1", 2L)), rep(list(rep("hors_domaine SN19|GE1_CE8", 2L)), 2L),
                 list(rep("hors_domaine SN18|GE1", 2L), rep("NA ", 2L), "1 cause=dossier_non_ouvert", "SN19|GE1"), rep(list(rep("hors_domaine DE4", 5L)), 2L)))
+# affiliation de date refusée ou manquante (#453 ; spécification de B4bs, § 2 ; M1512) : elle couvre si sa borne connue le permet
+sans_debut_453 <- function(b, id) poser6(b, "affiliations", "id_affiliation", id, "date_debut", D(NA))
+# base sans les dossiers `ids`, ni leurs événements, prestations et rentes
+sans_dossiers_453 <- function(b, ids) { for (t in names(b)) if ("id_dossier" %in% names(b[[t]])) b[[t]] <- b[[t]][!(b[[t]]$id_dossier %in% ids), ]; b }
+b_19 <- sans_dossier_443(b6, "DD19")
+verifier_egal("#453 : SN19 sans dossier deces, début de AF19 manquant : total de E1 arrêté (avant : 677 969,64 à date connue, 669 677,13 sinon, sans arrêt) ; postes des dossiers et tardifs inchangés",
+              { x <- calc6(b_19); y <- calc6(sans_debut_453(b_19, "AF19")); autres <- c(P123, "tardifs")
+                list(cel6(x, "total"), cel6(y, "total"), cel6(y, "total", "motif_arret"), vapply(P45, function(k) cel6(y, k, "motif_arret"), "", USE.NAMES = FALSE),
+                     identical(lapply(autres, function(k) cel6(x, k)), lapply(autres, function(k) cel6(y, k)))) },
+              list(677969.6387346634, NA_real_, paste0("poste_arrete:", P4_6, ";", P5_6), rep("manquant_obligatoire", 2L), TRUE), tolerance = TOL)
+verifier_egal("#453 : SN19, E1 et E2, sous sa clé ; affiliation exclue : ne couvre pas ; SN19 sur CE1 et CE8, une seule date manquante : arrêt ; SN18, instruit : arrêt (E1, D14 `regle`), comptée (E2, `signalement`)",
+              { z <- ouvrir_445(sans_debut_453(sans_dossier_443(b6, "DD18"), "AF18"), nom = E2_443); deux <- b_439(c("CE1", "CE8"))
+                list(arrets_443(ouvrir_445(sans_debut_453(b_19, "AF19"))), arrets_443(ouvrir_445(sans_debut_453(b_19, "AF19"), nom = E2_443)),
+                     unites_445(ouvrir_445(sans_debut_453(b_19, "AF19"), vue = exclure_445("affiliations", "AF19"))),
+                     arrets_443(ouvrir_445(sans_debut_453(deux, "AF19_CE1"))), arrets_443(ouvrir_445(sans_debut_453(deux, "AF19_CE8"))),
+                     arrets_443(ouvrir_445(sans_debut_453(sans_dossier_443(b6, "DD18"), "AF18"))), arrets_443(z), potentiels_445(z), unites_445(z)) },
+              list(rep("manquant_obligatoire SN19|GE1", 2L), rep("manquant_obligatoire SN19|GE1", 2L), "SN18|GE1",
+                   rep("manquant_obligatoire SN19|GE1", 2L), rep("manquant_obligatoire SN19|GE1", 2L), rep("manquant_obligatoire SN18|GE1", 2L), rep("NA ", 2L), "1 cause=dossier_non_ouvert", "SN19|GE1"))
+# IAD dont la seule affiliation a une date manquante : elle arrête les postes, sans rendre l'entrée `iad` exigée
+iad_453 <- function(effet, p = 0.4) function(q) { if (!is.null(effet)) q$liens$double_effet$deces$double_effet$iad <- list(effet = effet, probabilite_reconnaissance = list(comptes_sociaux = p)); q }
+totaux_453 <- function(b, effets) lapply(effets, function(x) { r <- calc6(b, iad_453(x)); list(cel6(r, "total"), cel6(r, "total", "motif_arret")) })
+ouvrir_453 <- list(NA_real_, paste0("poste_arrete:", P4_6, ";", P5_6))
+verifier_egal("#453 : SN19 en IAD, sans dossier : 672 994,13 à dates connues (p = 0,4) ; début de AF19 manquant : arrêt des deux postes, `ouvre`, `n_ouvre_pas` ou entrée absente (avant : 669 677,13 sans arrêt)",
+              list(totaux_453(iad_443(b_19, 19), "ouvre")[[1L]][[1L]], totaux_453(sans_debut_453(iad_443(b_19, 19), "AF19"), list("ouvre", "n_ouvre_pas", NULL))),
+              list(672994.1307257434, rep(list(ouvrir_453), 3L)), tolerance = TOL)
+b_453a <- sans_debut_453(sans_dossiers_453(b_443, c("DD1", "DE1")), "AF1")
+b_453b <- sans_dossiers_453(iad_443(), c("DD1", "DE1"))
+b_453b$famille <- b_453b$famille[!(b_453b$famille$id_sinistre %in% "SN1"), ]
+verifier_egal("#453 : entrée `iad` absente, début de AF1 manquant : IAD SN1 sans dossier, suivie du décès SN21 (dossier DF21) : arrêt des cinq postes, jamais le refus plan_incomplet ; SN1 instruite, sans famille ni dossier : aucun droit, total de 673 493,17 ; à dates connues, l'entrée est exigée",
+              list(totaux_453(b_453a, list(NULL))[[1L]], totaux_453(sans_debut_453(b_453b, "AF1"), list(NULL))[[1L]], refus6(calc6(b_453b)),
+                   { f <- function(b) { x <- ns$evenements_iad_conjoint(vue6(b), "engagement"); paste(x$id_sinistre, x$contrat) }; lapply(list(b_453a, sans_debut_453(b_453b, "AF1"), b_453b), f) }),
+              list(list(NA_real_, paste0("poste_arrete:", paste(sort(c(P123, P45), method = "radix"), collapse = ";"))), list(673493.1740954116, NA_character_),
+                   c("plan_incomplet", "liens$double_effet$deces$double_effet$iad", "SN1"), list(character(0), character(0), "SN1 CE1")), tolerance = TOL)
+verifier_egal("#453 : IAD SN19 sur CE1 et CE8, début manquant sur CE8 seul : arrêt sous `ouvre` et `n_ouvre_pas` ; entrée absente : exigée, CE1 couvrant l'IAD avec certitude",
+              { b <- sans_debut_453(iad_443(b_439(c("CE1", "CE8")), 19), "AF19_CE8"); list(totaux_453(b, c("ouvre", "n_ouvre_pas")), refus6(calc6(b))) },
+              list(rep(list(ouvrir_453), 2L), c("plan_incomplet", "liens$double_effet$deces$double_effet$iad", "SN19")))
+# autres colonnes refusées (#453, rang 2 bis ; spécification de B4bs, § 2, limite 4 ; M1519) : SN19 couvert par le seul CE8, sans dossier deces
+b_ce8 <- b_439("CE8")
+poser_453 <- function(b, table, cle, id, ...) { v <- list(...); for (n in names(v)) b <- poser6(b, table, cle, id, n, v[[n]]); b }
+ge_453 <- function(b, ..., id = "GE1_CE8") poser_453(b, "garanties_souscrites", "id_garantie_souscrite", id, ...)
+ce_453 <- function(b, ...) poser_453(b, "contrats", "id_contrat", "CE8", ...)
+sn_453 <- function(b, ..., id = "SN19") poser_453(b, "sinistres", "id_sinistre", id, ...)
+# arrêté égal à l'extraction : les refus de contrats.date_fin, garanties_souscrites.date_effet et sinistres.date_instruction n'y arrêtent plus toute la table
+a_extraction <- function(b) { b$extraction$date_extraction <- A6; b }
+ind_453 <- ce_453(b_ce8, nature_contrat = "individuel", id_assure = "AN19", id_adherent = NA_character_, date_terme = D("2040-01-01"))
+ind_453$affiliations <- ind_453$affiliations[ind_453$affiliations$id_assure != "AN19", ]
+refusee_453 <- D("1700-01-01")
+lointaine_453 <- D("2100-01-01")
+fin_ce8 <- function(b, d) ce_453(b, date_fin = d, motif_fin = "resiliation_adherent", date_saisie_fin = D("2019-12-20"))
+total_453 <- function(b, f = identity, nom = E1_443) { r <- calc6(b, f, nom); list(cel6(r, "total"), cel6(r, "total", "motif_arret"), unique(vapply(P45, function(k) cel6(r, k, "motif_arret"), ""))) }
+arret_453 <- function(motif) c(ouvrir_453, list(motif))
+montant_453 <- function(x) list(x, NA_character_, NA_character_)
+# E1 sans SN19
+sans_sn19 <- 669677.12538646336
+verifier_egal("#453, témoins sans refus, E1 : SN19 sur CE8 collectif, aux deux dates d'extraction : 677 969,64 ; sur CE8 individuel : affiliation_non_determinee",
+              list(total_453(b_ce8), total_453(a_extraction(b_ce8)), total_453(ind_453)), list(montant_453(677969.63873466337), montant_453(677969.63873466337), arret_453("affiliation_non_determinee")), tolerance = TOL)
+verifier_egal("#453, garanties_souscrites, E1 : version de CE8 de date de fin refusée, de collège manquant ou, à l'extraction, de date d'effet refusée : arrêt des deux postes (avant : SN19 perdu sans arrêt, 669 677,13) ; E2, collège manquant : arrêt (avant : 697 201,81)",
+              list(total_453(ge_453(b_ce8, date_fin = refusee_453)), total_453(ge_453(b_ce8, college = NA_character_)), total_453(ge_453(a_extraction(b_ce8), date_effet = lointaine_453)),
+                   total_453(ge_453(b_ce8, college = NA_character_), nom = E2_443)),
+              lapply(c("D02c", "manquant_obligatoire", "D02c", "manquant_obligatoire"), arret_453))
+verifier_egal("#453, contrat individuel de AN19, E1 : nature refusée ou manquante, terme refusé, et, à l'extraction, fin ou date d'effet refusée : arrêt (avant : 669 677,13)",
+              list(total_453(ce_453(ind_453, nature_contrat = "zzz")), total_453(ce_453(ind_453, nature_contrat = NA_character_)), total_453(ce_453(ind_453, date_terme = refusee_453)),
+                   total_453(fin_ce8(a_extraction(ind_453), refusee_453)), total_453(ce_453(a_extraction(ind_453), date_effet = lointaine_453))),
+              lapply(c("hors_domaine", "manquant_obligatoire", "D02c", "D02c", "D02c"), arret_453))
+verifier_egal("#453, sinistres.date_instruction refusée, à l'extraction, E1 : SN19, seule ou avec sa nature : arrêt (avant : 669 677,13) ; SN19 de survenance refusée, version de collège manquant ou contrat individuel de nature refusée : arrêt",
+              list(total_453(sn_453(a_extraction(b_19), date_instruction = refusee_453)), total_453(sn_453(a_extraction(b_19), date_instruction = refusee_453, nature_sinistre = "zzz")),
+                   total_453(ge_453(sn_453(b_ce8, date_survenance = refusee_453), college = NA_character_)), total_453(ce_453(sn_453(ind_453, date_survenance = refusee_453), nature_contrat = "zzz"))),
+              lapply(c("D02c", "hors_domaine", "manquant_obligatoire", "hors_domaine"), arret_453))
+# SN19, capital versé (dossier DD19)
+b_verse <- a_extraction(b6)
+b_verse$prestations <- rbind(b_verse$prestations, { x <- b_verse$prestations[b_verse$prestations$type_prestation == "capital", ][1L, ]
+  x[c("id_prestation", "id_dossier")] <- list("PX19", "DD19"); x$date_reglement <- x$date_saisie <- D("2025-12-15"); x })
+verifier_egal("#453 : SN19, capital versé, date_instruction refusée, antérieure ou postérieure à l'arrêté : arrêt, D13 = 1 ou non déclaré (avant : 670 900,90) ; D13 `signalement` : comptée, 670 900,90",
+              list(total_453(sn_453(b_verse, date_instruction = refusee_453), hyp_p6("D13", "1")), total_453(sn_453(b_verse, date_instruction = lointaine_453), hyp_p6("D13", NULL)),
+                   total_453(sn_453(b_verse, date_instruction = lointaine_453), hyp_p6("D13", "signalement"))),
+              list(arret_453("D02c"), arret_453("D02c"), montant_453(670900.90138065221)), tolerance = TOL)
+verifier_egal("#453, borne connue qui exclut la survenance, E1 : version de fin refusée et d'effet du 30/12/2025 ; à l'extraction, d'effet refusé et de fin de 2020 ; contrat individuel de nature refusée et de terme de 2020 ; de terme refusé et de fin de 2020 ; à l'extraction, de fin refusée et de terme de 2020 : aucune unité",
+              list(total_453(ge_453(b_ce8, date_fin = refusee_453, date_effet = D("2025-12-30"))), total_453(ge_453(a_extraction(b_ce8), date_effet = lointaine_453, date_fin = D("2020-01-01"))),
+                   total_453(ce_453(ind_453, nature_contrat = "zzz", date_terme = D("2020-01-01")), d11_443("conserver")), total_453(fin_ce8(ce_453(ind_453, date_terme = refusee_453), D("2020-01-01")), d11_443("conserver")),
+                   total_453(ce_453(fin_ce8(a_extraction(ind_453), refusee_453), date_terme = D("2020-01-01")), d11_443("conserver"))),
+              rep(list(montant_453(sans_sn19)), 5L), tolerance = TOL)
+# SN18, instruit, sur CE8 ; SN19 sur CE1
+b_18 <- sans_dossier_443(poser6(poser6(b_ce8, "affiliations", "id_assure", "AN18", "id_contrat", "CE8"), "affiliations", "id_assure", "AN19", "id_contrat", "CE1"), "DD18")
+verifier_egal("#453 : SN18, décès instruit, version de CE8 de date de fin refusée : arrêt sous E1, D14 `regle` (avant : SN18 perdu, 673 570,82) ; comptée sous E2, D14 `signalement` : 706 562,64, sans arrêt ; date_instruction refusée, à l'extraction, E2 : tenu pour non instruit, arrêt (avant : 706 562,64)",
+              list(total_453(ge_453(b_18, date_fin = refusee_453)), total_453(ge_453(b_18, date_fin = refusee_453), nom = E2_443),
+                   total_453(sn_453(a_extraction(sans_dossier_443(b6, "DD18")), date_instruction = refusee_453, id = "SN18"), nom = E2_443)),
+              list(arret_453("D02c"), montant_453(706562.64164693421), arret_453("D02c")), tolerance = TOL)
+verifier_egal("#453 : SN19 en IAD, version de CE8 de date de fin refusée, ou contrat individuel de nature refusée : arrêt sans que l'entrée `iad` soit exigée (avant : 669 677,13)",
+              lapply(list(ge_453(iad_443(b_ce8, 19), date_fin = refusee_453), ce_453(iad_443(ind_453, 19), nature_contrat = "zzz")), total_453, f = iad_453(NULL)), lapply(c("D02c", "hors_domaine"), arret_453))
+# CE8 : copie de la version GE1_CE8, d'identifiant GE1_CE8A, aux valeurs `...`
+copie_453 <- function(b, ...) {
+  b <- copier_443(b, "garanties_souscrites", "id_garantie_souscrite", "GE1_CE8", id_garantie_souscrite = "GE1_CE8A", ...)
+  if (any(b$parametres$id_garantie_souscrite %in% "GE1_CE8")) b <- copier_443(b, "parametres", "id_garantie_souscrite", "GE1_CE8", id_garantie_souscrite = "GE1_CE8A")
+  b
+}
+successives_453 <- function(fin) ge_453(copie_453(b_ce8, date_fin = fin), date_effet = D("2021-01-01"))
+verifier_egal("#453 (C1), E1 et E2 : SN19 sur CE8, versions successives, l'ancienne de date de fin refusée (01/01/1700 ; 31/12/9999), ou second collège manquant : la version lisible suffit, totaux inchangés",
+              lapply(noms_443, function(n) lapply(list(successives_453(D("2020-12-31")), successives_453(refusee_453), successives_453(D("9999-12-31")), copie_453(b_ce8, college = NA_character_)), total_453, nom = n)),
+              lapply(c(677969.63873466337, 706562.64164693421), function(x) rep(list(montant_453(x)), 4L)), tolerance = TOL)
+# SN19 couvert par son seul dossier deces DD19, sur GD1_CE8 : affiliation finie en 2024 ; capital forfaitaire
+dossier_453 <- poser_453(poser6(b_439("CE8", dossier = TRUE), "dossiers", "id_dossier", "DD19", "id_garantie_souscrite", "GD1_CE8"), "affiliations", "id_assure", "AN19",
+                         date_fin = D("2024-01-01"), date_saisie_fin = D("2023-12-20"), motif_fin = "depart_entreprise")
+dossier_453$parametres <- rbind(dossier_453$parametres[dossier_453$parametres$id_garantie_souscrite != "GD1_CE8", ],
+                                b2_tab("parametres", id_garantie_souscrite = "GD1_CE8", parametre = c("capital_forfaitaire", "age_fin_garantie"), valeur = c(10000, 67)))
+verifier_egal("#453 (C2), E1 et E2 : garantie deces de DD19 de collège manquant, capital forfaitaire : dossiers_a_ouvrir arrêté (avant : SN19 perdu, 4 191,20 et 0,00) ; témoin au collège connu : 5 148,15 et 1 080,81",
+              lapply(noms_443, function(n) lapply(list(ge_453(dossier_453, college = NA_character_, id = "GD1_CE8"), dossier_453), function(b) {
+                r <- calc6(b, d11_443("conserver"), n); list(cel6(r, P4_6), cel6(r, P4_6, "motif_arret")) })),
+              lapply(c(5148.1486577002561, 1080.8146566037246), function(x) list(list(NA_real_, "manquant_obligatoire"), list(x, NA_character_))), tolerance = TOL)
+verifier_egal("#453, .versions_sans_date() : version de CE8 de collège manquant : retenue pour SN19 par l'affiliation seule, puis par le dossier deces seul, aucune sans l'un ni l'autre ; écartée pour SN18, de CE1",
+              { f <- function(b, id) { v <- vue6(ge_453(b, college = NA_character_))
+                  ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite")[ns$.versions_sans_date(v$ctx, "double_effet", which(ns$valeurs_vue(v, "sinistres", "id_sinistre") %in% id))[[1L]]] }
+                sans_af <- function(b) { b$affiliations <- b$affiliations[b$affiliations$id_assure != "AN19", ]; b }
+                deces <- poser6(b_439("CE8", dossier = TRUE), "dossiers", "id_dossier", "DD19", "id_garantie_souscrite", "GD1_CE8")
+                list(f(b_ce8, "SN19"), f(sans_af(deces), "SN19"), f(sans_af(b_ce8), "SN19"), f(b_ce8, "SN18")) },
+              list("GE1_CE8", "GE1_CE8", character(0), "GE1"))
+verifier_egal("#453 (C2), .versions_sans_date() : DD19 sur GD1_CE8 de collège manquant, versions de CE8 aux collèges ensemble et cadre : toutes sans affiliation ; avec elle, celle de son collège, et aucune si elle est exclue ; toutes si celle-ci est de code refusé ; collège connu : sa version seule, aucune si la seule version est d'un autre collège",
+              { d <- poser6(b_439("CE8", dossier = TRUE), "dossiers", "id_dossier", "DD19", "id_garantie_souscrite", "GD1_CE8")
+                b <- copie_453(d, college = "cadre")
+                f <- function(b, exclues = character(0)) { v <- vue6(b)
+                  ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite")[ns$.versions_sans_date(v$ctx, "double_effet", which(ns$valeurs_vue(v, "sinistres", "id_sinistre") %in% "SN19"), exclues)[[1L]]] }
+                n <- ge_453(b, college = NA_character_, id = "GD1_CE8")
+                sans_af <- function(b) { b$affiliations <- b$affiliations[b$affiliations$id_assure != "AN19", ]; b }
+                list(f(sans_af(n)), f(n), f(n, "GE1_CE8"), f(ge_453(n, code_garantie = "zzz")), f(sans_af(b)), f(sans_af(ge_453(d, college = "cadre")))) },
+              list(c("GE1_CE8", "GE1_CE8A"), "GE1_CE8", character(0), c("GE1_CE8", "GE1_CE8A"), "GE1_CE8", character(0)))
 verifier_egal(".versions_sans_date() : dossier deces, affiliation et contrat individuel de l'assuré, aucune date lue ; version et affiliation exclues écartées ; dossier deces : l'affiliation exclue n'y change rien",
               { f <- function(b, id, exclues = character(0), af = "aucune") { v <- vue6(b); id_gs <- ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite")
                   id_gs[ns$.versions_sans_date(v$ctx, "double_effet", which(ns$valeurs_vue(v, "sinistres", "id_sinistre") %in% id), exclues, ns$valeurs_vue(v, "affiliations", "id_affiliation") %in% af)[[1L]]] }

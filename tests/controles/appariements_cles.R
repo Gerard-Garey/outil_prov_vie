@@ -855,6 +855,13 @@ LISTE_BLANCHE <- c(
     "metadonnee",
   "R/donnees.R | .population_d03d | hy $ poste %in% c ( .POSTE_RENTES_A_CONSTITUER , \"tous\" )" =
     "code",
+  "R/donnees.R | .population_d03d | code [ x $ version ] %in% g" =
+    "code",
+  # contrat sans dossier de rente d'un deces instruit (#450)
+  "R/engagement.R | .indicateurs_contrat_sans_dossier | code ( vv ( \"dossiers\" , \"id_garantie_souscrite\" ) ) %in% garantie" =
+    "code",
+  "R/engagement.R | .indicateurs_contrat_sans_dossier | code ( instruits $ id_garantie_souscrite ) %in% garantie" =
+    "code",
   # dossiers a ouvrir du double effet (#445)
   "R/engagement.R | .second_deces_calcul | match ( seq_len ( n ) , calcules )" =
     "indice",
@@ -867,6 +874,8 @@ LISTE_BLANCHE <- c(
   "R/donnees.R | second_deces_autre_sinistre | vv ( \"sinistres\" , \"nature_sinistre\" ) %in% natures" =
     "code",
   "R/donnees.R | .versions_sans_date | vv ( gs , \"code_garantie\" ) %in% .codes_possibles ( ctx , garantie )" =
+    "code",
+  "R/donnees.R | .versions_refusees | vv ( \"code_garantie\" ) %in% garantie" =
     "code",
   "R/donnees.R | .versions_couvertes | cv $ ligne %in% which ( affiliations %in% TRUE )" =
     "indice",

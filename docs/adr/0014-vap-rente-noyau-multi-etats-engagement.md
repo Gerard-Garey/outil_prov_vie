@@ -614,3 +614,13 @@ Issues : #281, #282 (forme) ; #279, #280, #107 (préalables) ; #100, #116, #266,
 - **Point 18 : non atteint.** L'engagement à deux têtes d'une invalidité qui n'ouvre pas le droit n'est pas provisionné : limite non prudente, signalée par `iad_sans_effet`, renvoyée à B6c.
 
 **Effet sur les résultats** : aucun (annotation). Résultats de la branche : ADR 0010, annotation du même jour. Issues : #443, #445, #446 ; PR #444. Décisions : M1447, M1448, M1450, M1453.
+
+## Annotation du 1er janvier 2027 (branche `claude/rentes-a-constituer-reliquats`, B4bs, rang 0) — point 27 : clé d'une unité de rente sans dossier, (sinistre, version) ; décision M1510
+
+*Rédigée par `architect-approfondi` (Opus, effort de la fiche, sans Fable) le 1er janvier 2027, branche `claude/rentes-a-constituer-reliquats` (B4bs, PR brouillon #461, tête **`1ca0329`**), au rang 0 du plan de branche (`docs/feuille-de-route.md`, § 1.41), après le visa 0d. Source : spécification de B4bs `0.1.1`, § 1 et § 6. **Décrit une forme visée, pas encore du code** : matérialisation au rang 1 (#450). Le texte ci-dessus et les annotations antérieures ne sont pas réécrits.*
+
+- **Point 27 : tenu.** Ni champ ni colonne nouvelle. Seule change la **valeur** de la clé d'une unité sans dossier, dans `dossiers$id_dossier` et dans `echeanciers$cle`.
+- **Clé (M1510).** La paire (sinistre, garantie), que décrit l'annotation du 8 décembre 2026 (fin de branche de B4b), devient à partir du rang 1 la paire (sinistre, **version** de garantie) : `SI5|GS2` au lieu de `SI5|rente_conjoint`. Un assuré couvert par deux contrats a deux unités. Motifs et options écartées : ADR 0010, annotation du même jour.
+- **Noyau : inchangé.** `vap_rente()` reçoit la clé toute faite ; il s'en sert pour trier et grouper, sans en lire le contenu.
+
+**Effet sur les résultats** : aucun par l'annotation. Au rang 1, *mesuré* sur prototype : six unités de R4 et R5 changent de clé, aucun montant. **Contrat partagé touché par la branche** : la valeur des clés ; un lecteur qui reconstruit l'ancienne clé est à reprendre. Issue : #450 ; PR #461. Décision : M1510.
