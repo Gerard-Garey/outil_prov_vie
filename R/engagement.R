@@ -4465,9 +4465,9 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
   # S3b sans hypothèse D13 du poste ou de `tous` : sous S (aucune hypothèse placée), hors du poste ;
   # avec une hypothèse D13 de comptes_sociaux appliquée à la ligne pour un autre poste seulement,
   # refus de lecture R2 (declaration_manquante, comme D03c et D03f), différé après les arrêts :
-  # unité gardée, valorisée à 0 d'ici là ; sans hypothèse placée, nature refusée (D13 ne la détecte pas) ou
-  # survenance inconnue : hors du poste sous `signalement` déclaré pour lui ou `tous`, sinon unité gardée, qui
-  # arrête le poste (spécification de B4bs, § 2 ; #453)
+  # unité gardée, valorisée à 0 d'ici là ; sans hypothèse placée, nature ou instruction refusée (D13 ne la
+  # détecte pas) ou survenance inconnue : hors du poste sous `signalement` déclaré pour lui ou `tous`, sinon unité
+  # gardée, qui arrête le poste (spécification de B4bs, § 2 ; #453)
   p_d13 <- rep(1, nrow(st))
   refus_d13 <- character(0)
   absente <- which(st$situation == "instruction_absente")
@@ -4478,6 +4478,7 @@ calculer_engagement <- function(vue, plan, tables, catalogue, garantie, poste) {
                                                   autre_poste = TRUE))
     p_d13[absente[autre13]] <- 0
     douteux <- (lignes_refus_ligne_vue(vue, "sinistres", "nature_sinistre") | lignes_refus_ligne_vue(vue, "sinistres", "date_survenance") |
+                  lignes_refus_ligne_vue(vue, "sinistres", "date_instruction") |
                   dates_inconnues_vue(vue, "sinistres", "date_survenance"))[st$ligne_sinistre[absente]]
     if (!(.traitement_declare(plan, "D13", poste) %in% "signalement")) p_d13[absente[douteux & is.na(v13)]] <- 0
     refus_d13 <- as.character(st$id_sinistre[absente[autre13]])

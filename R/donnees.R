@@ -12686,8 +12686,8 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
 # situations_rentes_a_constituer()). S3b (instruction absente, D13) n'y entre que si D13 est déclaré
 # sous H (valeur décimale, hors `signalement`) pour comptes_sociaux et pour le poste
 # (.POSTE_RENTES_A_CONSTITUER) ou `tous` : sous S, le poste ne lit pas le sinistre (§ 4.2). Une unité de
-# nature ou de code de garantie refusés, ou que seule couvre une affiliation de date refusée, n'y entre pas
-# (spécification de B4bs, § 1 et § 2).
+# nature ou de code de garantie refusés, ou qui n'existe que par une autre valeur refusée (`refusees` de
+# .situations_rente()), n'y entre pas (spécification de B4bs, § 1 et § 2).
 # Contrat : vecteur logique sans NA, une valeur par ligne de sinistres, vrai sur des sinistres
 # retenus seulement (contrôlé par .regle_v_d03d()).
 .POSTE_RENTES_A_CONSTITUER <- "rentes_a_constituer"
@@ -12721,10 +12721,15 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
 # M1459 ; `0.1.19` ; #443, #445 ; rentes à constituer : spécification de B4bs, § 1 ; #450). Seule écriture de cette
 # recherche, lue par .situations_rente() et par evenements_iad_conjoint() ; D14 et dossier_rente_non_ouvert ne lisent
 # la voie (ii) qu'à défaut de tout dossier `deces`, par leur propre recherche. La nature du sinistre n'est pas lue.
-# `refusees` (spécification de B4bs, § 2 ; M1512 ; #453) : TRUE, une affiliation de date_debut ou de date_fin refusée
-# (manquante comprise, portée ligne) couvre aussi, si son autre borne le permet : l'unité existe, et la ligne refusée
-# arrête les postes qui la lisent. FALSE (défaut) pour les lectures qui exigent une déclaration du plan : population de
-# D03d et événements d'une IAD.
+# `refusees` (spécification de B4bs, § 2 ; M1512, M1519 ; #453) : TRUE, une valeur refusée de portée ligne (manquante
+# comprise) est tenue pour admise, si les valeurs connues permettent la couverture : date d'une affiliation, nature ou
+# date d'un contrat individuel (.couvertures_refusees()), date ou collège d'une version, pour les deux voies
+# (.versions_refusees()) ; l'unité existe, et la ligne refusée arrête les postes qui la lisent. Deux limites, jugées avant
+# les exclusions : une version de date ou de collège refusé, même trouvée par sa valeur brute, est écartée si une version
+# lisible de même contrat et de même collège est en vigueur (les deux se chevaucheraient, ce que le bilan refuse), une
+# version dont le code seul est refusé étant gardée ; dossier `deces` d'une garantie de collège refusé : versions du
+# contrat seul, sauf si le sinistre y a déjà une version lisible. FALSE (défaut) pour les lectures qui exigent une
+# déclaration du plan : population de D03d et événements d'une IAD.
 .versions_couvertes <- function(ctx, garantie, lignes, exclues = character(0), affiliations = NULL, refusees = FALSE) {
   if (length(lignes) == 0L) return(list())
   garantie <- .codes_possibles(ctx, garantie)
@@ -12745,11 +12750,33 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
   cv <- cv[cv$certain, c("i", "contrat", "affiliation", "college", "ligne")]
   if (refusees) cv <- rbind(cv, .couvertures_refusees(ctx, vv("sinistres", "id_assure")[lignes], surv))
   cv <- cv[!(cv$affiliation & cv$ligne %in% which(affiliations %in% TRUE)), , drop = FALSE]
+  v_cv <- list()
   if (nrow(cv)) {
     g_a <- .gev_brut(ctx, garantie, list(contrat = cv$contrat, college = cv$college), surv[cv$i], cv$affiliation, TRUE)
     g_c <- .gev_brut(ctx, garantie, list(contrat = cv$contrat), surv[cv$i], !cv$affiliation, FALSE)
     v_cv <- Map(function(k, x, y) if (k) x else y, cv$affiliation, g_a$versions, g_c$versions)
     for (z in seq_len(nrow(cv))) versions[[cv$i[z]]] <- c(versions[[cv$i[z]]], v_cv[[z]])
+  }
+  if (refusees) {
+    # éléments : un par dossier deces, puis un par couverture
+    i <- c(p$i, cv$i)
+    contrat <- c(as.character(vv(gs, "id_contrat"))[i_gs_d[p$j]], cv$contrat)
+    college <- c(as.character(vv(gs, "college"))[i_gs_d[p$j]], cv$college)
+    college_refuse <- .lignes_refus_ligne(ctx, gs, "college")
+    inconnu <- c(college_refuse[i_gs_d[p$j]], rep(FALSE, nrow(cv)))
+    trouvees <- c(gev$versions, v_cv)
+    trouvees[inconnu] <- .gev_brut(ctx, garantie, list(contrat = contrat), surv[i], inconnu, FALSE)$versions[inconnu]
+    x <- rbind(data.frame(i = rep(seq_along(i), lengths(trouvees)), version = as.integer(unlist(trouvees))),
+               .versions_refusees(ctx, garantie, contrat, college, surv[i], c(rep(TRUE, nrow(p)), cv$affiliation) & !inconnu))
+    # date_fin : une fin refusée du 31/12/9999 couvre la survenance en lecture brute
+    refusee <- college_refuse | .lignes_refus_ligne(ctx, gs, "date_effet") | .lignes_refus_ligne(ctx, gs, "date_fin")
+    lisible <- !(refusee | .lignes_refus_ligne(ctx, gs, "code_garantie"))
+    # avant les exclusions : une version exclue reste en vigueur, et ne rend pas la version douteuse applicable
+    certaine <- !inconnu & tabulate(x$i[lisible[x$version]], length(i)) > 0L
+    porteur <- paste(i, contrat, sep = "\r")
+    pourvu <- !is.na(apparier_cles(porteur, porteur[certaine]))
+    x <- x[!(certaine[x$i] & refusee[x$version]) & !(inconnu & pourvu)[x$i], , drop = FALSE]
+    versions <- unname(split(x$version, factor(i[x$i], levels = seq_along(lignes))))
   }
   lapply(versions, function(x) {
     x <- sort(unique(as.integer(x)), method = "radix")
@@ -12757,21 +12784,43 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
   })
 }
 
-# Affiliations retenues dont une date est refusée de portée ligne, et qui couvrent peut-être la survenance `date`
-# (jours) des assurés `assure`, alignés : la borne non refusée, connue à l'arrêté, le permet (spécification de B4bs,
-# § 2 ; #453). Rend les colonnes de .couverture3() que lit .versions_couvertes().
+# Affiliations retenues dont une date est refusée de portée ligne, et contrats retenus d'un assuré (individuels, seuls à
+# porter id_assure) dont la nature ou une date l'est, qui couvrent peut-être la survenance `date` (jours) des assurés
+# `assure`, alignés : chaque borne connue à l'arrêté le permet ; une borne refusée ou manquante ne l'exclut pas
+# (spécification de B4bs, § 2 ; #453). Rend les colonnes de .couverture3() que lit .versions_couvertes().
 .couvertures_refusees <- function(ctx, assure, date) {
-  t <- "affiliations"
-  vv <- function(c1) .valeurs_vue(ctx, t, c1)
-  debut_refuse <- .lignes_refus_ligne(ctx, t, "date_debut")
-  fin_refusee <- .lignes_refus_ligne(ctx, t, "date_fin")
-  debut <- as.numeric(vv("date_debut"))
-  fin <- as.numeric(vv("date_fin"))
-  p <- .paires(as.character(assure), ifelse(debut_refuse | fin_refusee, as.character(vv("id_assure")), NA))
-  p <- p[(debut_refuse[p$j] | (debut[p$j] <= date[p$i]) %in% TRUE) & (fin_refusee[p$j] | is.na(fin[p$j]) | (fin[p$j] >= date[p$i]) %in% TRUE), ,
-         drop = FALSE]
-  data.frame(i = p$i, contrat = as.character(vv("id_contrat"))[p$j], affiliation = rep(TRUE, nrow(p)), college = as.character(vv("college"))[p$j],
-             ligne = p$j, stringsAsFactors = FALSE)
+  do.call(rbind, lapply(c("affiliations", "contrats"), function(t) {
+    vv <- function(c1) .valeurs_vue(ctx, t, c1)
+    refus <- function(c1) .lignes_refus_ligne(ctx, t, c1)
+    affiliation <- t == "affiliations"
+    debut <- if (affiliation) "date_debut" else "date_effet"
+    fins <- c("date_fin", if (!affiliation) "date_terme")
+    retenues <- Reduce(`|`, lapply(c(debut, fins, if (!affiliation) "nature_contrat"), refus))
+    p <- .paires(as.character(assure), ifelse(retenues, as.character(vv("id_assure")), NA))
+    permet <- function(c1, signe) refus(c1)[p$j] | !((signe * as.numeric(vv(c1))[p$j] > signe * date[p$i]) %in% TRUE)
+    p <- p[permet(debut, 1) & Reduce(`&`, lapply(fins, permet, signe = -1)), , drop = FALSE]
+    data.frame(i = p$i, contrat = as.character(vv("id_contrat"))[p$j], affiliation = rep(affiliation, nrow(p)),
+               college = if (affiliation) as.character(vv("college"))[p$j] else rep(NA_character_, nrow(p)), ligne = p$j, stringsAsFactors = FALSE)
+  }))
+}
+
+# Versions retenues de la garantie `garantie` (codes) dont la date d'effet, la date de fin ou le collège est refusé de
+# portée ligne, et qui sont peut-être en vigueur à `date` (jours) pour la clé (`contrat`, `college`) : chaque valeur
+# connue le permet (spécification de B4bs, § 2 ; #453). Éléments alignés ; `par_college` FALSE : contrat seul (contrat
+# individuel). Rend data.frame (i : élément, version : ligne de garanties_souscrites).
+.versions_refusees <- function(ctx, garantie, contrat, college, date, par_college) {
+  gs <- "garanties_souscrites"
+  vv <- function(c1) .valeurs_vue(ctx, gs, c1)
+  effet_refuse <- .lignes_refus_ligne(ctx, gs, "date_effet")
+  fin_refusee <- .lignes_refus_ligne(ctx, gs, "date_fin")
+  college_refuse <- .lignes_refus_ligne(ctx, gs, "college")
+  admises <- (effet_refuse | fin_refusee | college_refuse) & vv("code_garantie") %in% garantie
+  p <- .paires(contrat, ifelse(admises, as.character(vv("id_contrat")), NA))
+  j <- p$j
+  d <- date[p$i]
+  garde <- (!par_college[p$i] | college_refuse[j] | (as.character(vv("college"))[j] == college[p$i]) %in% TRUE) &
+    (effet_refuse[j] | !((as.numeric(vv("date_effet"))[j] > d) %in% TRUE)) & (fin_refusee[j] | !((as.numeric(vv("date_fin"))[j] < d) %in% TRUE))
+  data.frame(i = p$i[garde], version = j[garde])
 }
 
 # Code `garantie`, et valeurs refusées de portée ligne de garanties_souscrites.code_garantie, que les recherches
@@ -12785,7 +12834,9 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
 # (spécification de B6b, § 1.2, `0.1.19` ; #445), liste alignée de lignes de garanties_souscrites, sans celles d'identifiant
 # dans `exclues` : même (id_contrat, college) qu'un dossier retenu `deces` du sinistre, ou qu'une affiliation retenue de
 # l'assuré, non exclue (`affiliations` : comme .versions_couvertes()) ; même contrat individuel de l'assuré. Aucune
-# date n'est lue. Sans dossier ni affiliation : liste vide.
+# date n'est lue. Collège de la version, ou nature du contrat, refusés de portée ligne : tenus pour admis (#453). Dossier
+# `deces` d'une garantie de collège refusé : versions du contrat seul, sauf si le sinistre y a déjà une version trouvée,
+# de code lisible, exclue ou non. Sans dossier ni affiliation : liste vide.
 .versions_sans_date <- function(ctx, garantie, lignes, exclues = character(0), affiliations = NULL) {
   vv <- function(t, c1) as.character(.valeurs_vue(ctx, t, c1))
   ret <- function(t) if (NROW(ctx$base[[t]]) == 0L) logical(0) else ctx$retenu[[t]]
@@ -12795,10 +12846,12 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
   deces <- ret("dossiers") & vv(gs, "code_garantie")[i_d] %in% "deces"
   af <- ret("affiliations")
   if (!is.null(affiliations)) af <- af & !affiliations
-  ci <- ret("contrats") & vv("contrats", "nature_contrat") %in% "individuel"
-  admises <- which(ret(gs) & vv(gs, "code_garantie") %in% .codes_possibles(ctx, garantie) & is.na(apparier_cles(id_gs, exclues)))
+  ci <- ret("contrats") & (vv("contrats", "nature_contrat") %in% "individuel" | .lignes_refus_ligne(ctx, "contrats", "nature_contrat"))
+  admises <- which(ret(gs) & vv(gs, "code_garantie") %in% .codes_possibles(ctx, garantie))
+  code_refuse <- .lignes_refus_ligne(ctx, gs, "code_garantie")
   contrat <- vv(gs, "id_contrat")
   college <- vv(gs, "college")
+  college_refuse <- .lignes_refus_ligne(ctx, gs, "college")
   cle <- function(contrat, college) ifelse(cle_renseignee(contrat) & cle_renseignee(college), paste(contrat, college, sep = "\r"), NA_character_)
   lapply(lignes, function(s) {
     des_dossiers <- i_d[deces & !is.na(apparier_cles(vv("dossiers", "id_sinistre"), vv("sinistres", "id_sinistre")[s]))]
@@ -12806,7 +12859,13 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
     k <- af & !is.na(apparier_cles(vv("affiliations", "id_assure"), assure))
     cles <- c(cle(contrat[des_dossiers], college[des_dossiers]), cle(vv("affiliations", "id_contrat")[k], vv("affiliations", "college")[k]))
     individuels <- vv("contrats", "id_contrat")[ci & !is.na(apparier_cles(vv("contrats", "id_assure"), assure))]
-    admises[!is.na(apparier_cles(cle(contrat, college)[admises], cles)) | !is.na(apparier_cles(contrat[admises], individuels))]
+    porteurs <- c(contrat[des_dossiers], vv("affiliations", "id_contrat")[k])
+    trouvees <- !is.na(apparier_cles(cle(contrat, college)[admises], cles)) | !is.na(apparier_cles(contrat[admises], individuels))
+    seuls <- contrat[des_dossiers[college_refuse[des_dossiers]]]
+    seuls <- seuls[is.na(apparier_cles(seuls, contrat[admises[trouvees & !code_refuse[admises]]]))]
+    x <- admises[trouvees | (college_refuse[admises] & !is.na(apparier_cles(contrat[admises], porteurs))) |
+                   !is.na(apparier_cles(contrat[admises], seuls))]
+    x[is.na(apparier_cles(id_gs[x], exclues))]
   })
 }
 
@@ -12842,6 +12901,8 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
 #     l'indicateur contrat_sans_dossier_rente (rentes) et par unites_a_ouvrir() (double effet).
 #     `cle` de S3a, S3b et `instruit` : identifiant composite (id_sinistre, id_garantie_souscrite)
 #     (identifiant_composite(), écriture des identifiants composites du bilan).
+#     `refusees` : une date_instruction refusée est tenue pour inconnue, le sinistre pour non instruit (spécification de
+#     B4bs, § 2 ; #453).
 #     Rentes, nature refusée ou survenance inconnue (`sans_date`) : tenues pour admises, le sinistre non instruit fait ses
 #     unités ; instruit, il n'est d'aucune situation (spécification de B4bs, § 2 ; #453).
 #     `versions` : nombre de versions de la garantie que le sinistre a sur le contrat, celles de ses dossiers
@@ -12924,6 +12985,7 @@ membre_est_assure <- function(assure_membre, assure_sinistre) {
   })
   # S3a, S3b, instruit : sinistres retenus, une ligne par version sans dossier de la garantie
   instr <- as.numeric(vv("sinistres", "date_instruction"))
+  if (refusees) instr[.lignes_refus_ligne(ctx, "sinistres", "date_instruction")] <- NA_real_
   nature <- vv("sinistres", "nature_sinistre")
   nature_refusee <- .lignes_refus_ligne(ctx, "sinistres", "nature_sinistre")
   ks <- which(ret("sinistres") & if (rente) {
@@ -12996,8 +13058,9 @@ identifiant_composite <- function(valeurs) {
 # id_garantie_souscrite, versions, sans_famille, membres (identifiants joints par « ; »), cle, ligne_sinistre, conjoint_couvert, enfants). `famille` (code de
 # FAMILLES_CALCUL ; NULL : aucune), comme verdict_dossier_rente_non_ouvert() : les versions à couverture exclue pour
 # cette famille (garanties_couverture_exclue()) sont écartées avant le décompte des versions d'un sinistre (#439), et, pour le double effet, ses affiliations exclues ne couvrent pas ; la population de D03d, établie
-# avant les exclusions, ne les écarte pas. Une valeur refusée ou inconnue qui décide d'une unité (nature, survenance,
-# code, date d'affiliation) est tenue pour admise (#453). Sans point : lue par
+# avant les exclusions, ne les écarte pas. Une valeur refusée ou inconnue qui décide d'une unité (nature, survenance ou
+# instruction du sinistre ; code, collège ou date de la version ; date de l'affiliation ; nature ou date du contrat
+# individuel) est tenue pour admise (#453). Sans point : lue par
 # `engagement` (poste rentes_a_constituer) et par unites_a_ouvrir() ; non exportée.
 situations_rentes_a_constituer <- function(vue, garantie, famille = NULL) {
   if (!inherits(vue, "vue_provie")) {

@@ -875,6 +875,8 @@ LISTE_BLANCHE <- c(
     "code",
   "R/donnees.R | .versions_sans_date | vv ( gs , \"code_garantie\" ) %in% .codes_possibles ( ctx , garantie )" =
     "code",
+  "R/donnees.R | .versions_refusees | vv ( \"code_garantie\" ) %in% garantie" =
+    "code",
   "R/donnees.R | .versions_couvertes | cv $ ligne %in% which ( affiliations %in% TRUE )" =
     "indice",
   "R/donnees.R | .verdict_d14 | seq_len ( ns ) %in% unites $ sinistre" =

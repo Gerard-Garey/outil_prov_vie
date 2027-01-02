@@ -2095,6 +2095,170 @@ verifier_egal("#453 : population de D03d : ni l'unité de nature refusée (S3 : 
                    pop_453(af_453("AF5", "date_debut", D(NA), e_r4$base))),
               list(c("SI4", "SI5", "SI6", "SI7"), c("SI4", "SI6", "SI7"), c("SI5", "SI6", "SI7"), c("SI4", "SI6", "SI7")))
 
+section("rentes à constituer : autres colonnes refusées qui décident d'une unité (#453, rang 2 bis ; spécification de B4bs, § 2, limite 4 ; M1519)")
+# SI5 couvert par le seul CT9, copie collective de CT1 ou contrat individuel de AS5 (avec garantie deces, de terme 2040)
+composer_453 <- function(...) { fs <- list(...); function(b) { for (f in fs) b <- f(b); b } }
+poser_453 <- function(table, cle, ids, ...) { v <- list(...); force(ids); function(b) { for (n in names(v)) b <- poser_450(b, table, cle, ids, n, v[[n]]); b } }
+gs_453 <- function(..., ids = c("GS2_CT9", "GS3_CT9")) poser_453("garanties_souscrites", "id_garantie_souscrite", ids, ...)
+ct_453 <- function(...) poser_453("contrats", "id_contrat", "CT9", ...)
+si_453 <- function(id, ...) poser_453("sinistres", "id_sinistre", id, ...)
+collectif_453 <- function(b) affilier_439("CT9", assure = "AS5", b = b)
+deces_ct9 <- function(b) {
+  for (t in c("garanties_souscrites", "parametres")) {
+    x <- b[[t]][b[[t]]$id_garantie_souscrite == "GS1", ]
+    x$id_garantie_souscrite <- "GS1_CT9"
+    if (t == "garanties_souscrites") x[c("id_contrat", "taux_technique_tarif")] <- list("CT9", 0.01)
+    b[[t]] <- rbind(b[[t]], x)
+  }
+  b
+}
+individuel_453 <- function(b) {
+  b <- deces_ct9(collectif_453(b))
+  b$affiliations <- b$affiliations[b$affiliations$id_assure != "AS5", ]
+  ct_453(nature_contrat = "individuel", id_assure = "AS5", id_adherent = NA_character_, date_terme = D("2040-01-01"))(b)
+}
+refusee_453 <- D("1700-01-01")
+lointaine_453 <- D("2100-01-01")
+# refusée (hors_domaine), mais postérieure à toute survenance en lecture brute
+sentinelle_453 <- D("9999-12-31")
+fin_ct9 <- function(d) ct_453(date_fin = d, motif_fin = "resiliation_adherent", date_saisie_fin = D("2019-12-20"))
+# arrêté égal à l'extraction, 31/01/2026 : les refus de contrats.date_fin, garanties_souscrites.date_effet et sinistres.date_instruction n'y arrêtent plus toute la table
+a_extraction <- function(plan = identity) function(p) { p$arrete <- D("2026-01-31"); plan(p) }
+sans_arret <- exclure_450("D11a", "conserver")
+calcul_453 <- function(plan, ...) poste_450(var_base_316(composer_453(...), plan))
+tous_ext <- attendu_450(1518418.2749878014, 709981.51938834391, c(6L, 5L))
+sans_si5_ext <- attendu_450(1202163.5311392944, 474447.09727488534, c(5L, 4L))
+sans_si7_ext <- attendu_450(1225668.8721284790, 571957.74102513422, c(5L, 4L))
+verifier_egal("#453, témoins sans refus : SI5 sur CT9 collectif : montants de R4, aux deux arrêtés ; sur CT9 individuel : arrêt affiliation_non_determinee (#397)",
+              list(calcul_453(identity, collectif_453), calcul_453(a_extraction(), identity), calcul_453(a_extraction(), collectif_453), calcul_453(identity, individuel_453)),
+              list(tous_450, tous_ext, tous_ext, arret_450("affiliation_non_determinee")), tolerance = 1e-10)
+verifier_egal("#453, garanties_souscrites : SI5, version de CT9 de date de fin refusée, de collège manquant ou, à l'extraction, de date d'effet refusée : les deux garanties arrêtées (avant : SI5 perdu sans arrêt, 1 363 511,60 et 358 950,21 ; à l'extraction, 1 202 163,53 et 474 447,10)",
+              list(calcul_453(identity, collectif_453, gs_453(date_fin = refusee_453)), calcul_453(identity, collectif_453, gs_453(college = NA_character_)),
+                   calcul_453(a_extraction(), collectif_453, gs_453(date_effet = lointaine_453)), calcul_453(identity, individuel_453, gs_453(date_fin = refusee_453))),
+              arrets_453(c("D02c", "manquant_obligatoire", "D02c", "D02c")))
+verifier_egal("#453 : version de rente_conjoint seule de date de fin refusée : rente_conjoint arrêtée, rente_education inchangée",
+              calcul_453(identity, collectif_453, gs_453(date_fin = refusee_453, ids = "GS2_CT9"))[1:3], list(c(NA, 596581.7526627033), c("D02c", NA), c(NA, 4L)), tolerance = 1e-10)
+verifier_egal("#453, contrat individuel de AS5 : nature refusée ou manquante, terme refusé, et, à l'extraction, fin refusée : arrêt (avant : SI5 perdu, mêmes montants) ; date d'effet refusée, non déclarée dans les lectures du poste (#456) : arrêt affiliation_non_determinee ; date d'effet manquante (D03i `conserver`) et nature refusée : arrêt",
+              list(calcul_453(sans_arret, individuel_453, ct_453(nature_contrat = "zzz")), calcul_453(sans_arret, individuel_453, ct_453(nature_contrat = NA_character_)),
+                   calcul_453(sans_arret, individuel_453, ct_453(date_terme = refusee_453)), calcul_453(a_extraction(sans_arret), individuel_453, fin_ct9(refusee_453)),
+                   calcul_453(a_extraction(sans_arret), individuel_453, ct_453(date_effet = lointaine_453)),
+                   calcul_453(a_extraction(function(p) exclure_450("D03i", "conserver")(sans_arret(p))), individuel_453, ct_453(nature_contrat = "zzz", date_effet = D(NA)))),
+              arrets_453(c("hors_domaine", "manquant_obligatoire", "D02c", "D02c", "affiliation_non_determinee", "hors_domaine")))
+verifier_egal("#453, sinistres.date_instruction refusée, à l'extraction : SI5 tenu pour non instruit : arrêt (avant : 1 202 163,53 et 474 447,10) ; nature refusée aussi : arrêt ; date connue : SI5 instruit, hors du poste, nature refusée ou non",
+              list(calcul_453(a_extraction(), si_453("SI5", date_instruction = refusee_453)), calcul_453(a_extraction(), si_453("SI5", date_instruction = refusee_453, nature_sinistre = "zzz")),
+                   calcul_453(a_extraction(), si_453("SI5", date_instruction = D("2025-12-20"))), calcul_453(a_extraction(), si_453("SI5", date_instruction = D("2025-12-20"), nature_sinistre = "zzz"))),
+              list(arret_450("D02c"), arret_450("hors_domaine"), sans_si5_ext, sans_si5_ext), tolerance = 1e-10)
+verifier_egal("#453 : SI7, capital versé, date_instruction refusée, antérieure ou postérieure à l'arrêté : arrêt, D13 = 1, non déclaré ou déclaré pour un autre poste (avant : SI7 perdu, 1 225 668,87 et 571 957,74) ; D13 `signalement` : hors du poste, sans arrêt",
+              list(calcul_453(a_extraction(), si_453("SI7", date_instruction = refusee_453)), calcul_453(a_extraction(), si_453("SI7", date_instruction = lointaine_453)),
+                   calcul_453(a_extraction(d13_453(NULL)), si_453("SI7", date_instruction = refusee_453)), calcul_453(a_extraction(d13_453("signalement", "tardifs")), si_453("SI7", date_instruction = refusee_453)),
+                   calcul_453(a_extraction(d13_453("signalement")), si_453("SI7", date_instruction = refusee_453)),
+                   calcul_453(a_extraction(d13_453("signalement", "rentes_a_constituer")), si_453("SI7", date_instruction = lointaine_453))),
+              c(arrets_453(rep("D02c", 4L)), list(sans_si7_ext, sans_si7_ext)), tolerance = 1e-10)
+verifier_egal("#453 : SI5 de survenance refusée : version de CT9 de collège manquant, ou contrat individuel de nature refusée : arrêt (avant : SI5 perdu)",
+              list(calcul_453(identity, collectif_453, gs_453(college = NA_character_), si_453("SI5", date_survenance = refusee_453)),
+                   calcul_453(sans_arret, individuel_453, ct_453(nature_contrat = "zzz"), si_453("SI5", date_survenance = refusee_453))),
+              arrets_453(c("manquant_obligatoire", "hors_domaine")))
+# CT9 : copie des versions de rente, d'identifiant suffixé _A, aux valeurs `...`
+copie_453 <- function(...) { v <- list(...); function(b) {
+  for (t in c("garanties_souscrites", "parametres")) {
+    x <- b[[t]][b[[t]]$id_garantie_souscrite %in% c("GS2_CT9", "GS3_CT9"), ]
+    x$id_garantie_souscrite <- paste0(x$id_garantie_souscrite, "_A")
+    if (t == "garanties_souscrites") x[names(v)] <- v
+    b[[t]] <- rbind(b[[t]], x)
+  }
+  b
+} }
+# cas sans arrêt : une borne connue qui exclut la survenance l'emporte
+verifier_egal("#453, borne connue de la version qui exclut la survenance : fin refusée et effet du 30/12/2025 ; collège manquant et fin de 2020, ou effet du 30/12/2025 ; à l'extraction, effet refusé et fin de 2020 : aucune unité",
+              list(calcul_453(identity, collectif_453, gs_453(date_fin = refusee_453, date_effet = D("2025-12-30"))),
+                   calcul_453(identity, collectif_453, gs_453(college = NA_character_, date_fin = D("2020-01-01"))),
+                   calcul_453(identity, collectif_453, gs_453(college = NA_character_, date_effet = D("2025-12-30"))),
+                   calcul_453(a_extraction(), collectif_453, gs_453(date_effet = lointaine_453, date_fin = D("2020-01-01")))),
+              list(sans_si5, sans_si5, sans_si5, sans_si5_ext), tolerance = 1e-10)
+verifier_egal("#453, borne connue du contrat individuel qui exclut la survenance : nature refusée et terme, ou fin, de 2020, ou effet du 30/12/2025 ; terme refusé et fin de 2020 ; à l'extraction, fin refusée et terme de 2020 : aucune unité",
+              list(calcul_453(sans_arret, individuel_453, ct_453(nature_contrat = "zzz", date_terme = D("2020-01-01"))), calcul_453(sans_arret, individuel_453, ct_453(nature_contrat = "zzz"), fin_ct9(D("2020-01-01"))),
+                   calcul_453(function(p) exclure_450("D02a", "conserver")(sans_arret(p)), individuel_453, ct_453(nature_contrat = "zzz", date_effet = D("2025-12-30"))),
+                   calcul_453(sans_arret, individuel_453, ct_453(date_terme = refusee_453), fin_ct9(D("2020-01-01"))),
+                   calcul_453(a_extraction(sans_arret), individuel_453, fin_ct9(refusee_453), ct_453(date_terme = D("2020-01-01")))),
+              list(sans_si5, sans_si5, sans_si5, sans_si5, sans_si5_ext), tolerance = 1e-10)
+verifier_egal("#453, cas sans arrêt : version refusée d'un autre collège connu que celui de l'affiliation, de version lisible en vigueur ou finie en 2020 ; CT9, de version à fin refusée, exclu (D02a `exclure`) ; SI7 sur CT1 et CT9, version de CT9 à fin refusée, D13 `signalement`",
+              list(calcul_453(identity, college_450, gs_453(date_fin = refusee_453, ids = c("GS2_C", "GS3_C"))),
+                   calcul_453(identity, collectif_453, copie_453(date_fin = D("2020-01-01")), gs_453(college = "cadre", date_fin = refusee_453)),
+                   calcul_453(exclure_450("D02a"), collectif_453, gs_453(date_fin = refusee_453), function(b) clore_450(b, "CT9")),
+                   calcul_453(d13_453("signalement"), deux_contrats("AS7"), gs_453(date_fin = refusee_453))),
+              list(tous_450, sans_si5, sans_si5, sans_si7), tolerance = 1e-10)
+lignes_453 <- function(cle) attendu_450(1682542.9926622724, 596581.7526627033, c(6L, 4L), paste0("rente_conjoint id_dossier=", cle))
+verifier_egal("#453, décès instruit : aucun arrêt ; la rente du contrat de valeur refusée est signalée : SI3 sur CT1 et CT9 (fin refusée ; collège manquant), SI9 sur un contrat individuel de nature refusée (avant : aucune ligne)",
+              list(calcul_453(identity, deux_contrats("AS3"), gs_453(date_fin = refusee_453)), calcul_453(identity, deux_contrats("AS3"), gs_453(college = NA_character_)),
+                   calcul_453(identity, function(b) affilier_439("CT9", assure = "AS9", b = b), function(b) { b$affiliations <- b$affiliations[b$affiliations$id_assure != "AS9", ]; b },
+                              ct_453(nature_contrat = "zzz", id_assure = "AS9", id_adherent = NA_character_))),
+              list(lignes_453("SI3|GS2_CT9"), lignes_453("SI3|GS2_CT9"), lignes_453("SI9|GS2_CT9")), tolerance = 1e-10)
+# versions successives : l'ancienne finit à `fin`, l'actuelle prend effet en 2021
+successives_453 <- function(fin) composer_453(copie_453(date_fin = fin), gs_453(date_effet = D("2021-01-01")))
+verifier_egal("#453 (C1) : SI5 sur CT9, versions successives, l'ancienne de date de fin refusée, de code refusé aussi ou non, ou second collège manquant : la version lisible de même contrat et de même collège suffit, montants de R4 sans arrêt ; témoin, fin connue",
+              list(calcul_453(identity, collectif_453, successives_453(D("2020-12-31"))), calcul_453(identity, collectif_453, successives_453(refusee_453)),
+                   calcul_453(identity, collectif_453, copie_453(code_garantie = "zzz", date_fin = refusee_453)), calcul_453(identity, collectif_453, copie_453(college = NA_character_))),
+              rep(list(tous_450), 4L), tolerance = 1e-10)
+verifier_egal("#453 (C1) : SI3 instruit, CT1 et CT9, versions successives de CT9, l'ancienne de date de fin refusée : une seule ligne",
+              calcul_453(identity, deux_contrats("AS3"), successives_453(refusee_453)), lignes_453("SI3|GS2_CT9"), tolerance = 1e-10)
+verifier_egal("#453 (C1) : versions successives de CT9, l'ancienne de date de fin refusée au 31/12/9999 : SI5, montants de R4 sans arrêt ; SI3 instruit, une seule ligne ; une version de code seul refusé, à côté de la version lisible, arrête toujours",
+              list(calcul_453(identity, collectif_453, successives_453(sentinelle_453)), calcul_453(identity, deux_contrats("AS3"), successives_453(sentinelle_453)),
+                   calcul_453(identity, collectif_453, copie_453(code_garantie = "zzz"))),
+              list(tous_450, lignes_453("SI3|GS2_CT9"), arret_450("hors_domaine")), tolerance = 1e-10)
+verifier_egal("#453 (C1) : version de CT9 de fin refusée au 31/12/9999, et sa copie de fin refusée au 01/01/1700 : aucune n'est lisible, deux unités, arrêt D02c",
+              list({ x <- situations_poste(vue_450(composer_453(collectif_453, copie_453(date_fin = refusee_453), gs_453(date_fin = sentinelle_453))(e_r4$base)), "rente_conjoint", "engagement")
+                     x$cle[x$id_sinistre == "SI5"] },
+                   calcul_453(identity, collectif_453, copie_453(date_fin = refusee_453), gs_453(date_fin = sentinelle_453))),
+              list(c("SI5|GS2_CT9", "SI5|GS2_CT9_A"), arret_450("D02c")))
+verifier_egal("#453 (C1) : version lisible exclue pour `engagement`, l'autre de date de fin refusée ou de collège manquant : elle ne revient pas, aucune unité ; sans l'exclusion, l'unité de la version lisible ; sans famille, aucune exclusion",
+              lapply(list(successives_453(refusee_453), copie_453(college = NA_character_)), function(f) {
+                v <- vue_450(composer_453(collectif_453, f)(e_r4$base))
+                v$exclu$engagement$garanties_souscrites[b2_ns$valeurs_vue(v, "garanties_souscrites", "id_garantie_souscrite") %in% c("GS2_CT9", "GS3_CT9")] <- TRUE
+                unites <- function(...) { x <- do.call(rbind, lapply(GAR_RENTES, function(g) situations_poste(v, g, ...))); x$cle[x$id_sinistre == "SI5"] }
+                list(unites("engagement"), unites())
+              }), rep(list(list(character(0), c("SI5|GS2_CT9", "SI5|GS3_CT9"))), 2L))
+verifier_egal("#453 (C1) : n'écartent pas la version de date de fin refusée : une version d'un autre collège que celui de l'affiliation (arrêt) ; une version de code refusé, de date d'effet refusée, ou de collège manquant d'un contrat individuel (les deux unités) ; version seule de date d'effet refusée, antérieure à la survenance, à l'extraction : arrêt",
+              list(calcul_453(identity, collectif_453, copie_453(college = "cadre"), gs_453(date_fin = refusee_453)),
+                   lapply(list(composer_453(collectif_453, copie_453(date_fin = refusee_453), gs_453(code_garantie = "zzz", ids = "GS2_CT9")),
+                               composer_453(collectif_453, copie_453(date_fin = refusee_453), gs_453(date_effet = refusee_453)),
+                               composer_453(individuel_453, copie_453(date_fin = refusee_453), gs_453(college = NA_character_))), function(f) {
+                     x <- situations_poste(b2_ns$vue_a_date(f(e_r4$base), D("2026-01-31"), e_r4$plan$donnees, e_r4$plan$conventions, GAR_RENTES), "rente_conjoint", "engagement")
+                     x$cle[x$id_sinistre == "SI5"] }),
+                   calcul_453(a_extraction(), collectif_453, gs_453(date_effet = refusee_453))),
+              list(arret_450("D02c"), rep(list(c("SI5|GS2_CT9", "SI5|GS2_CT9_A")), 3L), arret_450("D02c")))
+verifier_egal("#453 : bornes incluses de la version : effet du jour de la survenance et fin refusée ; fin du jour de la survenance et collège manquant : arrêt",
+              list(calcul_453(identity, collectif_453, gs_453(date_effet = jour_si5, date_fin = refusee_453)), calcul_453(identity, collectif_453, gs_453(date_fin = jour_si5, college = NA_character_))),
+              arrets_453(c("D02c", "manquant_obligatoire")))
+# voie du dossier deces : affiliation finie en 2024, dossier deces de SI5 sur GS1_CT9
+maintien_453 <- composer_453(collectif_453, deces_ct9, deces_si6, poser_453("dossiers", "id_dossier", "DD6", id_sinistre = "SI5", id_garantie_souscrite = "GS1_CT9", date_ouverture = D("2025-12-30")),
+                             poser_453("affiliations", "id_assure", "AS5", date_fin = D("2024-01-01"), date_saisie_fin = D("2023-12-20"), motif_fin = "depart_entreprise"))
+verifier_egal("#453 : SI5 couvert par son seul dossier deces : version de CT9 de date de fin refusée : arrêt sous le motif du refus ; témoin sans refus : affiliation_non_determinee",
+              list(calcul_453(sans_arret, maintien_453, gs_453(date_fin = refusee_453)), calcul_453(sans_arret, maintien_453)), arrets_453(c("D02c", "affiliation_non_determinee")))
+sans_affiliation <- function(b) { b$affiliations <- b$affiliations[b$affiliations$id_assure != "AS5", ]; b }
+deces_sans_college <- gs_453(college = NA_character_, ids = "GS1_CT9")
+verifier_egal("#453 (C2) : garantie deces du dossier de SI5 de collège manquant : la version se cherche sur le contrat seul : arrêt affiliation_non_determinee (avant : SI5 perdu, 1 363 511,60 et 358 950,21) ; sans affiliation et de survenance refusée : arrêt D02c ; version de rente de date de fin refusée : arrêt D02c",
+              list(calcul_453(sans_arret, maintien_453, deces_sans_college), calcul_453(sans_arret, maintien_453, deces_sans_college, sans_affiliation, si_453("SI5", date_survenance = refusee_453)),
+                   calcul_453(sans_arret, maintien_453, deces_sans_college, gs_453(date_fin = refusee_453))),
+              arrets_453(c("affiliation_non_determinee", "D02c", "D02c")))
+couvert_453 <- composer_453(collectif_453, deces_ct9, copie_453(college = "cadre"), deces_si6, deces_sans_college,
+                            poser_453("dossiers", "id_dossier", "DD6", id_sinistre = "SI5", id_garantie_souscrite = "GS1_CT9", date_ouverture = D("2025-12-30")))
+verifier_egal("#453 (C2) : CT9 à deux collèges, dossier deces de collège manquant, affiliation de AS5 qui couvre : sa version seule, montants de R4",
+              calcul_453(identity, couvert_453), tous_450, tolerance = 1e-10)
+verifier_egal("#453 (C2) : même dossier, AS5 couvert par CT1, affiliation à CT9 finie en 2024 : la version de CT1 n'écarte pas celle de CT9 ; AS5 couvert par ce seul dossier, SI6 par CT9 : la version de SI6 n'écarte pas celle de SI5 : arrêt",
+              list(calcul_453(sans_arret, deux_contrats("AS5"), deces_ct9, deces_si6, deces_sans_college,
+                         poser_453("dossiers", "id_dossier", "DD6", id_sinistre = "SI5", id_garantie_souscrite = "GS1_CT9", date_ouverture = D("2025-12-30")),
+                         poser_453("affiliations", "id_affiliation", "AF5_CT9", date_fin = D("2024-01-01"), date_saisie_fin = D("2023-12-20"), motif_fin = "depart_entreprise")),
+                   calcul_453(sans_arret, maintien_453, deces_sans_college, poser_453("affiliations", "id_assure", "AS6", id_contrat = "CT9"))),
+              arrets_453(rep("affiliation_non_determinee", 2L)))
+verifier_egal("#453 : une unité née d'une valeur refusée n'entre pas dans la population de D03d : version de CT9 à fin refusée ; à l'extraction, date_instruction de SI5 refusée ; témoin",
+              { pop <- function(b) { v <- b2_ns$vue_a_date(b, D("2026-01-31"), e_r4$plan$donnees, e_r4$plan$conventions, GAR_RENTES)
+                  "SI5" %in% b2_ns$valeurs_vue(v, "sinistres", "id_sinistre")[b2_ns$.population_d03d(v$ctx)] }
+                list(pop_453(gs_453(date_fin = refusee_453)(collectif_453(e_r4$base))), pop(si_453("SI5", date_instruction = refusee_453)(e_r4$base)), pop(e_r4$base)) },
+              list(c("SI4", "SI6", "SI7"), FALSE, TRUE))
+verifier_egal("#453, limites, arrêts de trop, jamais un montant faux : à l'extraction, SI3, réellement instruit, de date d'instruction refusée, arrête aussi rente_education (avant : 709 981,52) ; SI9, de même, arrête les deux",
+              list(calcul_453(a_extraction(), si_453("SI3", date_instruction = refusee_453)), calcul_453(a_extraction(), si_453("SI9", date_instruction = refusee_453))),
+              arrets_453(c("D02c", "D02c")))
+
 section("rentes à constituer : enfant posthume ou né après l'arrêté (#299, rang 5 de B4b ; spécification de B4b, § 5 (erratum 1.0.7) et § 6.2, lignes K8, K12 et K13)")
 # Base construite construite-rentes-03 (= construite-rentes-02 + K8, K12 et K13, M1139, M1142 à
 # M1144 ; tests/b4_bases.R) et couple R5 (plan et déclarations de R4, décision du mainteneur du 7
